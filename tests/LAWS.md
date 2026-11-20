@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3480. Cases in the gate: 32039, tied to one law 30788, listed with `?`
+Laws: 3481. Cases in the gate: 32089, tied to one law 30838, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2818;
-laws with cases in the gate: 2508.
+laws with cases in the gate: 2509.
 
 ## 1. Laws
 
@@ -23837,10 +23837,10 @@ laws with cases in the gate: 2508.
 ### `r10fsv3`
 - commits: c96646308
 - pass: -
-- source: include/UhdmExporter.h(7) src/ExprEmit.cpp(5) src/ModuleEmit.cpp(2) src/ParamEmit.cpp(12) src/StmtEmit.cpp(3) src/TaskFuncEmit.cpp(3) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(2)
+- source: include/UhdmExporter.h(7) src/ExprEmit.cpp(5) src/ModuleEmit.cpp(2) src/ParamEmit.cpp(12) src/StmtEmit.cpp(3) src/TaskFuncEmit.cpp(5) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10v139repro/v139_c_blocks.sv r10v214repro/arms214/va8_elabtwin.sv
-- also mentioned by: r10uvm120repro r10uvm138repro r10uvm139repro r10uvm18repro r10uvm194repro r10uvm67repro r10uvm80repro r10v139repro r11u167repro r11u210repro r11u242repro r11u401repro r11u409repro r11u9repro r11v11u9repro
+- also mentioned by: r10uvm120repro r10uvm138repro r10uvm139repro r10uvm18repro r10uvm194repro r10uvm67repro r10uvm80repro r10v139repro r11u167repro r11u210repro r11u242repro r11u401repro r11u409repro r11u9repro r11v11u9repro v11u494repro
 
 ### `r11u117`
 - commits: none on this branch
@@ -26009,6 +26009,14 @@ laws with cases in the gate: 2508.
 - cases in the gate (tests/probe/): r11u404repro/cases/BC/bc01
 - cases in the evidence (tools/probe/): r11u404repro/cases/BC/bc02/dut.sv r11u404repro/cases/BC/bc03/dut.sv v11u404repro/cases/VB/vb01/dut.sv v11u404repro/cases/VB/vb03/dut.sv
 
+### `subroutineLifetimeLocal494`
+- commits: none on this branch
+- pass: r11u494repro (verified by v11u494repro)
+- switches: R11U494_OFF R11U494_SUBLIFE_OFF
+- source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u494repro/cases/FA/fa01_body_int r11u494repro/cases/FA/fa02_plainfunc_int r11u494repro/cases/FA/fa03_staticfunc_int r11u494repro/cases/FA/fa05_begin_local r11u494repro/cases/FA/fa06_named_begin r11u494repro/cases/FA/fa09_nested_begin r11u494repro/cases/FA/fa10_struct_logic_bit r11u494repro/cases/FA/fa12_task_auto r11u494repro/cases/FA/fa13_pkg_func r11u494repro/cases/FA/fa14_class_method r11u494repro/cases/FA/fa15_module_auto_hdr r11u494repro/cases/FA/fa16_module_initial r11u494repro/cases/FA/fa17_queue_class r11u494repro/cases/FA/fa18_fork_case r11u494repro/cases/FA/fa20_while_begin r11u494repro/cases/FB/fb02_loops_ctrl r11u494repro/cases/FB/fb03_fork_in_begin r11u494repro/cases/FB/fb04_labeled_begin r11u494repro/cases/FB/fb06_iface_prog_gen r11u494repro/cases/FB/fb07_unit_func r11u494repro/cases/FB/fb08_multi_inst r11u494repro/cases/FB/fb10_assert_evnest v11u494repro/cases/VA/va01_if_nested_begin v11u494repro/cases/VA/va03_fork_variants v11u494repro/cases/VA/va04_class_pkg_methods v11u494repro/cases/VA/va05_param_class v11u494repro/cases/VA/va06_static_func_auto_local v11u494repro/cases/VA/va09_assert_variants v11u494repro/cases/VA/va10_event_controls v11u494repro/cases/VA/va11_named_unnamed v11u494repro/cases/VA/va16_class_ctor v11u494repro/cases/VA/va19_ctrl_bodies v11u494repro/cases/VA/va21_ev_fork_begin v11u494repro/cases/VA/va22_shadow_names v11u494repro/cases/VA/va24_class_in_module v11u494repro/cases/VA/va25_module_automatic_hdr v11u494repro/cases/VA/va26_extern_method v11u494repro/cases/VA/va27_multidecl_begin v11u494repro/cases/VB/vb01_module_procs v11u494repro/cases/VB/vb03_assert_if_inside v11u494repro/cases/VB/vb04_static_arrays v11u494repro/cases/VB/vb06_class_struct_enum_arrays v11u494repro/cases/VB/vb07_task_static_body_begin v11u494repro/cases/VC/vc01_randcase v11u494repro/cases/VC/vc02_deep_chain v11u494repro/cases/VC/vc03_gen_iface_task v11u494repro/cases/VC/vc06_auto_kw_in_if v11u494repro/cases/VD/vd01_fork_in_loop v11u494repro/cases/VD/vd03_star_event v11u494repro/cases/VD/vd06_iface_gen_func
+- cases in the evidence (tools/probe/): r11u494repro/cases/FA/fa04_written_static/dut.sv r11u494repro/cases/FA/fa07_if_begin/dut.sv r11u494repro/cases/FA/fa08_for_begin/dut.sv r11u494repro/cases/FA/fa11_tfitem_form/dut.sv r11u494repro/cases/FA/fa19_init_decl/dut.sv r11u494repro/cases/FB/fb01_cls_noparen_named/dut.sv r11u494repro/cases/FB/fb05_cls_outofbody/dut.sv r11u494repro/cases/FB/fb09_task_noio_tfitem/dut.sv v11u494repro/cases/VA/va02_for_in_begin/dut.sv v11u494repro/cases/VA/va07_array_locals/dut.sv v11u494repro/cases/VA/va08_var_kinds/dut.sv v11u494repro/cases/VA/va12_dpi/dut.sv v11u494repro/cases/VA/va13_task_func_shapes/dut.sv v11u494repro/cases/VA/va14_generate_funcs/dut.sv v11u494repro/cases/VA/va15_iface_prog/dut.sv v11u494repro/cases/VA/va17_pkg_task_fork/dut.sv v11u494repro/cases/VA/va18_const_var_kw/dut.sv v11u494repro/cases/VA/va20_tfitem_begin/dut.sv v11u494repro/cases/VA/va23_unpacked_struct/dut.sv v11u494repro/cases/VB/vb02_virtual_methods/dut.sv v11u494repro/cases/VB/vb05_body_only_begin/dut.sv v11u494repro/cases/VC/vc04_class_static_task/dut.sv v11u494repro/cases/VC/vc05_program_automatic/dut.sv v11u494repro/cases/VD/vd02_init_const/dut.sv v11u494repro/cases/VD/vd04_tfitem_auto_kw/dut.sv v11u494repro/cases/VD/vd05_two_funcs_same_local/dut.sv v11u494repro/cases/VD/vd07_packed_arrays_locals/dut.sv v11u494repro/cases/VD/vd08_written_auto_arrays/dut.sv
+
 ### `superMemberHierPath413`
 - commits: 4f83b1988
 - pass: r11u413repro (verified by v11u413repro)
@@ -26856,7 +26864,7 @@ laws with cases in the gate: 2508.
 - source: src/TaskFuncEmit.cpp(2)
 - cases in the gate (tests/probe/): r10uvm139repro/g139_b_kinds r10uvm139repro/g139_d_mult r10v139repro/v139_d_shapes r10v139repro/v139_e_inst r10v195repro/v195_d_tfitem
 - cases in the evidence (tools/probe/): r10uvm139repro/g139_a_homes.sv r10uvm139repro/g139_e_carveout.sv r10v139repro/v139_a_kinds.sv r10v139repro/v139_b_homes.sv r10v139repro/v139_f_carve.sv r10v139repro/v139_g_edge.sv r10v139repro/v139_h_odd.sv r10v184repro/gv184_e_listing.sv
-- also mentioned by: r10uvm145repro r10uvm161repro r10uvm184repro r10v145repro
+- also mentioned by: r10uvm145repro r10uvm161repro r10uvm184repro r10v145repro r11u494repro
 
 ### `tfItemLocalClassTs142`
 - commits: none on this branch
@@ -31310,6 +31318,7 @@ lists it under the law).
 | r11u491repro |  | `bitNegBareNameActual491` `bitNegTypedOperandSize491` `bitNegUnsizedBasedActual491` `ovSizedActualMoreBases491` `ovUnsizedBasedActualForm491` `unboundedDepBesideDefparam491` `unboundedSubSize64_491` | 170 | 27 |
 | r11u492repro |  | `pkgRetTopArgTsImportClone492` `tfArgQualVecTdShared492` | 36 | 6 |
 | r11u493repro |  | `enumCastChainKeepsInnerCast493` | 20 | 2 |
+| r11u494repro |  | `subroutineLifetimeLocal494` | 22 | 8 |
 | r11u49repro |  | `pkgScopeMemberSelect49` `unpackedPkgPatFlat49` | 1 | 13 |
 | r11u4repro |  | `ifacePortViewPaFoldsDeclDefault` | 0 | 3 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
@@ -31678,6 +31687,7 @@ lists it under the law).
 | v11u489repro | r11u489repro | `dpConstUintForm489` `dpDepBitNegUint489` `dpDepUnboundedEval489` `ovSizedActualSize489` `unboundedAddSize489` `untypedDepUnboundedValue489` | 93 | 35 |
 | v11u491repro | r11u491repro | `bitNegBareNameActual491` `bitNegTypedOperandSize491` `bitNegUnsizedBasedActual491` `ovRefUnszBasedFormCopy491v` `ovSizedActualMoreBases491` `ovUnsizedBasedActualForm491` `unboundedDepBesideDefparam491` `unboundedSubSize64_491` | 171 | 98 |
 | v11u493repro | r11u493repro | `enumCastChainKeepsInnerCast493` | 40 | 10 |
+| v11u494repro | r11u494repro | `subroutineLifetimeLocal494` | 28 | 20 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

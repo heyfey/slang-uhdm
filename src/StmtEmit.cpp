@@ -434,6 +434,22 @@ static bool writtenAutomaticKw80(const slang::ast::Symbol& bm) {
     return false;
 }
 
+// § subroutineLifetimeLocal494 — a written `static` keeps a block local static
+// against the subroutine's lifetime (Surelog CompileStmt.cpp:1157-1161), the
+// same declaration-modifier read as writtenAutomaticKw80.
+static bool writtenStaticKw494(const slang::ast::Symbol& bm) {
+    const syntax::SyntaxNode* dsyn = bm.getSyntax();
+    if (!dsyn || dsyn->kind != syntax::SyntaxKind::Declarator)
+        return false;
+    const syntax::SyntaxNode* par = dsyn->parent;
+    if (!par || par->kind != syntax::SyntaxKind::DataDeclaration)
+        return false;
+    for (auto md : par->as<syntax::DataDeclarationSyntax>().modifiers)
+        if (md.kind == parsing::TokenKind::StaticKeyword)
+            return true;
+    return false;
+}
+
 // The variable class a typespec implies — UHDM's own
 // CompileHelper::getSimpleVarFromTypespec mapping, which is what Surelog uses
 // to materialize an IMPLICITLY declared variable (a foreach loop variable)
@@ -3337,7 +3353,19 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         continue;
                     // § blockDeclAutomaticIsWrittenKw80 — computed ONCE per
                     // declaration and read at all FOUR factories below.
-                    const bool auto80 = writtenAutomaticKw80(bm);
+                    bool auto80 = writtenAutomaticKw80(bm);
+                    // § subroutineLifetimeLocal494, SITE 1 of 2 — the BLOCK
+                    // local: with no lifetime written it takes the enclosing
+                    // subroutine's, through the chain Surelog sees (law and
+                    // citations at lifetimeChainAutomatic494, EmitHelpers.h).
+                    // Read at the same four factories as the written flag.
+                    if (!auto80 && !writtenStaticKw494(bm) &&
+                        lifetimeChainAutomatic494(b) &&
+                        lawOn(494, "R11U494_SUBLIFE_OFF")) {
+                        auto80 = true;
+                        lawTrace(494, "subroutineLifetimeLocal494",
+                                 "block " + std::string(bm.name));
+                    }
                     // Package/class scopes keep `::` all the way down: a body
                     // local of svunit_testsuite::report is
                     // svunit_pkg::svunit_testsuite::report::match, matching

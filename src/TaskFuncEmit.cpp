@@ -9099,6 +9099,63 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 funcMap[&fmv] = v;
                 fvars->push_back(v);
             }
+            // § subroutineLifetimeLocal494, SITE 2 of 2 — the SUBROUTINE-BODY
+            // local of the BLOCK-ITEM production (`blockItems9`: Surelog's
+            // compileDataDeclaration with pstmt = the task_func itself; the
+            // TF-ITEM production is pass 139's tfItemLocalAutomaticIsNotWrittenStatic139
+            // and already automatic).  With no lifetime written the local takes
+            // the subroutine's own flag (law and citations at
+            // lifetimeChainAutomatic494, EmitHelpers.h), written on the
+            // compileVariable result: the variable, a ref_var, or the ELEMENT
+            // of an array_var — never the array_var (grid fa10 `arr`, fa17
+            // `q`/`dyn`, fb07 `q`).  Every factory above has run, so this one
+            // pass covers all of them.
+            //
+            // § subroutineLifetimeLocal494 (v11u494 VERIFIER FIX, switch
+            // R11V494_WRITTENAUTOARR_OFF; case tests/probe/v11u494repro/cases/
+            // VB/vb04_static_arrays) — a WRITTEN `automatic` reaches the same
+            // compileVariable result (CompileStmt.cpp:1152-1155 sets
+            // automatic_status, :1212 writes it), so an ARRAY body local written
+            // `automatic` carries the flag on its ELEMENT in ANY subroutine:
+            // `function static g(); automatic int aa[2];` golden reads 1 on
+            // the int_var and 0 on the array_var; § r10fsv3 below the
+            // factories marks only the scalar fallback, so the element read 0
+            // (pristine and law binary alike).  Scalars are left to § r10fsv3.
+            const bool chain494 = blockItems9 && lifetimeChainAutomatic494(tf) &&
+                                  lawOn(494, "R11U494_SUBLIFE_OFF");
+            const bool wauto494v =
+                blockItems9 && lawFixOn(494, "R11V494_WRITTENAUTOARR_OFF");
+            if (chain494 || wauto494v) {
+                for (auto& fmv : sub.members()) {
+                    if (fmv.kind != SymbolKind::Variable || &fmv == sub.returnValVar ||
+                        fmv.name == "this")
+                        continue;
+                    auto it494 = funcMap.find(&fmv);
+                    if (it494 == funcMap.end() || !it494->second ||
+                        std::find(fvars->begin(), fvars->end(), it494->second) ==
+                            fvars->end())
+                        continue;
+                    const WrittenLife139 wl494 = writtenLife139(fmv);
+                    UHDM::any* o494 = it494->second;
+                    if (wl494 == WrittenLife139::Automatic) {
+                        if (!wauto494v || o494->UhdmType() != UHDM::uhdmarray_var)
+                            continue;
+                        lawTrace(494, "subroutineLifetimeLocal494",
+                                 "written-automatic array " + std::string(fmv.name));
+                    }
+                    else if (wl494 != WrittenLife139::None || !chain494)
+                        continue;
+                    if (o494->UhdmType() == UHDM::uhdmarray_var) {
+                        if (auto* el494 = static_cast<UHDM::array_var*>(o494)->Variables())
+                            for (auto* e494 : *el494)
+                                e494->VpiAutomatic(true);
+                    }
+                    else if (auto* v494 = any_cast<UHDM::variables*>(o494))
+                        v494->VpiAutomatic(true);
+                    lawTrace(494, "subroutineLifetimeLocal494",
+                             "body " + std::string(fmv.name));
+                }
+            }
             fvarsAll71 = fvars;
             // § ctorBodyLocalsNotOnFunc71 — A CLASS CONSTRUCTOR carries NO
             // vpiVariables vector.  Its body locals are listed on the BODY

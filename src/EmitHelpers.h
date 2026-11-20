@@ -16183,4 +16183,53 @@ inline std::vector<CloneLvFormalTd449>& cloneLvFormalTd449() {
     return v;
 }
 
+// § subroutineLifetimeLocal494 (r11u494, Surelog v1.88's 785ff68e66 "Give a
+// function local the lifetime of its subroutine"; switch R11U494_SUBLIFE_OFF;
+// grid tools/probe/r11u494repro/cases/FA, FB).  Surelog's statement-level
+// `CompileHelper::compileDataDeclaration` (third_party/Surelog
+// src/DesignCompile/CompileStmt.cpp:1140-1150) now opens with the lifetime of
+// the enclosing subroutine instead of `false`: it walks `pstmt`'s VpiParent
+// chain and takes `task_func::VpiAutomatic()` of the first function / task,
+// stopping (static) at a module_inst, package, interface_inst, program or
+// class_defn or at a null parent; a written `automatic` / `static` still
+// overrides it (:1152-1161) and the flag is written on compileVariable's result
+// (:1212), so an array local's ELEMENT carries it and its array_var does not.
+// The subroutine's own VpiAutomatic is its WRITTEN `automatic` qualifier
+// (setFuncTaskQualifiers, CompileStmt.cpp:2077-2080, called at :2171 and
+// :2542 before the body is compiled) — exactly the flag this exporter already
+// writes on the task_func, so the law reads the emitted task_func.
+//
+// The chain is the PARTIALLY BUILT one: compileStmt parents a statement only
+// after compiling it (:1084), so an if / case / loop / delay / wait body sees
+// a parentless statement and stops (static: grid fa07, fa08, fa18 case arm,
+// fa20, fb02 foreach / do / #1 / forever).  Only three constructs keep the
+// chain whole: a begin / fork (parented before its items, :335, :430; fa05,
+// fa06, fa09, fa18 fork arm, fb03, fb04), an event control (parented before
+// its body, :1391; fb02 `@(ev) begin`), and an immediate / deferred assertion,
+// whose action blocks are compiled against the assertion's own pstmt
+// (CompileAssertion.cpp:289-296, :383-390).  `lifetimeChainAutomatic494(p)`
+// walks OUR parent chain from `p` the same way: through those kinds, to the
+// subroutine's flag; anything else answers false.
+inline bool lifetimeChainAutomatic494(const UHDM::any* p) {
+    for (; p != nullptr; p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+            case UHDM::uhdmfunction:
+            case UHDM::uhdmtask:
+                return static_cast<const UHDM::task_func*>(p)->VpiAutomatic();
+            case UHDM::uhdmbegin:
+            case UHDM::uhdmnamed_begin:
+            case UHDM::uhdmfork_stmt:
+            case UHDM::uhdmnamed_fork:
+            case UHDM::uhdmevent_control:
+            case UHDM::uhdmimmediate_assert:
+            case UHDM::uhdmimmediate_assume:
+            case UHDM::uhdmimmediate_cover:
+                continue;
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
 } // namespace slang_uhdm
