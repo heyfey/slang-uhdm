@@ -155,8 +155,10 @@ Direct harness use:
 the downstream consumer to the same result as Surelog's. For every
 uhdm2rtlil test two lanes run uhdm2rtlil's own flow (`read_uhdm` through the
 Yosys plugin, RTLIL before and after `hierarchy`/`proc`/`opt`, `synth`, the
-gate-level netlist): one from the database uhdm2rtlil's own Surelog writes
-(its flags, cached in the golden cache), one from slang-uhdm's. The verdict
+gate-level netlist): one from the database the pinned Surelog (the golden producer) writes
+with uhdm2rtlil's flags, cached in the golden cache, one from slang-uhdm's.
+uhdm2rtlil's own Surelog can be a few commits past the release it names;
+the lane follows this repository's pin, and `UHDM2RTLIL_SURELOG` overrides. The verdict
 per test is IDENTICAL (same Yosys status and byte-identical RTLIL and
 netlist), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
 proves the netlists equivalent), DIVERGENT, STATUS_DIFF, SLANG_REJECT or

@@ -46,8 +46,11 @@ import verify_golden as vg  # noqa: E402
 U2R = os.environ.get('UHDM2RTLIL_ROOT') or os.path.join(vg.REPO_ROOT, 'third_party', 'uhdm2rtlil')
 YOSYS = vg._tool('YOSYS', os.path.join(U2R, 'out', 'current', 'bin', 'yosys'), shutil.which('yosys'))
 PLUGIN = os.environ.get('UHDM2RTLIL_PLUGIN') or os.path.join(U2R, 'build', 'uhdm2rtlil.so')
-U2R_SURELOG = vg._tool('UHDM2RTLIL_SURELOG',
-                       os.path.join(U2R, 'build', 'third_party', 'Surelog', 'bin', 'surelog'))
+# The Surelog lane is built by the golden producer (the pinned Surelog this
+# repository names), not by the Surelog uhdm2rtlil carries: the two can differ
+# by a few commits, and the downstream verdict must compare our database with
+# the specification's. UHDM2RTLIL_SURELOG still overrides.
+U2R_SURELOG = vg._tool('UHDM2RTLIL_SURELOG', vg.SURELOG)
 EQUIV = os.path.join(U2R, 'test', 'test_equivalence.sh')
 DOWNSTREAM_FLAGS = ['-DSYNTHESIS', '-filterprotected', '-d', 'vpi_ids', '-d', 'uhdm']
 STATUSES_JUDGED = ('OK', 'NO_GATES')
@@ -56,7 +59,7 @@ STATUSES_JUDGED = ('OK', 'NO_GATES')
 def surelog_identity():
     out = subprocess.run([U2R_SURELOG, '--version'], capture_output=True, text=True).stdout
     ver = next((l.split(':', 1)[1].strip() for l in out.splitlines() if l.startswith('VERSION')), '?')
-    src = os.path.join(U2R, 'third_party', 'Surelog')
+    src = os.path.join(vg.SURELOG_ROOT) if U2R_SURELOG == vg.SURELOG else os.path.join(U2R, 'third_party', 'Surelog')
     rev = subprocess.run(['git', '-C', src, 'rev-parse', '--short', 'HEAD'],
                          capture_output=True, text=True).stdout.strip()
     return f'surelog {ver} @{rev}'
