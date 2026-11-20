@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3483. Cases in the gate: 32107, tied to one law 30856, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2819;
+Laws with a commit on this branch: 2821;
 laws with cases in the gate: 2511.
 
 ## 1. Laws
@@ -20641,7 +20641,7 @@ laws with cases in the gate: 2511.
 - cases in the evidence (tools/probe/): none
 
 ### `patternElemWidthByCount495`
-- commits: none on this branch
+- commits: c4eefe082
 - pass: r11u495repro (verified by v11u495repro)
 - switches: R11U495_PATELEMW_OFF R11U495_SIZEFOLD_OFF R11V495_CLASSTP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -25276,7 +25276,7 @@ laws with cases in the gate: 2511.
 - also mentioned by: r11u217verify
 
 ### `sizeFormFoldedDim495`
-- commits: none on this branch
+- commits: c4eefe082
 - pass: r11u495repro (verified by v11u495repro)
 - switches: R11U495_PATELEMW_OFF R11U495_SIZEFOLD_OFF R11V495_CLASSTP_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(4) src/ParamEmit.cpp(2) src/TypeEmit.cpp(6) src/UhdmExporter.cpp(1)
