@@ -13481,8 +13481,34 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // ...and only when every unpacked dim is a LITERAL expression:
             // see unpackedDimsAllLiteral (a `[CNT]` bound never reduces for
             // Surelog's instance-less evaluation, so the size stays 1).
+            // § sizeFormFoldedDim495 — Surelog v1.88 sizes a named `[CNT]`
+            // from the constant compileExpression folded it to, so a dim
+            // whose emitted range carries that folded constant no longer
+            // blocks the count (CompileExpression.cpp:4983-4989).
+            auto allFold495 = [&]() {
+                auto* d495 = ps.getSyntax();
+                if (!prng || !d495 ||
+                    d495->kind != syntax::SyntaxKind::Declarator)
+                    return false;
+                auto& dims495 = d495->as<syntax::DeclaratorSyntax>().dimensions;
+                if (dims495.size() != prng->size())
+                    return false;
+                for (size_t i495 = 0; i495 < dims495.size(); ++i495) {
+                    auto* sp495 = dims495[i495]->specifier;
+                    if (sp495 &&
+                        sp495->kind == syntax::SyntaxKind::RangeDimensionSpecifier &&
+                        sp495->as<syntax::RangeDimensionSpecifierSyntax>()
+                                .selector->as_if<syntax::RangeSelectSyntax>())
+                        continue;
+                    if (rangeSizeFolded495((*prng)[i495]) <= 0)
+                        return false;
+                }
+                lawTrace(495, "§ sizeFormFoldedDim495", "param " + afull);
+                return true;
+            };
             if (((inPackage && topView) || (!inPackage && isImported)) &&
-                unpackedDimsAllLiteral(ps)) {
+                (unpackedDimsAllLiteral(ps) ||
+                 (lawOn(495, "R11U495_SIZEFOLD_OFF") && allFold495()))) {
                 auto& uat9 = ps.getType().getCanonicalType();
                 if (uat9.kind == SymbolKind::FixedSizeUnpackedArrayType) {
                     auto w9 = uat9.as<FixedSizeUnpackedArrayType>().range.width();

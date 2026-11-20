@@ -9145,8 +9145,13 @@ UHDM::any* UhdmExporter::makeHoistHolder77(const Symbol& sym77, int kind77,
             av77->VpiRandType(1);
             av77->VpiVisibility(1);
             av77->VpiArrayType(1);
-            if (auto* rngs77 = buildUnpackedRanges(sym77, av77))
+            if (auto* rngs77 = buildUnpackedRanges(sym77, av77)) {
                 av77->Ranges(rngs77);
+                // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
+                if (!holderOff80() && lawOn(495, "R11U495_SIZEFOLD_OFF"))
+                    av77->VpiSize(
+                        sizeFormFold495(sym77, rngs77, av77->VpiSize(), true));
+            }
             // § caImportedPkgHoistUnpackedBuilder80 — THE ELEMENT IS THE
             // ELEMENT TYPESPEC'S OWN KIND, minted by the same table the
             // SCALAR road reads, and typed by the HOME PACKAGE'S OWN object
@@ -9226,8 +9231,13 @@ UHDM::any* UhdmExporter::makeHoistHolder77(const Symbol& sym77, int kind77,
                 }
                 an77->VpiSize(n80);
             }
-            if (auto* rngs77 = buildUnpackedRanges(sym77, an77))
+            if (auto* rngs77 = buildUnpackedRanges(sym77, an77)) {
                 an77->Ranges(rngs77);
+                // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
+                if (!holderOff80() && lawOn(495, "R11U495_SIZEFOLD_OFF"))
+                    an77->VpiSize(
+                        sizeFormFold495(sym77, rngs77, an77->VpiSize(), true));
+            }
             // § caImportedPkgHoistUnpackedBuilder80 — the element's NAME is
             // the one-hop rule (`hoistElemNamed80`), not the element's class:
             // a `wire [7:0]` element and a typedef-CHAIN element are both
@@ -24940,10 +24950,21 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         *dim->specifier
                              ->as<syntax::RangeDimensionSpecifierSyntax>()
                              .selector;
+                    // § sizeFormFoldedDim495 — Surelog v1.88 sizes the
+                    // dimension from the constant compileExpression folded
+                    // `[N]` to when evalExpr gave no value
+                    // (CompileExpression.cpp:4983-4989), so `m[N]` fans out
+                    // to every element (c99b16d9bd, povik/sv-elab#304).
                     if (auto* bs0 = sel0.as_if<syntax::BitSelectSyntax>())
                         if (bs0->expr &&
-                            !sizeDimFoldsWithoutParams(*bs0->expr))
-                            nElem = 1;
+                            !sizeDimFoldsWithoutParams(*bs0->expr)) {
+                            if (lawOn(495, "R11U495_SIZEFOLD_OFF"))
+                                lawTrace(495, "§ sizeFormFoldedDim495",
+                                         "ifacearr port " + prefix + "." +
+                                             std::string(portBase->name));
+                            else
+                                nElem = 1;
+                        }
                 }
                 auto* insts = s.MakeInstanceVec();
                 for (size_t i = 0; i < parr.elements.size() && i < nElem; i++) {

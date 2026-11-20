@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3481. Cases in the gate: 32089, tied to one law 30838, listed with `?`
+Laws: 3483. Cases in the gate: 32107, tied to one law 30856, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2819;
-laws with cases in the gate: 2509.
+laws with cases in the gate: 2511.
 
 ## 1. Laws
 
@@ -1996,9 +1996,10 @@ laws with cases in the gate: 2509.
 - commits: none on this branch
 - pass: r11u80repro (verified by r11v80repro)
 - switches: R11U80_HOLDER_OFF R11U80_VARNT_OFF
-- source: src/ModuleEmit.cpp(2)
+- source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u80repro/grid/b1_bindvis/dut.sv? r11u80repro/grid/b2_homes/dut.sv? r11u80repro/grid/b5_walkedge/dut.sv? r11u80repro/grid/g1_netkinds/dut.sv? r11u80repro/grid/g2_importshapes/dut.sv? r11u80repro/grid/g4_edges/dut.sv? r11u80repro/grid/v6_ifacepkg/dut.sv? r11u80repro/grid/v9_hops/dut.sv? r11u80repro/grid/va_netstructkinds/dut.sv? r11u80repro/grid/vc_netkw/dut.sv? r11u80repro/grid/vd_structmem/dut.sv? r11u80repro/grid/ve_ifacenet/dut.sv? r11u80repro/grid/vg_constauto/dut.sv? r11u80repro/grid/w8_unitname/dut.sv? r11u80repro/grid/xb_arrnet/dut.sv? r11u80repro/grid/xc_impw/dut.sv? r11u80repro/grid/xe_impkind/dut.sv? r11u80repro/grid/xg_genimp/dut.sv? r11u80repro/grid/xi_genimp2/dut.sv? r11u80repro/grid/xj_twoinst/dut.sv? r11u80repro/grid/xk_order/dut.sv? r11u80repro/grid/xl_impclimb/dut.sv? r11u80repro/grid/y1_pkgnetkind/dut.sv? r11u80repro/grid/y5_defnettype/dut.sv? r11u80repro/grid/y6_hoistconv/dut.sv? r11v80repro/grid/q8_sizefaces/dut.sv
+- also mentioned by: r11u495repro
 
 ### `caImportedPkgHoistUnpackedTdRoad80`
 - commits: none on this branch
@@ -9986,7 +9987,7 @@ laws with cases in the gate: 2509.
 - corpus tests: Assert SVSwitch SimpleUVM Yosys
 - cases in the gate (tests/probe/): r11u243repro/decode/tf_f03_unit r11u249repro/decode/E/e01_2d_td r11u249repro/decode/E/e02_dynq r11u249repro/decode/E/e03_2d_kw
 - cases in the evidence (tools/probe/): r10svs6repro/b3_arraykind.sv r10svs6repro/v2_kind.sv r11u243repro/decode/tf_f01_td2d/dut.sv r11u243repro/decode/tf_f02_kinds/dut.sv r11u243repro/decode/tf_f04_clstd/dut.sv
-- also mentioned by: r10buvm31repro r11u243repro r11u245repro r11u249repro
+- also mentioned by: r10buvm31repro r11u243repro r11u245repro r11u249repro r11u495repro
 
 ### `fixedOuterAssocInnerReg223`
 - commits: 75a564b01
@@ -10001,11 +10002,11 @@ laws with cases in the gate: 2509.
 ### `fixedUnpackedCount6`
 - commits: babc0040a
 - pass: r10svs6repro
-- source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2) src/UhdmExporter.cpp(2)
+- source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(2)
 - corpus tests: SVSwitch
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10svs6repro/v1_gaps.sv r11v80repro/grid/q2_dims/dut.sv
-- also mentioned by: r11u80repro r11v80repro
+- also mentioned by: r11u495repro r11u80repro r11v80repro
 
 ### `fnDeclOnlyFirstTwice412v`
 - commits: b94cdc046
@@ -20639,6 +20640,14 @@ laws with cases in the gate: 2509.
 - cases in the gate (tests/probe/): r11u403repro/cases/PC/pc01_case_matches r11u403repro/cases/PC/pc02_casex_matches r11u403repro/cases/PC/pc03_casez_unique r11u403repro/cases/PC/pc04_in_begin_with_stmts v11u403repro/cases/VC/vc01_unique_case_in_function v11u403repro/cases/VC/vc02_always_comb_begin v11u403repro/cases/VC/vc03_in_class_method v11u403repro/cases/VP/vp01_unique_pattern_case_casex
 - cases in the evidence (tools/probe/): none
 
+### `patternElemWidthByCount495`
+- commits: none on this branch
+- pass: r11u495repro (verified by v11u495repro)
+- switches: R11U495_PATELEMW_OFF R11U495_SIZEFOLD_OFF R11V495_CLASSTP_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u495repro/cases/PW/b04_four_level
+- cases in the evidence (tools/probe/): r11u495repro/cases/PW/pw01_nested_rows/dut.sv r11u495repro/cases/PW/pw02_shapes/dut.sv? r11u495repro/cases/SI/si03_port_lit/dut.sv? r11u495repro/cases/SN/sn02_nets/dut.sv? r11u495repro/cases/SN/sn03_iface_sig/dut.sv? r11u495repro/cases/SP/sp01_pkg_param/dut.sv? r11u495repro/cases/SP/sp03_import_copy/dut.sv? r11u495repro/cases/SV/sv05_func_local/dut.sv? r11u495repro/cases/SV/sv06_class_prop/dut.sv? r11u495repro/cases/SX/sx01_pkg_var/dut.sv? r11u495repro/cases/SX/sx02_unit_var/dut.sv? v11u495repro/cases/PW/b01_one_level/dut.sv? v11u495repro/cases/PW/b02_two_level/dut.sv? v11u495repro/cases/PW/b03_three_level/dut.sv? v11u495repro/cases/PW/b05_replication/dut.sv? v11u495repro/cases/PW/b06_default/dut.sv? v11u495repro/cases/PW/b07_mixed/dut.sv? v11u495repro/cases/PW/b08_var_targets/dut.sv? v11u495repro/cases/PW/b09_ports/dut.sv? v11u495repro/cases/PW/b10_pkg_param/dut.sv? v11u495repro/cases/PW/b11_struct_elem/dut.sv? v11u495repro/cases/PW/b12_signed_bit/dut.sv? v11u495repro/cases/PW/b13_bit_rows/dut.sv? v11u495repro/cases/SZ/a01_pkg_scoped/dut.sv? v11u495repro/cases/SZ/a03_func_call/dut.sv? v11u495repro/cases/SZ/a06_type_param/dut.sv? v11u495repro/cases/SZ/a07_multidim/dut.sv? v11u495repro/cases/SZ/a08_nets_ports/dut.sv? v11u495repro/cases/SZ/a10_class_param/dut.sv? v11u495repro/cases/SZ/a11_iface_array/dut.sv? v11u495repro/cases/SZ/a12_struct_member/dut.sv? v11u495repro/cases/SZ/a13_typedef_dims/dut.sv? v11u495repro/cases/SZ/a14_one_paren/dut.sv? v11u495repro/cases/SZ/a15_multi_decl/dut.sv? v11u495repro/cases/SZ/a16_iface_var/dut.sv? v11u495repro/cases/SZ/a17_genvar_dep/dut.sv? v11u495repro/cases/SZ/a18_enum_const/dut.sv? v11u495repro/cases/SZ/a20_pkg_param_arr/dut.sv? v11u495repro/cases/SZ/a21_pkg_var/dut.sv? v11u495repro/cases/SZ/a25_pkg_param_lit_md/dut.sv? v11u495repro/cases/SZ/a27_iface_port_noelab/dut.sv? v11u495repro/cases/SZ/a28_class_static/dut.sv? v11u495repro/cases/SZ/a29_class_bits/dut.sv? v11u495repro/cases/SZ/a30_local_scopes/dut.sv? v11u495repro/cases/SZ/a31_iface_port_tp/dut.sv? v11u495repro/cases/SZ/a32_vector_literals/dut.sv? v11u495repro/cases/SZ/a34_iface_pkg_port/dut.sv?
+
 ### `patternHome`
 - commits: none on this branch
 - pass: -
@@ -25265,6 +25274,14 @@ laws with cases in the gate: 2509.
 - cases in the gate (tests/probe/): r11u212repro/cases/SF/f06
 - cases in the evidence (tools/probe/): r11u212repro/cases/SF/f01/c.sv r11u212repro/cases/SF/f01/dut.sv r11u212repro/cases/SF/f02/c.sv r11u212repro/cases/SF/f02/dut.sv r11u212repro/cases/SF/f03/c.sv r11u212repro/cases/SF/f03/dut.sv r11u212repro/cases/SF/f04/c.sv r11u212repro/cases/SF/f04/dut.sv r11u212repro/cases/SF/f05/c.sv r11u212repro/cases/SF/f05/dut.sv r11u214dec/cases/B/f01_ifarr_ovr_file/child.sv r11u214dec/cases/B/f01_ifarr_ovr_file/ifc.sv r11u214dec/cases/B/f01_ifarr_ovr_file/top.sv r11u217verify/cases/SF/f01/c.sv r11u217verify/cases/SF/f01/dut.sv r11u217verify/cases/SF/f02/c.sv r11u217verify/cases/SF/f02/dut.sv v11u212repro/cases/D/d01/d01c.sv v11u212repro/cases/D/d01/dut.sv v11u212repro/cases/D/d02/d02c.sv v11u212repro/cases/D/d02/dut.sv v11u212repro/cases/D/d03/d03c.sv v11u212repro/cases/D/d03/d03m.sv v11u212repro/cases/D/d03/dut.sv v11u212repro/cases/D/d04/d04c.sv v11u212repro/cases/D/d04/dut.sv v11u212repro/cases/D/d05/d05c.sv v11u212repro/cases/D/d05/dut.sv
 - also mentioned by: r11u217verify
+
+### `sizeFormFoldedDim495`
+- commits: none on this branch
+- pass: r11u495repro (verified by v11u495repro)
+- switches: R11U495_PATELEMW_OFF R11U495_SIZEFOLD_OFF R11V495_CLASSTP_OFF
+- source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(4) src/ParamEmit.cpp(2) src/TypeEmit.cpp(6) src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): r11u495repro/cases/SI/si01_port_noovr r11u495repro/cases/SI/si02_port_ovr r11u495repro/cases/SN/sn01_ports r11u495repro/cases/SP/sp02_mod_localparam r11u495repro/cases/SV/sv01_mod_body r11u495repro/cases/SV/sv03_gen_scope r11u495repro/cases/SV/sv04_multidim v11u495repro/cases/SZ/a02_pkg_import v11u495repro/cases/SZ/a04_clog2 v11u495repro/cases/SZ/a05_gen_localparam v11u495repro/cases/SZ/a09_nonansi v11u495repro/cases/SZ/a19_big v11u495repro/cases/SZ/a22_zero_neg v11u495repro/cases/SZ/a23_packed_unpacked v11u495repro/cases/SZ/a24_top_param v11u495repro/cases/SZ/a26_def_view v11u495repro/cases/SZ/a33_pkg_two_importers
+- cases in the evidence (tools/probe/): r11u495repro/cases/PW/pw02_shapes/dut.sv? r11u495repro/cases/SI/si03_port_lit/dut.sv? r11u495repro/cases/SN/sn02_nets/dut.sv? r11u495repro/cases/SN/sn03_iface_sig/dut.sv? r11u495repro/cases/SP/sp01_pkg_param/dut.sv? r11u495repro/cases/SP/sp03_import_copy/dut.sv? r11u495repro/cases/SV/sv02_two_inst/dut.sv r11u495repro/cases/SV/sv05_func_local/dut.sv? r11u495repro/cases/SV/sv06_class_prop/dut.sv? r11u495repro/cases/SX/sx01_pkg_var/dut.sv? r11u495repro/cases/SX/sx02_unit_var/dut.sv? v11u495repro/cases/PW/b01_one_level/dut.sv? v11u495repro/cases/PW/b02_two_level/dut.sv? v11u495repro/cases/PW/b03_three_level/dut.sv? v11u495repro/cases/PW/b05_replication/dut.sv? v11u495repro/cases/PW/b06_default/dut.sv? v11u495repro/cases/PW/b07_mixed/dut.sv? v11u495repro/cases/PW/b08_var_targets/dut.sv? v11u495repro/cases/PW/b09_ports/dut.sv? v11u495repro/cases/PW/b10_pkg_param/dut.sv? v11u495repro/cases/PW/b11_struct_elem/dut.sv? v11u495repro/cases/PW/b12_signed_bit/dut.sv? v11u495repro/cases/PW/b13_bit_rows/dut.sv? v11u495repro/cases/SZ/a01_pkg_scoped/dut.sv? v11u495repro/cases/SZ/a03_func_call/dut.sv? v11u495repro/cases/SZ/a06_type_param/dut.sv? v11u495repro/cases/SZ/a07_multidim/dut.sv? v11u495repro/cases/SZ/a08_nets_ports/dut.sv? v11u495repro/cases/SZ/a10_class_param/dut.sv? v11u495repro/cases/SZ/a11_iface_array/dut.sv? v11u495repro/cases/SZ/a12_struct_member/dut.sv? v11u495repro/cases/SZ/a13_typedef_dims/dut.sv? v11u495repro/cases/SZ/a14_one_paren/dut.sv? v11u495repro/cases/SZ/a15_multi_decl/dut.sv? v11u495repro/cases/SZ/a16_iface_var/dut.sv? v11u495repro/cases/SZ/a17_genvar_dep/dut.sv? v11u495repro/cases/SZ/a18_enum_const/dut.sv? v11u495repro/cases/SZ/a20_pkg_param_arr/dut.sv? v11u495repro/cases/SZ/a21_pkg_var/dut.sv? v11u495repro/cases/SZ/a25_pkg_param_lit_md/dut.sv? v11u495repro/cases/SZ/a27_iface_port_noelab/dut.sv? v11u495repro/cases/SZ/a28_class_static/dut.sv? v11u495repro/cases/SZ/a29_class_bits/dut.sv? v11u495repro/cases/SZ/a30_local_scopes/dut.sv? v11u495repro/cases/SZ/a31_iface_port_tp/dut.sv? v11u495repro/cases/SZ/a32_vector_literals/dut.sv? v11u495repro/cases/SZ/a34_iface_pkg_port/dut.sv?
 
 ### `sizeReachFollowsWalker219v`
 - commits: 01dc93ab0 896ec6439
@@ -31319,6 +31336,7 @@ lists it under the law).
 | r11u492repro |  | `pkgRetTopArgTsImportClone492` `tfArgQualVecTdShared492` | 36 | 6 |
 | r11u493repro |  | `enumCastChainKeepsInnerCast493` | 20 | 2 |
 | r11u494repro |  | `subroutineLifetimeLocal494` | 22 | 8 |
+| r11u495repro |  | `patternElemWidthByCount495` `sizeFormFoldedDim495` | 7 | 12 |
 | r11u49repro |  | `pkgScopeMemberSelect49` `unpackedPkgPatFlat49` | 1 | 13 |
 | r11u4repro |  | `ifacePortViewPaFoldsDeclDefault` | 0 | 3 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
@@ -31688,6 +31706,7 @@ lists it under the law).
 | v11u491repro | r11u491repro | `bitNegBareNameActual491` `bitNegTypedOperandSize491` `bitNegUnsizedBasedActual491` `ovRefUnszBasedFormCopy491v` `ovSizedActualMoreBases491` `ovUnsizedBasedActualForm491` `unboundedDepBesideDefparam491` `unboundedSubSize64_491` | 171 | 98 |
 | v11u493repro | r11u493repro | `enumCastChainKeepsInnerCast493` | 40 | 10 |
 | v11u494repro | r11u494repro | `subroutineLifetimeLocal494` | 28 | 20 |
+| v11u495repro | r11u495repro | `patternElemWidthByCount495` `sizeFormFoldedDim495` | 11 | 36 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

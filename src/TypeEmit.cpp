@@ -33815,6 +33815,173 @@ int32_t UhdmExporter::fixedUnpackedCount6(const Symbol& sym) {
     return total;
 }
 
+// § sizeFormFoldedDim495 — A C-STYLE `[N]` DIMENSION IS SIZED BY ITS FOLDED
+// CONSTANT WHEN `evalExpr` GIVES NO VALUE (Surelog v1.88, c99b16d9bd #4255).
+//
+// `CompileHelper::compileRanges`' "specified by size" branch
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4954-4989)
+// still multiplies `size` by `ExprBuilder::evalExpr`'s value when it is valid
+// (`:4965-4971`), but now, when it is NOT and `reduce == Reduce::Yes`, it
+// multiplies by the value of the constant `compileExpression` folded the same
+// node to (`:4983-4989`, `!invalidValue && rint > 0`).  That folded constant
+// is the very operand the range's right bound wraps in `N - 1`
+// (`:5077-5095`), so the emitted range is its own witness: a size-form range
+// (`UINT:0` left, a `vpiSubOp` right) whose first operand is a constant.  A
+// dimension that did not fold (`Reduce::No`, the definition view; a name the
+// reducer cannot see) keeps a non-constant operand and still contributes 1.
+//
+// Every v1.87 site that reproduced the old "a named `[N]` contributes 1"
+// quirk (§ fixedUnpackedCount6, § caImportedPkgHoistUnpackedSizeFolds80, the
+// array_net twin, the parameter and interface-array-port sites) multiplies
+// the folded value back in through this helper.  Grid
+// tools/probe/r11u495repro/cases; measured on the 528-row v1.88 cluster.
+int64_t UhdmExporter::rangeSizeFolded495(const UHDM::range* r) {
+    if (!r)
+        return 0;
+    auto* l495 = r->Left_expr();
+    auto* r495 = r->Right_expr();
+    if (!l495 || !r495 || l495->UhdmType() != UHDM::uhdmconstant ||
+        r495->UhdmType() != UHDM::uhdmoperation)
+        return 0;
+    if (((const UHDM::constant*)l495)->VpiValue() != "UINT:0")
+        return 0;
+    auto* op495 = (const UHDM::operation*)r495;
+    if (op495->VpiOpType() != vpiSubOp || !op495->Operands() ||
+        op495->Operands()->size() != 2)
+        return 0;
+    auto* a495 = (*op495->Operands())[0];
+    if (!a495 || a495->UhdmType() != UHDM::uhdmconstant)
+        return 0;
+    std::string_view v495 = ((const UHDM::constant*)a495)->VpiValue();
+    int base495 = 10;
+    if (v495.substr(0, 5) == "UINT:" || v495.substr(0, 4) == "INT:" ||
+        v495.substr(0, 4) == "DEC:")
+        base495 = 10;
+    else if (v495.substr(0, 4) == "BIN:")
+        base495 = 2;
+    else if (v495.substr(0, 4) == "HEX:")
+        base495 = 16;
+    else if (v495.substr(0, 4) == "OCT:")
+        base495 = 8;
+    else
+        return 0;
+    std::string d495(v495.substr(v495.find(':') + 1));
+    if (d495.empty() || d495.size() > 64)
+        return 0;
+    errno = 0;
+    char* end495 = nullptr;
+    unsigned long long n495 = std::strtoull(d495.c_str(), &end495, base495);
+    if (errno || !end495 || *end495 || n495 == 0 || n495 > ((1ULL << 30)))
+        return 0;
+    return (int64_t)n495;
+}
+
+// v11u495: does a class property's dimension expression name (directly, or
+// through a class localparam/parameter initializer or a class typedef) one
+// of the enclosing class's type parameters?  Only CLASS scopes answer yes.
+static bool classTypeParamDim495(const Symbol& sym, const syntax::SyntaxNode& e0) {
+    auto* sc = sym.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::ClassType)
+        return false;
+    std::function<bool(const syntax::SyntaxNode&, int)> dep =
+        [&](const syntax::SyntaxNode& n, int depth) -> bool {
+        if (depth > 8)
+            return false;
+        for (size_t i = 0, e = n.getChildCount(); i < e; ++i) {
+            if (auto* c = n.childNode(i)) {
+                if (dep(*c, depth))
+                    return true;
+                continue;
+            }
+            auto t = n.childToken(i);
+            if (t.kind != parsing::TokenKind::Identifier)
+                continue;
+            auto* f = sc->find(t.valueText());
+            if (!f)
+                continue;
+            if (f->kind == SymbolKind::TypeParameter)
+                return true;
+            if (f->kind == SymbolKind::Parameter || f->kind == SymbolKind::TypeAlias)
+                if (auto* fs = f->getSyntax(); fs && dep(*fs, depth + 1))
+                    return true;
+        }
+        return false;
+    };
+    return dep(e0, 0);
+}
+
+int32_t UhdmExporter::sizeFormFold495(const Symbol& sym,
+                                      const UHDM::VectorOfrange* ranges,
+                                      int32_t oldSize, bool pred80) {
+    if (!ranges)
+        return oldSize;
+    auto* dsyn495 = sym.getSyntax();
+    if (!dsyn495 || dsyn495->kind != syntax::SyntaxKind::Declarator)
+        return oldSize;
+    auto& dims495 = dsyn495->as<syntax::DeclaratorSyntax>().dimensions;
+    if (dims495.size() != ranges->size())
+        return oldSize;
+    auto names495 = [](const syntax::SyntaxNode& n0) {
+        bool named = false;
+        std::function<void(const syntax::SyntaxNode&)> walk =
+            [&](const syntax::SyntaxNode& n) {
+                for (size_t i = 0, e = n.getChildCount(); i < e; ++i) {
+                    if (auto* c = n.childNode(i))
+                        walk(*c);
+                    else if (auto t = n.childToken(i);
+                             t.kind == parsing::TokenKind::Identifier ||
+                             t.kind == parsing::TokenKind::SystemIdentifier ||
+                             t.kind == parsing::TokenKind::Dollar)
+                        named = true;
+                }
+            };
+        walk(n0);
+        return named;
+    };
+    int64_t size495 = oldSize;
+    for (size_t i = 0; i < dims495.size(); ++i) {
+        auto* sp = dims495[i]->specifier;
+        if (!sp || sp->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            continue;
+        auto* bs = sp->as<syntax::RangeDimensionSpecifierSyntax>()
+                       .selector->as_if<syntax::BitSelectSyntax>();
+        if (!bs || !bs->expr)
+            continue;
+        bool countedOne = pred80
+                              ? names495(*bs->expr)
+                              : bs->expr->kind !=
+                                    syntax::SyntaxKind::IntegerLiteralExpression;
+        if (!countedOne)
+            continue;
+        // § sizeFormFoldedDim495 (v11u495 fix) — a CLASS property's `[N]`
+        // whose value depends on one of the class's TYPE parameters
+        // (`[$bits(T)]`, `[LB]` with `localparam int LB = $bits(T) / 4`)
+        // does not fold in Surelog's class compile: the golden right bound
+        // keeps the `$bits(T)` sys_func_call and the dim still contributes 1
+        // (tools/probe/v11u495repro/cases/SZ/a29_class_bits u1 and u4:
+        // golden vpiSize 1), while a value-parameter `[N]` in the same class
+        // folds (vpiSize = N).  Our range already folds `$bits(T)` there, so
+        // the witness is skipped.
+        if (classTypeParamDim495(sym, *bs->expr) &&
+            fixOn(495, "R11V495_CLASSTP_OFF")) {
+            lawTrace(495, "§ sizeFormFoldedDim495",
+                     std::string(sym.name) + " dim " + std::to_string(i) +
+                         " class type-parameter dependent, kept 1");
+            continue;
+        }
+        int64_t v = rangeSizeFolded495((*ranges)[i]);
+        if (v <= 0)
+            continue;
+        lawTrace(495, "§ sizeFormFoldedDim495",
+                 std::string(sym.name) + " dim " + std::to_string(i) + " x" +
+                     std::to_string(v));
+        size495 *= v;
+        if (size495 > ((int64_t)1 << 30))
+            return oldSize;
+    }
+    return (int32_t)size495;
+}
+
 UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string& name,
                                             const std::string& fullName, UHDM::BaseClass* m,
                                             UHDM::typespec* elemTs) {
@@ -33858,6 +34025,9 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     UHDM::VectorOfrange* avRanges = buildUnpackedRanges(sym, av);
     if (avRanges)
         av->Ranges(avRanges);
+    // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
+    if (avRanges && lawOn(495, "R11U495_SIZEFOLD_OFF"))
+        av->VpiSize(sizeFormFold495(sym, avRanges, av->VpiSize(), false));
 
     // An ENUM- or packed-STRUCT-typedef unpacked-array element: the reg is an
     // enum_var / struct_var carrying the SHARED per-use enum_typespec /
@@ -34949,8 +35119,12 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
     }
     an->VpiSize(total);
 
-    if (auto* ranges = buildUnpackedRanges(sym, an))
+    if (auto* ranges = buildUnpackedRanges(sym, an)) {
         an->Ranges(ranges);
+        // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
+        if (lawOn(495, "R11U495_SIZEFOLD_OFF"))
+            an->VpiSize(sizeFormFold495(sym, ranges, total, false));
+    }
 
     // A struct-element array (mem_s mem[8]) carries a struct_net element whose
     // fullname DOUBLES the signal name, referencing the shared struct_typespec.

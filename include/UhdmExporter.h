@@ -8932,6 +8932,17 @@ private:
     // (product of the dim widths; a PARAM-sized dim contributes 1).  Shared by
     // the module-scope emitArrayVar and the class-property arm.
     int32_t fixedUnpackedCount6(const slang::ast::Symbol& sym);
+    // § sizeFormFoldedDim495 — Surelog v1.88 sizes a C-style `[N]` dimension
+    // from compileExpression's folded constant when evalExpr gave no value
+    // (CompileExpression.cpp:4983-4989).  `rangeSizeFolded495` reads that
+    // folded constant off an emitted size-form range (0 when it is not one);
+    // `sizeFormFold495` multiplies it into `oldSize` for every declarator dim
+    // the old site counted as 1 (`pred80`: the § 80 "names something"
+    // predicate, else the § 6 "not an integer literal" one).
+    static int64_t rangeSizeFolded495(const UHDM::range* r);
+    static int32_t sizeFormFold495(const slang::ast::Symbol& sym,
+                                   const UHDM::VectorOfrange* ranges,
+                                   int32_t oldSize, bool pred80);
     // The associative dimensions of a class property: vpiIndexTypespec for
     // the outermost, a `STRING:associative` marker vpiRange per inner one.
     void emitAssocDims(const slang::ast::Symbol& cp,

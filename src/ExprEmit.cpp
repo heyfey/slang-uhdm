@@ -56629,6 +56629,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                               .getBitWidth();
                             if (iw9 > 0)
                                 tot9 = (int32_t)pct9.getBitWidth() / iw9;
+                            // § patternElemWidthByCount495 — Surelog v1.88's
+                            // `adjustOpSize` (8505cd807d #4185,
+                            // third_party/Surelog/src/DesignCompile/
+                            // CompileHelper.cpp:5625-5638) takes the element
+                            // width from the PATTERN's own operand count,
+                            // `fullSize / nelem`, and keeps the old
+                            // `fullSize / innerSize` (the element COUNT) only
+                            // when that does not divide.  `logic [1:0][2:0]
+                            // [3:0] P = '{'{..},'{..}}` sizes each row 12,
+                            // not 6 (ParameterPackedArray).
+                            int32_t full495 = (int32_t)pct9.getBitWidth();
+                            int32_t n495 = (int32_t)operands->size();
+                            if (n495 > 0 && full495 > 0 && full495 % n495 == 0 &&
+                                lawOn(495, "R11U495_PATELEMW_OFF")) {
+                                if (tot9 != full495 / n495)
+                                    lawTrace(495, "§ patternElemWidthByCount495",
+                                             std::to_string(tot9) + " -> " +
+                                                 std::to_string(full495 / n495));
+                                tot9 = full495 / n495;
+                            }
                         }
                         if (tot9 >= 1) {
                             if (operands->front()->UhdmType() ==

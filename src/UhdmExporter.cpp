@@ -10640,8 +10640,12 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             // 9:16-9:21) and the SIZE TOKEN alone for a `[4]` dim (b3 c01_size,
             // 8:16-8:17; SVSwitch witness 1, 17:43-17:44).
             if (fixedElem6) {
-                if (auto* rngs6 = buildUnpackedRanges(cp, av))
+                if (auto* rngs6 = buildUnpackedRanges(cp, av)) {
                     av->Ranges(rngs6);
+                    // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
+                    if (!mixed410 && lawOn(495, "R11U495_SIZEFOLD_OFF"))
+                        av->VpiSize(sizeFormFold495(cp, rngs6, av->VpiSize(), false));
+                }
             }
             else if (mixed410) {
                 // § classBoundedQueueMultiDim410 — the fixed dims through the
