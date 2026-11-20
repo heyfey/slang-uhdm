@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3481. Cases in the gate: 32089, tied to one law 30838, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2818;
+Laws with a commit on this branch: 2819;
 laws with cases in the gate: 2509.
 
 ## 1. Laws
@@ -26010,7 +26010,7 @@ laws with cases in the gate: 2509.
 - cases in the evidence (tools/probe/): r11u404repro/cases/BC/bc02/dut.sv r11u404repro/cases/BC/bc03/dut.sv v11u404repro/cases/VB/vb01/dut.sv v11u404repro/cases/VB/vb03/dut.sv
 
 ### `subroutineLifetimeLocal494`
-- commits: none on this branch
+- commits: 0e15fe801
 - pass: r11u494repro (verified by v11u494repro)
 - switches: R11U494_OFF R11U494_SUBLIFE_OFF
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
