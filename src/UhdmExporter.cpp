@@ -22294,6 +22294,10 @@ UHDM::design* UhdmExporter::exportDesign() {
     // identical reason: this is where the base's elaborated `param_assign` Rhs
     // finally SAYS whether it assembled.
     drainPaAsmMemberSlice();
+    // § patMemberReadTs498 — the v1.88 member typespec on a struct-pattern
+    // parameter's member read by an elaborated continuous assignment; after
+    // every cont_assign producer and drain above.
+    stampPatMemberReadTs498(d);
     // § impCopyCastFold — the folded size-cast constant names the SAME
     // declared-type typespec its parameter does; that link is only final now.
     for (auto& [rt9, up9] : castFoldTsFix9)

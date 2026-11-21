@@ -2635,6 +2635,10 @@ private:
     // the value of a subroutine local while evaluating a call (see
     // TaskFuncEmit.cpp).  Runs after every listing is built.
     void stampEvalFuncLocals497(UHDM::design* d);
+    // § patMemberReadTs498 (r11u498) — the member typespec v1.88's
+    // ExprEval::hierarchicalSelector attaches to a struct-pattern parameter's
+    // member value read by an elaborated continuous assignment (ModuleEmit.cpp).
+    void stampPatMemberReadTs498(UHDM::design* d);
     void locKey497(slang::SourceRange r, std::string& file, uint32_t (&k)[4]);
     // When `init` reads `<param>.<member>` and that member carries an INT-
     // encoded leftover, the override fold keeps vpiIntConst (work@top.u1

@@ -70153,4 +70153,462 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
             instSetGenStmts(m, regions);
 }
 
+
+// Is the parameter's value an assignment pattern (through bare references to
+// other parameters: `parameter s_t C = pk::C`, an override `.C(p::B)` — an
+// overridden parameter's initializer IS the override, slang's
+// ParameterBuilder)?
+static bool patValued498(const ParameterSymbol& ps) {
+    const ParameterSymbol* cur = &ps;
+    for (int k = 0; k < 8 && cur; ++k) {
+        auto* init = cur->getInitializer();
+        if (!init)
+            return false;
+        auto& e = stripImplicitConv(*init);
+        if (e.kind == ExpressionKind::StructuredAssignmentPattern ||
+            e.kind == ExpressionKind::SimpleAssignmentPattern)
+            return true;
+        const Symbol* rs = nullptr;
+        if (e.kind == ExpressionKind::NamedValue)
+            rs = &e.as<NamedValueExpression>().symbol;
+        else if (e.kind == ExpressionKind::HierarchicalValue)
+            rs = &e.as<HierarchicalValueExpression>().symbol;
+        if (!rs || rs->kind != SymbolKind::Parameter)
+            return false;
+        cur = &rs->as<ParameterSymbol>();
+    }
+    return false;
+}
+
+// § patMemberReadInPlaceTs498 (r11u498) — the hierarchicalSelector arm of § patMemberReadTs498 (below),
+// run when an instance's PARAMETER or LOCALPARAM INITIALIZER reads `P.m`
+// (CompileHelper::getValue reduces it during elaboration): the walked object is
+// the instance's own elaborated param_assign value, so ITS positional operand
+// for `m` is typed in place (golden r11u294 PS ps01 `localparam logic B =
+// CFG.d[0]`, r11u137 hb06; grid cases/IP ip01 ip05).  Every other read
+// abstains, measured: a declared dimension (ip02, ip03, r11u137 hb07), a
+// replication count (ip03), a generate condition (r11u137 hb04), a
+// continuous assignment's operand under a non-constant `?:` (r11u435 PS/PM,
+// r11u167 rs: golden leaves the operand bare) or in a constant sum over
+// package-referenced parameters (r11u143 pq03); a constant `?:` condition
+// (r11u146 g7, golden typed) is a residue.  Only the instance's OWN
+// parameter, a depth-one read, a constant operand without a typespec.
+// Switch R11U498_INPLACEMEMBERTS_OFF.
+static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& comp) {
+    if (!lawOn(498, "R11U498_INPLACEMEMBERTS_OFF"))
+        return;
+    // instance full name -> (parameter name -> field indices read)
+    std::map<std::string, std::map<std::string, std::set<std::pair<int, std::string>>>> want;
+    auto patValued = [](const ParameterSymbol& ps) { return patValued498(ps); };
+    // `N.m` written with a bare name `N`: 1; any other member read (nested,
+    // package-qualified, off a call or a select): 2; not a member read: 0.
+    // slang parses a dotted name as a ScopedName with a `.` separator.
+    auto readOf = [](const syntax::SyntaxNode& n, std::string_view& nm,
+                     std::string_view& mem) -> int {
+        if (n.kind == syntax::SyntaxKind::ScopedName) {
+            auto& sn = n.as<syntax::ScopedNameSyntax>();
+            if (sn.separator.kind != parsing::TokenKind::Dot)
+                return 0;
+            if (sn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                sn.right->kind == syntax::SyntaxKind::IdentifierName) {
+                nm = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                mem = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                return 1;
+            }
+            // `N.m[k]`: the select rides on the member name
+            if (sn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                sn.right->kind == syntax::SyntaxKind::IdentifierSelectName) {
+                nm = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                mem = sn.right->as<syntax::IdentifierSelectNameSyntax>().identifier.valueText();
+                return 1;
+            }
+            return 2;
+        }
+        if (n.kind == syntax::SyntaxKind::MemberAccessExpression)
+            return 2;
+        return 0;
+    };
+    comp.getRoot().visit(makeVisitor([&](auto& v, const InstanceSymbol& is) {
+        auto* sx = is.body.getDefinition().getSyntax();
+        const std::string full = "work@" + is.getHierarchicalPath();
+        // the scope a read's bare name resolves from (the v11u498 fix below);
+        // nullptr: the instance body, as the definition scan reads it
+        const Scope* at498 = nullptr;
+        auto scan = [&](auto&& self, const syntax::SyntaxNode& n, bool inPar) -> void {
+            switch (n.kind) {
+                case syntax::SyntaxKind::ParameterDeclaration:
+                    inPar = true;
+                    break;
+                case syntax::SyntaxKind::AlwaysBlock:
+                case syntax::SyntaxKind::AlwaysCombBlock:
+                case syntax::SyntaxKind::AlwaysFFBlock:
+                case syntax::SyntaxKind::AlwaysLatchBlock:
+                case syntax::SyntaxKind::InitialBlock:
+                case syntax::SyntaxKind::FinalBlock:
+                case syntax::SyntaxKind::FunctionDeclaration:
+                case syntax::SyntaxKind::TaskDeclaration:
+                case syntax::SyntaxKind::ModuleDeclaration:
+                case syntax::SyntaxKind::InterfaceDeclaration:
+                case syntax::SyntaxKind::ProgramDeclaration:
+                case syntax::SyntaxKind::ClassDeclaration:
+                    if (&n != sx)
+                        return;
+                    break;
+                // a declared dimension (`logic [CFG.DAT-1:0] w`, a port's
+                // range) stays bare at module level (grid IP ip02 ip03)
+                case syntax::SyntaxKind::VariableDimension:
+                    return;
+                default:
+                    break;
+            }
+            std::string_view nm, mem;
+            if (int r = readOf(n, nm, mem)) {
+                if (r == 1 && inPar) {
+                    const Symbol* sym = at498 ? at498->lookupName(nm) : is.body.find(nm);
+                    if (at498 && sym && sym->getParentScope() != &is.body)
+                        sym = nullptr;  // a generate block's own parameter shadows (b29)
+                    if (sym && sym->kind == SymbolKind::Parameter) {
+                        auto& ps = sym->as<ParameterSymbol>();
+                        auto& ct = ps.getType().getCanonicalType();
+                        if ((ct.kind == SymbolKind::PackedStructType ||
+                             ct.kind == SymbolKind::UnpackedStructType) &&
+                            patValued(ps)) {
+                            int idx = 0, at = -1;
+                            for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
+                                if (f.name == mem)
+                                    at = idx;
+                                ++idx;
+                            }
+                            if (at >= 0)
+                                want[full][std::string(nm)].insert({at, std::string(mem)});
+                        }
+                    }
+                }
+                return;
+            }
+            for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                if (auto* ch = n.childNode(i))
+                    self(self, *ch, inPar);
+        };
+        // § patMemberReadInPlaceTs498, verifier fix (v11u498): only the
+        // initializers Surelog's elaboration EVALUATES in the instance's own
+        // context are walked: an elaborated parameter that is not overridden
+        // (`parameter int W = CFG.a` under `.W(7)`: golden operand bare, grid
+        // v11u498 B b05 b28), outside an uninstantiated generate branch (b11
+        // b27; a generate loop's iterations are walked: r11u294 PS ps10,
+        // grid b31 b36 b37 b38) and outside a generate branch whose
+        // condition is not a literal (b34 `if (K > 1)`: bare; r11u498 IP ip07
+        // `if (1)`: typed).  A bare name resolves from the parameter's own
+        // scope and must name the instance's parameter (b29 a block-local
+        // shadow).  Switch R11V498_ELABPARAMS_OFF (the definition scan).
+        if (fixOn(498, "R11V498_ELABPARAMS_OFF")) {
+            auto lit = [](const Expression& e) {
+                auto& x = stripImplicitConv(e);
+                return x.kind == ExpressionKind::IntegerLiteral ||
+                       x.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral;
+            };
+            auto walk = [&](auto&& self, const Scope& sc) -> void {
+                for (auto& m : sc.members()) {
+                    if (m.kind == SymbolKind::Parameter) {
+                        auto& ps = m.as<ParameterSymbol>();
+                        auto* ds = ps.getSyntax();
+                        if (ps.isOverridden() || !ds ||
+                            ds->kind != syntax::SyntaxKind::Declarator)
+                            continue;
+                        auto& dcl = ds->as<syntax::DeclaratorSyntax>();
+                        if (!dcl.initializer)
+                            continue;
+                        at498 = &sc;
+                        scan(scan, *dcl.initializer->expr, true);
+                        at498 = nullptr;
+                    } else if (m.kind == SymbolKind::GenerateBlock) {
+                        auto& gb = m.as<GenerateBlockSymbol>();
+                        auto* ce = gb.getConditionExpression();
+                        if (gb.isUninstantiated ||
+                            (gb.branchKind != GenerateBranchKind::IfTrue &&
+                             gb.branchKind != GenerateBranchKind::IfFalse) ||
+                            !ce || !lit(*ce))
+                            continue;
+                        self(self, gb);
+                    } else if (m.kind == SymbolKind::GenerateBlockArray) {
+                        auto& ga = m.as<GenerateBlockArraySymbol>();
+                        if (!ga.valid)
+                            continue;
+                        for (auto* e : ga.entries)
+                            if (e && !e->isUninstantiated)
+                                self(self, *e);
+                    }
+                }
+            };
+            walk(walk, is.body);
+        } else if (sx)
+            scan(scan, *sx, false);
+        v.visitDefault(is);
+    }));
+    if (want.empty())
+        return;
+    struct LI final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterModule_inst(const UHDM::module_inst* const o) override { on(o); }
+        void enterInterface_inst(const UHDM::interface_inst* const o) override { on(o); }
+    };
+    std::vector<const UHDM::scope*> insts;
+    LI li;
+    li.on = [&](const UHDM::any* o) { insts.push_back((const UHDM::scope*)o); };
+    for (auto* m : *d->TopModules())
+        li.listenAny(m);
+    int n = 0;
+    for (auto* sc : insts) {
+        auto wi = want.find(std::string(sc->VpiFullName()));
+        if (wi == want.end() || !sc->Param_assigns())
+            continue;
+        for (auto* pa : *sc->Param_assigns()) {
+            if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                continue;
+            std::string ln(pa->Lhs()->VpiName());
+            if (auto c = ln.rfind('.'); c != std::string::npos)
+                ln = ln.substr(c + 1);
+            auto pi = wi->second.find(ln);
+            if (pi == wi->second.end())
+                continue;
+            auto* op = (const UHDM::operation*)pa->Rhs();
+            if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands())
+                continue;
+            const UHDM::struct_typespec* st = nullptr;
+            if (op->Typespec() && op->Typespec()->Actual_typespec())
+                st = any_cast<const UHDM::struct_typespec*>(op->Typespec()->Actual_typespec());
+            if (!st || !st->Members())
+                continue;
+            auto& ops = *op->Operands();
+            for (auto& [at, mname] : pi->second) {
+                if (at >= (int)ops.size() || at >= (int)st->Members()->size())
+                    continue;
+                auto* o = ops[at];
+                if (o->UhdmType() != UHDM::uhdmconstant)
+                    continue;  // a tagged or nested operand abstains
+                auto* c = (UHDM::constant*)o;
+                auto* mem = (*st->Members())[at];
+                if (c->Typespec() || mem->VpiName() != mname || !mem->Typespec() ||
+                    !mem->Typespec()->Actual_typespec())
+                    continue;
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(c);
+                rt->VpiFullName(sc->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(mem->Typespec()->Actual_typespec()));
+                c->Typespec(rt);
+                ++n;
+                lawTrace(498, "§ patMemberReadInPlaceTs498",
+                         std::string(sc->VpiFullName()) + " " + ln + "." + mname);
+            }
+        }
+    }
+    lawTrace(498, "§ patMemberReadInPlaceTs498", "stamped " + std::to_string(n));
+}
+
+// § patMemberReadTs498 (r11u498) — the v1.88 typespec on the constant a
+// STRUCT-PATTERN PARAMETER's member read hands an elaborated continuous
+// assignment.  UHDM's ExprEval::hierarchicalSelector (Surelog's bundled UHDM
+// ffb2734, templates/ExprEval.cpp:3947-3971 for a NAMED tagged_pattern whose
+// pattern is a constant, :4021-4033 for a POSITIONAL constant at the member's
+// index) now attaches a fresh ref_typespec to the member's value when it has
+// none: its actual is the member's declared typespec (`typespec_member`'s
+// Typespec, found through the walked operation's struct typespec or the walk
+// from the base parameter's typespec, :3808-3870).  UhdmWriter::writeCont_assign
+// reduces the right side (CompileHelper::reduceExpr -> decodeHierPath ->
+// hierarchicalSelector, measured with a breakpoint), so the cont_assign's
+// constant — the pattern's operand object itself or a clone of it, pass 289's
+// identity model — comes out typed.  The ref_typespec carries no vpiName; its
+// vpiFullName is the cont_assign's scope.  Grid tools/probe/r11u498repro/
+// cases/CA.  ABSTAINS: a read through a NESTED member (`C.i.d`: the inner
+// pattern is tagged by its member-name string_typespec, :4004-4013, which is
+// no struct, so the leaf stays bare — grid ca09, probe r11u154 np n1), a read
+// of a parameter whose value is not an assignment pattern (ca17 `'0`, ca18 a
+// function value), a constant that already has a typespec, and every view but
+// the elaborated one.  Switch R11U498_CAMEMBERTS_OFF.
+void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
+    if (!d || !d->TopModules())
+        return;
+    stampInPlace498(s, d, comp);
+    if (!lawOn(498, "R11U498_CAMEMBERTS_OFF"))
+        return;
+    using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;
+    // cont_assign span -> the member read (nullptr when two reads disagree)
+    std::map<Key, const FieldSymbol*> reads;
+    // cont_assign span -> (package parameter name, member index)
+    std::map<Key, std::pair<std::string, int>> pkgRead;
+    comp.getRoot().visit(makeVisitor([&](auto& v, const ContinuousAssignSymbol& ca) {
+        auto& ae0 = ca.getAssignment();
+        if (ae0.kind != ExpressionKind::Assignment)
+            return;
+        auto& ae = ae0.as<AssignmentExpression>();
+        auto& r = stripImplicitConv(ae.right());
+        if (r.kind != ExpressionKind::MemberAccess)
+            return;
+        auto& ma = r.as<MemberAccessExpression>();
+        auto& base = stripImplicitConv(ma.value());
+        const Symbol* bs = nullptr;
+        if (base.kind == ExpressionKind::NamedValue)
+            bs = &base.as<NamedValueExpression>().symbol;
+        else if (base.kind == ExpressionKind::HierarchicalValue)
+            bs = &base.as<HierarchicalValueExpression>().symbol;
+        if (!bs || bs->kind != SymbolKind::Parameter || ma.member.kind != SymbolKind::Field)
+            return;
+        auto& ps = bs->as<ParameterSymbol>();
+        auto ck = ps.getType().getCanonicalType().kind;
+        if (ck != SymbolKind::PackedStructType && ck != SymbolKind::UnpackedStructType)
+            return;
+        const bool pat = patValued498(ps);
+        if (!pat) {
+            lawTrace(498, "§ patMemberReadTs498", "abstain value " + std::string(ps.name));
+            return;
+        }
+        std::string f;
+        uint32_t k[4];
+        locKey497(ae.sourceRange, f, k);
+        if (!k[0])
+            return;
+        if (lawTraceOn(498))
+            lawTrace(498, "§ patMemberReadTs498",
+                     "read " + f + ":" + std::to_string(k[0]) + ":" + std::to_string(k[1]) +
+                         "-" + std::to_string(k[2]) + ":" + std::to_string(k[3]));
+        auto* fld = &ma.member.as<FieldSymbol>();
+        auto [it, fresh] = reads.emplace(Key{f, k[0], k[1], k[2], k[3]}, fld);
+        if (!fresh && it->second != fld)
+            it->second = nullptr;
+        if (auto* psc = ps.getParentScope(); psc && psc->asSymbol().kind == SymbolKind::Package) {
+            int idx = 0, at = -1;
+            for (auto& f2 : ps.getType().getCanonicalType().as<Scope>().membersOfType<FieldSymbol>()) {
+                if (&f2 == fld)
+                    at = idx;
+                ++idx;
+            }
+            pkgRead[Key{f, k[0], k[1], k[2], k[3]}] = {std::string(ps.name), at};
+        }
+        v.visitDefault(ca);
+    }));
+    if (reads.empty())
+        return;
+    // typespec_member name location -> the member's declared typespec
+    std::map<std::tuple<std::string, uint32_t, uint32_t>, const UHDM::typespec*> memTs;
+    struct L final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterTypespec_member(const UHDM::typespec_member* const o) override { on(o); }
+        void enterCont_assign(const UHDM::cont_assign* const o) override { on(o); }
+    };
+    std::vector<UHDM::cont_assign*> cas;
+    L l;
+    l.on = [&](const UHDM::any* o) {
+        if (o->UhdmType() == UHDM::uhdmcont_assign) {
+            cas.push_back((UHDM::cont_assign*)o);
+            return;
+        }
+        auto* tm = (const UHDM::typespec_member*)o;
+        if (!tm->Typespec() || !tm->Typespec()->Actual_typespec())
+            return;
+        memTs.emplace(std::make_tuple(std::string(tm->VpiFile()), tm->VpiLineNo(),
+                                      tm->VpiColumnNo()),
+                      tm->Typespec()->Actual_typespec());
+    };
+    if (d->AllPackages())
+        for (auto* p : *d->AllPackages())
+            l.listenAny(p);
+    if (d->TopPackages())
+        for (auto* p : *d->TopPackages())
+            l.listenAny(p);
+    L lc;
+    lc.on = [&](const UHDM::any* o) {
+        if (o->UhdmType() == UHDM::uhdmcont_assign)
+            cas.push_back((UHDM::cont_assign*)o);
+    };
+    for (auto* m : *d->TopModules())
+        lc.listenAny(m);
+    int n498 = 0;
+    for (auto* ca : cas) {
+        auto* rh = ca->Rhs();
+        if (!rh || rh->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* c = (UHDM::constant*)rh;
+        if (c->Typespec())
+            continue;
+        auto it = reads.find(Key{std::string(ca->VpiFile()), ca->VpiLineNo(), ca->VpiColumnNo(),
+                                 ca->VpiEndLineNo(), ca->VpiEndColumnNo()});
+        if (it == reads.end() || !it->second) {
+            if (lawTraceOn(498))
+                lawTrace(498, "§ patMemberReadTs498",
+                         "abstain no-read " + std::string(ca->VpiFile()) + ":" +
+                             std::to_string(ca->VpiLineNo()) + ":" +
+                             std::to_string(ca->VpiColumnNo()) + "-" +
+                             std::to_string(ca->VpiEndLineNo()) + ":" +
+                             std::to_string(ca->VpiEndColumnNo()));
+            continue;
+        }
+        std::string mf;
+        uint32_t mk[4];
+        locKey497(SourceRange(it->second->location,
+                              it->second->location + it->second->name.length()),
+                  mf, mk);
+        auto mt = memTs.find(std::make_tuple(mf, mk[0], mk[1]));
+        if (mt == memTs.end()) {
+            lawTrace(498, "§ patMemberReadTs498", "abstain no-member-ts " + std::string(it->second->name));
+            continue;
+        }
+        std::string scope;
+        for (const UHDM::any* up = ca->VpiParent(); up; up = up->VpiParent())
+            if (up->UhdmType() == UHDM::uhdmgen_scope || any_cast<const UHDM::instance*>(up)) {
+                scope = std::string(up->UhdmType() == UHDM::uhdmgen_scope ? ((const UHDM::gen_scope*)up)->VpiFullName() : ((const UHDM::instance*)up)->VpiFullName());
+                break;
+            }
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(c);
+        if (!scope.empty())
+            rt->VpiFullName(scope);
+        rt->Actual_typespec(const_cast<UHDM::typespec*>(mt->second));
+        c->Typespec(rt);
+        ++n498;
+        // A PACKAGE parameter's read walks the operand itself (pass 289's
+        // model), and adjustSize CLONES a vpiUIntConst after the stamp: the
+        // instance's param_assign operand is typed too (grid ca13).
+        if (auto pk = pkgRead.find(it->first); pk != pkgRead.end() && pk->second.second >= 0)
+            for (const UHDM::any* up = ca->VpiParent(); up; up = up->VpiParent()) {
+                auto* in = any_cast<const UHDM::instance*>(up);
+                if (!in)
+                    continue;
+                if (in->Param_assigns())
+                    for (auto* pa : *in->Param_assigns()) {
+                        if (!pa->Lhs() || !pa->Rhs() ||
+                            pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                            continue;
+                        std::string ln(pa->Lhs()->VpiName());
+                        if (auto cp = ln.rfind('.'); cp != std::string::npos)
+                            ln = ln.substr(cp + 1);
+                        if (auto cp = ln.rfind("::"); cp != std::string::npos)
+                            ln = ln.substr(cp + 2);
+                        if (ln != pk->second.first)
+                            continue;
+                        auto* op = (const UHDM::operation*)pa->Rhs();
+                        if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands() ||
+                            pk->second.second >= (int)op->Operands()->size())
+                            continue;
+                        auto* o = (*op->Operands())[pk->second.second];
+                        if (o == c || o->UhdmType() != UHDM::uhdmconstant ||
+                            ((UHDM::constant*)o)->Typespec() || o->VpiLineNo() != c->VpiLineNo() ||
+                            o->VpiColumnNo() != c->VpiColumnNo() || o->VpiFile() != c->VpiFile())
+                            continue;
+                        auto* rt2 = s.MakeRef_typespec();
+                        rt2->VpiParent(o);
+                        if (!scope.empty())
+                            rt2->VpiFullName(scope);
+                        rt2->Actual_typespec(const_cast<UHDM::typespec*>(mt->second));
+                        ((UHDM::constant*)o)->Typespec(rt2);
+                        lawTrace(498, "§ patMemberReadTs498", "operand twin " + ln);
+                    }
+                break;
+            }
+        lawTrace(498, "§ patMemberReadTs498",
+                 std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
+                     std::to_string(c->VpiColumnNo()) + " " + scope);
+    }
+    lawTrace(498, "§ patMemberReadTs498", "stamped " + std::to_string(n498));
+}
+
 } // namespace slang_uhdm
