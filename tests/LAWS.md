@@ -20,9 +20,9 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3499. Cases in the gate: 32462, tied to one law 31211, listed with `?`
+Laws: 3500. Cases in the gate: 32462, tied to one law 31211, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2832;
+Laws with a commit on this branch: 2837;
 laws with cases in the gate: 2526.
 
 ## 1. Laws
@@ -1123,7 +1123,7 @@ laws with cases in the gate: 2526.
 - cases in the evidence (tools/probe/): r11u421repro/cases/BF/bf05/dut.sv r11u421repro/cases/BF/bf17/dut.sv r11u421repro/evidence/residue_cases/rd01/dut.sv r11u421repro/evidence/residue_cases/rf02/dut.sv v11u421repro/cases/VB/vb01/dut.sv v11u421repro/cases/VB/vb02/dut.sv v11u421repro/cases/VB/vb05/dut.sv v11u421repro/cases/VB/vb06/dut.sv v11u421repro/cases/VB/vb07/dut.sv v11u421repro/cases/VB/vb09/dut.sv v11u421repro/cases/VB/vb11/dut.sv v11u421repro/cases/VB/vb12/dut.sv v11u421repro/cases/VB/vb13/dut.sv v11u421repro/cases/VB/vb14/dut.sv v11u421repro/cases/VB/vb15/dut.sv v11u421repro/cases/VB/vb16/dut.sv v11u421repro/cases/VB/vb20/dut.sv v11u421repro/cases/VB/vb21/dut.sv v11u421repro/cases/VB/vb22/dut.sv v11u421repro/cases/VB/vb23/dut.sv v11u421repro/cases/VB/vb24/dut.sv v11u421repro/cases/VB/vb27/dut.sv
 
 ### `bitsKeptArgBindsNet500`
-- commits: none on this branch
+- commits: 32cd14956
 - pass: r11u500repro (verified by v11u500repro)
 - switches: R11U500_KEPTARGBIND_OFF R11U500_KEPTSYSARG_OFF R11U500_SIGDEFKEEP_OFF
 - source: src/ExprEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -1197,6 +1197,13 @@ laws with cases in the gate: 2526.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10uvm133repro
 
+### `bitsTypeParam`
+- commits: 32cd14956
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+
 ### `bitsTypeParamArgNeverFolds53`
 - commits: none on this branch
 - pass: r11u53repro (verified by r11v53repro)
@@ -1206,7 +1213,7 @@ laws with cases in the gate: 2526.
 - also mentioned by: r11u500repro r11u57repro
 
 ### `bitsTypeParamElabFolds500`
-- commits: none on this branch
+- commits: 32cd14956
 - pass: r11u500repro (verified by v11u500repro)
 - switches: R11U500_ELABFOLD_OFF R11U500_SIGDEFKEEP_OFF
 - source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1)
@@ -1221,7 +1228,7 @@ laws with cases in the gate: 2526.
 - cases in the evidence (tools/probe/): none
 
 ### `bitsTypeParamSigDefKeeps500`
-- commits: none on this branch
+- commits: 32cd14956
 - pass: r11u500repro (verified by v11u500repro)
 - switches: R11U500_ELABFOLD_OFF R11U500_KEPTARGBIND_OFF R11U500_SIGDEFKEEP_OFF
 - source: src/ExprEmit.cpp(1)
@@ -7455,7 +7462,7 @@ laws with cases in the gate: 2526.
 - also mentioned by: r10earl75repro
 
 ### `defParamKeptSysCallArgBare500`
-- commits: none on this branch
+- commits: 32cd14956
 - pass: r11u500repro (verified by v11u500repro)
 - switches: R11U500_KEPTARGBIND_OFF R11U500_KEPTSYSARG_OFF
 - source: src/ExprEmit.cpp(1)
