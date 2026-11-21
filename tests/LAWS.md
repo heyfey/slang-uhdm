@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3490. Cases in the gate: 32275, tied to one law 31024, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2825;
+Laws with a commit on this branch: 2828;
 laws with cases in the gate: 2518.
 
 ## 1. Laws
@@ -9615,7 +9615,7 @@ laws with cases in the gate: 2518.
 - also mentioned by: r11u195repro r11u204verify r11u232repro r11u239repro
 
 ### `evalFuncFoldRetTs497`
-- commits: none on this branch
+- commits: 13d9159c6
 - pass: r11u497repro (verified by v11u497repro)
 - switches: R11U497_FOLDRETTS_OFF R11U497_XORGATE_OFF R11V497_DOTCALL_OFF R11V497_WIDELIT_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -9632,7 +9632,7 @@ laws with cases in the gate: 2518.
 - cases in the evidence (tools/probe/): v11u287repro/cases/VM/if_iface/dut.sv v11u287repro/cases/VM/im_addmul/dut.sv v11u287repro/cases/VM/im_addsub/dut.sv v11u287repro/cases/VM/im_div/dut.sv v11u287repro/cases/VM/im_eq/dut.sv v11u287repro/cases/VM/im_gt/dut.sv v11u287repro/cases/VM/im_mul/dut.sv v11u287repro/cases/VM/im_muladd/dut.sv v11u287repro/cases/VM/im_ret_mul/dut.sv v11u287repro/cases/VM/im_sub/dut.sv v11u287repro/cases/VM/im_tern/dut.sv v11u287repro/cases/VM/im_umin/dut.sv v11u287repro/cases/VM/lp_div/dut.sv v11u287repro/cases/VM/lp_mul/dut.sv v11u287repro/cases/VM/lp_muladd/dut.sv v11u287repro/cases/VM/lp_ret_mul/dut.sv v11u287repro/cases/VM/lp_sub/dut.sv v11u287repro/cases/VM/lp_umin/dut.sv v11u287repro/cases/VM/mi_addneg/dut.sv v11u287repro/cases/VM/mi_and/dut.sv v11u287repro/cases/VM/mi_div/dut.sv v11u287repro/cases/VM/mi_lit_add/dut.sv v11u287repro/cases/VM/mi_mul/dut.sv v11u287repro/cases/VM/mi_muladd/dut.sv v11u287repro/cases/VM/mi_or/dut.sv v11u287repro/cases/VM/mi_shl/dut.sv v11u287repro/cases/VM/mi_sub/dut.sv v11u287repro/cases/VM/ml_addneg/dut.sv v11u287repro/cases/VM/ml_div/dut.sv v11u287repro/cases/VM/ml_genscope_mul/dut.sv v11u287repro/cases/VM/ml_mul/dut.sv v11u287repro/cases/VM/ml_muladd/dut.sv v11u287repro/cases/VM/ml_pkgcmp_in_mod/dut.sv v11u287repro/cases/VM/ml_sub/dut.sv v11u287repro/cases/VM/ml_subl/dut.sv v11u287repro/cases/VM/ml_umin/dut.sv v11u287repro/cases/VM/mp_add/dut.sv v11u287repro/cases/VM/mp_addmul/dut.sv v11u287repro/cases/VM/mp_addr/dut.sv v11u287repro/cases/VM/mp_addsub/dut.sv v11u287repro/cases/VM/mp_and/dut.sv v11u287repro/cases/VM/mp_div/dut.sv v11u287repro/cases/VM/mp_eq/dut.sv v11u287repro/cases/VM/mp_gt/dut.sv v11u287repro/cases/VM/mp_mul/dut.sv v11u287repro/cases/VM/mp_muladd/dut.sv v11u287repro/cases/VM/mp_neg/dut.sv v11u287repro/cases/VM/mp_or/dut.sv v11u287repro/cases/VM/mp_ret_mul/dut.sv v11u287repro/cases/VM/mp_shl/dut.sv v11u287repro/cases/VM/mp_sub/dut.sv v11u287repro/cases/VM/mp_tern/dut.sv v11u287repro/cases/VM/mp_umin/dut.sv v11u287repro/cases/VM/mp_xor/dut.sv v11u287repro/cases/VM/mu_div/dut.sv v11u287repro/cases/VM/mu_mul/dut.sv v11u287repro/cases/VM/mu_muladd/dut.sv v11u287repro/cases/VM/mu_ret_mul/dut.sv v11u287repro/cases/VM/mu_sub/dut.sv v11u287repro/cases/VM/mu_umin/dut.sv v11u287repro/cases/VM/pk_addneg/dut.sv v11u287repro/cases/VM/pk_div/dut.sv v11u287repro/cases/VM/pk_mul/dut.sv v11u287repro/cases/VM/pk_muladd/dut.sv v11u287repro/cases/VM/pk_sub/dut.sv v11u287repro/cases/VM/pk_subl/dut.sv v11u287repro/cases/VM/pk_umin/dut.sv v11u287repro/cases/VM/pq_addmul/dut.sv v11u287repro/cases/VM/pq_addsub/dut.sv v11u287repro/cases/VM/pq_div/dut.sv v11u287repro/cases/VM/pq_eq/dut.sv v11u287repro/cases/VM/pq_gt/dut.sv v11u287repro/cases/VM/pq_mul/dut.sv v11u287repro/cases/VM/pq_muladd/dut.sv v11u287repro/cases/VM/pq_ret_mul/dut.sv v11u287repro/cases/VM/pq_sub/dut.sv v11u287repro/cases/VM/pq_tern/dut.sv v11u287repro/cases/VM/pq_umin/dut.sv v11u287repro/cases/VM/pr_add/dut.sv v11u287repro/cases/VM/pr_addmul/dut.sv v11u287repro/cases/VM/pr_addneg/dut.sv v11u287repro/cases/VM/pr_addpar/dut.sv v11u287repro/cases/VM/pr_addr/dut.sv v11u287repro/cases/VM/pr_addsub/dut.sv v11u287repro/cases/VM/pr_and/dut.sv v11u287repro/cases/VM/pr_div/dut.sv v11u287repro/cases/VM/pr_eq/dut.sv v11u287repro/cases/VM/pr_gt/dut.sv v11u287repro/cases/VM/pr_le/dut.sv v11u287repro/cases/VM/pr_mul/dut.sv v11u287repro/cases/VM/pr_muladd/dut.sv v11u287repro/cases/VM/pr_ne/dut.sv v11u287repro/cases/VM/pr_neg/dut.sv v11u287repro/cases/VM/pr_or/dut.sv v11u287repro/cases/VM/pr_shl/dut.sv v11u287repro/cases/VM/pr_sub/dut.sv v11u287repro/cases/VM/pr_tern/dut.sv v11u287repro/cases/VM/pr_umin/dut.sv v11u287repro/cases/VM/pr_xor/dut.sv
 
 ### `evalFuncLocalLitTs497`
-- commits: none on this branch
+- commits: 13d9159c6
 - pass: r11u497repro (verified by v11u497repro)
 - switches: R11U497_EVALLOCAL_OFF R11V497_CALLFAIL_OFF R11V497_DOTCALL_OFF R11V497_INCLDEF_OFF R11V497_NETINIT_OFF R11V497_PARAMACT_OFF R11V497_PROGRAM_OFF R11V497_SHADOW_OFF R11V497_VARINIT_OFF R11V497_WIDELIT_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(1) src/TaskFuncEmit.cpp(4) src/UhdmExporter.cpp(2)
@@ -9723,7 +9723,7 @@ laws with cases in the gate: 2518.
 - cases in the evidence (tools/probe/): r11u287repro/cases/EV/c01_sellhs_add/dut.sv r11u287repro/cases/EV/c02_sellhs_lit/dut.sv r11u287repro/cases/EV/c03_sellhs_local/dut.sv r11u287repro/cases/EV/c04_sellhs_formalsel/dut.sv r11u287repro/cases/EV/c06_cmp_formal_noselect/dut.sv r11u287repro/cases/EV/c07_if_formalsel/dut.sv r11u287repro/cases/EV/c08_ret_cmp_formalsel/dut.sv r11u287repro/cases/EV/c10_pkg_loop_lit/dut.sv r11u287repro/cases/EV/c11_pkg_ret_param/dut.sv r11u287repro/cases/EV/c12_pkg_cmp_param/dut.sv r11u287repro/cases/EV/c14_pkg_if_formalsel/dut.sv r11u287repro/cases/EV/d03_for_param_init/dut.sv r11u287repro/cases/EV/d05_for_localvar_cond/dut.sv r11u287repro/cases/EV/d06_for_formal_cond/dut.sv r11u287repro/cases/EV/e03_assign_param_only/dut.sv r11u287repro/cases/EV/e04_ret_param/dut.sv r11u287repro/cases/EV/f05_loop_cmpd/dut.sv r11u287repro/cases/EV/f07_loop_noparam/dut.sv r11u287repro/cases/EV/f08_loopvar_outside/dut.sv r11u287repro/cases/EV/h01_md_ret/dut.sv r11u287repro/cases/EV/h02_ret_bit/dut.sv r11u287repro/cases/EV/h03_local_bit/dut.sv r11u287repro/cases/EV/h04_tern/dut.sv r11u287repro/cases/EV/h11_log_bit/dut.sv r11u287repro/cases/EV/k08_pluseq_int/dut.sv r11u287repro/cases/EV/k10_assign_tern/dut.sv r11u287repro/cases/EV/k11_ret_ne/dut.sv r11u287repro/cases/EV/k12_ret_tern/dut.sv r11u287repro/cases/EV/k13_h04_withlp/dut.sv r11u287repro/cases/EV/k15_h04_intlp/dut.sv r11u287repro/cases/EV/k16_h04_lp32/dut.sv r11u287repro/cases/EV/k17_h04_param/dut.sv r11u287repro/cases/EV/k19_h04_zero/dut.sv r11u287repro/cases/EV/k20_ret0/dut.sv r11u287repro/cases/EV/k27/dut.sv r11u287repro/cases/EV/k29/dut.sv v11u287repro/cases/VE/ve03_fn_localparam/dut.sv v11u287repro/cases/VE/ve05_param_in_selidx/dut.sv v11u287repro/cases/VE/ve11_real_param/dut.sv v11u287repro/cases/VE/ve12_pkgfn_otherpkg/dut.sv v11u287repro/cases/VE/ve13_pkgfn_local_lp/dut.sv
 
 ### `evalFuncXorReduces497`
-- commits: none on this branch
+- commits: 13d9159c6
 - pass: r11u497repro (verified by v11u497repro)
 - switches: R11U497_FOLDRETTS_OFF R11U497_XORGATE_OFF R11V497_DOTCALL_OFF R11V497_WIDELIT_OFF
 - source: src/ExprEmit.cpp(2) src/TaskFuncEmit.cpp(1)
