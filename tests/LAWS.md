@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3504. Cases in the gate: 32689, tied to one law 31438, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2838;
+Laws with a commit on this branch: 2841;
 laws with cases in the gate: 2530.
 
 ## 1. Laws
@@ -16350,7 +16350,7 @@ laws with cases in the gate: 2530.
 - also mentioned by: r10earl_repro
 
 ### `litOwnSign503`
-- commits: none on this branch
+- commits: 32d93a324
 - pass: r11u503repro (verified by v11u503repro)
 - switches: R11U503_LITSIGN_OFF R11U503_XORFENCE_OFF R11U503_XORREDUCES_OFF R11U503_XZWIDEN_OFF R11V503_XORCALL_OFF R11V503_XORLEAVES_OFF R11V503_XZOVSIGN_OFF
 - source: src/ParamEmit.cpp(5)
@@ -30509,7 +30509,7 @@ laws with cases in the gate: 2530.
 - cases in the evidence (tools/probe/): none
 
 ### `xorReduces503`
-- commits: none on this branch
+- commits: 32d93a324
 - pass: r11u503repro (verified by v11u503repro)
 - switches: R11U503_XORFENCE_OFF R11U503_XORREDUCES_OFF R11V503_XORCALL_OFF R11V503_XORLEAVES_OFF R11V503_XZOVSIGN_OFF
 - source: src/ExprEmit.cpp(9) src/ModuleEmit.cpp(1)
@@ -30517,7 +30517,7 @@ laws with cases in the gate: 2530.
 - cases in the evidence (tools/probe/): r11u503repro/cases/SL/s09_pkg/dut.sv? r11u503repro/cases/SL/s10_integer/dut.sv? r11u503repro/cases/SL/s12_unit/dut.sv? r11u503repro/cases/SL/s14_shortint/dut.sv? r11u503repro/cases/XR/x07_pkg/dut.sv? r11u503repro/cases/XR/x10_xor_x/dut.sv? r11u503repro/cases/XR/x17_wide/dut.sv? r11u503repro/cases/XR/x19_unbased_xor/dut.sv? r11u503repro/cases/XR/x20_unbased_and/dut.sv? r11u503repro/cases/XR/x21_sized_zero_xor/dut.sv? r11u503repro/cases/XR/x22_int_unbased_xor/dut.sv? r11u503repro/cases/XZ/z06_ca_signed/dut.sv? r11u503repro/cases/XZ/z08_ca_narrow/dut.sv? r11u503repro/cases/XZ/z15_unit/dut.sv? r11u503repro/cases/XZ/z16_pkg/dut.sv? r11u503repro/cases/XZ/z17_unit_noread/dut.sv? v11u503repro/cases/SA/b06_int_soct/dut.sv? v11u503repro/cases/SA/b13_wide100/dut.sv? v11u503repro/cases/SA/b14_integer/dut.sv? v11u503repro/cases/SA/b17_byte_narrow/dut.sv? v11u503repro/cases/SA/b19_logic_s8_s/dut.sv? v11u503repro/cases/SA/b20_intu_sb/dut.sv? v11u503repro/cases/SA/b31_defparam/dut.sv? v11u503repro/cases/SA/b33_pkg/dut.sv? v11u503repro/cases/SA/b34_pkg_s/dut.sv? v11u503repro/cases/SA/b35_unit/dut.sv? v11u503repro/cases/SA/b36_port_default/dut.sv? v11u503repro/cases/SA/b38_ca_direct_s/dut.sv? v11u503repro/cases/SA/b42_param_range/dut.sv? v11u503repro/cases/XA/a01_xz_operand/dut.sv? v11u503repro/cases/XA/a04_param_x_xor/dut.sv? v11u503repro/cases/XA/a05_signed_lits/dut.sv? v11u503repro/cases/XA/a06_signed_params/dut.sv? v11u503repro/cases/XA/a20_port_conn/dut.sv? v11u503repro/cases/XA/a23_genvar/dut.sv? v11u503repro/cases/XA/a27_pkg_read/dut.sv? v11u503repro/cases/XA/a30_rs_and/dut.sv? v11u503repro/cases/XA/a31_rs_or/dut.sv? v11u503repro/cases/XA/a32_bitsel_xor/dut.sv? v11u503repro/cases/XA/a34_fnparam2_xor/dut.sv? v11u503repro/cases/XA/a35_fnparam2_and/dut.sv? v11u503repro/cases/XA/a36_fnparam2_or/dut.sv? v11u503repro/cases/XA/a37_fnparam1_xor/dut.sv? v11u503repro/cases/XA/a38_fnparam1_and/dut.sv? v11u503repro/cases/XA/a40_call_sel_and/dut.sv? v11u503repro/cases/XA/a44_castmember_and/dut.sv? v11u503repro/cases/XA/a48_xparam_overridden/dut.sv? v11u503repro/cases/XA/a50_param_def_xor_ov/dut.sv? v11u503repro/cases/XA/a51_wide80/dut.sv? v11u503repro/cases/XA/a52_gen_scope_param/dut.sv? v11u503repro/cases/XA/a53_xor_neg_unsized/dut.sv? v11u503repro/cases/XA/a54_iface/dut.sv? v11u503repro/cases/XA/a56_xnor_under_and/dut.sv? v11u503repro/cases/XA/a57_xnor_under_or/dut.sv? v11u503repro/cases/XA/a58_call_and/dut.sv? v11u503repro/cases/XA/a59_call_or/dut.sv? v11u503repro/cases/XA/a60_call_lit_xor/dut.sv? v11u503repro/cases/XA/a61_pkgcall_xor/dut.sv? v11u503repro/cases/XA/a65_child_pkgcall_xor/dut.sv? v11u503repro/cases/XA/a66_xnor_under_xor_param/dut.sv? v11u503repro/cases/XA/a67_pkgcall_and/dut.sv? v11u503repro/cases/XC/k02_untyped_A/dut.sv? v11u503repro/cases/XC/k10_logic_A_plus/dut.sv? v11u503repro/cases/XC/k11_two_calls/dut.sv? v11u503repro/cases/XD/m04_sdec/dut.sv? v11u503repro/cases/XD/m12_dec_plus_bin_arg/dut.sv? v11u503repro/cases/XE/n04_pkg_g/dut.sv? v11u503repro/cases/XE/n05_pkg_g_dflt/dut.sv? v11u503repro/cases/XE/n07_cnt_plus/dut.sv? v11u503repro/cases/XF/p03_param_xnor/dut.sv? v11u503repro/cases/XF/p04_param_call/dut.sv? v11u503repro/cases/ZA/c01_int_ox/dut.sv? v11u503repro/cases/ZA/c03_int_dx/dut.sv? v11u503repro/cases/ZA/c04_int_dz/dut.sv? v11u503repro/cases/ZA/c10_bit2_narrow/dut.sv? v11u503repro/cases/ZA/c14_logic100/dut.sv? v11u503repro/cases/ZA/c15_signed_sbx/dut.sv? v11u503repro/cases/ZA/c16_signed_sb1x/dut.sv? v11u503repro/cases/ZA/c20_untyped/dut.sv? v11u503repro/cases/ZA/c23_logic8_concat/dut.sv? v11u503repro/cases/ZA/c24_logic8_ox/dut.sv? v11u503repro/cases/ZA/c26_signed_logic_s/dut.sv? v11u503repro/cases/ZA/d06_ca_narrow/dut.sv? v11u503repro/cases/ZA/d07_ca_concat/dut.sv? v11u503repro/cases/ZA/d14_ca_sbx_wide/dut.sv? v11u503repro/cases/ZA/d15_ca_sb1x/dut.sv? v11u503repro/cases/ZA/d18_ca_netdecl/dut.sv? v11u503repro/cases/ZA/d20_ov_untyped/dut.sv? v11u503repro/cases/ZA/d22_ov_hex/dut.sv? v11u503repro/cases/ZA/d23_ov_narrow/dut.sv? v11u503repro/cases/ZA/d24_pkg/dut.sv? v11u503repro/cases/ZA/d25_pkg_int/dut.sv? v11u503repro/cases/ZA/d27_pkg_hex/dut.sv? v11u503repro/cases/ZA/d28_pkg_signed/dut.sv? v11u503repro/cases/ZA/d29_unit/dut.sv? v11u503repro/cases/ZA/d32_port_default/dut.sv? v11u503repro/cases/ZA/d33_param_in_expr/dut.sv? v11u503repro/cases/ZA/d35_gen_scope/dut.sv? v11u503repro/cases/ZA/d36_struct_field/dut.sv?
 
 ### `xzLitWidens503`
-- commits: none on this branch
+- commits: 32d93a324
 - pass: r11u503repro (verified by v11u503repro)
 - switches: R10E28_NOSCALARSKIP R10E28_NOTERNARM R10E28_OVDBG R10E80_OFF R11U503_LITSIGN_OFF R11U503_XORFENCE_OFF R11U503_XORREDUCES_OFF R11U503_XZWIDEN_OFF R11V503_XORCALL_OFF R11V503_XORLEAVES_OFF R11V503_XZOVSIGN_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(9)
