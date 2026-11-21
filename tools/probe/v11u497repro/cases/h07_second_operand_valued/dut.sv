@@ -1,0 +1,13 @@
+module dut(output int y);
+  function automatic int g(int x);
+    int t;
+    t = 5;
+    return t + x;
+  endfunction
+  function automatic int f(int x);
+    int u;
+    u = 6;
+    return u + g(x);
+  endfunction
+  assign y = f(1);
+endmodule

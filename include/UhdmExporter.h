@@ -2630,6 +2630,12 @@ private:
     // themselves are built by a file-static helper in ParamEmit.cpp, where
     // FieldSymbol/SVInt are complete types.
     void stampEvalFuncLeftovers(UHDM::design* d);
+    // § evalFuncLocalLitTs497 (r11u497) — the declared typespec Surelog
+    // v1.88's ExprEval::setValueInInstance attaches to a LITERAL it stores as
+    // the value of a subroutine local while evaluating a call (see
+    // TaskFuncEmit.cpp).  Runs after every listing is built.
+    void stampEvalFuncLocals497(UHDM::design* d);
+    void locKey497(slang::SourceRange r, std::string& file, uint32_t (&k)[4]);
     // When `init` reads `<param>.<member>` and that member carries an INT-
     // encoded leftover, the override fold keeps vpiIntConst (work@top.u1
     // INPUT_WIDTH: INT:2/ct 7, not UINT:2/ct 9).

@@ -1956,7 +1956,9 @@ struct PathFind195
 // fails the walk stops (abstains): golden runs on after an XOR statement
 // (G/g16's second call is stamped) but stops after a case equality (G/g19),
 // a difference this law does not model.
-static bool evalOpPathOk195(const slang::ast::Expression& root,
+// not static: § evalFuncLocalLitTs497 (TaskFuncEmit.cpp) gates its call
+// evaluations with the same reduce path.
+bool evalOpPathOk195(const slang::ast::Expression& root,
                             const slang::ast::Expression& call,
                             const std::set<const slang::ast::Symbol*>& assigned,
                             bool sibling = false, bool allowCall = false) {
@@ -2117,6 +2119,23 @@ static bool evalOpPathOk195(const slang::ast::Expression& root,
                     case BinaryOperator::ArithmeticShiftLeft:
                     case BinaryOperator::ArithmeticShiftRight: case BinaryOperator::Power:
                         break;
+                    // § evalFuncXorReduces497 (r11u497, R11U497_XORGATE_OFF;
+                    // amends § evalFuncOpReduceGate195) — Surelog v1.88's UHDM
+                    // (3a17780e, Surelog 79057dfaab "wide-constant bitwise ops,
+                    // bitwise XOR") gave reduceExpr a vpiBitXorOp case
+                    // (third_party/Surelog/third_party/UHDM/templates/
+                    // ExprEval.cpp:4624-4655) that reduces both operands, so a
+                    // call under `^` is now evaluated and its actuals stamped
+                    // (golden r11u195 cases/C/c01 `r = r ^ g(x[i*2+:2])`,
+                    // bare in v1.87, stamped in v1.88).  XNOR still has no
+                    // case and stays refused.
+                    case BinaryOperator::BinaryXor: {
+                        static const bool xor497 = lawOn(497, "R11U497_XORGATE_OFF");
+                        if (!xor497)
+                            return false;
+                        lawTrace(497, "§ evalFuncXorReduces497");
+                        break;
+                    }
                     default:
                         return false;
                 }

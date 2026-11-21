@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <vector>
 #include <uhdm/UhdmListener.h>
+#include <uhdm/ElaboratorListener.h>
+#include <uhdm/clone_tree.h>
 #include "law/LawSwitch.h"
 #include "law/LawState.h"
 
@@ -9978,4 +9980,1633 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
     pkgScopeInst = savedPkgInst;
 }
 
+// § evalFuncLocalLitTs497 (r11u497) — THE DECLARED TYPESPEC A CALL EVALUATION
+// LEAVES ON THE LITERAL IT STORES AS A SUBROUTINE LOCAL'S VALUE.
+//
+// Surelog v1.88 bumped UHDM to 9e76e2d ("ExprEval: struct-local member writes
+// reach the whole value", Surelog 481031e3b1 #4161).  Its
+// `ExprEval::setValueInInstance` (third_party/Surelog/third_party/UHDM/
+// templates/ExprEval.cpp:7876-7896) now ends the integer-valued, plain-name
+// arm with
+//     if (c->Typespec() == nullptr) { lts = local_vars[lhsname] (else the
+//       Lhs expression's own typespec); c->Typespec(new ref_typespec -> lts); }
+// where `c` is the reduced right-hand side.  `reduceExpr` hands a constant
+// back as ITSELF, so for `t = 5;` (and `int t = 5;`, compiled as the same
+// assignment, CompileStmt.cpp:1278-1293) `c` IS the body's own literal: the
+// stamp lands on the definition's statement tree and stays there.
+// `evalStmt`'s return arm (ExprEval.cpp:8263-8275) stores the returned value
+// through the same call under the function's name, whose `local_vars` entry
+// is the return typespec (evalFunc, :8535-8550), so `return 7;` is stamped
+// with the return type.  Formals are in `local_vars` too (:8427).
+//
+// Surelog runs `evalFunc` on a call it REDUCES — a continuous assignment, a
+// parameter value or override, a declared type's range, a generate condition,
+// and the calls in a PACKAGE function's direct `return` (compiled with
+// Reduce::Yes in the elaborated package, § pkgRetTopCallArgFormalTs8) — never
+// on a call reached only through a procedural statement (§ elabInvoked's
+// distinction), and only a call reduceExpr REACHES from the reduced root
+// (topReach497: grid E).  It runs the body with the actual values it can
+// reduce, statement by statement, and the stamps are whatever assignments
+// that run REACHED (golden grid tools/probe/r11u497repro/README.md, cases
+// A-E; the equal cells in tests/probe/r11u497repro/cases):
+//   * an unvalued formal read, a parameter read on a right-hand side, a select
+//     or member Lhs, a real or x/z literal does not stop the run (a08, c01,
+//     d04, c06, c07, c13, b13); a string literal is stamped too (d05, d06);
+//   * an `if`, `case`, `while` or `for` condition that does not reduce stops
+//     it (b05, c16), and so does any operation over a parameter in a
+//     condition (d01, d03, d11, d12, c08) — a BARE parameter name reads its
+//     definition literal (d02, d10); a system task or a call statement stops
+//     it (c05);
+//   * an `if` takes its arm by `value > 0` (c09), a `case` compares item by
+//     item and never runs `default` (c02), loops run (b06, c10, c12);
+//   * a compound `+= -= *= /=` copies its operand first (UHDM #1162,
+//     ExprEval.cpp:7415), every other compound operator stores — and
+//     stamps — the literal (b08, c03);
+//   * nested calls are evaluated and stamped too (b04, c11).
+// The stamp is on the objects the evaluated function owns: the definition
+// listing of a module, interface or program (shared by its instances), the
+// generate scope's own listing, the compilation unit's listing, and a
+// package's ELABORATED listing only (a12, b12, d07: the `getUnElabPackage()`
+// twin is never evaluated).
+//
+// Anything this replay cannot model ABSTAINS by stopping the run early: a
+// statement it does not know, a value it cannot read, a recursion, a class
+// method, a task.  Stopping early can only leave a golden stamp out, never
+// add one.
+// R11U497_EVALLOCAL_OFF.
+// ExprEmit.cpp: § evalFuncOpReduceGate195's path test, which § evalFuncXorReduces497
+// amends for v1.88 — whether reduceExpr reaches `call` from `root`.
+bool evalOpPathOk195(const slang::ast::Expression& root, const slang::ast::Expression& call,
+                     const std::set<const slang::ast::Symbol*>& assigned, bool sibling,
+                     bool allowCall);
+namespace {
+struct Emu497 {
+    // stamps the literal (first stamp wins) and returns whose declared type
+    // the literal now carries
+    std::function<const slang::ast::Symbol*(const Expression&, const slang::ast::Symbol*, int)>
+        stamp;
+    // the owner an earlier stamp gave the literal, null when none (no stamp)
+    std::function<const slang::ast::Symbol*(const Expression&)> stamped;
+    // the result of the last run of each call: whose declared type the
+    // returned constant carries (null when the run did not return a value)
+    std::map<const CallExpression*, const slang::ast::Symbol*> retOwner;
+    // a parameter's DEFINITION literal (§ srlgUnvaluedActualLitRetFold8's reader)
+    std::function<bool(const slang::ast::Symbol&, uint64_t&)> defParam;
+    std::set<const SubroutineSymbol*> active;
+    std::map<const SubroutineSymbol*, bool> pureBody;
+    long steps = 0;
+    static constexpr long kMaxSteps = 200000;
+
+    static bool isLocalOf(const slang::ast::Symbol& sym, const SubroutineSymbol& sub) {
+        const slang::ast::Scope* sc = sym.getParentScope();
+        while (sc) {
+            auto& ss = sc->asSymbol();
+            if (&ss == (const slang::ast::Symbol*)&sub)
+                return true;
+            if (ss.kind != SymbolKind::StatementBlock)
+                return false;
+            sc = ss.getParentScope();
+        }
+        return false;
+    }
+    // Every name the expression reads is the subroutine's own (a formal, a
+    // local, the return variable), every call is to a user subroutine whose
+    // body is pure in the same sense.  Anything else is a value this replay
+    // does not read the way Surelog does.
+    // `params`: a right-hand side also reads parameters and enum values (golden
+    // d04 `t = P`, VM/im_xor `r = a ^ N`); a condition does not (d01, c08).
+    bool pureExpr(const Expression& e, const SubroutineSymbol& sub, bool params = false) {
+        bool ok = true;
+        e.visit(makeVisitor(
+            [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                if (!isLocalOf(nv.symbol, sub) &&
+                    !(params && (nv.symbol.kind == SymbolKind::Parameter ||
+                                 nv.symbol.kind == SymbolKind::EnumValue)))
+                    ok = false;
+                v.visitDefault(nv);
+            },
+            [&](auto& v, const slang::ast::HierarchicalValueExpression& hv) {
+                ok = false;
+                v.visitDefault(hv);
+            },
+            [&](auto& v, const CallExpression& ce) {
+                auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+                if (!sp || !*sp || !pureSub(**sp))
+                    ok = false;
+                v.visitDefault(ce);
+            }));
+        return ok;
+    }
+    bool pureSub(const SubroutineSymbol& sub) {
+        auto it = pureBody.find(&sub);
+        if (it != pureBody.end())
+            return it->second;
+        pureBody[&sub] = false;   // a recursion is not pure
+        bool ok = sub.subroutineKind == slang::ast::SubroutineKind::Function;
+        if (ok) {
+            sub.getBody().visit(makeVisitor(
+                [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                    if (!isLocalOf(nv.symbol, sub))
+                        ok = false;
+                    v.visitDefault(nv);
+                },
+                [&](auto& v, const slang::ast::HierarchicalValueExpression& hv) {
+                    ok = false;
+                    v.visitDefault(hv);
+                },
+                [&](auto& v, const CallExpression& ce) {
+                    auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+                    if (!sp || !*sp || !pureSub(**sp))
+                        ok = false;
+                    v.visitDefault(ce);
+                }));
+        }
+        pureBody[&sub] = ok;
+        return ok;
+    }
+
+    struct Frame {
+        slang::ast::EvalContext* ctx;
+        const SubroutineSymbol* sub;
+        bool invalid = false, ret = false, brk = false, cont = false;
+        // whose declared type the constant stored for each local carries
+        std::map<const slang::ast::Symbol*, const slang::ast::Symbol*> own;
+        // § evalFuncLocalLitTs497, verifier fix R11V497_SHADOW_OFF — the
+        // names the caller chain had already stored when this call started.
+        // evalFunc seeds its `vars` map from the caller scope's param_assigns
+        // (ExprEval.cpp evalFunc: `vars.emplace(Lhs name, tps)` with the
+        // cloned parameter's null typespec) BEFORE its own Variables(), and
+        // emplace keeps the first entry: a callee local with such a name has
+        // local_vars[name] == nullptr, so setValueInInstance attaches nothing
+        // (golden v11u497 h13 h14 h15, k62 k63: `t = 5` in g, called by an f
+        // that stored its own `t` first, stays bare).
+        std::set<std::string_view> shadow;
+    };
+    static bool shadowOn() {
+        static const bool on = fixOn(497, "R11V497_SHADOW_OFF");
+        return on;
+    }
+    bool shadowed(const Frame& f, const slang::ast::Symbol* lhs) const {
+        return shadowOn() && lhs &&
+               lhs != (const slang::ast::Symbol*)f.sub->returnValVar &&
+               f.shadow.count(lhs->name);
+    }
+    // whose declared type the reduced right-hand side carries before the
+    // store: a literal its stamp, a local read the local's stored object, a
+    // direct call its returned object; null for a freshly reduced constant
+    const slang::ast::Symbol* rhsOwner(Frame& f, const Expression& rhs0) {
+        auto& rhs = stripImplicitConv(rhs0);
+        if (rhs.kind == ExpressionKind::NamedValue) {
+            auto it = f.own.find(&rhs.as<slang::ast::NamedValueExpression>().symbol);
+            return it == f.own.end() ? nullptr : it->second;
+        }
+        if (rhs.kind == ExpressionKind::Call) {
+            auto it = retOwner.find(&rhs.as<CallExpression>());
+            return it == retOwner.end() ? nullptr : it->second;
+        }
+        return nullptr;
+    }
+
+    static bool lit(const Expression& e0, bool& known) {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind == ExpressionKind::IntegerLiteral) {
+            known = !e.as<slang::ast::IntegerLiteral>().getValue().hasUnknown();
+            // verifier fix R11V497_WIDELIT_OFF — get_value refuses a based
+            // constant wider than 64 bits (ExprEval.cpp get_value: vpiSize >
+            // 64 -> invalid), so setValueInInstance takes its untyped arm
+            // (golden v11u497 k50 `t = 100'hF_..._0001` stays bare).
+            static const bool wide497 = fixOn(497, "R11V497_WIDELIT_OFF");
+            if (wide497 && e.as<slang::ast::IntegerLiteral>().getValue().getBitWidth() > 64)
+                known = false;
+            return true;
+        }
+        if (e.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+            auto v = e.as<slang::ast::UnbasedUnsizedIntegerLiteral>().getLiteralValue();
+            known = !v.isUnknown();
+            return true;
+        }
+        // a string literal is stored and stamped too (golden d05, d06)
+        if (e.kind == ExpressionKind::StringLiteral) {
+            known = true;
+            return true;
+        }
+        return false;
+    }
+
+    // Every local the expression reads holds a value in this frame (slang's
+    // own read of an absent local reports a diagnostic; never ask it to).
+    bool allSet(Frame& f, const Expression& e) {
+        bool ok = true;
+        e.visit(makeVisitor([&](auto& v, const slang::ast::NamedValueExpression& nv) {
+            if (isLocalOf(nv.symbol, *f.sub) &&
+                !f.ctx->findLocal(&nv.symbol.as<slang::ast::ValueSymbol>()))
+                ok = false;
+            v.visitDefault(nv);
+        }));
+        return ok;
+    }
+    std::optional<slang::ConstantValue> eval(Frame& f, const Expression& e,
+                                             bool params = false) {
+        if (!pureExpr(e, *f.sub, params) || !allSet(f, e))
+            return std::nullopt;
+        slang::ConstantValue cv = e.eval(*f.ctx);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+            return std::nullopt;
+        return cv;
+    }
+    static int64_t sval(const slang::ConstantValue& cv) {
+        auto& iv = cv.integer();
+        if (auto v = iv.as<int64_t>())
+            return *v;
+        return iv.isNegative() ? -1 : 1;
+    }
+
+    // Nested calls of an expression, in visit order, each run with the
+    // actual values this frame can read — the ones reduceExpr reaches from
+    // the statement's root through operators it reduces (§
+    // evalFuncOpReduceGate195, XOR included since v1.88: golden E e03/e12,
+    // c11).  `root` is the statement's own expression (the assignment).
+    void nestedCalls(Frame& f, const Expression& e, const Expression* root = nullptr) {
+        std::set<const slang::ast::Symbol*> assigned;
+        for (auto& kv : f.own)
+            assigned.insert(kv.first);
+        for (auto* fa : f.sub->getArguments())
+            assigned.insert(fa);
+        const Expression& r = root ? *root : e;
+        bool failed = false;
+        e.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+            v.visitDefault(ce);
+            if (failed)
+                return;
+            if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
+                if (*sp && !ce.isSystemCall() &&
+                    evalOpPathOk195(r, ce, assigned, false, true))
+                    failed = runCall(ce, &f) && callFailOn();
+        }));
+        if (failed)
+            f.invalid = true;
+    }
+
+    void assign(Frame& f, const slang::ast::Symbol* lhsSym, const Expression& rhs,
+                const slang::ast::AssignmentExpression* ae) {
+        nestedCalls(f, rhs, ae && !ae->isCompound() ? (const Expression*)ae : nullptr);
+        if (f.invalid)
+            return;
+        bool known = false;
+        bool arith = ae && ae->isCompound() &&
+                     (*ae->op == slang::ast::BinaryOperator::Add ||
+                      *ae->op == slang::ast::BinaryOperator::Subtract ||
+                      *ae->op == slang::ast::BinaryOperator::Multiply ||
+                      *ae->op == slang::ast::BinaryOperator::Divide);
+        const slang::ast::Symbol* owner = nullptr;
+        // only a plain assignment: a declaration's own initializer (`int k =
+        // 0` of a for-loop header, a local's `int t = 5`) has the declared
+        // VARIABLE as its Lhs, whose typespec setValueInInstance falls back on
+        // (uhdm2rtlil nested_func_loopvar_collision: the inner loop's `k = 0`
+        // is stamped although the outer loop stored `k` first)
+        const bool shd = ae && shadowed(f, lhsSym);
+        if (lhsSym && lit(rhs, known) && known && !arith)
+            owner = shd ? stamped(stripImplicitConv(rhs))
+                        : stamp(stripImplicitConv(rhs), lhsSym,
+                                lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
+        else if (!arith)
+            owner = rhsOwner(f, rhs);
+        if (!lhsSym)
+            return;
+        // a shadowed name stores the constant untyped: the next store of it
+        // is stamped by its own Lhs (R11V497_SHADOW_OFF)
+        if (!owner && !shd)
+            owner = lhsSym;
+        auto* vs = &lhsSym->as<slang::ast::ValueSymbol>();
+        std::optional<slang::ConstantValue> v;
+        if (ae && arith) {
+            if (f.ctx->findLocal(vs) && pureExpr(*ae, *f.sub, true) && allSet(f, *ae)) {
+                slang::ConstantValue cv = ae->eval(*f.ctx);
+                if (cv && cv.isInteger() && !cv.integer().hasUnknown())
+                    v = cv;
+            }
+        }
+        else
+            v = eval(f, rhs, true);
+        if (v) {
+            if (auto* p = f.ctx->findLocal(vs))
+                *p = *v;
+            else
+                f.ctx->createLocal(vs, *v);
+        }
+        else if (f.ctx->findLocal(vs))
+            f.ctx->deleteLocal(vs);
+        // kept even when this replay cannot read the value: Surelog may, and
+        // the fold law below only reads it where our own emission folded
+        f.own[lhsSym] = owner;
+    }
+
+    void exprStmt(Frame& f, const Expression& e0) {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind == ExpressionKind::Assignment) {
+            auto& ae = e.as<slang::ast::AssignmentExpression>();
+            if (ae.isNonBlocking()) {
+                f.invalid = true;
+                return;
+            }
+            auto& l = stripImplicitConv(ae.left());
+            const slang::ast::Symbol* ls = nullptr;
+            if (l.kind == ExpressionKind::NamedValue &&
+                isLocalOf(l.as<slang::ast::NamedValueExpression>().symbol, *f.sub))
+                ls = &l.as<slang::ast::NamedValueExpression>().symbol;
+            if (!ls) {
+                // a select, member or concatenation Lhs: no stamp, the run
+                // goes on, and the written name is no longer read here
+                nestedCalls(f, ae.right());
+                ae.left().visit(makeVisitor(
+                    [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                        if (auto* p = f.ctx->findLocal(&nv.symbol.as<slang::ast::ValueSymbol>()))
+                            (void)p, f.ctx->deleteLocal(&nv.symbol.as<slang::ast::ValueSymbol>());
+                        v.visitDefault(nv);
+                    }));
+                return;
+            }
+            // slang writes `t op= v` as `t = t op v` (the left operand an
+            // lvalue reference); Surelog's Rhs is `v` alone
+            const Expression* rv = &ae.right();
+            if (ae.isCompound()) {
+                auto& b = stripImplicitConv(ae.right());
+                if (b.kind != ExpressionKind::BinaryOp) {
+                    f.invalid = true;
+                    return;
+                }
+                rv = &b.as<slang::ast::BinaryExpression>().right();
+            }
+            assign(f, ls, *rv, &ae);
+            return;
+        }
+        if (e.kind == ExpressionKind::UnaryOp) {
+            auto op = e.as<slang::ast::UnaryExpression>().op;
+            using UO = slang::ast::UnaryOperator;
+            if (op == UO::Preincrement || op == UO::Predecrement ||
+                op == UO::Postincrement || op == UO::Postdecrement) {
+                auto& operand = stripImplicitConv(e.as<slang::ast::UnaryExpression>().operand());
+                if (operand.kind == ExpressionKind::NamedValue) {
+                    auto* vs = &operand.as<slang::ast::NamedValueExpression>().symbol
+                                    .as<slang::ast::ValueSymbol>();
+                    bool ok = f.ctx->findLocal(vs) && pureExpr(e, *f.sub) && allSet(f, e);
+                    slang::ConstantValue cv;
+                    if (ok)
+                        cv = e.eval(*f.ctx);
+                    if (!ok || !cv) {
+                        if (f.ctx->findLocal(vs))
+                            f.ctx->deleteLocal(vs);
+                    }
+                    // reduceExpr's ++/-- stores a fresh, untyped constant: the
+                    // next store of it is stamped by its own Lhs (golden
+                    // PackageBind `for (result = 0; ..; result++)` then
+                    // `return result` folds with the RETURN typespec)
+                    f.own[&operand.as<slang::ast::NamedValueExpression>().symbol] = nullptr;
+                    return;
+                }
+            }
+        }
+        f.invalid = true;   // a call, a system task, anything else
+    }
+
+    void stmt(Frame& f, const slang::ast::Statement& st) {
+        using SK = slang::ast::StatementKind;
+        if (f.invalid || f.ret || f.brk || f.cont)
+            return;
+        if (++steps > kMaxSteps) {
+            f.invalid = true;
+            return;
+        }
+        switch (st.kind) {
+        case SK::List:
+            for (auto* it : st.as<slang::ast::StatementList>().list) {
+                stmt(f, *it);
+                if (f.invalid || f.ret || f.brk || f.cont)
+                    return;
+            }
+            return;
+        case SK::Block: {
+            auto& b = st.as<slang::ast::BlockStatement>();
+            if (b.blockKind != slang::ast::StatementBlockKind::Sequential) {
+                f.invalid = true;
+                return;
+            }
+            stmt(f, b.body);
+            return;
+        }
+        case SK::Empty:
+            return;
+        case SK::VariableDeclaration: {
+            auto& vs = st.as<slang::ast::VariableDeclStatement>().symbol;
+            if (f.ctx->findLocal(&vs))
+                f.ctx->deleteLocal(&vs);
+            if (auto* init = vs.getInitializer())
+                assign(f, &vs, *init, nullptr);
+            return;
+        }
+        case SK::ExpressionStatement:
+            exprStmt(f, st.as<slang::ast::ExpressionStatement>().expr);
+            return;
+        case SK::Return: {
+            auto& rs = st.as<slang::ast::ReturnStatement>();
+            if (rs.expr && f.sub->returnValVar)
+                assign(f, f.sub->returnValVar, *rs.expr, nullptr);
+            f.ret = true;
+            return;
+        }
+        case SK::Conditional: {
+            auto& cs = st.as<slang::ast::ConditionalStatement>();
+            if (cs.conditions.size() != 1 || cs.conditions[0].pattern) {
+                f.invalid = true;
+                return;
+            }
+            nestedCalls(f, *cs.conditions[0].expr);
+            if (f.invalid)
+                return;
+            auto v = eval(f, *cs.conditions[0].expr);
+            // a BARE parameter name reads the definition's own literal
+            // (golden d02, d10: `if (PD)` takes PD's declared arm even under
+            // an override); any operation over a parameter stops the run
+            // (d01, d03, d11, d12, c08)
+            auto& c0 = stripImplicitConv(*cs.conditions[0].expr);
+            if (!v && c0.kind == ExpressionKind::NamedValue &&
+                c0.as<slang::ast::NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                defParam) {
+                uint64_t pv = 0;
+                if (defParam(c0.as<slang::ast::NamedValueExpression>().symbol, pv)) {
+                    if ((int64_t)pv > 0)
+                        stmt(f, cs.ifTrue);
+                    else if (cs.ifFalse)
+                        stmt(f, *cs.ifFalse);
+                    return;
+                }
+            }
+            if (!v) {
+                f.invalid = true;
+                return;
+            }
+            if (sval(*v) > 0)
+                stmt(f, cs.ifTrue);
+            else if (cs.ifFalse)
+                stmt(f, *cs.ifFalse);
+            return;
+        }
+        case SK::Case: {
+            auto& cs = st.as<slang::ast::CaseStatement>();
+            if (cs.condition != slang::ast::CaseStatementCondition::Normal) {
+                f.invalid = true;
+                return;
+            }
+            auto v = eval(f, cs.expr);
+            if (!v) {
+                f.invalid = true;
+                return;
+            }
+            for (auto& item : cs.items) {
+                for (auto* ie : item.expressions) {
+                    auto iv = eval(f, *ie);
+                    if (!iv) {
+                        f.invalid = true;
+                        return;
+                    }
+                    if (sval(*iv) == sval(*v)) {
+                        stmt(f, *item.stmt);
+                        return;
+                    }
+                }
+            }
+            return;   // Surelog never runs `default` (ExprEval.cpp:8085-8108)
+        }
+        case SK::ForLoop: {
+            auto& fl = st.as<slang::ast::ForLoopStatement>();
+            for (auto* lv : fl.loopVars) {
+                if (auto* init = lv->getInitializer())
+                    assign(f, lv, *init, nullptr);
+                if (f.invalid)
+                    return;
+            }
+            for (auto* ie : fl.initializers) {
+                exprStmt(f, *ie);
+                if (f.invalid)
+                    return;
+            }
+            for (;;) {
+                if (fl.stopExpr) {
+                    auto c = eval(f, *fl.stopExpr);
+                    if (!c) {
+                        f.invalid = true;
+                        return;
+                    }
+                    if (sval(*c) == 0)
+                        break;
+                }
+                stmt(f, fl.body);
+                if (f.invalid)
+                    return;
+                if (f.cont)
+                    f.cont = false;
+                else if (f.brk) {
+                    f.brk = false;
+                    break;
+                }
+                if (f.ret)
+                    return;
+                for (auto* se : fl.steps) {
+                    exprStmt(f, *se);
+                    if (f.invalid)
+                        return;
+                }
+                if (++steps > kMaxSteps) {
+                    f.invalid = true;
+                    return;
+                }
+            }
+            return;
+        }
+        case SK::WhileLoop:
+        case SK::DoWhileLoop: {
+            bool isDo = st.kind == SK::DoWhileLoop;
+            const Expression& cond = isDo ? st.as<slang::ast::DoWhileLoopStatement>().cond
+                                          : st.as<slang::ast::WhileLoopStatement>().cond;
+            const slang::ast::Statement& body =
+                isDo ? st.as<slang::ast::DoWhileLoopStatement>().body
+                     : st.as<slang::ast::WhileLoopStatement>().body;
+            for (bool first = true;; first = false) {
+                if (!(isDo && first)) {
+                    auto c = eval(f, cond);
+                    if (!c) {
+                        f.invalid = true;
+                        return;
+                    }
+                    if (sval(*c) == 0)
+                        break;
+                }
+                stmt(f, body);
+                if (f.invalid)
+                    return;
+                if (f.cont)
+                    f.cont = false;
+                else if (f.brk) {
+                    f.brk = false;
+                    break;
+                }
+                if (f.ret)
+                    return;
+                if (++steps > kMaxSteps) {
+                    f.invalid = true;
+                    return;
+                }
+            }
+            return;
+        }
+        case SK::RepeatLoop: {
+            auto& rl = st.as<slang::ast::RepeatLoopStatement>();
+            auto c = eval(f, rl.count);
+            if (!c) {
+                f.invalid = true;
+                return;
+            }
+            for (int64_t i = 0; i < sval(*c); i++) {
+                stmt(f, rl.body);
+                if (f.invalid || f.ret)
+                    return;
+                f.brk = f.cont = false;
+                if (++steps > kMaxSteps) {
+                    f.invalid = true;
+                    return;
+                }
+            }
+            return;
+        }
+        case SK::Break:
+            f.brk = true;
+            return;
+        case SK::Continue:
+            f.cont = true;
+            return;
+        default:
+            f.invalid = true;
+            return;
+        }
+    }
+
+    // verifier fix R11V497_PARAMACT_OFF — an actual of a call at a reduced
+    // design expression that reads a PARAMETER.  Surelog evaluates the
+    // definition's call (the listing every instance shares) with the
+    // parameter's DECLARED literal, never an instance override (golden
+    // v11u497 h09 h10 k24 k51: `f(P)` under #(.P(5)) and #(.P(0)) or #(.P(7))
+    // takes the arm of the declared P = 1, in the definition and in every
+    // instance listing); a parameter in an operation, or one whose
+    // declaration is not a literal, leaves the formal unvalued (h11
+    // `f(P + 1)`, h12 `f(L)` with L = P * 2: nothing stamped).  Returns true
+    // when it decided (see inBody497 for the functions it applies to).
+    // Only a function the definition itself declares (a module, interface or
+    // generate-scope function, compiled with the definition): a PACKAGE or
+    // compilation-unit function is evaluated with the instance's value
+    // (r11u232 FA fa03 `q::cnt(M)`, M = '0 under #(.M(3'b101)): the fold
+    // carries the RETURN typespec, the type the `r++` run leaves).
+    static bool inBody497(const SubroutineSymbol& sub) {
+        for (auto* sc = sub.getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+            auto k = sc->asSymbol().kind;
+            if (k == SymbolKind::InstanceBody)
+                return true;
+            if (k == SymbolKind::Package || k == SymbolKind::CompilationUnit ||
+                k == SymbolKind::Root || k == SymbolKind::ClassType)
+                return false;
+        }
+        return false;
+    }
+    bool defParamActual497(const Expression& a0, std::optional<slang::ConstantValue>& v) {
+        static const bool on = fixOn(497, "R11V497_PARAMACT_OFF");
+        if (!on)
+            return false;
+        // a DECLARED parameter (a genvar is a parameter to slang too, with no
+        // declarator: golden k16 `f(g)` in a generate loop runs with g's
+        // value, read by tryEval below)
+        auto declared = [](const slang::ast::Symbol& sym) {
+            if (sym.kind != SymbolKind::Parameter)
+                return false;
+            auto& ps = sym.as<slang::ast::ParameterSymbol>();
+            auto* d1 = ps.defaultValSyntax;
+            auto* d2 = ps.getSyntax();
+            return (d1 && d1->kind == slang::syntax::SyntaxKind::Declarator) ||
+                   (d2 && d2->kind == slang::syntax::SyntaxKind::Declarator);
+        };
+        // a cast is no operation (v11u232 FX fx01 `q::mask_t'(M)` runs)
+        const Expression* ap = &a0;
+        for (;;) {
+            auto& e = stripImplicitConv(*ap);
+            if (e.kind == ExpressionKind::Conversion) {
+                ap = &e.as<slang::ast::ConversionExpression>().operand();
+                continue;
+            }
+            ap = &e;
+            break;
+        }
+        auto& a = *ap;
+        if (a.kind == ExpressionKind::NamedValue &&
+            declared(a.as<slang::ast::NamedValueExpression>().symbol)) {
+            auto& ps = a.as<slang::ast::NamedValueExpression>().symbol.as<slang::ast::ParameterSymbol>();
+            // the DECLARED literal, written in any literal form (r11u232 FA
+            // fa03 `M = '0`, fa15 `M = 3'b110` under #(.M(3'b101)) fold with
+            // the run's typed result); a declaration that is not a literal
+            // leaves the formal unvalued (h12 `L = P * 2`)
+            const slang::syntax::DeclaratorSyntax* dcl = nullptr;
+            if (auto* d1 = ps.defaultValSyntax; d1 && d1->kind == slang::syntax::SyntaxKind::Declarator)
+                dcl = &d1->as<slang::syntax::DeclaratorSyntax>();
+            else if (auto* d2 = ps.getSyntax(); d2 && d2->kind == slang::syntax::SyntaxKind::Declarator)
+                dcl = &d2->as<slang::syntax::DeclaratorSyntax>();
+            if (!dcl || !dcl->initializer || !ps.getParentScope())
+                return true;
+            const slang::syntax::ExpressionSyntax* ix = dcl->initializer->expr.get();
+            using SKs = slang::syntax::SyntaxKind;
+            if (ix->kind != SKs::IntegerLiteralExpression &&
+                ix->kind != SKs::UnbasedUnsizedLiteralExpression &&
+                ix->kind != SKs::IntegerVectorExpression)
+                return true;
+            auto& pt = ps.getType();
+            if (!pt.isIntegral())
+                return true;
+            slang::ast::ASTContext cx(*ps.getParentScope(), slang::ast::LookupLocation::max);
+            auto& be = slang::ast::Expression::bind(*ix, cx);
+            slang::ConstantValue cv = cx.tryEval(be);
+            if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                return true;
+            auto w = (bitwidth_t)pt.getBitWidth();
+            if (ix->kind == SKs::UnbasedUnsizedLiteralExpression && (bool)cv.integer().reductionOr()) {
+                slang::SVInt ones(w, 0, pt.isSigned());
+                v = slang::ConstantValue(~ones);
+            }
+            else
+                v = cv.convertToInt(w, pt.isSigned(), false);
+            return true;
+        }
+        bool param = false;
+        a.visit(makeVisitor([&](auto& vv, const slang::ast::NamedValueExpression& nv) {
+            if (declared(nv.symbol))
+                param = true;
+            vv.visitDefault(nv);
+        }));
+        return param;
+    }
+
+    // One evaluation of `ce`.  `outer` is the calling frame (null at a
+    // reduced design expression, whose actuals slang reads in place).
+    // Returns true when the run went through and handed back no value
+    // (R11V497_CALLFAIL_OFF below).
+    bool runCall(const CallExpression& ce, Frame* outer) {
+        auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+        if (!sp || !*sp || ce.isSystemCall())
+            return false;
+        const SubroutineSymbol& sub = **sp;
+        if (sub.subroutineKind != slang::ast::SubroutineKind::Function ||
+            sub.flags.has(slang::ast::MethodFlags::DPIImport) ||
+            sub.flags.has(slang::ast::MethodFlags::Pure) ||
+            sub.flags.has(slang::ast::MethodFlags::InterfaceExtern) ||
+            sub.flags.has(slang::ast::MethodFlags::ModportExport) ||
+            sub.flags.has(slang::ast::MethodFlags::Virtual) ||
+            sub.thisVar)
+            return false;
+        if (active.count(&sub) || active.size() > 16)
+            return false;
+        // verifier fix R11V497_DOTCALL_OFF — a call through a hierarchical or
+        // interface-port name (`b.f(a)`) is a method call to Surelog, never
+        // a func_call reduceExpr hands to evalFunc (getTaskFunc looks the
+        // bare name up in the calling instance): golden v11u497 k14 stays
+        // bare.
+        static const bool dot497 = fixOn(497, "R11V497_DOTCALL_OFF");
+        if (dot497 && ce.syntax) {
+            const slang::syntax::SyntaxNode* n = ce.syntax;
+            if (n->kind == slang::syntax::SyntaxKind::InvocationExpression)
+                n = n->as<slang::syntax::InvocationExpressionSyntax>().left;
+            if (n && n->kind == slang::syntax::SyntaxKind::ScopedName &&
+                n->as<slang::syntax::ScopedNameSyntax>().separator.kind ==
+                    slang::parsing::TokenKind::Dot)
+                return false;
+        }
+        auto formals = sub.getArguments();
+        auto args = ce.arguments();
+        std::vector<std::optional<slang::ConstantValue>> vals;
+        for (size_t i = 0; i < args.size(); i++) {
+            std::optional<slang::ConstantValue> v;
+            if (outer)
+                v = eval(*outer, *args[i]);
+            else if (inBody497(sub) && defParamActual497(*args[i], v)) {
+                // verifier fix R11V497_PARAMACT_OFF: v set (or left unvalued)
+            }
+            else {
+                slang::ast::ASTContext cx(sub.getCompilation().getRoot(),
+                                          slang::ast::LookupLocation::max);
+                slang::ConstantValue cv = cx.tryEval(*args[i]);
+                if (cv && cv.isInteger() && !cv.integer().hasUnknown())
+                    v = cv;
+            }
+            vals.push_back(v);
+        }
+        for (auto* fa : formals)
+            if (fa->direction != slang::ast::ArgumentDirection::In)
+                return false;
+        slang::ast::EvalContext ctx(slang::ast::ASTContext(
+            *sub.getParentScope(), slang::ast::LookupLocation::max));
+        if (!ctx.pushFrame(sub, ce.sourceRange.start(), slang::ast::LookupLocation::max))
+            return false;
+        Frame f{&ctx, &sub};
+        if (outer) {
+            f.shadow = outer->shadow;
+            for (auto* fa : outer->sub->getArguments())
+                f.shadow.insert(fa->name);
+            for (auto& kv : outer->own)
+                f.shadow.insert(kv.first->name);
+        }
+        // a valued actual is bound to its formal (and carries the formal's
+        // type: evalFunc's "set args" loop, ExprEval.cpp:8464-8470)
+        for (size_t i = 0; i < formals.size() && i < vals.size(); i++) {
+            auto& ft = formals[i]->getType();
+            if (!vals[i] || !ft.isIntegral())
+                continue;
+            f.own[formals[i]] = formals[i];
+            ctx.createLocal(formals[i],
+                            vals[i]->convertToInt((bitwidth_t)ft.getBitWidth(), ft.isSigned(),
+                                                  ft.isFourState()));
+        }
+        active.insert(&sub);
+        stmt(f, sub.getBody());
+        active.erase(&sub);
+        const slang::ast::Symbol* ro = nullptr;
+        if (!f.invalid && sub.returnValVar) {
+            auto it = f.own.find(sub.returnValVar);
+            if (it != f.own.end())
+                ro = it->second;
+        }
+        retOwner[&ce] = ro;
+        const bool failed = f.invalid || !sub.returnValVar ||
+                            !ctx.findLocal(sub.returnValVar);
+        ctx.popFrame();
+        return failed;
+    }
+    // verifier fix R11V497_CALLFAIL_OFF — a call whose evaluation hands back
+    // no constant (its result still names a formal: reduceExpr's func_call
+    // arm sets invalidValue, ExprEval.cpp `leaks_formal`) leaves the shared
+    // invalidValue set, and evalStmt returns at once on it: no later call of
+    // the same reduced expression is run (golden v11u497 h04 `g(a) + h(b)`,
+    // k42 `f(a) ^ g(b)`: h and g stay bare), and inside a body the statement
+    // list stops after that statement.  A run this replay could not finish
+    // counts as such a call too (fewer stamps, never more).
+    static bool callFailOn() {
+        static const bool on = fixOn(497, "R11V497_CALLFAIL_OFF");
+        return on;
+    }
+};
+
+// The ancestors of `target` below `root`, outermost first.
+struct Path497
+    : public slang::ast::ASTVisitor<Path497, slang::ast::VisitFlags::Expressions> {
+    const Expression* target = nullptr;
+    std::vector<const Expression*> stack, path;
+    bool found = false;
+    template<typename T>
+    void handle(const T& t) {
+        if (found)
+            return;
+        if constexpr (std::is_base_of_v<Expression, T>) {
+            if ((const Expression*)&t == target) {
+                found = true;
+                path = stack;
+                return;
+            }
+            stack.push_back(&t);
+            visitDefault(t);
+            stack.pop_back();
+        }
+        else
+            visitDefault(t);
+    }
+};
+// Does reduceExpr, run over a reduced DESIGN expression `root` (a continuous
+// assignment, a parameter or declaration initializer, a range, a generate
+// header), reach the call?  § evalFuncOpReduceGate195's operator rules at the
+// top of the design, where parameters hold values (golden grid E): the
+// operators reduceExpr has a case for, XOR among them since v1.88 (e03), pass
+// unless an operand is a module net or variable or a range select (e01 e02
+// e12); `===` and the other absentees do not (e06); a conditional passes to
+// the arm its constant condition selects (e08; r11u23 c29 `(P != PNone) ? ..
+// : f4()`), none when the condition does not reduce (e05); a select index, a
+// call argument, a concatenation, a cast pass (r11u312 ms12 `s.f[fn()]`, e04
+// e10 e11).
+static bool topReach497(const Expression& root, const CallExpression& call) {
+    using namespace slang::ast;
+    Path497 pf;
+    pf.target = &call;
+    root.visit(pf);
+    if (!pf.found)
+        return true;
+    auto bad = [](const Expression& o) {
+        auto& so = stripImplicitConv(o);
+        if (so.kind == ExpressionKind::RangeSelect)
+            return true;
+        if (so.kind != ExpressionKind::NamedValue)
+            return false;
+        auto k = so.as<NamedValueExpression>().symbol.kind;
+        return k == SymbolKind::Net || k == SymbolKind::Variable;
+    };
+    for (size_t i = 0; i < pf.path.size(); i++) {
+        auto* a = pf.path[i];
+        const Expression* nxt = i + 1 < pf.path.size() ? pf.path[i + 1] : &call;
+        switch (a->kind) {
+        case ExpressionKind::Assignment:
+            if (a != &root || a->as<AssignmentExpression>().isCompound())
+                return false;
+            break;
+        case ExpressionKind::Conversion:
+        case ExpressionKind::Call:
+        case ExpressionKind::ElementSelect:
+        case ExpressionKind::Concatenation:
+        case ExpressionKind::Replication:
+            break;
+        case ExpressionKind::UnaryOp:
+            switch (a->as<UnaryExpression>().op) {
+            case UnaryOperator::Plus: case UnaryOperator::Minus:
+            case UnaryOperator::BitwiseNot: case UnaryOperator::BitwiseAnd:
+            case UnaryOperator::BitwiseOr: case UnaryOperator::BitwiseXor:
+            case UnaryOperator::BitwiseNand: case UnaryOperator::BitwiseNor:
+            case UnaryOperator::BitwiseXnor: case UnaryOperator::LogicalNot:
+                break;
+            default:
+                return false;
+            }
+            break;
+        case ExpressionKind::BinaryOp: {
+            auto& be = a->as<BinaryExpression>();
+            switch (be.op) {
+            case BinaryOperator::Add: case BinaryOperator::Subtract:
+            case BinaryOperator::Multiply: case BinaryOperator::Divide:
+            case BinaryOperator::Mod: case BinaryOperator::BinaryAnd:
+            case BinaryOperator::BinaryOr: case BinaryOperator::BinaryXor:
+            case BinaryOperator::Equality: case BinaryOperator::Inequality:
+            case BinaryOperator::GreaterThanEqual: case BinaryOperator::GreaterThan:
+            case BinaryOperator::LessThanEqual: case BinaryOperator::LessThan:
+            case BinaryOperator::LogicalAnd: case BinaryOperator::LogicalOr:
+            case BinaryOperator::LogicalShiftLeft: case BinaryOperator::LogicalShiftRight:
+            case BinaryOperator::ArithmeticShiftLeft:
+            case BinaryOperator::ArithmeticShiftRight: case BinaryOperator::Power:
+                break;
+            default:
+                return false;
+            }
+            if (bad(be.left()) || bad(be.right()))
+                return false;
+            break;
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& co = a->as<ConditionalExpression>();
+            if (co.conditions.size() != 1 || co.conditions[0].pattern)
+                return false;
+            if (nxt == co.conditions[0].expr)
+                break;
+            auto* sp = std::get_if<const SubroutineSymbol*>(&call.subroutine);
+            if (!sp || !*sp)
+                return false;
+            ASTContext cx((*sp)->getCompilation().getRoot(), LookupLocation::max);
+            slang::ConstantValue cv = cx.tryEval(*co.conditions[0].expr);
+            if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                return false;
+            const bool tk = (bool)cv.integer().reductionOr();
+            if (nxt != (tk ? &co.left() : &co.right()))
+                return false;
+            break;
+        }
+        default:
+            return false;
+        }
+    }
+    return true;
+}
+
+// The reduced design expressions: a symbol + expression walk with statements
+// off (§ elabInvoked), which also skips subroutine and statement-block
+// members (their initialisers are body statements in Surelog) and classes.
+struct Trig497
+    : slang::ast::ASTVisitor<Trig497, slang::ast::VisitFlags::Symbols |
+                                          slang::ast::VisitFlags::Expressions> {
+    std::vector<const CallExpression*>& out;
+    // a continuous assignment whose whole right-hand side is a call
+    std::vector<std::pair<const slang::ast::AssignmentExpression*, const CallExpression*>> cas;
+    explicit Trig497(std::vector<const CallExpression*>& o) : out(o) {}
+    // Calls the AST does not keep: a declared type's packed or unpacked
+    // dimension (golden b02, r11u48 g2: `logic [f(2):0] v`) and a generate
+    // condition or loop header (b03).  Their syntax is bound again in the
+    // declaring scope after emission.
+    std::vector<std::pair<const slang::syntax::ExpressionSyntax*, const slang::ast::Scope*>> syn;
+    std::set<std::pair<const slang::syntax::SyntaxNode*, const slang::ast::Scope*>> seen;
+    void scanSyn(const slang::syntax::SyntaxNode* n, const slang::ast::Scope* sc) {
+        if (!n || !sc)
+            return;
+        if (n->kind == slang::syntax::SyntaxKind::InvocationExpression) {
+            if (seen.emplace(n, sc).second)
+                syn.emplace_back(&n->as<slang::syntax::ExpressionSyntax>(), sc);
+            return;
+        }
+        for (size_t i = 0; i < n->getChildCount(); i++)
+            scanSyn(n->childNode(i), sc);
+    }
+    void scanDecl(const slang::ast::Symbol& sym) {
+        auto* dt = sym.getDeclaredType();
+        auto* sc = sym.getParentScope();
+        if (!dt || !sc)
+            return;
+        if (auto* ts = dt->getTypeSyntax())
+            scanSyn(ts, sc);
+        if (auto* ds = dt->getDimensionSyntax())
+            for (auto* d : *ds)
+                scanSyn(d, sc);
+    }
+    void handle(const slang::ast::VariableSymbol& v) {
+        scanDecl(v);
+        if (auto* i = v.getInitializer()) {
+            gateRoot(*i);
+            varInitGate(*i);
+        }
+        visitDefault(v);
+    }
+    // verifier fix R11V497_VARINIT_OFF — a module, package, generate or $unit
+    // VARIABLE's initializer is not a reduced root: Surelog folds `int w =
+    // mk();` without running evalFunc (golden r11u301 CV c02 c04 c11 c13-c17
+    // c19 c20, v11u301 VV vv04 vv07 vv10, r11u183 h15: `return 6;` stays
+    // bare; vv09 `{mk(), 8'd1}` too).  Only a call under an operator the
+    // initializer reduces is run (vv01 `$clog2(8) + mk()`: stamped).
+    void varInitGate(const Expression& root) {
+        static const bool on = fixOn(497, "R11V497_VARINIT_OFF");
+        if (!on)
+            return;
+        root.visit(makeVisitor([&](auto& vv, const CallExpression& ce) {
+            vv.visitDefault(ce);
+            if (ce.isSystemCall())
+                return;
+            Path497 pf;
+            pf.target = &ce;
+            root.visit(pf);
+            bool underOp = false;
+            for (auto* a : pf.path)
+                if (a->kind == ExpressionKind::BinaryOp || a->kind == ExpressionKind::UnaryOp)
+                    underOp = true;
+            if (pf.found && !underOp)
+                blocked.insert(&ce);
+        }));
+    }
+    void handle(const slang::ast::NetSymbol& v) {
+        scanDecl(v);
+        if (auto* i = v.getInitializer()) {
+            gateRoot(*i);
+            netInitGate(*i);
+        }
+        visitDefault(v);
+    }
+    // verifier fix R11V497_NETINIT_OFF — a net declaration assignment runs
+    // its call only when the call IS the initializer (golden v11u497 n03
+    // `wire [15:0] w = oh(a)`: stamped); a call under an operator is not run
+    // (n01 `wire [15:0] w = oh(a) & {16{b}}`, Surelog YosysOldOpen
+    // omsp_frontend `one_hot16(irq_num) & {16{..}}`: `one_hot16 = 16'h0000`
+    // stays bare), where the same right-hand side of an `assign` is (n02).
+    void netInitGate(const Expression& root) {
+        static const bool on = fixOn(497, "R11V497_NETINIT_OFF");
+        if (!on)
+            return;
+        root.visit(makeVisitor([&](auto& vv, const CallExpression& ce) {
+            vv.visitDefault(ce);
+            if (ce.isSystemCall())
+                return;
+            Path497 pf;
+            pf.target = &ce;
+            root.visit(pf);
+            bool bare = pf.found;
+            for (auto* a : pf.path)
+                if (a->kind != ExpressionKind::Conversion)
+                    bare = false;
+            if (pf.found && !bare)
+                blocked.insert(&ce);
+        }));
+    }
+    void handle(const slang::ast::TypeAliasType& v) {
+        scanDecl(v);
+        visitDefault(v);
+    }
+    void genHeader(const slang::ast::Symbol& b) {
+        auto* sc = b.getParentScope();
+        for (auto* n = b.getSyntax(); n; n = n->parent) {
+            if (n->kind == slang::syntax::SyntaxKind::IfGenerate) {
+                scanSyn(n->as<slang::syntax::IfGenerateSyntax>().condition, sc);
+                return;
+            }
+            if (n->kind == slang::syntax::SyntaxKind::CaseGenerate) {
+                scanSyn(n->as<slang::syntax::CaseGenerateSyntax>().condition, sc);
+                return;
+            }
+            if (n->kind == slang::syntax::SyntaxKind::LoopGenerate) {
+                auto& lg = n->as<slang::syntax::LoopGenerateSyntax>();
+                scanSyn(lg.initialExpr, sc);
+                scanSyn(lg.stopExpr, sc);
+                scanSyn(lg.iterationExpr, sc);
+                return;
+            }
+            if (n->kind == slang::syntax::SyntaxKind::ModuleDeclaration ||
+                n->kind == slang::syntax::SyntaxKind::InterfaceDeclaration ||
+                n->kind == slang::syntax::SyntaxKind::ProgramDeclaration)
+                return;
+        }
+    }
+    void handle(const slang::ast::GenerateBlockSymbol& g) {
+        genHeader(g);
+        if (!g.isUninstantiated)
+            visitDefault(g);
+    }
+    void handle(const slang::ast::GenerateBlockArraySymbol& g) {
+        genHeader(g);
+        visitDefault(g);
+    }
+    // calls a reduced root does not reach (§ evalFuncOpReduceGate195's path:
+    // golden E e01 `f(a) + o`, e05 `c ? f(a) : 0`, e06 `===` stay bare)
+    std::set<const CallExpression*> blocked;
+    // each call's reduced root, and every root's calls in evaluation order
+    // (arguments first: R11V497_CALLFAIL_OFF)
+    std::map<const CallExpression*, const Expression*> rootOf;
+    std::map<const Expression*, std::vector<const CallExpression*>> rootCalls;
+    void gateRoot(const Expression& root) {
+        root.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+            if (!ce.isSystemCall() && !topReach497(root, ce))
+                blocked.insert(&ce);
+            v.visitDefault(ce);
+            if (!ce.isSystemCall()) {
+                rootOf.emplace(&ce, &root);
+                rootCalls[&root].push_back(&ce);
+            }
+        }));
+    }
+    void handle(const slang::ast::ParameterSymbol& p) {
+        if (auto* i = p.getInitializer())
+            gateRoot(*i);
+        visitDefault(p);
+    }
+    void handle(const slang::ast::ContinuousAssignSymbol& ca) {
+        gateRoot(ca.getAssignment());
+        auto& e = ca.getAssignment();
+        if (e.kind == ExpressionKind::Assignment) {
+            auto& r = stripImplicitConv(e.as<slang::ast::AssignmentExpression>().right());
+            if (r.kind == ExpressionKind::Call && !r.as<CallExpression>().isSystemCall())
+                cas.emplace_back(&e.as<slang::ast::AssignmentExpression>(),
+                                 &r.as<CallExpression>());
+        }
+        visitDefault(ca);
+    }
+    // A PACKAGE function's direct `return` statements are compiled with
+    // Reduce::Yes in the elaborated package (§ pkgRetTopCallArgFormalTs8), so
+    // the calls in their expressions are evaluated even when nothing calls
+    // the function (golden d06, d07; a nested `return` is not, d08).
+    void handle(const SubroutineSymbol& sub) {
+        auto* ps = sub.getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::Package ||
+            sub.subroutineKind != slang::ast::SubroutineKind::Function)
+            return;
+        auto take = [&](const slang::ast::Statement& st) {
+            if (st.kind != slang::ast::StatementKind::Return)
+                return;
+            if (auto* e = st.as<slang::ast::ReturnStatement>().expr)
+                e->visit(slang::ast::makeVisitor([&](auto& v, const CallExpression& ce) {
+                    if (!ce.isSystemCall())
+                        out.push_back(&ce);
+                    v.visitDefault(ce);
+                }));
+        };
+        auto& b = sub.getBody();
+        if (b.kind == slang::ast::StatementKind::List) {
+            for (auto* it : b.as<slang::ast::StatementList>().list)
+                take(*it);
+        }
+        else
+            take(b);
+    }
+    // verifier fix R11V497_PROGRAM_OFF — Surelog evaluates no call of a
+    // program's continuous assignment (golden v11u497 k15: the program
+    // function's `t = 5` stays bare).
+    void handle(const slang::ast::InstanceSymbol& i) {
+        static const bool prg497 = fixOn(497, "R11V497_PROGRAM_OFF");
+        if (prg497 && i.getDefinition().definitionKind == slang::ast::DefinitionKind::Program)
+            return;
+        visitDefault(i);
+    }
+    void handle(const slang::ast::StatementBlockSymbol&) {}
+    void handle(const slang::ast::ProceduralBlockSymbol&) {}
+    void handle(const slang::ast::ClassType&) {}
+    void handle(const slang::ast::GenericClassDefSymbol&) {}
+    void handle(const slang::ast::CovergroupType&) {}
+    void handle(const CallExpression& ce) {
+        if (!ce.isSystemCall())
+            out.push_back(&ce);
+        visitDefault(ce);
+    }
+};
+}  // namespace
+
+void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
+    const bool lit497 = lawOn(497, "R11U497_EVALLOCAL_OFF");
+    const bool fold497 = lawOn(497, "R11U497_FOLDRETTS_OFF");
+    if (!d || (!lit497 && !fold497))
+        return;
+    using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;
+    // literal span -> (1 when stored as the return value, whose type it carries)
+    std::map<Key, std::pair<int, const slang::ast::Symbol*>> keys;
+    std::vector<const CallExpression*> calls;
+    std::vector<std::pair<const slang::ast::AssignmentExpression*, const CallExpression*>> cas;
+    std::map<const CallExpression*, const Expression*> rootOf;
+    std::map<const Expression*, std::vector<const CallExpression*>> rootCalls;
+    {
+        Trig497 t(calls);
+        comp.getRoot().visit(t);
+        cas = std::move(t.cas);
+        rootOf = std::move(t.rootOf);
+        rootCalls = std::move(t.rootCalls);
+        calls.erase(std::remove_if(calls.begin(), calls.end(),
+                                   [&](const CallExpression* c) { return t.blocked.count(c); }),
+                    calls.end());
+        for (auto& [sx, sc] : t.syn) {
+            slang::ast::ASTContext cx(*sc, slang::ast::LookupLocation::max);
+            auto& e = slang::ast::Expression::bind(*sx, cx);
+            e.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+                if (!ce.isSystemCall() && topReach497(e, ce))
+                    calls.push_back(&ce);
+                v.visitDefault(ce);
+            }));
+        }
+    }
+    if (calls.empty())
+        return;
+    // verifier fix R11V497_INCLDEF_OFF — a key is a SPAN, and one span is
+    // shared by every copy of a function written once and compiled in
+    // several definitions (an `include`d file): only the definition whose
+    // function the run evaluated is stamped (golden v11u497 k25: ma's f, whose
+    // call is a continuous assignment, is stamped; mb's, called from
+    // always_comb, stays bare).  The definition is the slang scope's
+    // instance-body definition, package or compilation unit, against the
+    // listing owner's definition name.
+    static const bool incl497 = fixOn(497, "R11V497_INCLDEF_OFF");
+    auto symDef = [](const slang::ast::Symbol* sym) -> std::string {
+        for (auto* sc = sym ? sym->getParentScope() : nullptr; sc;
+             sc = sc->asSymbol().getParentScope()) {
+            auto& ss = sc->asSymbol();
+            if (ss.kind == SymbolKind::InstanceBody)
+                return std::string(ss.as<slang::ast::InstanceBodySymbol>().getDefinition().name);
+            if (ss.kind == SymbolKind::Package)
+                return std::string(ss.name);
+            if (ss.kind == SymbolKind::CompilationUnit || ss.kind == SymbolKind::Root)
+                return "$unit";
+        }
+        return "";
+    };
+    // the definitions whose evaluated function stored each literal
+    std::map<Key, std::set<std::string>> keyDefs;
+    Emu497 emu;
+    emu.defParam = [this](const slang::ast::Symbol& sym, uint64_t& out) {
+        return srlgDefaultParamValue8(sym, out);
+    };
+    emu.stamp = [&](const Expression& e, const slang::ast::Symbol* who,
+                    int ret) -> const slang::ast::Symbol* {
+        std::string f;
+        uint32_t k[4];
+        locKey497(e.sourceRange, f, k);
+        if (!k[0])
+            return who;
+        if (incl497)
+            keyDefs[Key{f, k[0], k[1], k[2], k[3]}].insert(symDef(who));
+        return keys.emplace(Key{f, k[0], k[1], k[2], k[3]}, std::make_pair(ret, who))
+            .first->second.second;
+    };
+    emu.stamped = [&](const Expression& e) -> const slang::ast::Symbol* {
+        std::string f;
+        uint32_t k[4];
+        locKey497(e.sourceRange, f, k);
+        if (!k[0])
+            return nullptr;
+        auto it = keys.find(Key{f, k[0], k[1], k[2], k[3]});
+        return it == keys.end() ? nullptr : it->second.second;
+    };
+    // § evalFuncFoldRetTs497 — per continuous assignment span, the declared
+    // type the folded call's returned constant carries
+    std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds;
+    // A root's calls run in evaluation order (arguments first), and a root
+    // whose call failed runs no later call (R11V497_CALLFAIL_OFF).
+    std::set<const CallExpression*> inCalls(calls.begin(), calls.end());
+    std::set<const Expression*> doneRoot;
+    std::vector<const CallExpression*> order;
+    for (auto* ce : calls) {
+        auto rit = rootOf.find(ce);
+        if (!Emu497::callFailOn() || rit == rootOf.end()) {
+            order.push_back(ce);
+            continue;
+        }
+        if (!doneRoot.insert(rit->second).second)
+            continue;
+        for (auto* pc : rootCalls[rit->second])
+            if (inCalls.count(pc))
+                order.push_back(pc);
+    }
+    std::set<const Expression*> failedRoot;
+    for (auto* ce : order) {
+        auto rit = rootOf.find(ce);
+        const Expression* root =
+            (Emu497::callFailOn() && rit != rootOf.end()) ? rit->second : nullptr;
+        if (root && failedRoot.count(root))
+            continue;
+        if (emu.runCall(*ce, nullptr) && root)
+            failedRoot.insert(root);
+        for (auto& [ae, c] : cas)
+            if (c == ce) {
+                auto it = emu.retOwner.find(ce);
+                auto* sp = std::get_if<const SubroutineSymbol*>(&ce->subroutine);
+                if (it == emu.retOwner.end() || !it->second || !sp || !*sp)
+                    continue;
+                std::string f;
+                uint32_t k[4];
+                locKey497(ae->sourceRange, f, k);
+                if (k[0])
+                    folds.emplace(Key{f, k[0], k[1], k[2], k[3]},
+                                  std::make_pair(*sp, it->second));
+            }
+    }
+    if (keys.empty() && folds.empty())
+        return;
+    auto keyOf = [](const UHDM::any* o) {
+        return Key{std::string(o->VpiFile()), o->VpiLineNo(), o->VpiColumnNo(),
+                   o->VpiEndLineNo(), o->VpiEndColumnNo()};
+    };
+    auto tsOfVar = [](const UHDM::any* v) -> const UHDM::typespec* {
+        if (!v)
+            return nullptr;
+        if (auto* vv = any_cast<const UHDM::variables*>(v))
+            return vv->Typespec() ? vv->Typespec()->Actual_typespec() : nullptr;
+        if (v->UhdmType() == UHDM::uhdmio_decl) {
+            auto* io = (const UHDM::io_decl*)v;
+            return io->Typespec() ? io->Typespec()->Actual_typespec() : nullptr;
+        }
+        return nullptr;
+    };
+    int n497 = 0;
+    auto put = [&](UHDM::any* c0, const UHDM::typespec* ts) {
+        auto* c = (UHDM::constant*)c0;
+        if (!lit497 || !ts || c->Typespec())
+            return;
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(c);
+        rt->Actual_typespec(const_cast<UHDM::typespec*>(ts));
+        c->Typespec(rt);
+        ++n497;
+        lawTrace(497, "§ evalFuncLocalLitTs497",
+                 std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
+                     std::to_string(c->VpiColumnNo()));
+    };
+    // A walk of ONE subroutine: an object whose parent chain leaves it is
+    // marked visited on entry, so references (a ref_obj's actual, a call's
+    // function) never pull the rest of the design in.
+    struct W final : public UHDM::UhdmListener {
+        const UHDM::any* root = nullptr;
+        std::function<void(const UHDM::any*)> on;
+        std::function<void(const UHDM::any*)> any;
+        bool inside(const UHDM::any* o) const {
+            for (int k = 0; o && k < 512; ++k, o = o->VpiParent())
+                if (o == root)
+                    return true;
+            return false;
+        }
+        void enterAny(const UHDM::any* const o) override {
+            if (!inside(o)) {
+                visited.insert(o);
+                return;
+            }
+            if (any)
+                any(o);
+        }
+        void enterAssignment(const UHDM::assignment* const o) override {
+            if (on)
+                on(o);
+        }
+        void enterReturn_stmt(const UHDM::return_stmt* const o) override {
+            if (on)
+                on(o);
+        }
+    };
+    auto tfDef = [](const UHDM::any* tf) -> std::string {
+        auto strip = [](std::string_view n) {
+            if (n.rfind("work@", 0) == 0)
+                n.remove_prefix(5);
+            return std::string(n);
+        };
+        for (const UHDM::any* o = tf ? tf->VpiParent() : nullptr; o; o = o->VpiParent()) {
+            switch (o->UhdmType()) {
+            case UHDM::uhdmmodule_inst:
+            case UHDM::uhdminterface_inst:
+            case UHDM::uhdmprogram:
+            case UHDM::uhdmpackage: {
+                auto* in = (const UHDM::instance*)o;
+                return strip(!in->VpiDefName().empty() ? in->VpiDefName() : in->VpiName());
+            }
+            case UHDM::uhdmdesign:
+                return "$unit";
+            default:
+                break;
+            }
+        }
+        return "";
+    };
+    std::set<const UHDM::task_func*> done;
+    auto stampTf = [&](UHDM::task_func* tf) {
+        if (!tf || !done.insert(tf).second)
+            return;
+        const std::string tfd = incl497 ? tfDef(tf) : std::string();
+        W w;
+        w.root = tf;
+        auto byName = [&](const UHDM::any* o, std::string_view nm) -> const UHDM::typespec* {
+            for (int k = 0; o && k < 512; ++k, o = o->VpiParent()) {
+                const UHDM::VectorOfvariables* vars = nullptr;
+                if (o->UhdmType() == UHDM::uhdmbegin)
+                    vars = ((const UHDM::begin*)o)->Variables();
+                else if (o->UhdmType() == UHDM::uhdmnamed_begin)
+                    vars = ((const UHDM::named_begin*)o)->Variables();
+                else if (o == tf) {
+                    vars = tf->Variables();
+                    if (auto* ios = tf->Io_decls())
+                        for (auto* io : *ios)
+                            if (io->VpiName() == nm)
+                                return tsOfVar(io);
+                }
+                if (vars)
+                    for (auto* v : *vars)
+                        if (v->VpiName() == nm)
+                            return tsOfVar(v);
+                if (o == tf)
+                    break;
+            }
+            return nullptr;
+        };
+        auto inside = [&](const UHDM::any* o) {
+            for (int k = 0; o && k < 512; ++k, o = o->VpiParent())
+                if (o == tf)
+                    return true;
+            return false;
+        };
+        w.on = [&](const UHDM::any* o) {
+            if (!inside(o))
+                return;
+            if (o->UhdmType() == UHDM::uhdmassignment) {
+                auto* as = (const UHDM::assignment*)o;
+                auto* r = as->Rhs();
+                if (!r || r->UhdmType() != UHDM::uhdmconstant)
+                    return;
+                auto it = keys.find(keyOf(r));
+                if (it == keys.end())
+                    return;
+                if (incl497 && !tfd.empty()) {
+                    auto& ds = keyDefs[it->first];
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                        return;
+                }
+                const UHDM::any* l = as->Lhs();
+                const UHDM::typespec* ts = nullptr;
+                const UHDM::any* act = nullptr;
+                if (l && l->UhdmType() == UHDM::uhdmref_obj)
+                    act = ((const UHDM::ref_obj*)l)->Actual_group();
+                else if (l && l->UhdmType() == UHDM::uhdmref_var)
+                    act = ((const UHDM::ref_var*)l)->Actual_group();
+                if (l && (l->UhdmType() == UHDM::uhdmref_obj ||
+                          l->UhdmType() == UHDM::uhdmref_var)) {
+                    // local_vars is keyed by NAME: the declared variable's
+                    // typespec, found through the binding or, failing it, the
+                    // enclosing scopes' declarations (the for-init `i = 0`
+                    // Lhs is a ref_var)
+                    ts = tsOfVar(act);
+                    if (!ts)
+                        ts = byName(as, l->VpiName());
+                    if (!ts && l->UhdmType() == UHDM::uhdmref_var)
+                        ts = tsOfVar(l);
+                    if (!ts && l->VpiName() == tf->VpiName())
+                        ts = tsOfVar(tf->Return());
+                }
+                else
+                    ts = tsOfVar(l);
+                put(const_cast<UHDM::any*>(r), ts);
+            }
+            else {
+                auto* rs = (const UHDM::return_stmt*)o;
+                auto* r = rs->VpiCondition();
+                if (!r || r->UhdmType() != UHDM::uhdmconstant)
+                    return;
+                auto it = keys.find(keyOf(r));
+                if (it == keys.end() || !it->second.first)
+                    return;
+                if (incl497 && !tfd.empty()) {
+                    auto& ds = keyDefs[it->first];
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                        return;
+                }
+                put(const_cast<UHDM::any*>((const UHDM::any*)r), tsOfVar(tf->Return()));
+            }
+        };
+        w.listenAny(tf);
+    };
+    auto listTfs = [&](UHDM::VectorOftask_func* v) {
+        if (v)
+            for (auto* tf : *v)
+                stampTf(tf);
+    };
+    if (auto* v = d->AllModules())
+        for (auto* m : *v)
+            listTfs(m->Task_funcs());
+    if (auto* v = d->AllInterfaces())
+        for (auto* m : *v)
+            listTfs(m->Task_funcs());
+    if (auto* v = d->AllPrograms())
+        for (auto* m : *v)
+            listTfs(m->Task_funcs());
+    if (auto* v = d->TopPackages())
+        for (auto* p : *v)
+            listTfs(p->Task_funcs());
+    // the compilation unit's own subroutines (golden v11u425 VQ/vq32, r11u224
+    // SP/sp23)
+    listTfs(d->Task_funcs());
+    // the elaborated tree: every instance and generate scope, its own
+    // subroutine listing and its continuous assignments
+    std::vector<std::pair<UHDM::cont_assign*, const UHDM::any*>> elabCas;
+    std::function<void(const UHDM::any*)> walk = [&](const UHDM::any* o) {
+        if (!o)
+            return;
+        UHDM::VectorOfmodule_inst* mods = nullptr;
+        UHDM::VectorOfinterface_inst* ifs = nullptr;
+        UHDM::VectorOfgen_scope_array* gas = nullptr;
+        UHDM::VectorOfcont_assign* cs = nullptr;
+        if (o->UhdmType() == UHDM::uhdmmodule_inst) {
+            auto* m = (const UHDM::module_inst*)o;
+            listTfs(m->Task_funcs());
+            mods = m->Modules();
+            ifs = m->Interfaces();
+            gas = m->Gen_scope_arrays();
+            cs = m->Cont_assigns();
+        }
+        else if (o->UhdmType() == UHDM::uhdminterface_inst) {
+            auto* m = (const UHDM::interface_inst*)o;
+            listTfs(m->Task_funcs());
+            ifs = m->Interfaces();
+            gas = m->Gen_scope_arrays();
+            cs = m->Cont_assigns();
+        }
+        else if (o->UhdmType() == UHDM::uhdmgen_scope) {
+            auto* g = (const UHDM::gen_scope*)o;
+            listTfs(g->Task_funcs());
+            mods = g->Modules();
+            ifs = g->Interfaces();
+            gas = g->Gen_scope_arrays();
+            cs = g->Cont_assigns();
+        }
+        if (cs)
+            for (auto* ca : *cs)
+                elabCas.emplace_back(ca, o);
+        if (mods)
+            for (auto* c : *mods)
+                walk(c);
+        if (ifs)
+            for (auto* c : *ifs)
+                walk(c);
+        if (gas)
+            for (auto* ga : *gas)
+                if (auto* gv = ga->Gen_scopes())
+                    for (auto* g : *gv)
+                        walk(g);
+    };
+    if (auto* v = d->TopModules())
+        for (auto* m : *v)
+            walk(m);
+    // § evalFuncFoldRetTs497 (r11u497) — THE FOLDED CALL CARRIES THE TYPE OF
+    // THE VARIABLE ITS VALUE WAS STORED UNDER.  `evalFunc` hands back the
+    // constant stored as the function's value (ExprEval.cpp:8608-8650), which
+    // is the very object the run stored: a literal stamped by the local it was
+    // first assigned to, a local's stored constant handed on by a read, a
+    // freshly reduced constant stamped by the variable it was stored under
+    // (the function name for `return <expr>`).  The elaborated continuous
+    // assignment keeps a clone of it, its ref_typespec named after the
+    // instance and pointing at a CLONE of that declared typespec (golden
+    // a02, a07, b06, b10, b15, c02, c04, c09, c10, c11, c12, c18: the clone
+    // sits in the weakly-referenced tail, parented at the ref_typespec).  A
+    // fold the replay did not reach, or whose Rhs we keep as a call,
+    // abstains.  R11U497_FOLDRETTS_OFF.
+    int nf497 = 0;
+    if (!folds.empty() && fold497) {
+        auto tfOf = [&](const SubroutineSymbol& sub) -> const UHDM::task_func* {
+            uint32_t l = 0, c = 0;
+            locLineCol(sub.location, l, c);
+            std::string f = fullFilePath(sub.location);
+            for (auto* tf : done)
+                if (tf->VpiName() == sub.name && tf->VpiFile() == f &&
+                    tf->VpiLineNo() <= l && l <= tf->VpiEndLineNo())
+                    return tf;
+            return nullptr;
+        };
+        auto ownerTs = [&](const slang::ast::Symbol& who) -> const UHDM::typespec* {
+            const SubroutineSymbol* os = nullptr;
+            for (auto* sc = who.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+                if (sc->asSymbol().kind == SymbolKind::Subroutine) {
+                    os = &sc->asSymbol().as<SubroutineSymbol>();
+                    break;
+                }
+            if (!os)
+                return nullptr;
+            auto* tf = tfOf(*os);
+            if (!tf)
+                return nullptr;
+            if (&who == (const slang::ast::Symbol*)os->returnValVar)
+                return tsOfVar(tf->Return());
+            uint32_t l = 0, c = 0;
+            locLineCol(who.location, l, c);
+            const UHDM::typespec* hit = nullptr;
+            W v;
+            v.root = tf;
+            v.any = [&](const UHDM::any* o) {
+                if (hit || o->VpiName() != who.name || o->VpiLineNo() != l ||
+                    o->VpiColumnNo() != c)
+                    return;
+                if (o->UhdmType() == UHDM::uhdmio_decl ||
+                    any_cast<const UHDM::variables*>(o))
+                    hit = tsOfVar(o);
+            };
+            v.listenAny(tf);
+            return hit;
+        };
+        for (auto& [ca, sc] : elabCas) {
+            auto it = folds.find(keyOf(ca));
+            if (it == folds.end())
+                continue;
+            auto* r = ca->Rhs();
+            if (!r || r->UhdmType() != UHDM::uhdmconstant ||
+                ((const UHDM::constant*)r)->Typespec())
+                continue;
+            auto* ts = ownerTs(*it->second.second);
+            if (!ts)
+                continue;
+            UHDM::ElaboratorContext ctx497(&s, false, /*muteErrors=*/true);
+            auto* cl = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx497);
+            if (!cl)
+                continue;
+            auto* c = (UHDM::constant*)r;
+            auto* rt = s.MakeRef_typespec();
+            rt->VpiParent(c);
+            rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+            cl->VpiParent(rt);
+            rt->Actual_typespec(cl);
+            c->Typespec(rt);
+            ++nf497;
+            lawTrace(497, "§ evalFuncFoldRetTs497",
+                     std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+        }
+    }
+    lawTrace(497, "§ evalFuncLocalLitTs497", "keys " + std::to_string(keys.size()) +
+                                                 " stamped " + std::to_string(n497) +
+                                                 " folds " + std::to_string(nf497));
+}
+
 } // namespace slang_uhdm
+

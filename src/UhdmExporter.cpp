@@ -8264,6 +8264,28 @@ void UhdmExporter::setLoc(UHDM::BaseClass* obj, SourceRange range) {
     }
 }
 
+// § evalFuncLocalLitTs497 — the span setLoc gives a range, as a key.
+void UhdmExporter::locKey497(SourceRange range, std::string& file, uint32_t (&k)[4]) {
+    k[0] = k[1] = k[2] = k[3] = 0;
+    if (range.start() == SourceLocation::NoLocation)
+        return;
+    uint32_t l = 0, c = 0;
+    locStartQuery416 = true;
+    locLineCol(range.start(), l, c);
+    locStartQuery416 = false;
+    k[0] = l;
+    k[1] = c;
+    file = fullFilePath(range.start());
+    if (range.end() != SourceLocation::NoLocation) {
+        pp166::model().endQuery = true;
+        pp166::model().endOf = range.start();
+        locLineCol(range.end(), l, c);
+        pp166::model().endQuery = false;
+        k[2] = l;
+        k[3] = c;
+    }
+}
+
 void UhdmExporter::setLocNamed(UHDM::BaseClass* obj, const Symbol& symbol) {
     auto loc = symbol.location;
     // Surelog anchors ports and port-backed nets at the port-list name, not
@@ -22252,6 +22274,9 @@ UHDM::design* UhdmExporter::exportDesign() {
     // materialized (the struct ts a parameter points at is filled by the
     // deferred drain above) and only on the ELABORATED views.
     stampEvalFuncLeftovers(d);
+    // § evalFuncLocalLitTs497 — the v1.88 ExprEval typespec on the literal
+    // a call evaluation stores as a subroutine local's value.
+    stampEvalFuncLocals497(d);
     // § caAsmMemberSliceFold (r11u16) — the elaborated continuous assignment
     // that reads ONE MEMBER of an assembled function-built struct parameter.
     // Immediately after the stamp, because that is where both assemble arms
