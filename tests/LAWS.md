@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3492. Cases in the gate: 32368, tied to one law 31117, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2828;
+Laws with a commit on this branch: 2830;
 laws with cases in the gate: 2520.
 
 ## 1. Laws
@@ -930,7 +930,7 @@ laws with cases in the gate: 2520.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/q.sv r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `baselessEnumInt32_499`
-- commits: none on this branch
+- commits: 2373ee741
 - pass: r11u499repro (verified by v11u499repro)
 - switches: R11U499_ENUM32_OFF R11U499_UNTYPEDOV_OFF
 - source: src/ExprEmit.cpp(1)
@@ -9366,7 +9366,7 @@ laws with cases in the gate: 2520.
 - cases in the evidence (tools/probe/): r10v138repro/v1_xpkg.sv r10v138repro/v2_shadow.sv r10v138repro/v3_faces.sv r10v138repro/v4_kinds.sv r10v138repro/v5_homes.sv r10v138repro/v6_more.sv r10v138repro/v7_extra.sv
 
 ### `enumNoBaseTypespecZeroBits28`
-- commits: d71c34e8b
+- commits: 2373ee741 d71c34e8b
 - pass: r10buvm28repro (verified by r10vbuvm28repro)
 - source: src/ExprEmit.cpp(3)
 - corpus tests: BuildUVMPkg
@@ -14750,7 +14750,7 @@ laws with cases in the gate: 2520.
 - also mentioned by: r11u153verify
 
 ### `impEnumParamRefNoSize409`
-- commits: 7a41808c9
+- commits: 2373ee741 7a41808c9
 - pass: r11u409repro (verified by v11u409repro)
 - switches: R11U409_DEFIMPARITH_OFF R11U409_GATEGENVAR_OFF R11U409_IMPENUMSIZE_OFF R11U409_OFF R11U409_OOBEVTRIG_OFF R11U409_STREAMPAREN_OFF R11U409_TDPARAMCLONE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -20847,7 +20847,7 @@ laws with cases in the gate: 2520.
 - cases in the evidence (tools/probe/): r11u96repro/grid/y1_muldiv96.sv r11u96repro/grid/y2_unsized96.sv r11u96repro/grid/y4_bail96.sv r11u96repro/grid/y5_replic96.sv r11v96repro/grid/v1_amulbrk96v.sv? r11v96repro/grid/v2_bdecbrk96v.sv? r11v96repro/grid/v3_ctsbrk96v.sv? r11v96repro/grid/v4_callcat96v.sv? r11v96repro/grid/v5_unbased96v.sv? r11v96repro/grid/v7_bigpat96v.sv?
 
 ### `pkgBitsTypeEnumZero459`
-- commits: 64a77889e
+- commits: 2373ee741 64a77889e
 - pass: r11u459repro (verified by v11u459repro)
 - switches: R11U459_DEFFLIPRAW_OFF R11U459_OFF R11U459_UNITTRANS_OFF R11U459_ZEROENUMBITS_OFF
 - source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(6)
@@ -29947,7 +29947,7 @@ laws with cases in the gate: 2520.
 - also mentioned by: r11u491repro
 
 ### `untypedOvLitSize499`
-- commits: none on this branch
+- commits: 2373ee741
 - pass: r11u499repro (verified by v11u499repro)
 - switches: R11U499_UNTYPEDOV_OFF
 - source: src/ParamEmit.cpp(3)
