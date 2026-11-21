@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3504. Cases in the gate: 32689, tied to one law 31438, listed with `?`
+Laws: 3506. Cases in the gate: 32733, tied to one law 31482, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2841;
-laws with cases in the gate: 2530.
+laws with cases in the gate: 2532.
 
 ## 1. Laws
 
@@ -27063,13 +27063,29 @@ laws with cases in the gate: 2530.
 - cases in the evidence (tools/probe/): r10v142repro/v142_a_ctor.sv r10v142repro/v142_b_faces.sv r10v142repro/v142_c_inst.sv r10v142repro/v142_d_ctor2.sv r10v145repro/v145_c_ctrl.sv
 - also mentioned by: r10uvm145repro r10uvm152repro r10v145repro
 
+### `tfItemLocalDeclaredAsData502`
+- commits: none on this branch
+- pass: v11u502repro
+- switches: R11V502_WRAPBLOCK_OFF
+- source: src/TaskFuncEmit.cpp(3)
+- cases in the gate (tests/probe/): v11u502repro/cases/VA/va01_scalar_kinds v11u502repro/cases/VA/va02_struct_enum v11u502repro/cases/VA/va03_unpacked_kinds v11u502repro/cases/VA/va04_auto_func_static_local v11u502repro/cases/VA/va06_task_body_ports v11u502repro/cases/VA/va07_task_static_body_ports v11u502repro/cases/VA/va08_class_method_kinds v11u502repro/cases/VA/va09_class_static_method v11u502repro/cases/VA/va10_struct_unpacked_local v11u502repro/cases/VA/va11_multi_declarator_mixed v11u502repro/cases/VA/va12_port_mixed_order v11u502repro/cases/VS/vs01_pkg_func v11u502repro/cases/VS/vs02_iface_func v11u502repro/cases/VS/vs03_program_func v11u502repro/cases/VS/vs05_unit_func v11u502repro/cases/VS/vs07_recursive v11u502repro/cases/VS/vs08_dpi_init v11u502repro/cases/VS/vs09_two_instances v11u502repro/cases/VS/vs10_class_task_body_port v11u502repro/cases/VS/vs11_iface_task_body_port v11u502repro/cases/VS/vs12_pkg_class_extern_task
+- cases in the evidence (tools/probe/): v11u502repro/cases/VA/va05_static_func_auto_local/dut.sv? v11u502repro/cases/VA/va13_packed_multi/dut.sv? v11u502repro/cases/VI/vi21_const_init/dut.sv? v11u502repro/cases/VI/vi25_task_param_break/dut.sv? v11u502repro/cases/VI/vi26_one_param_task/dut.sv? v11u502repro/cases/VS/vs04_generate_func/dut.sv? v11u502repro/cases/VS/vs06_extern_noparen/dut.sv?
+
 ### `tfItemLocalInitHoistsNoStatement145`
 - commits: c67afc7ca
 - pass: r10uvm145repro (verified by r10v145repro)
-- source: include/UhdmExporter.h(2) src/StmtEmit.cpp(3)
+- source: include/UhdmExporter.h(2) src/StmtEmit.cpp(4)
 - cases in the gate (tests/probe/): r10uvm145repro/g145_a_prod r10uvm145repro/g145_b_kind r10uvm145repro/g145_e_zero r10v145repro/v145_g_zero
 - cases in the evidence (tools/probe/): r10uvm145repro/g145_d_thresh.sv r10v145repro/v145_d_thresh.sv
 - also mentioned by: r10uvm148repro r10uvm157repro
+
+### `tfItemLocalInitPrepends502`
+- commits: none on this branch
+- pass: v11u502repro
+- switches: R11V502_WRAPBLOCK_OFF
+- source: src/StmtEmit.cpp(4)
+- cases in the gate (tests/probe/): v11u502repro/cases/VI/vi01_init_calls_func v11u502repro/cases/VI/vi02_init_reads_formal v11u502repro/cases/VI/vi03_init_reads_local v11u502repro/cases/VI/vi04_multi_init_one_decl v11u502repro/cases/VI/vi05_nested_block_init v11u502repro/cases/VI/vi06_empty_two_inits v11u502repro/cases/VI/vi07_one_return v11u502repro/cases/VI/vi08_one_if v11u502repro/cases/VI/vi09_one_case v11u502repro/cases/VI/vi10_one_for v11u502repro/cases/VI/vi11_one_fork v11u502repro/cases/VI/vi12_one_named_begin v11u502repro/cases/VI/vi13_one_foreach v11u502repro/cases/VI/vi14_one_delay v11u502repro/cases/VI/vi15_one_display v11u502repro/cases/VI/vi16_one_voidcast v11u502repro/cases/VI/vi17_static_init v11u502repro/cases/VI/vi18_new_then_init v11u502repro/cases/VI/vi19_init_queue_dyn v11u502repro/cases/VI/vi20_real_string_init v11u502repro/cases/VI/vi22_task_one_assign v11u502repro/cases/VI/vi23_one_while v11u502repro/cases/VI/vi24_body_begins_labelled v11u502repro/cases/VS/vs01_pkg_func v11u502repro/cases/VS/vs02_iface_func v11u502repro/cases/VS/vs03_program_func v11u502repro/cases/VS/vs05_unit_func v11u502repro/cases/VS/vs07_recursive v11u502repro/cases/VS/vs08_dpi_init v11u502repro/cases/VS/vs09_two_instances v11u502repro/cases/VS/vs10_class_task_body_port v11u502repro/cases/VS/vs11_iface_task_body_port v11u502repro/cases/VS/vs12_pkg_class_extern_task
+- cases in the evidence (tools/probe/): v11u502repro/cases/VA/va05_static_func_auto_local/dut.sv? v11u502repro/cases/VA/va13_packed_multi/dut.sv? v11u502repro/cases/VI/vi21_const_init/dut.sv? v11u502repro/cases/VI/vi25_task_param_break/dut.sv? v11u502repro/cases/VI/vi26_one_param_task/dut.sv? v11u502repro/cases/VS/vs04_generate_func/dut.sv? v11u502repro/cases/VS/vs06_extern_noparen/dut.sv?
 
 ### `tfItemLocalLosesToPkgVar148`
 - commits: 1c45a507a
@@ -27095,6 +27111,7 @@ laws with cases in the gate: 2530.
 - source: include/UhdmExporter.h(1) src/StmtEmit.cpp(2)
 - cases in the gate (tests/probe/): r10v145repro/v145_a_faces r10v145repro/v145_e_oob r10v145repro/v145_g_zero
 - cases in the evidence (tools/probe/): r10v145repro/v145_b_homes.sv r10v145repro/v145_d_thresh.sv r10v145repro/v145_f_after.sv r10v145repro/v145_h_param.sv
+- also mentioned by: v11u502repro
 
 ### `tfLocalArrRangeDimEnd275`
 - commits: 59b55191a
@@ -31903,6 +31920,7 @@ lists it under the law).
 | v11u499repro | r11u499repro | `baselessEnumInt32_499` `untypedOvLitSize499` | 63 | 32 |
 | v11u500repro | r11u500repro | `bitsKeptArgBindsNet500` `bitsTypeParamElabFolds500` `bitsTypeParamSigDefKeeps500` `defParamKeptSysCallArgBare500` | 21 | 19 |
 | v11u501repro | r11u501repro | `classStaticCallBinds501` | 23 | 22 |
+| v11u502repro |  | `tfItemLocalDeclaredAsData502` `tfItemLocalInitPrepends502` | 44 | 7 |
 | v11u503repro | r11u503repro | `litOwnSign503` `xorReduces503` `xzLitWidens503` | 133 | 83 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |

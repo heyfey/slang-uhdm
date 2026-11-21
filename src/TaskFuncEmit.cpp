@@ -7771,6 +7771,29 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         bool blockItems9 =
             !bodyIoDecl9 &&
             (portParens9 || sub.subroutineKind == SubroutineKind::Task);
+        // § tfItemLocalDeclaredAsData502 (r11u502, Surelog v1.88 bef81f3efe
+        // "a non-ANSI function's local arrays keep their unpacked dimension",
+        // #4204) — the TF-ITEM production (`blockItems9` false: a function
+        // written without a port list, or any subroutine whose body declares a
+        // port) now compiles each body local through compileDataDeclaration,
+        // the ANSI body path (third_party/Surelog/src/DesignCompile/
+        // CompileStmt.cpp:1781-1799), and lists THAT variable on the
+        // subroutine (:1809-1811, :1825-1829).  So an array local is the
+        // block-item array_var (vpiArrayType static 1 / dynamic 2 / assoc 3 /
+        // queue 4, CompileStmt.cpp:1238-1262, an array typedef included), not
+        // the v1.87 element variable, and every local is located at its NAME
+        // (populateCoreMembers(Var, Var, ...), :1210 / :1216), not its data
+        // type.  The flags: the listed object takes `!is_static` (:1826, the
+        // written `static` only), the ELEMENT of an array_var takes
+        // compileDataDeclaration's own automatic_status, which with pstmt =
+        // nullptr is the written `automatic` only (:1140-1157).  Grid
+        // tools/probe/r11u502repro/cases/TA.  Switch R11U502_TFDECL_OFF
+        // (arrays and flags), R11U502_TFNAMESPAN_OFF (the scalar name span).
+        const bool tfDecl502 =
+            !blockItems9 && lawOn(502, "R11U502_TFDECL_OFF");
+        const bool declArr502 = blockItems9 || tfDecl502;
+        const bool tfNameSpan502 =
+            !blockItems9 && lawOn(502, "R11U502_TFNAMESPAN_OFF");
         // § ctorBodyLocalsNotOnFunc71 — the body locals this block collects.
         // Hoisted out of the block ONLY so the `$bits(<formal>)` io_decl
         // binding below keeps running over exactly the set it ran over before
@@ -7822,7 +7845,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // `blockItems9` exactly like them, so a PAREN-LESS function
                 // header keeps the flat model it has today.
                 if (auto* rv166 =
-                        !blockItems9
+                        !declArr502
                             ? nullptr
                             : makeNameBasedArrayTdRefVar166(
                                   fmv, fullName + sep + std::string(fmv.name),
@@ -7833,7 +7856,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     fvars->push_back(rv166);
                     continue;
                 }
-                if (auto* av = !blockItems9
+                if (auto* av = !declArr502
                                    ? nullptr
                                    : makeQueueDynArrayVar(
                                          fmv,
@@ -7863,7 +7886,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // listing — a WILDCARD-IMPORT CLONE, in BOTH views — to the
                 // promoted set; see include/UhdmExporter.h,
                 // `grep -n assocIdxNamePromoteInImportClone189`.
-                if (auto* aav = !blockItems9
+                if (auto* aav = !declArr502
                                     ? nullptr
                                     : makeAssocArrayVar(
                                           fmv,
@@ -7881,7 +7904,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // vpiReg is the element var (int_var); the array_typespec
                 // (not the array_var) carries the unpacked-dim range, and its
                 // Elem_typespec is SHARED with the reg. Not a flat var.
-                if (blockItems9 &&
+                if (declArr502 &&
                     fmv.getDeclaredType()->getType().getCanonicalType().kind ==
                     SymbolKind::FixedSizeUnpackedArrayType) {
                     std::string afull = fullName + sep + std::string(fmv.name);
@@ -8464,8 +8487,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     // under this fix and RIGHT->WRONG under a `sub.name ==
                     // "new"` test.
                     bool savedTfi142 = tfItemLocalClassTs142;
+                    // § tfItemLocalDeclaredAsData502 retires this name in
+                    // v1.88: the listed local is compileDataDeclaration's
+                    // compileVariable result (CompileStmt.cpp:1809-1811), whose
+                    // class typespec is unnamed like the block-item one (grid
+                    // TA ta22); the compileTypespec `ts` reaches only a variable
+                    // that declaration did not produce (:1812-1823).
                     tfItemLocalClassTs142 =
-                        !blockItems9 &&
+                        !blockItems9 && !tfDecl502 &&
                         (sub.flags & MethodFlags::Constructor) ==
                             MethodFlags::None;
                     // § impCloneDeclRangeNoBind200, SITE 2 of 2 — the BODY
@@ -8675,7 +8704,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     // variable — the array_var arms above are BLOCK-item only
                     // (probes r10c4_p9/p10) — matching the element typespec
                     // makeTypespec already looks through the dims for.
-                    while (!blockItems9) {
+                    while (!declArr502) {
                         auto& ct9 = lt9->getCanonicalType();
                         if (ct9.kind == SymbolKind::FixedSizeUnpackedArrayType)
                             lt9 = &ct9.as<FixedSizeUnpackedArrayType>()
@@ -8756,7 +8785,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     lawOn(209, "R11U209_TFINITTYPE_OFF");
                 if (initAtType209)
                     lawTrace(209, "tfItemInitLocalAtType209", std::string(fmv.name));
-                if (blockLocal || (hasInit && !initAtType209) || blockItems9) {
+                if (blockLocal || (hasInit && !initAtType209) || blockItems9 ||
+                    tfNameSpan502) {
                     // BLOCK-item locals anchor at the NAME token; the tf_item
                     // form keeps the declared-type span.
                     setLoc(v, nameSpan(fmv.location, fmv.name));
@@ -9156,6 +9186,31 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         v494->VpiAutomatic(true);
                     lawTrace(494, "subroutineLifetimeLocal494",
                              "body " + std::string(fmv.name));
+                }
+            }
+            // § tfItemLocalDeclaredAsData502 — the flags of a TF-ITEM array
+            // local (law above, CompileStmt.cpp:1826 and :1140-1157): the
+            // array_var automatic unless written `static`, its element only
+            // when written `automatic`.
+            if (tfDecl502) {
+                for (auto& fmv : sub.members()) {
+                    if (fmv.kind != SymbolKind::Variable || &fmv == sub.returnValVar ||
+                        fmv.name == "this")
+                        continue;
+                    auto it502 = funcMap.find(&fmv);
+                    if (it502 == funcMap.end() || !it502->second ||
+                        it502->second->UhdmType() != UHDM::uhdmarray_var ||
+                        std::find(fvars->begin(), fvars->end(), it502->second) ==
+                            fvars->end())
+                        continue;
+                    const WrittenLife139 wl502 = writtenLife139(fmv);
+                    auto* av502 = static_cast<UHDM::array_var*>(it502->second);
+                    av502->VpiAutomatic(wl502 != WrittenLife139::Static);
+                    if (auto* el502 = av502->Variables())
+                        for (auto* e502 : *el502)
+                            e502->VpiAutomatic(wl502 == WrittenLife139::Automatic);
+                    lawTrace(502, "tfItemLocalDeclaredAsData502",
+                             "array " + std::string(fmv.name));
                 }
             }
             fvarsAll71 = fvars;

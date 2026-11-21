@@ -4471,6 +4471,39 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
         // at all (sv-tests generic/member/class_member_test_27.sv).  The
         // exporter rejected it.  Grid cases/VD.
         case StatementKind::VariableDeclaration: {
+            // § tfItemLocalInitPrepends502 — a TF-ITEM body whose ONLY item is
+            // an initialised local: prependTfLocalInits finds no statement and
+            // builds the begin at the assignment's start, line and column only
+            // (CompileStmt.cpp:1870-1874; grid TI ti03).
+            if (tfBodyStmt9 == (const void*)&stmt && tfBodyTfItems9 &&
+                !tfBodyCtor27) {
+                auto& vs502 = stmt.as<VariableDeclStatement>().symbol;
+                if (auto* in502 = vs502.getDeclaredType()->getInitializer();
+                    in502 && !declInitWrittenNewNoStmt66(vs502) &&
+                    lawOn(502, "R11U502_TFINIT_OFF")) {
+                    auto* ub502 = s.MakeBegin();
+                    ub502->VpiFullName(prefix);
+                    ub502->VpiParent(parent);
+                    auto* as = s.MakeAssignment();
+                    as->VpiParent(ub502);
+                    as->VpiOpType(vpiAssignmentOp);
+                    as->VpiBlocking(true);
+                    if (auto syn = vs502.getSyntax())
+                        setLoc(as, syn->sourceRange());
+                    if (auto it = netMap.find(&vs502); it != netMap.end())
+                        as->Lhs((UHDM::expr*)it->second);
+                    if (auto* r = emitExpr(*in502, as, prefix, netMap))
+                        as->Rhs((UHDM::expr*)r);
+                    ub502->VpiFile(as->VpiFile());
+                    ub502->VpiLineNo(as->VpiLineNo());
+                    ub502->VpiColumnNo(as->VpiColumnNo());
+                    auto* st502 = s.MakeAnyVec();
+                    st502->push_back(as);
+                    ub502->Stmts(st502);
+                    lawTrace(502, "tfItemLocalInitPrepends502", "lone " + std::string(vs502.name));
+                    return ub502;
+                }
+            }
             if (!lawOn(401, "R11U401_VARDECLSTMT_OFF")) {
                 noteUnsupportedAt("statement kind: " + std::string(toString(stmt.kind)),
                                   stmt.syntax ? stmt.syntax->sourceRange().start()
@@ -10287,6 +10320,119 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     hoistCount145v++;
             (void)initCount;
             size_t eff9 = hoistCount145v + real.size();
+            // § tfItemLocalInitPrepends502 (r11u502, Surelog v1.88 b38da4281d
+            // "a non-ANSI function's local INITIALIZERS were dropped", #4212) —
+            // the TF-ITEM production no longer drops an initialiser (the
+            // v1.87 rule § tfItemLocalInitHoistsNoStatement145 models):
+            // compileTfPortDecl hands each declaration assignment WITH an Rhs
+            // to its caller (third_party/Surelog/src/DesignCompile/
+            // CompileStmt.cpp:1794) and compileFunction / compileTask
+            // (:2752, :2334) call prependTfLocalInits (:1849-1882) after the
+            // body is compiled: the assignments, in declaration order, go to
+            // the FRONT of the body `begin`; a body that is one non-begin
+            // statement is wrapped in a new begin carrying that statement's
+            // span (:1859-1869), an empty body gets a begin at the first
+            // assignment's start (:1870-1874).  The variable keeps the
+            // subroutine as its parent (:1827, after the declaration set it
+            // to the assignment).  An initialiser compiled to no Rhs (§ 66's
+            // written `new`) is not collected.  Grid TA ta11, ta23 and TI.
+            // Switch R11U502_TFINIT_OFF.
+            std::vector<const VariableSymbol*> tfInit502;
+            if (bodyTfItems9 && lawOn(502, "R11U502_TFINIT_OFF"))
+                for (auto* vsym : declVars)
+                    if (vsym->getDeclaredType()->getInitializer() &&
+                        !hoists145v(vsym) && !declInitWrittenNewNoStmt66(*vsym))
+                        tfInit502.push_back(vsym);
+            auto mkInit502 = [&](const VariableSymbol* vsym,
+                                 UHDM::any* owner) -> UHDM::assignment* {
+                auto* as = s.MakeAssignment();
+                as->VpiParent(owner);
+                as->VpiOpType(vpiAssignmentOp);
+                as->VpiBlocking(true);
+                if (auto syn = vsym->getSyntax())
+                    setLoc(as, syn->sourceRange());
+                if (auto it = netMap.find(vsym); it != netMap.end())
+                    as->Lhs((UHDM::expr*)it->second);
+                if (auto* r = emitExpr(*vsym->getDeclaredType()->getInitializer(),
+                                       as, prefix, netMap))
+                    as->Rhs((UHDM::expr*)r);
+                lawTrace(502, "tfItemLocalInitPrepends502", std::string(vsym->name));
+                return as;
+            };
+            if (!tfInit502.empty() &&
+                (eff9 == 0 || (eff9 <= 1 && !bodyBlockDecls9 && !bodyParams9))) {
+                // Surelog's tf->Stmt() before the prepend: none, or the one
+                // statement (no randsequence cut reaches a one-statement body).
+                const Statement* one502 = nullptr;
+                for (auto st : real)
+                    if (!thisSuperNewAssignNoStmt3(*st)) { one502 = st; break; }
+                if (one502 && one502->kind == StatementKind::Block) {
+                    auto* u502 = emitStmt(*one502, parent, prefix, netMap);
+                    if (u502 && u502->UhdmType() == UHDM::uhdmbegin) {
+                        auto* b502 = (UHDM::begin*)u502;
+                        auto* st502 = b502->Stmts() ? b502->Stmts() : s.MakeAnyVec();
+                        std::vector<UHDM::any*> pre502;
+                        for (auto* vsym : tfInit502)
+                            pre502.push_back(mkInit502(vsym, b502));
+                        st502->insert(st502->begin(), pre502.begin(), pre502.end());
+                        b502->Stmts(st502);
+                        return u502;
+                    }
+                    // § tfItemLocalInitPrepends502, VERIFIER FIX (v11u502,
+                    // R11V502_WRAPBLOCK_OFF) — a one-statement body that slang
+                    // holds as a Block but that is NOT an unnamed begin (a
+                    // labelled begin, a fork, a `for (int i ...)` or `foreach`
+                    // in its implicit block) is Surelog's one non-begin
+                    // statement: prependTfLocalInits wraps it in a new begin
+                    // carrying its span (CompileStmt.cpp:1859-1869, `UhdmType()
+                    // == uhdmbegin` only).  The pass abstained here and the
+                    // initialisers were dropped (grid v11u502repro VI vi10-vi13).
+                    if (!u502 || !fixOn(502, "R11V502_WRAPBLOCK_OFF")) {
+                        lawTrace(502, "tfItemLocalInitPrepends502", "abstain: block not a begin");
+                        return u502;
+                    }
+                    auto* wb502 = s.MakeBegin();
+                    wb502->VpiFullName(prefix);
+                    wb502->VpiParent(parent);
+                    auto* ws502 = s.MakeAnyVec();
+                    for (auto* vsym : tfInit502)
+                        ws502->push_back(mkInit502(vsym, wb502));
+                    wb502->VpiFile(u502->VpiFile());
+                    wb502->VpiLineNo(u502->VpiLineNo());
+                    wb502->VpiColumnNo(u502->VpiColumnNo());
+                    wb502->VpiEndLineNo(u502->VpiEndLineNo());
+                    wb502->VpiEndColumnNo(u502->VpiEndColumnNo());
+                    u502->VpiParent(wb502);
+                    ws502->push_back(u502);
+                    wb502->Stmts(ws502);
+                    lawTrace(502, "tfItemLocalInitPrepends502", "wrap block");
+                    return wb502;
+                }
+                auto* ub502 = s.MakeBegin();
+                ub502->VpiFullName(prefix);
+                ub502->VpiParent(parent);
+                auto* st502 = s.MakeAnyVec();
+                for (auto* vsym : tfInit502)
+                    st502->push_back(mkInit502(vsym, ub502));
+                if (one502) {
+                    if (auto* u502 = emitStmt(*one502, ub502, prefix, netMap)) {
+                        ub502->VpiFile(u502->VpiFile());
+                        ub502->VpiLineNo(u502->VpiLineNo());
+                        ub502->VpiColumnNo(u502->VpiColumnNo());
+                        ub502->VpiEndLineNo(u502->VpiEndLineNo());
+                        ub502->VpiEndColumnNo(u502->VpiEndColumnNo());
+                        st502->push_back(u502);
+                    }
+                }
+                else if (!st502->empty()) {
+                    auto* f502 = (*st502)[0];
+                    ub502->VpiFile(f502->VpiFile());
+                    ub502->VpiLineNo(f502->VpiLineNo());
+                    ub502->VpiColumnNo(f502->VpiColumnNo());
+                }
+                ub502->Stmts(st502);
+                return ub502;
+            }
             if (eff9 == 0 || (eff9 <= 1 && !bodyBlockDecls9 && !bodyParams9)) {
                 UHDM::any* result = nullptr;
                 for (auto st : real) {
@@ -10536,6 +10682,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     tfBodyTdListed157 = true;
                 }
             auto* stmts = s.MakeAnyVec();
+            // § tfItemLocalInitPrepends502 — the body already has its begin:
+            // the collected assignments go to its front, ahead of what the
+            // body walk listed (prependTfLocalInits, CompileStmt.cpp:1879-1880).
+            for (auto* vsym : tfInit502)
+                stmts->push_back(mkInit502(vsym, ub));
             // Task-scope param_assigns LEAD the block and re-parent to it
             // (they stay listed under the task as vpiParamAssign too).
             if (bodyParams9) {
