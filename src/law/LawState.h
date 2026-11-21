@@ -718,4 +718,17 @@ inline std::vector<UHDM::param_assign*>& untypedOvRows499() {
     return v;
 }
 
+// § bitsKeptArgBindsNet500's record: the bare `ref_obj` argument of a
+// definition-view parameter's kept `$bits(<signal>)`, the signal and its
+// instance body; bound to the definition's net in the tail drain.
+struct BitsKeptArg500 {
+    UHDM::ref_obj* ref = nullptr;
+    const slang::ast::Symbol* sym = nullptr;
+    const slang::ast::InstanceBodySymbol* body = nullptr;
+};
+inline std::vector<BitsKeptArg500>& bitsKeptArgs500() {
+    static std::vector<BitsKeptArg500> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

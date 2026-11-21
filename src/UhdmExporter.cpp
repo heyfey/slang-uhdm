@@ -24879,6 +24879,21 @@ UHDM::design* UhdmExporter::exportDesign() {
     // typespec final: the many per-view paths that re-size a copied constant
     // have all run by now.
     drainUnsizedBasedRhs106();
+    // § bitsKeptArgBindsNet500 — the definition's nets exist by now; bind
+    // each recorded kept-`$bits` argument to its definition net (never a
+    // reference something else already bound).
+    for (auto& k500 : bitsKeptArgs500()) {
+        if (!k500.ref || k500.ref->Actual_group())
+            continue;
+        auto dm500 = defMap.find(&k500.body->getDefinition());
+        if (dm500 == defMap.end())
+            continue;
+        auto nt500 = dm500->second.nets.find(k500.sym);
+        if (nt500 == dm500->second.nets.end() || !nt500->second)
+            continue;
+        lawTrace(500, "bitsKeptArgBindsNet500", std::string(k500.sym->name));
+        k500.ref->Actual_group(nt500->second);
+    }
     // § unitImportHoistsPkgParams146, THE BINDING ARM — DEAD LAST, and it can
     // only ever REPLACE a folded package-parameter value on a reference whose
     // name the design listing carries.  It never fills a null Actual_group (so

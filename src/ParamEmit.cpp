@@ -17940,7 +17940,29 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // `(0) ? 7 : $bits(TP) + 1` must be emitted from the branch and
             // one whose call stands only in the branch NOT taken must not be
             // claimed at all (grid/e8_reduce57).
-            if (!rhs && topView) {
+            // § bitsTypeParamElabFolds500 (r11u500, R11U500_ELABFOLD_OFF) —
+            // v1.88 REVERSES the elaborated half of § 53 / § 57 for a module
+            // or interface INSTANCE.  Surelog 50948bba62 (and 84bc612985 for
+            // the signal form) taught `CompileHelper::getTypespec`
+            // (src/DesignCompile/CompileExpression.cpp:5533-5583, lambda
+            // `boundTypeParamTypespec`; used at :5767 and :5858-5884) to resolve a BARE
+            // type-parameter name through the ModuleInstance: the instance's
+            // bound typespec (`getTypeParams()`), a relayed binding compiled
+            // in the parent, or the un-overridden DEFAULT compiled against the
+            // instance itself.  `compileBits` then folds, so every elaborated
+            // param_assign Rhs reading `$bits(<type parameter>)` — whole or
+            // buried, overridden or default — is the folded constant; the
+            // definition listing (no instance) still keeps the call.  An
+            // elaborated PACKAGE has no ModuleInstance and keeps the call.
+            // Grid tools/probe/r11u500repro/cases/TB.
+            // A default that names another type parameter abstains
+            // (`tpDefaultNamesTypeParam500`, EmitHelpers.h).
+            bool elabFold500 = topView && !inPackage && !funcScope &&
+                               bitsTypeParamElabFoldable500(*init) &&
+                               lawOn(500, "R11U500_ELABFOLD_OFF");
+            if (elabFold500 && bitsOfTypeParamInExpr57(*init))
+                lawTrace(500, "bitsTypeParamElabFolds500", std::string(ps.name));
+            if (!rhs && topView && !elabFold500) {
                 if (const Expression* be7 = bitsOfTypeParamInExpr57(*init))
                     rhs = emitExpr(*be7, pa, prefix, netMap);
             }

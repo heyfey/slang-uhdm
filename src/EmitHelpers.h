@@ -511,6 +511,160 @@ inline bool assignPatternInExpr57(const Expression& root) {
     return found;
 }
 
+// § bitsTypeParamElabFolds500 — may the ELABORATED compile size this
+// `$bits(<type parameter>)`?  Surelog's `getTypespec`
+// (src/DesignCompile/CompileExpression.cpp:5858-5884) takes the instance's
+// BINDING when the parameter is overridden, and otherwise compiles the
+// parameter's written DEFAULT type node against the instance.  A default that
+// names ANOTHER TYPE PARAMETER does not compile to a sized type there: a bare
+// `rid_t = id_t` keeps the call (grid cases/TB tb22, tb23 u1/u2), and
+// `rt_t = id_t [1:0]` folds to a width golden alone computes (tb24, 32) — so
+// both abstain and keep the landed § 57 emission.
+inline bool tpDefaultNamesTypeParam500(const TypeParameterSymbol& tp) {
+    auto* ds = tp.getSyntax();
+    if (!ds || ds->kind != syntax::SyntaxKind::TypeAssignment)
+        return false;
+    auto* asg = ds->as<syntax::TypeAssignmentSyntax>().assignment;
+    if (!asg || !asg->type)
+        return false;
+    auto* scope = tp.getParentScope();
+    if (!scope)
+        return false;
+    bool found = false;
+    std::function<void(const syntax::SyntaxNode&)> walk =
+        [&](const syntax::SyntaxNode& n) {
+            if (found)
+                return;
+            // A package-qualified name (`pk::req_t`) names no parameter of
+            // this scope, whatever its last component spells.
+            if (n.kind == syntax::SyntaxKind::ScopedName)
+                return;
+            if (n.kind == syntax::SyntaxKind::IdentifierName) {
+                auto nm = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                if (auto* m = scope->find(std::string(nm));
+                    m && m != &tp && m->kind == SymbolKind::TypeParameter)
+                    found = true;
+                return;
+            }
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    walk(*c);
+        };
+    walk(*asg->type);
+    return found;
+}
+
+// v11u500 (R11V500_CHAINDEF_OFF) — does the WRITTEN DEFAULT of the type
+// parameter a signal is declared over resolve the member / select chain
+// `arg` (root first)?  Surelog's definition compile sizes `$bits(r.a)`
+// through the default's typespec (`decodeHierPath`) and folds when the
+// member exists; it keeps the call when it does not (default `logic`).
+inline bool defaultResolvesChain500(const DeclaredType& dt, const Expression& arg) {
+    const Type& al = dt.getType();
+    auto* scope = al.getParentScope();
+    if (!scope)
+        return false;
+    auto* sym = scope->find(std::string(al.name));
+    if (!sym || sym->kind != SymbolKind::TypeParameter)
+        return false;
+    auto* ds = sym->getSyntax();
+    if (!ds || ds->kind != syntax::SyntaxKind::TypeAssignment)
+        return false;
+    auto* asg = ds->as<syntax::TypeAssignmentSyntax>().assignment;
+    if (!asg || !asg->type)
+        return false;
+    ASTContext ac(*scope, LookupLocation::max);
+    const Type* t = &scope->getCompilation().getType(*asg->type, ac).getCanonicalType();
+    std::vector<const Expression*> chain;
+    for (const Expression* e = &arg;;) {
+        const Expression* rp = e;
+        while (rp->kind == ExpressionKind::Conversion &&
+               rp->as<ConversionExpression>().isImplicit())
+            rp = &rp->as<ConversionExpression>().operand();
+        auto& r = *rp;
+        if (r.kind == ExpressionKind::MemberAccess) {
+            chain.push_back(&r);
+            e = &r.as<MemberAccessExpression>().value();
+        } else if (r.kind == ExpressionKind::ElementSelect) {
+            chain.push_back(&r);
+            e = &r.as<ElementSelectExpression>().value();
+        } else if (r.kind == ExpressionKind::RangeSelect) {
+            chain.push_back(&r);
+            e = &r.as<RangeSelectExpression>().value();
+        } else
+            break;
+    }
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        auto& r = **it;
+        if (t->isError())
+            return false;
+        if (r.kind == ExpressionKind::MemberAccess) {
+            auto nm = r.as<MemberAccessExpression>().member.name;
+            const Scope* ss = nullptr;
+            switch (t->kind) {
+                case SymbolKind::PackedStructType: ss = &t->as<PackedStructType>(); break;
+                case SymbolKind::UnpackedStructType: ss = &t->as<UnpackedStructType>(); break;
+                // A union member is not resolved through the default
+                // (att a39: golden keeps `$bits(r.w)` under a packed-union
+                // default), so a union keeps the call like a missing member.
+                default: return false;
+            }
+            auto* f = ss->find(nm);
+            if (!f || f->kind != SymbolKind::Field)
+                return false;
+            t = &f->as<FieldSymbol>().getType().getCanonicalType();
+        } else if (r.kind == ExpressionKind::ElementSelect) {
+            if (t->isArray()) {
+                t = &t->getArrayElementType()->getCanonicalType();
+            } else if (t->isIntegral() && t->getBitWidth() > 1) {
+                t = &scope->getCompilation().getLogicType();
+            } else
+                return false;
+        } else {
+            if (!t->isArray() && !(t->isIntegral() && t->getBitWidth() > 1))
+                return false;
+        }
+    }
+    return true;
+}
+
+// True when every `$bits(<type parameter>)` the elaborated reduce reaches in
+// `e` is one the instance sizes (overridden, or a default that names no type
+// parameter).
+inline bool bitsTypeParamElabFoldable500(const Expression& e) {
+    bool ok = true;
+    auto visitor = makeVisitor([&](auto& v, const CallExpression& c) {
+        if (bitsOfTypeParamCall53(c)) {
+            const Type* t = c.arguments()[0]->type.get();
+            const Symbol* sym = t->getParentScope()->find(std::string(t->name));
+            auto* tp = static_cast<const TypeParameterSymbol*>(sym);
+            if (!tp->isOverridden() && tpDefaultNamesTypeParam500(*tp))
+                ok = false;
+            // § bitsTypeParamElabFolds500, verifier fix (v11u500,
+            // R11V500_PKGTP_OFF) — `boundTypeParamTypespec` resolves a BARE
+            // name through the ModuleInstance only; a package's type
+            // parameter read qualified from a module (`$bits(pk::w_t)`) is no
+            // parameter of the instance and the golden keeps the call in
+            // every view (tools/probe/v11u500repro att a33).
+            bool inBody500 = false;
+            for (auto* sc = tp->getParentScope(); sc;
+                 sc = sc->asSymbol().getParentScope()) {
+                if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                    inBody500 = true;
+                    break;
+                }
+                if (sc->asSymbol().kind == SymbolKind::Root)
+                    break;
+            }
+            if (!inBody500 && fixOn(500, "R11V500_PKGTP_OFF"))
+                ok = false;
+        }
+        v.visitDefault(c);
+    });
+    e.visit(visitor);
+    return ok;
+}
+
 // The whole question in one call: the sub-expression this initializer's
 // elaborated Rhs must be emitted FROM, or null when the producer folds it.
 inline const Expression* bitsOfTypeParamInExpr57(const Expression& e0) {

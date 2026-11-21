@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3494. Cases in the gate: 32418, tied to one law 31167, listed with `?`
+Laws: 3499. Cases in the gate: 32462, tied to one law 31211, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2832;
-laws with cases in the gate: 2522.
+laws with cases in the gate: 2526.
 
 ## 1. Laws
 
@@ -1122,12 +1122,21 @@ laws with cases in the gate: 2522.
 - cases in the gate (tests/probe/): r11u421repro/cases/BF/bf01 r11u421repro/cases/BF/bf02 r11u421repro/cases/BF/bf03 r11u421repro/cases/BF/bf04 r11u421repro/cases/BF/bf06 r11u421repro/cases/BF/bf07 r11u421repro/cases/BF/bf08 r11u421repro/cases/BF/bf09 r11u421repro/cases/BF/bf10 r11u421repro/cases/BF/bf11 r11u421repro/cases/BF/bf12 r11u421repro/cases/BF/bf13 r11u421repro/cases/BF/bf14 r11u421repro/cases/BF/bf15 r11u421repro/cases/BF/bf16 r11u421repro/evidence/residue_cases/ra01 r11u421repro/evidence/residue_cases/ra02 r11u421repro/evidence/residue_cases/rf01 r11u421repro/evidence/residue_cases/rp01 r11u421repro/evidence/residue_cases/rp02 r11u421repro/evidence/residue_cases/rt01 v11u421repro/cases/VB/vb04 v11u421repro/cases/VB/vb08 v11u421repro/cases/VB/vb10
 - cases in the evidence (tools/probe/): r11u421repro/cases/BF/bf05/dut.sv r11u421repro/cases/BF/bf17/dut.sv r11u421repro/evidence/residue_cases/rd01/dut.sv r11u421repro/evidence/residue_cases/rf02/dut.sv v11u421repro/cases/VB/vb01/dut.sv v11u421repro/cases/VB/vb02/dut.sv v11u421repro/cases/VB/vb05/dut.sv v11u421repro/cases/VB/vb06/dut.sv v11u421repro/cases/VB/vb07/dut.sv v11u421repro/cases/VB/vb09/dut.sv v11u421repro/cases/VB/vb11/dut.sv v11u421repro/cases/VB/vb12/dut.sv v11u421repro/cases/VB/vb13/dut.sv v11u421repro/cases/VB/vb14/dut.sv v11u421repro/cases/VB/vb15/dut.sv v11u421repro/cases/VB/vb16/dut.sv v11u421repro/cases/VB/vb20/dut.sv v11u421repro/cases/VB/vb21/dut.sv v11u421repro/cases/VB/vb22/dut.sv v11u421repro/cases/VB/vb23/dut.sv v11u421repro/cases/VB/vb24/dut.sv v11u421repro/cases/VB/vb27/dut.sv
 
+### `bitsKeptArgBindsNet500`
+- commits: none on this branch
+- pass: r11u500repro (verified by v11u500repro)
+- switches: R11U500_KEPTARGBIND_OFF R11U500_KEPTSYSARG_OFF R11U500_SIGDEFKEEP_OFF
+- source: src/ExprEmit.cpp(1) src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): r11u500repro/cases/TB/tb10_sig r11u500repro/cases/TB/tb20_sig_var v11u500repro/att/a35_sig_funcarg_param v11u500repro/att/a36_sig_two_args
+- cases in the evidence (tools/probe/): v11u500repro/cases/a09_range/dut.sv? v11u500repro/cases/a11_portconn/dut.sv? v11u500repro/cases/a12_contassign_arith/dut.sv? v11u500repro/cases/a13_function/dut.sv? v11u500repro/cases/a18_sig_select/dut.sv? v11u500repro/cases/a19_sig_member/dut.sv? v11u500repro/cases/a20_sig_unpacked/dut.sv? v11u500repro/cases/a22_typedef_over_tp/dut.sv? v11u500repro/cases/a23_pkg_tp/dut.sv? v11u500repro/cases/a24_valueparam_after/dut.sv? v11u500repro/cases/a25_struct_default_tp/dut.sv? v11u500repro/cases/a28_sig_default_name_order/dut.sv? v11u500repro/cases/a30_class_tp/dut.sv? v11u500repro/cases/a32_shadow_name/dut.sv? v11u500repro/cases/a33_pkg_tp_from_module/dut.sv? v11u500repro/cases/a37_iface_sig/dut.sv? v11u500repro/cases/a38_sig_member_select/dut.sv? v11u500repro/cases/a39_union_default/dut.sv? v11u500repro/cases/a40_pkg_tp_iface/dut.sv?
+
 ### `bitsOfTypeParamInExpr57`
 - commits: cfcaecd5b
 - pass: r11u57repro (verified by r11v57repro)
 - source: src/ParamEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u57repro/grid/e2_holder57/dut.sv r11u57repro/grid/e4_typedef57/dut.sv r11u57repro/grid/e5_genblock57/dut.sv r11u57repro/grid/e6_override57/dut.sv r11u57repro/grid/e7_pkgiface57/dut.sv r11v57repro/grid/b1_aggpat57/dut.sv r11v57repro/grid/b2_cast57/dut.sv? r11v57repro/grid/b3_zerorep57/dut.sv r11v57repro/grid/b4_funcarg57/dut.sv? r11v57repro/grid/b5_perinst57/dut.sv? r11v57repro/grid/b6_class57/dut.sv r11v57repro/grid/b7_nestbits57/dut.sv? r11v57repro/grid/b8_sibreduce57/dut.sv r11v57repro/grid/b9_deepcond57/dut.sv
+- also mentioned by: r11u500repro
 
 ### `bitsOfTypeParamKeepsCall53`
 - commits: a7b98161d
@@ -1194,7 +1203,30 @@ laws with cases in the gate: 2522.
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(2)
 - cases in the gate (tests/probe/): r11v53repro/grid/x10_iface_import_shadow r11v53repro/grid/x11_realistic_cva6 r11v53repro/grid/x15_import_chain r11v53repro/grid/x1_import_shadow_same r11v53repro/grid/x9_unit_import_shadow
 - cases in the evidence (tools/probe/): r11u53repro/grid/w1_bits_argkind/dut.sv r11u53repro/grid/w2_bits_holder/dut.sv r11u53repro/grid/w3_typedef_view/dut.sv r11u53repro/grid/w4_bits_iface/dut.sv r11u53repro/grid/w5_bits_override/dut.sv r11u53repro/grid/w6_bits_pkgscope/dut.sv r11u53repro/grid/w7_bits_inexpr/dut.sv r11u57repro/grid/e1_inexpr57/dut.sv r11v53repro/grid/x12_import_noshadow/dut.sv? r11v53repro/grid/x13_pkg_import_shadow/dut.sv? r11v53repro/grid/x14_import_value_notype/dut.sv? r11v53repro/grid/x2_import_shadow_diff/dut.sv? r11v53repro/grid/x3_pkg_qualified_tp/dut.sv? r11v53repro/grid/x4_genblock_lptype/dut.sv? r11v53repro/grid/x5_typedef_of_tp/dut.sv? r11v53repro/grid/x6_var_range_holder/dut.sv? r11v53repro/grid/x7_pkg_class_tp/dut.sv? r11v53repro/grid/x8_struct_member_tp/dut.sv?
-- also mentioned by: r11u57repro
+- also mentioned by: r11u500repro r11u57repro
+
+### `bitsTypeParamElabFolds500`
+- commits: none on this branch
+- pass: r11u500repro (verified by v11u500repro)
+- switches: R11U500_ELABFOLD_OFF R11U500_SIGDEFKEEP_OFF
+- source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u500repro/cases/TB/tb01_top_shift r11u500repro/cases/TB/tb02_top_whole r11u500repro/cases/TB/tb03_child_ovr r11u500repro/cases/TB/tb04_child_default r11u500repro/cases/TB/tb05_untyped r11u500repro/cases/TB/tb06_localparam_type r11u500repro/cases/TB/tb07_dep_default r11u500repro/cases/TB/tb08_genblock r11u500repro/cases/TB/tb09_iface r11u500repro/cases/TB/tb12_ovr_actual r11u500repro/cases/TB/tb13_genfor r11u500repro/cases/TB/tb15_contassign r11u500repro/cases/TB/tb16_pkg_struct_ovr r11u500repro/cases/TB/tb17_param_body r11u500repro/cases/TB/tb18_reduce r11u500repro/cases/TB/tb22_chain_top r11u500repro/cases/TB/tb23_chain_child r11u500repro/cases/TB/tb25_pkg_default_samename v11u500repro/att/a01_chain3 v11u500repro/att/a02_chain2_mid v11u500repro/att/a03_pkg_typedef_default v11u500repro/att/a04_struct_default v11u500repro/att/a05_enum_default v11u500repro/att/a06_unpacked_default v11u500repro/att/a07_atoms v11u500repro/att/a08_packed2d_ovr v11u500repro/att/a10_gencond v11u500repro/att/a14_clog2_arith v11u500repro/att/a15_nested_pass v11u500repro/att/a16_iface v11u500repro/att/a17_program v11u500repro/att/a21_localtype_alias v11u500repro/att/a26_relay_chain v11u500repro/att/a27_genblock_inst v11u500repro/att/a31_string_tp v11u500repro/att/a35_sig_funcarg_param
+- cases in the evidence (tools/probe/): v11u500repro/cases/a09_range/dut.sv? v11u500repro/cases/a11_portconn/dut.sv? v11u500repro/cases/a12_contassign_arith/dut.sv? v11u500repro/cases/a13_function/dut.sv? v11u500repro/cases/a18_sig_select/dut.sv? v11u500repro/cases/a19_sig_member/dut.sv? v11u500repro/cases/a20_sig_unpacked/dut.sv? v11u500repro/cases/a22_typedef_over_tp/dut.sv? v11u500repro/cases/a23_pkg_tp/dut.sv? v11u500repro/cases/a24_valueparam_after/dut.sv? v11u500repro/cases/a25_struct_default_tp/dut.sv? v11u500repro/cases/a28_sig_default_name_order/dut.sv? v11u500repro/cases/a30_class_tp/dut.sv? v11u500repro/cases/a32_shadow_name/dut.sv? v11u500repro/cases/a33_pkg_tp_from_module/dut.sv? v11u500repro/cases/a37_iface_sig/dut.sv? v11u500repro/cases/a38_sig_member_select/dut.sv? v11u500repro/cases/a39_union_default/dut.sv? v11u500repro/cases/a40_pkg_tp_iface/dut.sv?
+
+### `bitsTypeParamSig`
+- commits: none on this branch
+- pass: -
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+
+### `bitsTypeParamSigDefKeeps500`
+- commits: none on this branch
+- pass: r11u500repro (verified by v11u500repro)
+- switches: R11U500_ELABFOLD_OFF R11U500_KEPTARGBIND_OFF R11U500_SIGDEFKEEP_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u500repro/cases/TB/tb10_sig r11u500repro/cases/TB/tb11_sig_member r11u500repro/cases/TB/tb19_sig_contassign r11u500repro/cases/TB/tb20_sig_var r11u500repro/cases/TB/tb26_sig_funcarg v11u500repro/att/a29_sig_func_body v11u500repro/att/a34_genblk_sig v11u500repro/att/a35_sig_funcarg_param v11u500repro/att/a36_sig_two_args
+- cases in the evidence (tools/probe/): v11u500repro/cases/a09_range/dut.sv? v11u500repro/cases/a11_portconn/dut.sv? v11u500repro/cases/a12_contassign_arith/dut.sv? v11u500repro/cases/a13_function/dut.sv? v11u500repro/cases/a18_sig_select/dut.sv? v11u500repro/cases/a19_sig_member/dut.sv? v11u500repro/cases/a20_sig_unpacked/dut.sv? v11u500repro/cases/a22_typedef_over_tp/dut.sv? v11u500repro/cases/a23_pkg_tp/dut.sv? v11u500repro/cases/a24_valueparam_after/dut.sv? v11u500repro/cases/a25_struct_default_tp/dut.sv? v11u500repro/cases/a28_sig_default_name_order/dut.sv? v11u500repro/cases/a30_class_tp/dut.sv? v11u500repro/cases/a32_shadow_name/dut.sv? v11u500repro/cases/a33_pkg_tp_from_module/dut.sv? v11u500repro/cases/a37_iface_sig/dut.sv? v11u500repro/cases/a38_sig_member_select/dut.sv? v11u500repro/cases/a39_union_default/dut.sv? v11u500repro/cases/a40_pkg_tp_iface/dut.sv?
 
 ### `blkElemCopyDeclDimsOnly244v`
 - commits: 08d31c79b
@@ -7421,6 +7453,14 @@ laws with cases in the gate: 2522.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10earl75repro
+
+### `defParamKeptSysCallArgBare500`
+- commits: none on this branch
+- pass: r11u500repro (verified by v11u500repro)
+- switches: R11U500_KEPTARGBIND_OFF R11U500_KEPTSYSARG_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u500repro/cases/TB/tb26_sig_funcarg v11u500repro/att/a35_sig_funcarg_param
+- cases in the evidence (tools/probe/): r11u500repro/cases/TB/tb14_struct_member/dut.sv r11u500repro/cases/TB/tb21_sig_typedef_ctl/dut.sv r11u500repro/cases/TB/tb24_chain_ranged/dut.sv v11u500repro/cases/a09_range/dut.sv? v11u500repro/cases/a11_portconn/dut.sv? v11u500repro/cases/a12_contassign_arith/dut.sv? v11u500repro/cases/a13_function/dut.sv? v11u500repro/cases/a18_sig_select/dut.sv? v11u500repro/cases/a19_sig_member/dut.sv? v11u500repro/cases/a20_sig_unpacked/dut.sv? v11u500repro/cases/a22_typedef_over_tp/dut.sv? v11u500repro/cases/a23_pkg_tp/dut.sv? v11u500repro/cases/a24_valueparam_after/dut.sv? v11u500repro/cases/a25_struct_default_tp/dut.sv? v11u500repro/cases/a28_sig_default_name_order/dut.sv? v11u500repro/cases/a30_class_tp/dut.sv? v11u500repro/cases/a32_shadow_name/dut.sv? v11u500repro/cases/a33_pkg_tp_from_module/dut.sv? v11u500repro/cases/a37_iface_sig/dut.sv? v11u500repro/cases/a38_sig_member_select/dut.sv? v11u500repro/cases/a39_union_default/dut.sv? v11u500repro/cases/a40_pkg_tp_iface/dut.sv?
 
 ### `defPkgMemberTdOfNamedShares108`
 - commits: 751362a02
@@ -31443,6 +31483,7 @@ lists it under the law).
 | r11u499repro |  | `baselessEnumInt32_499` `untypedOvLitSize499` | 30 | 6 |
 | r11u49repro |  | `pkgScopeMemberSelect49` `unpackedPkgPatFlat49` | 1 | 13 |
 | r11u4repro |  | `ifacePortViewPaFoldsDeclDefault` | 0 | 3 |
+| r11u500repro |  | `bitsKeptArgBindsNet500` `bitsTypeParamElabFolds500` `bitsTypeParamSigDefKeeps500` `defParamKeptSysCallArgBare500` | 23 | 3 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
@@ -31815,6 +31856,7 @@ lists it under the law).
 | v11u497repro | r11u497repro | `evalFuncFoldRetTs497` `evalFuncLocalLitTs497` `evalFuncXorReduces497` | 44 | 49 |
 | v11u498repro | r11u498repro | `patMemberReadInPlaceTs498` `patMemberReadTs498` | 25 | 50 |
 | v11u499repro | r11u499repro | `baselessEnumInt32_499` `untypedOvLitSize499` | 63 | 32 |
+| v11u500repro | r11u500repro | `bitsKeptArgBindsNet500` `bitsTypeParamElabFolds500` `bitsTypeParamSigDefKeeps500` `defParamKeptSysCallArgBare500` | 21 | 19 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

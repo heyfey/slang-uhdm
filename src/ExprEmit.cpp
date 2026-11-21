@@ -12658,6 +12658,32 @@ bool UhdmExporter::srlgBitsFoldArg(const slang::ast::Expression& arg0,
     // ClassProperty — neither is reachable from `getTypespec`.
     if (sym->kind != SymbolKind::Net && sym->kind != SymbolKind::Variable)
         return false;
+    // § bitsTypeParamSigDefKeeps500 (r11u500, R11U500_SIGDEFKEEP_OFF) — a
+    // port or signal DECLARED OVER A TYPE PARAMETER (`input req_t r` under
+    // `parameter type req_t = logic`) is not sized in the DEFINITION: Surelog
+    // `CompileHelper::compileBits` marks the argument `unbound_type_param_arg`
+    // when the signal's type name is one of the component's `type_parameter`s
+    // (src/DesignCompile/CompileExpression.cpp:6043-6089, 8e35500ede) and
+    // keeps the `sys_func_call`; a member chain (`$bits(r.a)`) finds no member
+    // through the definition's default type (`decodeHierPath`, :5635-5663)
+    // and keeps it too.  The ELABORATED copies size it through the instance
+    // (§ bitsTypeParamElabFolds500), so only the definition view refuses.
+    // Grid tools/probe/r11u500repro/cases/TB tb10, tb11, tb19, tb20.
+    // Verifier fix (v11u500, R11V500_CHAINDEF_OFF): a member or select
+    // chain keeps the call only when the type parameter's DEFAULT cannot
+    // resolve it (`decodeHierPath` walks the default's typespec): under a
+    // struct default that has the member, golden folds `$bits(r.a)` in the
+    // definition (att a19: `UINT:4`, `UINT:2`); only the bare name is the
+    // `unbound_type_param_arg` keep.
+    if (!elabView)
+        if (auto* dt500 = sym->getDeclaredType())
+            if (typeParamAliasType53(&dt500->getType()) &&
+                !(root != &arg && defaultResolvesChain500(*dt500, arg) &&
+                  fixOn(500, "R11V500_CHAINDEF_OFF")) &&
+                lawOn(500, "R11U500_SIGDEFKEEP_OFF")) {
+                lawTrace(500, "bitsTypeParamSigDefKeeps500", std::string(sym->name));
+                return false;
+            }
     const Scope* homeBody = nullptr;
     for (auto sc = sym->getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
         auto k = sc->asSymbol().kind;
@@ -47880,6 +47906,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             inParamInit && !currentTf && !elabParamArgFold &&
                             paramInitDef &&
                             a->UhdmType() == UHDM::uhdmconstant;
+                        // § defParamKeptSysCallArgBare500 (r11u500,
+                        // R11U500_KEPTSYSARG_OFF) — ...and a `sys_func_call`
+                        // actual the DEFINITION view keeps (`f($bits(r.a), 32)`
+                        // with `r` over a type parameter, § bitsTypeParamSig-
+                        // DefKeeps500) is bare for the same reason: nothing
+                        // evaluates the call in the definition compile, so
+                        // `ExprEval::evalFunc` never stamps it (golden
+                        // TypeParamPortBits `default_cfg($bits(apb_req_i.paddr),
+                        // 32)` 31:28, both actuals bare).
+                        if (!paramInitLit9 && inParamInit && !currentTf &&
+                            !elabParamArgFold && paramInitDef &&
+                            a->UhdmType() == UHDM::uhdmsys_func_call &&
+                            lawOn(500, "R11U500_KEPTSYSARG_OFF")) {
+                            lawTrace(500, "defParamKeptSysCallArgBare500", prefix);
+                            paramInitLit9 = true;
+                        }
                         // A call inside a GEN-SCOPE process is a procedural
                         // call exactly like a module-level one and binds no
                         // formal typespec onto its actuals.  Surelog draws no
@@ -51358,8 +51400,35 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 bool forceSaved = forceConstParent;
                 if (isLiteralExpr(*argE))
                     forceConstParent = true;
-                if (auto* a = emitExpr(*argE, sc, prefix, netMap))
+                if (auto* a = emitExpr(*argE, sc, prefix, netMap)) {
                     args->push_back(a);
+                    // § bitsKeptArgBindsNet500 (r11u500, R11U500_KEPTARGBIND_OFF)
+                    // — the bare signal argument of a `$bits` the DEFINITION
+                    // view keeps as a call is bound: Surelog's
+                    // `UhdmWriter::lateBinding` (src/DesignCompile/UhdmWriter.cpp:3374)
+                    // walks the ref's parents up to the module and binds it to
+                    // the module's net (golden `ref_obj (work@child.r)` ->
+                    // `logic_net (work@child.r)`), while this emitter writes the
+                    // definition's parameters before its nets exist.  Recorded
+                    // here, bound in the tail drain.  Grid cases/TB tb10, tb20.
+                    if (name == "$bits" && inParamInit && paramInitDef &&
+                        !paramInitPkg && a->UhdmType() == UHDM::uhdmref_obj &&
+                        !((UHDM::ref_obj*)a)->Actual_group()) {
+                        auto& ae500 = stripImplicitConv(*argE);
+                        if (ae500.kind == ExpressionKind::NamedValue) {
+                            auto& sy500 = ae500.as<NamedValueExpression>().symbol;
+                            auto* ps500 = sy500.getParentScope();
+                            if ((sy500.kind == SymbolKind::Net ||
+                                 sy500.kind == SymbolKind::Variable) &&
+                                ps500 &&
+                                ps500->asSymbol().kind == SymbolKind::InstanceBody &&
+                                lawOn(500, "R11U500_KEPTARGBIND_OFF"))
+                                bitsKeptArgs500().push_back(
+                                    {(UHDM::ref_obj*)a, &sy500,
+                                     &ps500->asSymbol().as<InstanceBodySymbol>()});
+                        }
+                    }
+                }
                 forceConstParent = forceSaved;
             }
             callArgDepth--;
