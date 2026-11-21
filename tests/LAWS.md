@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3509. Cases in the gate: 32898, tied to one law 31647, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2843;
+Laws with a commit on this branch: 2846;
 laws with cases in the gate: 2535.
 
 ## 1. Laws
@@ -24511,7 +24511,7 @@ laws with cases in the gate: 2535.
 - also mentioned by: r10oth5repro
 
 ### `retAddKeepsCallFormalLeak504`
-- commits: none on this branch
+- commits: 22124ac40
 - pass: r11u504repro (verified by v11u504repro)
 - switches: R11U504_ADDKEEPSCALL_OFF R11U504_NAMEDRETTS_OFF R11U504_OFF R11U504_RETSYSARG_OFF
 - source: src/ExprEmit.cpp(4)
@@ -24604,7 +24604,7 @@ laws with cases in the gate: 2535.
 - also mentioned by: r10uvm184repro
 
 ### `retNamedCallArgFormalTs504`
-- commits: none on this branch
+- commits: 22124ac40
 - pass: r11u504repro (verified by v11u504repro)
 - switches: R11U504_ADDKEEPSCALL_OFF R11U504_NAMEDRETTS_OFF R11U504_OFF R11U504_RETSYSARG_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24640,7 +24640,7 @@ laws with cases in the gate: 2535.
 - also mentioned by: r11u457repro
 
 ### `retSysArgCallStamps504`
-- commits: none on this branch
+- commits: 22124ac40
 - pass: r11u504repro (verified by v11u504repro)
 - switches: R11U504_ADDKEEPSCALL_OFF R11U504_NAMEDRETTS_OFF R11U504_OFF R11U504_RETSYSARG_OFF
 - source: src/ExprEmit.cpp(2)
