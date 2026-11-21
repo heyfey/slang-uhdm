@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3494. Cases in the gate: 32418, tied to one law 31167, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2830;
+Laws with a commit on this branch: 2832;
 laws with cases in the gate: 2522.
 
 ## 1. Laws
@@ -20555,7 +20555,7 @@ laws with cases in the gate: 2522.
 - also mentioned by: r11u109repro r11u435repro r11u66repro r11u78repro
 
 ### `patMemberReadInPlaceTs498`
-- commits: none on this branch
+- commits: 709c38045
 - pass: r11u498repro (verified by v11u498repro)
 - switches: R11U498_CAMEMBERTS_OFF R11U498_INPLACEMEMBERTS_OFF R11U498_OFF R11V498_ELABPARAMS_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -20563,7 +20563,7 @@ laws with cases in the gate: 2522.
 - cases in the evidence (tools/probe/): r11u498repro/cases/IP/ip04_ca_operand/dut.sv r11u498repro/cases/IP/ip08_two_inst_override/dut.sv v11u498repro/cases/A/a01_nested_member/dut.sv? v11u498repro/cases/A/a02_union/dut.sv? v11u498repro/cases/A/a03_unpacked_struct_named/dut.sv? v11u498repro/cases/A/a04_array_of_struct/dut.sv? v11u498repro/cases/A/a06_real_member/dut.sv? v11u498repro/cases/A/a07_array_member/dut.sv? v11u498repro/cases/A/a08_gen_for/dut.sv? v11u498repro/cases/A/a09_function_read/dut.sv? v11u498repro/cases/A/a10_port_actual/dut.sv? v11u498repro/cases/A/a11_concat_repl/dut.sv? v11u498repro/cases/A/a13_ternary_const/dut.sv? v11u498repro/cases/A/a14_ternary_nonconst/dut.sv? v11u498repro/cases/A/a15_override_zero/dut.sv? v11u498repro/cases/A/a16_override_func/dut.sv? v11u498repro/cases/A/a17_module_typedef/dut.sv? v11u498repro/cases/A/a20_chain3/dut.sv? v11u498repro/cases/A/a23_net_decl_assign/dut.sv? v11u498repro/cases/A/a25_negative_member/dut.sv? v11u498repro/cases/A/a28_case_item/dut.sv? v11u498repro/cases/A/a29_iface_override/dut.sv? v11u498repro/cases/B/b01_bits/dut.sv? v11u498repro/cases/B/b05_port_param_overridden/dut.sv? v11u498repro/cases/B/b07_override_zero/dut.sv? v11u498repro/cases/B/b08_nested/dut.sv? v11u498repro/cases/B/b09_pattern_of_reads/dut.sv? v11u498repro/cases/B/b10_chain/dut.sv? v11u498repro/cases/B/b11_gen_if/dut.sv? v11u498repro/cases/B/b12_type_param/dut.sv? v11u498repro/cases/B/b13_pkg_localparam/dut.sv? v11u498repro/cases/B/b14_enum_member/dut.sv? v11u498repro/cases/B/b16_positional/dut.sv? v11u498repro/cases/B/b17_func_arg/dut.sv? v11u498repro/cases/B/b18_case_item_lp/dut.sv? v11u498repro/cases/B/b19_shadow_gen/dut.sv? v11u498repro/cases/B/b20_child_override_actual/dut.sv? v11u498repro/cases/B/b22_iface_lp/dut.sv? v11u498repro/cases/B/b23_localparam_struct_local/dut.sv? v11u498repro/cases/B/b24_unary_minus/dut.sv? v11u498repro/cases/B/b25_wildcard_pkg_read/dut.sv? v11u498repro/cases/B/b26_two_reads_same_member/dut.sv? v11u498repro/cases/B/b29_shadow_same_member/dut.sv? v11u498repro/cases/B/b30_gen_for_lp/dut.sv? v11u498repro/cases/B/b31_gen_for_nogi/dut.sv? v11u498repro/cases/B/b32_gen_if_with_gi/dut.sv? v11u498repro/cases/B/b33_plus_port_param/dut.sv? v11u498repro/cases/B/b34_genif_port_cond/dut.sv? v11u498repro/cases/B/b35_plus_localparam_of_port/dut.sv? v11u498repro/cases/B/b39_genfor_plain_two/dut.sv? v11u498repro/cases/B/b40_gencase_param/dut.sv? v11u498repro/cases/C/c03_member_and_pattern_dim/dut.sv?
 
 ### `patMemberReadTs498`
-- commits: none on this branch
+- commits: 709c38045
 - pass: r11u498repro (verified by v11u498repro)
 - switches: R11U498_CAMEMBERTS_OFF R11U498_INPLACEMEMBERTS_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(9) src/UhdmExporter.cpp(1)
