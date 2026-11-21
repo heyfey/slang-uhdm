@@ -43167,6 +43167,28 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                         }
                         int kind300 = ok300 ? retShareKind300(sub, why300) : 0;
+                        // § retAddKeepsCallFormalLeak504 (r11u504) — Surelog v1.88
+                        // (UHDM 1794bed, #1157, bumped by Surelog 8ccf0bd18f) keeps
+                        // the func_call when evalFunc's result still NAMES a formal
+                        // of the callee: third_party/Surelog/third_party/UHDM/
+                        // templates/ExprEval.cpp:6494-6508 (reduceExpr's func_call
+                        // arm: a non-constant result walked by exprRefsName,
+                        // ExprEval.cpp:4102, against every io_decl name; a hit sets
+                        // invalidValue and the call stays).  Kind 1 (an ADD over the
+                        // callee's own formals, handed back unreduced) always holds
+                        // such a reference, so golden v1.88 writes the bound
+                        // func_call with its vpiArgument (grid tests/probe/
+                        // r11u504repro FL p04 p08 p09 p10 p12, the r11u300 RF/RX
+                        // cells).  Kinds 2 ($urandom, no reference), 3 (the actual
+                        // itself: evalFunc's binding chase, grid p02, p03) and 4
+                        // (a constant, exempt) are unchanged.
+                        if (kind300 == 1 && lawOn(504, "R11U504_ADDKEEPSCALL_OFF")) {
+                            lawTrace(504, "§ retAddKeepsCallFormalLeak504",
+                                     std::string(currentSubSym->name) + "->" +
+                                         std::string(sub.name));
+                            kind300 = 0;
+                            why300 = "formal-leak504";
+                        }
                         // § retShareActualFoldAbstain300v (v11u300, R11V300_ACTFOLD_OFF;
                         // refines § pkgRetCallFoldSharesCalleeRet300) — EvalFunc
                         // can VALUE an actual the law reads as an unvalued local,
@@ -47579,7 +47601,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             a->UhdmType() == UHDM::uhdmbit_select ||
                             a->UhdmType() == UHDM::uhdmpart_select ||
                             a->UhdmType() == UHDM::uhdmindexed_part_select;
+                        // § retSysArgCallStamps504 (r11u504) — not inside
+                        // § pkgRetTopCallArgFormalTs8's window: there the return
+                        // expression is compiled with Reduce::Yes, and the
+                        // generic system-call arm hands that reduce to its
+                        // arguments (third_party/Surelog/src/DesignCompile/
+                        // CompileExpression.cpp:6608-6611, compileTfCallArguments
+                        // with `reduce`), so the user call under `$countones` /
+                        // `$isunknown` is reduced on its own by compileExpression's
+                        // trailing reduce (CompileExpression.cpp:4516-4523) and
+                        // evalFunc stamps its actuals.  Golden v11u300 VC/vc09
+                        // `return $countones(f(x))`, vc24 `$isunknown(f(x))`:
+                        // x carries a's int typespec.  Visible since v1.88 keeps
+                        // the call (§ retAddKeepsCallFormalLeak504).
+                        const bool retSys504 =
+                            pkgRetTopExpr8 && pkgScopeInst &&
+                            lawOn(504, "R11U504_RETSYSARG_OFF");
+                        if (retSys504 && refKind201 && vsStampReducedCtxOnly198v(parent, false))
+                            lawTrace(504, "§ retSysArgCallStamps504", std::string(sub.name));
                         const bool sysBare201 =
+                            !retSys504 &&
                             refKind201 && (lawOn(201, "R11U201_SYSARG_OFF") && !landingOff(201)) &&
                             vsStampReducedCtxOnly198v(parent, false) &&
                             (lawTrace(201, "sysCtxRefArgBare201"), true);
@@ -48498,6 +48539,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // call inside a package FUNCTION body, which keeps
                             // the exclusion.  Switch R11U236_NAMEDARGTS_OFF.
                             (!namedArgs9 ||
+                             // § retNamedCallArgFormalTs504 (r11u504) — inside
+                             // § pkgRetTopCallArgFormalTs8's window (the TOP
+                             // `return` expression of a package function in the
+                             // elaborated listing) a NAMED-argument call stamps
+                             // each actual with its own formal's typespec like
+                             // the positional form: evalFunc binds the formals in
+                             // Io_decls order (third_party/Surelog/third_party/
+                             // UHDM/templates/ExprEval.cpp:8412-8428) and stamps
+                             // the reduced actual (:8464-8470).  Visible since v1.88 keeps the
+                             // call (§ retAddKeepsCallFormalLeak504): golden
+                             // r11u300 RX/h01 `return f(.b(y), .a(x))` stamps x
+                             // with a's int, y with b's; v11u300 VF/vf03.
+                             // EvalFuncNamed's bare actuals are an ASSIGNMENT
+                             // (`simple_func = simple_minus(.value2(..), ..)`),
+                             // outside the window, and stay bare.
+                             (pkgRetArgTs8 &&
+                              lawOn(504, "R11U504_NAMEDRETTS_OFF") &&
+                              (lawTrace(504, "§ retNamedCallArgFormalTs504",
+                                        std::string(sub.name)), true)) ||
                              (!currentTf && !currentSubSym &&
                               lawOn(236, "R11U236_NAMEDARGTS_OFF") &&
                               // the call's context: a continuous
