@@ -1,0 +1,10150 @@
+[
+{
+"stage": "surelog",
+"row": "BinarySize/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "8:18",
+"parent": "cont_assign",
+"name": "",
+"end": "8:22",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:18",
+"parent": "cont_assign",
+"name": "",
+"end": "8:22",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "surelog",
+"row": "BinarySize/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "8:18",
+"parent": "cont_assign",
+"name": "",
+"end": "8:22",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:18",
+"parent": "cont_assign",
+"name": "",
+"end": "8:22",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "surelog",
+"row": "BlackParrotComplex/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "82:17",
+"parent": "param_assign",
+"name": "",
+"end": "82:22",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "82:17",
+"parent": "param_assign",
+"name": "",
+"end": "82:22",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "surelog",
+"row": "BlackParrotComplex/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "82:17",
+"parent": "param_assign",
+"name": "",
+"end": "82:22",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "82:17",
+"parent": "param_assign",
+"name": "",
+"end": "82:22",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "surelog",
+"row": "FuncInModule/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "69:10",
+"parent": "range",
+"name": "",
+"end": "69:16",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "69:10",
+"parent": "range",
+"name": "",
+"end": "69:18",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "surelog",
+"row": "FuncInModule/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "69:10",
+"parent": "range",
+"name": "",
+"end": "69:16",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "69:10",
+"parent": "range",
+"name": "",
+"end": "69:18",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "array_var_elem_copy_field_write/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "24:39",
+"parent": "param_assign",
+"name": "",
+"end": "24:41",
+"vpiParent": "",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "ref_obj",
+"line": "33:29",
+"parent": "operation",
+"name": "(work@array_var_elem_copy_field_write.PredecDefault)",
+"end": "33:42",
+"vpiParent": "",
+"vpiName": "PredecDefault",
+"vpiFullName": "work@array_var_elem_copy_field_write.PredecDefault"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "array_var_elem_copy_field_write/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "24:39",
+"parent": "param_assign",
+"name": "",
+"end": "24:41",
+"vpiParent": "",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "ref_obj",
+"line": "33:29",
+"parent": "operation",
+"name": "(work@array_var_elem_copy_field_write.PredecDefault)",
+"end": "33:42",
+"vpiParent": "",
+"vpiName": "PredecDefault",
+"vpiFullName": "work@array_var_elem_copy_field_write.PredecDefault"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "bits_type_param/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:40",
+"parent": "param_assign",
+"name": "",
+"end": "15:54",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "15:40",
+"parent": "param_assign",
+"name": "",
+"end": "15:54",
+"vpiParent": "",
+"vpiDecompile": "50",
+"vpiSize": "64",
+"UINT": "50",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "bits_type_param/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:40",
+"parent": "param_assign",
+"name": "",
+"end": "15:54",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "15:40",
+"parent": "param_assign",
+"name": "",
+"end": "15:54",
+"vpiParent": "",
+"vpiDecompile": "50",
+"vpiSize": "64",
+"UINT": "50",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "CastLogic/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "2:15",
+"parent": "cont_assign",
+"name": "",
+"end": "2:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "CastLogic/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "2:15",
+"parent": "cont_assign",
+"name": "",
+"end": "2:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "DivisionOfSize/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "2:43",
+"parent": "param_assign",
+"name": "",
+"end": "6:49",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "3",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "2:43",
+"parent": "param_assign",
+"name": "",
+"end": "6:49",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "DivisionOfSize/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "2:43",
+"parent": "param_assign",
+"name": "",
+"end": "6:49",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "3",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "2:43",
+"parent": "param_assign",
+"name": "",
+"end": "6:49",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "dyn_packed_row_nonzero_lsb_idx/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "35:45",
+"parent": "?",
+"name": "",
+"end": "35:47",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "35:45",
+"parent": "indexed_part_select",
+"name": "(work@dut.u_ff.d.WB)",
+"end": "35:47",
+"vpiParent": "",
+"vpiName": "WB",
+"vpiFullName": "work@dut.u_ff.d.WB"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "dyn_packed_row_nonzero_lsb_idx/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "35:45",
+"parent": "?",
+"name": "",
+"end": "35:47",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "35:45",
+"parent": "indexed_part_select",
+"name": "(work@dut.u_ff.d.WB)",
+"end": "35:47",
+"vpiParent": "",
+"vpiName": "WB",
+"vpiFullName": "work@dut.u_ff.d.WB"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "elem_copy_field_write_alias/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "40:35",
+"parent": "param_assign",
+"name": "",
+"end": "40:37",
+"vpiParent": "",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "ref_obj",
+"line": "48:27",
+"parent": "operation",
+"name": "(work@elem_copy_field_write_alias.CtrlDefault)",
+"end": "48:38",
+"vpiParent": "",
+"vpiName": "CtrlDefault",
+"vpiFullName": "work@elem_copy_field_write_alias.CtrlDefault"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "elem_copy_field_write_alias/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "40:35",
+"parent": "param_assign",
+"name": "",
+"end": "40:37",
+"vpiParent": "",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "ref_obj",
+"line": "48:27",
+"parent": "operation",
+"name": "(work@elem_copy_field_write_alias.CtrlDefault)",
+"end": "48:38",
+"vpiParent": "",
+"vpiName": "CtrlDefault",
+"vpiFullName": "work@elem_copy_field_write_alias.CtrlDefault"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_downward_loop/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "13:17",
+"parent": "?",
+"name": "",
+"end": "13:19",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:17",
+"parent": "?",
+"name": "",
+"end": "13:19",
+"vpiDecompile": "0000",
+"vpiSize": "4",
+"BIN": "0000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_downward_loop/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "13:17",
+"parent": "?",
+"name": "",
+"end": "13:19",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:17",
+"parent": "?",
+"name": "",
+"end": "13:19",
+"vpiDecompile": "0000",
+"vpiSize": "4",
+"BIN": "0000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_formal_elem_member_dyn_read/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "26:17",
+"parent": "?",
+"name": "",
+"end": "26:19",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "26:17",
+"parent": "?",
+"name": "",
+"end": "26:19",
+"vpiDecompile": "000000000",
+"vpiSize": "9",
+"BIN": "000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_formal_elem_member_dyn_read/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "26:17",
+"parent": "?",
+"name": "",
+"end": "26:19",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "26:17",
+"parent": "?",
+"name": "",
+"end": "26:19",
+"vpiDecompile": "000000000",
+"vpiSize": "9",
+"BIN": "000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_local_dyn_indexed_partsel_write/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "12:29",
+"parent": "?",
+"name": "",
+"end": "12:31",
+"vpiDecompile": "'1",
+"vpiSize": "-1",
+"BIN": "1",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "12:29",
+"parent": "?",
+"name": "",
+"end": "12:31",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_local_dyn_indexed_partsel_write/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "12:29",
+"parent": "?",
+"name": "",
+"end": "12:31",
+"vpiDecompile": "'1",
+"vpiSize": "-1",
+"BIN": "1",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "12:29",
+"parent": "?",
+"name": "",
+"end": "12:31",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_local_packed2d_outer_partselect/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "25:16",
+"parent": "?",
+"name": "",
+"end": "25:18",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "25:16",
+"parent": "?",
+"name": "",
+"end": "25:18",
+"vpiDecompile": "000000000000000000000000",
+"vpiSize": "24",
+"BIN": "000000000000000000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_local_packed2d_outer_partselect/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "25:16",
+"parent": "?",
+"name": "",
+"end": "25:18",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "25:16",
+"parent": "?",
+"name": "",
+"end": "25:18",
+"vpiDecompile": "000000000000000000000000",
+"vpiSize": "24",
+"BIN": "000000000000000000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_loop_return/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "11:21",
+"parent": "?",
+"name": "",
+"end": "11:23",
+"vpiDecompile": "00000000",
+"vpiSize": "8",
+"BIN": "00000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "11:21",
+"parent": "?",
+"name": "",
+"end": "11:23",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_loop_return/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "11:21",
+"parent": "?",
+"name": "",
+"end": "11:23",
+"vpiDecompile": "00000000",
+"vpiSize": "8",
+"BIN": "00000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "11:21",
+"parent": "?",
+"name": "",
+"end": "11:23",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_unbound_module_param_ref/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "22:9",
+"parent": "?",
+"name": "",
+"end": "22:11",
+"vpiDecompile": "00000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "22:9",
+"parent": "?",
+"name": "",
+"end": "22:11",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_unbound_module_param_ref/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "22:9",
+"parent": "?",
+"name": "",
+"end": "22:11",
+"vpiDecompile": "00000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "22:9",
+"parent": "?",
+"name": "",
+"end": "22:11",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_unused_local_undriven/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "14:17",
+"parent": "?",
+"name": "",
+"end": "14:19",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:17",
+"parent": "?",
+"name": "",
+"end": "14:19",
+"vpiDecompile": "0000",
+"vpiSize": "4",
+"BIN": "0000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "func_unused_local_undriven/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "14:17",
+"parent": "?",
+"name": "",
+"end": "14:19",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:17",
+"parent": "?",
+"name": "",
+"end": "14:19",
+"vpiDecompile": "0000",
+"vpiSize": "4",
+"BIN": "0000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genfor_local_unpacked_array_pattern_assign/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "38:27",
+"parent": "?",
+"name": "",
+"end": "38:28",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "38:27",
+"parent": "indexed_part_select",
+"name": "",
+"end": "38:30",
+"vpiParent": "",
+"vpiOpType": "25",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genfor_local_unpacked_array_pattern_assign/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "38:27",
+"parent": "?",
+"name": "",
+"end": "38:28",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "38:27",
+"parent": "indexed_part_select",
+"name": "",
+"end": "38:30",
+"vpiParent": "",
+"vpiOpType": "25",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_cond_fold_runtime_arm/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "19:40",
+"parent": "operation",
+"name": "",
+"end": "19:46",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "19:40",
+"parent": "param_assign",
+"name": "",
+"end": "19:46",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_cond_fold_runtime_arm/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "19:40",
+"parent": "operation",
+"name": "",
+"end": "19:46",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "19:40",
+"parent": "param_assign",
+"name": "",
+"end": "19:46",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_param_table/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "13:39",
+"parent": "cont_assign",
+"name": "",
+"end": "13:52",
+"vpiParent": "",
+"vpiDecompile": "32'h33000033",
+"vpiSize": "32",
+"HEX": "33000033",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "13:39",
+"parent": "cont_assign",
+"name": "",
+"end": "13:52",
+"vpiParent": "",
+"vpiDecompile": "855638067",
+"vpiSize": "32",
+"UINT": "855638067",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_param_table/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "13:39",
+"parent": "cont_assign",
+"name": "",
+"end": "13:52",
+"vpiParent": "",
+"vpiDecompile": "32'h33000033",
+"vpiSize": "32",
+"HEX": "33000033",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "13:39",
+"parent": "cont_assign",
+"name": "",
+"end": "13:52",
+"vpiParent": "",
+"vpiDecompile": "855638067",
+"vpiSize": "32",
+"UINT": "855638067",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_unpacked_array_inst_driven_dynread/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "36:35",
+"parent": "operation",
+"name": "",
+"end": "36:41",
+"vpiParent": "",
+"vpiDecompile": "00",
+"vpiSize": "2",
+"BIN": "00",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "part_select",
+"line": "36:35",
+"parent": "operation",
+"name": "i (work@genscope_unpacked_array_inst_driven_dynread.gen_regs.g_reg[0].u_reg.we_i.i)",
+"end": "36:41",
+"vpiParent": "",
+"vpiName": "i",
+"vpiFullName": "work@genscope_unpacked_array_inst_driven_dynread.gen_regs.g_reg[0].u_reg.we_i.i",
+"vpiDefName": "i",
+"vpiConstantSelect": "1",
+"vpiLeftRange": "",
+"vpiRightRange": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "genscope_unpacked_array_inst_driven_dynread/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "36:35",
+"parent": "operation",
+"name": "",
+"end": "36:41",
+"vpiParent": "",
+"vpiDecompile": "00",
+"vpiSize": "2",
+"BIN": "00",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "part_select",
+"line": "36:35",
+"parent": "operation",
+"name": "i (work@genscope_unpacked_array_inst_driven_dynread.gen_regs.g_reg[0].u_reg.we_i.i)",
+"end": "36:41",
+"vpiParent": "",
+"vpiName": "i",
+"vpiFullName": "work@genscope_unpacked_array_inst_driven_dynread.gen_regs.g_reg[0].u_reg.we_i.i",
+"vpiDefName": "i",
+"vpiConstantSelect": "1",
+"vpiLeftRange": "",
+"vpiRightRange": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "ibex_dummy_instr/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "720:18",
+"parent": "range",
+"name": "",
+"end": "720:27",
+"vpiParent": "",
+"vpiDecompile": "31",
+"vpiSize": "64",
+"INT": "31",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "720:18",
+"parent": "range",
+"name": "",
+"end": "720:29",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "ibex_dummy_instr/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "720:18",
+"parent": "range",
+"name": "",
+"end": "720:27",
+"vpiParent": "",
+"vpiDecompile": "31",
+"vpiSize": "64",
+"INT": "31",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "720:18",
+"parent": "range",
+"name": "",
+"end": "720:29",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "iface_member_packed_elem_select/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "16:69",
+"parent": "range",
+"name": "",
+"end": "16:75",
+"vpiParent": "",
+"vpiDecompile": "9'h004",
+"vpiSize": "9",
+"HEX": "004",
+"vpiTypespec": "",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "60:56",
+"parent": "range",
+"name": "",
+"end": "60:58",
+"vpiParent": "",
+"vpiDecompile": "4",
+"vpiSize": "64",
+"UINT": "4",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "iface_member_packed_elem_select/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "16:69",
+"parent": "range",
+"name": "",
+"end": "16:75",
+"vpiParent": "",
+"vpiDecompile": "9'h004",
+"vpiSize": "9",
+"HEX": "004",
+"vpiTypespec": "",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "60:56",
+"parent": "range",
+"name": "",
+"end": "60:58",
+"vpiParent": "",
+"vpiDecompile": "4",
+"vpiSize": "64",
+"UINT": "4",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_func_formal_elem_width/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "60:39",
+"parent": "param_assign",
+"name": "",
+"end": "60:47",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "60:39",
+"parent": "param_assign",
+"name": "(gnn)",
+"end": "60:42",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "gnn",
+"vpiFunction": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_func_formal_elem_width/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "60:39",
+"parent": "param_assign",
+"name": "",
+"end": "60:47",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "60:39",
+"parent": "param_assign",
+"name": "(gnn)",
+"end": "60:42",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "gnn",
+"vpiFunction": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_param_array_elem_if_arm/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "29:15",
+"parent": "?",
+"name": "",
+"end": "29:17",
+"vpiDecompile": "00000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "29:15",
+"parent": "?",
+"name": "",
+"end": "29:17",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_param_array_elem_if_arm/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "29:15",
+"parent": "?",
+"name": "",
+"end": "29:17",
+"vpiDecompile": "00000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "29:15",
+"parent": "?",
+"name": "",
+"end": "29:17",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_struct_array_inner_range_slice/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "12:22",
+"parent": "param_assign",
+"name": "",
+"end": "12:23",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "12:22",
+"parent": "part_select",
+"name": "(work@top.g[0].link_o.link_o.E)",
+"end": "12:23",
+"vpiParent": "",
+"vpiName": "E",
+"vpiFullName": "work@top.g[0].link_o.link_o.E"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "packed_struct_array_inner_range_slice/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "12:22",
+"parent": "param_assign",
+"name": "",
+"end": "12:23",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"UINT": "2",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "12:22",
+"parent": "part_select",
+"name": "(work@top.g[0].link_o.link_o.E)",
+"end": "12:23",
+"vpiParent": "",
+"vpiName": "E",
+"vpiFullName": "work@top.g[0].link_o.link_o.E"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "param_array_wildcard/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "7:48",
+"parent": "?",
+"name": "",
+"end": "7:65",
+"vpiDecompile": "64'bxxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "xxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "7:48",
+"parent": "?",
+"name": "",
+"end": "7:65",
+"vpiDecompile": "64'b0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "param_array_wildcard/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "7:48",
+"parent": "?",
+"name": "",
+"end": "7:65",
+"vpiDecompile": "64'bxxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "xxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "7:48",
+"parent": "?",
+"name": "",
+"end": "7:65",
+"vpiDecompile": "64'b0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "param_default_pattern_packed_words/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "33:51",
+"parent": "param_assign",
+"name": "",
+"end": "33:71",
+"vpiParent": "",
+"vpiDecompile": "96'b000000000000000000000000000100000000000000000000000000000001000000000000000000000000000000010000",
+"vpiSize": "96",
+"BIN": "000000000000000000000000000100000000000000000000000000000001000000000000000000000000000000010000",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "33:51",
+"parent": "param_assign",
+"name": "",
+"end": "33:71",
+"vpiParent": "",
+"vpiDecompile": "96'd295147905248072302608",
+"vpiSize": "96",
+"UINT": "0"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "param_default_pattern_packed_words/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "33:51",
+"parent": "param_assign",
+"name": "",
+"end": "33:71",
+"vpiParent": "",
+"vpiDecompile": "96'b000000000000000000000000000100000000000000000000000000000001000000000000000000000000000000010000",
+"vpiSize": "96",
+"BIN": "000000000000000000000000000100000000000000000000000000000001000000000000000000000000000000010000",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "33:51",
+"parent": "param_assign",
+"name": "",
+"end": "33:71",
+"vpiParent": "",
+"vpiDecompile": "96'd295147905248072302608",
+"vpiSize": "96",
+"UINT": "0"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pattern_field_param_default/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "43:37",
+"parent": "param_assign",
+"name": "",
+"end": "43:72",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "43:37",
+"parent": "param_assign",
+"name": "",
+"end": "43:72",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pattern_field_param_default/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "43:37",
+"parent": "param_assign",
+"name": "",
+"end": "43:72",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "43:37",
+"parent": "param_assign",
+"name": "",
+"end": "43:72",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_packed2d_localparam_elem_addr_decode/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "01000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "01000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:50",
+"parent": "cont_assign",
+"name": "",
+"end": "2:51",
+"vpiParent": "",
+"vpiDecompile": "32'b1000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "1000000000000000000000000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_packed2d_localparam_elem_addr_decode/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "01000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "01000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:50",
+"parent": "cont_assign",
+"name": "",
+"end": "2:51",
+"vpiParent": "",
+"vpiDecompile": "32'b1000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "1000000000000000000000000000000",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_param_elem_select/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1111",
+"vpiSize": "4",
+"BIN": "1111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:39",
+"parent": "cont_assign",
+"name": "",
+"end": "8:40",
+"vpiParent": "",
+"vpiDecompile": "4'b1111",
+"vpiSize": "4",
+"BIN": "1111",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_param_elem_select/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1111",
+"vpiSize": "4",
+"BIN": "1111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:39",
+"parent": "cont_assign",
+"name": "",
+"end": "8:40",
+"vpiParent": "",
+"vpiDecompile": "4'b1111",
+"vpiSize": "4",
+"BIN": "1111",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_table_flat_multi_index/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "25:31",
+"parent": "cont_assign",
+"name": "",
+"end": "25:48",
+"vpiParent": "",
+"vpiDecompile": "16'b0000000000000101",
+"vpiSize": "16",
+"BIN": "0000000000000101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "25:31",
+"parent": "cont_assign",
+"name": "",
+"end": "25:48",
+"vpiParent": "",
+"vpiDecompile": "0000000000000101",
+"vpiSize": "16",
+"BIN": "0000000000000101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "pkg_table_flat_multi_index/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "25:31",
+"parent": "cont_assign",
+"name": "",
+"end": "25:48",
+"vpiParent": "",
+"vpiDecompile": "16'b0000000000000101",
+"vpiSize": "16",
+"BIN": "0000000000000101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "25:31",
+"parent": "cont_assign",
+"name": "",
+"end": "25:48",
+"vpiParent": "",
+"vpiDecompile": "0000000000000101",
+"vpiSize": "16",
+"BIN": "0000000000000101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "real_param_condition/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:33",
+"parent": "param_assign",
+"name": "",
+"end": "10:37",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "10:33",
+"parent": "param_assign",
+"name": "",
+"end": "10:37",
+"vpiParent": "",
+"vpiOpType": "1",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "real_param_condition/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:33",
+"parent": "param_assign",
+"name": "",
+"end": "10:37",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "10:33",
+"parent": "param_assign",
+"name": "",
+"end": "10:37",
+"vpiParent": "",
+"vpiOpType": "1",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "reordered_pattern_param_override/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "18:17",
+"parent": "param_assign",
+"name": "",
+"end": "18:31",
+"vpiParent": "",
+"vpiDecompile": "3'h0",
+"vpiSize": "3",
+"HEX": "0",
+"vpiTypespec": "",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "18:17",
+"parent": "param_assign",
+"name": "",
+"end": "18:31",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "reordered_pattern_param_override/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "18:17",
+"parent": "param_assign",
+"name": "",
+"end": "18:31",
+"vpiParent": "",
+"vpiDecompile": "3'h0",
+"vpiSize": "3",
+"HEX": "0",
+"vpiTypespec": "",
+"vpiConstType": "5"
+},
+"o": {
+"kind": "constant",
+"line": "18:17",
+"parent": "param_assign",
+"name": "",
+"end": "18:31",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "string_param_with_space/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:39",
+"parent": "param_assign",
+"name": "",
+"end": "10:45",
+"vpiParent": "",
+"vpiDecompile": "a message with spaces",
+"vpiSize": "168",
+"STRING": "a message with spaces",
+"vpiTypespec": "",
+"vpiConstType": "6"
+},
+"o": {
+"kind": "constant",
+"line": "10:39",
+"parent": "param_assign",
+"name": "",
+"end": "10:45",
+"vpiParent": "",
+"vpiDecompile": "none",
+"vpiSize": "32",
+"STRING": "none",
+"vpiTypespec": "",
+"vpiConstType": "6"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "string_param_with_space/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:39",
+"parent": "param_assign",
+"name": "",
+"end": "10:45",
+"vpiParent": "",
+"vpiDecompile": "a message with spaces",
+"vpiSize": "168",
+"STRING": "a message with spaces",
+"vpiTypespec": "",
+"vpiConstType": "6"
+},
+"o": {
+"kind": "constant",
+"line": "10:39",
+"parent": "param_assign",
+"name": "",
+"end": "10:45",
+"vpiParent": "",
+"vpiDecompile": "none",
+"vpiSize": "32",
+"STRING": "none",
+"vpiTypespec": "",
+"vpiConstType": "6"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "StructParameterInitializedWithPatternAndReferenced/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "14:15",
+"parent": "cont_assign",
+"name": "",
+"end": "14:44",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "StructParameterInitializedWithPatternAndReferenced/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "14:15",
+"parent": "cont_assign",
+"name": "",
+"end": "14:44",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typedef_2d_unpacked_elem_select/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"INT": "1",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "19:32",
+"parent": "range",
+"name": "",
+"end": "19:33",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typedef_2d_unpacked_elem_select/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"INT": "1",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "19:32",
+"parent": "range",
+"name": "",
+"end": "19:33",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typedef_unpacked_array_elem_select/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "16:32",
+"parent": "range",
+"name": "",
+"end": "16:33",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typedef_unpacked_array_elem_select/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "16:32",
+"parent": "range",
+"name": "",
+"end": "16:33",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typeparam_port_bits_localparam/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "33:7",
+"parent": "param_assign",
+"name": "",
+"end": "33:55",
+"vpiParent": "",
+"vpiDecompile": "64'b0000000000000000000000000000010100000000000000000000000000100000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000010100000000000000000000000000100000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "33:7",
+"parent": "param_assign",
+"name": "",
+"end": "33:55",
+"vpiParent": "",
+"vpiDecompile": "21474836512",
+"vpiSize": "64",
+"UINT": "21474836512",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "typeparam_port_bits_localparam/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "33:7",
+"parent": "param_assign",
+"name": "",
+"end": "33:55",
+"vpiParent": "",
+"vpiDecompile": "64'b0000000000000000000000000000010100000000000000000000000000100000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000010100000000000000000000000000100000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "33:7",
+"parent": "param_assign",
+"name": "",
+"end": "33:55",
+"vpiParent": "",
+"vpiDecompile": "21474836512",
+"vpiSize": "64",
+"UINT": "21474836512",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "unbased_unsized/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "20:18",
+"parent": "cont_assign",
+"name": "",
+"end": "20:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "unbased_unsized/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "20:18",
+"parent": "cont_assign",
+"name": "",
+"end": "20:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "unbased_unsized_param/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "43:18",
+"parent": "cont_assign",
+"name": "",
+"end": "43:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "unbased_unsized_param/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000xxx",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "43:18",
+"parent": "cont_assign",
+"name": "",
+"end": "43:24",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "yosys_issue_4318_package_param_cross_ref/default",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:13",
+"parent": "?",
+"name": "",
+"end": "10:31",
+"vpiDecompile": "5",
+"vpiSize": "32",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "10:13",
+"parent": "assignment",
+"name": "(test1::test1::MY_CONST)",
+"end": "10:31",
+"vpiParent": "",
+"vpiName": "MY_CONST",
+"vpiFullName": "test1::test1::MY_CONST",
+"vpiActual": ""
+}
+},
+{
+"stage": "uhdm2rtlil",
+"row": "yosys_issue_4318_package_param_cross_ref/testflags",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "10:13",
+"parent": "?",
+"name": "",
+"end": "10:31",
+"vpiDecompile": "5",
+"vpiSize": "32",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "ref_obj",
+"line": "10:13",
+"parent": "assignment",
+"name": "(test1::test1::MY_CONST)",
+"end": "10:31",
+"vpiParent": "",
+"vpiName": "MY_CONST",
+"vpiFullName": "test1::test1::MY_CONST",
+"vpiActual": ""
+}
+},
+{
+"stage": "svtests",
+"row": "generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "16:10",
+"parent": "range",
+"name": "",
+"end": "16:14",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "constant",
+"line": "16:10",
+"parent": "range",
+"name": "",
+"end": "16:14",
+"vpiParent": "",
+"vpiDecompile": "4",
+"vpiSize": "64",
+"INT": "4",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "svtests",
+"row": "generic/number/number_test_10.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "svtests",
+"row": "generic/number/number_test_11.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "svtests",
+"row": "generic/number/number_test_12.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000z",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:25",
+"vpiParent": "",
+"vpiDecompile": "1'bz",
+"vpiSize": "32",
+"BIN": "z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "svtests",
+"row": "generic/number/number_test_13.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:28",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000xxxx",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000xxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:28",
+"vpiParent": "",
+"vpiDecompile": "4'bxxxx",
+"vpiSize": "32",
+"BIN": "xxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "svtests",
+"row": "generic/number/number_test_14.sv",
+"src": null,
+"text": "",
+"g": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:28",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000zzzz",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000zzzz",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:21",
+"parent": "param_assign",
+"name": "",
+"end": "15:28",
+"vpiParent": "",
+"vpiDecompile": "4'bzzzz",
+"vpiSize": "32",
+"BIN": "zzzz",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl102repro/g4_neg102",
+"src": "tests/probe/r10earl102repro/g4_neg102/dut.sv",
+"text": "'{ 32'h0, 32'h0 }",
+"g": {
+"kind": "constant",
+"line": "10:48",
+"parent": "?",
+"name": "",
+"end": "10:65",
+"vpiDecompile": "64'bxxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "xxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "10:48",
+"parent": "?",
+"name": "",
+"end": "10:65",
+"vpiDecompile": "64'b0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl52repro/a2_earl52",
+"src": "tests/probe/r10earl52repro/a2_earl52/dut.sv",
+"text": "C ? 1'b0 : 1'b1",
+"g": {
+"kind": "constant",
+"line": "7:26",
+"parent": "param_assign",
+"name": "",
+"end": "7:41",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "7:26",
+"parent": "param_assign",
+"name": "",
+"end": "7:41",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl52repro/v3_earl52",
+"src": "tests/probe/r10earl52repro/v3_earl52/dut.sv",
+"text": "1'b1",
+"g": {
+"kind": "constant",
+"line": "9:33",
+"parent": "param_assign",
+"name": "",
+"end": "9:37",
+"vpiParent": "",
+"vpiDecompile": "32'b1",
+"vpiSize": "32",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "9:33",
+"parent": "param_assign",
+"name": "",
+"end": "9:37",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl_repro/o",
+"src": "tests/probe/r10earl_repro/o/dut.sv",
+"text": "'b1",
+"g": {
+"kind": "constant",
+"line": "2:32",
+"parent": "param_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:32",
+"parent": "param_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl_repro/p",
+"src": "tests/probe/r10earl_repro/p/dut.sv",
+"text": "'b1",
+"g": {
+"kind": "constant",
+"line": "10:32",
+"parent": "param_assign",
+"name": "",
+"end": "10:35",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "10:32",
+"parent": "param_assign",
+"name": "",
+"end": "10:35",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10earl_repro/t",
+"src": "tests/probe/r10earl_repro/t/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "17:9",
+"parent": "?",
+"name": "",
+"end": "17:11",
+"vpiDecompile": "00000000",
+"vpiSize": "8",
+"BIN": "00000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "17:9",
+"parent": "?",
+"name": "",
+"end": "17:11",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg13repro/top",
+"src": "tests/probe/r10rgg13repro/top/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:12",
+"parent": "?",
+"name": "",
+"end": "13:14",
+"vpiDecompile": "00000000000000000000000000000000",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:12",
+"parent": "?",
+"name": "",
+"end": "13:14",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/genfor_none_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/genfor_none_n4_yes_typed_param/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/genfor_p1_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/genfor_p1_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/genfor_p2_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/genfor_p2_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_none_n4_yes_typed_ca",
+"src": "tests/probe/r10rgg6repro/cells/one_none_n4_yes_typed_ca/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_none_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/one_none_n4_yes_typed_param/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_none_n4_yes_typed_proc",
+"src": "tests/probe/r10rgg6repro/cells/one_none_n4_yes_typed_proc/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p1_n2_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/one_p1_n2_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p1_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/one_p1_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p1_n4_yes_typed_param_2ts",
+"src": "tests/probe/r10rgg6repro/cells/one_p1_n4_yes_typed_param_2ts/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p2_n2_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/one_p2_n2_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p2_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/one_p2_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/one_p2_n4_yes_typed_param_2ts",
+"src": "tests/probe/r10rgg6repro/cells/one_p2_n4_yes_typed_param_2ts/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r2_ca_outer",
+"src": "tests/probe/r10rgg6repro/cells/r2_ca_outer/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r2_chain3",
+"src": "tests/probe/r10rgg6repro/cells/r2_chain3/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "63:10",
+"parent": "range",
+"name": "",
+"end": "63:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "63:10",
+"parent": "range",
+"name": "",
+"end": "63:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r2_narrow_inner",
+"src": "tests/probe/r10rgg6repro/cells/r2_narrow_inner/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "65:10",
+"parent": "range",
+"name": "",
+"end": "65:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "65:10",
+"parent": "range",
+"name": "",
+"end": "65:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r2_rggen",
+"src": "tests/probe/r10rgg6repro/cells/r2_rggen/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "63:10",
+"parent": "range",
+"name": "",
+"end": "63:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "63:10",
+"parent": "range",
+"name": "",
+"end": "63:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r2_rggen_plus",
+"src": "tests/probe/r10rgg6repro/cells/r2_rggen_plus/dut.sv",
+"text": "P4",
+"g": {
+"kind": "constant",
+"line": "64:10",
+"parent": "range",
+"name": "",
+"end": "64:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "64:10",
+"parent": "range",
+"name": "",
+"end": "64:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r3_proc_outer",
+"src": "tests/probe/r10rgg6repro/cells/r3_proc_outer/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/r3_same_twice",
+"src": "tests/probe/r10rgg6repro/cells/r3_same_twice/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "65:10",
+"parent": "range",
+"name": "",
+"end": "65:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "65:10",
+"parent": "range",
+"name": "",
+"end": "65:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/rec_p1_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/rec_p1_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/rec_p2_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/rec_p2_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_none_n4_yes_typed_ca",
+"src": "tests/probe/r10rgg6repro/cells/top_none_n4_yes_typed_ca/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_none_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/top_none_n4_yes_typed_param/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_none_n4_yes_typed_proc",
+"src": "tests/probe/r10rgg6repro/cells/top_none_n4_yes_typed_proc/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p1_n2_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/top_p1_n2_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p1_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/top_p1_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p1_n4_yes_typed_param_2ts",
+"src": "tests/probe/r10rgg6repro/cells/top_p1_n4_yes_typed_param_2ts/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p2_n2_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/top_p2_n2_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p2_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/top_p2_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/top_p2_n4_yes_typed_param_2ts",
+"src": "tests/probe/r10rgg6repro/cells/top_p2_n4_yes_typed_param_2ts/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "71:10",
+"parent": "range",
+"name": "",
+"end": "71:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/twoN_none_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/twoN_none_n4_yes_typed_param/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/two_none_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/two_none_n4_yes_typed_param/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "14:19",
+"parent": "?",
+"name": "",
+"end": "14:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/two_p1_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/two_p1_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"INT": "0",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg6repro/cells/two_p2_n4_yes_typed_param",
+"src": "tests/probe/r10rgg6repro/cells/two_p2_n4_yes_typed_param/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:12",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "66:10",
+"parent": "range",
+"name": "",
+"end": "66:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg7repro/cells/m_sat_13x",
+"src": "tests/probe/r10rgg7repro/cells/m_sat_13x/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "28:22",
+"parent": "?",
+"name": "",
+"end": "28:23",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "28:22",
+"parent": "?",
+"name": "",
+"end": "28:23",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg7repro/cells/p_noarg_n8",
+"src": "tests/probe/r10rgg7repro/cells/p_noarg_n8/dut.sv",
+"text": "cnt0()",
+"g": {
+"kind": "constant",
+"line": "17:25",
+"parent": "param_assign",
+"name": "",
+"end": "17:31",
+"vpiParent": "",
+"vpiDecompile": "7",
+"vpiSize": "32",
+"UINT": "7",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "17:25",
+"parent": "param_assign",
+"name": "(cnt0)",
+"end": "17:29",
+"vpiParent": "",
+"vpiName": "cnt0",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg7repro/cells/s_sat_n1",
+"src": "tests/probe/r10rgg7repro/cells/s_sat_n1/dut.sv",
+"text": "cnt(LIST)",
+"g": {
+"kind": "constant",
+"line": "42:25",
+"parent": "param_assign",
+"name": "",
+"end": "42:34",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "42:25",
+"parent": "param_assign",
+"name": "(cnt)",
+"end": "42:28",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "cnt",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg7repro/cells/s_sat_n2",
+"src": "tests/probe/r10rgg7repro/cells/s_sat_n2/dut.sv",
+"text": "cnt(LIST)",
+"g": {
+"kind": "constant",
+"line": "42:25",
+"parent": "param_assign",
+"name": "",
+"end": "42:34",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "42:25",
+"parent": "param_assign",
+"name": "(cnt)",
+"end": "42:28",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "cnt",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg7repro/cells/s_sat_n4",
+"src": "tests/probe/r10rgg7repro/cells/s_sat_n4/dut.sv",
+"text": "cnt(LIST)",
+"g": {
+"kind": "constant",
+"line": "42:25",
+"parent": "param_assign",
+"name": "",
+"end": "42:34",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "42:25",
+"parent": "param_assign",
+"name": "(cnt)",
+"end": "42:28",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "cnt",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10rgg9repro/cells/a_repl",
+"src": "tests/probe/r10rgg9repro/cells/a_repl/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1111",
+"vpiSize": "4",
+"BIN": "1111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "15",
+"vpiSize": "64",
+"INT": "15",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10uvm95repro/g95_a0_head",
+"src": "tests/probe/r10uvm95repro/g95_a0_head/dut.sv",
+"text": "SIZE > 64) \\",
+"g": {
+"kind": "constant",
+"line": "12:9",
+"parent": "operation",
+"name": "",
+"end": "12:24",
+"vpiParent": "",
+"vpiDecompile": "6",
+"vpiSize": "64",
+"UINT": "6",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "12:9",
+"parent": "operation",
+"name": "",
+"end": "12:24",
+"vpiParent": "",
+"vpiDecompile": "24",
+"vpiSize": "64",
+"UINT": "24",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r10v92repro/v4_arm",
+"src": "tests/probe/r10v92repro/v4_arm/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0101",
+"vpiSize": "4",
+"BIN": "0101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "5",
+"vpiSize": "4",
+"INT": "5",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/x1_v1x2_n25",
+"src": "tests/probe/r10vrgg2repro/x1_v1x2_n25/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/x4_v2x2_n25",
+"src": "tests/probe/r10vrgg2repro/x4_v2x2_n25/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y1_nested",
+"src": "tests/probe/r10vrgg2repro/y1_nested/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y3fix_dualctx",
+"src": "tests/probe/r10vrgg2repro/y3fix_dualctx/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y4_multi",
+"src": "tests/probe/r10vrgg2repro/y4_multi/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y5_mod",
+"src": "tests/probe/r10vrgg2repro/y5_mod/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y5_mul",
+"src": "tests/probe/r10vrgg2repro/y5_mul/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y5_shl",
+"src": "tests/probe/r10vrgg2repro/y5_shl/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y7_narrowidx",
+"src": "tests/probe/r10vrgg2repro/y7_narrowidx/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y8_sized",
+"src": "tests/probe/r10vrgg2repro/y8_sized/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/y9_paramloop",
+"src": "tests/probe/r10vrgg2repro/y9_paramloop/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "11:12",
+"parent": "?",
+"name": "",
+"end": "11:14",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "11:12",
+"parent": "?",
+"name": "",
+"end": "11:14",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/z11_unrel_chain",
+"src": "tests/probe/r10vrgg2repro/z11_unrel_chain/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/z1_unrel_int",
+"src": "tests/probe/r10vrgg2repro/z1_unrel_int/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg2repro/z6_display",
+"src": "tests/probe/r10vrgg2repro/z6_display/dut.sv",
+"text": "'0",
+"g": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiSize": "320",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "13:19",
+"parent": "?",
+"name": "",
+"end": "13:21",
+"vpiDecompile": "'0",
+"vpiSize": "-1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg5repro/v3_retlast",
+"src": "tests/probe/r10vrgg5repro/v3_retlast/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "31:22",
+"parent": "?",
+"name": "",
+"end": "31:23",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "31:22",
+"parent": "?",
+"name": "",
+"end": "31:23",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg5repro/v4_single",
+"src": "tests/probe/r10vrgg5repro/v4_single/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "32:22",
+"parent": "?",
+"name": "",
+"end": "32:23",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "32:22",
+"parent": "?",
+"name": "",
+"end": "32:23",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg5repro/v8_postzero",
+"src": "tests/probe/r10vrgg5repro/v8_postzero/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "30:22",
+"parent": "?",
+"name": "",
+"end": "30:23",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "30:22",
+"parent": "?",
+"name": "",
+"end": "30:23",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/v_iface_chain",
+"src": "tests/probe/r10vrgg6repro/cells/v_iface_chain/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/v_paramport_default",
+"src": "tests/probe/r10vrgg6repro/cells/v_paramport_default/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/v_shared_fnname",
+"src": "tests/probe/r10vrgg6repro/cells/v_shared_fnname/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/v_two_inst_same_n",
+"src": "tests/probe/r10vrgg6repro/cells/v_two_inst_same_n/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "35:10",
+"parent": "range",
+"name": "",
+"end": "35:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/w_two_ctx_order",
+"src": "tests/probe/r10vrgg6repro/cells/w_two_ctx_order/dut.sv",
+"text": "P3",
+"g": {
+"kind": "constant",
+"line": "29:10",
+"parent": "range",
+"name": "",
+"end": "29:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "29:10",
+"parent": "range",
+"name": "",
+"end": "29:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg6repro/cells/y_one_consumer_PA",
+"src": "tests/probe/r10vrgg6repro/cells/y_one_consumer_PA/dut.sv",
+"text": "D1",
+"g": {
+"kind": "constant",
+"line": "34:10",
+"parent": "range",
+"name": "",
+"end": "34:12",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"INT": "3",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "34:10",
+"parent": "range",
+"name": "",
+"end": "34:14",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r10vrgg9repro/cells3/x_arrpat",
+"src": "tests/probe/r10vrgg9repro/cells3/x_arrpat/dut.sv",
+"text": "8'd9",
+"g": {
+"kind": "constant",
+"line": "6:43",
+"parent": "cont_assign",
+"name": "",
+"end": "6:47",
+"vpiParent": "",
+"vpiDecompile": "8'd9",
+"vpiSize": "8",
+"DEC": "9",
+"vpiConstType": "1"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "9",
+"vpiSize": "64",
+"INT": "9",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u108repro/grid/f5/f5a10_writtendims_ctl",
+"src": "tests/probe/r11u108repro/grid/f5/f5a10_writtendims_ctl/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "2:9",
+"parent": "range",
+"name": "",
+"end": "2:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "1:78",
+"parent": "range",
+"name": "",
+"end": "1:79",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u108repro/grid/f5/f5a21_wdims_in",
+"src": "tests/probe/r11u108repro/grid/f5/f5a21_wdims_in/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "1:97",
+"parent": "range",
+"name": "",
+"end": "1:98",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "1:78",
+"parent": "range",
+"name": "",
+"end": "1:79",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u108repro/grid/f5/f5a24_wdims_override",
+"src": "tests/probe/r11u108repro/grid/f5/f5a24_wdims_override/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "2:9",
+"parent": "range",
+"name": "",
+"end": "2:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "1:74",
+"parent": "range",
+"name": "",
+"end": "1:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u110repro/grid/e1/e12_port_wdims",
+"src": "tests/probe/r11u110repro/grid/e1/e12_port_wdims/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "5:18",
+"parent": "range",
+"name": "",
+"end": "5:19",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:34",
+"parent": "range",
+"name": "",
+"end": "3:35",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u110repro/grid/f2/i11_attr_wdims_child",
+"src": "tests/probe/r11u110repro/grid/f2/i11_attr_wdims_child/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "2:20",
+"parent": "range",
+"name": "",
+"end": "2:21",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "1:74",
+"parent": "range",
+"name": "",
+"end": "1:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u111repro/grid/f1/a18_q_localparam_top",
+"src": "tests/probe/r11u111repro/grid/f1/a18_q_localparam_top/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "6",
+"vpiSize": "3",
+"UINT": "6",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "8:14",
+"parent": "cont_assign",
+"name": "",
+"end": "8:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u118repro/grid/g1/p37_twod_elem_port",
+"src": "tests/probe/r11u118repro/grid/g1/p37_twod_elem_port/dut.sv",
+"text": "mask_pkg::PA[1][0]",
+"g": {
+"kind": "constant",
+"line": "8:13",
+"parent": "port",
+"name": "",
+"end": "8:31",
+"vpiParent": "",
+"vpiDecompile": "0010",
+"vpiSize": "4",
+"BIN": "0010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "var_select",
+"line": "8:13",
+"parent": "port",
+"name": "(mask_pkg::PA)",
+"end": "8:31",
+"vpiParent": "",
+"vpiName": "mask_pkg::PA",
+"vpiIndex": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u151struct/cases/G/g09_int_array_concat",
+"src": "tests/probe/r11u151struct/cases/G/g09_int_array_concat/dut.sv",
+"text": "A3[2]",
+"g": {
+"kind": "constant",
+"line": "5:17",
+"parent": "cont_assign",
+"name": "",
+"end": "5:22",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "5:17",
+"parent": "param_assign",
+"name": "",
+"end": "5:22",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u151struct/cases/G2/h04_bottom_shape",
+"src": "tests/probe/r11u151struct/cases/G2/h04_bottom_shape/dut.sv",
+"text": "A3[2]",
+"g": {
+"kind": "constant",
+"line": "5:17",
+"parent": "param_assign",
+"name": "",
+"end": "5:22",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "5:17",
+"parent": "param_assign",
+"name": "",
+"end": "5:22",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u163repro/cases/oa/o01",
+"src": "tests/probe/r11u163repro/cases/oa/o01/dut.sv",
+"text": "'{ 32'h0, 32'h0 }",
+"g": {
+"kind": "constant",
+"line": "8:48",
+"parent": "?",
+"name": "",
+"end": "8:65",
+"vpiDecompile": "64'bxxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "xxxxxxxxxxxxxxxxxxxxxxxxx1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:48",
+"parent": "?",
+"name": "",
+"end": "8:65",
+"vpiDecompile": "64'b0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiSize": "64",
+"BIN": "0000000000000000x0xxxxxxx1xxxxxx0000000000000000x0xxxxxxx0xxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u163repro/cases/rl/q03",
+"src": "tests/probe/r11u163repro/cases/rl/q03/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "func_call",
+"line": "14:16",
+"parent": "cont_assign",
+"name": "(chk)",
+"end": "14:24",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "chk",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u170verify/cases/oa/o04",
+"src": "tests/probe/r11u170verify/cases/oa/o04/dut.sv",
+"text": "'{8'h0, 8'h0}",
+"g": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:82",
+"vpiDecompile": "16'bxxxx1000xxxx0100",
+"vpiSize": "16",
+"BIN": "xxxx1000xxxx0100",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:82",
+"vpiDecompile": "16'b000x1000000x0100",
+"vpiSize": "16",
+"BIN": "000x1000000x0100",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u170verify/cases/oa/o05",
+"src": "tests/probe/r11u170verify/cases/oa/o05/dut.sv",
+"text": "'{6'h0, 6'h0, 6'h0}",
+"g": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:88",
+"vpiDecompile": "18'bxxx001xxx0101x0xxx",
+"vpiSize": "18",
+"BIN": "xxx001xxx0101x0xxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:88",
+"vpiDecompile": "18'b00x00100x0101x0xxx",
+"vpiSize": "18",
+"BIN": "00x00100x0101x0xxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u183dec/cases/b/s04",
+"src": "tests/probe/r11u183dec/cases/b/s04/dut.sv",
+"text": "7",
+"g": {
+"kind": "constant",
+"line": "10:43",
+"parent": "cont_assign",
+"name": "",
+"end": "10:44",
+"vpiParent": "",
+"vpiDecompile": "7",
+"vpiSize": "32",
+"UINT": "7",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "(p::geta)",
+"end": "11:15",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "p::geta",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u200dec/cases/B/b02",
+"src": "tests/probe/r11u200dec/cases/B/b02/dut.sv",
+"text": "$bits(x[W:0])",
+"g": {
+"kind": "constant",
+"line": "5:14",
+"parent": "cont_assign",
+"name": "",
+"end": "5:27",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "64",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "5:14",
+"parent": "cont_assign",
+"name": "",
+"end": "5:27",
+"vpiParent": "",
+"vpiDecompile": "32",
+"vpiSize": "64",
+"UINT": "32",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u204verify/cases/X/x1",
+"src": "tests/probe/r11u204verify/cases/X/x1/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "4",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "9:15",
+"parent": "cont_assign",
+"name": "(g)",
+"end": "9:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "g",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u216repro/cases/NQ/n12",
+"src": "tests/probe/r11u216repro/cases/NQ/n12/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:18",
+"parent": "cont_assign",
+"name": "($left)",
+"end": "3:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$left"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p01",
+"src": "tests/probe/r11u221verify/cases/NP/p01/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "4",
+"vpiSize": "8",
+"INT": "4",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "($high)",
+"end": "3:27",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$high"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p02",
+"src": "tests/probe/r11u221verify/cases/NP/p02/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:34",
+"parent": "cont_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "($left)",
+"end": "3:27",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$left"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p03",
+"src": "tests/probe/r11u221verify/cases/NP/p03/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "($low)",
+"end": "3:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$low"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p04",
+"src": "tests/probe/r11u221verify/cases/NP/p04/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "8",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:18",
+"parent": "cont_assign",
+"name": "($high)",
+"end": "3:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$high"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p05",
+"src": "tests/probe/r11u221verify/cases/NP/p05/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "8",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:18",
+"parent": "cont_assign",
+"name": "($high)",
+"end": "3:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$high"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p06",
+"src": "tests/probe/r11u221verify/cases/NP/p06/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "3:24",
+"parent": "cont_assign",
+"name": "",
+"end": "3:25",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "5:18",
+"parent": "cont_assign",
+"name": "($left)",
+"end": "5:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$left"
+}
+},
+{
+"stage": "probe",
+"row": "r11u221verify/cases/NP/p07",
+"src": "tests/probe/r11u221verify/cases/NP/p07/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "3:18",
+"parent": "cont_assign",
+"name": "($low)",
+"end": "3:25",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$low"
+}
+},
+{
+"stage": "probe",
+"row": "r11u22repro/grid/d10_repl_arm",
+"src": "tests/probe/r11u22repro/grid/d10_repl_arm/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "00001111000011110000111100001111",
+"vpiSize": "32",
+"BIN": "00001111000011110000111100001111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "252645135",
+"vpiSize": "32",
+"INT": "252645135",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u22repro/grid/e01_constxor_arm",
+"src": "tests/probe/r11u22repro/grid/e01_constxor_arm/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "7:33",
+"parent": "cont_assign",
+"name": "",
+"end": "7:46",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u22repro/grid/e04_nested_unhandled",
+"src": "tests/probe/r11u22repro/grid/e04_nested_unhandled/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "32",
+"INT": "2",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "operation",
+"line": "7:33",
+"parent": "cont_assign",
+"name": "",
+"end": "7:56",
+"vpiParent": "",
+"vpiOpType": "24",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u232repro/cases/FA/fa29",
+"src": "tests/probe/r11u232repro/cases/FA/fa29/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "17:14",
+"parent": "cont_assign",
+"name": "",
+"end": "17:27",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u23repro/grid/f22_genlocal_rhs_xor",
+"src": "tests/probe/r11u23repro/grid/f22_genlocal_rhs_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "255",
+"vpiSize": "64",
+"UINT": "255",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "6:17",
+"parent": "cont_assign",
+"name": "",
+"end": "6:32",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u250repro/cases/R/r01_tern_near_xor",
+"src": "tests/probe/r11u250repro/cases/R/r01_tern_near_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "8",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:41",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u250repro/cases/R/r02_inside_near_xor",
+"src": "tests/probe/r11u250repro/cases/R/r02_inside_near_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "8",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:51",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u250repro/cases/R/r03_cast_near_xor",
+"src": "tests/probe/r11u250repro/cases/R/r03_cast_near_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "8",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:29",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u250repro/cases/R/r05_xor_plain",
+"src": "tests/probe/r11u250repro/cases/R/r05_xor_plain/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "8",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:25",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u252repro/cases/F/f15_concat_operand_ctl",
+"src": "tests/probe/r11u252repro/cases/F/f15_concat_operand_ctl/dut.sv",
+"text": "3'({                                               3'({                                                   3'h1                                                   })                                     ",
+"g": {
+"kind": "constant",
+"line": "3:43",
+"parent": "param_assign",
+"name": "",
+"end": "7:49",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "3",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:43",
+"parent": "param_assign",
+"name": "",
+"end": "7:49",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u252repro/cases/F/f16_repl_operand_ctl",
+"src": "tests/probe/r11u252repro/cases/F/f16_repl_operand_ctl/dut.sv",
+"text": "8'({2{4'h3}})",
+"g": {
+"kind": "constant",
+"line": "3:29",
+"parent": "param_assign",
+"name": "",
+"end": "3:42",
+"vpiParent": "",
+"vpiDecompile": "51",
+"vpiSize": "8",
+"UINT": "51",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:29",
+"parent": "param_assign",
+"name": "",
+"end": "3:42",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u26repro/m9",
+"src": "tests/probe/r11u26repro/m9/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000001010101100000000000000000000000010101011",
+"vpiSize": "64",
+"BIN": "0000000000000000000000001010101100000000000000000000000010101011",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "734439407787",
+"vpiSize": "64",
+"UINT": "734439407787",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u276repro/cases/RK/rk09_fold_xor_direct",
+"src": "tests/probe/r11u276repro/cases/RK/rk09_fold_xor_direct/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "51",
+"vpiSize": "8",
+"UINT": "51",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:14",
+"parent": "cont_assign",
+"name": "",
+"end": "3:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u27repro/grid/Ma07_sized_xor",
+"src": "tests/probe/r11u27repro/grid/Ma07_sized_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "5",
+"vpiSize": "32",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "5:15",
+"parent": "cont_assign",
+"name": "",
+"end": "5:28",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u27repro/grid/Ua07_sized_xor",
+"src": "tests/probe/r11u27repro/grid/Ua07_sized_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "64",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "6:17",
+"parent": "cont_assign",
+"name": "",
+"end": "6:30",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u281repro/cases/TI/i04_ordered_override",
+"src": "tests/probe/r11u281repro/cases/TI/i04_ordered_override/dut.sv",
+"text": "7",
+"g": {
+"kind": "constant",
+"line": "6:16",
+"parent": "range",
+"name": "",
+"end": "6:17",
+"vpiParent": "",
+"vpiDecompile": "7",
+"vpiSize": "64",
+"UINT": "7",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:43",
+"parent": "range",
+"name": "",
+"end": "2:44",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u281repro/cases/TN/n03_extra_packed",
+"src": "tests/probe/r11u281repro/cases/TN/n03_extra_packed/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:9",
+"parent": "range",
+"name": "",
+"end": "3:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u281repro/cases/TN/n11_crlf_extra_packed",
+"src": "tests/probe/r11u281repro/cases/TN/n11_crlf_extra_packed/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:9",
+"parent": "range",
+"name": "",
+"end": "3:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u281repro/cases/TN/n12_two_decl_extra",
+"src": "tests/probe/r11u281repro/cases/TN/n12_two_decl_extra/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:9",
+"parent": "range",
+"name": "",
+"end": "3:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u284repro/cases/S/s04_taken_unsigned_other_signed",
+"src": "tests/probe/r11u284repro/cases/S/s04_taken_unsigned_other_signed/dut.sv",
+"text": "C ? 1'sb1 : 1'b1",
+"g": {
+"kind": "constant",
+"line": "3:22",
+"parent": "param_assign",
+"name": "",
+"end": "3:38",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:22",
+"parent": "param_assign",
+"name": "",
+"end": "3:38",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u284repro/cases/S/s19_ternary_unsigned_ctl",
+"src": "tests/probe/r11u284repro/cases/S/s19_ternary_unsigned_ctl/dut.sv",
+"text": "C ? 1'b0 : 1'b1",
+"g": {
+"kind": "constant",
+"line": "3:22",
+"parent": "param_assign",
+"name": "",
+"end": "3:37",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:22",
+"parent": "param_assign",
+"name": "",
+"end": "3:37",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/f02_loop_lit",
+"src": "tests/probe/r11u287repro/cases/EV/f02_loop_lit/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "4:57",
+"parent": "cont_assign",
+"name": "",
+"end": "4:58",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "32",
+"UINT": "3",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f3)",
+"end": "6:38",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f3",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k01_lit",
+"src": "tests/probe/r11u287repro/cases/EV/k01_lit/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "4:37",
+"parent": "cont_assign",
+"name": "",
+"end": "4:38",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "8:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "8:37",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k07_flat_lit",
+"src": "tests/probe/r11u287repro/cases/EV/k07_flat_lit/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "4:37",
+"parent": "cont_assign",
+"name": "",
+"end": "4:38",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "8:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "8:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k14_k07_nolp",
+"src": "tests/probe/r11u287repro/cases/EV/k14_k07_nolp/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "4:37",
+"parent": "cont_assign",
+"name": "",
+"end": "4:38",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k18_k07_one",
+"src": "tests/probe/r11u287repro/cases/EV/k18_k07_one/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "4:35",
+"parent": "cont_assign",
+"name": "",
+"end": "4:36",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k22",
+"src": "tests/probe/r11u287repro/cases/EV/k22/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k23",
+"src": "tests/probe/r11u287repro/cases/EV/k23/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/k24",
+"src": "tests/probe/r11u287repro/cases/EV/k24/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u287repro/cases/EV/l07_cmp_sel_runs",
+"src": "tests/probe/r11u287repro/cases/EV/l07_cmp_sel_runs/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "3:112",
+"parent": "cont_assign",
+"name": "",
+"end": "3:113",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "4:22",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u28repro/a12",
+"src": "tests/probe/r11u28repro/a12/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000001010101100000000000000000000000010101011",
+"vpiSize": "64",
+"BIN": "0000000000000000000000001010101100000000000000000000000010101011",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "734439407787",
+"vpiSize": "64",
+"UINT": "734439407787",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u28repro/a8",
+"src": "tests/probe/r11u28repro/a8/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000000000001100000000000000000000000000000100",
+"vpiSize": "64",
+"BIN": "0000000000000000000000000000001100000000000000000000000000000100",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "12884901892",
+"vpiSize": "64",
+"UINT": "12884901892",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u28repro/a9",
+"src": "tests/probe/r11u28repro/a9/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "64'b0000000000000000000000001010101100000000000000000000000010101011",
+"vpiSize": "64",
+"BIN": "0000000000000000000000001010101100000000000000000000000010101011",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "734439407787",
+"vpiSize": "64",
+"UINT": "734439407787",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u292repro/cases/PI/pi07_param",
+"src": "tests/probe/r11u292repro/cases/PI/pi07_param/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "2",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "9:14",
+"parent": "cont_assign",
+"name": "",
+"end": "9:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u294repro/cases/PM/pm11",
+"src": "tests/probe/r11u294repro/cases/PM/pm11/dut.sv",
+"text": "CFG.d[0]",
+"g": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "8'b00000110",
+"vpiSize": "8",
+"BIN": "00000110",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u294repro/cases/PM/pm13",
+"src": "tests/probe/r11u294repro/cases/PM/pm13/dut.sv",
+"text": "CFG.d[0]",
+"g": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "16'b0000000000000110",
+"vpiSize": "16",
+"BIN": "0000000000000110",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u294repro/cases/PM/pm15",
+"src": "tests/probe/r11u294repro/cases/PM/pm15/dut.sv",
+"text": "CFG.d[0]",
+"g": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000000000000000000000000000000000110",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000000000000000000000000000000000110",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:22",
+"parent": "param_assign",
+"name": "",
+"end": "8:30",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u294repro/cases/PS/ps20_repl",
+"src": "tests/probe/r11u294repro/cases/PS/ps20_repl/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "15",
+"vpiSize": "4",
+"UINT": "15",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "",
+"end": "11:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u295repro/cases/ES/e09_two_on_line",
+"src": "tests/probe/r11u295repro/cases/ES/e09_two_on_line/dut.sv",
+"text": "o",
+"g": {
+"kind": "constant",
+"line": "4:55",
+"parent": "bit_select",
+"name": "",
+"end": "4:56",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "4:24",
+"parent": "bit_select",
+"name": "",
+"end": "4:25",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "64",
+"UINT": "0",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u298repro/cases/NC/nc19_localparam",
+"src": "tests/probe/r11u298repro/cases/NC/nc19_localparam/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "param_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "3",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "5:32",
+"parent": "param_assign",
+"name": "",
+"end": "5:37",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u301repro/cases/TP/a06_wider_target",
+"src": "tests/probe/r11u301repro/cases/TP/a06_wider_target/dut.sv",
+"text": "4'bx1x1",
+"g": {
+"kind": "constant",
+"line": "3:31",
+"parent": "?",
+"name": "",
+"end": "3:38",
+"vpiDecompile": "8'b0000x1x1",
+"vpiSize": "8",
+"BIN": "0000x1x1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "",
+"end": "4:28",
+"vpiParent": "",
+"vpiOpType": "32",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u3repro/g1",
+"src": "tests/probe/r11u3repro/g1/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "19:21",
+"parent": "param_assign",
+"name": "",
+"end": "19:22",
+"vpiParent": "",
+"vpiDecompile": "4'b1010",
+"vpiSize": "4",
+"BIN": "1010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "19:21",
+"parent": "param_assign",
+"name": "",
+"end": "19:22",
+"vpiParent": "",
+"vpiDecompile": "-6",
+"vpiSize": "32",
+"INT": "-6",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u3repro/g2",
+"src": "tests/probe/r11u3repro/g2/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "15:67",
+"parent": "cont_assign",
+"name": "",
+"end": "15:68",
+"vpiParent": "",
+"vpiDecompile": "4'b1010",
+"vpiSize": "4",
+"BIN": "1010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "15:67",
+"parent": "cont_assign",
+"name": "",
+"end": "15:68",
+"vpiParent": "",
+"vpiDecompile": "-6",
+"vpiSize": "32",
+"INT": "-6",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx01_unit",
+"src": "tests/probe/r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx01_unit/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx02_module",
+"src": "tests/probe/r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx02_module/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "3:23",
+"parent": "param_assign",
+"name": "",
+"end": "3:27",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:23",
+"parent": "param_assign",
+"name": "",
+"end": "3:27",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx04_pkg",
+"src": "tests/probe/r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx04_pkg/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "3:23",
+"parent": "param_assign",
+"name": "",
+"end": "3:27",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:23",
+"parent": "param_assign",
+"name": "",
+"end": "3:27",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u404repro/cases/UX/ux10",
+"src": "tests/probe/r11u404repro/cases/UX/ux10/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u404repro/cases/UX/ux11",
+"src": "tests/probe/r11u404repro/cases/UX/ux11/dut.sv",
+"text": "1 'b",
+"g": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:21",
+"parent": "param_assign",
+"name": "",
+"end": "2:25",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u404repro/cases/UX/ux20",
+"src": "tests/probe/r11u404repro/cases/UX/ux20/dut.sv",
+"text": "1'bz",
+"g": {
+"kind": "constant",
+"line": "2:19",
+"parent": "param_assign",
+"name": "",
+"end": "2:23",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000z",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:19",
+"parent": "param_assign",
+"name": "",
+"end": "2:23",
+"vpiParent": "",
+"vpiDecompile": "1'bz",
+"vpiSize": "32",
+"BIN": "z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u404repro/cases/UX/ux21",
+"src": "tests/probe/r11u404repro/cases/UX/ux21/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "7:23",
+"parent": "param_assign",
+"name": "",
+"end": "7:27",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "7:23",
+"parent": "param_assign",
+"name": "",
+"end": "7:27",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "32",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u407repro/cases/XZ/xz01",
+"src": "tests/probe/r11u407repro/cases/XZ/xz01/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "3:22",
+"parent": "cont_assign",
+"name": "",
+"end": "3:26",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:22",
+"parent": "cont_assign",
+"name": "",
+"end": "3:26",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u407repro/cases/XZ/xz03",
+"src": "tests/probe/r11u407repro/cases/XZ/xz03/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "2:32",
+"parent": "cont_assign",
+"name": "",
+"end": "2:36",
+"vpiParent": "",
+"vpiDecompile": "32'b0000000000000000000000000000000X",
+"vpiSize": "32",
+"BIN": "0000000000000000000000000000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:32",
+"parent": "cont_assign",
+"name": "",
+"end": "2:36",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u409repro/cases/EW/ew03",
+"src": "tests/probe/r11u409repro/cases/EW/ew03/dut.sv",
+"text": "(B|C)",
+"g": {
+"kind": "constant",
+"line": "4:17",
+"parent": "param_assign",
+"name": "",
+"end": "4:22",
+"vpiParent": "",
+"vpiDecompile": "81'b000000000000000000000000000000000000000000000000000000000000000110000000000000000",
+"vpiSize": "81",
+"BIN": "000000000000000000000000000000000000000000000000000000000000000110000000000000000",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:17",
+"parent": "param_assign",
+"name": "",
+"end": "4:22",
+"vpiParent": "",
+"vpiDecompile": "196608",
+"vpiSize": "64",
+"UINT": "196608",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u412repro/cases/UP/up07",
+"src": "tests/probe/r11u412repro/cases/UP/up07/dut.sv",
+"text": "4'sb1x01",
+"g": {
+"kind": "constant",
+"line": "5:19",
+"parent": "param_assign",
+"name": "",
+"end": "5:27",
+"vpiParent": "",
+"vpiDecompile": "32'b11111111111111111111111111111x01",
+"vpiSize": "32",
+"BIN": "11111111111111111111111111111x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "5:19",
+"parent": "param_assign",
+"name": "",
+"end": "5:27",
+"vpiParent": "",
+"vpiDecompile": "4'sb1x01",
+"vpiSize": "32",
+"BIN": "1x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u424repro/cases/CB/cb02",
+"src": "tests/probe/r11u424repro/cases/CB/cb02/dut.sv",
+"text": "$bits",
+"g": {
+"kind": "constant",
+"line": "4:18",
+"parent": "operation",
+"name": "",
+"end": "4:23",
+"vpiParent": "",
+"vpiDecompile": "4",
+"vpiSize": "64",
+"UINT": "4",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "4:18",
+"parent": "operation",
+"name": "",
+"end": "4:23",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11u427repro/cases/EB/eb12",
+"src": "tests/probe/r11u427repro/cases/EB/eb12/dut.sv",
+"text": "4'b1x01",
+"g": {
+"kind": "constant",
+"line": "2:32",
+"parent": "param_assign",
+"name": "",
+"end": "2:39",
+"vpiParent": "",
+"vpiDecompile": "32'b00000000000000000000000000001x01",
+"vpiSize": "32",
+"BIN": "00000000000000000000000000001x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:32",
+"parent": "param_assign",
+"name": "",
+"end": "2:39",
+"vpiParent": "",
+"vpiDecompile": "4'b1x01",
+"vpiSize": "4",
+"BIN": "1x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11u427repro/cases/EB/eb13",
+"src": "tests/probe/r11u427repro/cases/EB/eb13/dut.sv",
+"text": "4'b1010",
+"g": {
+"kind": "constant",
+"line": "2:192",
+"parent": "param_assign",
+"name": "",
+"end": "2:199",
+"vpiParent": "",
+"vpiDecompile": "4'b1010",
+"vpiSize": "4",
+"BIN": "1010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:192",
+"parent": "param_assign",
+"name": "",
+"end": "2:199",
+"vpiParent": "",
+"vpiDecompile": "-6",
+"vpiSize": "32",
+"INT": "-6",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11u473repro/cases/MC/mc06",
+"src": "tests/probe/r11u473repro/cases/MC/mc06/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "4",
+"vpiSize": "4",
+"UINT": "4",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "14:14",
+"parent": "cont_assign",
+"name": "",
+"end": "14:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/AM/am01",
+"src": "tests/probe/r11u475repro/cases/AM/am01/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "6",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "12:14",
+"parent": "cont_assign",
+"name": "",
+"end": "12:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/AM/am02",
+"src": "tests/probe/r11u475repro/cases/AM/am02/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "6",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "",
+"end": "11:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/AM/am04",
+"src": "tests/probe/r11u475repro/cases/AM/am04/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "6",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "8:14",
+"parent": "cont_assign",
+"name": "",
+"end": "8:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/AM/am05",
+"src": "tests/probe/r11u475repro/cases/AM/am05/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "6",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "",
+"end": "11:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/AM/am06",
+"src": "tests/probe/r11u475repro/cases/AM/am06/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "96",
+"vpiSize": "8",
+"UINT": "96",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "",
+"end": "11:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/XK/xk01",
+"src": "tests/probe/r11u475repro/cases/XK/xk01/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "36",
+"vpiSize": "6",
+"UINT": "36",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "5:14",
+"parent": "cont_assign",
+"name": "",
+"end": "5:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u475repro/cases/XK/xk04",
+"src": "tests/probe/r11u475repro/cases/XK/xk04/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "36",
+"vpiSize": "6",
+"UINT": "36",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:14",
+"parent": "cont_assign",
+"name": "",
+"end": "3:26",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11u491repro/cases/OB/ob22",
+"src": "tests/probe/r11u491repro/cases/OB/ob22/dut.sv",
+"text": "4'd15",
+"g": {
+"kind": "constant",
+"line": "2:26",
+"parent": "cont_assign",
+"name": "",
+"end": "2:31",
+"vpiParent": "",
+"vpiDecompile": "8'b00001x10",
+"vpiSize": "8",
+"BIN": "00001x10",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:26",
+"parent": "cont_assign",
+"name": "",
+"end": "2:31",
+"vpiParent": "",
+"vpiDecompile": "4'b1x10",
+"vpiSize": "4",
+"BIN": "1x10",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11v11u10repro/grid/v15_2e_modnoport",
+"src": "tests/probe/r11v11u10repro/grid/v15_2e_modnoport/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "10:14",
+"parent": "cont_assign",
+"name": "",
+"end": "10:31",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v11u10repro/grid/v19_noov_default",
+"src": "tests/probe/r11v11u10repro/grid/v19_noov_default/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "9:14",
+"parent": "cont_assign",
+"name": "",
+"end": "9:31",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v11u10repro/grid/v20_noov_sub",
+"src": "tests/probe/r11v11u10repro/grid/v20_noov_sub/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "12:14",
+"parent": "cont_assign",
+"name": "",
+"end": "12:33",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v11u10repro/grid/v9_2e_localparam",
+"src": "tests/probe/r11v11u10repro/grid/v9_2e_localparam/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "10:14",
+"parent": "cont_assign",
+"name": "",
+"end": "10:31",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v11u9repro/g12",
+"src": "tests/probe/r11v11u9repro/g12/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "1",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "16:14",
+"parent": "cont_assign",
+"name": "",
+"end": "16:24",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v120repro/grid/T/t08_elem_sel_row_two_levels",
+"src": "tests/probe/r11v120repro/grid/T/t08_elem_sel_row_two_levels/dut.sv",
+"text": "$bits(X)",
+"g": {
+"kind": "constant",
+"line": "5:34",
+"parent": "operation",
+"name": "",
+"end": "5:42",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "5:34",
+"parent": "operation",
+"name": "($bits)",
+"end": "5:42",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "$bits"
+}
+},
+{
+"stage": "probe",
+"row": "r11v131repro/pat/k14_modfunc",
+"src": "tests/probe/r11v131repro/pat/k14_modfunc/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00010010",
+"vpiSize": "8",
+"BIN": "00010010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "18",
+"vpiSize": "8",
+"UINT": "18",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11v140repro/sca/a26_range_in_bitsel",
+"src": "tests/probe/r11v140repro/sca/a26_range_in_bitsel/dut.sv",
+"text": "$bits(a[$bits(~a)-1:0])",
+"g": {
+"kind": "constant",
+"line": "3:16",
+"parent": "bit_select",
+"name": "",
+"end": "3:39",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:16",
+"parent": "bit_select",
+"name": "",
+"end": "3:39",
+"vpiParent": "",
+"vpiDecompile": "8",
+"vpiSize": "64",
+"UINT": "8",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "r11v163repro/cases/oa/h01",
+"src": "tests/probe/r11v163repro/cases/oa/h01/dut.sv",
+"text": "'{8'h0, 8'h0}",
+"g": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:82",
+"vpiDecompile": "16'bxxxx0001xxxx0010",
+"vpiSize": "16",
+"BIN": "xxxx0001xxxx0010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:69",
+"parent": "?",
+"name": "",
+"end": "2:82",
+"vpiDecompile": "16'b000x0001000x0010",
+"vpiSize": "16",
+"BIN": "000x0001000x0010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11v163repro/cases/oa/h05",
+"src": "tests/probe/r11v163repro/cases/oa/h05/dut.sv",
+"text": "'{8'h0, 8'h0}",
+"g": {
+"kind": "constant",
+"line": "2:65",
+"parent": "?",
+"name": "",
+"end": "2:78",
+"vpiDecompile": "16'bxxxx0001xxxx0010",
+"vpiSize": "16",
+"BIN": "xxxx0001xxxx0010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:65",
+"parent": "?",
+"name": "",
+"end": "2:78",
+"vpiDecompile": "16'b000x0001000x0010",
+"vpiSize": "16",
+"BIN": "000x0001000x0010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "r11v21repro/v2",
+"src": "tests/probe/r11v21repro/v2/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "1",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "37:14",
+"parent": "cont_assign",
+"name": "",
+"end": "37:48",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "r11v22repro/adv/v20",
+"src": "tests/probe/r11v22repro/adv/v20/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1099511627776",
+"vpiSize": "32",
+"INT": "1099511627776",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11vu3repro/vA",
+"src": "tests/probe/r11vu3repro/vA/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "9:47",
+"parent": "cont_assign",
+"name": "",
+"end": "9:48",
+"vpiParent": "",
+"vpiDecompile": "8'b10101010",
+"vpiSize": "8",
+"BIN": "10101010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "9:47",
+"parent": "cont_assign",
+"name": "",
+"end": "9:48",
+"vpiParent": "",
+"vpiDecompile": "-86",
+"vpiSize": "32",
+"INT": "-86",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11vu3repro/vB",
+"src": "tests/probe/r11vu3repro/vB/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "4:54",
+"parent": "param_assign",
+"name": "",
+"end": "4:55",
+"vpiParent": "",
+"vpiDecompile": "4'b1010",
+"vpiSize": "4",
+"BIN": "1010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:54",
+"parent": "param_assign",
+"name": "",
+"end": "4:55",
+"vpiParent": "",
+"vpiDecompile": "-6",
+"vpiSize": "32",
+"INT": "-6",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11vu3repro/vE",
+"src": "tests/probe/r11vu3repro/vE/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "8:47",
+"parent": "cont_assign",
+"name": "",
+"end": "8:48",
+"vpiParent": "",
+"vpiDecompile": "32'b10000000000000000000000000000001",
+"vpiSize": "32",
+"BIN": "10000000000000000000000000000001",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "8:47",
+"parent": "cont_assign",
+"name": "",
+"end": "8:48",
+"vpiParent": "",
+"vpiDecompile": "-2147483647",
+"vpiSize": "32",
+"INT": "-2147483647",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "r11vu3repro/vL",
+"src": "tests/probe/r11vu3repro/vL/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "5:54",
+"parent": "param_assign",
+"name": "",
+"end": "5:55",
+"vpiParent": "",
+"vpiDecompile": "4'b1010",
+"vpiSize": "4",
+"BIN": "1010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "5:54",
+"parent": "param_assign",
+"name": "",
+"end": "5:55",
+"vpiParent": "",
+"vpiDecompile": "-6",
+"vpiSize": "32",
+"INT": "-6",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "v11u108repro/brk/f2/c16_pkg_func",
+"src": "tests/probe/v11u108repro/brk/f2/c16_pkg_func/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "010101",
+"vpiSize": "6",
+"BIN": "010101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "func_call",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "11:25",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u108repro/brk/f5/b25_attr_wdims",
+"src": "tests/probe/v11u108repro/brk/f5/b25_attr_wdims/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "2:20",
+"parent": "range",
+"name": "",
+"end": "2:21",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "1:78",
+"parent": "range",
+"name": "",
+"end": "1:79",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u110repro/brk/v1/d01_attr_two_decl",
+"src": "tests/probe/v11u110repro/brk/v1/d01_attr_two_decl/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "5:20",
+"parent": "range",
+"name": "",
+"end": "5:21",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:34",
+"parent": "range",
+"name": "",
+"end": "3:35",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u110repro/brk/v1/d02_attr_two_attrs",
+"src": "tests/probe/v11u110repro/brk/v1/d02_attr_two_attrs/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "5:30",
+"parent": "range",
+"name": "",
+"end": "5:31",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:34",
+"parent": "range",
+"name": "",
+"end": "3:35",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u111repro/brk/f1/x06_port_range_use",
+"src": "tests/probe/v11u111repro/brk/f1/x06_port_range_use/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "5",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "8:14",
+"parent": "cont_assign",
+"name": "",
+"end": "8:22",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u111repro/brk/f1/y13_pkgparam_used_twice_mods",
+"src": "tests/probe/v11u111repro/brk/f1/y13_pkgparam_used_twice_mods/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "3",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "15:14",
+"parent": "cont_assign",
+"name": "",
+"end": "15:23",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u114repro/grid/set2/m02",
+"src": "tests/probe/v11u114repro/grid/set2/m02/dut.sv",
+"text": "8'({2{4'h3}})",
+"g": {
+"kind": "constant",
+"line": "4:29",
+"parent": "param_assign",
+"name": "",
+"end": "4:42",
+"vpiParent": "",
+"vpiDecompile": "51",
+"vpiSize": "8",
+"UINT": "51",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "4:29",
+"parent": "param_assign",
+"name": "",
+"end": "4:42",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u114repro/grid/set2/n06",
+"src": "tests/probe/v11u114repro/grid/set2/n06/dut.sv",
+"text": "-",
+"g": {
+"kind": "constant",
+"line": "4:29",
+"parent": "param_assign",
+"name": "",
+"end": "4:30",
+"vpiParent": "",
+"vpiDecompile": "-18",
+"vpiSize": "8",
+"INT": "-18",
+"vpiTypespec": "",
+"vpiConstType": "7"
+},
+"o": {
+"kind": "constant",
+"line": "4:29",
+"parent": "param_assign",
+"name": "",
+"end": "4:30",
+"vpiParent": "",
+"vpiDecompile": "238",
+"vpiSize": "8",
+"UINT": "238",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u134repro/grid/rp06",
+"src": "tests/probe/v11u134repro/grid/rp06/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "6",
+"vpiSize": "4",
+"UINT": "6",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "9:14",
+"parent": "cont_assign",
+"name": "",
+"end": "9:25",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u192repro/cases/Q/qk07_param_init_case",
+"src": "tests/probe/v11u192repro/cases/Q/qk07_param_init_case/dut.sv",
+"text": "$bits(x[p::S:0])",
+"g": {
+"kind": "constant",
+"line": "14:15",
+"parent": "cont_assign",
+"name": "",
+"end": "14:31",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "14:15",
+"parent": "cont_assign",
+"name": "",
+"end": "14:31",
+"vpiParent": "",
+"vpiDecompile": "32",
+"vpiSize": "64",
+"UINT": "32",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u212repro/cases/E/e16",
+"src": "tests/probe/v11u212repro/cases/E/e16/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "4:18",
+"parent": "cont_assign",
+"name": "($left)",
+"end": "4:26",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$left"
+}
+},
+{
+"stage": "probe",
+"row": "v11u232repro/cases/MN/n01",
+"src": "tests/probe/v11u232repro/cases/MN/n01/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "21",
+"vpiSize": "8",
+"UINT": "21",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "19:14",
+"parent": "cont_assign",
+"name": "",
+"end": "19:30",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u246repro/cases/PE/e05_lp_bitsel",
+"src": "tests/probe/v11u246repro/cases/PE/e05_lp_bitsel/dut.sv",
+"text": "L[1]",
+"g": {
+"kind": "constant",
+"line": "10:28",
+"parent": "cont_assign",
+"name": "",
+"end": "10:32",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "10:28",
+"parent": "cont_assign",
+"name": "",
+"end": "10:32",
+"vpiParent": "",
+"vpiDecompile": "8'b00000001",
+"vpiSize": "8",
+"BIN": "00000001",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u246repro/cases/PE/e24_lp_then_genif",
+"src": "tests/probe/v11u246repro/cases/PE/e24_lp_then_genif/dut.sv",
+"text": "L[1]",
+"g": {
+"kind": "constant",
+"line": "10:22",
+"parent": "param_assign",
+"name": "",
+"end": "10:26",
+"vpiParent": "",
+"vpiDecompile": "1'b0",
+"vpiSize": "1",
+"BIN": "0",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "10:22",
+"parent": "param_assign",
+"name": "",
+"end": "10:26",
+"vpiParent": "",
+"vpiDecompile": "8'b00000010",
+"vpiSize": "8",
+"BIN": "00000010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u248repro/cases/R/r01_add_under_xor",
+"src": "tests/probe/v11u248repro/cases/R/r01_add_under_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:34",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u248repro/cases/R/r13_whole_xor",
+"src": "tests/probe/v11u248repro/cases/R/r13_whole_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "8",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:25",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u248repro/cases/R/r22_neg_xor",
+"src": "tests/probe/v11u248repro/cases/R/r22_neg_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "255",
+"vpiSize": "8",
+"UINT": "255",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:28",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u248repro/cases/R/r26_concat1_xor",
+"src": "tests/probe/v11u248repro/cases/R/r26_concat1_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "8",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:27",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u248repro/cases/R/r28_tern_xor",
+"src": "tests/probe/v11u248repro/cases/R/r28_tern_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "2",
+"vpiSize": "8",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "13:14",
+"parent": "cont_assign",
+"name": "",
+"end": "13:48",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u254repro/cases/P/vp01_locidx",
+"src": "tests/probe/v11u254repro/cases/P/vp01_locidx/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00000111",
+"vpiSize": "8",
+"BIN": "00000111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "var_select",
+"line": "12:19",
+"parent": "cont_assign",
+"name": "(cp::R3)",
+"end": "12:33",
+"vpiParent": "",
+"vpiName": "cp::R3",
+"vpiIndex": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u254repro/cases/P/vp06_elab_depth",
+"src": "tests/probe/v11u254repro/cases/P/vp06_elab_depth/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00000011",
+"vpiSize": "8",
+"BIN": "00000011",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:40",
+"parent": "cont_assign",
+"name": "",
+"end": "4:41",
+"vpiParent": "",
+"vpiDecompile": "8'b11",
+"vpiSize": "8",
+"BIN": "11",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u254repro/cases/P/vp07_otherpkg_idx",
+"src": "tests/probe/v11u254repro/cases/P/vp07_otherpkg_idx/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00000111",
+"vpiSize": "8",
+"BIN": "00000111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:40",
+"parent": "cont_assign",
+"name": "",
+"end": "3:41",
+"vpiParent": "",
+"vpiDecompile": "8'b111",
+"vpiSize": "8",
+"BIN": "111",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u254repro/cases/P/vp10_macro_idx",
+"src": "tests/probe/v11u254repro/cases/P/vp10_macro_idx/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "11111111",
+"vpiSize": "8",
+"BIN": "11111111",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:40",
+"parent": "cont_assign",
+"name": "",
+"end": "3:41",
+"vpiParent": "",
+"vpiDecompile": "8'b11111111",
+"vpiSize": "8",
+"BIN": "11111111",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u264repro/cases/VR/vr49_src_bit_scalar_signed",
+"src": "tests/probe/v11u264repro/cases/VR/vr49_src_bit_scalar_signed/dut.sv",
+"text": "A",
+"g": {
+"kind": "constant",
+"line": "4:22",
+"parent": "param_assign",
+"name": "",
+"end": "4:23",
+"vpiParent": "",
+"vpiDecompile": "1'b1",
+"vpiSize": "1",
+"BIN": "1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:22",
+"parent": "param_assign",
+"name": "",
+"end": "4:23",
+"vpiParent": "",
+"vpiDecompile": "-1",
+"vpiSize": "32",
+"INT": "-1",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "v11u269repro/cases/VO/o09_xor",
+"src": "tests/probe/v11u269repro/cases/VO/o09_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "64",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "",
+"end": "3:30",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u269repro/cases/VO/o32_p_xor",
+"src": "tests/probe/v11u269repro/cases/VO/o32_p_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "12",
+"vpiSize": "64",
+"UINT": "12",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "",
+"end": "3:27",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u269repro/cases/VO/o41_repl_op",
+"src": "tests/probe/v11u269repro/cases/VO/o41_repl_op/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "10",
+"vpiSize": "64",
+"UINT": "10",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "",
+"end": "3:36",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u269repro/cases/VO/o51_bnot_nested_xor",
+"src": "tests/probe/v11u269repro/cases/VO/o51_bnot_nested_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "18446744073709551610",
+"vpiSize": "64",
+"UINT": "18446744073709551610",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "",
+"end": "3:33",
+"vpiParent": "",
+"vpiOpType": "4",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u269repro/cases/VO/o65_repl_xor_item",
+"src": "tests/probe/v11u269repro/cases/VO/o65_repl_xor_item/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010",
+"vpiSize": "128",
+"BIN": "00000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "3:19",
+"parent": "cont_assign",
+"name": "",
+"end": "3:37",
+"vpiParent": "",
+"vpiOpType": "34",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u273repro/cases/VF/vf10_struct_ret_member",
+"src": "tests/probe/v11u273repro/cases/VF/vf10_struct_ret_member/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "00010010",
+"vpiSize": "8",
+"BIN": "00010010",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "func_call",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "6:17",
+"vpiParent": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u278repro/cases/VI/vi22",
+"src": "tests/probe/v11u278repro/cases/VI/vi22/dut.sv",
+"text": "3",
+"g": {
+"kind": "constant",
+"line": "5:26",
+"parent": "range",
+"name": "",
+"end": "5:27",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:43",
+"parent": "range",
+"name": "",
+"end": "2:44",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u281repro/cases/VI/vi39_iface_array_ordered",
+"src": "tests/probe/v11u281repro/cases/VI/vi39_iface_array_ordered/dut.sv",
+"text": "7",
+"g": {
+"kind": "constant",
+"line": "6:16",
+"parent": "range",
+"name": "",
+"end": "6:17",
+"vpiParent": "",
+"vpiDecompile": "7",
+"vpiSize": "64",
+"UINT": "7",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:43",
+"parent": "range",
+"name": "",
+"end": "2:44",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u281repro/cases/VN/vn03_mixed_decls",
+"src": "tests/probe/v11u281repro/cases/VN/vn03_mixed_decls/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "4:9",
+"parent": "range",
+"name": "",
+"end": "4:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u281repro/cases/VN/vn05_extra_packed_port",
+"src": "tests/probe/v11u281repro/cases/VN/vn05_extra_packed_port/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:9",
+"parent": "range",
+"name": "",
+"end": "3:10",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u281repro/cases/VR/vr15_port_extra_packed",
+"src": "tests/probe/v11u281repro/cases/VR/vr15_port_extra_packed/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "2:93",
+"parent": "range",
+"name": "",
+"end": "2:94",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u287repro/cases/VM/lp_xor",
+"src": "tests/probe/v11u287repro/cases/VM/lp_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "6",
+"vpiSize": "32",
+"UINT": "6",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "5:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "5:18",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u287repro/cases/VM/mi_lit_xor",
+"src": "tests/probe/v11u287repro/cases/VM/mi_lit_xor/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:65",
+"parent": "cont_assign",
+"name": "",
+"end": "3:66",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "32",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:47",
+"parent": "cont_assign",
+"name": "",
+"end": "3:48",
+"vpiParent": "",
+"vpiDecompile": "0",
+"vpiSize": "32",
+"UINT": "0",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u287repro/cases/VM/ml_xor",
+"src": "tests/probe/v11u287repro/cases/VM/ml_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "6",
+"vpiSize": "32",
+"UINT": "6",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "4:18",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u287repro/cases/VM/mu_xor",
+"src": "tests/probe/v11u287repro/cases/VM/mu_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "6",
+"vpiSize": "32",
+"UINT": "6",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "(f)",
+"end": "4:18",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u287repro/cases/VM/pk_xor",
+"src": "tests/probe/v11u287repro/cases/VM/pk_xor/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "6",
+"vpiSize": "32",
+"UINT": "6",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "func_call",
+"line": "5:45",
+"parent": "cont_assign",
+"name": "(p::f)",
+"end": "5:46",
+"vpiParent": "",
+"vpiArgument": "",
+"vpiName": "p::f",
+"vpiFunction": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u289repro/cases/VM/vm09_bit_lhs_binwide",
+"src": "tests/probe/v11u289repro/cases/VM/vm09_bit_lhs_binwide/dut.sv",
+"text": "8'b1010_0110",
+"g": {
+"kind": "constant",
+"line": "4:45",
+"parent": "cont_assign",
+"name": "",
+"end": "4:57",
+"vpiParent": "",
+"vpiDecompile": "0110",
+"vpiSize": "4",
+"BIN": "0110",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:45",
+"parent": "operation",
+"name": "",
+"end": "4:57",
+"vpiParent": "",
+"vpiDecompile": "8'b10100110",
+"vpiSize": "8",
+"BIN": "10100110",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u294repro/cases/VS/vs09_paramidx",
+"src": "tests/probe/v11u294repro/cases/VS/vs09_paramidx/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "8",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "12:14",
+"parent": "cont_assign",
+"name": "",
+"end": "12:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u294repro/cases/VS/vs13_unary",
+"src": "tests/probe/v11u294repro/cases/VS/vs13_unary/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "0",
+"vpiSize": "8",
+"UINT": "0",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "11:14",
+"parent": "cont_assign",
+"name": "",
+"end": "11:22",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u299repro/cases/VN/vn12_extra_dim",
+"src": "tests/probe/v11u299repro/cases/VN/vn12_extra_dim/dut.sv",
+"text": "1",
+"g": {
+"kind": "constant",
+"line": "3:15",
+"parent": "range",
+"name": "",
+"end": "3:16",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "2:74",
+"parent": "range",
+"name": "",
+"end": "2:75",
+"vpiParent": "",
+"vpiDecompile": "3",
+"vpiSize": "64",
+"UINT": "3",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u304repro/cases/VC/vc16_const_cast",
+"src": "tests/probe/v11u304repro/cases/VC/vc16_const_cast/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "3",
+"vpiSize": "2",
+"UINT": "3",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "5:16",
+"parent": "cont_assign",
+"name": "",
+"end": "5:25",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiOpType": "67",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u407repro/cases/VX/vx01",
+"src": "tests/probe/v11u407repro/cases/VX/vx01/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "2:32",
+"parent": "cont_assign",
+"name": "",
+"end": "2:36",
+"vpiParent": "",
+"vpiDecompile": "2'b10",
+"vpiSize": "2",
+"BIN": "10",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:32",
+"parent": "cont_assign",
+"name": "",
+"end": "2:36",
+"vpiParent": "",
+"vpiDecompile": "-2",
+"vpiSize": "32",
+"INT": "-2",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "v11u407repro/cases/VX/vx02",
+"src": "tests/probe/v11u407repro/cases/VX/vx02/dut.sv",
+"text": "2'bx1",
+"g": {
+"kind": "constant",
+"line": "3:28",
+"parent": "param_assign",
+"name": "",
+"end": "3:33",
+"vpiParent": "",
+"vpiDecompile": "4'b00x1",
+"vpiSize": "4",
+"BIN": "00x1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:28",
+"parent": "cont_assign",
+"name": "",
+"end": "3:33",
+"vpiParent": "",
+"vpiDecompile": "2'bx1",
+"vpiSize": "2",
+"BIN": "x1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u407repro/cases/VX/vx06",
+"src": "tests/probe/v11u407repro/cases/VX/vx06/dut.sv",
+"text": "1'sbx",
+"g": {
+"kind": "constant",
+"line": "2:64",
+"parent": "cont_assign",
+"name": "",
+"end": "2:69",
+"vpiParent": "",
+"vpiDecompile": "32'bxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"vpiSize": "32",
+"BIN": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:64",
+"parent": "cont_assign",
+"name": "",
+"end": "2:69",
+"vpiParent": "",
+"vpiDecompile": "1'bx",
+"vpiSize": "1",
+"BIN": "x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u424repro/cases/VQ/vq02",
+"src": "tests/probe/v11u424repro/cases/VQ/vq02/dut.sv",
+"text": "$bits",
+"g": {
+"kind": "constant",
+"line": "3:18",
+"parent": "param_assign",
+"name": "",
+"end": "3:23",
+"vpiParent": "",
+"vpiDecompile": "8",
+"vpiSize": "64",
+"UINT": "8",
+"vpiTypespec": "",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "constant",
+"line": "3:18",
+"parent": "param_assign",
+"name": "",
+"end": "3:23",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiTypespec": "",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VS/vs04",
+"src": "tests/probe/v11u427repro/cases/VS/vs04/dut.sv",
+"text": "4'sb1x10",
+"g": {
+"kind": "constant",
+"line": "3:17",
+"parent": "cont_assign",
+"name": "",
+"end": "3:25",
+"vpiParent": "",
+"vpiDecompile": "32'b00000000000000000000000000001x10",
+"vpiSize": "4",
+"BIN": "00000000000000000000000000001x10",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "3:17",
+"parent": "cont_assign",
+"name": "",
+"end": "3:25",
+"vpiParent": "",
+"vpiDecompile": "4'b1x10",
+"vpiSize": "4",
+"BIN": "1x10",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx01",
+"src": "tests/probe/v11u427repro/cases/VX/vx01/dut.sv",
+"text": "4'b0",
+"g": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "8'b00001x0x",
+"vpiSize": "8",
+"BIN": "00001x0x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "4'b1x0x",
+"vpiSize": "4",
+"BIN": "1x0x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx02",
+"src": "tests/probe/v11u427repro/cases/VX/vx02/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:40",
+"parent": "cont_assign",
+"name": "",
+"end": "2:41",
+"vpiParent": "",
+"vpiDecompile": "8'b0000zzz1",
+"vpiSize": "8",
+"BIN": "0000zzz1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:40",
+"parent": "cont_assign",
+"name": "",
+"end": "2:41",
+"vpiParent": "",
+"vpiDecompile": "4'bz1",
+"vpiSize": "4",
+"BIN": "z1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx06",
+"src": "tests/probe/v11u427repro/cases/VX/vx06/dut.sv",
+"text": "4'b0",
+"g": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "8'b00001x01",
+"vpiSize": "8",
+"BIN": "00001x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "4'b1x01",
+"vpiSize": "4",
+"BIN": "1x01",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx07",
+"src": "tests/probe/v11u427repro/cases/VX/vx07/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:34",
+"parent": "cont_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "8'b0000000z",
+"vpiSize": "8",
+"BIN": "0000000z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:34",
+"parent": "cont_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "1'bz",
+"vpiSize": "1",
+"BIN": "z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx09",
+"src": "tests/probe/v11u427repro/cases/VX/vx09/dut.sv",
+"text": "4'b0",
+"g": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "8'b0000xxxx",
+"vpiSize": "8",
+"BIN": "0000xxxx",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "4'bx",
+"vpiSize": "4",
+"BIN": "x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx10",
+"src": "tests/probe/v11u427repro/cases/VX/vx10/dut.sv",
+"text": "4'b0",
+"g": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "8'b00001z0x",
+"vpiSize": "8",
+"BIN": "00001z0x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "4'b1z0x",
+"vpiSize": "4",
+"BIN": "1z0x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx16",
+"src": "tests/probe/v11u427repro/cases/VX/vx16/dut.sv",
+"text": "4'b0",
+"g": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "8'b00001X0Z",
+"vpiSize": "8",
+"BIN": "00001X0Z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:28",
+"parent": "cont_assign",
+"name": "",
+"end": "2:32",
+"vpiParent": "",
+"vpiDecompile": "4'b1X0Z",
+"vpiSize": "4",
+"BIN": "1X0Z",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx17",
+"src": "tests/probe/v11u427repro/cases/VX/vx17/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:40",
+"parent": "param_assign",
+"name": "",
+"end": "2:41",
+"vpiParent": "",
+"vpiDecompile": "8'b0000zzz1",
+"vpiSize": "8",
+"BIN": "0000zzz1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:40",
+"parent": "cont_assign",
+"name": "",
+"end": "2:41",
+"vpiParent": "",
+"vpiDecompile": "4'bz1",
+"vpiSize": "4",
+"BIN": "z1",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx21",
+"src": "tests/probe/v11u427repro/cases/VX/vx21/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:34",
+"parent": "cont_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "8'b0000001x",
+"vpiSize": "8",
+"BIN": "0000001x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:34",
+"parent": "cont_assign",
+"name": "",
+"end": "2:35",
+"vpiParent": "",
+"vpiDecompile": "4'b1x",
+"vpiSize": "4",
+"BIN": "1x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u427repro/cases/VX/vx23",
+"src": "tests/probe/v11u427repro/cases/VX/vx23/dut.sv",
+"text": "0",
+"g": {
+"kind": "constant",
+"line": "2:47",
+"parent": "cont_assign",
+"name": "",
+"end": "2:48",
+"vpiParent": "",
+"vpiDecompile": "8'b0000001x",
+"vpiSize": "8",
+"BIN": "0000001x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:47",
+"parent": "cont_assign",
+"name": "",
+"end": "2:48",
+"vpiParent": "",
+"vpiDecompile": "4'b1x",
+"vpiSize": "4",
+"BIN": "1x",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+},
+{
+"stage": "probe",
+"row": "v11u433repro/cases/VI/vi04",
+"src": "tests/probe/v11u433repro/cases/VI/vi04/dut.sv",
+"text": "S",
+"g": {
+"kind": "constant",
+"line": "5:37",
+"parent": "bit_select",
+"name": "",
+"end": "5:38",
+"vpiParent": "",
+"vpiDecompile": "4'd2",
+"vpiSize": "4",
+"DEC": "2",
+"vpiTypespec": "",
+"vpiConstType": "1"
+},
+"o": {
+"kind": "constant",
+"line": "5:37",
+"parent": "bit_select",
+"name": "",
+"end": "5:38",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "4",
+"INT": "2",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "v11u433repro/cases/VU/vu20",
+"src": "tests/probe/v11u433repro/cases/VU/vu20/dut.sv",
+"text": "S",
+"g": {
+"kind": "constant",
+"line": "5:39",
+"parent": "operation",
+"name": "",
+"end": "5:40",
+"vpiParent": "",
+"vpiDecompile": "3'o5",
+"vpiSize": "3",
+"OCT": "5",
+"vpiTypespec": "",
+"vpiConstType": "4"
+},
+"o": {
+"kind": "constant",
+"line": "5:39",
+"parent": "operation",
+"name": "",
+"end": "5:40",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "3",
+"UINT": "5",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u433repro/cases/VU/vu22",
+"src": "tests/probe/v11u433repro/cases/VU/vu22/dut.sv",
+"text": "S1",
+"g": {
+"kind": "constant",
+"line": "12:15",
+"parent": "operation",
+"name": "",
+"end": "12:17",
+"vpiParent": "",
+"vpiDecompile": "'o17",
+"vpiSize": "-1",
+"OCT": "17",
+"vpiTypespec": "",
+"vpiConstType": "4"
+},
+"o": {
+"kind": "constant",
+"line": "12:15",
+"parent": "operation",
+"name": "",
+"end": "12:17",
+"vpiParent": "",
+"vpiDecompile": "15",
+"vpiSize": "-1",
+"UINT": "15",
+"vpiConstType": "9"
+}
+},
+{
+"stage": "probe",
+"row": "v11u433repro/cases/VW/vw43",
+"src": "tests/probe/v11u433repro/cases/VW/vw43/dut.sv",
+"text": "$bits(s.a)",
+"g": {
+"kind": "constant",
+"line": "8:17",
+"parent": "cont_assign",
+"name": "",
+"end": "8:27",
+"vpiParent": "",
+"vpiDecompile": "5",
+"vpiSize": "8",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "sys_func_call",
+"line": "8:17",
+"parent": "cont_assign",
+"name": "($bits)",
+"end": "8:27",
+"vpiParent": "",
+"vpiTypespec": "",
+"vpiArgument": "",
+"vpiName": "$bits"
+}
+},
+{
+"stage": "probe",
+"row": "v11u435repro/cases/VS/vs05",
+"src": "tests/probe/v11u435repro/cases/VS/vs05/dut.sv",
+"text": "4'b1101",
+"g": {
+"kind": "constant",
+"line": "4:22",
+"parent": "param_assign",
+"name": "",
+"end": "4:29",
+"vpiParent": "",
+"vpiDecompile": "4'b1101",
+"vpiSize": "4",
+"BIN": "1101",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "4:22",
+"parent": "param_assign",
+"name": "",
+"end": "4:29",
+"vpiParent": "",
+"vpiDecompile": "-3",
+"vpiSize": "32",
+"INT": "-3",
+"vpiTypespec": "",
+"vpiConstType": "7"
+}
+},
+{
+"stage": "probe",
+"row": "v11u471repro/cases/VI/vi05",
+"src": "tests/probe/v11u471repro/cases/VI/vi05/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "6",
+"vpiSize": "8",
+"UINT": "6",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "17:14",
+"parent": "cont_assign",
+"name": "",
+"end": "17:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u473repro/cases/VC/vc02",
+"src": "tests/probe/v11u473repro/cases/VC/vc02/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "6",
+"vpiSize": "4",
+"UINT": "6",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "14:14",
+"parent": "cont_assign",
+"name": "",
+"end": "14:21",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx01",
+"src": "tests/probe/v11u475repro/cases/VX/vx01/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "15",
+"vpiSize": "4",
+"UINT": "15",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "",
+"end": "4:31",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx02",
+"src": "tests/probe/v11u475repro/cases/VX/vx02/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "12",
+"vpiSize": "4",
+"UINT": "12",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "",
+"end": "4:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx06",
+"src": "tests/probe/v11u475repro/cases/VX/vx06/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "1",
+"vpiSize": "64",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "6:19",
+"parent": "cont_assign",
+"name": "",
+"end": "6:24",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx07",
+"src": "tests/probe/v11u475repro/cases/VX/vx07/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "5",
+"vpiSize": "4",
+"UINT": "5",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "",
+"end": "6:30",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx08",
+"src": "tests/probe/v11u475repro/cases/VX/vx08/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "000100100011010001010110011110001001101010111100110111101111000000010010001101000101011001111001",
+"vpiSize": "96",
+"BIN": "000100100011010001010110011110001001101010111100110111101111000000010010001101000101011001111001",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "operation",
+"line": "5:14",
+"parent": "cont_assign",
+"name": "",
+"end": "5:23",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx10",
+"src": "tests/probe/v11u475repro/cases/VX/vx10/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "cont_assign",
+"name": "",
+"end": "",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "6:14",
+"parent": "cont_assign",
+"name": "",
+"end": "6:22",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u475repro/cases/VX/vx12",
+"src": "tests/probe/v11u475repro/cases/VX/vx12/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "246",
+"vpiSize": "8",
+"UINT": "246",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "4:14",
+"parent": "cont_assign",
+"name": "",
+"end": "4:23",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u477repro/cases/VA/va37",
+"src": "tests/probe/v11u477repro/cases/VA/va37/dut.sv",
+"text": "",
+"g": {
+"kind": "constant",
+"line": "",
+"parent": "?",
+"name": "",
+"end": "",
+"vpiDecompile": "1",
+"vpiSize": "8",
+"UINT": "1",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "7:14",
+"parent": "cont_assign",
+"name": "",
+"end": "7:19",
+"vpiParent": "",
+"vpiOpType": "30",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u487repro/cases/VD/vd27",
+"src": "tests/probe/v11u487repro/cases/VD/vd27/dut.sv",
+"text": "2",
+"g": {
+"kind": "constant",
+"line": "3:42",
+"parent": "range",
+"name": "",
+"end": "3:43",
+"vpiParent": "",
+"vpiDecompile": "2",
+"vpiSize": "64",
+"UINT": "2",
+"vpiConstType": "9"
+},
+"o": {
+"kind": "operation",
+"line": "2:55",
+"parent": "range",
+"name": "",
+"end": "2:58",
+"vpiParent": "",
+"vpiOpType": "11",
+"vpiOperand": ""
+}
+},
+{
+"stage": "probe",
+"row": "v11u487repro/cases/VV/vv08",
+"src": "tests/probe/v11u487repro/cases/VV/vv08/dut.sv",
+"text": "1'bx",
+"g": {
+"kind": "constant",
+"line": "2:49",
+"parent": "cont_assign",
+"name": "",
+"end": "2:53",
+"vpiParent": "",
+"vpiDecompile": "8'b0000000X",
+"vpiSize": "8",
+"BIN": "0000000X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+},
+"o": {
+"kind": "constant",
+"line": "2:49",
+"parent": "cont_assign",
+"name": "",
+"end": "2:53",
+"vpiParent": "",
+"vpiDecompile": "1'bX",
+"vpiSize": "1",
+"BIN": "X",
+"vpiTypespec": "",
+"vpiConstType": "3"
+}
+}
+]

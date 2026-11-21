@@ -4588,8 +4588,12 @@ static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm)
     // unrefined law kept the call there and ve01, ve02, ve04 and ve16 left
     // STRICT_EQUAL.
     const bool ownOp287v = lawFixOn(287, "R11V287_EVALOPSCOPE_OFF");
+    // § xorReduces503: since v1.88 reduceExpr folds `^` (UHDM 3a17780), so a
+    // parameter read under it no longer poisons evalFunc (golden v11u287
+    // VM lp_xor / ml_xor / mu_xor / pk_xor fold `f(5)` to UINT:6).
     auto keepOp287v = [](BinaryOperator op) {
-        return op == BinaryOperator::Add || op == BinaryOperator::BinaryXor ||
+        return op == BinaryOperator::Add ||
+               (op == BinaryOperator::BinaryXor && !xorReduces503()) ||
                op == BinaryOperator::CaseEquality || op == BinaryOperator::CaseInequality ||
                op == BinaryOperator::Equality || op == BinaryOperator::Inequality ||
                op == BinaryOperator::LessThan || op == BinaryOperator::LessThanEqual ||
@@ -53664,7 +53668,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                          ae.left().type->isSigned(), adj9)) {
                         auto& lit9 = stripImplicitConv(ae.right());
                         auto* c9 = s.MakeConstant();
-                        c9->VpiDecompile(adj9.digits);
+                        c9->VpiDecompile(adj9.deco.empty() ? adj9.digits
+                                                           : adj9.deco);
                         c9->VpiSize(adj9.size);
                         c9->VpiValue(adj9.prefix + adj9.digits);
                         c9->VpiConstType(adj9.constType);
@@ -53679,6 +53684,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             rt9->VpiParent(c9);
                             auto* its9x = s.MakeInt_typespec();
                             its9x->VpiParent(rt9);
+                            // § xzLitWidens503: adjustSize's x/z arm returns
+                            // before the sign clear, so the literal's own
+                            // int_typespec stays signed (golden XZ z06).
+                            if (!adj9.deco.empty())
+                                its9x->VpiSigned(true);
                             rt9->Actual_typespec(its9x);
                             c9->Typespec(rt9);
                         }

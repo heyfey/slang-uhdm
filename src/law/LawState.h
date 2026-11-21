@@ -755,4 +755,14 @@ inline bool clsBindName501(const UHDM::any* call, const UHDM::any* tf,
     return tf->VpiName() == m;
 }
 
+// ---- pass 503 (r11u503) ----
+// § xzLitWidens503's record: the elaborated parameter constants the v1.88
+// x/z widening rewrote, whose width the § elabUnszXzTypedAdjust427 drain
+// re-applies even under a whole-Rhs reader (the reader's adjustSize finds
+// the constant already at its width and leaves it).
+inline std::set<const UHDM::any*>& xzWidened503() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

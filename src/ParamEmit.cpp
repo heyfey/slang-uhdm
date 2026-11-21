@@ -11100,6 +11100,9 @@ struct SrlgOvEnc {
     std::string dg;      // BIN/HEX digits, or the decimal text of UINT/INT
     int32_t size = 0;    // VpiSize
     std::string dec;     // VpiDecompile
+    // § litOwnSign503: the literal's own `'s` sigil when the encoding came
+    // from a written literal (-1: unknown, the decompile decides).
+    int8_t litSg = -1;
 };
 
 // § elabUnszXzTypedAdjust427 — the sizes the law decided, re-applied after
@@ -11182,6 +11185,7 @@ bool srlgLitEnc(const std::string& raw0, SrlgOvEnc& out) {
     size_t bp = tk + 1;
     if (bp < raw.size() && (raw[bp] == 's' || raw[bp] == 'S'))
         bp++;
+    out.litSg = bp > tk + 1 ? 1 : 0;
     if (bp >= raw.size())
         return false;
     const char b = (char)tolower((unsigned char)raw[bp]);
@@ -11393,6 +11397,39 @@ void srlgAdjustSize(SrlgOvEnc& e, SrlgTsK k, bool sg, int32_t w) {
     if (w <= 0 || e.size == 0)
         return;
     const int32_t orig = e.size;
+    // § xzLitWidens503 (r11u503, R11U503_XZWIDEN_OFF) — Surelog f5b4881cad,
+    // CompileHelper::adjustSize (third_party/Surelog/src/DesignCompile/
+    // CompileHelper.cpp:4413-4450), before any value is read: a BINARY
+    // constant whose digits hold x / z / ? going into a WIDER target keeps
+    // its own width (its leftmost digit x/z-extends it to its declared size)
+    // and is then zero-extended to the target (sign-extended when the
+    // literal is `'s`), rewritten `BIN:<v>`, decompile `<w>'b<v>`, size w.
+    // v1.87 widened it by vpiSize alone (`1'bx` stayed `1'bX` size 1 in an
+    // `int` parameter read).  Golden: cases/XZ z01 `parameter int P = 1'bx`
+    // read as `32'b0...0X`, z03 `2'bx1` into logic [3:0] `4'b00x1`.
+    if (e.ct == vpiBinaryConst && orig > 0 && w > orig &&
+        e.dg.find_first_of("xXzZ?") != std::string::npos &&
+        e.dg.size() <= (size_t)w && lawOn(503, "R11U503_XZWIDEN_OFF")) {
+        std::string v = e.dg;
+        const char msd = v[0];
+        const bool xz = msd == 'x' || msd == 'X' || msd == 'z' || msd == 'Z' ||
+                        msd == '?';
+        while ((int32_t)v.size() < orig)
+            v.insert(v.begin(), xz ? msd : '0');
+        bool ls = e.litSg > 0;
+        if (e.litSg < 0) {
+            auto q = e.dec.find('\'');
+            ls = q != std::string::npos && q + 1 < e.dec.size() &&
+                 (e.dec[q + 1] == 's' || e.dec[q + 1] == 'S');
+        }
+        while ((int32_t)v.size() < w)
+            v.insert(v.begin(), ls ? v[0] : '0');
+        lawTrace(503, "§ xzLitWidens503", e.dec + " -> " + std::to_string(w));
+        e.dg = v;
+        e.size = w;
+        e.dec = std::to_string(w) + "'b" + v;
+        return;
+    }
     if (e.ct == vpiUIntConst) {
         uint64_t v = 0;
         for (char ch : e.dg) {
@@ -11424,7 +11461,27 @@ void srlgAdjustSize(SrlgOvEnc& e, SrlgTsK k, bool sg, int32_t w) {
         return;  // bit/byte/shortint/longint/integer: adjustSize has no arm
     const uint64_t val = srlgBinVal(e.dg);
     const bool msb = orig >= 1 && orig <= 64 && ((val >> (orig - 1)) & 1ull);
-    if (sg && msb) {
+    // § litOwnSign503 (r11u503, R11U503_LITSIGN_OFF) — Surelog f5b4881cad,
+    // CompileHelper::adjustSize (CompileHelper.cpp:4486-4502): the constant
+    // is signed when its OWN decompile carries the `'s` sigil (while it is
+    // still a literal); only a decompile with no quote falls back to the
+    // typespec stamped on it, which by now is the parameter's (the v1.87
+    // reading, `sg` here).  So `parameter int P = 4'b1010` read in a
+    // cont_assign keeps `4'b1010` size 4 (golden cases/SL s01, s02, s06),
+    // `4'sb1010` still two's-complements to INT:-6.
+    bool cs503 = sg;
+    if (lawOn(503, "R11U503_LITSIGN_OFF")) {
+        if (e.litSg >= 0)
+            cs503 = sg && e.litSg > 0;
+        else {
+            auto q = e.dec.find('\'');
+            if (q != std::string::npos && q + 1 < e.dec.size())
+                cs503 = sg && (e.dec[q + 1] == 's' || e.dec[q + 1] == 'S');
+        }
+        if (sg && msb && !cs503)
+            lawTrace(503, "§ litOwnSign503", e.dec);
+    }
+    if (cs503 && msb) {
         const uint64_t tv = srlgBinVal(srlgTwosComp(e.dg));
         e.ct = vpiIntConst;
         e.dg = "-" + std::to_string(tv);
@@ -16692,14 +16749,55 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             const bool lead427 =
                                 b427 == 'b' ? (dg427[0] == '0' || dg427[0] == '1')
                                             : isxdigit((unsigned char)dg427[0]) != 0;
-                            if (b427 == 'h' && tw8 > 0 && lead427)
+                            // § xzLitWidens503, the OVERRIDE half — v1.88's
+                            // adjustSize x/z arm (Surelog f5b4881cad,
+                            // CompileHelper.cpp:4413-4450) widens a SIZED
+                            // binary actual into a wider typespec of a TYPED
+                            // parameter: x/z-extend to its own width, zeros
+                            // (the sign digit for `'s`) to the typespec's
+                            // (`int F` given `1'bz`: `32'b0...0z`, golden
+                            // cases/XZ z09).  Its later arms do not run.
+                            bool w503 = false;
+                            if (b427 == 'b' && tw8 > 0 && w427 > 0 && w427 < tw8 &&
+                                (int32_t)dg427.size() <= w427 && ps.getDeclaredType() &&
+                                ps.getDeclaredType()->getTypeSyntax() &&
+                                ps.getDeclaredType()->getTypeSyntax()->kind !=
+                                    syntax::SyntaxKind::ImplicitType &&
+                                lawOn(503, "R11U503_XZWIDEN_OFF")) {
+                                std::string v503 = e427.dg;
+                                const char m503 = v503[0];
+                                const bool xz503 = m503 == 'x' || m503 == 'X' ||
+                                                   m503 == 'z' || m503 == 'Z' ||
+                                                   m503 == '?';
+                                while ((int32_t)v503.size() < w427)
+                                    v503.insert(v503.begin(), xz503 ? m503 : '0');
+                                // § xzLitWidens503, verifier half (v11u503,
+                                // R11V503_XZOVSIGN_OFF): the actual reaches
+                                // adjustSize as the instance Value's constant,
+                                // whose decompile drops the `s` (the
+                                // § litOwnSign503 override half), so a `'s`
+                                // actual is ZERO-extended too: `.F(2'sbz1)`
+                                // into `int F` is `32'b0...0z1` (golden
+                                // tools/probe/v11u503repro ZA d21).
+                                const bool s503 = bp427 > tk427 + 1 &&
+                                                  !fixOn(503, "R11V503_XZOVSIGN_OFF");
+                                while ((int32_t)v503.size() < tw8)
+                                    v503.insert(v503.begin(), s503 ? v503[0] : '0');
+                                e427.dg = v503;
+                                e427.size = tw8;
+                                e427.dec = std::to_string(tw8) + "'b" + v503;
+                                w503 = true;
+                                lawTrace(503, "§ xzLitWidens503",
+                                         "override " + std::string(ps.name) + " " + r427);
+                            }
+                            if (!w503 && b427 == 'h' && tw8 > 0 && lead427)
                                 e427.size = tw8;
                             // An UNSIZED binary with a leading digit takes
                             // adjustSize's `orig_size == -1` branch at any
                             // typespec: a prefix reading 1 becomes the
                             // all-ones UINT of the width, anything else
                             // takes the width.
-                            if (b427 == 'b' && tw8 > 0 && w427 < 0 && lead427) {
+                            if (!w503 && b427 == 'b' && tw8 > 0 && w427 < 0 && lead427) {
                                 uint64_t pv427 = 0;
                                 for (char ch : dg427) {
                                     if (ch != '0' && ch != '1')
@@ -16715,7 +16813,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 }
                                 e427.size = tw8;
                             }
-                            if (b427 == 'b' && tw8 > 0 && w427 > 0 && lead427) {
+                            if (!w503 && b427 == 'b' && tw8 > 0 && w427 > 0 && lead427) {
                                 if (tk8 == SrlgTsK::Logic) {
                                     if (w427 > tw8) {
                                         if ((int32_t)e427.dg.size() > w427 - tw8)
@@ -16764,6 +16862,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     tw8 <= 64 && iv.getBitWidth() <= 64) {
                     SrlgOvEnc e8;
                     if (ovEnc8(*boundInit, 0, e8)) {
+                        // § litOwnSign503, the OVERRIDE half: the actual
+                        // reaches adjustSize as the instance Value's constant,
+                        // whose decompile StValue::decompiledValue writes with
+                        // the `s` dropped (`4'sb1010` -> `4'b1010`), so the
+                        // v1.88 sigil test reads it unsigned: `.F(4'sb1010)`
+                        // into `int F` keeps `4'b1010` size 4 (golden cases/SL
+                        // s07), where v1.87 two's-complemented it to INT:-6.
+                        if (e8.litSg > 0 && lawOn(503, "R11U503_LITSIGN_OFF"))
+                            e8.litSg = 0;
                         srlgAdjustSize(e8, tk8, tsg8, tw8);
                         c->VpiValue(srlgOvValue(e8));
                         c->VpiConstType(e8.ct);
@@ -28628,7 +28735,35 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             dg427 = "X";
                         int32_t sz427 = w427;
                         bool ok427 = w427 > 0;
-                        if (ok427 && lead427 && rb427 == 'h')
+                        // § xzLitWidens503, the ELABORATED parameter half —
+                        // v1.88's adjustSize (Surelog f5b4881cad,
+                        // CompileHelper.cpp:4413-4450) rewrites a BINARY
+                        // literal with x / z / ? digits going into a WIDER
+                        // typespec before any value is read: the leftmost
+                        // x/z digit extends it to its own width, zeros to the
+                        // declared one (`int P = 1'bx` -> `32'b0...0X`,
+                        // `logic [3:0] P = 2'bx1` -> `4'b00x1`, `logic [7:0]
+                        // L = 3'b1z0` -> `8'b000001z0`; golden cases/XZ z01,
+                        // z03, z14), where v1.87 kept the literal's own width
+                        // on a leading unknown digit.  Hex keeps the v1.87
+                        // arms (the rewrite reads `BIN:` only).
+                        if (ok427 && rb427 == 'b' && w427 < pw427 &&
+                            (int32_t)dg427.size() <= w427 &&
+                            lawOn(503, "R11U503_XZWIDEN_OFF")) {
+                            const char m503 = dg427[0];
+                            const bool xz503 = m503 == 'x' || m503 == 'X' ||
+                                               m503 == 'z' || m503 == 'Z' ||
+                                               m503 == '?';
+                            while ((int32_t)dg427.size() < w427)
+                                dg427.insert(dg427.begin(), xz503 ? m503 : '0');
+                            while ((int32_t)dg427.size() < pw427)
+                                dg427.insert(dg427.begin(), '0');
+                            sz427 = pw427;
+                            xzWidened503().insert(c427);
+                            lawTrace(503, "§ xzLitWidens503",
+                                     "elab " + std::string(ps.name) + " " + rw427);
+                        }
+                        else if (ok427 && lead427 && rb427 == 'h')
                             sz427 = pw427;
                         else if (ok427 && lead427 && w427 > pw427) {
                             if (k427 == SrlgTsK::Logic) {
@@ -28813,12 +28948,63 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         const int32_t lw407 = (int32_t)li407.type->getBitWidth();
                         if (v407.rfind("BIN:", 0) == 0 && lw407 > 0 &&
                             rc407->VpiSize() != lw407 &&
+                            !xzWidened503().count(rc407) &&
                             lawOn(407, "R11U407_XZLITSIZE_OFF")) {
                             lawTrace(407, "typedParamXzLitSize407",
                                      std::string(ps.name) + " " + std::to_string(lw407));
                             rc407->VpiSize(lw407);
                         }
                     }
+                // § xzLitWidens503, the PACKAGE half — a package parameter's
+                // ELABORATED listing (the definition listing keeps the
+                // literal) is compiled by
+                // compileParameterDeclaration, whose value is built
+                // `fromVpiValue(value, Bits(ts))` after the v1.88 adjustSize
+                // x/z arm (Surelog f5b4881cad, CompileHelper.cpp:4413-4450)
+                // has rewritten the literal: a TYPED parameter's sized binary
+                // default holding x / z / ? into a wider type reads widened on
+                // the param_assign Rhs AND on the parameter's own value
+                // (golden cases/XZ z16 `4'bz1` in a package:
+                // `32'b0...0zzz1`).  The $unit twin (z15, z17, sv-tests
+                // number_test_10 .. 14) is written elsewhere: residue.
+                if (typedParam && inPackage && topView && !defViewOrig9 && !overridden && !cliOv && init &&
+                    rhs->UhdmType() == UHDM::uhdmconstant &&
+                    stripImplicitConv(*init).kind == ExpressionKind::IntegerLiteral &&
+                    stripImplicitConv(*init).as<IntegerLiteral>().getValue().hasUnknown() &&
+                    ps.getType().isIntegral() && lawOn(503, "R11U503_XZWIDEN_OFF")) {
+                    auto* rc503 = (UHDM::constant*)rhs;
+                    std::string v503(rc503->VpiValue());
+                    std::string d503(rc503->VpiDecompile());
+                    const auto q503 = d503.find('\'');
+                    int32_t o503 = 0;
+                    if (q503 != std::string::npos && q503 > 0 && q503 < 7 &&
+                        d503.substr(0, q503).find_first_not_of("0123456789") ==
+                            std::string::npos)
+                        o503 = (int32_t)std::stol(d503.substr(0, q503));
+                    const bool sg503 = q503 != std::string::npos &&
+                                       q503 + 1 < d503.size() &&
+                                       (d503[q503 + 1] == 's' || d503[q503 + 1] == 'S');
+                    const bool bin503 = q503 != std::string::npos &&
+                                        q503 + 1 + (sg503 ? 1 : 0) < d503.size() &&
+                                        (d503[q503 + 1 + (sg503 ? 1 : 0)] == 'b' ||
+                                         d503[q503 + 1 + (sg503 ? 1 : 0)] == 'B');
+                    SLAdjustedConst a503;
+                    if (bin503 && o503 > 0 && v503.rfind("BIN:", 0) == 0 &&
+                        slAdjustBinConst(std::string_view(v503).substr(4), o503,
+                                         sg503, (int32_t)ps.getType().getBitWidth(),
+                                         ps.getType().isSigned(), a503) &&
+                        !a503.deco.empty()) {
+                        lawTrace(503, "§ xzLitWidens503",
+                                 "package " + std::string(ps.name) + " " + d503 +
+                                     " -> " + a503.deco);
+                        rc503->VpiValue(a503.prefix + a503.digits);
+                        rc503->VpiDecompile(a503.deco);
+                        rc503->VpiSize(a503.size);
+                        rc503->VpiConstType(vpiBinaryConst);
+                        if (std::string_view(up->VpiValue()).rfind("BIN:", 0) == 0)
+                            up->VpiValue(a503.prefix + a503.digits);
+                    }
+                }
                 // Literal inits of typed params carry the param typespec
                 // (patched late together with the param ref).
                 // Unknown ('x/'z) defaults: uppercase digits and a BARE
@@ -44537,6 +44723,7 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
             std::string_view("xXzZ?").find(v427[vc427 + 1]) == std::string_view::npos;
         if (valid427 && c427->VpiParent() &&
             c427->VpiParent()->UhdmType() == UHDM::uhdmcont_assign &&
+            !xzWidened503().count(c427) &&
             fixOn(427, "R11V427_XZREADER_OFF")) {
             if (c427->VpiSize() != sz427)
                 lawTrace(427, "elabUnszXzReaderSize427v",
@@ -44548,6 +44735,7 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
             c427->VpiSize(sz427);
     }
     elabUnszXz427().clear();
+    xzWidened503().clear();
     // § untypedOvLitSize499 (R11U499_UNTYPEDOV_OFF) — AN UNTYPED PARAMETER'S
     // SIZED OVERRIDE KEEPS THE LITERAL'S SIZE.  Surelog ae342a3504
     // (NetlistElaboration.cpp:716-752, `elab_parameters_`'s last step over

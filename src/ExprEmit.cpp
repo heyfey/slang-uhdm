@@ -16283,6 +16283,153 @@ static SrlgNatFold srlgNaturalFoldWidth(const Expression& expr,
 // (The helper itself lives in EmitHelpers.h since pass 435, which reads it
 // from ParamEmit's struct-pattern member branches: § patMemberSizeCastUbMask435.)
 
+// § xorReduces503's fence (r11u503, R11U503_XORFENCE_OFF) — the whole
+// continuous-assignment `^` v1.88 folds only when ExprEval::reduceExpr can
+// reduce every operand to a constant (ExprEval.cpp:4634-4645: `wr0`, `wr1`,
+// then `get_value`; a failure keeps the operation).  The general fold here
+// answers slang's value, which also folds the operand shapes reduceExpr
+// cannot read; the same shapes keep `&` unfolded in golden (their `&` twins
+// fail on the base binary too), so the fence keeps the v1.87 operation for
+// them rather than mint a constant golden does not have.  Measured kept
+// (golden v1.88): a user function call given a select (`g(L[1]) ^ 8'd1`), a
+// range select (`WD[7:0] ^ Q[7:0]`), a select of a select (`{L[1][3:0] +
+// 4'd0, 4'd0}`), a function-valued parameter read twice (`L[1] ^ L[2]`,
+// `(L[1] + L[2]) ^ 8'd1`, `L = f(N)`), a member of a cast-valued parameter
+// (`C.B ^ p::E.B` with `E = cfg_t'(0)`, `p1::C.a[0]` with `C = cfg_t'(3)`),
+// a parameter whose default holds x / z (`P ^ Q`, `Q = 'x`); folded:
+// literals, whole parameters, one select of a parameter, `q::cnt(M) ^ 1`,
+// a member of a pattern- or function-valued parameter (`P[0].m0 ^
+// P[1].m1`, `L.R ^ N[0]` with `L = build()`).  Probe cases v11u248repro R r19, r25,
+// r29, v11u246repro PE e20, r11u151struct D2 d03, d07, r11v140repro tdc t10,
+// r11v124repro pv v20, v11u252repro VU vu11 (EQUAL on the base binary).
+static bool xorFence503(const Expression& e0) {
+    bool fence = false;
+    std::map<const Symbol*, int> reads;
+    std::function<const Expression*(const Expression&)> paramInitOf =
+        [&](const Expression& x0) -> const Expression* {
+        const Expression* x = &stripImplicitConv(x0);
+        for (int d = 0; d < 16; d++) {
+            if (x->kind == ExpressionKind::ElementSelect)
+                x = &stripImplicitConv(x->as<ElementSelectExpression>().value());
+            else if (x->kind == ExpressionKind::MemberAccess)
+                x = &stripImplicitConv(x->as<MemberAccessExpression>().value());
+            else
+                break;
+        }
+        for (int d = 0; d < 16 && x->kind == ExpressionKind::NamedValue; d++) {
+            auto& sy = x->as<NamedValueExpression>().symbol;
+            if (sy.kind != SymbolKind::Parameter)
+                return nullptr;
+            auto* in = sy.as<ParameterSymbol>().getInitializer();
+            if (!in)
+                return nullptr;
+            x = &stripImplicitConv(*in);
+        }
+        return x;
+    };
+    // § xorReduces503's fence, verifier half (v11u503, R11V503_XORLEAVES_OFF):
+    // reduceExpr reduces both operands first; an operand subtree holding an
+    // operator it still has no case for (`~^`, `===`, `!==`, `==?`, `!=?`,
+    // unary `+`: red72ReduceLeavesOp) stays an operation and get_value fails,
+    // so golden keeps the whole `^` as written (tools/probe/v11u503repro
+    // XA a12 `(8'd1 ~^ 8'd2) ^ 8'd3`, a62 `(8'd1 === 8'd2) ^ 1'b1`; the
+    // patched binary folded them, the base kept them).
+    const Expression* root503 = &stripImplicitConv(e0);
+    const bool leaves503v = fixOn(503, "R11V503_XORLEAVES_OFF");
+    // § xorReduces503's fence, verifier half (v11u503, R11V503_XORCALL_OFF):
+    // a call of a MODULE-scope function (not a package's) given an argument
+    // that reads a parameter written as anything but a plain unsized decimal
+    // (`8'd2`, `8'b10`, `8'h2`, `'d2`, `8'd1 + 8'd1`, an overridden one) is
+    // kept: golden keeps `g(A) ^ 8'd1` for every such A (XA a41, a64, XC
+    // k04-k07, XD m01-m11) and folds it for `A = 2` (XC k01, k03; a68) and
+    // for a package function (XE n04, n05; a61, a65).  The base kept all.
+    const bool call503v = fixOn(503, "R11V503_XORCALL_OFF");
+    auto argReadsBasedParam503 = [&](const Expression& a) {
+        bool hit = false;
+        a.visit(makeVisitor([&](auto&, const NamedValueExpression& nv) {
+            if (nv.symbol.kind != SymbolKind::Parameter)
+                return;
+            auto& ps = nv.symbol.as<ParameterSymbol>();
+            auto* in = ps.getInitializer();
+            if (ps.isOverridden() || !in)
+                hit = true;
+            else {
+                auto& i0 = stripImplicitConv(*in);
+                if (!(i0.kind == ExpressionKind::IntegerLiteral && i0.syntax &&
+                      i0.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression))
+                    hit = true;
+            }
+        }));
+        return hit;
+    };
+    stripImplicitConv(e0).visit(makeVisitor(
+        [&](auto& v, const BinaryExpression& be) {
+            if (&be != root503 && leaves503v && red72ReduceLeavesOp(be))
+                fence = true;
+            v.visitDefault(be);
+        },
+        [&](auto& v, const UnaryExpression& ue) {
+            if (leaves503v && red72ReduceLeavesOp(ue))
+                fence = true;
+            v.visitDefault(ue);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            if (!ce.isSystemCall())
+                for (auto* a : ce.arguments())
+                    if (a)
+                        a->visit(makeVisitor(
+                            [&](auto&, const ElementSelectExpression&) { fence = true; },
+                            [&](auto&, const RangeSelectExpression&) { fence = true; }));
+            if (call503v && !ce.isSystemCall()) {
+                const Scope* ps503 = nullptr;
+                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine); sp && *sp)
+                    ps503 = (*sp)->getParentScope();
+                const bool pkg503 = ps503 && ps503->asSymbol().kind == SymbolKind::Package;
+                if (!pkg503)
+                    for (auto* a : ce.arguments())
+                        if (a && argReadsBasedParam503(*a))
+                            fence = true;
+            }
+            v.visitDefault(ce);
+        },
+        [&](auto& v, const RangeSelectExpression& rs) {
+            fence = true;
+            v.visitDefault(rs);
+        },
+        [&](auto& v, const ElementSelectExpression& es) {
+            auto k = stripImplicitConv(es.value()).kind;
+            if (k == ExpressionKind::ElementSelect || k == ExpressionKind::RangeSelect)
+                fence = true;
+            v.visitDefault(es);
+        },
+        [&](auto& v, const MemberAccessExpression& ma) {
+            auto* in = paramInitOf(ma);
+            if (in && in->kind == ExpressionKind::Conversion)
+                fence = true;
+            v.visitDefault(ma);
+        },
+        [&](auto& v, const NamedValueExpression& nv) {
+            if (nv.symbol.kind == SymbolKind::Parameter) {
+                if (++reads[&nv.symbol] > 1) {
+                    auto* in = paramInitOf(nv);
+                    if (in && in->kind == ExpressionKind::Call)
+                        fence = true;
+                }
+                if (auto* in = nv.symbol.as<ParameterSymbol>().getInitializer()) {
+                    auto& i0 = stripImplicitConv(*in);
+                    if (i0.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                        i0.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue().isUnknown())
+                        fence = true;
+                    if (i0.kind == ExpressionKind::IntegerLiteral &&
+                        i0.as<IntegerLiteral>().getValue().hasUnknown())
+                        fence = true;
+                }
+            }
+            v.visitDefault(nv);
+        }));
+    return fence;
+}
+
 UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* typedConv,
                                       bool paramCtx) {
     // Surelog's netlist elaboration re-compiles top-view cont_assign
@@ -16402,6 +16549,15 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
     ConstantValue cv = ctx.tryEval(expr);
     if (!cv || !cv.isInteger())
         return nullptr;
+    // § xorReduces503's fence: the XOR shapes reduceExpr cannot reduce.
+    if (!paramCtx && xorReduces503() &&
+        stripImplicitConv(expr).kind == ExpressionKind::BinaryOp &&
+        stripImplicitConv(expr).as<BinaryExpression>().op == BinaryOperator::BinaryXor &&
+        lawOn(503, "R11U503_XORFENCE_OFF") && xorFence503(expr)) {
+        lawTrace(503, "§ xorReduces503 fence",
+                 cv.integer().toString(LiteralBase::Decimal, false));
+        return nullptr;
+    }
     if (!paramCtx && red72ReduceLeavesOp(expr) &&
         lawOn(475, "R11U475_CAXORKEEP_OFF")) {
         lawTrace(475, "caReduceLeavesOpKept475",
@@ -23082,6 +23238,10 @@ UHDM::constant* UhdmExporter::srlgReduceOpFold86(UHDM::operation* op,
             mkI(v, 64);
             break;
         }
+        case vpiBitXorOp:  // § xorReduces503 — v1.88's `case vpiBitXorOp`
+            if (!xorReduces503())
+                return nullptr;
+            [[fallthrough]];
         case vpiBitOrOp:
         case vpiBitAndOp:
         case vpiLogOrOp:
@@ -23092,7 +23252,9 @@ UHDM::constant* UhdmExporter::srlgReduceOpFold86(UHDM::operation* op,
             if (!r86Sval(cs[0], a) || !r86Sval(cs[1], b))
                 return nullptr;
             uint64_t v = 0;
-            if (ot == vpiBitOrOp)
+            if (ot == vpiBitXorOp)
+                v = ((uint64_t)a) ^ ((uint64_t)b);
+            else if (ot == vpiBitOrOp)
                 v = ((uint64_t)a) | ((uint64_t)b);
             else if (ot == vpiBitAndOp)
                 v = ((uint64_t)a) & ((uint64_t)b);
@@ -25812,6 +25974,14 @@ bool gcApply433(int t, const std::vector<GcVal433>& a, GcVal433& out) {
         return true;
     case vpiBitAndOp: out = {(int64_t)((uint64_t)l & (uint64_t)r), 64, vpiUIntConst}; return true;
     case vpiBitOrOp: out = {(int64_t)((uint64_t)l | (uint64_t)r), 64, vpiUIntConst}; return true;
+    // § xorReduces503: v1.88's reduceExpr `case vpiBitXorOp` (UHDM
+    // ExprEval.cpp:4624-4655), UINT size 64 like `&` / `|` (golden cases/XR
+    // x23 `8'd6 ^ 8'd3` in a generate scope: UINT:5 size 64).
+    case vpiBitXorOp:
+        if (!xorReduces503())
+            return false;
+        out = {(int64_t)((uint64_t)l ^ (uint64_t)r), 64, vpiUIntConst};
+        return true;
     case vpiLogAndOp: out = {(int64_t)(l && r), 64, vpiUIntConst}; return true;
     case vpiLogOrOp: out = {(int64_t)(l || r), 64, vpiUIntConst}; return true;
     case vpiEqOp: out = {(uint64_t)l == (uint64_t)r, 1, vpiBinaryConst}; return true;
@@ -25972,6 +26142,8 @@ int gcCtSlang435(const Expression& e0, int depth = 0) {
         case BinaryOperator::LogicalAnd:
         case BinaryOperator::LogicalOr:
             return vpiUIntConst;
+        case BinaryOperator::BinaryXor:  // § xorReduces503
+            return xorReduces503() ? vpiUIntConst : 0;
         default:
             return 0;
         }
@@ -26115,6 +26287,7 @@ bool gcSlang433(const Expression& e0, GcVal433& out, const Scope& root, int dept
         case BinaryOperator::Mod: t = vpiModOp; break;
         case BinaryOperator::BinaryAnd: t = vpiBitAndOp; break;
         case BinaryOperator::BinaryOr: t = vpiBitOrOp; break;
+        case BinaryOperator::BinaryXor: t = vpiBitXorOp; break;  // § xorReduces503
         case BinaryOperator::LogicalAnd: t = vpiLogAndOp; break;
         case BinaryOperator::LogicalOr: t = vpiLogOrOp; break;
         case BinaryOperator::LogicalShiftLeft: t = vpiLShiftOp; break;

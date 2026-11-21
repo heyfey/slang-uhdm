@@ -775,6 +775,7 @@ struct SLAdjustedConst {
     std::string prefix;  // "INT:" / "UINT:" / "BIN:"
     int32_t constType = 0;
     int32_t size = 0;
+    std::string deco;    // § xzLitWidens503: a decompile that differs from digits
 };
 
 // `digits` is the constant's BIN: payload (no prefix), `origSize` its VpiSize
@@ -783,6 +784,35 @@ struct SLAdjustedConst {
 inline bool slAdjustBinConst(std::string_view digits, int32_t origSize,
                              bool constantIsSigned, int32_t size,
                              bool signedLhs, SLAdjustedConst& out) {
+    // § xzLitWidens503 (r11u503, R11U503_XZWIDEN_OFF) — Surelog f5b4881cad,
+    // CompileHelper::adjustSize (third_party/Surelog/src/DesignCompile/
+    // CompileHelper.cpp:4413-4450): a SIZED binary literal holding x / z / ?
+    // into a WIDER target is cloned and rewritten before any value is read:
+    // its leftmost x/z digit extends it to its own size, then zeros (the
+    // literal's sign digit when it is `'s`) extend it to the target;
+    // `BIN:<v>`, decompile `<size>'b<v>`, size = the target.  Golden: cases/XZ
+    // z04 `assign o = 1'bx` on 32 bits `32'b0...0X`, z05 `4'bz1` on 8 bits
+    // `8'b0000zzz1`, z06 `1'sbx` all x.  v1.87 shared the literal unchanged.
+    if (origSize > 0 && size > origSize && !digits.empty() &&
+        digits.size() <= (size_t)size &&
+        digits.find_first_of("xXzZ?") != std::string_view::npos &&
+        digits.find_first_not_of("01xXzZ?") == std::string_view::npos &&
+        lawOn(503, "R11U503_XZWIDEN_OFF")) {
+        std::string v(digits);
+        const char msd = v[0];
+        const bool xz = msd == 'x' || msd == 'X' || msd == 'z' || msd == 'Z' ||
+                        msd == '?';
+        while ((int32_t)v.size() < origSize)
+            v.insert(v.begin(), xz ? msd : '0');
+        while ((int32_t)v.size() < size)
+            v.insert(v.begin(), constantIsSigned ? v[0] : '0');
+        out.digits = v;
+        out.deco = std::to_string(size) + "'b" + v;
+        out.prefix = "BIN:";
+        out.constType = vpiBinaryConst;
+        out.size = size;
+        return true;
+    }
     if (digits.empty() || digits.find_first_not_of("01") != std::string_view::npos)
         return false;  // x/z: get_value fails, adjustSize does nothing
     if (size <= 0)
@@ -8709,11 +8739,25 @@ inline bool red72UvalueRefusesObj(const UHDM::any* ob) {
 /// operators at operand 0 of a detector struct): `^` (op30), `~^`/`^~` (op31),
 /// `===` (op16), `!==` (op17), `==?` (op69) and unary `+` (op2) survive; every
 /// other operator, cast, call, concatenation and replication folds.
+// § xorReduces503 (r11u503, R11U503_XORREDUCES_OFF) — since v1.88 `^` is
+// no longer in the set: UHDM 3a17780 (pulled in by Surelog 79057dfaab /
+// 4c69f969e3) gave reduceExpr a `case vpiBitXorOp`
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:4624-4655,
+// wideBitop :140-175)
+// that folds like `&` / `|` beside it — `UINT:<v0 ^ v1>`, size 64, wideBitop
+// above 64 bits — while `~^` / `^~` (op31) still has no case.  Golden v1.88:
+// `assign o = 8'd6 ^ 8'd3` is the locless `UINT:5` size 8 (cases/XR x01),
+// a parameter-read `A ^ B` folds (x06).  Switched off, the v1.87 set returns.
+inline bool xorReduces503() {
+    static const bool on = lawOn(503, "R11U503_XORREDUCES_OFF");
+    return on;
+}
 inline bool red72ReduceLeavesOp(const Expression& e0) {
     const Expression& e = stripImplicitConv(e0);
     if (e.kind == ExpressionKind::BinaryOp) {
         switch (e.as<BinaryExpression>().op) {
             case BinaryOperator::BinaryXor:
+                return !xorReduces503();
             case BinaryOperator::BinaryXnor:
             case BinaryOperator::CaseEquality:
             case BinaryOperator::CaseInequality:
