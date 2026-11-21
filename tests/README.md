@@ -175,7 +175,10 @@ It needs the downstream toolchain built once inside the submodule:
     make CPU_CORES=4          # its Yosys fork (out/current/bin/yosys), its Surelog, build/uhdm2rtlil.so
 
 (`YOSYS`, `UHDM2RTLIL_PLUGIN`, `UHDM2RTLIL_SURELOG` and `UHDM2RTLIL_ROOT`
-override the locations. To reuse a toolchain built in another checkout, set
+override the locations. `EQUIV_MEM_GB` caps the address space of a row's
+equivalence check (default 6 GB; a check killed by the cap reads as not
+equivalent, like a timeout), because the largest designs' checks took the
+machine's whole memory. To reuse a toolchain built in another checkout, set
 the three binaries and put that checkout's `out/current/bin` on `PATH` for
 `test_equivalence.sh`; leave `UHDM2RTLIL_ROOT` at this clone's submodule, since
 the slang lane reads the corpus stage's databases. The stage's Surelog

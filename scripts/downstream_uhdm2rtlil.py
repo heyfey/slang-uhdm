@@ -204,9 +204,17 @@ def equivalence(name, dirpath, sf, gf, work):
     pf = os.path.join(dirpath, 'project.f')
     if os.path.isfile(pf):
         shutil.copy(pf, stage)
+    # The equivalence check of a large design (the rp32 SoC: 345k gates, 40 MB
+    # netlists) can take the machine's whole memory; twice it stopped a sweep
+    # at this row. Its address space is capped (EQUIV_MEM_GB, default 6), and a
+    # check killed by the cap reads as not equivalent, like a timeout.
+    cap = int(float(os.environ.get('EQUIV_MEM_GB', '6')) * 2**30)
+    def _cap():
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
     try:
         r = subprocess.run(['bash', EQUIV, stage], cwd=os.path.dirname(stage),
-                           capture_output=True, text=True, timeout=900)
+                           capture_output=True, text=True, timeout=900, preexec_fn=_cap)
     except subprocess.TimeoutExpired:
         return False, 'equivalence timeout'
     with open(os.path.join(stage, 'equiv.log'), 'w') as f:
