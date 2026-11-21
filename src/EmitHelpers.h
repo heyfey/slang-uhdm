@@ -1369,13 +1369,46 @@ inline bool foreignPkgTypedef(const Symbol& declSym, const Symbol* home) {
 // FuncStructVal's `cva6_cfg_t` is the measurement: slang says 10131 bits and
 // golden's elaborated `cva6_cfg_empty = '0` is BIN:0 at 10099 — exactly the
 // 32-bit `noc_type_e NOCType` member removed.
+//
+// § baselessEnumInt32_499 (R11U499_ENUM32_OFF) — v1.88: Surelog's bundled
+// UHDM 81a92ac (Surelog 38c8083796) gives `ExprEval::size` of an
+// enum_typespec with NO base type 32 bits (IEEE 1800-2017 6.19: an int),
+// third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:1576-1585,
+// where v1.87 left `bits` at 0.  Every zero-width model of that arm reads
+// this one value: S5 here, § pkgBitsTypeEnumZero459, § enumNoBaseTypespecZeroBits28
+// (ExprEmit) and § impEnumParamRefNoSize409 (through slPackedWidth).  Switched
+// off, the v1.87 zero comes back.
+//
+// § baselessEnumInt32_499, the verifier's fence (v11u499, R11V499_INLINE_OFF):
+// the 32 is the TYPEDEF'd enum's.  An enum written INLINE (`enum {A, B} v;`,
+// a struct member `enum {P, Q} b;`, a port, a `localparam enum {..} E`)
+// still sizes 0 in v1.88: `$bits` of such a declaration never reaches an
+// enum_typespec (the signal's type node is no type name, CompileExpression.cpp
+// compileBits' signal road, and the inline road links no Actual_typespec), so
+// `ExprEval::size` meets no enum arm.  Measured golden-side:
+// `enum {A,B} v; $bits(v)` 0, `struct packed {e_t a; enum {P,Q} b; logic c;}`
+// 33 (32 + 0 + 1), `struct {enum {A,B} f; byte g;}` 8, an inline input port 0,
+// an interface variable 0 (cases tests/probe/v11u499repro/cases/VD).
+inline uint64_t srlgBaselessEnumBits499(const Type& ct) {
+    static const bool on = lawOn(499, "R11U499_ENUM32_OFF");
+    if (!on)
+        return 0;
+    static const bool fence = fixOn(499, "R11V499_INLINE_OFF");
+    if (fence) {
+        auto* syn = ct.getSyntax();
+        if (syn && syn->parent && syn->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
+            return 0;
+    }
+    return 32;
+}
+
 inline uint64_t slPackedWidth(const Type& t0) {
     const Type* t = &t0.getCanonicalType();
     if (t->kind == SymbolKind::EnumType) {
         auto* syn = t->getSyntax();
         if (syn && syn->kind == syntax::SyntaxKind::EnumType &&
             syn->as<syntax::EnumTypeSyntax>().baseType == nullptr)
-            return 0;
+            return srlgBaselessEnumBits499(*t);
         return t->getBitWidth();
     }
     if (t->kind == SymbolKind::PackedStructType) {
@@ -1446,7 +1479,7 @@ inline bool srlgZeroEnumBits459(const Type& t0, uint64_t& out, bool& reached,
         if (syn && syn->kind == syntax::SyntaxKind::EnumType &&
             syn->as<syntax::EnumTypeSyntax>().baseType == nullptr) {
             reached = true;
-            out = 0;
+            out = mult * srlgBaselessEnumBits499(*ct);  // § baselessEnumInt32_499
             return true;
         }
     }

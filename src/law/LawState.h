@@ -711,4 +711,11 @@ inline std::vector<QualRetClone492>& retArgClone492() {
     return v;
 }
 
+// § untypedOvLitSize499's record: the elaborated param_assign rows of an
+// untyped parameter (ParamEmit emitParameters), drained last.
+inline std::vector<UHDM::param_assign*>& untypedOvRows499() {
+    static std::vector<UHDM::param_assign*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

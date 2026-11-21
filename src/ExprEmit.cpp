@@ -13144,7 +13144,7 @@ static bool srlgEnumZeroBits28(const slang::ast::Type& t0, uint64_t& out,
     }
     if (srlgEnumNoBase28(*ct)) {
         reached = true;
-        out = 0;
+        out = mult * srlgBaselessEnumBits499(*ct);  // § baselessEnumInt32_499
         return true;
     }
     // A packed struct/union IS integral to slang, so the aggregate arms must

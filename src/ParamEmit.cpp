@@ -14385,6 +14385,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             (overridden || derivedOv9 || impNameOv87 ||
              (!hasDefault && boundInit)))
             pa->VpiOverriden(true);
+        // § untypedOvLitSize499 — THE RECORD (the law is in
+        // drainUnsizedBasedRhs106): every elaborated row of an UNTYPED
+        // parameter (no data type, no packed dimension, no signing: Surelog's
+        // `Parameter::getNodeType()` null, CompileHelper.cpp:3946).
+        if (topView && !inPackage && !funcScope && !isImported) {
+            bool untyped499 = false;
+            if (auto d499 = ps.getDeclaredType())
+                if (auto t499 = d499->getTypeSyntax())
+                    untyped499 = t499->kind == syntax::SyntaxKind::ImplicitType &&
+                                 t499->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                                 !t499->as<syntax::ImplicitTypeSyntax>().signing.valid();
+            if (untyped499)
+                untypedOvRows499().push_back(pa);
+        }
         // § clsScopedOvRhsRefObj483 — THE RECORD (the law is at
         // clsScopedOvActual483; the Rhs is replaced after the loop).
         if (topView && !inPackage && !funcScope && !isImported && overridden && !cliOv &&
@@ -44512,6 +44526,53 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
             c427->VpiSize(sz427);
     }
     elabUnszXz427().clear();
+    // § untypedOvLitSize499 (R11U499_UNTYPEDOV_OFF) — AN UNTYPED PARAMETER'S
+    // SIZED OVERRIDE KEEPS THE LITERAL'S SIZE.  Surelog ae342a3504
+    // (NetlistElaboration.cpp:716-752, `elab_parameters_`'s last step over
+    // every instance row): when the row is VpiOverriden, the lhs parameter
+    // has a typespec (`tps`), the Rhs is a constant, the module's Parameter
+    // has no node type (untyped) and the constant's decompile reads
+    // `<digits>'...` with digits > 0, the constant's VpiSize becomes those
+    // digits; every other row keeps the adjustSize to the default's typespec.
+    // The many emitter paths that size an override's copy (a typed or
+    // packed-2D source localparam, a body reader, a generate reader) ran the
+    // v1.87 adjustSize; this re-applies the v1.88 last step after them.
+    // Abstains on a constant shared with another owner (parent not the row).
+    for (auto* pa499 : untypedOvRows499()) {
+        if (!pa499->VpiOverriden() || !pa499->Rhs() ||
+            pa499->Rhs()->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* lhs499 = pa499->Lhs();
+        if (!lhs499 || lhs499->UhdmType() != UHDM::uhdmparameter)
+            continue;
+        auto* lrt499 = ((const UHDM::parameter*)lhs499)->Typespec();
+        if (!lrt499 || !lrt499->Actual_typespec())
+            continue;
+        auto* c499 = (UHDM::constant*)pa499->Rhs();
+        if (c499->VpiParent() != pa499)
+            continue;
+        std::string_view d499 = c499->VpiDecompile();
+        const size_t q499 = d499.find('\'');
+        if (q499 == std::string_view::npos || q499 == 0 || q499 > 9)
+            continue;
+        int32_t n499 = 0;
+        bool dig499 = true;
+        for (size_t i = 0; i < q499; i++) {
+            if (d499[i] < '0' || d499[i] > '9') {
+                dig499 = false;
+                break;
+            }
+            n499 = n499 * 10 + (d499[i] - '0');
+        }
+        if (!dig499 || n499 <= 0 || c499->VpiSize() == n499 ||
+            !lawOn(499, "R11U499_UNTYPEDOV_OFF"))
+            continue;
+        lawTrace(499, "§ untypedOvLitSize499",
+                 std::string(d499) + " " + std::to_string(c499->VpiSize()) + " -> " +
+                     std::to_string(n499));
+        c499->VpiSize(n499);
+    }
+    untypedOvRows499().clear();
     // § octUnszElabRespell423 (EmitHelpers.h): after the 106 drain sized the
     // copy at -1, respell its value as the decimal UINT.
     for (const void* o423 : octUnszElab423()) {
