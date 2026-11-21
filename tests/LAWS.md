@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3487. Cases in the gate: 32180, tied to one law 30929, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2821;
+Laws with a commit on this branch: 2825;
 laws with cases in the gate: 2515.
 
 ## 1. Laws
@@ -20866,7 +20866,7 @@ laws with cases in the gate: 2515.
 - cases in the evidence (tools/probe/): r11u102repro/grid/q1_cmppow102.sv? r11u102repro/grid/q2_callfold102.sv? r11u102repro/grid/q3_xpow102.sv? r11u102repro/grid/q4_homes102.sv? r11u102repro/grid/q5_homes2102.sv? r11u102repro/grid/q6_varinit102.sv? r11v102repro/grid/b1_callbrk94.sv? r11v102repro/grid/b2_cmpbrk94.sv? r11v102repro/grid/b3_xhomes94.sv? r11v102repro/grid/b4_pkgcall94.sv r11v102repro/grid/b5_fixfaces94.sv?
 
 ### `pkgCatCopyIsFoldedBin496`
-- commits: none on this branch
+- commits: b97721e9e
 - pass: r11u496repro (verified by v11u496repro)
 - switches: R11U496_CATCOPY_OFF R11U496_CATDEFAULT_OFF R11U496_CATREAD_OFF R11U496_OFF R11U496_PKGCATFOLD_OFF R11V496_CATWIDTH_OFF
 - source: src/ParamEmit.cpp(1)
@@ -20874,7 +20874,7 @@ laws with cases in the gate: 2515.
 - cases in the evidence (tools/probe/): r11u496repro/cases/g1/a09_untyped/dut.sv r11u496repro/cases/g1/a11_struct/dut.sv r11u496repro/cases/g1/a12_enum/dut.sv r11u496repro/cases/g1/a17_branch/dut.sv r11u496repro/cases/g1/a18_unit/dut.sv r11u496repro/cases/g1/a19_unpacked/dut.sv r11u496repro/cases/g1/a25_width/dut.sv r11u496repro/cases/g1/a26_modparam/dut.sv r11u496repro/cases/g1/a30_funcarg/dut.sv r11u496repro/cases/g1/a32_unsized/dut.sv r11u496repro/cases/g1/a33_implicit/dut.sv r11u496repro/cases/g1/a34_implsigned/dut.sv r11u496repro/cases/g1/a36_enumtypedef/dut.sv r11u496repro/cases/g1/a39_funcarg_in_init/dut.sv r11u496repro/cases/g1/a49_impl2dim/dut.sv r11u496repro/cases/g1/a50_signedonly/dut.sv r11u496repro/cases/g1/a51_time/dut.sv r11u496repro/cases/g1/a55_repl_case/dut.sv r11u496repro/cases/g1/a59_castcat/dut.sv r11u496repro/cases/g1/c02_implicit_binop/dut.sv r11u496repro/cases/g1/c03_x_binop/dut.sv
 
 ### `pkgCatDefaultReadIsFoldedBin496`
-- commits: none on this branch
+- commits: b97721e9e
 - pass: r11u496repro (verified by v11u496repro)
 - switches: R11U496_CATCOPY_OFF R11U496_CATDEFAULT_OFF R11U496_CATREAD_OFF R11U496_OFF R11U496_PKGCATFOLD_OFF R11V496_CATWIDTH_OFF
 - source: src/ParamEmit.cpp(2)
@@ -20882,7 +20882,7 @@ laws with cases in the gate: 2515.
 - cases in the evidence (tools/probe/): r11u496repro/cases/g1/a09_untyped/dut.sv r11u496repro/cases/g1/a11_struct/dut.sv r11u496repro/cases/g1/a12_enum/dut.sv r11u496repro/cases/g1/a17_branch/dut.sv r11u496repro/cases/g1/a18_unit/dut.sv r11u496repro/cases/g1/a19_unpacked/dut.sv r11u496repro/cases/g1/a25_width/dut.sv r11u496repro/cases/g1/a26_modparam/dut.sv r11u496repro/cases/g1/a30_funcarg/dut.sv r11u496repro/cases/g1/a32_unsized/dut.sv r11u496repro/cases/g1/a33_implicit/dut.sv r11u496repro/cases/g1/a34_implsigned/dut.sv r11u496repro/cases/g1/a36_enumtypedef/dut.sv r11u496repro/cases/g1/a39_funcarg_in_init/dut.sv r11u496repro/cases/g1/a49_impl2dim/dut.sv r11u496repro/cases/g1/a50_signedonly/dut.sv r11u496repro/cases/g1/a51_time/dut.sv r11u496repro/cases/g1/a55_repl_case/dut.sv r11u496repro/cases/g1/a59_castcat/dut.sv r11u496repro/cases/g1/c02_implicit_binop/dut.sv r11u496repro/cases/g1/c03_x_binop/dut.sv
 
 ### `pkgCatReadIsFoldedBin496`
-- commits: none on this branch
+- commits: b97721e9e
 - pass: r11u496repro (verified by v11u496repro)
 - switches: R11U496_CATCOPY_OFF R11U496_CATDEFAULT_OFF R11U496_CATREAD_OFF R11U496_OFF R11U496_PKGCATFOLD_OFF R11V496_CATWIDTH_OFF
 - source: not in the source
@@ -21583,7 +21583,7 @@ laws with cases in the gate: 2515.
 - also mentioned by: r10earl_repro r10uvm67repro
 
 ### `pkgPackedConcatFolds496`
-- commits: none on this branch
+- commits: b97721e9e
 - pass: r11u496repro (verified by v11u496repro)
 - switches: R11U496_CATCOPY_OFF R11U496_CATDEFAULT_OFF R11U496_CATREAD_OFF R11U496_OFF R11U496_PKGCATFOLD_OFF R11V496_CATWIDTH_OFF
 - source: src/ExprEmit.cpp(3) src/ParamEmit.cpp(4) src/StmtEmit.cpp(1)
