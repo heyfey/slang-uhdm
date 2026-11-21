@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3501. Cases in the gate: 32518, tied to one law 31267, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2837;
+Laws with a commit on this branch: 2838;
 laws with cases in the gate: 2527.
 
 ## 1. Laws
@@ -4376,7 +4376,7 @@ laws with cases in the gate: 2527.
 - also mentioned by: r11u159verify r11u202repro r11u243repro
 
 ### `classStaticCallBinds501`
-- commits: none on this branch
+- commits: 47648d0ee
 - pass: r11u501repro (verified by v11u501repro)
 - switches: R11V501_NAMEBIND_OFF
 - source: src/ExprEmit.cpp(8) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
