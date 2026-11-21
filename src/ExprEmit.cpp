@@ -43635,15 +43635,93 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // fast path fails, which in the corpus is one
                             // name.
                             std::string_view dc32 = pscS->asSymbol().name;
-                            if (uint32_t(sub.outOfBlockIndex) != 0u &&
+                            const bool hit26 =
+                                uint32_t(sub.outOfBlockIndex) != 0u &&
                                 (f12 == dc32 ||
                                  scopedCallKeyIsAnyRegistration32v(
                                      pscS->asSymbol().getParentScope(), f12,
-                                     l12))) {
-                                bool isFn26 = sub.subroutineKind ==
-                                              SubroutineKind::Function;
+                                     l12));
+                            // § classStaticCallBinds501 — the v1.88 arm (see
+                            // unitClassStaticCall501): a func_call at the
+                            // class-name token with its arguments, linked to
+                            // the unit class's OWN function of the final name
+                            // (bindPendingClassMethodCalls,
+                            // CompileDesign.cpp:287-345: `getTask_funcs()` is
+                            // the class's own methods, so an inherited one
+                            // (sc09) and a task (sc03) stay unlinked).
+                            const slang::ast::SubroutineSymbol* tgt501 = nullptr;
+                            bool fire501 = false;
+                            bool param501 = false;
+                            {
+                                const slang::syntax::SyntaxNode* inv501 =
+                                    parenCallCallee479(expr.syntax);
+                                bool args501 =
+                                    inv501 &&
+                                    inv501->kind ==
+                                        syntax::SyntaxKind::InvocationExpression &&
+                                    inv501->as<syntax::InvocationExpressionSyntax>()
+                                        .arguments;
+                                bool gen501 = false;
+                                const ClassType* uc501 =
+                                    (!hit26 && args501)
+                                        ? unitClassStaticCall501(comp, f12, gen501)
+                                        : nullptr;
+                                if (!hit26 && args501 && gen501)
+                                    lawTrace(501, "§ classStaticCallBinds501",
+                                             "abstain parameterized " + nm12);
+                                // A BUILTIN class (`process`, `mailbox`,
+                                // `semaphore`) is registered only after the
+                                // modules and programs compile
+                                // (CompileDesign.cpp:424-427, before the
+                                // class phase :452), so the arm fires for a
+                                // call compiled with the classes — an
+                                // IN-BODY class method (UVM's in-body
+                                // `process::self()` callers, sv-tests
+                                // chapter-16 rows) — or at elaboration, and
+                                // not in a module task (sv-tests chapter-9
+                                // 9.7--process_cls_*: golden ref_obj) or an
+                                // OUT-OF-BODY method, compiled with its home
+                                // package (UVM `uvm_sequencer_base::
+                                // wait_for_grant`: golden ref_obj).
+                                const bool elab501 = inGenScopeProc ||
+                                                     elabConnEmit21 ||
+                                                     inElabGenScope501(parent);
+                                if (uc501 && builtins &&
+                                    fullFilePath(uc501->location) == builtinFilePath &&
+                                    !(curSubClassScope9 && !curSubOob9) && !elab501) {
+                                    lawTrace(501, "§ classStaticCallBinds501",
+                                             "abstain builtin before class phase " + nm12);
+                                    uc501 = nullptr;
+                                }
+                                if (uc501 && lawOn(501, "R11U501_CLSCALL_OFF")) {
+                                    fire501 = true;
+                                    if (auto* m501 = uc501->find(l12);
+                                        m501 && m501->kind == SymbolKind::Subroutine &&
+                                        m501->getParentScope() ==
+                                            static_cast<const Scope*>(uc501) &&
+                                        m501->as<SubroutineSymbol>().subroutineKind ==
+                                            SubroutineKind::Function)
+                                        tgt501 = &m501->as<SubroutineSymbol>();
+                                    if (tgt501 && elab501)
+                                        tgt501 = nullptr;
+                                    if (inParamAssign501(parent) &&
+                                        fixOn(501, "R11V501_PARAMCALL_OFF")) {
+                                        param501 = true;
+                                        tgt501 = nullptr;
+                                    }
+                                    lawTrace(501, "§ classStaticCallBinds501",
+                                             nm12 + (tgt501 ? " linked" : " unlinked"));
+                                }
+                            }
+                            if (hit26 || fire501) {
+                                bool isFn26 = fire501 ||
+                                              sub.subroutineKind ==
+                                                  SubroutineKind::Function;
+                                const slang::ast::SubroutineSymbol* key26 =
+                                    fire501 ? tgt501 : &sub;
                                 UHDM::task_func* tf26 = nullptr;
-                                if (auto it26 = subMap.find(&sub);
+                                if (auto it26 = key26 ? subMap.find(key26)
+                                                      : subMap.end();
                                     it26 != subMap.end())
                                     tf26 = it26->second.tf;
                                 UHDM::tf_call* c26 =
@@ -43653,7 +43731,17 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 c26->VpiParent(parent);
                                 setLoc(c26, nameSpan(ns12->sourceRange().start(),
                                                      f12));
-                                if (tf26) {
+                                if (param501)
+                                    setLoc(c26, SourceRange(ns12->sourceRange().start(), e12));
+                                if (fire501)
+                                    clsCalls501().insert(c26);
+                                bool nameOk501 = clsBindName501(
+                                    c26, tf26, fire501 && fixOn(501, "R11V501_NAMEBIND_OFF"));
+                                if (tf26 && !nameOk501) {
+                                    lawTrace(501, "§ classStaticCallBinds501",
+                                             "nameless callee " + nm12);
+                                }
+                                else if (tf26) {
                                     if (isFn26)
                                         ((UHDM::func_call*)c26)->Function(
                                             (UHDM::function*)tf26);
@@ -43661,9 +43749,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         ((UHDM::task_call*)c26)->Task(
                                             (UHDM::task*)tf26);
                                 }
-                                else
+                                else if (key26)
                                     pendingScopedCallBind26.push_back(
-                                        {c26, &sub});
+                                        {c26, key26});
                                 auto* a26 = s.MakeAnyVec();
                                 // § scopedCallArgsBindLikeBareCall144 — a
                                 // CLASS-SCOPE-QUALIFIED call that KEEPS its
@@ -43726,7 +43814,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 std::vector<const syntax::ArgumentSyntax*> es24;
                                 emptyArgSlots24(callArgList24(call), es24);
                                 size_t esi24 = 0;
-                                for (auto arg26 : writtenArgs16(call)) {
+                                // § classStaticCallBinds501 — the v1.88 arm
+                                // compiles the actuals BEFORE the class
+                                // exists (compileTfCallArguments with no
+                                // callee), so a NAMED list stays in WRITTEN
+                                // order (golden v11u236 A/a07, SC sc37
+                                // `C::f(.y(b), .x(a))`: b then a).
+                                std::vector<const Expression*> ob501;
+                                for (auto arg26 :
+                                     fire501 ? writtenArgsInOrder4(call, sub, ob501)
+                                             : writtenArgs16(call)) {
                                     bool eh24 = false;
                                     if (auto* ez24 =
                                             emptySlotArg24(es24, esi24++, eh24))
@@ -55996,6 +56093,20 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             mn413 = std::string(
                                 last413->as<syntax::IdentifierNameSyntax>()
                                     .identifier.valueText());
+                        // § classStaticCallBinds501 — under the v1.88 arm the
+                        // base is a func_call (golden SC sc15 `C::mk().s`:
+                        // func_call (C::mk) at the class token, linked, the
+                        // member dropped); the call arm below builds it.
+                        bool gen501m = false;
+                        if (!fn413.empty() && !mn413.empty() &&
+                            base->syntax->as<syntax::InvocationExpressionSyntax>()
+                                .arguments &&
+                            unitClassStaticCall501(comp, fn413, gen501m) &&
+                            lawOn(501, "R11U501_CLSCALL_OFF")) {
+                            lawTrace(501, "§ classStaticCallBinds501",
+                                     "member base " + fn413 + "::" + mn413);
+                            return emitExpr(*base, parent, prefix, netMap);
+                        }
                         if (!fn413.empty() && !mn413.empty()) {
                             std::string nm413 = fn413 + "::" + mn413;
                             lawTrace(413, "classCallResultMemberRef413",

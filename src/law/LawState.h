@@ -731,4 +731,28 @@ inline std::vector<BitsKeptArg500>& bitsKeptArgs500() {
     return v;
 }
 
+// § classStaticCallBinds501's record: the func_calls the v1.88 class_scope arm
+// minted, so a module port's call HighConn does not list their CLASS function
+// on the enclosing module (golden SC sc36: no vpiTaskFunc there).
+inline std::set<const UHDM::any*>& clsCalls501() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
+// § classStaticCallBinds501, verifier fix (v11u501, R11V501_NAMEBIND_OFF):
+// bindPendingClassMethodCalls finds the method BY NAME
+// (CompileDesign.cpp:298-305, `t->VpiName() == p.methodName`), so a class
+// method Surelog wrote NAMELESS (`static function automatic int fact`, golden
+// v11u501 VA va28: `function: (work@U)` with no vpiName) is never linked.
+// True when the v1.88 call `call` may take `tf` as its callee.
+inline bool clsBindName501(const UHDM::any* call, const UHDM::any* tf,
+                           bool fixEnabled) {
+    if (!call || !tf || !fixEnabled || !clsCalls501().count(call))
+        return true;
+    std::string_view n = call->VpiName();
+    size_t k = n.rfind("::");
+    std::string_view m = k == std::string_view::npos ? n : n.substr(k + 2);
+    return tf->VpiName() == m;
+}
+
 }  // namespace slang_uhdm

@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3500. Cases in the gate: 32462, tied to one law 31211, listed with `?`
+Laws: 3501. Cases in the gate: 32518, tied to one law 31267, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2837;
-laws with cases in the gate: 2526.
+laws with cases in the gate: 2527.
 
 ## 1. Laws
 
@@ -3604,7 +3604,7 @@ laws with cases in the gate: 2526.
 - corpus tests: BlackBePipeInt BuildUVMPkg Driver Earlgrey_0_1 LogicTypespec MiniAmiq Rggen SVSwitch Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_path prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u413repro/cases/CM/cm01 r11u413repro/cases/CM/cm02 r11u413repro/cases/CM/cm03 r11u413repro/cases/CM/cm04 r11u413repro/cases/CM/cm05 r11u413repro/cases/CM/cm07 r11u413repro/cases/CM/cm08 r11u413repro/cases/CM/cm09 r11u413repro/cases/CM/cm10 r11u413repro/cases/CM/cm11 r11u413repro/cases/CM/cm12 r11u413repro/evidence/residue_cases/FB/fb02? r11u413repro/evidence/residue_cases/FB/fb05? r11u413repro/evidence/residue_cases/GP/gp01? r11u413repro/evidence/residue_cases/GP/gp02? r11u413repro/evidence/residue_cases/GP/gp03? r11u413repro/evidence/residue_cases/GP/gp04? r11u413repro/evidence/residue_cases/GP/gp05? r11u413repro/evidence/residue_cases/GP/gp06? r11u413repro/evidence/residue_cases/GP/gp07? r11u413repro/evidence/residue_cases/GP/gp08? r11u413repro/evidence/residue_cases/TP/tp01? r11u413repro/evidence/residue_cases/TP/tp02? r11u413repro/evidence/residue_cases/TP/tp03? r11u413repro/evidence/residue_cases/TP/tp04? r11u413repro/evidence/residue_cases/TP/tp06? r11u413repro/evidence/residue_cases/UD/ud01? r11u413repro/evidence/residue_cases/UD/ud02? r11u413repro/evidence/residue_cases/UD/ud03? r11u413repro/evidence/residue_cases/UD/ud04? v11u413repro/cases/VC/vc01 v11u413repro/cases/VC/vc02 v11u413repro/cases/VC/vc05 v11u413repro/cases/VC/vc06 v11u413repro/cases/VC/vc07 v11u413repro/cases/VC/vc08 v11u413repro/cases/VC/vc09 v11u413repro/cases/VC/vc11 v11u413repro/cases/VC/vc13 v11u413repro/cases/VC/vc14
 - cases in the evidence (tools/probe/): r11u413repro/cases/CM/cm06/dut.sv r11u413repro/evidence/residue_cases/FB/fb01/dut.sv? r11u413repro/evidence/residue_cases/FB/fb03/dut.sv? r11u413repro/evidence/residue_cases/FB/fb04/dut.sv? r11u413repro/evidence/residue_cases/TP/tp05/dut.sv? r11u413repro/evidence/residue_cases/UD/ud05/dut.sv? v11u413repro/cases/VC/vc03/dut.sv v11u413repro/cases/VC/vc04/dut.sv v11u413repro/cases/VC/vc10/dut.sv v11u413repro/cases/VC/vc12/dut.sv
-- also mentioned by: r11u415repro
+- also mentioned by: r11u415repro r11u501repro
 
 ### `classChandlePropNoTs414`
 - commits: 2416fd57b
@@ -4374,6 +4374,14 @@ laws with cases in the gate: 2526.
 - cases in the gate (tests/probe/): r11u152repro/cases/CV/v06_spec_pa_nofile r11u159verify/cases/cf/f01_named_partial v11u152repro/cases/KV/v09_value_param v11u152repro/cases/KV/v10_extends_spec v11u152repro/cases/KV/v13_spec_in_class_member v11u152repro/cases/KV/v14_two_params
 - cases in the evidence (tools/probe/): r11u152repro/evidence/residue/ibex_alu_enum_default_span.sv? r11u159verify/cases/cf/f02_type_param_default/dut.sv r11u159verify/cases/cf/f03_func_arg/dut.sv
 - also mentioned by: r11u159verify r11u202repro r11u243repro
+
+### `classStaticCallBinds501`
+- commits: none on this branch
+- pass: r11u501repro (verified by v11u501repro)
+- switches: R11V501_NAMEBIND_OFF
+- source: src/ExprEmit.cpp(8) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u501repro/cases/SC/sc01_args r11u501repro/cases/SC/sc02_noargs r11u501repro/cases/SC/sc03_task r11u501repro/cases/SC/sc04_pkgclass_inpkg r11u501repro/cases/SC/sc05_pkgqual r11u501repro/cases/SC/sc06_modlocal r11u501repro/cases/SC/sc09_inherited r11u501repro/cases/SC/sc10_contassign r11u501repro/cases/SC/sc11_inclass r11u501repro/cases/SC/sc12_alias r11u501repro/cases/SC/sc14_nested r11u501repro/cases/SC/sc15_member r11u501repro/cases/SC/sc16_pkgfunc r11u501repro/cases/SC/sc17_voidstmt r11u501repro/cases/SC/sc18_operand r11u501repro/cases/SC/sc20_twoclasses r11u501repro/cases/SC/sc21_noparens r11u501repro/cases/SC/sc23_selfcall r11u501repro/cases/SC/sc24_nonstatic_task_in_class r11u501repro/cases/SC/sc25_classprop_arg r11u501repro/cases/SC/sc26_modlocal_shadow r11u501repro/cases/SC/sc27_pkg_samename r11u501repro/cases/SC/sc28_genfor r11u501repro/cases/SC/sc29_funcdecl_init r11u501repro/cases/SC/sc30_genif_ca r11u501repro/cases/SC/sc31_child_in_gen r11u501repro/cases/SC/sc32_gen_func r11u501repro/cases/SC/sc33_child_inst r11u501repro/cases/SC/sc34_modvar_init r11u501repro/cases/SC/sc36_port_actual r11u501repro/cases/SC/sc37_named_args r11u501repro/cases/SC/sc39_class_uses_pkg r11u501repro/cases/SC/sc40_modvar_init_logic v11u501repro/cases/VA/va01_task_and_fn v11u501repro/cases/VA/va02_override v11u501repro/cases/VA/va03_virtual_super v11u501repro/cases/VA/va04_extern v11u501repro/cases/VA/va07_nested v11u501repro/cases/VA/va08_pkgclass_method_calls_unit v11u501repro/cases/VA/va09_module_function v11u501repro/cases/VA/va11_constraint v11u501repro/cases/VA/va12_fork v11u501repro/cases/VA/va13_default_arg v11u501repro/cases/VA/va14_imported_pkgclass v11u501repro/cases/VA/va15_fileimport_explicit v11u501repro/cases/VA/va16_forward_typedef v11u501repro/cases/VA/va17_interface_class v11u501repro/cases/VA/va19_always_case v11u501repro/cases/VA/va20_void_fn_stmt v11u501repro/cases/VA/va21_handle_method v11u501repro/cases/VA/va22_interface_body v11u501repro/cases/VA/va23_static_const_member v11u501repro/cases/VA/va24_inner_calls_outer v11u501repro/cases/VA/va26_two_modules v11u501repro/cases/VA/va27_task_output v11u501repro/cases/VA/va28_recursive_static
+- cases in the evidence (tools/probe/): r11u501repro/cases/SC/sc07_param_ov/dut.sv r11u501repro/cases/SC/sc08_param_empty_ov/dut.sv r11u501repro/cases/SC/sc13_extern/dut.sv r11u501repro/cases/SC/sc19_named_ov/dut.sv r11u501repro/cases/SC/sc22_localparam/dut.sv r11u501repro/cases/SC/sc38_unit_import_param/dut.sv v11u501repro/cases/VA/va05_param_default/dut.sv v11u501repro/cases/VA/va06_param_nodefault/dut.sv v11u501repro/cases/VA/va10_prop_init/dut.sv v11u501repro/cases/VA/va18_param_elab/dut.sv v11u501repro/cases/VA/va25_genloop_call/dut.sv v11u501repro/cases/VA/va29_localparam_only/dut.sv v11u501repro/cases/VA/va30_header_param/dut.sv v11u501repro/cases/VA/va31_pkg_localparam/dut.sv v11u501repro/cases/VA/va32_inst_override_only/dut.sv v11u501repro/cases/VB/vb01_inbody_status/dut.sv v11u501repro/cases/VB/vb02_module_initial/dut.sv v11u501repro/cases/VB/vb03_fork_inbody/dut.sv v11u501repro/cases/VB/vb04_module_fork/dut.sv v11u501repro/cases/VB/vb05_prop_init/dut.sv v11u501repro/cases/VB/vb06_pkg_function/dut.sv v11u501repro/cases/VB/vb07_outofbody/dut.sv v11u501repro/cases/VB/vb08_std_qualified/dut.sv v11u501repro/cases/VB/vb09_chain_kill_module/dut.sv v11u501repro/cases/VB/vb10_inbody_chain_stmt/dut.sv v11u501repro/cases/VB/vb11_gen_initial/dut.sv v11u501repro/cases/VB/vb12_pkgclass_inbody/dut.sv v11u501repro/cases/VB/vb13_unit_class_and_process/dut.sv
 
 ### `classTdAliasLastWriter214`
 - commits: 896ec6439 c4f260792 83ee16d6a
@@ -25752,7 +25760,7 @@ laws with cases in the gate: 2526.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r10uvm12repro/t r10uvm12repro/t3_t r10uvm59repro/a3_scope
 - cases in the evidence (tools/probe/): r10uvm59repro/a4_bind.sv r10uvm59repro/v1_elab.sv r10uvm59repro/v2_lonedecl.sv r10uvm59repro/v3_negctl.sv
-- also mentioned by: r10buvm32repro r10buvm4repro r10earl44repro r10uvm150repro r10uvm167repro r10uvm26repro r10uvm29repro r10uvm59repro r11u270repro r11u314repro r11u479repro r11u483repro v11u479repro
+- also mentioned by: r10buvm32repro r10buvm4repro r10earl44repro r10uvm150repro r10uvm167repro r10uvm26repro r10uvm29repro r10uvm59repro r11u270repro r11u314repro r11u479repro r11u483repro r11u501repro v11u479repro
 
 ### `staticScopedChainDrops48`
 - commits: dbb1b5a9b 133f5eecf
@@ -31491,6 +31499,7 @@ lists it under the law).
 | r11u49repro |  | `pkgScopeMemberSelect49` `unpackedPkgPatFlat49` | 1 | 13 |
 | r11u4repro |  | `ifacePortViewPaFoldsDeclDefault` | 0 | 3 |
 | r11u500repro |  | `bitsKeptArgBindsNet500` `bitsTypeParamElabFolds500` `bitsTypeParamSigDefKeeps500` `defParamKeptSysCallArgBare500` | 23 | 3 |
+| r11u501repro |  | `classStaticCallBinds501` | 33 | 6 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
@@ -31864,6 +31873,7 @@ lists it under the law).
 | v11u498repro | r11u498repro | `patMemberReadInPlaceTs498` `patMemberReadTs498` | 25 | 50 |
 | v11u499repro | r11u499repro | `baselessEnumInt32_499` `untypedOvLitSize499` | 63 | 32 |
 | v11u500repro | r11u500repro | `bitsKeptArgBindsNet500` `bitsTypeParamElabFolds500` `bitsTypeParamSigDefKeeps500` `defParamKeptSysCallArgBare500` | 21 | 19 |
+| v11u501repro | r11u501repro | `classStaticCallBinds501` | 23 | 22 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

@@ -27430,7 +27430,11 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // gen-scope conns also materialize an implicit wire.
                     if (h && h->UhdmType() == UHDM::uhdmfunc_call) {
                         auto* fc9h = (UHDM::func_call*)h;
-                        if (auto* fn9 = fc9h->Function(); fn9 && parentM) {
+                        // § classStaticCallBinds501 — a class function is
+                        // never listed on the module (golden SC sc36).
+                        if (auto* fn9 = fc9h->Function(); fn9 && parentM &&
+                            !(clsCalls501().count(fc9h) &&
+                              lawOn(501, "R11U501_CLSCALL_OFF"))) {
                             pendingConnTfList.push_back(
                                 {parentM, (UHDM::task_func*)fn9});
                             // The conn-call registration keyed the CHILD's
@@ -27463,7 +27467,13 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 auto* r9 = (UHDM::ref_obj*)a9;
                                 r9->VpiFullName(argPfx +
                                                 std::string(r9->VpiName()));
-                                r9->Actual_group(nullptr);
+                                // § classStaticCallBinds501 — the v1.88 class
+                                // call's actuals bind (golden SC sc36, the
+                                // elaborated HighConn `C::f(i)`: `i` bound to
+                                // the parent's net).
+                                if (!(clsCalls501().count(h) &&
+                                      lawOn(501, "R11U501_CLSCALL_OFF")))
+                                    r9->Actual_group(nullptr);
                                 if (auto* rt9 = r9->Typespec())
                                     rt9->VpiFullName(
                                         argPfx + std::string(r9->VpiName()));

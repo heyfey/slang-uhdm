@@ -1515,6 +1515,152 @@ inline bool foreignPkgTypedef(const Symbol& declSym, const Symbol* home) {
            &sc->asSymbol() != home;
 }
 
+// § classStaticCallBinds501 — the LINK's frontier.  bindPendingClassMethodCalls
+// runs ONCE, right after the classes compile (CompileDesign.cpp:455), and then
+// clears the list (:345).  An elaborated generate scope's items are compiled
+// LATER, during elaboration, so the func_calls they mint are recorded after the
+// drain and never bound: golden SC sc28 / sc30 / sc32 carry `func_call (C::f)`
+// with its arguments and NO vpiFunction under every gen_scope, while the
+// definition view and a child instance's body (cloned from its definition,
+// sc31 / sc33) keep the link.  The walk stops at the first instance / scope
+// owner, so a child module under a generate block is not "inside" it. A gen-scope
+// PROCESS is emitted before it is parented, so the call sites also read
+// `inGenScopeProc` (sc28, an `initial` in a gen-for).
+inline bool inElabGenScope501(const UHDM::any* p) {
+    // An elaborated module-level VARIABLE's initializer (golden SC sc34,
+    // v11u152 KW/KX `C c1 = C::make();`, listed in the elaborated instance
+    // only) is an elaboration-time compile too; so is an ELABORATED port
+    // HighConn (sc36; the definition listing keeps the link), which the call
+    // sites read from `elabConnEmit21`.
+    if (p && dynamic_cast<const UHDM::variables*>(p) && p->VpiParent() &&
+        (p->VpiParent()->UhdmType() == UHDM::uhdmmodule_inst ||
+         p->VpiParent()->UhdmType() == UHDM::uhdminterface_inst))
+        return true;
+    for (int g = 0; p && g < 128; g++, p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+        case UHDM::uhdmgen_scope:
+            return true;
+        case UHDM::uhdmmodule_inst:
+        case UHDM::uhdminterface_inst:
+        case UHDM::uhdmprogram:
+        case UHDM::uhdmpackage:
+        case UHDM::uhdmclass_defn:
+        case UHDM::uhdmdesign:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § classStaticCallBinds501, verifier fix (v11u501, R11V501_PARAMCALL_OFF):
+// a call in a PARAMETER's value (module header parameter, body / package
+// localparam) is the class_scope node's call: golden v11u501 VA va29 / va30 /
+// va31 / va18 write `func_call (U::f)` with its arguments, spanning `U::`
+// (the class token to the method token, 5:22-5:25 over `U::f(3)`), and NO
+// vpiFunction.  True when `p` sits under a param_assign before any statement
+// owner.
+inline bool inParamAssign501(const UHDM::any* p) {
+    for (int g = 0; p && g < 64; g++, p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+        case UHDM::uhdmparam_assign:
+            return true;
+        case UHDM::uhdmmodule_inst:
+        case UHDM::uhdminterface_inst:
+        case UHDM::uhdmprogram:
+        case UHDM::uhdmpackage:
+        case UHDM::uhdmclass_defn:
+        case UHDM::uhdmdesign:
+        case UHDM::uhdmfunction:
+        case UHDM::uhdmtask:
+        case UHDM::uhdmcont_assign:
+        case UHDM::uhdminitial:
+        case UHDM::uhdmalways:
+        case UHDM::uhdmgen_scope:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § classStaticCallBinds501 (r11u501, R11U501_CLSCALL_OFF; cases
+// tests/probe/r11u501repro/cases/SC, grid and residues
+// tools/probe/r11u501repro) — THE PREDICATE.  Surelog v1.88 (bc5730cbe4,
+// "Bind a call to a static method of a class") added a fourth way out of
+// compileComplexFuncCall's class_scope arm
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:6925-6928):
+// when getTaskFunc missed (`call == nullptr`), the FIRST written segment names
+// no package (`pack == nullptr`), the name is followed by an ARGUMENT LIST
+// (`paList_of_arguments`, `C::f()` included, a bare `C::f` not) and
+// `design->getClassDefinition(<first>)` or `("work@" + <first>)` finds a
+// class, it mints a func_call (always a func_call, a task too) at the
+// class-name token (:6951-6953) with the arguments (:7036-7041).  Those keys are a LITERAL name: a
+// $unit / compilation-unit class registers as `work@C`
+// (ResolveSymbols.cpp:160-165), a builtin class (`process`, `mailbox`,
+// `semaphore`) as its bare name (Builtin.cpp:392), while a package class is
+// `pkg::C` (:121-131) and a module class `work@top::C` (:180-194), which a
+// bare identifier never matches.  So the lookup is by NAME over the
+// compilation units, whatever the call's scope resolves the name to (grid
+// sc26: a module-local `C` shadowing a $unit `C` binds the $unit class's
+// method).  Returns that unit class, or null when the arm does not fire.
+// `generic` is set for a class whose binding Surelog CLONES (any parameter or
+// localparam, CompileDesign.cpp:314-337), which this pass leaves alone.
+inline const slang::ast::ClassType* unitClassStaticCall501(
+    const slang::ast::Compilation& comp, std::string_view f12, bool& generic) {
+    using namespace slang::ast;
+    generic = false;
+    if (f12.empty() || comp.getPackage(f12))
+        return nullptr;
+    for (auto* cu : comp.getCompilationUnits()) {
+        auto* m = cu->find(f12);
+        if (!m)
+            continue;
+        if (m->kind == SymbolKind::GenericClassDef) {
+            generic = true;
+            return nullptr;
+        }
+        if (m->kind != SymbolKind::ClassType)
+            continue;
+        auto& ct = m->as<ClassType>();
+        for (auto& mem : ct.members())
+            if (mem.kind == SymbolKind::Parameter ||
+                mem.kind == SymbolKind::TypeParameter) {
+                generic = true;
+                return nullptr;
+            }
+        // A FILE-level import, written before the class in the class's own
+        // file, of a package that declares parameters hands the class those
+        // parameters as param_assigns (golden SC sc38: `import p::*;` with
+        // `parameter int K`, the call bound to a CLONE `work@top.f` carrying
+        // `param_assign K`), so that class takes the clone road too.  The
+        // builtin `process` of a UVM test is in its own file and keeps its
+        // own function (sv-tests chapter-16 rows, `work@process::self`).
+        for (auto& um : cu->members()) {
+            if (um.location.buffer() != ct.location.buffer() ||
+                !(um.location < ct.location))
+                continue;
+            const PackageSymbol* ip = nullptr;
+            if (um.kind == SymbolKind::WildcardImport)
+                ip = um.as<WildcardImportSymbol>().getPackage();
+            else if (um.kind == SymbolKind::ExplicitImport)
+                ip = um.as<ExplicitImportSymbol>().package();
+            if (!ip)
+                continue;
+            for (auto& pm : ip->members())
+                if (pm.kind == SymbolKind::Parameter ||
+                    pm.kind == SymbolKind::TypeParameter) {
+                    generic = true;
+                    return nullptr;
+                }
+        }
+        return &ct;
+    }
+    return nullptr;
+}
+
 // § r10fsv3 S5.  Surelog cannot size an enum declared with NO base type
 // (`typedef enum { A, B } e;`) — the same blind spot § r10fsv2 R-c measured on
 // pattern substitution — so such a member contributes ZERO bits to the packed

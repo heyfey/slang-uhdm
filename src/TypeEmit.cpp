@@ -28722,6 +28722,57 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     }
                 }
             }
+            // § classStaticCallBinds501 (r11u501, R11U501_CLSCALL_OFF) — the
+            // syntax road of the v1.88 class_scope arm (the law and its
+            // Surelog citations are at unitClassStaticCall501, EmitHelpers.h):
+            // `C::f(args)` with `C` a compilation-unit class is a func_call
+            // named `C::f` at the CLASS-NAME token (golden SC sc30, the
+            // definition listing of a gen-if's continuous assignment, 6:16-6:17
+            // where ours was anonymous over the whole call), linked to the
+            // class's own function.
+            const ClassType* cls501 = nullptr;
+            slang::SourceRange tok501;
+            std::string mth501;
+            if (!qualPkgFn18 && inv.arguments &&
+                inv.left->kind == syntax::SyntaxKind::ScopedName) {
+                auto& sn501 = inv.left->as<syntax::ScopedNameSyntax>();
+                const syntax::NameSyntax* first501 = sn501.left.get();
+                bool colons501 =
+                    sn501.separator.kind == slang::parsing::TokenKind::DoubleColon;
+                while (colons501 && first501 &&
+                       first501->kind == syntax::SyntaxKind::ScopedName) {
+                    auto& q501 = first501->as<syntax::ScopedNameSyntax>();
+                    if (q501.separator.kind != slang::parsing::TokenKind::DoubleColon)
+                        colons501 = false;
+                    first501 = q501.left.get();
+                }
+                slang::parsing::Token ft501;
+                if (colons501 && first501 &&
+                    first501->kind == syntax::SyntaxKind::IdentifierName)
+                    ft501 = first501->as<syntax::IdentifierNameSyntax>().identifier;
+                else if (colons501 && first501 &&
+                         first501->kind == syntax::SyntaxKind::ClassName)
+                    ft501 = first501->as<syntax::ClassNameSyntax>().identifier;
+                if (ft501 && sn501.right &&
+                    sn501.right->kind == syntax::SyntaxKind::IdentifierName) {
+                    bool gen501 = false;
+                    mth501 = std::string(sn501.right->as<syntax::IdentifierNameSyntax>()
+                                             .identifier.valueText());
+                    cls501 = unitClassStaticCall501(comp, ft501.valueText(), gen501);
+                    if (cls501 && !lawOn(501, "R11U501_CLSCALL_OFF"))
+                        cls501 = nullptr;
+                    // A builtin class is not registered yet when a module
+                    // compiles (see the call arm in ExprEmit.cpp).
+                    if (cls501 && builtins &&
+                        fullFilePath(cls501->location) == builtinFilePath &&
+                        !inGenScopeProc && !elabConnEmit21 && !inElabGenScope501(parent))
+                        cls501 = nullptr;
+                    if (cls501) {
+                        fc->VpiName(std::string(ft501.valueText()) + "::" + mth501);
+                        tok501 = ft501.range();
+                    }
+                }
+            }
             fc->VpiParent(parent);
             // TYPE-BOUND contexts anchor at the callee NAME token; expression
             // contexts keep the full call span (Surelog) — except the
@@ -28822,6 +28873,30 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // one, in the def view, whatever the statement kind.
             if (qualPkgFn18)
                 fc->Function(qualPkgFn18);
+            if (cls501) {
+                clsCalls501().insert(fc);
+                setLoc(fc, tok501);
+                const SubroutineSymbol* tgt501 = nullptr;
+                if (auto* m501 = cls501->find(mth501);
+                    m501 && m501->kind == SymbolKind::Subroutine &&
+                    m501->getParentScope() == static_cast<const Scope*>(cls501) &&
+                    m501->as<SubroutineSymbol>().subroutineKind == SubroutineKind::Function &&
+                    !inGenScopeProc && !elabConnEmit21 && !inElabGenScope501(parent))
+                    tgt501 = &m501->as<SubroutineSymbol>();
+                if (tgt501) {
+                    if (auto it501 = subMap.find(tgt501);
+                        it501 != subMap.end() && it501->second.tf) {
+                        if (clsBindName501(fc, it501->second.tf,
+                                           fixOn(501, "R11V501_NAMEBIND_OFF")))
+                            fc->Function((UHDM::function*)it501->second.tf);
+                    }
+                    else
+                        pendingScopedCallBind26.push_back({fc, tgt501});
+                }
+                lawTrace(501, "§ classStaticCallBinds501",
+                         "syntax " + std::string(fc->VpiName()) +
+                             (tgt501 ? " linked" : " unlinked"));
+            }
             // Only TYPEDEF/PORT-context bounds (tfContext) link the
             // function; gen-conn call args stay unbound (Surelog).
             if (tfContext)

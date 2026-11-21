@@ -33604,6 +33604,9 @@ void UhdmExporter::drainScopedCallBind26() {
         auto it26 = subMap.find(sym26);
         if (it26 == subMap.end() || !it26->second.tf)
             continue;
+        if (!clsBindName501(c26, it26->second.tf,
+                            fixOn(501, "R11V501_NAMEBIND_OFF")))
+            continue;
         if (c26->UhdmType() == UHDM::uhdmfunc_call) {
             if (it26->second.tf->UhdmType() == UHDM::uhdmfunction)
                 ((UHDM::func_call*)c26)->Function(
