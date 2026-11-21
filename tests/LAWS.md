@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3506. Cases in the gate: 32733, tied to one law 31482, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2841;
+Laws with a commit on this branch: 2843;
 laws with cases in the gate: 2532.
 
 ## 1. Laws
@@ -27064,7 +27064,7 @@ laws with cases in the gate: 2532.
 - also mentioned by: r10uvm145repro r10uvm152repro r10v145repro
 
 ### `tfItemLocalDeclaredAsData502`
-- commits: none on this branch
+- commits: 49d20265e
 - pass: v11u502repro
 - switches: R11V502_WRAPBLOCK_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -27080,7 +27080,7 @@ laws with cases in the gate: 2532.
 - also mentioned by: r10uvm148repro r10uvm157repro
 
 ### `tfItemLocalInitPrepends502`
-- commits: none on this branch
+- commits: 49d20265e
 - pass: v11u502repro
 - switches: R11V502_WRAPBLOCK_OFF
 - source: src/StmtEmit.cpp(4)
