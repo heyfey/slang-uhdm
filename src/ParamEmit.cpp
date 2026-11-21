@@ -2670,6 +2670,10 @@ bool UhdmExporter::paramDefRhsIsOp(const ParameterSymbol& ps,
     auto* init = ps.getInitializer();
     if (!init)
         return false;
+    // § pkgPackedConcatFolds496 — Surelog v1.88 folds this package
+    // parameter's concatenation, so no reader sees an operation.
+    if (pkgPackedConcatFolds496(ps))
+        return false;
     // § castDefaultPatternConcat — `int'{default: X}` reduces to a constant in
     // every RESOLVED view, so its def Rhs being an operation does not keep a
     // module-side read symbolic.
@@ -17760,6 +17764,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                    init->as<ConversionExpression>().isImplicit())
                 init = &init->as<ConversionExpression>().operand();
             UHDM::any* rhs = nullptr;
+            bool catDef496 = false;  // § pkgCatDefaultReadIsFoldedBin496 fired
             // `parameter value = (1:2:3)`: slang binds only the typical arm,
             // Surelog keeps the whole min:typ:max as an unfolded
             // operation(38) in BOTH views.  emitExpr rebuilds it from the
@@ -17768,6 +17773,107 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // dispatch explicitly.
             if (init->kind == ExpressionKind::MinTypMax)
                 rhs = emitExpr(*init, pa, prefix, netMap);
+                // § pkgCatCopyIsFoldedBin496 (r11u496, R11U496_CATCOPY_OFF;
+                // predicate § pkgPackedConcatFolds496) — a module's MATERIALIZED import copy of a package
+                // parameter whose packed-target concatenation Surelog v1.88
+                // folds (CompileHelper.cpp:3980-4047) is the package's folded
+                // constant in BOTH module listings: BIN at the parameter's
+                // width over the whole init span, with the importer's
+                // ref_typespec; the DEF listing writes no vpiDecompile, the
+                // ELAB listing writes `<w>'b<bits>`; the package's own ELABORATED
+                // listing, and an import copy inside ANOTHER package in both of
+                // its listings (u2r ibex_tracer: ibex_tracer_pkg's copy of
+                // ibex_pkg::CSR_MARCHID_VALUE), are the same constant with no
+                // vpiDecompile (grid g1).
+                if (!rhs && !funcScope && !overridden &&
+                    ((!inPackage && isImported) || (inPackage && (isImported || topView))) &&
+                    pkgCatTop496(ps) && psValue459().isInteger() &&
+                    lawOn(496, "R11U496_CATCOPY_OFF")) {
+                    int32_t w496 = (int32_t)ps.getType().getBitWidth();
+                    int k496 = pkgCatTop496(ps);
+                    std::string b496 =
+                        pkgCatDigits496(ps, psValue459().integer(), w496, k496);
+                    auto* c496 = s.MakeConstant();
+                    if (!defViewOrig9 && !inPackage)
+                        c496->VpiDecompile(std::to_string(w496) + "'b" + b496);
+                    else if (k496 == 2)
+                        c496->VpiDecompile(b496);
+                    c496->VpiSize(w496);
+                    c496->VpiValue("BIN:" + b496);
+                    c496->VpiConstType(vpiBinaryConst);
+                    c496->VpiParent(pa);
+                    setLoc(c496, init->sourceRange);
+                    auto* rt496 = s.MakeRef_typespec();
+                    std::string tsPfx496 = prefix;
+                    if (tsPfx496.size() >= 2 &&
+                        tsPfx496.compare(tsPfx496.size() - 2, 2, "::") == 0)
+                        tsPfx496.resize(tsPfx496.size() - 2);
+                    rt496->VpiFullName(tsPfx496);
+                    rt496->VpiParent(c496);
+                    c496->Typespec(rt496);
+                    rhsRt = rt496;
+                    rhs = c496;
+                    lawTrace(496, "pkgPackedConcatFolds496",
+                             std::string(ps.name) + (defViewOrig9 ? " def " : " elab ") + b496);
+                }
+                // § pkgCatDefaultReadIsFoldedBin496 (r11u496,
+                // R11U496_CATDEFAULT_OFF) — a MODULE parameter whose default
+                // is a bare read of such a package parameter (`parameter
+                // logic [31:0] P = pkg::IDCODE`) takes, in the ELABORATED
+                // listing, the package's folded constant: BIN `<w>'b<bits>`
+                // over the whole default, its ref_typespec named by the
+                // module and bound to the PACKAGE parameter's typespec (u2r
+                // pkg_concat_param_default 26:55-69 -> logic_typespec 14:14).
+                // A concatenation only, at equal widths; the definition
+                // listing is the read road (pkgCatReadBin496, paHome).
+                if (!rhs && !inPackage && !isImported && !funcScope &&
+                    !overridden && topView && !defViewOrig9) {
+                    const Expression* ri496 = init;
+                    while (ri496->kind == ExpressionKind::Conversion &&
+                           ri496->as<ConversionExpression>().isImplicit())
+                        ri496 = &ri496->as<ConversionExpression>().operand();
+                    if (ri496->kind == ExpressionKind::NamedValue &&
+                        ri496->as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter) {
+                        auto& pp496 = ri496->as<NamedValueExpression>()
+                                          .symbol.as<ParameterSymbol>();
+                        auto& pv496 = pp496.getValue();
+                        int32_t w496 = (int32_t)pp496.getType().getBitWidth();
+                        if (pkgCatTop496(pp496) == 1 && pv496.isInteger() &&
+                            w496 == (int32_t)ps.getType().getBitWidth() &&
+                            lawOn(496, "R11U496_CATDEFAULT_OFF")) {
+                            int k496 = 1;
+                            std::string b496 =
+                                pkgCatDigits496(pp496, pv496.integer(), w496, k496);
+                            auto* c496 = s.MakeConstant();
+                            c496->VpiDecompile(std::to_string(w496) + "'b" + b496);
+                            c496->VpiSize(w496);
+                            c496->VpiValue("BIN:" + b496);
+                            c496->VpiConstType(vpiBinaryConst);
+                            c496->VpiParent(pa);
+                            setLoc(c496, init->sourceRange);
+                            auto* rt496 = s.MakeRef_typespec();
+                            std::string tsPfx496 = prefix;
+                            if (tsPfx496.size() >= 2 &&
+                                tsPfx496.compare(tsPfx496.size() - 2, 2, "::") == 0)
+                                tsPfx496.resize(tsPfx496.size() - 2);
+                            if (!tsPfx496.empty() && tsPfx496.back() == '.')
+                                tsPfx496.pop_back();
+                            rt496->VpiFullName(tsPfx496);
+                            rt496->VpiParent(c496);
+                            if (auto po496 = pkgParamObjTop.find(&pp496);
+                                po496 != pkgParamObjTop.end() && po496->second &&
+                                po496->second->Typespec())
+                                rt496->Actual_typespec(
+                                    po496->second->Typespec()->Actual_typespec());
+                            c496->Typespec(rt496);
+                            rhs = c496;
+                            catDef496 = true;
+                            lawTrace(496, "pkgCatDefaultReadIsFoldedBin496",
+                                     std::string(ps.name) + " " + b496);
+                        }
+                    }
+                }
             // § bitsTypeParamArgNeverFolds53 — THE ELABORATED HALF, and it is
             // the same dispatch for the same reason.  `compileBits`
             // (Surelog src/DesignCompile/CompileExpression.cpp:4686) can only
@@ -19219,11 +19325,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                          // or unary operation refuses the whole substitution
                          // (`substituteAssignedValue` recurses into operands).
                          // A conditional does NOT recurse — see the law.
-                         !(inPackage && concatBearing54(*init)) &&
+                         // § pkgPackedConcatFolds496 (EmitHelpers.h): a
+                         // PACKED-target concat Surelog v1.88 folds is not
+                         // kept, in the package and in every importer.
+                         !(inPackage && concatBearing54(*init) &&
+                           !pkgPackedConcatFolds496(ps)) &&
                          // A materialized IMPORTED param's concat init keeps
                          // the operation in the elab view too (Surelog).
                          !(isImported && stripImplicitConv(*init).kind ==
-                                             ExpressionKind::Concatenation) &&
+                                             ExpressionKind::Concatenation &&
+                           !pkgPackedConcatFolds496(ps)) &&
                          // § impUnbasedLitKept405 (r11u405,
                          // R11U405_IMPUNBASED_OFF) — a materialized IMPORTED
                          // untyped parameter whose package default is an
@@ -25361,8 +25472,9 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // S9).  The Reduce::No road this flag already names for a
                 // MULTIDIMENSIONAL parameter is the same road: nothing in the
                 // tree is reduced, so nothing in it is substituted.
-                if (inPackage && topView && concatBearing54(*init))
-                    pkgElabSymOperands = true; if (impCopyConcat111On() && !inPackage && isImported && concatBearing54(*init) && !hasQualParamRef111(*init, ps.getParentScope())) pkgElabSymOperands = true;
+                if (inPackage && topView && concatBearing54(*init) &&
+                    !pkgPackedConcatFolds496(ps))  // § pkgPackedConcatFolds496
+                    pkgElabSymOperands = true; if (impCopyConcat111On() && !inPackage && isImported && concatBearing54(*init) && !hasQualParamRef111(*init, ps.getParentScope()) && !pkgPackedConcatFolds496(ps)) pkgElabSymOperands = true;
                 // Same Reduce::No gate, MODULE scope: a multidimensional
                 // localparam's elab Rhs is copied from the def form, so the
                 // call arguments inside it are not reduced either (the
@@ -28796,7 +28908,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // (elabMultiDimNoTs9, measured above). This site used to
                     // spell the same test with an extra `isImported`; the
                     // import was never the discriminator.
-                    !elabMultiDimNoTs9 &&
+                    !elabMultiDimNoTs9 && !catDef496 &&
                     wantTs && rhs->UhdmType() == UHDM::uhdmconstant &&
                     (sik.kind == ExpressionKind::IntegerLiteral ||
                      sik.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||

@@ -8734,6 +8734,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         if (ue->UhdmType() == UHDM::uhdmconstant)
                             if (auto* pp114 = caseItemPkgParam114(*e, q114)) {
                                 if (!q114 && caseItemImpRef114On() &&
+                                    !pkgPackedConcatFolds496(*pp114) &&
                                     pp114->getInitializer() &&
                                     concatBearing114(*pp114->getInitializer()) &&
                                     impCopyRhsNonConst114(parent, pp114->name) == 1) {
@@ -8743,7 +8744,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     setLoc(r114, e->sourceRange);
                                     ue = r114;
                                 }
-                                else if (q114 && caseItemQualRef114On()) {
+                                else if (q114 && caseItemQualRef114On() &&
+                                         // § pkgPackedConcatFolds496: v1.88
+                                         // folds this package Rhs, so the
+                                         // case item reads the constant
+                                         !pkgPackedConcatFolds496(*pp114)) {
                                     auto& pk114 = pp114->getParentScope()->asSymbol();
                                     const UHDM::parameter* pd114 = nullptr;
                                     bool nc114 = false;

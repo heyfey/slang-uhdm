@@ -30944,6 +30944,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 std::string::npos) &&
                     psym.getInitializer() &&
                     concatBearing114(*psym.getInitializer()) &&
+                    !pkgPackedConcatFolds496(psym) &&
                     impCopyRhsNonConst114(parent, nv.symbol.name) == 1) {
                     ref->VpiFullName(joinRef(prefix, nv.symbol.name));
                     ref->VpiParent(parent);
@@ -31024,7 +31025,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     !(parent && parent->UhdmType() == UHDM::uhdmparam_assign) &&
                     psym.getInitializer() &&
                     red102XzUnderOp102(*psym.getInitializer(), basedX102,
-                                       false);
+                                       false) &&
+                    !pkgCatTop496(psym);  // § pkgPackedConcatFolds496: folded
                 // § xzPkgLeafFoldIsRhsCopy427 (r11u427, R11U427_XPKGFOLD_OFF)
                 // — a module-side read of a PACKAGE parameter whose
                 // initializer is a based literal LEAF holding x / z / ?
@@ -31062,7 +31064,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                 }
                 if ((cv.isInteger() && !cv.integer().hasUnknown() && !xz102) ||
-                    xLeaf427) {
+                    xLeaf427 ||
+                    // § pkgPackedConcatFolds496 — an x/z bit reached through
+                    // an operand parameter still folds (grid g1 a45 BIN:x1x1)
+                    (cv.isInteger() && !xz102 && pkgCatTop496(psym))) {
                     auto* c = s.MakeConstant();
                     // ===== § pkgParamMinusIsIntReduce94 (r11u94) — r11u91's
                     // R2 (LAW B) and R3 (LAW C), one decoded rule with two
@@ -31557,6 +31562,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // source HEX form module-side too (Surelog).
                     if (typedPkgParam)
                         enumOriginHexRecode(c, psym.getInitializer());
+                    // § pkgPackedConcatFolds496 (r11u496, EmitHelpers.h) — the
+                    // read of a package parameter whose packed-target
+                    // concatenation Surelog v1.88 folds is that fold's BIN
+                    // constant: no vpiDecompile through a wildcard import
+                    // (the module's materialized copy, grid g1 a01), `<w>'b`
+                    // for a package-qualified read (a02).
+                    const bool cat496 = pkgCatReadBin496(
+                        c, psym, expr,
+                        parent && parent->UhdmType() == UHDM::uhdmparam_assign);
                     // ===== § intCompareIsMinusOne97 (r11u97) — LAW C,
                     // r11v96's RV96-3.  A COMPARISON IS A ONE-BIT ANSWER, AND
                     // ONE DECLARED TYPE TURNS IT INTO MINUS ONE.
@@ -31651,7 +31665,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         parent &&
                         parent->UhdmType() == UHDM::uhdmparam_assign;
                     const Expression* ci97 =
-                        paHome97 ? nullptr : psym.getInitializer();
+                        (paHome97 || cat496) ? nullptr : psym.getInitializer();
                     if (ci97) {
                         ASTContext cctx97(comp.getRoot(), LookupLocation::max);
                         bool crv97 = false;

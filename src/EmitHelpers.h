@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "slang/ast/ASTVisitor.h"
+#include "slang/ast/EvalContext.h"
 #include "slang/ast/Compilation.h"
 #include "slang/ast/TimingControl.h"
 #include "slang/ast/expressions/AssignmentExpressions.h"
@@ -14357,6 +14358,213 @@ inline bool caseItemImpRef114On() {
     static const bool on = lawOn(114, "R11U114_F2_OFF");
     return on;
 }
+// § pkgPackedConcatFolds496 (r11u496, R11U496_PKGCATFOLD_OFF) — the PREDICATE.
+//
+// Surelog v1.88 `CompileHelper::compileParameterDeclaration`
+// (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:3980-4047, commit
+// 0c946cf656 "fold a concatenation assigned to a PACKED package parameter")
+// compiles a PACKAGE (or $unit) parameter whose RHS holds a `{...}` with the
+// package pass's own reduce mode instead of forcing Reduce::No, so in the
+// Reduce::Yes pass (CompilePackage.cpp:63) the RHS folds to a constant like
+// any arithmetic RHS (:4045-4047), when ALL of:
+//   * the parameter is not multidimensional (isMultidimensional, :3938 — two
+//     or more WRITTEN packed ranges on a logic/bit typespec, or unpacked dims);
+//   * the RHS subtree holds a Constant_concatenation (:3985);
+//   * no slIntConst in the RHS spells x, z or ? (:4002-4010);
+//   * no Assignment_pattern / Array_member_label / DEFAULT in it (:4011-4020);
+//   * the parameter's typespec is logic, bit, int, integer, byte, shortint or
+//     longint (:4021-4036): an untyped parameter (no typespec), a struct,
+//     union, enum, time, real or packed_array typespec keeps Reduce::No.
+// The DEFINITION package listing is the Reduce::No compile (:4165-4171) and
+// keeps the operation.
+// Golden grid tools/probe/r11u496repro (Surelog v1.88): folds for logic,
+// localparam, bit, int, integer, byte, shortint, longint, int unsigned,
+// signed, reg, 1-bit bit, implicit `[3:0]`, implicit `[1:0][1:0]` (no
+// typespec ranges, see writtenPackedDimCount), implicit `signed`, a typedef
+// of logic (same and other package), replication, concat under `+`, wide
+// (72 bits), enum-member operands, cross-package operands, an x reached
+// through a PARAMETER operand, $unit; keeps for untyped, struct, enum cast,
+// enum typedef, packed-array typedef, `logic [1:0][1:0]`, unpacked, time,
+// a literal x or ? operand.
+inline bool pkgPackedConcatFolds496(const ParameterSymbol& ps) {
+    auto* sc = ps.getParentScope();
+    if (!sc)
+        return false;
+    auto sk = sc->asSymbol().kind;
+    if (sk != SymbolKind::Package && sk != SymbolKind::CompilationUnit)
+        return false;
+    const DeclaredType* dt = ps.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* isyn = dt->getInitializerSyntax();
+    auto* tsyn = dt->getTypeSyntax();
+    if (!isyn || !tsyn)
+        return false;
+    // unpacked dimensions on the declarator
+    if (auto* ds = ps.getSyntax())
+        if (ds->kind == syntax::SyntaxKind::Declarator &&
+            !ds->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    auto& ct = ps.getType().getCanonicalType();
+    if (ct.isUnpackedArray())
+        return false;
+    // the typespec kind: implicit with a signing or a range is logic; a
+    // keyword or typedef must reach logic/bit (at most ONE packed range: two
+    // make isMultidimensional true, a typedef element makes a
+    // packed_array_typespec) or an integer atom other than time.
+    if (tsyn->kind == syntax::SyntaxKind::ImplicitType) {
+        auto& it = tsyn->as<syntax::ImplicitTypeSyntax>();
+        if (!it.signing.valid() && it.dimensions.empty())
+            return false;  // untyped: no typespec
+    }
+    else if (ct.kind == SymbolKind::PredefinedIntegerType) {
+        if (ct.as<PredefinedIntegerType>().integerKind ==
+            PredefinedIntegerType::Time)
+            return false;
+    }
+    else if (ct.kind == SymbolKind::PackedArrayType) {
+        if (ct.as<PackedArrayType>().elementType.getCanonicalType().kind !=
+            SymbolKind::ScalarType)
+            return false;
+    }
+    else if (ct.kind != SymbolKind::ScalarType)
+        return false;
+    bool hasCat = false, bad = false;
+    std::function<void(const syntax::SyntaxNode&)> walk =
+        [&](const syntax::SyntaxNode& n) {
+            if (bad)
+                return;
+            switch (n.kind) {
+                case syntax::SyntaxKind::ConcatenationExpression:
+                case syntax::SyntaxKind::MultipleConcatenationExpression:
+                    hasCat = true;
+                    break;
+                case syntax::SyntaxKind::AssignmentPatternExpression:
+                case syntax::SyntaxKind::SimpleAssignmentPattern:
+                case syntax::SyntaxKind::StructuredAssignmentPattern:
+                case syntax::SyntaxKind::ReplicatedAssignmentPattern:
+                    bad = true;
+                    return;
+                case syntax::SyntaxKind::IntegerVectorExpression: {
+                    auto v = n.as<syntax::IntegerVectorExpressionSyntax>().value.rawText();
+                    if (v.find_first_of("xXzZ?") != std::string_view::npos) {
+                        bad = true;
+                        return;
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    walk(*c);
+        };
+    walk(*isyn);
+    if (!hasCat || bad)
+        return false;
+    return lawOn(496, "R11U496_PKGCATFOLD_OFF");
+}
+
+
+// § pkgPackedConcatFolds496 — the folded constant's bits: BIN digits of the
+// parameter's value at its width, x / z kept lowercase (golden a45 BIN:x1x1).
+inline std::string pkgCatBits496(const slang::SVInt& v, int32_t w) {
+    std::string b;
+    for (int32_t i = w - 1; i >= 0; i--) {
+        auto bit = v[i];
+        b += bit.isUnknown() ? (bit.value == slang::logic_t::z.value ? 'z' : 'x')
+                             : ((bool)bit ? '1' : '0');
+    }
+    return b;
+}
+
+// § pkgPackedConcatFolds496, verifier fix (v11u496, R11V496_CATWIDTH_OFF)
+// — the folded constant's digits follow the CONCATENATION's own width wc,
+// not the parameter's width w (golden v1.88, tools/probe/v11u496repro
+// f01-f04, b36, b37): wc < w writes the wc digits unextended (size stays
+// w); wc > w truncates a concatenation to w digits and gives it the bare
+// digits as vpiDecompile (the replication form), while a replication keeps
+// all wc digits.  `k` (1 concat, 2 replication) is the decompile form and
+// is raised to 2 for a truncated concatenation.
+inline std::string pkgCatDigits496(const ParameterSymbol& ps,
+                                   const slang::SVInt& v, int32_t w, int& k) {
+    if (!fixOn(496, "R11V496_CATWIDTH_OFF") || !ps.getInitializer())
+        return pkgCatBits496(v, w);
+    const Expression* e = ps.getInitializer();
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int32_t wc = e->type ? (int32_t)e->type->getBitWidth() : 0;
+    if (wc <= 0 || wc == w)
+        return pkgCatBits496(v, w);
+    if (wc < w)
+        return pkgCatBits496(v, wc);
+    if (k == 1) {
+        k = 2;
+        return pkgCatBits496(v, w);
+    }
+    auto* sc = ps.getParentScope();
+    if (!sc)
+        return pkgCatBits496(v, w);
+    ASTContext actx(*sc, LookupLocation::max);
+    EvalContext ec(actx);
+    ConstantValue full = e->eval(ec);
+    if (!full.isInteger() || (int32_t)full.integer().getBitWidth() != wc)
+        return pkgCatBits496(v, w);
+    return pkgCatBits496(full.integer(), wc);
+}
+
+// § pkgPackedConcatFolds496 — the TOP of the initializer is the
+// concatenation itself (a concat under `+` folds through the arithmetic
+// road, which already writes golden's UINT; grid g1 a16).
+// Answers 1 for a concatenation, 2 for a replication (`{2{C0}}`), whose
+// folded constant also carries its bare bits as vpiDecompile where a
+// concatenation's carries none (grid g1 a15, a54, a55, a56).
+inline int pkgCatTop496(const ParameterSymbol& ps) {
+    auto* in = ps.getInitializer();
+    if (!in)
+        return 0;
+    const Expression* e = in;
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int k = e->kind == ExpressionKind::Concatenation ? 1
+            : e->kind == ExpressionKind::Replication ? 2
+                                                      : 0;
+    return k && pkgPackedConcatFolds496(ps) ? k : 0;
+}
+
+// § pkgCatReadIsFoldedBin496 (R11U496_CATREAD_OFF) — the module-side READ
+// of such a parameter (§ pkgPackedConcatFolds496): rewrite the read's
+// constant to the fold's BIN form.  `<w>'b<bits>` decompile only for a
+// package-QUALIFIED read; through a wildcard import none for a
+// concatenation, the bare bits for a replication.
+inline bool pkgCatReadBin496(UHDM::constant* c, const ParameterSymbol& ps,
+                             const Expression& rd, bool paHome = false) {
+    int k = c ? pkgCatTop496(ps) : 0;
+    if (!k || !lawOn(496, "R11U496_CATREAD_OFF"))
+        return false;
+    auto& cv = ps.getValue();
+    if (!cv.isInteger())
+        return false;
+    int32_t w = (int32_t)ps.getType().getBitWidth();
+    std::string b = pkgCatDigits496(ps, cv.integer(), w, k);
+    bool qual = rd.syntax ? rd.syntax->kind == syntax::SyntaxKind::ScopedName
+                          : false;
+    // A module PARAMETER default (`parameter P = pkg::X`, the param_assign
+    // home) is the package constant itself in the definition listing: no
+    // `<w>'b` even when qualified (u2r pkg_concat_param_default 26:55).
+    c->VpiDecompile(qual && !paHome ? std::to_string(w) + "'b" + b
+                                    : (k == 2 ? b : std::string()));
+    c->VpiSize(w);
+    c->VpiValue("BIN:" + b);
+    c->VpiConstType(vpiBinaryConst);
+    lawTrace(496, "pkgPackedConcatFolds496", std::string(ps.name) + " read " + b);
+    return true;
+}
+
+
 /// § pkgQualOpReadIsRef114 (FACE 2, qualified half) — `pkg::P` read in a
 /// module body: the producer's package-qualified arm folds a scalar value but
 /// not a concat/pattern-bearing one, so such a P stays `ref_obj (pkg::P)`, name
