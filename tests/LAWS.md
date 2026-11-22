@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3518. Cases in the gate: 33272, tied to one law 32021, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2850;
+Laws with a commit on this branch: 2855;
 laws with cases in the gate: 2544.
 
 ## 1. Laws
@@ -7964,7 +7964,7 @@ laws with cases in the gate: 2544.
 - cases in the evidence (tools/probe/): r11u403repro/cases/FD/fd01_prop_root_unit_import/dut.sv r11u403repro/cases/FD/fd02_formal_then_prop_root/dut.sv r11u403repro/cases/FD/fd03_distinct_names/dut.sv r11u403repro/cases/FD/fd04_nested_if_selfassign/dut.sv r11u403repro/cases/FD/fd05_prior_assign/dut.sv v11u403repro/cases/VD/vd01_explicit_this_root/dut.sv v11u403repro/cases/VD/vd03_oob_prop_root_elem/dut.sv
 
 ### `dottedSizeCastLogicTs506`
-- commits: none on this branch
+- commits: 98dd84633
 - pass: r11u506repro (verified by v11u506repro)
 - switches: R11U506_CASTMASK_OFF R11U506_CASTNOPTS_OFF R11U506_DOTCASTTS_OFF R11U506_OFF R11U506_PARAMCASTTS_OFF R11U506_PKGREFRHS_OFF
 - source: src/ExprEmit.cpp(4) src/TypeEmit.cpp(2)
@@ -20136,7 +20136,7 @@ laws with cases in the gate: 2544.
 - also mentioned by: r11u170verify
 
 ### `paramSizeCastLogicTs506`
-- commits: none on this branch
+- commits: 98dd84633
 - pass: r11u506repro (verified by v11u506repro)
 - switches: R11U506_CASTMASK_OFF R11U506_CASTNOPTS_OFF R11U506_DOTCASTTS_OFF R11U506_OFF R11U506_PARAMCASTTS_OFF R11U506_PKGREFRHS_OFF
 - source: src/ExprEmit.cpp(6) src/ParamEmit.cpp(1)
@@ -20144,7 +20144,7 @@ laws with cases in the gate: 2544.
 - cases in the evidence (tools/probe/): r11u506repro/cases/B/b13_paren/dut.sv? r11u506repro/cases/B/b18_subr_local/dut.sv? r11u506repro/cases/B/b22_interface/dut.sv? r11u506repro/cases/B/b25_class/dut.sv? r11u506repro/cases/B/b28_paren_computed/dut.sv? r11u506repro/cases/B/b32_fold_neg/dut.sv? r11u506repro/cases/D/d06_override/dut.sv? v11u506repro/cases/VC/c30_range/dut.sv? v11u506repro/cases/VC/c31_port_conn/dut.sv? v11u506repro/cases/VD/d10_nested_struct/dut.sv? v11u506repro/cases/VD/d13_two_inst/dut.sv? v11u506repro/cases/VD/d14_pkg_fn/dut.sv? v11u506repro/cases/VD/d17_genif_func/dut.sv? v11u506repro/cases/VG/g06_gen_localparam/dut.sv? v11u506repro/cases/VI/i04_class_param_method/dut.sv? v11u506repro/cases/VI/i06_class_pkg_param/dut.sv? v11u506repro/cases/VI/i07_iface_port_param/dut.sv? v11u506repro/cases/VN/n02_comp_class/dut.sv? v11u506repro/cases/VN/n04_comp_bare_and_paren/dut.sv? v11u506repro/cases/VN/n05_comp_paren_then_bare/dut.sv? v11u506repro/cases/VP/p03_func_local_import/dut.sv? v11u506repro/cases/VP/p06_pkg_param_init_chain/dut.sv? v11u506repro/cases/VP/p08_shadow_local/dut.sv? v11u506repro/cases/VS/s01_neg_lit/dut.sv? v11u506repro/cases/VS/s02_signed_based/dut.sv? v11u506repro/cases/VS/s09_mask_w65/dut.sv? v11u506repro/cases/VS/s10_unsized/dut.sv? v11u506repro/cases/VS/s12_xz/dut.sv? v11u506repro/cases/VS/s14_negdec/dut.sv? v11u506repro/cases/VS/s19_signed_param_operand/dut.sv? v11u506repro/cases/VX/x01_iface_port_fold/dut.sv? v11u506repro/cases/VX/x02_gen_struct_lp/dut.sv? v11u506repro/cases/VX/x05_unit_import_pkg_fn/dut.sv? v11u506repro/cases/VX/x12_two_modules_same_param_name/dut.sv?
 
 ### `paramSizeCastMasks506`
-- commits: none on this branch
+- commits: 98dd84633
 - pass: r11u506repro (verified by v11u506repro)
 - switches: R11U506_CASTMASK_OFF R11U506_CASTNOPTS_OFF R11U506_DOTCASTTS_OFF R11U506_OFF R11U506_PARAMCASTTS_OFF R11U506_PKGREFRHS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -20152,7 +20152,7 @@ laws with cases in the gate: 2544.
 - cases in the evidence (tools/probe/): r11u506repro/cases/B/b13_paren/dut.sv? r11u506repro/cases/B/b18_subr_local/dut.sv? r11u506repro/cases/B/b22_interface/dut.sv? r11u506repro/cases/B/b25_class/dut.sv? r11u506repro/cases/B/b28_paren_computed/dut.sv? r11u506repro/cases/B/b32_fold_neg/dut.sv? r11u506repro/cases/D/d06_override/dut.sv? v11u506repro/cases/VC/c30_range/dut.sv? v11u506repro/cases/VC/c31_port_conn/dut.sv? v11u506repro/cases/VD/d10_nested_struct/dut.sv? v11u506repro/cases/VD/d13_two_inst/dut.sv? v11u506repro/cases/VD/d14_pkg_fn/dut.sv? v11u506repro/cases/VD/d17_genif_func/dut.sv? v11u506repro/cases/VG/g06_gen_localparam/dut.sv? v11u506repro/cases/VI/i04_class_param_method/dut.sv? v11u506repro/cases/VI/i06_class_pkg_param/dut.sv? v11u506repro/cases/VI/i07_iface_port_param/dut.sv? v11u506repro/cases/VN/n02_comp_class/dut.sv? v11u506repro/cases/VN/n04_comp_bare_and_paren/dut.sv? v11u506repro/cases/VN/n05_comp_paren_then_bare/dut.sv? v11u506repro/cases/VP/p03_func_local_import/dut.sv? v11u506repro/cases/VP/p06_pkg_param_init_chain/dut.sv? v11u506repro/cases/VP/p08_shadow_local/dut.sv? v11u506repro/cases/VS/s01_neg_lit/dut.sv? v11u506repro/cases/VS/s02_signed_based/dut.sv? v11u506repro/cases/VS/s09_mask_w65/dut.sv? v11u506repro/cases/VS/s10_unsized/dut.sv? v11u506repro/cases/VS/s12_xz/dut.sv? v11u506repro/cases/VS/s14_negdec/dut.sv? v11u506repro/cases/VS/s19_signed_param_operand/dut.sv? v11u506repro/cases/VX/x01_iface_port_fold/dut.sv? v11u506repro/cases/VX/x02_gen_struct_lp/dut.sv? v11u506repro/cases/VX/x05_unit_import_pkg_fn/dut.sv? v11u506repro/cases/VX/x12_two_modules_same_param_name/dut.sv?
 
 ### `paramSizeCastNoParamTs506`
-- commits: none on this branch
+- commits: 98dd84633
 - pass: r11u506repro (verified by v11u506repro)
 - switches: R11U506_CASTMASK_OFF R11U506_CASTNOPTS_OFF R11U506_DOTCASTTS_OFF R11U506_OFF R11U506_PARAMCASTTS_OFF R11U506_PKGREFRHS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22596,7 +22596,7 @@ laws with cases in the gate: 2544.
 - cases in the evidence (tools/probe/): v11u260repro/cases/VX/vx10_gen_func/dut.sv
 
 ### `pkgSizeCastRefBindsRhs506`
-- commits: none on this branch
+- commits: 98dd84633
 - pass: r11u506repro (verified by v11u506repro)
 - switches: R11U506_CASTMASK_OFF R11U506_CASTNOPTS_OFF R11U506_DOTCASTTS_OFF R11U506_OFF R11U506_PARAMCASTTS_OFF R11U506_PKGREFRHS_OFF
 - source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(2)
