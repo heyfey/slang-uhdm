@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3529. Cases in the gate: 33464, tied to one law 32213, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2857;
+Laws with a commit on this branch: 2866;
 laws with cases in the gate: 2555.
 
 ## 1. Laws
@@ -336,7 +336,7 @@ laws with cases in the gate: 2555.
 - cases in the evidence (tools/probe/): v11u420repro/cases/VP/vp01/dut.sv v11u420repro/cases/VP/vp05/dut.sv v11u420repro/cases/VP/vp07/dut.sv v11u420repro/cases/VP/vp08/dut.sv v11u420repro/cases/VP/vp09/dut.sv v11u420repro/cases/VP/vp10/dut.sv v11u420repro/cases/VP/vp14/dut.sv v11u420repro/cases/VP/vp16/dut.sv
 
 ### `anyPatternVar511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: not in the source
@@ -6194,7 +6194,7 @@ laws with cases in the gate: 2555.
 - cases in the evidence (tools/probe/): v11u252repro/cases/VS/vs08_concat_in_module/dut.sv v11u252repro/cases/VS/vs15_param_sel_collision/dut.sv
 
 ### `condPredCompAnd511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: src/ExprEmit.cpp(2) src/StmtEmit.cpp(1)
@@ -6530,7 +6530,7 @@ laws with cases in the gate: 2555.
 - also mentioned by: r11u137repro r11u141verify r11u182verify r11u212repro r11u273repro r11u281repro r11u291repro
 
 ### `contAssignPatConstParent511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
 - source: src/ExprEmit.cpp(2)
@@ -17001,7 +17001,7 @@ laws with cases in the gate: 2555.
 - cases in the evidence (tools/probe/): none
 
 ### `matchCondOp511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: src/ExprEmit.cpp(1)
@@ -20847,7 +20847,7 @@ laws with cases in the gate: 2555.
 - cases in the evidence (tools/probe/): r11u72repro/grid/t4_pred72.sv
 
 ### `patternCaseItems511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: src/StmtEmit.cpp(1)
@@ -20899,7 +20899,7 @@ laws with cases in the gate: 2555.
 - also mentioned by: r11u511repro v11u511repro
 
 ### `patternVarNoBind511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: src/ExprEmit.cpp(1)
@@ -26599,7 +26599,7 @@ laws with cases in the gate: 2555.
 - also mentioned by: r11u177verify
 
 ### `taggedConstValue511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
 - source: not in the source
@@ -26616,7 +26616,7 @@ laws with cases in the gate: 2555.
 - also mentioned by: r11u143verify r11u402repro r11u511repro v11u511repro
 
 ### `taggedValueScopedName511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
 - source: src/ExprEmit.cpp(2)
@@ -29071,7 +29071,7 @@ laws with cases in the gate: 2555.
 - cases in the evidence (tools/probe/): r11u237repro/cases/VM/k11/s.vh v11u237repro/cases/CU/c07/dut.sv
 
 ### `unionTaggedTs511`
-- commits: none on this branch
+- commits: 1431f229d
 - pass: r11u511repro (verified by v11u511repro)
 - switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
 - source: src/TypeEmit.cpp(2) src/UhdmExporter.cpp(3)
