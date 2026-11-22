@@ -15439,7 +15439,10 @@ static const char* ppBinTok92(slang::ast::BinaryOperator op) {
         case B::LogicalImplication: return "->";
         // `<->` is not a vpi op of its own: Surelog compiles it to vpiEqOp, so
         // golden renders `i <-> j` as `i == j` (a2 k07).
-        case B::LogicalEquivalence: return "==";
+        // § logEquivIsIffOp512: v1.88 writes vpiIffOp, which has no
+        // prettyPrint row (ExprEval.cpp:1325 lists it only in a comment).
+        case B::LogicalEquivalence:
+            return lawOn(512, "R11U512_IFFOP_OFF") ? nullptr : "==";
         // vpiWildEqOp / vpiWildNeqOp have NO prettyPrint row (a2 c39/c40).
         case B::WildcardEquality:
         case B::WildcardInequality: return nullptr;
@@ -28295,6 +28298,56 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 setLoc(op, sr);
                 auto* operands = s.MakeAnyVec();
+                // § asgExprDesugars512 (r11u512, R11U512_ASGEXPR_OFF) —
+                // Surelog v1.88 fa0d4754d3 compiles `( lvalue <op>= expr )`
+                // in the Variable_lvalue arm of compileExpression
+                // (CompileExpression.cpp:2954-3020): operation(vpiAssignmentOp)
+                // over [lvalue, rhs], the lvalue and a plain `=`'s rhs both
+                // parented at the operation (a leaf constant too); a COMPOUND
+                // form's rhs is operation(<binary op>) at the SAME span with
+                // a second, independent read of the lvalue and the value
+                // expression, both parented at it.  v1.87 dropped the
+                // operator.  Grid tools/probe/r11u512repro/cases/AE.
+                if (lawOn(512, "R11U512_ASGEXPR_OFF")) {
+                    lawTrace(512, "§ asgExprDesugars512", ae.isCompound() ? "compound" : "plain");
+                    auto* savedEncl512 = enclosingAssign;
+                    // The lvalue is emitted at the context the v1.87 shape
+                    // used (a select's span depends on it: `a[1]` keeps
+                    // 1:49-1:53, grid AE a08) and re-parented after.
+                    UHDM::BaseClass* lp512 = enclosingAssign ? enclosingAssign : op;
+                    bool savedS512 = suppressConstParent;
+                    suppressConstParent = false;
+                    inLhs = true;
+                    if (auto* l = emitExpr(ae.left(), lp512, prefix, netMap)) {
+                        l->VpiParent(op);
+                        operands->push_back(l);
+                    }
+                    inLhs = false;
+                    enclosingAssign = op;
+                    if (ae.isCompound() && ae.op && rhsE != &ae.right()) {
+                        auto* bop512 = s.MakeOperation();
+                        bop512->VpiOpType(mapBinaryOp(*ae.op));
+                        bop512->VpiParent(op);
+                        setLoc(bop512, sr);
+                        auto* bops512 = s.MakeAnyVec();
+                        inLhs = true;
+                        if (auto* l2 = emitExpr(ae.left(), lp512, prefix, netMap)) {
+                            l2->VpiParent(bop512);
+                            bops512->push_back(l2);
+                        }
+                        inLhs = false;
+                        if (auto* r = emitExpr(*rhsE, bop512, prefix, netMap))
+                            bops512->push_back(r);
+                        bop512->Operands(bops512);
+                        operands->push_back(bop512);
+                    }
+                    else if (auto* r = emitExpr(*rhsE, op, prefix, netMap))
+                        operands->push_back(r);
+                    suppressConstParent = savedS512;
+                    enclosingAssign = savedEncl512;
+                    op->Operands(operands);
+                    return op;
+                }
                 // The LHS ref parents at the ENCLOSING assignment context,
                 // not this op.
                 UHDM::BaseClass* lhsParent = enclosingAssign ? enclosingAssign : op;
@@ -52291,6 +52344,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         }
         case ExpressionKind::ElementSelect: {
             auto& es = expr.as<ElementSelectExpression>();
+            // § concatSelectNameless512 — the BIT-select face
+            // (compileSelectOnExpression's bit_select arm,
+            // CompileExpression.cpp:5184-5195): `{b, c}[9]` is a nameless
+            // bit_select spanning the index, the index unparented, whose
+            // Actual_group is the concatenation over the whole primary (grid
+            // cases/CS c05).  A non-literal index abstains.
+            if (stripImplicitConv(es.value()).kind == ExpressionKind::Concatenation &&
+                isLiteralExpr(stripImplicitConv(es.selector())) &&
+                !(catSelConstCtx512(expr.syntax) && fixOn(512, "R11V512_CATSELCONST_OFF")) &&
+                lawOn(512, "R11U512_CATSEL_OFF")) {
+                lawTrace(512, "§ concatSelectNameless512", "bit");
+                auto* bs512 = s.MakeBit_select();
+                bs512->VpiParent(parent);
+                setLoc(bs512, es.selector().sourceRange);
+                bool sup512 = suppressConstParent;
+                suppressConstParent = true;
+                if (auto* i512 = emitExpr(es.selector(), bs512, prefix, netMap))
+                    bs512->VpiIndex((UHDM::expr*)i512);
+                suppressConstParent = sup512;
+                auto* c512 = emitExpr(stripImplicitConv(es.value()), bs512, prefix, netMap);
+                if (c512 && c512->UhdmType() == UHDM::uhdmoperation)
+                    setLoc((UHDM::operation*)c512, expr.sourceRange);
+                if (c512)
+                    bs512->Actual_group(c512);
+                (void)bs512->VpiFullName();
+                return bs512;
+            }
             // § lvStreamBaseKeepsActual258 (StreamRead258, above).
             StreamRead258 sr258(inLhs, parent);
             // § thisDeepStepMockupConst84 — SITE 2 of 4.  An INDEX on a step
@@ -56003,6 +56083,43 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // (golden 11.4.12--concat_op-bit_select.sv `a = {b, c}[9:6];`
             // vpiConcatOp 23:6-23:17).  The exporter rejected the base.
             // Grid cases/CS.
+            // § concatSelectNameless512 (r11u512, R11U512_CATSEL_OFF) —
+            // Surelog v1.88 d5cf992412 keeps the select: the concatenation
+            // primary's sibling range_expression goes through
+            // compileSelectOnExpression (CompileExpression.cpp:4019-4027,
+            // :5171-5201), a part_select with NO name (compilePartSelectRange
+            // with ""), spanning the RANGE (`9:6`), its bounds unparented,
+            // whose Actual_group is the concatenation (parented at the select,
+            // spanning the whole primary).  Golden 11.4.12--concat_op-
+            // bit_select.sv; grid tools/probe/r11u512repro/cases/CS.  A
+            // non-literal bound abstains (not measured).
+            if (stripImplicitConv(rs.value()).kind == ExpressionKind::Concatenation &&
+                rs.getSelectionKind() == RangeSelectionKind::Simple &&
+                isLiteralExpr(stripImplicitConv(rs.left())) &&
+                isLiteralExpr(stripImplicitConv(rs.right())) &&
+                !(catSelConstCtx512(expr.syntax) && fixOn(512, "R11V512_CATSELCONST_OFF")) &&
+                lawOn(512, "R11U512_CATSEL_OFF")) {
+                lawTrace(512, "§ concatSelectNameless512");
+                auto* ps512 = s.MakePart_select();
+                ps512->VpiParent(parent);
+                setLoc(ps512, SourceRange(rs.left().sourceRange.start(),
+                                          rs.right().sourceRange.end()));
+                ps512->VpiConstantSelect(true);
+                bool sup512 = suppressConstParent;
+                suppressConstParent = true;
+                if (auto* l = emitExpr(rs.left(), ps512, prefix, netMap))
+                    ps512->Left_range((UHDM::expr*)l);
+                if (auto* r = emitExpr(rs.right(), ps512, prefix, netMap))
+                    ps512->Right_range((UHDM::expr*)r);
+                suppressConstParent = sup512;
+                auto* c512 = emitExpr(stripImplicitConv(rs.value()), ps512, prefix, netMap);
+                if (c512 && c512->UhdmType() == UHDM::uhdmoperation)
+                    setLoc((UHDM::operation*)c512, expr.sourceRange);
+                if (c512)
+                    ps512->Actual_group(c512);
+                (void)ps512->VpiFullName();
+                return ps512;
+            }
             if (stripImplicitConv(rs.value()).kind == ExpressionKind::Concatenation &&
                 lawOn(401, "R11U401_CATRANGESEL_OFF")) {
                 lawTrace(401, "concatRangeSelIsConcat401");
@@ -59748,6 +59865,51 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     tp->Pattern((UHDM::expr*)e);
                 suppressConstParent = sup0;
                 forceConstParent = fcp0;
+                // § indexKeyNamesPattern512 (r11u512, R11U512_IDXKEYNAME_OFF)
+                // — Surelog v1.88 1aa3f4a1d4 names the tagged_pattern of an
+                // array-pattern INDEX key after the key's literal token when
+                // the key is a bare integral number (Primary_literal over an
+                // slIntConst: decimal or based, never `1'b0`/`'1` forms, a
+                // parameter or an expression), CompileExpression.cpp:4720-4733
+                // compileAssignmentPattern; the integer_typespec stays.  Grid
+                // tools/probe/r11u512repro/cases/IK.
+                if (setter.index && setter.index->syntax &&
+                    (setter.index->syntax->kind ==
+                         syntax::SyntaxKind::IntegerLiteralExpression ||
+                     setter.index->syntax->kind ==
+                         syntax::SyntaxKind::IntegerVectorExpression) &&
+                    lawOn(512, "R11U512_IDXKEYNAME_OFF")) {
+                    std::string kn512 = rawText(setter.index->syntax->sourceRange());
+                    static const char* oneTick512[] = {"1'b0", "1'b1", "1'B0", "1'B1",
+                                                       "1'bx", "1'bX", "1'Bx", "1'BX"};
+                    bool tick512 = false;
+                    for (auto* o : oneTick512)
+                        if (kn512 == o)
+                            tick512 = true;
+                    // v11u512 (R11V512_TICKKEY_OFF): the unsized `'b0` /
+                    // `'b1` keys are Surelog grammar tokens of their own too
+                    // (TICK_b0 .. TICK_B1, not an slIntConst): golden keeps
+                    // the tagged_pattern nameless (cases
+                    // tests/probe/v11u512repro/cases/VK vk01, vk02).
+                    static const char* tick0512[] = {"'b0", "'b1", "'B0", "'B1"};
+                    for (auto* o : tick0512)
+                        if (kn512 == o && fixOn(512, "R11V512_TICKKEY_OFF"))
+                            tick512 = true;
+                    // v11u512 (R11V512_KEYSPACE_OFF): Surelog names the
+                    // pattern by the number token's text, which holds no
+                    // blank (`2 'd1` -> `2'd1`, case VK vk08).
+                    if (fixOn(512, "R11V512_KEYSPACE_OFF"))
+                        kn512.erase(std::remove_if(kn512.begin(), kn512.end(),
+                                                   [](char ch) {
+                                                       return ch == ' ' || ch == '\t' ||
+                                                              ch == '\n' || ch == '\r';
+                                                   }),
+                                    kn512.end());
+                    if (!tick512 && !kn512.empty()) {
+                        lawTrace(512, "§ indexKeyNamesPattern512", kn512);
+                        tp->VpiName(kn512);
+                    }
+                }
                 // Numeric index tag: an integer_typespec carrying the index
                 // value (INT), located at the index span.
                 auto* its = s.MakeInteger_typespec();
@@ -59765,6 +59927,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (tsPfx8.size() >= 2 &&
                         tsPfx8.compare(tsPfx8.size() - 2, 2, "::") == 0)
                         tsPfx8.resize(tsPfx8.size() - 2);
+                    // § indexKeyNamesPattern512: the key's ref_typespec is
+                    // named under the pattern (golden `work@top.b.2'd2`).
+                    if (!tp->VpiName().empty() && lawOn(512, "R11U512_IDXKEYNAME_OFF"))
+                        tsPfx8 += "." + std::string(tp->VpiName());
                     rt->VpiFullName(tsPfx8);
                 }
                 rt->VpiParent(tp);

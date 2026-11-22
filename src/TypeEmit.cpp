@@ -13012,7 +13012,21 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
     };
     std::map<const EnumValueSymbol*, Ev412> ev412;
     const UHDM::enum_const* firstEc412 = nullptr;
-    const bool on412 = lawOn(412, "R11U412_ENUMRANGED_OFF");
+    // § enumRangedExpands512 (r11u512, R11U512_ENUMRANGED_OFF) — Surelog
+    // v1.88 c7e0a7860f expands a RANGED member into its indexed constants on
+    // the inline / module-typedef path too (CompileType.cpp:1351-1460, the
+    // paEnum_name_declaration arm; the $unit / package typedef path,
+    // CompileHelper.cpp:875-990, already did) and the running value follows
+    // an EXPLICIT member (`enum {x=5, z}` gives z = 6), which is the LRM's
+    // value, slang's.  So § enumRangedMemberSurelogVal412 retires: every
+    // member is slang's own constant, except that an indexed constant is
+    // built `v->set(base + i, Integer, baseSize)`: INT:<v>, decompile <v>,
+    // size = the base width (64 with no base), even when the member writes
+    // its value.  Grid tools/probe/r11u512repro/cases/EN; r11u412repro ER
+    // er01 .. er04 read golden again.
+    const bool on512 = lawOn(512, "R11U512_ENUMRANGED_OFF");
+    std::map<const syntax::SyntaxNode*, std::pair<int64_t, int64_t>> rangedBase512;
+    const bool on412 = !on512 && lawOn(412, "R11U412_ENUMRANGED_OFF");
     if (on412) {
         bool typedefPath412 = false;
         if (auto* esyn412 = et.getSyntax())
@@ -13071,6 +13085,47 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
         ec->VpiParent(ets);
         if (auto syn = ev.getSyntax())
             setLoc(ec, syn->sourceRange());
+        if (on512)
+            if (auto* sy512 = ev.getSyntax();
+                sy512 && sy512->kind == syntax::SyntaxKind::Declarator &&
+                !sy512->as<syntax::DeclaratorSyntax>().dimensions.empty()) {
+                auto& cv512 = ev.getValue();
+                // The element's value is base + (i - first), i its index and
+                // first the range's first index: a DESCENDING range counts
+                // DOWN (`enum {a=3, s[3:1], t}`: s3 4, s2 3, s1 2, t 7; slang
+                // and the LRM give 4 5 6 7).  `base` is the first element's
+                // value, which both agree on.
+                std::optional<int64_t> idx512;
+                {
+                    std::string_view id512 = sy512->as<syntax::DeclaratorSyntax>().name.valueText();
+                    std::string_view nm512 = ev.name;
+                    if (nm512.size() > id512.size() && nm512.substr(0, id512.size()) == id512) {
+                        std::string_view sf512 = nm512.substr(id512.size());
+                        if (sf512.find_first_not_of("0123456789") == std::string_view::npos &&
+                            sf512.size() < 18)
+                            idx512 = std::stoll(std::string(sf512));
+                    }
+                }
+                if (cv512.isInteger() && !cv512.integer().hasUnknown() && idx512)
+                    if (auto v512 = cv512.integer().as<int64_t>()) {
+                        auto [it512, first512] = rangedBase512.try_emplace(sy512, *v512, *idx512);
+                        (void)first512;
+                        *v512 = it512->second.first + (*idx512 - it512->second.second);
+                        int32_t bw512 = 64;
+                        if (baseSyn)
+                            bw512 = (int32_t)et.baseType.getBitWidth();
+                        std::string d512 = std::to_string(*v512);
+                        ec->VpiDecompile(d512);
+                        ec->VpiSize(bw512);
+                        ec->VpiValue("INT:" + d512);
+                        consts->push_back(ec);
+                        if (!enumConstMap.count(&ev))
+                            enumConstMap[&ev] = ec;
+                        lawTrace(512, "§ enumRangedExpands512",
+                                 std::string(ev.name) + " INT:" + d512);
+                        continue;
+                    }
+            }
         if (r412 && r412->ranged) {
             ec->VpiName(r412->id);
             firstEc412 = ec;
@@ -13129,6 +13184,31 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                         ec->VpiDecompile("{" + ct412 + "{{" + lt412 + "}}}");
                         ec->VpiSize(64);
                         ec->VpiValue("INT:0");
+                        // § enumXzReplReduced512 (r11u512,
+                        // R11U512_ENUMXZREPL_OFF) — Surelog v1.88 997a88ab53:
+                        // when ExprBuilder::evalExpr gives up (an x/z value is
+                        // invalid to it) the member's value is the REDUCED
+                        // compiled expression's constant instead
+                        // (CompileType.cpp:1392-1414 inline path,
+                        // CompileHelper.cpp:905-930 typedef path): the
+                        // replication folds to BIN:<count x's> at size count.
+                        // Grid cases/EN e05 .. e08.
+                        if (auto cn512 = re412.count().getConstant();
+                            cn512 && cn512->isInteger() &&
+                            lawOn(512, "R11U512_ENUMXZREPL_OFF"))
+                            if (auto n512 = cn512->integer().as<int32_t>();
+                                n512 && *n512 > 0 && *n512 <= 4096 &&
+                                lit412->type && lit412->type->getBitWidth() == 1 &&
+                                !lt412.empty() &&
+                                std::string("xXzZ").find(lt412.back()) != std::string::npos) {
+                                // x reads uppercase, z keeps lowercase
+                                // (golden e05 `BIN:X...`, e07 `BIN:zzzz`).
+                                const char dg512 =
+                                    (lt412.back() == 'x' || lt412.back() == 'X') ? 'X' : 'z';
+                                ec->VpiSize(*n512);
+                                ec->VpiValue("BIN:" + std::string((size_t)*n512, dg512));
+                                lawTrace(512, "§ enumXzReplReduced512", std::string(ev.name));
+                            }
                         consts->push_back(ec);
                         if (!enumConstMap.count(&ev))
                             enumConstMap[&ev] = ec;
@@ -15641,6 +15721,8 @@ void UhdmExporter::importCloneBareTdAlias16(UHDM::design* d) {
             sCopy207[st] = cp;
             cp->VpiName(st->VpiName());
             cp->VpiPacked(st->VpiPacked());
+            if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                cp->VpiSigned(st->VpiSigned());
             cp->VpiParent(((UHDM::struct_typespec*)st)->VpiParent());
             cp->VpiFile(st->VpiFile());
             cp->VpiLineNo(st->VpiLineNo());
@@ -18864,6 +18946,8 @@ UHDM::typespec* UhdmExporter::aggImportCloneCopy32(UHDM::typespec* src) {
             auto* ss = (UHDM::struct_typespec*)src;
             auto* cs = s.MakeStruct_typespec();
             cs->VpiPacked(ss->VpiPacked());
+            if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                cs->VpiSigned(ss->VpiSigned());
             cs->Members(ss->Members());
             cp = cs;
             break;
@@ -20661,6 +20745,20 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
     auto* sts = s.MakeStruct_typespec();
     if (packed)
         sts->VpiPacked(true);
+    // § packedStructSigned512 (r11u512, R11U512_STRUCTSIGNED_OFF) — Surelog
+    // v1.88 af5d24c8da walks the struct header's `packed` / `signed` /
+    // `unsigned` keywords in any order and writes VpiSigned on the
+    // struct_typespec (CompileType.cpp:1797-1813, compileTypespec's
+    // Struct_union arm).  Grid tools/probe/r11u512repro/cases/SS: `struct
+    // packed signed` reads vpiSigned:1 on every listing, `unsigned` and plain
+    // read none.  Every copy of a struct_typespec carries the flag with
+    // VpiPacked.
+    if (structScope.asSymbol().kind == SymbolKind::PackedStructType &&
+        structScope.asSymbol().as<PackedStructType>().isSigned &&
+        lawOn(512, "R11U512_STRUCTSIGNED_OFF")) {
+        lawTrace(512, "§ packedStructSigned512");
+        sts->VpiSigned(true);
+    }
     // A MODULE-scope NAMED struct typedef keeps its members' packed-dim
     // OPERATION bounds symbolic in the elab view (Surelog); anonymous structs
     // (declared inline on a variable) and PACKAGE typedefs fold them. Named =

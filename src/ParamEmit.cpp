@@ -6395,6 +6395,8 @@ static void lotsCopyDrain272(UHDM::Serializer& s, UHDM::design* d) {
         auto* cp = s.MakeStruct_typespec();
         cp->VpiName(st->VpiName());
         cp->VpiPacked(st->VpiPacked());
+        if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+            cp->VpiSigned(st->VpiSigned());
         cp->VpiParent(par);
         cp->VpiFile(st->VpiFile());
         cp->VpiLineNo(st->VpiLineNo());
@@ -6803,6 +6805,8 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
         else {
             auto* t = s.MakeStruct_typespec();
             t->VpiPacked(((const struct_typespec*)st)->VpiPacked());
+            if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                t->VpiSigned(((const struct_typespec*)st)->VpiSigned());
             cp = t;
         }
         cp->VpiName(st->VpiName());
@@ -7675,6 +7679,8 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
             auto* cp = s.MakeStruct_typespec();
             cp->VpiName(st->VpiName());
             cp->VpiPacked(st->VpiPacked());
+            if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                cp->VpiSigned(st->VpiSigned());
             cp->VpiParent(par);
             cp->VpiFile(st->VpiFile());
             cp->VpiLineNo(st->VpiLineNo());
@@ -37803,6 +37809,10 @@ bool srlgReduceRecurses276(const Expression& e) {
         // moving).  Switch R11V276_EQUIVOP_OFF.
         case BinaryOperator::LogicalEquivalence:
             if (!lawFixOn(276, "R11V276_EQUIVOP_OFF"))
+                return false;
+            // § logEquivIsIffOp512: vpiIffOp is not in the reducer's switch
+            // (ExprEval.cpp reduceExpr), so `<->` stops like `->`.
+            if (lawOn(512, "R11U512_IFFOP_OFF"))
                 return false;
             lawTrace(276, "equivOpIsEqOp276v");
             return true;

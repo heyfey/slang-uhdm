@@ -19082,6 +19082,40 @@ UHDM::design* UhdmExporter::exportDesign() {
                                     }
                                 }
                             }
+                            // § unitXzLitWidens512 (r11u512,
+                            // R11U512_UNITXZWIDEN_OFF), the $unit half of
+                            // § xzLitWidens503 — a TYPED $unit
+                            // parameter's sized binary literal holding x / z
+                            // / ? is rewritten by the v1.88 adjustSize x/z arm
+                            // (Surelog f5b4881cad, CompileHelper.cpp:4413-4450)
+                            // like the package one: own width x/z-extended,
+                            // then zero- (sign-, for `'s`) extended to the
+                            // declared width, on the param_assign Rhs and the
+                            // parameter's value (sv-tests generic/number
+                            // number_test_10 .. 14: `parameter int foo =
+                            // 1'bx` reads `32'b0...0X`; r11u503repro XZ z15).
+                            if (base == 'b' && typedDecl9 && litSize > 0 &&
+                                ps.getType().isIntegral() &&
+                                digits.find_first_of("xXzZ?") != std::string::npos &&
+                                lawOn(512, "R11U512_UNITXZWIDEN_OFF")) {
+                                std::string rw512 = stripSep(rawTextLit(ic));
+                                auto q512 = rw512.find('\'');
+                                bool sg512 = q512 != std::string::npos &&
+                                             q512 + 1 < rw512.size() &&
+                                             (rw512[q512 + 1] == 's' || rw512[q512 + 1] == 'S');
+                                SLAdjustedConst a512;
+                                if (slAdjustBinConst(digits, litSize, sg512,
+                                                     (int32_t)ps.getType().getBitWidth(),
+                                                     ps.getType().isSigned(), a512) &&
+                                    !a512.deco.empty()) {
+                                    lawTrace(512, "§ unitXzLitWidens512",
+                                             std::string(ps.name) + " " + a512.deco);
+                                    enc.value = a512.prefix + a512.digits;
+                                    enc.decompile = a512.deco;
+                                    enc.size = a512.size;
+                                    enc.constType = vpiBinaryConst;
+                                }
+                            }
                         }
                         else {
                             enc.value = "UINT:" + digits;
@@ -27705,6 +27739,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (a->UhdmType() == UHDM::uhdmstruct_typespec) {
                     auto* cs = s.MakeStruct_typespec();
                     cs->VpiPacked(((const UHDM::struct_typespec*)a)->VpiPacked());
+                    if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                        cs->VpiSigned(((const UHDM::struct_typespec*)a)->VpiSigned());
                     cs->Members(nm265);
                     cp265 = cs;
                 }
@@ -27942,6 +27978,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 auto* ss = (UHDM::struct_typespec*)a241;
                                 auto* cs = s.MakeStruct_typespec();
                                 cs->VpiPacked(ss->VpiPacked());
+                                if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                                    cs->VpiSigned(ss->VpiSigned());
                                 cs->Members(ss->Members());
                                 om241 = ss->Members();
                                 cp241 = cs;
@@ -29129,6 +29167,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                         if (blist->UhdmType() == UHDM::uhdmstruct_typespec) {
                             auto* cs = s.MakeStruct_typespec();
                             cs->VpiPacked(((const UHDM::struct_typespec*)blist)->VpiPacked());
+                            if (lawOn(512, "R11U512_STRUCTSIGNED_OFF"))  // § packedStructSigned512
+                                cs->VpiSigned(((const UHDM::struct_typespec*)blist)->VpiSigned());
                             c = cs;
                         }
                         else {

@@ -2780,6 +2780,16 @@ inline int32_t mapBinaryOp(BinaryOperator op) {
         case BinaryOperator::LogicalEquivalence:
             if (!lawOn(401, "R11U401_LOGEQUIV_OFF"))
                 return 0;
+            // § logEquivIsIffOp512 (r11u512, R11U512_IFFOP_OFF) — Surelog
+            // v1.88 7f03cd70cd maps paBinOp_Equivalence to vpiIffOp (68), the
+            // op the property `iff` writes (UhdmWriter.cpp:252-257
+            // UhdmWriter::getVpiOpType); v1.87 wrote vpiEqOp.  Grid
+            // tools/probe/r11u512repro/cases/IFF (continuous, procedural,
+            // nested, multi-bit operands: golden 68 everywhere).
+            if (lawOn(512, "R11U512_IFFOP_OFF")) {
+                lawTrace(512, "§ logEquivIsIffOp512");
+                return vpiIffOp;
+            }
             lawTrace(401, "logEquivIsEqOp401");
             return vpiEqOp;
         case BinaryOperator::LogicalShiftLeft:
@@ -5302,6 +5312,29 @@ inline SelWidthFold selWidthParamFold(const Expression& w) {
 // reaches is the var_select builder's `forceConstParent = isLiteralExpr(idx)`
 // (`qq[1][$]`), which the constant-parenting predicate alone would leave
 // unparented while golden parents it.
+// v11u512 (R11V512_CATSELCONST_OFF), the abstain of § concatSelectNameless512:
+// Surelog v1.88 keeps a select on a concatenation only under a
+// paRange_expression (CompileExpression.cpp:5171-5177
+// compileSelectOnExpression); in a CONSTANT-expression position the grammar
+// reads constant_primary `constant_concatenation [constant_range_expression]`
+// and the select is still dropped (golden: the bare concatenation).  The
+// positions measured: a parameter / localparam value (module, package), an
+// ANSI port default, an enum member value (cases
+// tests/probe/v11u512repro/cases/VC vc04, vc15, vc16, vc20, vc14).
+inline bool catSelConstCtx512(const syntax::SyntaxNode* n) {
+    for (; n; n = n->parent) {
+        switch (n->kind) {
+            case syntax::SyntaxKind::ParameterDeclaration:
+            case syntax::SyntaxKind::ImplicitAnsiPort:
+            case syntax::SyntaxKind::EnumType:
+                return true;
+            default:
+                break;
+        }
+    }
+    return false;
+}
+
 inline bool isLiteralExpr(const Expression& e) {
     auto& c = stripImplicitConv(e);
     return c.kind == ExpressionKind::IntegerLiteral ||
