@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3520. Cases in the gate: 33338, tied to one law 32087, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2855;
+Laws with a commit on this branch: 2857;
 laws with cases in the gate: 2546.
 
 ## 1. Laws
@@ -6444,7 +6444,7 @@ laws with cases in the gate: 2546.
 - also mentioned by: r10earl64repro r10rgg15repro
 
 ### `constCallNameSpan137`
-- commits: 6ef15be0d
+- commits: 4dc4a143b 6ef15be0d
 - pass: r11u137repro (verified by v11u137repro)
 - switches: R11U137_ALIASFILE_OFF R11U137_CALLSPAN_OFF R11U137_DEFNETTP_OFF R11U137_ELABCLONE_OFF R11U137_ELABCLONE_PKG_OFF R11U137_EMPTYCONN_OFF R11U137_OFF R11U137_PATD_OFF R11U137_PATHBASE_OFF R11U137_PUREVIRTSPAN_OFF R11U137_REPLTSNAME_OFF R11U137_SCOPEDARRTD_OFF R11U137_TAGGEDSPAN_OFF R11U137_UNSIGNEDSPAN_OFF R11U139_CA_OFF R11U139_CLK_OFF R11U139_NDA_OFF R11U139_OFF R11U139_PORT_OFF
 - source: src/ModuleEmit.cpp(1) src/TypeEmit.cpp(2)
@@ -11533,7 +11533,7 @@ laws with cases in the gate: 2546.
 - also mentioned by: r11u317repro
 
 ### `genCaseCallNameSpan509`
-- commits: none on this branch
+- commits: 4dc4a143b
 - pass: r11u509repro (verified by v11u509repro)
 - switches: R11U509_CASECALLSPAN_OFF R11U509_GENREGIONITEMS_OFF R11U509_OFF R11V509_NESTEDCALL_OFF
 - source: src/ModuleEmit.cpp(3) src/TypeEmit.cpp(1)
@@ -12479,7 +12479,7 @@ laws with cases in the gate: 2546.
 - also mentioned by: r10rggen7repro
 
 ### `genRegionEveryItem509`
-- commits: none on this branch
+- commits: 4dc4a143b
 - pass: r11u509repro (verified by v11u509repro)
 - switches: R11U509_CASECALLSPAN_OFF R11U509_GENREGIONITEMS_OFF R11U509_OFF
 - source: src/ModuleEmit.cpp(3)
