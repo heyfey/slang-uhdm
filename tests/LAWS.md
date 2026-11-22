@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3512. Cases in the gate: 33047, tied to one law 31796, listed with `?`
+Laws: 3513. Cases in the gate: 33108, tied to one law 31857, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2849;
-laws with cases in the gate: 2538.
+laws with cases in the gate: 2539.
 
 ## 1. Laws
 
@@ -15235,7 +15235,7 @@ laws with cases in the gate: 2538.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM StructTypedef Tnoc TypeParam TypedefAlias hier_path stamped_gen_param
 - cases in the gate (tests/probe/): r11u185verify/cases/IC/i01_two_locals_init r11u185verify/cases/IC/i02_nested_shadow_formal r11u185verify/cases/IC/i03_class_static_method_locals r11u185verify/cases/IC/i04_static_and_auto_locals r11u185verify/cases/IC/i05_task_two_importers r11u185verify/cases/X/x03_extern_locals_import r11v178repro/cases/ic/i01_local_kinds r11v178repro/cases/ic/i02_nested_blocks r11v178repro/cases/ic/i05_class_method_import
 - cases in the evidence (tools/probe/): r11v178repro/cases/ic/i03_explicit_import/dut.sv r11v178repro/cases/ic/i04_chain_import/dut.sv
-- also mentioned by: r11u178repro r11u185verify r11u244repro r11u264repro r11u265repro r11u269repro r11u478repro r11u482repro r11u484repro r11v178repro v11u478repro v11u482repro
+- also mentioned by: r11u178repro r11u185verify r11u244repro r11u264repro r11u265repro r11u269repro r11u478repro r11u482repro r11u484repro r11u507repro r11v178repro v11u478repro v11u482repro
 
 ### `importCloneRetCallCopiesShare457`
 - commits: aa44b2df8
@@ -27060,6 +27060,14 @@ laws with cases in the gate: 2538.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10uvm66repro
 
+### `tfItemInitLhsImportCopy507`
+- commits: none on this branch
+- pass: r11u507repro (verified by v11u507repro)
+- switches: R11U507_OFF R11U507_TFINITLHS_OFF
+- source: src/StmtEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u507repro/cases/SL/s01 r11u507repro/cases/SL/s02 r11u507repro/cases/SL/s03 r11u507repro/cases/SL/s04 r11u507repro/cases/SL/s05 r11u507repro/cases/SL/s06 r11u507repro/cases/SL/s07 r11u507repro/cases/SL/s08 r11u507repro/cases/SL/s09 r11u507repro/cases/SL/s10 r11u507repro/cases/SL/s11 r11u507repro/cases/SL/s12 r11u507repro/cases/SL/s14 r11u507repro/cases/SL/s15 r11u507repro/cases/SL/s16 r11u507repro/cases/SL/s17 r11u507repro/cases/SL/s18 r11u507repro/cases/SL/s19 r11u507repro/cases/SL/s20 r11u507repro/cases/SL/s23 v11u507repro/cases/A/a01_chain2 v11u507repro/cases/A/a02_chain2_export v11u507repro/cases/A/a03_chain3_export v11u507repro/cases/A/a04_chain_own_fn v11u507repro/cases/A/a07_many_importers v11u507repro/cases/A/a10_two_homes v11u507repro/cases/A/a11_import_in_module_chain v11u507repro/cases/C/c01_inclass_bodyport v11u507repro/cases/C/c02_extern_portlist v11u507repro/cases/C/c03_extern_task_noport v11u507repro/cases/C/c04_subclass_in_q v11u507repro/cases/C/c05_param_class v11u507repro/cases/C/c06_extern_chain2 v11u507repro/cases/C/c07_extern_several v11u507repro/cases/C/c08_extern_module_import v11u507repro/cases/C/c09_extern_pkg_and_module v11u507repro/cases/K/k01_scalar_formal v11u507repro/cases/K/k02_string v11u507repro/cases/K/k03_packed_struct v11u507repro/cases/K/k04_unpacked_struct v11u507repro/cases/K/k05_class_null v11u507repro/cases/K/k06_class_new v11u507repro/cases/K/k07_several_per_decl v11u507repro/cases/K/k08_reads_local v11u507repro/cases/K/k09_static_auto_mix v11u507repro/cases/K/k10_logic_vec v11u507repro/cases/K/k11_enum v11u507repro/cases/K/k12_real v11u507repro/cases/K/k15_no_init_and_init v11u507repro/cases/K/k16_static_fn v11u507repro/cases/K/k17_byte_bit v11u507repro/cases/K/k18_call_init v11u507repro/cases/T/t01_task_in_out v11u507repro/cases/T/t02_fn_output_port v11u507repro/cases/T/t03_task_empty_body v11u507repro/cases/T/t04_fn_noport_parenless v11u507repro/cases/T/t05_fn_inout v11u507repro/cases/T/t06_fn_portlist v11u507repro/cases/T/t07_task_noport_init v11u507repro/cases/T/t08_fn_body_begin v11u507repro/cases/T/t09_fn_body_for
+- cases in the evidence (tools/probe/): r11u507repro/cases/PT/p01/dut.sv r11u507repro/cases/PT/p02/dut.sv r11u507repro/cases/PT/p03/dut.sv r11u507repro/cases/PT/p04/dut.sv r11u507repro/cases/PT/p05/dut.sv r11u507repro/cases/PT/p06/dut.sv r11u507repro/cases/PT/p07/dut.sv r11u507repro/cases/PT/p08/dut.sv r11u507repro/cases/PT/p09/dut.sv r11u507repro/cases/PT/p10/dut.sv r11u507repro/cases/PT/p11/dut.sv r11u507repro/cases/PT/p12/dut.sv r11u507repro/cases/PT/p13/dut.sv r11u507repro/cases/PT/p14/dut.sv r11u507repro/cases/PT/p15/dut.sv r11u507repro/cases/PT/p16/dut.sv r11u507repro/cases/PT/p17/dut.sv r11u507repro/cases/PT/p18/dut.sv r11u507repro/cases/PT/p19/dut.sv r11u507repro/cases/PT/p20/dut.sv r11u507repro/cases/PT/p21/dut.sv r11u507repro/cases/PT/p22/dut.sv r11u507repro/cases/PT/p23/dut.sv r11u507repro/cases/PT/p24/dut.sv r11u507repro/cases/PT/p25/dut.sv r11u507repro/cases/SL/s13/dut.sv r11u507repro/cases/SL/s21/dut.sv r11u507repro/cases/SL/s22/dut.sv v11u507repro/cases/A/a05_explicit_and_wild/dut.sv v11u507repro/cases/A/a06_wild_then_explicit/dut.sv v11u507repro/cases/A/a08_iface_program/dut.sv v11u507repro/cases/A/a09_q_uses_f/dut.sv v11u507repro/cases/A/a12_chain_export_used/dut.sv v11u507repro/cases/K/k13_dynarr/dut.sv v11u507repro/cases/K/k14_queue/dut.sv
+
 ### `tfItemInitLocalAtType209`
 - commits: none on this branch
 - pass: r11u209repro (verified by v11u209repro)
@@ -27120,9 +27128,10 @@ laws with cases in the gate: 2538.
 - commits: 49d20265e
 - pass: v11u502repro
 - switches: R11V502_WRAPBLOCK_OFF
-- source: src/StmtEmit.cpp(4)
+- source: src/StmtEmit.cpp(5)
 - cases in the gate (tests/probe/): v11u502repro/cases/VI/vi01_init_calls_func v11u502repro/cases/VI/vi02_init_reads_formal v11u502repro/cases/VI/vi03_init_reads_local v11u502repro/cases/VI/vi04_multi_init_one_decl v11u502repro/cases/VI/vi05_nested_block_init v11u502repro/cases/VI/vi06_empty_two_inits v11u502repro/cases/VI/vi07_one_return v11u502repro/cases/VI/vi08_one_if v11u502repro/cases/VI/vi09_one_case v11u502repro/cases/VI/vi10_one_for v11u502repro/cases/VI/vi11_one_fork v11u502repro/cases/VI/vi12_one_named_begin v11u502repro/cases/VI/vi13_one_foreach v11u502repro/cases/VI/vi14_one_delay v11u502repro/cases/VI/vi15_one_display v11u502repro/cases/VI/vi16_one_voidcast v11u502repro/cases/VI/vi17_static_init v11u502repro/cases/VI/vi18_new_then_init v11u502repro/cases/VI/vi19_init_queue_dyn v11u502repro/cases/VI/vi20_real_string_init v11u502repro/cases/VI/vi22_task_one_assign v11u502repro/cases/VI/vi23_one_while v11u502repro/cases/VI/vi24_body_begins_labelled v11u502repro/cases/VS/vs01_pkg_func v11u502repro/cases/VS/vs02_iface_func v11u502repro/cases/VS/vs03_program_func v11u502repro/cases/VS/vs05_unit_func v11u502repro/cases/VS/vs07_recursive v11u502repro/cases/VS/vs08_dpi_init v11u502repro/cases/VS/vs09_two_instances v11u502repro/cases/VS/vs10_class_task_body_port v11u502repro/cases/VS/vs11_iface_task_body_port v11u502repro/cases/VS/vs12_pkg_class_extern_task
 - cases in the evidence (tools/probe/): v11u502repro/cases/VA/va05_static_func_auto_local/dut.sv? v11u502repro/cases/VA/va13_packed_multi/dut.sv? v11u502repro/cases/VI/vi21_const_init/dut.sv? v11u502repro/cases/VI/vi25_task_param_break/dut.sv? v11u502repro/cases/VI/vi26_one_param_task/dut.sv? v11u502repro/cases/VS/vs04_generate_func/dut.sv? v11u502repro/cases/VS/vs06_extern_noparen/dut.sv?
+- also mentioned by: r11u507repro
 
 ### `tfItemLocalLosesToPkgVar148`
 - commits: 1c45a507a
@@ -31601,6 +31610,7 @@ lists it under the law).
 | r11u503repro |  | `litOwnSign503` `xorReduces503` `xzLitWidens503` | 38 | 16 |
 | r11u504repro |  | `retAddKeepsCallFormalLeak504` `retNamedCallArgFormalTs504` `retSysArgCallStamps504` | 19 | 4 |
 | r11u505repro |  | `timeLitModuleUnit505` `timeLitScaled505` | 30 | 36 |
+| r11u507repro |  | `tfItemInitLhsImportCopy507` | 20 | 28 |
 | r11u508repro |  | `lintEnumParamTs508` | 33 | 15 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
 | r11u51repro |  |  | 4 | 19 |
@@ -31980,6 +31990,7 @@ lists it under the law).
 | v11u503repro | r11u503repro | `litOwnSign503` `xorReduces503` `xzLitWidens503` | 133 | 83 |
 | v11u504repro | r11u504repro | `retAddKeepsCallFormalLeak504` `retNamedCallArgFormalTs504` `retSysArgCallStamps504` | 146 | 20 |
 | v11u505repro | r11u505repro | `timeLitModuleUnit505` `timeLitScaled505` | 65 | 19 |
+| v11u507repro | r11u507repro | `tfItemInitLhsImportCopy507` | 41 | 7 |
 | v11u508repro | r11u508repro | `lintEnumParamTs508` | 21 | 21 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |

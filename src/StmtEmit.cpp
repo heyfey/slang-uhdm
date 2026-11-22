@@ -99,6 +99,28 @@ struct CloneLocalWrap175 {
     std::string prefix;
 };
 static std::vector<CloneLocalWrap175> cloneLocalWraps175;
+// § tfItemInitLhsImportCopy507 (r11u507) — the Lhs of a TF-ITEM local's
+// initialiser assignment in a wildcard IMPORTER's copy of the subroutine is
+// its OWN copy, parented at the assignment.  Surelog v1.88 (b38da4281d,
+// #4212) hands every TF-item declaration assignment that has an Rhs to its
+// caller (third_party/Surelog/src/DesignCompile/CompileStmt.cpp:1794) and
+// prependTfLocalInits puts it at the front of the body (:1849, :1880); its
+// Lhs is the same variable the subroutine lists (:1828), so the home listing
+// meets one object.  A package that wildcard-imports the home package gets a
+// clone_tree of the subroutine (src/DesignCompile/CompileHelper.cpp:335,
+// `inPackage`), and the generated assignment::DeepClone clones the Lhs
+// (build/third_party/UHDM/generated/src/assignment.cpp:82): the importer's
+// assignment holds a variable copy parented at it, distinct from the copy
+// under the subroutine's vpiVariables.  § tfItemLocalInitPrepends502 built
+// the assignment with the shared variable, so the importer's walk met it once
+// (golden twice): the sv-tests generated/uvm-examples rows' depth(1) head,
+// `bit first` of uvm_component::m_set_cl_verb in the user package that
+// imports uvm_pkg.  The copy is made design-final with § 175's context
+// (cloneLocalLhs175).  Static and automatic locals alike (both are collected);
+// a module import shares the home subroutine (no clone), and a task without a
+// body port takes the block-item path § 175 already copies.  Grid
+// tools/probe/r11u507repro/cases/SL.  Switch R11U507_TFINITLHS_OFF.
+static void tfItemInitLhsCopy507(bool clone, UHDM::assignment* as, UHDM::variables* v);
 // the v11u178 verifier switches (ExprEmit.cpp)
 // The r11u181 switches and census trace (ExprEmit.cpp).
 // § invalidStmtAnchorSyntax181 (r11u181) — THE SUBROUTINE BODY'S WRAPPER
@@ -242,6 +264,12 @@ void drainImportCloneLocalCopies175(UHDM::Serializer& s) {
     cloneLocalWraps175.clear();
     cloneLocalLhs175.clear();
     drainBlkElemCopies244(s);  // § cloneBlockArrElemOwnCopy244
+}
+static void tfItemInitLhsCopy507(bool clone, UHDM::assignment* as, UHDM::variables* v) {
+    if (!clone || !as || !v || !lawOn(507, "R11U507_TFINITLHS_OFF"))
+        return;
+    lawTrace(507, "tfItemInitLhsImportCopy507", std::string(v->VpiName()));
+    cloneLocalLhs175.emplace_back(as, v);
 }
 
 // § controlBodyNoBind28 — the BODY of a conditional or loop statement.  See
@@ -4490,8 +4518,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     as->VpiBlocking(true);
                     if (auto syn = vs502.getSyntax())
                         setLoc(as, syn->sourceRange());
-                    if (auto it = netMap.find(&vs502); it != netMap.end())
+                    if (auto it = netMap.find(&vs502); it != netMap.end()) {
                         as->Lhs((UHDM::expr*)it->second);
+                        // § tfItemInitLhsImportCopy507 — the lone face.
+                        tfItemInitLhsCopy507(pkgImportCloneEmit, as, (UHDM::variables*)it->second);
+                    }
                     if (auto* r = emitExpr(*in502, as, prefix, netMap))
                         as->Rhs((UHDM::expr*)r);
                     ub502->VpiFile(as->VpiFile());
@@ -10351,8 +10382,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 as->VpiBlocking(true);
                 if (auto syn = vsym->getSyntax())
                     setLoc(as, syn->sourceRange());
-                if (auto it = netMap.find(vsym); it != netMap.end())
+                if (auto it = netMap.find(vsym); it != netMap.end()) {
                     as->Lhs((UHDM::expr*)it->second);
+                    // § tfItemInitLhsImportCopy507 — in an importer clone the
+                    // prepended assignment's Lhs is its own copy (see the law
+                    // at tfItemInitLhsCopy507).
+                    tfItemInitLhsCopy507(pkgImportCloneEmit, as, (UHDM::variables*)it->second);
+                }
                 if (auto* r = emitExpr(*vsym->getDeclaredType()->getInitializer(),
                                        as, prefix, netMap))
                     as->Rhs((UHDM::expr*)r);
