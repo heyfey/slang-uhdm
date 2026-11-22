@@ -765,4 +765,33 @@ inline std::set<const UHDM::any*>& xzWidened503() {
     return v;
 }
 
+// ---- pass 505 (r11u505) ----
+// § timeLitModuleUnit505's index: one record per design-element extent of
+// every syntax tree (a file buffer and its offset range), the nesting depth,
+// and the time unit and precision (femtoseconds) a time literal inside it is
+// scaled to.  `scaled` is false for every extent whose Surelog component has
+// no DesignElement (a package, program, class, nested module, generate
+// construct): a literal there takes the 1ns/1ns default.  Built once on the
+// first time literal; the memo maps a literal's location to its pair.
+struct TimeScope505 {
+    uint32_t buf = 0;
+    size_t lo = 0, hi = 0;
+    int depth = 0;
+    bool scaled = false;
+    double unitFs = 1e6, precFs = 1e6;
+};
+inline std::vector<TimeScope505>& timeScopes505() {
+    static std::vector<TimeScope505> v;
+    return v;
+}
+inline bool& timeScopesBuilt505() {
+    static bool b = false;
+    return b;
+}
+inline std::map<std::pair<uint32_t, size_t>, std::pair<double, double>>&
+timeScopeMemo505() {
+    static std::map<std::pair<uint32_t, size_t>, std::pair<double, double>> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

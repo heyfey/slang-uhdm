@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3509. Cases in the gate: 32898, tied to one law 31647, listed with `?`
+Laws: 3511. Cases in the gate: 32993, tied to one law 31742, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2846;
-laws with cases in the gate: 2535.
+laws with cases in the gate: 2537.
 
 ## 1. Laws
 
@@ -4179,7 +4179,7 @@ laws with cases in the gate: 2535.
 - corpus tests: BuildUVMPkg Scoreboard SimpleUVM
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10buvm2repro/v1_null.sv? r10buvm2repro/v2_scope.sv?
-- also mentioned by: r10uvm73repro
+- also mentioned by: r10uvm73repro r11u505repro
 
 ### `classPropUnbasedUnsizedInit29`
 - commits: none on this branch
@@ -25736,7 +25736,7 @@ laws with cases in the gate: 2535.
 - corpus tests: BuildUVMPkg InterfaceModPort
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10buvm2repro/a1_timegrid.sv r10oth1repro/t2_timeunits.v
-- also mentioned by: r10buvm2repro r10oth1repro
+- also mentioned by: r10buvm2repro r10oth1repro r11u505repro
 
 ### `srlgUnbasedReduceBail`
 - commits: aef5007ed ed653b4b3
@@ -27097,6 +27097,7 @@ laws with cases in the gate: 2535.
 - source: src/TaskFuncEmit.cpp(3)
 - cases in the gate (tests/probe/): v11u502repro/cases/VA/va01_scalar_kinds v11u502repro/cases/VA/va02_struct_enum v11u502repro/cases/VA/va03_unpacked_kinds v11u502repro/cases/VA/va04_auto_func_static_local v11u502repro/cases/VA/va06_task_body_ports v11u502repro/cases/VA/va07_task_static_body_ports v11u502repro/cases/VA/va08_class_method_kinds v11u502repro/cases/VA/va09_class_static_method v11u502repro/cases/VA/va10_struct_unpacked_local v11u502repro/cases/VA/va11_multi_declarator_mixed v11u502repro/cases/VA/va12_port_mixed_order v11u502repro/cases/VS/vs01_pkg_func v11u502repro/cases/VS/vs02_iface_func v11u502repro/cases/VS/vs03_program_func v11u502repro/cases/VS/vs05_unit_func v11u502repro/cases/VS/vs07_recursive v11u502repro/cases/VS/vs08_dpi_init v11u502repro/cases/VS/vs09_two_instances v11u502repro/cases/VS/vs10_class_task_body_port v11u502repro/cases/VS/vs11_iface_task_body_port v11u502repro/cases/VS/vs12_pkg_class_extern_task
 - cases in the evidence (tools/probe/): v11u502repro/cases/VA/va05_static_func_auto_local/dut.sv? v11u502repro/cases/VA/va13_packed_multi/dut.sv? v11u502repro/cases/VI/vi21_const_init/dut.sv? v11u502repro/cases/VI/vi25_task_param_break/dut.sv? v11u502repro/cases/VI/vi26_one_param_task/dut.sv? v11u502repro/cases/VS/vs04_generate_func/dut.sv? v11u502repro/cases/VS/vs06_extern_noparen/dut.sv?
+- also mentioned by: r11u505repro
 
 ### `tfItemLocalInitHoistsNoStatement145`
 - commits: c67afc7ca
@@ -27386,6 +27387,14 @@ laws with cases in the gate: 2535.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
+### `timeLitModuleUnit505`
+- commits: none on this branch
+- pass: r11u505repro (verified by v11u505repro)
+- switches: R11U505_OFF R11U505_TIMELITFS_OFF R11U505_TIMELITUNIT_OFF R11V505_MACROEXT_OFF R11V505_OFF
+- source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): r11u505repro/cases/C/c03_time_cmp r11u505repro/cases/G/g06_gen_initial r11u505repro/cases/G/g08_mod_initial_always r11u505repro/cases/G/g13_program_tu r11u505repro/cases/G/g14_class_method_in_mod r11u505repro/cases/M/m02_ts100ps10ps r11u505repro/cases/M/m04_ts1ps1fs r11u505repro/cases/M/m05_ts10us1ns r11u505repro/cases/M/m06_tu100ps_tp10ps r11u505repro/cases/M/m07_tu10ns_only r11u505repro/cases/M/m09_tu1ps_slash1fs r11u505repro/cases/M/m10_ts_then_tu r11u505repro/cases/M/m11_ts_then_tp r11u505repro/cases/M/m12_tu1s_tp1ms r11u505repro/cases/M/m13_tu10ns_tp10ns r11u505repro/cases/M/m14_tp_then_tu r11u505repro/cases/S/s01_pkg_tu1ps r11u505repro/cases/S/s02_pkg_ts100ps r11u505repro/cases/S/s03_iface_ts1ps r11u505repro/cases/S/s04_program_ts1ps r11u505repro/cases/S/s05_class_in_pkg_ts r11u505repro/cases/S/s06_class_in_mod_ts r11u505repro/cases/S/s07_func_in_mod_ts r11u505repro/cases/S/s08_func_in_pkg_ts r11u505repro/cases/S/s10_gen_in_mod_ts r11u505repro/cases/S/s11_mod_task_ts r11u505repro/cases/S/s13_macro_include v11u505repro/atk/F/f_child_before_parent v11u505repro/atk/F/f_mod_in_include v11u505repro/atk/F/f_parent_before_child v11u505repro/atk/F/f_three_ts_mid v11u505repro/atk/F/f_ts_in_include v11u505repro/atk/F/f_ts_in_include_mod_in_include v11u505repro/atk/F/f_two_includes_shift v11u505repro/atk/F/f_two_instances v11u505repro/atk/F/f_two_ts_two_mods v11u505repro/atk/S/s_always_mod v11u505repro/atk/S/s_class_in_iface v11u505repro/atk/S/s_class_prop_in_mod v11u505repro/atk/S/s_clocking v11u505repro/atk/S/s_expr_forms v11u505repro/atk/S/s_func_task_mod v11u505repro/atk/S/s_iface_diff_ts v11u505repro/atk/S/s_macro_class_in_mod v11u505repro/atk/S/s_macro_defines_module v11u505repro/atk/S/s_macro_endmodule v11u505repro/atk/S/s_macro_header v11u505repro/atk/S/s_macro_in_pkg_and_mod v11u505repro/atk/S/s_macro_nested_args v11u505repro/atk/S/s_macro_pkg_in_mod_file v11u505repro/atk/S/s_macromodule v11u505repro/atk/S/s_nested_mod_tu v11u505repro/atk/S/s_nested_three v11u505repro/atk/S/s_program_in_mod_ts v11u505repro/atk/S/s_realtime_proc v11u505repro/atk/S/s_task_in_pkg_called_mod v11u505repro/atk/S/s_tiny_s_fraction v11u505repro/atk/S/s_unit_func v11u505repro/atk/S/s_wait_event v11u505repro/atk/T/i_tp10ps_tu1ns_none v11u505repro/atk/T/i_tp1fs_ts1s1ms v11u505repro/atk/T/i_tp1ps_none v11u505repro/atk/T/i_tu100ns_div10ns_none v11u505repro/atk/T/i_tu100ps_div1ps_ts1ns1ns v11u505repro/atk/T/i_tu10ns_ts1ps1fs v11u505repro/atk/T/i_tu10ps_tp1fs_ts1s1ms v11u505repro/atk/T/i_tu1ps_ts1ns1fs v11u505repro/atk/T/i_tu1us_none v11u505repro/atk/T/t_tp10ps_tu1ns_none v11u505repro/atk/T/t_tp1fs_ts1s1ms v11u505repro/atk/T/t_tp1ps_none v11u505repro/atk/T/t_tu100ns_div10ns_none v11u505repro/atk/T/t_tu100ps_div1ps_ts1ns1ns v11u505repro/atk/T/t_tu10ns_ts1ps1fs v11u505repro/atk/T/t_tu10ps_tp1fs_ts1s1ms v11u505repro/atk/T/t_tu1ps_ts1ns1fs v11u505repro/atk/T/t_tu1us_none v11u505repro/atk/U/big_1fs1fs v11u505repro/atk/U/big_1ns1ps v11u505repro/atk/U/big_none v11u505repro/atk/U/u_100ms1us v11u505repro/atk/U/u_100ns100ps v11u505repro/atk/U/u_10ns1ns v11u505repro/atk/U/u_10us10us v11u505repro/atk/U/u_1fs1fs v11u505repro/atk/U/u_1ns1ns v11u505repro/atk/U/u_1ns1ps v11u505repro/atk/U/u_1ps1fs v11u505repro/atk/U/u_1ps1ps v11u505repro/atk/U/u_1s1ms v11u505repro/atk/U/u_1us1us v11u505repro/atk/U/u_none
+- cases in the evidence (tools/probe/): r11u505repro/cases/C/c01_vars/dut.sv r11u505repro/cases/C/c02_delays/dut.sv r11u505repro/cases/C/c04_localparam_real/dut.sv r11u505repro/cases/C/c05_expr/dut.sv r11u505repro/cases/C/c06_contassign/dut.sv r11u505repro/cases/E/e01_override_parent_ps/dut.sv? r11u505repro/cases/E/e02_two_mods_diff_ts/dut.sv? r11u505repro/cases/E/e03_ts_after_mod/dut.sv? r11u505repro/cases/E/e04_override_tu/dut.sv? r11u505repro/cases/E/e05_nested_mod/dut.sv? r11u505repro/cases/G/g01_ifgen_named_param/dut.sv? r11u505repro/cases/G/g02_ifgen_unnamed/dut.sv? r11u505repro/cases/G/g03_forgen/dut.sv? r11u505repro/cases/G/g04_casegen/dut.sv? r11u505repro/cases/G/g05_genregion_bare/dut.sv? r11u505repro/cases/G/g07_gen_func/dut.sv? r11u505repro/cases/G/g09_iface_func/dut.sv? r11u505repro/cases/G/g11_mod_two_instances_diff_ts/dut.sv? r11u505repro/cases/G/g12_pkg_func_called_in_mod/dut.sv? r11u505repro/cases/G/g15_mod_realtime_var/dut.sv? r11u505repro/cases/P/m01_none/dut.sv? r11u505repro/cases/P/m02_ts100ps10ps/dut.sv? r11u505repro/cases/P/m03_ts1ns1ps/dut.sv? r11u505repro/cases/P/m04_ts1ps1fs/dut.sv? r11u505repro/cases/P/m05_ts10us1ns/dut.sv? r11u505repro/cases/P/m06_tu100ps_tp10ps/dut.sv? r11u505repro/cases/P/m07_tu10ns_only/dut.sv? r11u505repro/cases/P/m08_tp1ps_only/dut.sv? r11u505repro/cases/P/m09_tu1ps_slash1fs/dut.sv? r11u505repro/cases/P/m10_ts_then_tu/dut.sv? r11u505repro/cases/P/m11_ts_then_tp/dut.sv? r11u505repro/cases/P/m12_tu1s_tp1ms/dut.sv? r11u505repro/cases/P/m13_tu10ns_tp10ns/dut.sv? r11u505repro/cases/P/p14_typed/dut.sv? r11u505repro/cases/P/p15_pkg/dut.sv? r11u505repro/cases/S/s09_cu_func_ts/dut.sv v11u505repro/cases/P/p_defparam/dut.sv v11u505repro/cases/P/p_override_child_cmp/dut.sv v11u505repro/cases/S/s_delays_1ps/dut.sv v11u505repro/cases/S/s_gen_in_iface/dut.sv v11u505repro/cases/S/s_include_twice/dut.sv v11u505repro/cases/S/s_localparam_mod/dut.sv v11u505repro/cases/S/s_pkg_import_func/dut.sv v11u505repro/cases/S/s_unit_param/dut.sv v11u505repro/cases/T/t_tp_coarser_than_tu/dut.sv v11u505repro/cases/T/t_ts_prec_coarser/dut.sv v11u505repro/mf/mf2/a.sv v11u505repro/mf/mf2/b.sv v11u505repro/mf/mf3/a.sv v11u505repro/mf/mf3/b.sv v11u505repro/mf/mf4/a.sv v11u505repro/mf/mf4/b.sv v11u505repro/mf/mf4/c.sv v11u505repro/mf/mf5/a.sv v11u505repro/mf/mf5/b.sv
+
 ### `timeLitParamIntTs`
 - commits: b33d11be5
 - pass: -
@@ -27402,7 +27411,15 @@ laws with cases in the gate: 2535.
 - corpus tests: InterfaceModPort
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r10oth1repro
+- also mentioned by: r10oth1repro r11u505repro
+
+### `timeLitScaled505`
+- commits: none on this branch
+- pass: r11u505repro (verified by v11u505repro)
+- switches: R11U505_OFF R11U505_TIMELITFS_OFF R11U505_TIMELITUNIT_OFF
+- source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): r11u505repro/cases/C/c03_time_cmp r11u505repro/cases/G/g06_gen_initial r11u505repro/cases/G/g08_mod_initial_always r11u505repro/cases/G/g13_program_tu r11u505repro/cases/G/g14_class_method_in_mod r11u505repro/cases/M/m01_none r11u505repro/cases/M/m02_ts100ps10ps r11u505repro/cases/M/m03_ts1ns1ps r11u505repro/cases/M/m04_ts1ps1fs r11u505repro/cases/M/m05_ts10us1ns r11u505repro/cases/M/m06_tu100ps_tp10ps r11u505repro/cases/M/m07_tu10ns_only r11u505repro/cases/M/m08_tp1ps_only r11u505repro/cases/M/m09_tu1ps_slash1fs r11u505repro/cases/M/m10_ts_then_tu r11u505repro/cases/M/m11_ts_then_tp r11u505repro/cases/M/m12_tu1s_tp1ms r11u505repro/cases/M/m13_tu10ns_tp10ns r11u505repro/cases/M/m14_tp_then_tu r11u505repro/cases/S/s01_pkg_tu1ps r11u505repro/cases/S/s02_pkg_ts100ps r11u505repro/cases/S/s03_iface_ts1ps r11u505repro/cases/S/s04_program_ts1ps r11u505repro/cases/S/s05_class_in_pkg_ts r11u505repro/cases/S/s06_class_in_mod_ts r11u505repro/cases/S/s07_func_in_mod_ts r11u505repro/cases/S/s08_func_in_pkg_ts r11u505repro/cases/S/s10_gen_in_mod_ts r11u505repro/cases/S/s11_mod_task_ts r11u505repro/cases/S/s13_macro_include v11u505repro/atk/F/f_child_before_parent v11u505repro/atk/F/f_mod_in_include v11u505repro/atk/F/f_parent_before_child v11u505repro/atk/F/f_three_ts_mid v11u505repro/atk/F/f_ts_in_include v11u505repro/atk/F/f_ts_in_include_mod_in_include v11u505repro/atk/F/f_two_includes_shift v11u505repro/atk/F/f_two_instances v11u505repro/atk/F/f_two_ts_two_mods v11u505repro/atk/S/s_always_mod v11u505repro/atk/S/s_class_in_iface v11u505repro/atk/S/s_class_prop_in_mod v11u505repro/atk/S/s_clocking v11u505repro/atk/S/s_expr_forms v11u505repro/atk/S/s_func_task_mod v11u505repro/atk/S/s_iface_diff_ts v11u505repro/atk/S/s_macro_class_in_mod v11u505repro/atk/S/s_macro_defines_module v11u505repro/atk/S/s_macro_endmodule v11u505repro/atk/S/s_macro_header v11u505repro/atk/S/s_macro_in_pkg_and_mod v11u505repro/atk/S/s_macro_nested_args v11u505repro/atk/S/s_macro_pkg_in_mod_file v11u505repro/atk/S/s_macromodule v11u505repro/atk/S/s_nested_mod_tu v11u505repro/atk/S/s_nested_three v11u505repro/atk/S/s_program_in_mod_ts v11u505repro/atk/S/s_realtime_proc v11u505repro/atk/S/s_task_in_pkg_called_mod v11u505repro/atk/S/s_tiny_s_fraction v11u505repro/atk/S/s_unit_func v11u505repro/atk/S/s_wait_event v11u505repro/atk/T/i_tp10ps_tu1ns_none v11u505repro/atk/T/i_tp1fs_ts1s1ms v11u505repro/atk/T/i_tp1ps_none v11u505repro/atk/T/i_tu100ns_div10ns_none v11u505repro/atk/T/i_tu100ps_div1ps_ts1ns1ns v11u505repro/atk/T/i_tu10ns_ts1ps1fs v11u505repro/atk/T/i_tu10ps_tp1fs_ts1s1ms v11u505repro/atk/T/i_tu1ps_ts1ns1fs v11u505repro/atk/T/i_tu1us_none v11u505repro/atk/T/t_tp10ps_tu1ns_none v11u505repro/atk/T/t_tp1fs_ts1s1ms v11u505repro/atk/T/t_tp1ps_none v11u505repro/atk/T/t_tu100ns_div10ns_none v11u505repro/atk/T/t_tu100ps_div1ps_ts1ns1ns v11u505repro/atk/T/t_tu10ns_ts1ps1fs v11u505repro/atk/T/t_tu10ps_tp1fs_ts1s1ms v11u505repro/atk/T/t_tu1ps_ts1ns1fs v11u505repro/atk/T/t_tu1us_none v11u505repro/atk/U/big_1fs1fs v11u505repro/atk/U/big_1ns1ps v11u505repro/atk/U/big_none v11u505repro/atk/U/u_100ms1us v11u505repro/atk/U/u_100ns100ps v11u505repro/atk/U/u_10ns1ns v11u505repro/atk/U/u_10us10us v11u505repro/atk/U/u_1fs1fs v11u505repro/atk/U/u_1ns1ns v11u505repro/atk/U/u_1ns1ps v11u505repro/atk/U/u_1ps1fs v11u505repro/atk/U/u_1ps1ps v11u505repro/atk/U/u_1s1ms v11u505repro/atk/U/u_1us1us v11u505repro/atk/U/u_none
+- cases in the evidence (tools/probe/): r11u505repro/cases/C/c01_vars/dut.sv r11u505repro/cases/C/c02_delays/dut.sv r11u505repro/cases/C/c04_localparam_real/dut.sv r11u505repro/cases/C/c05_expr/dut.sv r11u505repro/cases/C/c06_contassign/dut.sv r11u505repro/cases/E/e01_override_parent_ps/dut.sv? r11u505repro/cases/E/e02_two_mods_diff_ts/dut.sv? r11u505repro/cases/E/e03_ts_after_mod/dut.sv? r11u505repro/cases/E/e04_override_tu/dut.sv? r11u505repro/cases/E/e05_nested_mod/dut.sv? r11u505repro/cases/G/g01_ifgen_named_param/dut.sv? r11u505repro/cases/G/g02_ifgen_unnamed/dut.sv? r11u505repro/cases/G/g03_forgen/dut.sv? r11u505repro/cases/G/g04_casegen/dut.sv? r11u505repro/cases/G/g05_genregion_bare/dut.sv? r11u505repro/cases/G/g07_gen_func/dut.sv? r11u505repro/cases/G/g09_iface_func/dut.sv? r11u505repro/cases/G/g11_mod_two_instances_diff_ts/dut.sv? r11u505repro/cases/G/g12_pkg_func_called_in_mod/dut.sv? r11u505repro/cases/G/g15_mod_realtime_var/dut.sv? r11u505repro/cases/P/m01_none/dut.sv? r11u505repro/cases/P/m02_ts100ps10ps/dut.sv? r11u505repro/cases/P/m03_ts1ns1ps/dut.sv? r11u505repro/cases/P/m04_ts1ps1fs/dut.sv? r11u505repro/cases/P/m05_ts10us1ns/dut.sv? r11u505repro/cases/P/m06_tu100ps_tp10ps/dut.sv? r11u505repro/cases/P/m07_tu10ns_only/dut.sv? r11u505repro/cases/P/m08_tp1ps_only/dut.sv? r11u505repro/cases/P/m09_tu1ps_slash1fs/dut.sv? r11u505repro/cases/P/m10_ts_then_tu/dut.sv? r11u505repro/cases/P/m11_ts_then_tp/dut.sv? r11u505repro/cases/P/m12_tu1s_tp1ms/dut.sv? r11u505repro/cases/P/m13_tu10ns_tp10ns/dut.sv? r11u505repro/cases/P/p14_typed/dut.sv? r11u505repro/cases/P/p15_pkg/dut.sv? r11u505repro/cases/S/s09_cu_func_ts/dut.sv v11u505repro/cases/P/p_defparam/dut.sv v11u505repro/cases/P/p_override_child_cmp/dut.sv v11u505repro/cases/S/s_delays_1ps/dut.sv v11u505repro/cases/S/s_gen_in_iface/dut.sv v11u505repro/cases/S/s_include_twice/dut.sv v11u505repro/cases/S/s_localparam_mod/dut.sv v11u505repro/cases/S/s_pkg_import_func/dut.sv v11u505repro/cases/S/s_unit_param/dut.sv v11u505repro/cases/T/t_tp_coarser_than_tu/dut.sv v11u505repro/cases/T/t_ts_prec_coarser/dut.sv v11u505repro/mf/mf2/a.sv v11u505repro/mf/mf2/b.sv v11u505repro/mf/mf3/a.sv v11u505repro/mf/mf3/b.sv v11u505repro/mf/mf4/a.sv v11u505repro/mf/mf4/b.sv v11u505repro/mf/mf4/c.sv v11u505repro/mf/mf5/a.sv v11u505repro/mf/mf5/b.sv
 
 ### `timeLitUintConst`
 - commits: b33d11be5
@@ -31574,6 +31591,7 @@ lists it under the law).
 | r11u501repro |  | `classStaticCallBinds501` | 33 | 6 |
 | r11u503repro |  | `litOwnSign503` `xorReduces503` `xzLitWidens503` | 38 | 16 |
 | r11u504repro |  | `retAddKeepsCallFormalLeak504` `retNamedCallArgFormalTs504` `retSysArgCallStamps504` | 19 | 4 |
+| r11u505repro |  | `timeLitModuleUnit505` `timeLitScaled505` | 30 | 36 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
@@ -31951,6 +31969,7 @@ lists it under the law).
 | v11u502repro |  | `tfItemLocalDeclaredAsData502` `tfItemLocalInitPrepends502` | 44 | 7 |
 | v11u503repro | r11u503repro | `litOwnSign503` `xorReduces503` `xzLitWidens503` | 133 | 83 |
 | v11u504repro | r11u504repro | `retAddKeepsCallFormalLeak504` `retNamedCallArgFormalTs504` `retSysArgCallStamps504` | 146 | 20 |
+| v11u505repro | r11u505repro | `timeLitModuleUnit505` `timeLitScaled505` | 65 | 19 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

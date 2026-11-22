@@ -12948,10 +12948,17 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // (§ srlgTimeLitVal) and stores UINT:5000000 — measured on
             // InterfaceModPort work@mem_interface.setup_time/hold_time and on
             // the 7-unit probe.  Written AFTER the real arm so it overrides it.
+            // § timeLitScaled505 (R11U505_TIMELITFS_OFF) and § timeLitModuleUnit505
+            // (R11U505_TIMELITUNIT_OFF): Surelog v1.88 scales the literal to the time
+            // unit of the module or interface compiling it, rounded to its precision
+            // (1ns/1ns elsewhere); src/EmitHelpers.h timeLitVal505.
             if (timeLitInit9)
                 up->VpiValue("UINT:" +
-                             std::to_string(srlgTimeLitVal(rawText(
-                                 stripImplicitConv(*defaultInit).sourceRange))));
+                             std::to_string(timeLitVal505(
+                                 comp, *sm,
+                                 stripImplicitConv(*defaultInit).sourceRange,
+                                 rawText(stripImplicitConv(*defaultInit)
+                                             .sourceRange))));
             // String params carry a STRING:<text> value.
             // § macroPasteDotText104 — a value stringified by a macro whose
             // body pastes around a single character reads that character as a

@@ -9,6 +9,7 @@
 #include <uhdm/uhdm.h>
 
 #include "law/LawSwitch.h"
+#include "law/LawState.h"
 
 #include <algorithm>
 #include <cctype>
@@ -43,6 +44,7 @@
 #include "slang/ast/types/AllTypes.h"
 #include "slang/ast/types/Type.h"
 #include "slang/syntax/AllSyntax.h"
+#include "slang/syntax/SyntaxTree.h"
 #include "slang/text/SourceManager.h"
 
 namespace slang_uhdm {
@@ -5468,6 +5470,290 @@ inline uint64_t srlgTimeLitVal(std::string_view raw) {
     if (!(d >= 0.0) || d >= 18446744073709551616.0)
         return 0;
     return (uint64_t)d;
+}
+
+// § timeLitScaled505 (r11u505, R11U505_TIMELITFS_OFF) — Surelog v1.88's
+// time-literal value (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:781-836,
+// commit 967a9234f "A time literal was never scaled to the module's time
+// unit"): the magnitude is the literal's own spelling with `_` removed, read
+// as a DOUBLE (NumUtils::parseDouble, so `1.5ns` is 1.5 and `1_000ns` 1000;
+// the tree-shape listener now keeps the text, SV3_1aTreeShapeListener.cpp:747-
+// 760), times the unit in femtoseconds (s 1e15, ms 1e12, us 1e9, ns 1e6,
+// ps 1e3, fs 1; an unknown unit is Picosecond, TimeInfo.cpp:30-44); the
+// femtoseconds are rounded to the PRECISION in force (std::round, half away
+// from zero) and divided by the UNIT in force, then llround'ed.  The unit
+// and precision come from § timeLitModuleUnit505; 1ns/1ns where the scope
+// declares nothing.  v1.87 (§ srlgTimeLitVal above) multiplied an atoi'd
+// integer by a fixed, ns/us-swapped table and never read the timescale.
+// Golden grid tools/probe/r11u505repro/cases/M (13 timescale / timeunit
+// combinations x 15 literals): every cell is this arithmetic.
+inline double timeUnitFs505(std::string_view u) {
+    if (u == "s")
+        return 1e15;
+    if (u == "ms")
+        return 1e12;
+    if (u == "us")
+        return 1e9;
+    if (u == "ns")
+        return 1e6;
+    if (u == "fs")
+        return 1;
+    return 1e3; // ps, and unitFromString's fallthrough
+}
+inline uint64_t srlgTimeLitVal505(std::string_view raw, double unitFs,
+                                  double precFs) {
+    size_t u = raw.size();
+    while (u > 0 && isalpha((unsigned char)raw[u - 1]))
+        u--;
+    std::string bare;
+    for (size_t i = 0; i < u; i++)
+        if (raw[i] != '_')
+            bare += raw[i];
+    double mag = 0;
+    {
+        char* end = nullptr;
+        errno = 0;
+        double d = bare.empty() ? 0 : std::strtod(bare.c_str(), &end);
+        // strToIeee: the whole text must be consumed, else 0.
+        if (!bare.empty() && end && *end == '\0' && errno == 0)
+            mag = d;
+    }
+    double fs = mag * timeUnitFs505(raw.substr(u));
+    fs = std::round(fs / precFs) * precFs;
+    double q = std::round(fs / unitFs);
+    // llround out of range: x86 yields LLONG_MIN, cast to uint64.
+    if (!(q >= -9223372036854775808.0 && q < 9223372036854775808.0))
+        return 0x8000000000000000ull;
+    return (uint64_t)(long long)q;
+}
+
+// § timeLitModuleUnit505 (r11u505, R11U505_TIMELITUNIT_OFF) — WHICH unit and
+// precision a time literal is scaled to.  compileConst reads
+// `component->getDesignElement()->m_timeInfo` (CompileExpression.cpp:816-830)
+// and only CompileModule ever sets a component's design element
+// (CompileModule.cpp:126, by `fC->getDesignElement(m_module->getName())`),
+// so ONLY a literal compiled in a module or interface definition is scaled.
+// A package, program, class (even one declared inside a module), a NESTED
+// module (its name `work@top::inner` misses the element map) and a generate
+// block (compiled as its own gen-scope component) all read nullptr and take
+// 1ns/1ns.  The module's TimeInfo: the `timescale in force at its line
+// (CompilationUnit::getTimeInfo, CompilationUnit.cpp:67-81; the last
+// directive carries into the next file of the unit, CompilationUnit.cpp:101-109,
+// slang's --single-unit preprocessor state is the same), overridden field by
+// field by its timeunit / timeprecision declarations
+// (SV3_1aTreeShapeListener.cpp:680-688, 738-745, 780-818: getTimeValue atoi's
+// the magnitude); a field still 0 falls back (unit 1ns, precision = unit).
+// The -timescale option is never read (CheckCompile.cpp:80-90 only logs it).
+// An override `child #(.P(5ns))` is compiled in the PARENT (grid E), so the
+// literal's own lexical scope decides.  Grids S and G (verdicts), E (values).
+inline void buildTimeScopes505(const slang::ast::Compilation& comp,
+                               const slang::SourceManager& sm) {
+    auto& v = timeScopes505();
+    timeScopesBuilt505() = true;
+    using SK = syntax::SyntaxKind;
+    auto tuVal = [](std::string_view t, double& val, std::string_view& unit) {
+        size_t u = t.size();
+        while (u > 0 && isalpha((unsigned char)t[u - 1]))
+            u--;
+        val = (double)atoi(std::string(t.substr(0, u)).c_str());
+        unit = t.substr(u);
+    };
+    for (auto& tree : comp.getSyntaxTrees()) {
+        std::map<const syntax::SyntaxNode*, std::optional<slang::TimeScale>> meta;
+        for (auto& [decl, node] : tree->getMetadata().nodeMeta)
+            meta[decl] = node.timeScale;
+        std::function<void(const syntax::SyntaxNode&, int, int)> walk =
+            [&](const syntax::SyntaxNode& n, int depth, int modDepth) {
+                int nd = depth, nm = modDepth;
+                bool rec = false, scaled = false;
+                double uFs = 1e6, pFs = 1e6;
+                switch (n.kind) {
+                    case SK::ModuleDeclaration:
+                    case SK::InterfaceDeclaration: {
+                        rec = true;
+                        nm++;
+                        if (modDepth > 0)
+                            break; // nested: no design element
+                        scaled = true;
+                        bool any = false;
+                        double uv = 0, pv = 0;
+                        std::string_view uu, pu;
+                        double uMul = 1e15, pMul = 1e15; // Unit::Second default
+                        auto it = meta.find(&n);
+                        if (it != meta.end() && it->second) {
+                            any = true;
+                            auto mag = [](slang::TimeScaleMagnitude m) {
+                                return m == slang::TimeScaleMagnitude::Hundred ? 100.0
+                                       : m == slang::TimeScaleMagnitude::Ten   ? 10.0
+                                                                                : 1.0;
+                            };
+                            auto ufs = [](slang::TimeUnit t) {
+                                switch (t) {
+                                    case slang::TimeUnit::Seconds: return 1e15;
+                                    case slang::TimeUnit::Milliseconds: return 1e12;
+                                    case slang::TimeUnit::Microseconds: return 1e9;
+                                    case slang::TimeUnit::Nanoseconds: return 1e6;
+                                    case slang::TimeUnit::Picoseconds: return 1e3;
+                                    case slang::TimeUnit::Femtoseconds: return 1.0;
+                                }
+                                return 1e6;
+                            };
+                            uv = mag(it->second->base.magnitude);
+                            uMul = ufs(it->second->base.unit);
+                            pv = mag(it->second->precision.magnitude);
+                            pMul = ufs(it->second->precision.unit);
+                        }
+                        auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                        for (auto* mem : md.members) {
+                            if (mem->kind != SK::TimeUnitsDeclaration)
+                                continue;
+                            auto& td = mem->as<syntax::TimeUnitsDeclarationSyntax>();
+                            any = true;
+                            double val;
+                            std::string_view un;
+                            tuVal(td.time.rawText(), val, un);
+                            if (td.keyword.kind == parsing::TokenKind::TimeUnitKeyword) {
+                                uv = val;
+                                uMul = timeUnitFs505(un);
+                                if (td.divider) {
+                                    tuVal(td.divider->value.rawText(), val, un);
+                                    pv = val;
+                                    pMul = timeUnitFs505(un);
+                                }
+                            }
+                            else {
+                                pv = val;
+                                pMul = timeUnitFs505(un);
+                            }
+                        }
+                        (void)uu;
+                        (void)pu;
+                        if (any) {
+                            uFs = uv * uMul;
+                            pFs = pv * pMul;
+                            if (uFs <= 0)
+                                uFs = 1e6;
+                            if (pFs <= 0)
+                                pFs = uFs;
+                        }
+                        break;
+                    }
+                    case SK::ProgramDeclaration:
+                    case SK::PackageDeclaration:
+                        rec = true;
+                        nm++;
+                        break;
+                    case SK::ClassDeclaration:
+                    case SK::IfGenerate:
+                    case SK::LoopGenerate:
+                    case SK::CaseGenerate:
+                        rec = true;
+                        break;
+                    default:
+                        break;
+                }
+                if (rec) {
+                    auto r = n.sourceRange();
+                    SourceLocation a = r.start(), b = r.end();
+                    // § timeLitModuleUnit505, verifier fix (v11u505,
+                    // R11V505_MACROEXT_OFF): an extent whose first or last
+                    // token comes from a macro (`define MK(n) module n; ...
+                    // endmodule`, a class or an `endmodule` written by a
+                    // macro) is recorded at its EXPANSION site, the same
+                    // place a literal inside it is looked up (timeScopeAt505
+                    // maps a literal with getFullyExpandedLoc): Surelog
+                    // compiles the preprocessed text.  The definition text
+                    // (getFullyOriginalLoc) dropped the extent, or put it in
+                    // the `define's buffer, so a module written by a macro
+                    // read 1ns/1ns (golden 2500 for 2.5ns under 1ps) and a
+                    // class written by a macro inside a module took the
+                    // module's unit.  Case tests/probe/v11u505repro/atk/S/
+                    // s_macro_defines_module and its siblings.
+                    if (fixOn(505, "R11V505_MACROEXT_OFF")) {
+                        if (sm.isMacroLoc(a))
+                            a = sm.getFullyExpandedLoc(a);
+                        for (int g = 0; g < 64 && sm.isMacroLoc(b); g++)
+                            b = sm.getExpansionRange(b).end();
+                    }
+                    else {
+                        if (sm.isMacroLoc(a))
+                            a = sm.getFullyOriginalLoc(a);
+                        if (sm.isMacroLoc(b))
+                            b = sm.getFullyOriginalLoc(b);
+                    }
+                    if (a.buffer() == b.buffer() && a.valid()) {
+                        TimeScope505 t;
+                        t.buf = a.buffer().getId();
+                        t.lo = a.offset();
+                        t.hi = b.offset();
+                        t.depth = depth;
+                        t.scaled = scaled;
+                        t.unitFs = uFs;
+                        t.precFs = pFs;
+                        v.push_back(t);
+                    }
+                    nd++;
+                }
+                for (size_t i = 0; i < n.getChildCount(); i++)
+                    if (auto* c = n.childNode(i))
+                        walk(*c, nd, nm);
+            };
+        walk(tree->root(), 0, 0);
+    }
+}
+
+// The (unit, precision) in femtoseconds of the literal at `loc`.
+inline std::pair<double, double> timeScopeAt505(const slang::ast::Compilation& comp,
+                                                const slang::SourceManager& sm,
+                                                SourceLocation loc) {
+    if (!lawOn(505, "R11U505_TIMELITUNIT_OFF") || !loc.valid())
+        return {1e6, 1e6};
+    if (!timeScopesBuilt505())
+        buildTimeScopes505(comp, sm);
+    auto key = std::make_pair(loc.buffer().getId(), loc.offset());
+    auto& memo = timeScopeMemo505();
+    if (auto it = memo.find(key); it != memo.end())
+        return it->second;
+    // The literal's file location and every include site above it.
+    // A macro location maps to its EXPANSION site (Surelog compiles the
+    // preprocessed text, so the literal sits where the macro was used, not
+    // where it was defined: case S/s13_macro_include's `DLY).
+    std::vector<SourceLocation> chain;
+    SourceLocation l = sm.isMacroLoc(loc) ? sm.getFullyExpandedLoc(loc) : loc;
+    for (int g = 0; g < 64 && l.valid(); g++) {
+        chain.push_back(l);
+        auto up = sm.getIncludedFrom(l.buffer());
+        if (!up.valid())
+            break;
+        l = sm.isMacroLoc(up) ? sm.getFullyExpandedLoc(up) : up;
+    }
+    const TimeScope505* best = nullptr;
+    for (auto& t : timeScopes505())
+        for (auto& c : chain)
+            if (c.buffer().getId() == t.buf && c.offset() >= t.lo &&
+                c.offset() < t.hi) {
+                if (!best || t.depth > best->depth)
+                    best = &t;
+                break;
+            }
+    std::pair<double, double> r{1e6, 1e6};
+    if (best && best->scaled)
+        r = {best->unitFs, best->precFs};
+    lawTrace(505, "§ timeLitModuleUnit505",
+             std::to_string(r.first) + "/" + std::to_string(r.second));
+    memo[key] = r;
+    return r;
+}
+
+// The value a time literal carries: v1.88's scaling, or with the switch set
+// the v1.87 fixed table.
+inline uint64_t timeLitVal505(const slang::ast::Compilation& comp,
+                              const slang::SourceManager& sm,
+                              slang::SourceRange range, std::string_view raw) {
+    if (!lawOn(505, "R11U505_TIMELITFS_OFF"))
+        return srlgTimeLitVal(raw);
+    auto [u, p] = timeScopeAt505(comp, sm, range.start());
+    return srlgTimeLitVal505(raw, u, p);
 }
 
 // § classPropTimeLitInit2 (predicate 1 of 2) — does this type land on a

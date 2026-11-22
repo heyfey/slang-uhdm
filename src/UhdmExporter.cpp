@@ -11650,7 +11650,12 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             // ONE thing that decides the object's shape is whether Surelog's
             // `adjustSize` could size the property's TYPESPEC.
             else if (ic0.kind == ExpressionKind::TimeLiteral) {
-                uint64_t tv2 = srlgTimeLitVal(rawText(ic0.sourceRange));
+                // § timeLitScaled505 (R11U505_TIMELITFS_OFF) and § timeLitModuleUnit505
+                // (R11U505_TIMELITUNIT_OFF): Surelog v1.88 scales the literal to the time
+                // unit of the module or interface compiling it, rounded to its precision
+                // (1ns/1ns elsewhere); src/EmitHelpers.h timeLitVal505.
+                uint64_t tv2 = timeLitVal505(comp, *sm, ic0.sourceRange,
+                                             rawText(ic0.sourceRange));
                 const Type& pt2 = cp.getType().getCanonicalType();
                 if (timeLikeType2(pt2)) {
                     // adjustSize is a NO-OP on a `time_typespec`, so the raw

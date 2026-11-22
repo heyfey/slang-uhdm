@@ -39009,8 +39009,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         case ExpressionKind::TimeLiteral: {
             auto* c = s.MakeConstant();
             c->VpiSize(64);
+            // § timeLitScaled505 (R11U505_TIMELITFS_OFF) and § timeLitModuleUnit505
+            // (R11U505_TIMELITUNIT_OFF): Surelog v1.88 scales the literal to the time
+            // unit of the module or interface compiling it, rounded to its precision
+            // (1ns/1ns elsewhere); src/EmitHelpers.h timeLitVal505.
             c->VpiValue("UINT:" + std::to_string(
-                                      srlgTimeLitVal(rawText(expr.sourceRange))));
+                                      timeLitVal505(comp, *sm, expr.sourceRange,
+                                                    rawText(expr.sourceRange))));
             c->VpiConstType(vpiUIntConst);
             setLoc(c, expr.sourceRange);
             if (forceConstParent ||
