@@ -18872,6 +18872,7 @@ UHDM::typespec* UhdmExporter::aggImportCloneCopy32(UHDM::typespec* src) {
             auto* su = (UHDM::union_typespec*)src;
             auto* cu = s.MakeUnion_typespec();
             cu->VpiPacked(su->VpiPacked());
+            cu->VpiTagged(su->VpiTagged());  // § unionTaggedTs511: the copy keeps it
             cu->Members(su->Members());
             cp = cu;
             break;
@@ -22113,6 +22114,22 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
     auto* uts = s.MakeUnion_typespec();
     if (packed)
         uts->VpiPacked(true);
+    // § unionTaggedTs511 (r11u511, R11U511_TAGGEDTS_OFF) — a `union tagged`
+    // carries vpiTagged: Surelog v1.88's compileTypespec sets it when the
+    // Tagged_keyword follows the union keyword (CompileType.cpp:1819-1822,
+    // commit 67a4dc5b6d).  Packed and unpacked alike, typedef'd or anonymous,
+    // module, package and struct-member scopes (grid cases/TS ts01-ts07); a
+    // plain union abstains (ts04).
+    if (lawOn(511, "R11U511_TAGGEDTS_OFF")) {
+        const Symbol& us511 = unionScope.asSymbol();
+        if ((us511.kind == SymbolKind::PackedUnionType &&
+             us511.as<PackedUnionType>().isTagged) ||
+            (us511.kind == SymbolKind::UnpackedUnionType &&
+             us511.as<UnpackedUnionType>().isTagged)) {
+            uts->VpiTagged(true);
+            lawTrace(511, "unionTaggedTs511", std::string(us511.name));
+        }
+    }
     // § typeParamAnonAggMemberNoReduce35 — a UNION written as a type
     // parameter's declaration default takes the same `Reduce::No` as a struct:
     // `compileTypespec`'s `paStruct_union` arm is ONE arm for both keywords,

@@ -7931,13 +7931,22 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // after the pattern is not written (golden pm06).  The pattern
             // operand is EmitHelpers.h matchPattern403.  sv-tests
             // chapter-12/12.6.2--if_pattern.sv; grid cases/PM.
+            // § condPredCompAnd511 (r11u511, R11U511_COMPAND_OFF) — Surelog
+            // v1.88 writes every `&&&` term of the condition: a
+            // left-associative chain of vpiCompAndOp [previous, term]
+            // (EmitHelpers.h buildCondPred511; CompileExpression.cpp:2409-2435;
+            // grid cases/CA), where § matchesOpPattern403 dropped the guard and
+            // a pattern-free `if (a &&& b)` was rejected.
+            const bool compAnd511 = cs.conditions.size() > 1 &&
+                                    condPredShape511(cs.conditions) &&
+                                    lawOn(511, "R11U511_COMPAND_OFF");
             const bool match403 =
                 cs.conditions.size() >= 1 && cs.conditions[0].pattern &&
                 (cs.conditions.size() == 1 ||
-                 (cs.conditions.size() == 2 && !cs.conditions[1].pattern)) &&
+                 (cs.conditions.size() == 2 && !cs.conditions[1].pattern) || compAnd511) &&
                 patternShape403(*cs.conditions[0].pattern, -1) &&
                 lawOn(403, "R11U403_MATCHOP_OFF");
-            if (!match403 &&
+            if (!match403 && !(compAnd511 && !cs.conditions[0].pattern) &&
                 (cs.conditions.size() != 1 || cs.conditions[0].pattern)) {
                 noteUnsupported("complex if condition");
                 return nullptr;
@@ -7956,6 +7965,19 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 return st;
             };
             auto cond403 = [&](UHDM::BaseClass* cpar) -> UHDM::any* {
+                if (compAnd511 && (match403 || !cs.conditions[0].pattern)) {
+                    lawTrace(511, "condPredCompAnd511",
+                             "if " + std::to_string(cs.conditions.size()));
+                    return buildCondPred511(
+                        s, cs.conditions, (UHDM::any*)cpar, false,
+                        [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
+                            return emitExpr(e511, p511, prefix, netMap);
+                        },
+                        [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); },
+                        [&](SourceLocation l511) {
+                            return std::string(sm->getSourceLine(l511));
+                        });
+                }
                 if (!match403)
                     return emitExpr(*cs.conditions[0].expr, cpar, prefix, netMap);
                 lawTrace(403, "matchesOpPattern403", "if");
@@ -8516,7 +8538,130 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     ((UHDM::constant*)c403)->VpiParent(uc403);
                 uc403->VpiCondition((UHDM::expr*)c403);
             }
-            uc403->Case_items(s.MakeCase_itemVec());
+            // § patternCaseItems511 (r11u511, R11U511_PATCASEITEMS_OFF) —
+            // Surelog v1.88 compiles the case_pattern_items
+            // (CompileStmt.cpp:1503-1506, :1540-1574): each item is a
+            // case_item over the written item (pattern through the
+            // statement's end), its one vpiExpr the § matchesOpPattern403
+            // pattern parented at the item, or, with a `&&& guard`, the
+            // vpiCompAndOp [pattern, guard] spanning the pattern through the
+            // written guard (parentheses included; the guard object spans
+            // the inner expression), and its statement the written one
+            // (slang's implicit pattern-variable block unwrapped).  `default`
+            // is an item with the statement only, where it is written
+            // (grid cases/PC; golden TaggedUnionMatches 37:5-41:12).  A
+            // pattern § matchesOpPattern403 does not know keeps the empty
+            // item list of § patternCaseNoItems403.
+            bool items511 = lawOn(511, "R11U511_PATCASEITEMS_OFF");
+            // A bare constant pattern (`4'd1 :`) is the constant itself,
+            // parented at the item by the item's setParentNoOverride
+            // (CompileStmt.cpp:1576; grid pc08).
+            for (auto& g511 : pcs.items)
+                if (g511.pattern->kind != PatternKind::Constant &&
+                    !patternShape403(*g511.pattern, -1))
+                    items511 = false;
+            if (!items511) {
+                uc403->Case_items(s.MakeCase_itemVec());
+                return uc403;
+            }
+            lawTrace(511, "patternCaseItems511", std::to_string(pcs.items.size()));
+            auto* items511v = s.MakeCase_itemVec();
+            auto itemSyn511 = [&](const Statement& st) -> const syntax::SyntaxNode* {
+                for (const syntax::SyntaxNode* n = st.syntax; n; n = n->parent)
+                    if (n->kind == syntax::SyntaxKind::PatternCaseItem ||
+                        n->kind == syntax::SyntaxKind::DefaultCaseItem)
+                        return n;
+                return nullptr;
+            };
+            auto body511 = [&](const Statement& st) -> const Statement& {
+                // slang always wraps a pattern item's statement in an implicit
+                // block holding the pattern variables (PatternCaseStatement::
+                // fromSyntax); it carries the written statement's syntax, so a
+                // written begin-end is the body whose syntax is the same node.
+                if (st.kind == StatementKind::Block && st.as<BlockStatement>().blockSymbol) {
+                    auto& b511 = st.as<BlockStatement>();
+                    if (!st.syntax || b511.body.syntax == st.syntax ||
+                        (st.syntax->kind != syntax::SyntaxKind::SequentialBlockStatement &&
+                         st.syntax->kind != syntax::SyntaxKind::ParallelBlockStatement))
+                        return b511.body;
+                }
+                return st;
+            };
+            auto emitE511 = [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
+                return emitExpr(e511, p511, prefix, netMap);
+            };
+            auto setLoc511 = [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); };
+            auto lineOf511 = [&](SourceLocation l511) {
+                return std::string(sm->getSourceLine(l511));
+            };
+            bool defDone511 = false;
+            auto emitDefault511 = [&]() {
+                if (defDone511 || !pcs.defaultCase)
+                    return;
+                defDone511 = true;
+                auto* it = s.MakeCase_item();
+                it->VpiParent(uc403);
+                if (auto* sy = itemSyn511(*pcs.defaultCase))
+                    setLoc(it, sy->sourceRange());
+                else
+                    setLoc(it, pcs.defaultCase->sourceRange);
+                CtrlBody28 cb28(ctrlBodyDepth28);
+                if (auto* st = emitStmt(*pcs.defaultCase, it, prefix, netMap))
+                    it->Stmt(st);
+                items511v->push_back(it);
+            };
+            for (auto& g : pcs.items) {
+                const syntax::SyntaxNode* isy = itemSyn511(*g.stmt);
+                if (pcs.defaultCase && !defDone511 && isy) {
+                    auto* dsy = itemSyn511(*pcs.defaultCase);
+                    if (dsy && dsy->sourceRange().start() < isy->sourceRange().start())
+                        emitDefault511();
+                }
+                auto* it = s.MakeCase_item();
+                it->VpiParent(uc403);
+                setLoc(it, isy ? isy->sourceRange() : g.stmt->sourceRange);
+                auto* exprs = s.MakeAnyVec();
+                const bool const511 = g.pattern->kind == PatternKind::Constant;
+                UHDM::any* pat = matchPattern403(s, *g.pattern, (UHDM::any*)it,
+                                                 const511 ? 0 : -1, emitE511, setLoc511,
+                                                 lineOf511);
+                if (pat && !((UHDM::BaseClass*)pat)->VpiParent())
+                    ((UHDM::BaseClass*)pat)->VpiParent(it);
+                if (g.filter) {
+                    auto* andOp = s.MakeOperation();
+                    andOp->VpiOpType(vpiCompAndOp);
+                    andOp->VpiParent(it);
+                    SourceLocation ge511 = g.filter->sourceRange.end();
+                    if (isy && isy->kind == syntax::SyntaxKind::PatternCaseItem)
+                        if (auto* gx = isy->as<syntax::PatternCaseItemSyntax>().expr)
+                            ge511 = gx->sourceRange().end();
+                    setLoc(andOp, SourceRange(g.pattern->sourceRange.start(), ge511));
+                    auto* ops = s.MakeAnyVec();
+                    andOp->Operands(ops);
+                    if (pat) {
+                        ((UHDM::BaseClass*)pat)->VpiParent(andOp);
+                        ops->push_back(pat);
+                    }
+                    {   // the windows of a plain case item expression
+                        CondWindow5 cw5(condBindDepth5);
+                        MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
+                        if (auto* gu = emitExpr(*g.filter, andOp, prefix, netMap))
+                            ops->push_back(gu);
+                    }
+                    pat = andOp;
+                }
+                if (pat)
+                    exprs->push_back(pat);
+                it->VpiExprs(exprs);
+                {
+                    CtrlBody28 cb28(ctrlBodyDepth28);
+                    if (auto* st = emitStmt(body511(*g.stmt), it, prefix, netMap))
+                        it->Stmt(st);
+                }
+                items511v->push_back(it);
+            }
+            emitDefault511();
+            uc403->Case_items(items511v);
             return uc403;
         }
         case StatementKind::Case: {

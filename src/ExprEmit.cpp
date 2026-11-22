@@ -28748,6 +28748,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // cases/PM pm05.
             if (cond.conditions.size() == 1 && cond.conditions[0].pattern &&
                 patternShape403(*cond.conditions[0].pattern, -1) &&
+                !lawOn(511, "R11U511_MATCHCOND_OFF") &&
                 lawOn(403, "R11U403_MATCHOP_OFF")) {
                 lawTrace(403, "matchesOpPattern403", "conditional");
                 return buildMatchOp403(
@@ -28759,7 +28760,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     [&](UHDM::BaseClass* o403, SourceRange r403) { setLoc(o403, r403); },
                     [&](SourceLocation l403) { return std::string(sm->getSourceLine(l403)); });
             }
-            if (cond.conditions.size() != 1 || cond.conditions[0].pattern) {
+            // § matchCondOp511 (r11u511, R11U511_MATCHCOND_OFF) — Surelog
+            // v1.88 keeps the conditional over a match: `e matches p ? a : b`
+            // is the vpiConditionOp [match, a, b] spanning e through b, the
+            // match (or the § condPredCompAnd511 vpiCompAndOp over it and its
+            // `&&&` guards) its condition, both arms parented at it
+            // (CompileExpression.cpp:2816-2879, the ternary was dropped
+            // before; golden 12.6.3--conditional_pattern.sv, TaggedUnionMatches
+            // `assign m`/`assign k`; grid cases/CO co01-co04, co07).  It
+            // supersedes § matchesOpPattern403's dropped arms above.
+            // § condPredCompAnd511 — `a &&& b ? x : y` without a pattern is the
+            // same conditional over the flat vpiCompAndOp (TaggedUnionMatches
+            // `assign g`; co05, co06); slang's predicate list was rejected.
+            const bool pred511 =
+                (cond.conditions.size() > 1 || cond.conditions[0].pattern) &&
+                condPredShape511(cond.conditions) &&
+                (cond.conditions.size() > 1 ? lawOn(511, "R11U511_COMPAND_OFF")
+                                            : true) &&
+                (!cond.conditions[0].pattern || (lawOn(403, "R11U403_MATCHOP_OFF") &&
+                                                 lawOn(511, "R11U511_MATCHCOND_OFF")));
+            if (!pred511 &&
+                (cond.conditions.size() != 1 || cond.conditions[0].pattern)) {
                 noteUnsupported("complex conditional");
                 return nullptr;
             }
@@ -28768,7 +28789,80 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             op->VpiParent(parent);
             setLoc(op, expr.sourceRange);
             auto* operands = s.MakeAnyVec();
-            auto* c9 = emitExpr(*cond.conditions[0].expr, op, prefix, netMap);
+            UHDM::any* c9 = nullptr;
+            if (pred511) {
+                lawTrace(511, cond.conditions[0].pattern ? "matchCondOp511" : "condPredCompAnd511",
+                         std::to_string(cond.conditions.size()));
+                c9 = buildCondPred511(
+                    s, cond.conditions, (UHDM::any*)op, true,
+                    [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
+                        return emitExpr(e511, p511, prefix, netMap);
+                    },
+                    [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); },
+                    [&](SourceLocation l511) { return std::string(sm->getSourceLine(l511)); });
+                // § contAssignPatConstParent511 (r11u511, R11U511_CAPATCONST_OFF)
+                // — in the ELABORATED copy of a continuous assignment the
+                // pattern's constants are parented at the tagged_pattern or
+                // list operation holding them; the definition view and the
+                // procedural forms leave them unparented (measured: grid
+                // cases/CO co08 and co10, both views, against co09 and co01).
+                // Site (v11u511): UhdmWriter::writeCont_assign clones a bound
+                // Lhs + operation Rhs assignment, `clone_tree(assign,
+                // ElaboratorContext(&s, false, true))` (UhdmWriter.cpp:2127-
+                // 2136), and the generated constant::DeepClone sets the copy's
+                // parent, `clone->VpiParent(parent)` (UHDM templates/
+                // clone_tree.cpp:230-240, uniquifyTypespec on by default),
+                // where the definition leaves a pattern's literal unparented
+                // (the paTAGGED and paPattern arms set no parent on it,
+                // CompileExpression.cpp:2611-2625, :2572-2609).
+                // An assignment the writer does not clone is shared with the
+                // definition (the exporter's elab copy is shared there too).
+                // § contAssignPatConstParent511 (v11u511 fix, R11V511_GENCA_OFF)
+                // — the same clone runs for a generate scope's cont_assign
+                // (writeCont_assign from the gen-scope writer) when its Lhs is
+                // bound (§ genCaBoundLhsOperationRhsUnbindsRhs17's
+                // caBoundLhsOpRhs17); a gen-local Lhs is not cloned and stays
+                // unparented (tools/probe/v11u511repro cases/CP cp06, cp20,
+                // cp21).
+                if ((contAssignView == 2 ||
+                     (inGenScopeCaRhs && caBoundLhsOpRhs17 &&
+                      fixOn(511, "R11V511_GENCA_OFF"))) &&
+                    c9 && lawOn(511, "R11U511_CAPATCONST_OFF")) {
+                    std::function<void(UHDM::any*)> par511 = [&](UHDM::any* n) {
+                        if (!n)
+                            return;
+                        auto fix = [&](UHDM::any* c) {
+                            if (c && c->UhdmType() == UHDM::uhdmconstant &&
+                                !((UHDM::constant*)c)->VpiParent()) {
+                                ((UHDM::constant*)c)->VpiParent((UHDM::BaseClass*)n);
+                                lawTrace(511, "contAssignPatConstParent511");
+                            }
+                            else
+                                par511(c);
+                        };
+                        if (n->UhdmType() == UHDM::uhdmtagged_pattern)
+                            fix((UHDM::any*)((UHDM::tagged_pattern*)n)->Pattern());
+                        else if (n->UhdmType() == UHDM::uhdmoperation &&
+                                 ((UHDM::operation*)n)->Operands()) {
+                            auto* o511 = (UHDM::operation*)n;
+                            // the matched expression (operand 0 of a match)
+                            // is ordinary code, not the pattern
+                            size_t k0 = o511->VpiOpType() == vpiMatchOp ? 1 : 0;
+                            auto* v511 = o511->Operands();
+                            for (size_t k = k0; k < v511->size(); ++k)
+                                if (o511->VpiOpType() == vpiMatchOp ||
+                                    o511->VpiOpType() == vpiListOp ||
+                                    o511->VpiOpType() == vpiAssignmentPatternOp)
+                                    fix((*v511)[k]);
+                                else
+                                    par511((*v511)[k]);
+                        }
+                    };
+                    par511(c9);
+                }
+            }
+            else
+                c9 = emitExpr(*cond.conditions[0].expr, op, prefix, netMap);
             if (c9) operands->push_back(c9);
             // Surelog reduces a cont-assign RHS operand by operand and
             // ABANDONS the attempt at the first operand it cannot fold.  A
@@ -28932,6 +29026,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // property formal (emitPropFormalRef): golden if_pattern
             // `logic_net (work@case_tb.v) 32:20-32:21 vpiNetType 1` and the
             // $display argument's ref_obj bound to it.  Grid cases/PM.
+            // § patternVarNoBind511 (r11u511, R11U511_PATVARNOBIND_OFF) —
+            // Surelog v1.88's late binding skips a name that a pattern of an
+            // enclosing `matches` declares (UhdmWriter.cpp:3337-3369
+            // isPatternVariableUse over :3305-3334 patternDeclares, the skip
+            // at :3380): the read is a ref_obj with its scope's full name and
+            // no vpiActual, and no implicit wire is minted for it (golden
+            // TaggedUnionMatches `ref_obj (work@dut.w)` bare; grid cases/PV,
+            // a module variable of the same name included, pv01).  The law
+            // replaces § patternVarImplicitNet403, which stays the
+            // switched-off fallback.
+            if (nv.symbol.kind == SymbolKind::PatternVar &&
+                lawOn(511, "R11U511_PATVARNOBIND_OFF")) {
+                lawTrace(511, "patternVarNoBind511", std::string(nv.symbol.name));
+                auto* r511 = s.MakeRef_obj();
+                r511->VpiName(nv.symbol.name);
+                r511->VpiFullName(joinRef(prefix, std::string(nv.symbol.name)));
+                r511->VpiParent(parent);
+                setLoc(r511, expr.sourceRange);
+                return r511;
+            }
             if (nv.symbol.kind == SymbolKind::PatternVar &&
                 lawOn(403, "R11U403_PATVARNET_OFF")) {
                 lawTrace(403, "patternVarImplicitNet403", std::string(nv.symbol.name));
@@ -60659,7 +60773,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 forceConstParent = false;
                 bool scp9 = suppressConstParent;
                 suppressConstParent = true;
-                if (auto* pv = emitExpr(*tu.valueExpr, tp, prefix, netMap))
+                // § taggedValueScopedName511 (r11u511, R11U511_TAGVALNAME_OFF)
+                // — Surelog stores no full name on the value's objects, so the
+                // getter reads the parent chain and the tagged_pattern's
+                // member name joins it: `tagged b d` reads `ref_obj
+                // (work@dut.b.d)` and a named struct value's member
+                // ref_typespec `work@dut.p` (golden TaggedUnionMatches lines
+                // 24, 26; grid cases/TV).  The value is emitted under the
+                // member-extended prefix.
+                std::string pfx511 = prefix;
+                if (lawOn(511, "R11U511_TAGVALNAME_OFF") && !prefix.empty() &&
+                    prefix.find("::") == std::string::npos) {
+                    pfx511 = prefix + "." + std::string(tu.member.name);
+                    lawTrace(511, "taggedValueScopedName511", pfx511);
+                }
+                // § taggedValueScopedName511 (v11u511 fix, R11V511_TAGVALPKG_OFF)
+                // — a `::` scope (a package function, a class method) takes
+                // the member the same way, joined by `::`: golden
+                // `ref_obj (pk::mk::b::d)`, `ref_obj (work@C::set::i::k)`
+                // (tools/probe/v11u511repro cases/TE te06, TV tv08).
+                else if (lawOn(511, "R11U511_TAGVALNAME_OFF") &&
+                         prefix.find("::") != std::string::npos &&
+                         fixOn(511, "R11V511_TAGVALPKG_OFF")) {
+                    pfx511 = prefix + "::" + std::string(tu.member.name);
+                    lawTrace(511, "taggedValueScopedName511", pfx511);
+                }
+                if (auto* pv = emitExpr(*tu.valueExpr, tp, pfx511, netMap))
                     tp->Pattern(pv);
                 suppressConstParent = scp9;
                 forceConstParent = fcp9;

@@ -27711,6 +27711,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                 else {
                     auto* cu = s.MakeUnion_typespec();
                     cu->VpiPacked(((const UHDM::union_typespec*)a)->VpiPacked());
+                    cu->VpiTagged(((const UHDM::union_typespec*)a)->VpiTagged());  // § unionTaggedTs511
                     cu->Members(nm265);
                     cp265 = cu;
                 }
@@ -27950,6 +27951,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 auto* su = (UHDM::union_typespec*)a241;
                                 auto* cu = s.MakeUnion_typespec();
                                 cu->VpiPacked(su->VpiPacked());
+                                cu->VpiTagged(su->VpiTagged());  // § unionTaggedTs511
                                 cu->Members(su->Members());
                                 om241 = su->Members();
                                 cp241 = cu;
@@ -29132,6 +29134,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                         else {
                             auto* cu = s.MakeUnion_typespec();
                             cu->VpiPacked(((const UHDM::union_typespec*)blist)->VpiPacked());
+                            cu->VpiTagged(((const UHDM::union_typespec*)blist)->VpiTagged());  // § unionTaggedTs511
                             c = cu;
                         }
                         c->VpiName(b->name);

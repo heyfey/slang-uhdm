@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3520. Cases in the gate: 33338, tied to one law 32087, listed with `?`
+Laws: 3529. Cases in the gate: 33464, tied to one law 32213, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2857;
-laws with cases in the gate: 2546.
+laws with cases in the gate: 2555.
 
 ## 1. Laws
 
@@ -334,6 +334,14 @@ laws with cases in the gate: 2546.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SequenceInst SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u420repro/cases/AP/ap01 r11u420repro/cases/AP/ap02 r11u420repro/cases/AP/ap03 r11u420repro/cases/AP/ap04 r11u420repro/cases/AP/ap05 v11u420repro/cases/VP/vp02 v11u420repro/cases/VP/vp03 v11u420repro/cases/VP/vp04 v11u420repro/cases/VP/vp06 v11u420repro/cases/VP/vp11 v11u420repro/cases/VP/vp12 v11u420repro/cases/VP/vp13 v11u420repro/cases/VP/vp15
 - cases in the evidence (tools/probe/): v11u420repro/cases/VP/vp01/dut.sv v11u420repro/cases/VP/vp05/dut.sv v11u420repro/cases/VP/vp07/dut.sv v11u420repro/cases/VP/vp08/dut.sv v11u420repro/cases/VP/vp09/dut.sv v11u420repro/cases/VP/vp10/dut.sv v11u420repro/cases/VP/vp14/dut.sv v11u420repro/cases/VP/vp16/dut.sv
+
+### `anyPatternVar511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: not in the source
+- cases in the gate (tests/probe/): r11u511repro/cases/AP/ap01_tagged_var r11u511repro/cases/AP/ap02_tagged_star r11u511repro/cases/AP/ap03_list_later_star r11u511repro/cases/AP/ap04_list_first_star r11u511repro/cases/AP/ap05_list_first_var r11u511repro/cases/AP/ap06_two_vars r11u511repro/cases/AP/ap07_whole_var r11u511repro/cases/AP/ap08_whole_star v11u511repro/cases/CP/cp08_guard_const v11u511repro/cases/CQ/cq01_proc_guard3 v11u511repro/cases/CQ/cq02_ca_guard4 v11u511repro/cases/CQ/cq03_ca_star v11u511repro/cases/CQ/cq05_in_func_return v11u511repro/cases/CQ/cq06_nested_arm v11u511repro/cases/CQ/cq08_paren_guard_ca v11u511repro/cases/CS/cs01_guard_chain_items v11u511repro/cases/CS/cs02_casex_default_mid v11u511repro/cases/CS/cs03_in_function v11u511repro/cases/CS/cs05_initial_priority v11u511repro/cases/CS/cs07_nested_tagged_items v11u511repro/cases/CS/cs08_task_case v11u511repro/cases/CS/cs09_two_guards_one_item v11u511repro/cases/CS/cs10_gen_case_matches v11u511repro/cases/CS/cs11_unique_case_noparen_guard v11u511repro/cases/IF/if00_guards v11u511repro/cases/IF/if01_guards v11u511repro/cases/IF/if02_guards v11u511repro/cases/IF/if03_guards v11u511repro/cases/IF/if11_guard_uses_var v11u511repro/cases/IF/if12_whole_dot v11u511repro/cases/IF/if14_nested_tagged v11u511repro/cases/IF/if16_in_func v11u511repro/cases/IF/if17_in_task v11u511repro/cases/IF/if18_final v11u511repro/cases/IF/if20_star_positions v11u511repro/cases/IF/if21_gen_if_in_always v11u511repro/cases/PV/pv01_case_shadow v11u511repro/cases/PV/pv02_cond_shadow_ca v11u511repro/cases/PV/pv03_gen_scope_read v11u511repro/cases/PV/pv04_named_block_read v11u511repro/cases/PV/pv05_default_nettype_none v11u511repro/cases/PV/pv06_after_scope_same_name v11u511repro/cases/PV/pv07_select_on_var v11u511repro/cases/PV/pv10_guard_modvar v11u511repro/cases/TU/tu03_class_member v11u511repro/cases/TU/tu05_port
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
 
 ### `applyPkgParamPatternReorder`
 - commits: none on this branch
@@ -6185,6 +6193,14 @@ laws with cases in the gate: 2546.
 - cases in the gate (tests/probe/): v11u252repro/cases/VS/vs01_concat_name_collision v11u252repro/cases/VS/vs07_concat_part_select
 - cases in the evidence (tools/probe/): v11u252repro/cases/VS/vs08_concat_in_module/dut.sv v11u252repro/cases/VS/vs15_param_sel_collision/dut.sv
 
+### `condPredCompAnd511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: src/ExprEmit.cpp(2) src/StmtEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u511repro/cases/CA/ca01_if_guard r11u511repro/cases/CA/ca02_if_two_guards r11u511repro/cases/CA/ca03_if_paren_guard r11u511repro/cases/CA/ca04_if_pure r11u511repro/cases/CO/co03_cond_guard r11u511repro/cases/CO/co04_cond_two_guards r11u511repro/cases/CO/co05_pure_compand r11u511repro/cases/CO/co06_pure_three v11u511repro/cases/CQ/cq07_pure_compand_ca4 v11u511repro/cases/IF/if01_guards v11u511repro/cases/IF/if02_guards v11u511repro/cases/IF/if03_guards v11u511repro/cases/IF/if10_pure_four v11u511repro/cases/IF/if11_guard_uses_var v11u511repro/cases/IF/if12_whole_dot v11u511repro/cases/IF/if16_in_func v11u511repro/cases/IF/if17_in_task v11u511repro/cases/IF/if19_plain_if_ctl v11u511repro/cases/PV/pv10_guard_modvar
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
+
 ### `condTakenParamRhsShared151`
 - commits: b6af876cd d10675dde
 - pass: r11u147repro (verified by r11v147repro)
@@ -6512,6 +6528,14 @@ laws with cases in the gate: 2546.
 - cases in the gate (tests/probe/): r11u134repro/grid/ca/ca01 r11u134repro/grid/ca/ca02 r11u134repro/grid/ca/ca03 r11u134repro/grid/ca/ca04 r11u134repro/grid/ca/ca05 r11u134repro/grid/ca/ca06 r11u134repro/grid/ca/ca07 r11u134repro/grid/ca/ca08 r11u134repro/grid/ca/ca10 r11u134repro/grid/ca/ca12 r11u134repro/grid/ca/ca13 r11u134repro/grid/ca/ca14 r11u134repro/grid/ca/ca15 r11u134repro/grid/ca/ca16 r11u134repro/grid/ca/ca17 r11u134repro/grid/ca/ca18 r11u134repro/grid/ca/ca19 r11u134repro/grid/ca/ca20 r11u134repro/grid/ca/ca21 r11u134repro/grid/ca/ca22 r11u134repro/grid/ca/ca23 r11u134repro/grid/ca/ca24 r11u141verify/cases/p134_caunparent/u01_delay_assign r11u141verify/cases/p134_caunparent/u02_gen_for_assign r11u141verify/cases/p134_caunparent/u03_packed_array_td r11u141verify/cases/p134_caunparent/u04_iface_signal_lhs v11u134repro/grid/ca01 v11u134repro/grid/ca02 v11u134repro/grid/ca04 v11u134repro/grid/ca05 v11u134repro/grid/ca06 v11u134repro/grid/ca09 v11u134repro/grid/ca10 v11u134repro/grid/ca11 v11u134repro/grid/ca12 v11u134repro/grid/ca13 v11u134repro/grid/ca15 v11u134repro/grid/ca16 v11u134repro/grid/ca18
 - cases in the evidence (tools/probe/): r11u134repro/grid/ca/ca09/dut.sv r11u134repro/grid/ca/ca11/dut.sv v11u134repro/grid/ca03/dut.sv v11u134repro/grid/ca07/dut.sv v11u134repro/grid/ca08/dut.sv v11u134repro/grid/ca14/dut.sv v11u134repro/grid/ca17/dut.sv v11u134repro/grid/ca19/dut.sv
 - also mentioned by: r11u137repro r11u141verify r11u182verify r11u212repro r11u273repro r11u281repro r11u291repro
+
+### `contAssignPatConstParent511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u511repro/cases/CP/cp05_output_port v11u511repro/cases/CP/cp07_sub_two_inst v11u511repro/cases/CP/cp09_nested_tagged_const v11u511repro/cases/CP/cp13_delay v11u511repro/cases/CP/cp14_list_first_const v11u511repro/cases/CP/cp16_pkg_union v11u511repro/cases/CP/cp17_nested_cond v11u511repro/cases/CP/cp18_cond_in_op v11u511repro/cases/CP/cp19_nda_union_ctl
+- cases in the evidence (tools/probe/): v11u511repro/cases/CP/cp06_genblk/dut.sv v11u511repro/cases/CP/cp10_struct_pattern_named/dut.sv v11u511repro/cases/CP/cp20_gen_local_lhs/dut.sv v11u511repro/cases/CP/cp21_gen_loop_bound/dut.sv v11u511repro/cases/CQ/cq10_gen_ca/dut.sv v11u511repro/cases/CS/cs04_struct_items/dut.sv v11u511repro/cases/IF/if13_struct_pattern_named/dut.sv v11u511repro/cases/PV/pv08_else_branch_modvar/dut.sv v11u511repro/cases/PV/pv09_false_arm_modvar/dut.sv v11u511repro/cases/TU/tu12_array_of_tagged/dut.sv v11u511repro/cases/TV/tv01_gen_scope_value/dut.sv v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
 
 ### `contAssignVarInitRhsShared420`
 - commits: 5b736803b
@@ -10936,9 +10960,10 @@ laws with cases in the gate: 2546.
 ### `genCaBoundLhsOperationRhsUnbindsRhs17`
 - commits: ef32ec073
 - pass: r11u17repro (verified by r11v17repro)
-- source: include/UhdmExporter.h(1) src/ExprEmit.cpp(2) src/ModuleEmit.cpp(2)
+- source: include/UhdmExporter.h(1) src/ExprEmit.cpp(3) src/ModuleEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u17repro/grid/c01_lhsmod_op_genlocal r11u17repro/grid/c02_lhsloc_op_genlocal r11u17repro/grid/c03_lhsmod_bare_genlocal r11u17repro/grid/c04_lhsmod_op_mixed r11u17repro/grid/c05_lhsmod_op_procdriven_local r11u17repro/grid/c06_lhsloc_op_procdriven_local r11u17repro/grid/c07_lhsmod_sysfunc_genlocal r11u17repro/grid/c08_multdiv_shape r11u17repro/grid/c09_lhsmodnet_op_genlocal r11u17repro/grid/c10_genfor_lhsmod_op_genlocal r11u17repro/grid/c11_lhsmod_op_twolocals r11u17repro/grid/c12_lhsmod_concat_genlocal r11u17repro/grid/c13_nested_lhsmod_op_genlocal r11u17repro/grid/c14_lhsmod_op_localonly_readbare r11u17repro/grid/c15_lhsmod_op_bitsel_genlocal r11u17repro/grid/c16_lhsmod_cond_genlocal r11u17repro/grid/c17_lhsmod_repl_genlocal r11u17repro/grid/c18_lhsmod_cast_genlocal r11u17repro/grid/c19_lhsmodarrayvar_pattern_genlocal r11u17repro/grid/c20_lhsmodarraynet_pattern_genlocal r11u17repro/grid/c21_lhsmod_partsel_op_genlocal r11u17repro/grid/c22_lhsmodnamesake_op_genlocal r11u17repro/grid/c23_multdiv_nosigned r11u17repro/grid/c24_multdiv_onesigned r11u17repro/grid/c25_unsignedlhs_signedop r11u17repro/grid/c26_child_multdiv_modlhs r11u17repro/grid/c27_child_multdiv_genlocallhs r11u17repro/grid/e01_tern_1bit_sized0? r11u17repro/grid/e03_tern_32bit_sized0? r11u17repro/grid/e04_tern_1bit_unsized0? r11u17repro/grid/e05_tern_32bit_unsized0_truesimple? r11v17repro/grid/va03_inside_modlhs_genlocal r11v17repro/grid/va04_funccall_in_op_modlhs_genlocal r11v17repro/grid/va05_hierref_in_op_modlhs_genlocal r11v17repro/grid/va07_struct_member_in_op r11v17repro/grid/va08_param_operand_in_op r11v17repro/grid/va09_nested_genfor_in_genif_modlhs_op r11v17repro/grid/va10_always_comb_modlhs_genlocal r11v17repro/grid/va21_genif_else_modlhs_op r11v17repro/grid/w03_syscall_concatarg_op r11v17repro/grid/w04_syscall_barearg_op r11v17repro/grid/w07_syscall_addop_arg_op r11v17repro/grid/w08_syscall_castinop_arg r11v17repro/grid/w09_syscall_castinconcat_arg r11v17repro/grid/w10_plain_cast_rhs_op
 - cases in the evidence (tools/probe/): r11u17repro/grid/d02_modlevel_lhs_modarraynet_pattern/dut.sv? r11u17repro/grid/d03_genif_lhs_modarrayvar_pattern/dut.sv? r11u17repro/grid/d07_modlevel_lhs_modarrayvar_pattern/dut.sv? r11u17repro/grid/e02_tern_32bit_unsized0/dut.sv? r11v17repro/grid/va01_delayparam_modlhs_op_genlocal/dut.sv? r11v17repro/grid/va02_delaylit_modlhs_op_genlocal/dut.sv? r11v17repro/grid/va06_iface_genscope_modlhs_op/dut.sv? r11v17repro/grid/va15_sysfunc_arg_genlocallhs_op_keep/dut.sv? r11v17repro/grid/va16_two_assigns_flag_reset/dut.sv? r11v17repro/grid/va17_genlocal_then_module/dut.sv? r11v17repro/grid/va18_concat_lhs_genlocal/dut.sv? r11v17repro/grid/w02_syscall_castarg_op/dut.sv? r11v17repro/grid/w05_syscall_castarg_op_topmod/dut.sv? r11v17repro/grid/w06_syscall_castarg_funccall_op/dut.sv?
+- also mentioned by: v11u511repro
 
 ### `genCaCastFoldAdjustSize106`
 - commits: d53fbaad6
@@ -16975,14 +17000,23 @@ laws with cases in the gate: 2546.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
+### `matchCondOp511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u511repro/cases/CO/co01_cond r11u511repro/cases/CO/co02_cond_uses_var r11u511repro/cases/CO/co03_cond_guard r11u511repro/cases/CO/co04_cond_two_guards r11u511repro/cases/CO/co07_cond_star_proc r11u511repro/cases/CO/co08_tagged_const_cond r11u511repro/cases/CO/co09_tagged_const_proc r11u511repro/cases/CO/co10_list_const_assign v11u511repro/cases/CP/cp01_sel_lhs v11u511repro/cases/CP/cp02_concat_lhs v11u511repro/cases/CP/cp03_implicit_lhs v11u511repro/cases/CP/cp04_net_decl_assign v11u511repro/cases/CP/cp05_output_port v11u511repro/cases/CP/cp07_sub_two_inst v11u511repro/cases/CP/cp08_guard_const v11u511repro/cases/CP/cp09_nested_tagged_const v11u511repro/cases/CP/cp11_unsized_arm v11u511repro/cases/CP/cp12_func_body v11u511repro/cases/CP/cp13_delay v11u511repro/cases/CP/cp14_list_first_const v11u511repro/cases/CP/cp15_iface v11u511repro/cases/CP/cp16_pkg_union v11u511repro/cases/CP/cp17_nested_cond v11u511repro/cases/CP/cp18_cond_in_op v11u511repro/cases/CQ/cq01_proc_guard3 v11u511repro/cases/CQ/cq02_ca_guard4 v11u511repro/cases/CQ/cq03_ca_star v11u511repro/cases/CQ/cq05_in_func_return v11u511repro/cases/CQ/cq06_nested_arm v11u511repro/cases/CQ/cq08_paren_guard_ca v11u511repro/cases/CQ/cq09_untagged_ctl v11u511repro/cases/PV/pv02_cond_shadow_ca v11u511repro/cases/TU/tu03_class_member v11u511repro/cases/TU/tu05_port
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
+
 ### `matchesOpPattern403`
 - commits: 30acad589
 - pass: r11u403repro (verified by v11u403repro)
 - switches: R11U403_DOTPROPROOT_OFF R11U403_EVNET_OFF R11U403_EVWAITSPAN_OFF R11U403_FEUNITIMP_OFF R11U403_HOISTORDER_OFF R11U403_MACROLITGUARD_OFF R11U403_MACROLITTOK_OFF R11U403_MATCHOP_OFF R11U403_OFF R11U403_OPATTR_OFF R11U403_PATCASE_OFF R11U403_PATVARNET_OFF R11U403_PKGTFMACRO_OFF R11U403_SIZETICKSP_OFF R11U403_STDRAND_OFF R11U403_UNIQUE0IF_OFF R11U403_UNITFWDCALL_OFF
-- source: src/ExprEmit.cpp(1) src/StmtEmit.cpp(2)
+- source: src/ExprEmit.cpp(2) src/StmtEmit.cpp(5)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u403repro/cases/PM/pm01 r11u403repro/cases/PM/pm02 r11u403repro/cases/PM/pm03 r11u403repro/cases/PM/pm04 r11u403repro/cases/PM/pm05 r11u403repro/cases/PM/pm06 r11u403repro/cases/PM/pm09 r11u403repro/cases/PM/pm10 r11u403repro/cases/PM/pm11 r11u403repro/cases/PM/pm12 v11u403repro/cases/VM/vm01_begin_body v11u403repro/cases/VM/vm02_else_if_chain v11u403repro/cases/VM/vm04_guard_uses_var v11u403repro/cases/VM/vm06_cont_assign_cond v11u403repro/cases/VM/vm07_wildcard_member v11u403repro/cases/VM/vm11_named_begin_body
 - cases in the evidence (tools/probe/): r11u403repro/cases/PM/pm08/dut.sv v11u403repro/cases/VM/vm10_labeled_else/dut.sv v11u403repro/cases/VM/vm12_labeled_else_plain_if/dut.sv
+- also mentioned by: r11u511repro v11u511repro
 
 ### `materializedPkgTfGroup`
 - commits: none on this branch
@@ -20812,14 +20846,23 @@ laws with cases in the gate: 2546.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u72repro/grid/t4_pred72.sv
 
+### `patternCaseItems511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: src/StmtEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u511repro/cases/PC/pc01_basic r11u511repro/cases/PC/pc02_guard_default r11u511repro/cases/PC/pc03_default_first r11u511repro/cases/PC/pc04_casez_unique r11u511repro/cases/PC/pc05_begin_stmt r11u511repro/cases/PC/pc06_guard_noparen r11u511repro/cases/PC/pc07_named_begin r11u511repro/cases/PC/pc08_const_pattern r11u511repro/cases/PC/pc09_tagged_const v11u511repro/cases/CS/cs01_guard_chain_items v11u511repro/cases/CS/cs02_casex_default_mid v11u511repro/cases/CS/cs03_in_function v11u511repro/cases/CS/cs05_initial_priority v11u511repro/cases/CS/cs06_plain_case_ctl v11u511repro/cases/CS/cs07_nested_tagged_items v11u511repro/cases/CS/cs08_task_case v11u511repro/cases/CS/cs09_two_guards_one_item v11u511repro/cases/CS/cs10_gen_case_matches v11u511repro/cases/CS/cs11_unique_case_noparen_guard v11u511repro/cases/PV/pv01_case_shadow
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
+
 ### `patternCaseNoItems403`
 - commits: 30acad589
 - pass: r11u403repro (verified by v11u403repro)
 - switches: R11U403_DOTPROPROOT_OFF R11U403_EVNET_OFF R11U403_EVWAITSPAN_OFF R11U403_FEUNITIMP_OFF R11U403_HOISTORDER_OFF R11U403_MACROLITGUARD_OFF R11U403_MACROLITTOK_OFF R11U403_MATCHOP_OFF R11U403_OFF R11U403_OPATTR_OFF R11U403_PATCASE_OFF R11U403_PATVARNET_OFF R11U403_PKGTFMACRO_OFF R11U403_SIZETICKSP_OFF R11U403_STDRAND_OFF R11U403_UNIQUE0IF_OFF R11U403_UNITFWDCALL_OFF
-- source: src/StmtEmit.cpp(1)
+- source: src/StmtEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u403repro/cases/PC/pc01_case_matches r11u403repro/cases/PC/pc02_casex_matches r11u403repro/cases/PC/pc03_casez_unique r11u403repro/cases/PC/pc04_in_begin_with_stmts v11u403repro/cases/VC/vc01_unique_case_in_function v11u403repro/cases/VC/vc02_always_comb_begin v11u403repro/cases/VC/vc03_in_class_method v11u403repro/cases/VP/vp01_unique_pattern_case_casex
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u511repro v11u511repro
 
 ### `patternElemWidthByCount495`
 - commits: c4eefe082
@@ -20849,10 +20892,19 @@ laws with cases in the gate: 2546.
 - commits: 30acad589
 - pass: r11u403repro (verified by v11u403repro)
 - switches: R11U403_DOTPROPROOT_OFF R11U403_EVNET_OFF R11U403_EVWAITSPAN_OFF R11U403_FEUNITIMP_OFF R11U403_HOISTORDER_OFF R11U403_MACROLITGUARD_OFF R11U403_MACROLITTOK_OFF R11U403_MATCHOP_OFF R11U403_OFF R11U403_OPATTR_OFF R11U403_PATCASE_OFF R11U403_PATVARNET_OFF R11U403_PKGTFMACRO_OFF R11U403_SIZETICKSP_OFF R11U403_STDRAND_OFF R11U403_UNIQUE0IF_OFF R11U403_UNITFWDCALL_OFF
-- source: src/ExprEmit.cpp(1)
+- source: src/ExprEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u403repro/cases/PV/pv01_two_refs r11u403repro/cases/PV/pv02_ref_after_decl_name v11u403repro/cases/VM/vm03_in_module_function v11u403repro/cases/VM/vm05_shadows_module_var v11u403repro/cases/VM/vm08_shadows_module_wire v11u403repro/cases/VM/vm09_class_method_if
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u511repro v11u511repro
+
+### `patternVarNoBind511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u511repro/cases/PV/pv01_shadow_module_var r11u511repro/cases/PV/pv03_two_ifs r11u511repro/cases/PV/pv04_nested_begin v11u511repro/cases/CP/cp08_guard_const v11u511repro/cases/CQ/cq01_proc_guard3 v11u511repro/cases/CQ/cq02_ca_guard4 v11u511repro/cases/CQ/cq05_in_func_return v11u511repro/cases/CQ/cq06_nested_arm v11u511repro/cases/CQ/cq08_paren_guard_ca v11u511repro/cases/CS/cs01_guard_chain_items v11u511repro/cases/CS/cs02_casex_default_mid v11u511repro/cases/CS/cs03_in_function v11u511repro/cases/CS/cs05_initial_priority v11u511repro/cases/CS/cs07_nested_tagged_items v11u511repro/cases/CS/cs08_task_case v11u511repro/cases/CS/cs09_two_guards_one_item v11u511repro/cases/CS/cs10_gen_case_matches v11u511repro/cases/CS/cs11_unique_case_noparen_guard v11u511repro/cases/IF/if11_guard_uses_var v11u511repro/cases/IF/if12_whole_dot v11u511repro/cases/IF/if14_nested_tagged v11u511repro/cases/IF/if16_in_func v11u511repro/cases/IF/if17_in_task v11u511repro/cases/IF/if18_final v11u511repro/cases/IF/if20_star_positions v11u511repro/cases/IF/if21_gen_if_in_always v11u511repro/cases/PV/pv01_case_shadow v11u511repro/cases/PV/pv02_cond_shadow_ca v11u511repro/cases/PV/pv03_gen_scope_read v11u511repro/cases/PV/pv04_named_block_read v11u511repro/cases/PV/pv05_default_nettype_none v11u511repro/cases/PV/pv06_after_scope_same_name v11u511repro/cases/PV/pv10_guard_modvar v11u511repro/cases/TU/tu03_class_member
+- cases in the evidence (tools/probe/): r11u511repro/cases/PV/pv02_in_function/dut.sv v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
 
 ### `pcwAllPkgListingBindsOwn224`
 - commits: ac0dda58d
@@ -26546,6 +26598,14 @@ laws with cases in the gate: 2546.
 - cases in the evidence (tools/probe/): r11u177verify/cases/T/t04_index_setters_ml/dut.sv
 - also mentioned by: r11u177verify
 
+### `taggedConstValue511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
+- source: not in the source
+- cases in the gate (tests/probe/): r11u511repro/cases/AP/ap09_tagged_const_if r11u511repro/cases/CO/co08_tagged_const_cond r11u511repro/cases/CO/co09_tagged_const_proc r11u511repro/cases/PC/pc09_tagged_const v11u511repro/cases/CP/cp01_sel_lhs v11u511repro/cases/CP/cp02_concat_lhs v11u511repro/cases/CP/cp03_implicit_lhs v11u511repro/cases/CP/cp04_net_decl_assign v11u511repro/cases/CP/cp05_output_port v11u511repro/cases/CP/cp07_sub_two_inst v11u511repro/cases/CP/cp09_nested_tagged_const v11u511repro/cases/CP/cp11_unsized_arm v11u511repro/cases/CP/cp12_func_body v11u511repro/cases/CP/cp13_delay v11u511repro/cases/CP/cp15_iface v11u511repro/cases/CP/cp16_pkg_union v11u511repro/cases/CP/cp17_nested_cond v11u511repro/cases/CP/cp18_cond_in_op v11u511repro/cases/CS/cs01_guard_chain_items v11u511repro/cases/CS/cs07_nested_tagged_items v11u511repro/cases/IF/if14_nested_tagged
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
+
 ### `taggedUnionElabSpan137`
 - commits: 6ef15be0d
 - pass: r11u137repro (verified by v11u137repro)
@@ -26553,7 +26613,15 @@ laws with cases in the gate: 2546.
 - source: src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u137repro/grid/tg/tg01_top r11u137repro/grid/tg/tg02_sub r11u137repro/grid/tg/tg03_plain_union_ctl r11u137repro/grid/tg/tg04_tagged_void r11u143verify/cases/p137_tagged/tu01_struct_member r11u143verify/cases/p137_tagged/tu03_signed r11u143verify/cases/p137_tagged/tu04_port_type v11u137repro/brk/cases/g01_pkg_typedef v11u137repro/brk/cases/g02_member v11u137repro/brk/cases/g03_two_vars_typedef
 - cases in the evidence (tools/probe/): r11u143verify/cases/p137_tagged/tu02_genblock/dut.sv
-- also mentioned by: r11u143verify r11u402repro
+- also mentioned by: r11u143verify r11u402repro r11u511repro v11u511repro
+
+### `taggedValueScopedName511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF R11V511_GENCA_OFF R11V511_NESTTAG_OFF R11V511_TAGVALPKG_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u511repro/cases/TV/tv01_net_value r11u511repro/cases/TV/tv02_struct_value r11u511repro/cases/TV/tv03_func_value v11u511repro/cases/TE/te02_value_expr v11u511repro/cases/TE/te03_cont_assign_tagged v11u511repro/cases/TE/te05_nested_tagged_expr v11u511repro/cases/TE/te06_pkg_tagged_expr v11u511repro/cases/TE/te07_task_body v11u511repro/cases/TE/te08_final_tagged v11u511repro/cases/TU/tu06_func_formal_ret v11u511repro/cases/TV/tv02_func_value v11u511repro/cases/TV/tv03_partsel_value v11u511repro/cases/TV/tv04_nested_value v11u511repro/cases/TV/tv05_sub_inst_ca v11u511repro/cases/TV/tv06_param_value v11u511repro/cases/TV/tv07_concat_value v11u511repro/cases/TV/tv08_class_value
+- cases in the evidence (tools/probe/): v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
 
 ### `taggedVoidMemberTs402`
 - commits: e3a76f611
@@ -29001,6 +29069,14 @@ laws with cases in the gate: 2546.
 - corpus tests: BuildUVMPkg FuncStructVal MiniAmiq Scoreboard SimpleUVM cfg_func_width_loop rp32
 - cases in the gate (tests/probe/): r11u237repro/cases/CU/u12 r11u237repro/cases/CU/u13 r11u237repro/cases/CU/u14 v11u237repro/cases/CU/c08 v11u237repro/cases/CU/c09 v11u237repro/cases/CU/c10
 - cases in the evidence (tools/probe/): r11u237repro/cases/VM/k11/s.vh v11u237repro/cases/CU/c07/dut.sv
+
+### `unionTaggedTs511`
+- commits: none on this branch
+- pass: r11u511repro (verified by v11u511repro)
+- switches: R11U511_ANYPAT_OFF R11U511_CAPATCONST_OFF R11U511_COMPAND_OFF R11U511_MATCHCOND_OFF R11U511_PATCASEITEMS_OFF R11U511_PATVARNOBIND_OFF R11U511_TAGCONST_OFF R11U511_TAGGEDTS_OFF R11U511_TAGVALNAME_OFF
+- source: src/TypeEmit.cpp(2) src/UhdmExporter.cpp(3)
+- cases in the gate (tests/probe/): r11u511repro/cases/TS/ts01_mod_typedef r11u511repro/cases/TS/ts02_packed_anon r11u511repro/cases/TS/ts03_pkg_typedef r11u511repro/cases/TS/ts04_untagged_ctl r11u511repro/cases/TS/ts05_in_struct r11u511repro/cases/TS/ts06_void_members v11u511repro/cases/CP/cp01_sel_lhs v11u511repro/cases/CP/cp02_concat_lhs v11u511repro/cases/CP/cp03_implicit_lhs v11u511repro/cases/CP/cp04_net_decl_assign v11u511repro/cases/CP/cp05_output_port v11u511repro/cases/CP/cp07_sub_two_inst v11u511repro/cases/CP/cp08_guard_const v11u511repro/cases/CP/cp09_nested_tagged_const v11u511repro/cases/CP/cp11_unsized_arm v11u511repro/cases/CP/cp12_func_body v11u511repro/cases/CP/cp13_delay v11u511repro/cases/CP/cp14_list_first_const v11u511repro/cases/CP/cp15_iface v11u511repro/cases/CP/cp16_pkg_union v11u511repro/cases/CP/cp17_nested_cond v11u511repro/cases/CP/cp18_cond_in_op v11u511repro/cases/CQ/cq01_proc_guard3 v11u511repro/cases/CQ/cq02_ca_guard4 v11u511repro/cases/CQ/cq03_ca_star v11u511repro/cases/CQ/cq05_in_func_return v11u511repro/cases/CQ/cq06_nested_arm v11u511repro/cases/CQ/cq08_paren_guard_ca v11u511repro/cases/CS/cs01_guard_chain_items v11u511repro/cases/CS/cs02_casex_default_mid v11u511repro/cases/CS/cs03_in_function v11u511repro/cases/CS/cs05_initial_priority v11u511repro/cases/CS/cs07_nested_tagged_items v11u511repro/cases/CS/cs08_task_case v11u511repro/cases/CS/cs09_two_guards_one_item v11u511repro/cases/CS/cs10_gen_case_matches v11u511repro/cases/CS/cs11_unique_case_noparen_guard v11u511repro/cases/IF/if00_guards v11u511repro/cases/IF/if01_guards v11u511repro/cases/IF/if02_guards v11u511repro/cases/IF/if03_guards v11u511repro/cases/IF/if11_guard_uses_var v11u511repro/cases/IF/if14_nested_tagged v11u511repro/cases/IF/if15_void_member v11u511repro/cases/IF/if16_in_func v11u511repro/cases/IF/if17_in_task v11u511repro/cases/IF/if18_final v11u511repro/cases/IF/if20_star_positions v11u511repro/cases/IF/if21_gen_if_in_always v11u511repro/cases/PV/pv01_case_shadow v11u511repro/cases/PV/pv02_cond_shadow_ca v11u511repro/cases/PV/pv03_gen_scope_read v11u511repro/cases/PV/pv04_named_block_read v11u511repro/cases/PV/pv05_default_nettype_none v11u511repro/cases/PV/pv06_after_scope_same_name v11u511repro/cases/PV/pv07_select_on_var v11u511repro/cases/PV/pv10_guard_modvar v11u511repro/cases/TE/te01_void_assign v11u511repro/cases/TE/te02_value_expr v11u511repro/cases/TE/te03_cont_assign_tagged v11u511repro/cases/TE/te05_nested_tagged_expr v11u511repro/cases/TE/te06_pkg_tagged_expr v11u511repro/cases/TE/te07_task_body v11u511repro/cases/TE/te08_final_tagged v11u511repro/cases/TU/tu01_unpacked_anon_var v11u511repro/cases/TU/tu02_nested_tagged v11u511repro/cases/TU/tu03_class_member v11u511repro/cases/TU/tu04_iface_member v11u511repro/cases/TU/tu05_port v11u511repro/cases/TU/tu06_func_formal_ret v11u511repro/cases/TU/tu07_all_void v11u511repro/cases/TU/tu08_packed_signed v11u511repro/cases/TU/tu09_struct_of_tagged v11u511repro/cases/TU/tu10_untagged_unpacked_ctl v11u511repro/cases/TV/tv02_func_value v11u511repro/cases/TV/tv03_partsel_value v11u511repro/cases/TV/tv04_nested_value v11u511repro/cases/TV/tv05_sub_inst_ca v11u511repro/cases/TV/tv06_param_value v11u511repro/cases/TV/tv07_concat_value v11u511repro/cases/TV/tv08_class_value
+- cases in the evidence (tools/probe/): r11u511repro/cases/TS/ts07_param_port/dut.sv v11u511repro/slfail/CQ/cq04_param/dut.sv? v11u511repro/slfail/TE/te04_func_arg/dut.sv? v11u511repro/slfail/TU/tu11_param_of_type/dut.sv?
 
 ### `uniqBodyTypedefTs`
 - commits: none on this branch
@@ -31674,6 +31750,7 @@ lists it under the law).
 | r11u508repro |  | `lintEnumParamTs508` | 33 | 15 |
 | r11u509repro |  | `genCaseCallNameSpan509` `genRegionEveryItem509` | 33 | 15 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
+| r11u511repro |  | `anyPatternVar511` `condPredCompAnd511` `contAssignPatConstParent511` `matchCondOp511` `patternCaseItems511` `patternVarNoBind511` `taggedConstValue511` `taggedValueScopedName511` `unionTaggedTs511` | 44 | 2 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
 | r11u52vrepro |  |  | 3 | 8 |
@@ -32055,6 +32132,7 @@ lists it under the law).
 | v11u507repro | r11u507repro | `tfItemInitLhsImportCopy507` | 41 | 7 |
 | v11u508repro | r11u508repro | `lintEnumParamTs508` | 21 | 21 |
 | v11u509repro | r11u509repro | `genCaseCallNameSpan509` `genRegionEveryItem509` | 33 | 20 |
+| v11u511repro | r11u511repro | `anyPatternVar511` `condPredCompAnd511` `contAssignPatConstParent511` `matchCondOp511` `patternCaseItems511` `patternVarNoBind511` `taggedConstValue511` `taggedValueScopedName511` `unionTaggedTs511` | 82 | 14 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

@@ -16757,6 +16757,25 @@ inline bool patternShape403(const slang::ast::Pattern& p, int pos) {
             auto* v = p.as<TaggedPattern>().valuePattern;
             if (!p.syntax || p.syntax->kind != slang::syntax::SyntaxKind::TaggedPattern)
                 return false;
+            // § taggedConstValue511 (r11u511, R11U511_TAGCONST_OFF) — a tagged
+            // member's CONSTANT value (`tagged a 4'd3`) is the tagged_pattern's
+            // vpiPattern constant, unparented like every pattern constant
+            // (Surelog v1.88 compiles the Pattern node under the tagged
+            // pattern; golden v11u403 vp01 `constant 4'b1x0?` under
+            // `tagged_pattern (a)`; grid cases/AP ap09, PC pc09, CO co08).
+            if (v && v->kind == PatternKind::Constant && lawOn(511, "R11U511_TAGCONST_OFF"))
+                return true;
+            // § taggedConstValue511 (v11u511 fix, R11V511_NESTTAG_OFF) — a
+            // tagged member whose value is itself a tagged pattern (`tagged a
+            // tagged q .v`, `tagged a tagged p 4'd3`) is compiled the same
+            // way, one tagged_pattern inside the other: the paTAGGED arm
+            // compiles its Expression, which reaches paTAGGED again
+            // (CompileExpression.cpp:2611-2625; golden tools/probe/
+            // v11u511repro cases/IF if14, CP cp09, CS cs07: `tagged_pattern
+            // (q)` parented at `tagged_pattern (a)`).
+            if (v && v->kind == PatternKind::Tagged && lawOn(511, "R11U511_TAGCONST_OFF") &&
+                fixOn(511, "R11V511_NESTTAG_OFF"))
+                return patternShape403(*v, -2);
             return !v || (v->kind != PatternKind::Tagged && v->kind != PatternKind::Constant &&
                           patternShape403(*v, -2));
         }
@@ -16834,6 +16853,25 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
         }
         case PatternKind::Variable: {
             auto& vs = p.syntax->as<slang::syntax::VariablePatternSyntax>();
+            // § anyPatternVar511 (r11u511, R11U511_ANYPAT_OFF) — Surelog v1.88
+            // compiles a `.name` pattern as an any_pattern named by the
+            // variable, located over the whole Pattern node (dot through
+            // name), parented at the enclosing pattern object: the paDOT arm
+            // under a paPattern parent (CompileExpression.cpp:2506-2517), and
+            // a list's FIRST element now reaches that arm too because the
+            // element's Pattern node itself is compiled when its child is a
+            // dot (CompileExpression.cpp:2582-2591, :2602-2607).  Whole
+            // pattern, tagged member value and every list position alike
+            // (grid cases/AP ap01, ap05, ap06; golden TaggedUnionMatches
+            // `any_pattern (w) 33:33-33:35`).
+            if (lawOn(511, "R11U511_ANYPAT_OFF")) {
+                auto* a = s.MakeAny_pattern();
+                a->VpiName(p.as<VariablePattern>().variable.name);
+                a->VpiParent(parent);
+                setLoc(a, p.syntax->sourceRange());
+                lawTrace(511, "anyPatternVar511", std::string(a->VpiName()));
+                return a;
+            }
             if (pos == 0)
                 return unsup(vs.dot.range());
             auto* r = s.MakeRef_obj();
@@ -16843,6 +16881,22 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
             return r;
         }
         case PatternKind::Wildcard:
+            // § anyPatternVar511 — `.*` is an any_pattern named "*" over the
+            // `.*` token (the paDOTSTAR arm, CompileExpression.cpp:2437-2444)
+            // wherever the compiler reaches the Pattern node: a tagged
+            // member's value (golden TaggedUnionMatches `any_pattern (*)
+            // 31:33-31:35`, grid ap02) and a list's later elements (ap03).  A
+            // list's FIRST `.*` is still compiled from the DOTSTAR token
+            // itself (only a dot child takes the Pattern node, :2585) and
+            // stays the unsupported_expr (ap04, the abstention).
+            if (pos != 0 && lawOn(511, "R11U511_ANYPAT_OFF")) {
+                auto* a = s.MakeAny_pattern();
+                a->VpiName("*");
+                a->VpiParent(parent);
+                setLoc(a, p.sourceRange);
+                lawTrace(511, "anyPatternVar511", "*");
+                return a;
+            }
             return unsup(p.sourceRange);
         case PatternKind::Constant: {
             UHDM::any* c = emitConst(stripImplicitConv(p.as<ConstantPattern>().expr), parent);
@@ -16872,6 +16926,101 @@ UHDM::operation* buildMatchOp403(UHDM::Serializer& s, const slang::ast::Expressi
     if (auto* r = matchPattern403(s, p, op, -1, emitE, setLoc, lineOf))
         ops->push_back(r);
     return op;
+}
+
+// § condPredCompAnd511 (r11u511, R11U511_COMPAND_OFF) — the end of one
+// cond_predicate term as Surelog locates it: the written term node, so a
+// parenthesized guard ends after its `)` while the guard object itself spans
+// the inner expression (slang binds the parentheses away).
+inline slang::SourceLocation condTermEnd511(const slang::ast::Expression& e,
+                                            const slang::ast::Pattern* p) {
+    for (const slang::syntax::SyntaxNode* n = e.syntax; n; n = n->parent)
+        if (n->kind == slang::syntax::SyntaxKind::ConditionalPattern)
+            return n->sourceRange().end();
+    return p ? p->sourceRange.end() : e.sourceRange.end();
+}
+
+// § condPredCompAnd511 — a cond_predicate of several `&&&` terms is a
+// vpiCompAndOp (79).  Two shapes, both measured:
+//   * `if (...)` (paExpression_or_cond_pattern, CompileExpression.cpp:2409-
+//     2435): LEFT-ASSOCIATIVE, one operation per `&&&`, [previous, term k],
+//     spanning the first term's start through term k's end, each built at
+//     the caller's parent and the previous result re-parented under it
+//     (grid cases/CA ca01-ca04; golden 12.6.2 pm06 `operation 79
+//     11:15-11:54`);
+//   * `... ? a : b` (the matches / COND_PRED_OP arm, :2816-2879): FLAT, one
+//     vpiCompAndOp over every term, spanning the first term through the
+//     SECOND term's end only (the span is set once, when the operation is
+//     made, :2842 / :2877), parented at the conditional (grid cases/CO
+//     co03-co06; golden TaggedUnionMatches `operation 79 33:14-33:50` over
+//     three terms).
+// A term with a pattern is the § matchesOpPattern403 vpiMatchOp.  The caller
+// checks every pattern with patternShape403 and that only the first term
+// carries one.
+template<class Conds, class EmitE, class SetLoc, class LineOf>
+UHDM::any* buildCondPred511(UHDM::Serializer& s, const Conds& conds, UHDM::any* parent,
+                            bool flat, EmitE emitE, SetLoc setLoc, LineOf lineOf) {
+    auto term = [&](size_t i, UHDM::any* par) -> UHDM::any* {
+        if (conds[i].pattern)
+            return buildMatchOp403(s, *conds[i].expr, *conds[i].pattern, par, emitE, setLoc,
+                                   lineOf);
+        return emitE(*conds[i].expr, par);
+    };
+    auto setPar = [](UHDM::any* o, UHDM::any* par) {
+        if (o)
+            ((UHDM::BaseClass*)o)->VpiParent(par);
+    };
+    const slang::SourceLocation start = conds[0].expr->sourceRange.start();
+    UHDM::any* pred = term(0, parent);
+    if (conds.size() == 1)
+        return pred;
+    if (flat) {
+        auto* andOp = s.MakeOperation();
+        andOp->VpiOpType(vpiCompAndOp);
+        andOp->VpiParent(parent);
+        setLoc(andOp, slang::SourceRange(start, condTermEnd511(*conds[1].expr,
+                                                               conds[1].pattern)));
+        auto* ops = s.MakeAnyVec();
+        andOp->Operands(ops);
+        if (pred) {
+            setPar(pred, andOp);
+            ops->push_back(pred);
+        }
+        for (size_t i = 1; i < conds.size(); ++i)
+            if (auto* g = term(i, andOp))
+                ops->push_back(g);
+        return andOp;
+    }
+    for (size_t i = 1; i < conds.size(); ++i) {
+        auto* andOp = s.MakeOperation();
+        andOp->VpiOpType(vpiCompAndOp);
+        andOp->VpiParent(parent);
+        setLoc(andOp, slang::SourceRange(start, condTermEnd511(*conds[i].expr,
+                                                               conds[i].pattern)));
+        auto* ops = s.MakeAnyVec();
+        andOp->Operands(ops);
+        if (pred) {
+            setPar(pred, andOp);
+            ops->push_back(pred);
+        }
+        if (auto* g = term(i, andOp))
+            ops->push_back(g);
+        pred = andOp;
+    }
+    return pred;
+}
+
+// § condPredCompAnd511 / § matchCondOp511 — the predicates this pass writes:
+// every pattern of the shape § matchesOpPattern403 knows, and none but the
+// first term's.
+template<class Conds>
+bool condPredShape511(const Conds& conds) {
+    if (conds.empty())
+        return false;
+    for (size_t i = 0; i < conds.size(); ++i)
+        if (conds[i].pattern && (i > 0 || !patternShape403(*conds[i].pattern, -1)))
+            return false;
+    return true;
 }
 
 // § ifaceValNoneBindsInst485 -- (reference, interface instance symbol)
