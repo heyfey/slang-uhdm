@@ -843,4 +843,14 @@ inline std::vector<std::pair<UHDM::ref_obj*, UHDM::instance*>>& pkgSizeCastRefs5
     return v;
 }
 
+// § genCaseCallNameSpan509's verifier fix (v11u509, R11V509_NESTEDCALL_OFF):
+// set while a case-generate's condition or item expression is emitted, so
+// the call emitter can tell the OUTER call (located at its callee name)
+// from a call nested in its arguments (golden keeps the whole-call span:
+// `g(n_p)` 5:11-5:17 in `case (f(g(n_p)))`, attack case A/a19).
+inline bool& caseCallOuter509v() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

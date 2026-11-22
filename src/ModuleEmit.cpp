@@ -65624,7 +65624,42 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
             UHDM::scope* b = nullptr;
             std::string branchPrefix = basePrefix;
             std::vector<const syntax::SyntaxNode*> items;
-            if (memSyn.kind == syntax::SyntaxKind::GenerateBlock) {
+            // § genRegionEveryItem509 — a whole explicit generate region (the
+            // members loop below decides when): one begin over every item, a
+            // bare block's members flattened in place, named by the FIRST
+            // item's label when that item is a named block (Surelog
+            // CompileGenStmt.cpp:95-114 reads `fC->Child(fC->Child(first))`).
+            if (memSyn.kind == syntax::SyntaxKind::GenerateRegion) {
+                auto& grs = memSyn.as<syntax::GenerateRegionSyntax>();
+                std::string label;
+                if (!grs.members.empty() &&
+                    grs.members[0]->kind == syntax::SyntaxKind::GenerateBlock) {
+                    auto& gb0 = grs.members[0]->as<syntax::GenerateBlockSyntax>();
+                    if (gb0.beginName)
+                        label = std::string(gb0.beginName->name.valueText());
+                }
+                if (!label.empty()) {
+                    auto* nb = s.MakeNamed_begin();
+                    nb->VpiName(label);
+                    branchPrefix = basePrefix + "." + label;
+                    nb->VpiFullName(branchPrefix);
+                    b = nb;
+                }
+                else {
+                    auto* ub = s.MakeBegin();
+                    ub->VpiFullName(basePrefix);
+                    b = ub;
+                }
+                for (auto mem : grs.members) {
+                    if (mem->kind == syntax::SyntaxKind::GenerateBlock) {
+                        for (auto mem2 : mem->as<syntax::GenerateBlockSyntax>().members)
+                            items.push_back(mem2);
+                    }
+                    else
+                        items.push_back(mem);
+                }
+            }
+            else if (memSyn.kind == syntax::SyntaxKind::GenerateBlock) {
                 auto& gb = memSyn.as<syntax::GenerateBlockSyntax>();
                 std::string label;
                 if (gb.beginName)
@@ -69086,8 +69121,18 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                            SourceRange(nCase.keyword.range().start(),
                                        nCase.endCase.range().end()));
                     syntaxRefPrefix = branchPrefix;
-                    if (auto* cc = emitSyntaxExpr(*nCase.condition, ngc))
-                        ngc->VpiCondition((UHDM::expr*)cc);
+                    {
+                        // § genCaseCallNameSpan509 — a nested case-generate's
+                        // condition, too.
+                        const bool savedBCN509 = boundCallNameSpan;
+                        const bool savedCCO509v = caseCallOuter509v();
+                        if (lawOn(509, "R11U509_CASECALLSPAN_OFF"))
+                            boundCallNameSpan = true, caseCallOuter509v() = true;
+                        if (auto* cc = emitSyntaxExpr(*nCase.condition, ngc))
+                            ngc->VpiCondition((UHDM::expr*)cc);
+                        boundCallNameSpan = savedBCN509;
+                        caseCallOuter509v() = savedCCO509v;
+                    }
                     syntaxRefPrefix.clear();
                     std::function<const Scope*(const syntax::SyntaxNode*)>
                         findCaseScope =
@@ -69375,12 +69420,30 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 // full name (golden bare `x_1sb1` where ours wrote
                 // `work@top.x_1sb1`).
                 syntaxRefPrefix = genCaseUnnamed152() ? std::string() : basePrefix;
+                // § genCaseCallNameSpan509 (r11u509) — a case-generate's
+                // condition and item expressions are compiled as CONSTANT
+                // expressions (Surelog CompileGenStmt.cpp:239-262,
+                // compileExpression on the condition and on each item
+                // expression, the call the if-generate condition takes at
+                // :133), so a function call there is located at its callee
+                // name as § constCallNameSpan137 places it in an if-generate
+                // condition: golden `flip` 17:15-17:19 in `case (flip(OUTPUT))`
+                // and 18:13-18:17 for the item `flip("FOO")` (uhdm2rtlil
+                // const_func, Surelog StringRange), ours spanned the whole
+                // call.  Grid tools/probe/r11u509repro/cases/C.  Switch
+                // R11U509_CASECALLSPAN_OFF.
+                const bool savedBCN509 = boundCallNameSpan;
+                const bool savedCCO509v = caseCallOuter509v();
+                if (lawOn(509, "R11U509_CASECALLSPAN_OFF"))
+                    boundCallNameSpan = true, caseCallOuter509v() = true;
                 for (auto* le : sci.expressions) {
                     if (auto* e = emitSyntaxExpr(*le, item))
                         exprs->push_back(e);
                     if (multiExpr)
                         break;
                 }
+                boundCallNameSpan = savedBCN509;
+                caseCallOuter509v() = savedCCO509v;
                 syntaxRefPrefix.clear();
                 if (!exprs->empty())
                     item->VpiExprs(exprs);
@@ -69414,7 +69477,92 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
         // one CompileStmt has no case for: a genvar decl (gen_test6) or a
         // loop-generate). const_func: the region's case-generate and
         // loop-generate are simply absent, the leading if-generate is kept.
+        // § genRegionEveryItem509 (r11u509) — Surelog v1.88 compiles EVERY
+        // item of an explicit `generate ... endgenerate` region into the
+        // region's begin, not the first one only (CompileGenStmt.cpp:85-92,
+        // Surelog 3112f1ffc6: the region branch walks the item sibling chain
+        // to ENDGENERATE and concatenates what compileStmt returns for each).
+        // The comment above is the v1.87 rule.  compileStmt returns a
+        // cont_assign per continuous assign, the gen_if / gen_case of an
+        // if- or case-generate, the process of an always/initial, a ref_module
+        // per instance, a param_assign per localparam and the statements of a
+        // bare generate block (flattened, its label naming the region's begin
+        // when it is the FIRST item, CompileGenStmt.cpp:95-114); a genvar
+        // declaration and a loop-generate return nothing.  The whole region
+        // is then the body of ONE begin, which is what emitBranch builds from
+        // the region's items (it already skips loop-generates, as CompileStmt
+        // does for a generate block's body).  Taken only when some item the
+        // v1.87 path drops contributes (otherwise the old path's bytes stay):
+        // any contributing item after the first, or a first item that is a
+        // continuous assign, process, instance, declaration or unnamed block.
+        // Module definitions only (an interface region takes
+        // CompileInterface's path; a program keeps no gen stmts).  Grid
+        // tools/probe/r11u509repro/cases/G; sv-tests generated/basejump
+        // bsg_misc_BaseJumpSTL_bsg_imod_range.sv (`assign o = ...` after the
+        // region's genvar and for loop).  Switch R11U509_GENREGIONITEMS_OFF.
+        auto contribKind509 = [](syntax::SyntaxKind k) {
+            using SK = syntax::SyntaxKind;
+            return k == SK::ContinuousAssign || k == SK::IfGenerate ||
+                   k == SK::CaseGenerate || k == SK::HierarchyInstantiation ||
+                   k == SK::AlwaysBlock || k == SK::AlwaysCombBlock ||
+                   k == SK::AlwaysFFBlock || k == SK::AlwaysLatchBlock ||
+                   k == SK::InitialBlock || k == SK::FinalBlock ||
+                   k == SK::DataDeclaration ||
+                   k == SK::ParameterDeclarationStatement;
+        };
+        auto regionTakes509 = [&](const syntax::SyntaxNode* rg) {
+            auto& grs = rg->as<syntax::GenerateRegionSyntax>();
+            for (size_t i = 0; i < grs.members.size(); i++) {
+                auto k = grs.members[i]->kind;
+                using SK = syntax::SyntaxKind;
+                // A bare block contributes what its own items contribute
+                // (flattened); one of genvars and loops alone adds nothing.
+                bool contrib = contribKind509(k);
+                if (k == SK::GenerateBlock)
+                    for (auto mem2 :
+                         grs.members[i]->as<syntax::GenerateBlockSyntax>().members)
+                        contrib = contrib || contribKind509(mem2->kind);
+                if (!contrib)
+                    continue;
+                if (i == 0 &&
+                    (k == SK::IfGenerate || k == SK::CaseGenerate ||
+                     (k == SK::GenerateBlock &&
+                      grs.members[0]->as<syntax::GenerateBlockSyntax>().beginName)))
+                    continue;
+                return true;
+            }
+            return false;
+        };
+        std::set<const syntax::SyntaxNode*> regionsDone509;
+        const bool region509On = m->UhdmType() == UHDM::uhdmmodule_inst &&
+                                 lawOn(509, "R11U509_GENREGIONITEMS_OFF");
         for (auto& member : body.members()) {
+            if (region509On) {
+                const syntax::SyntaxNode* rg509 = nullptr;
+                for (auto q = member.getSyntax(); q; q = q->parent) {
+                    if (q->kind == syntax::SyntaxKind::GenerateRegion) {
+                        rg509 = q;
+                        break;
+                    }
+                    if (q->kind == syntax::SyntaxKind::ModuleDeclaration)
+                        break;
+                }
+                if (rg509 && regionTakes509(rg509)) {
+                    if (regionsDone509.insert(rg509).second) {
+                        auto* gr509 = s.MakeGen_region();
+                        gr509->VpiParent(m);
+                        if (auto* b509 = emitBranch(*rg509, gr509, &body, prefix, false))
+                            gr509->VpiStmt(b509);
+                        regions->push_back(gr509);
+                        doneFallbackRegions.insert(rg509);
+                        lawTrace(509, "§ genRegionEveryItem509",
+                                 prefix + " " +
+                                     std::to_string(sm->getLineNumber(
+                                         rg509->sourceRange().start())));
+                    }
+                    continue;
+                }
+            }
             if (member.kind != SymbolKind::GenerateBlockArray &&
                 member.kind != SymbolKind::GenerateBlock)
                 continue;
@@ -69674,8 +69822,17 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     setLoc(gc, SourceRange(caseSyn->keyword.range().start(),
                                            caseSyn->endCase.range().end()));
                 syntaxRefPrefix = prefix;
-                if (auto* c = emitSyntaxExpr(*caseSyn->condition, gc))
-                    gc->VpiCondition((UHDM::expr*)c);
+                {
+                    // § genCaseCallNameSpan509 — the condition, too.
+                    const bool savedBCN509 = boundCallNameSpan;
+                    const bool savedCCO509v = caseCallOuter509v();
+                    if (lawOn(509, "R11U509_CASECALLSPAN_OFF"))
+                        boundCallNameSpan = true, caseCallOuter509v() = true;
+                    if (auto* c = emitSyntaxExpr(*caseSyn->condition, gc))
+                        gc->VpiCondition((UHDM::expr*)c);
+                    boundCallNameSpan = savedBCN509;
+                    caseCallOuter509v() = savedCCO509v;
+                }
                 syntaxRefPrefix.clear();
                 // The AST GenerateBlock scope for a given case-item clause (its
                 // ProceduralBlock members exist even for UNINSTANTIATED items).

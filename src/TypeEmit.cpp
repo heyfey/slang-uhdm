@@ -28908,6 +28908,19 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     }
             // Arguments emit from syntax too (prefix_or(i[OFF-1:0])).
             if (inv.arguments && !inv.arguments->parameters.empty()) {
+                // § genCaseCallNameSpan509, verifier fix (v11u509): only the
+                // OUTER call of a case-generate condition or item is located
+                // at its callee name; a call in its arguments keeps the
+                // whole-call span (golden `g(n_p)` 5:11-5:17 in
+                // `case (f(g(n_p)))`, tools/probe/v11u509repro attack a19,
+                // a48, a49).  Switch R11V509_NESTEDCALL_OFF.
+                const bool savedBCN509v = boundCallNameSpan;
+                const bool savedCCO509v = caseCallOuter509v();
+                if (savedCCO509v && boundCallNameSpan &&
+                    fixOn(509, "R11V509_NESTEDCALL_OFF")) {
+                    boundCallNameSpan = false;
+                    caseCallOuter509v() = false;
+                }
                 auto* args = s.MakeAnyVec();
                 for (auto a2 : inv.arguments->parameters)
                     if (a2->kind == syntax::SyntaxKind::OrderedArgument) {
@@ -28924,6 +28937,8 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         if (auto* e2 = emitSyntaxExpr(*ae, fc))
                             args->push_back(e2);
                     }
+                boundCallNameSpan = savedBCN509v;
+                caseCallOuter509v() = savedCCO509v;
                 if (!args->empty())
                     fc->Tf_call_args(args);
             }
