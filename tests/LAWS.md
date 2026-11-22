@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3512. Cases in the gate: 33047, tied to one law 31796, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2848;
+Laws with a commit on this branch: 2849;
 laws with cases in the gate: 2538.
 
 ## 1. Laws
@@ -10618,7 +10618,7 @@ laws with cases in the gate: 2538.
 - cases in the evidence (tools/probe/): r11v120repro/grid/D/d01_typedef_chain/dut.sv? r11v120repro/grid/D/d03_int_control/dut.sv? r11v120repro/grid/I/i02_generic_iface_port/dut.sv? r11v120repro/grid/I/i03_array_pattern_param/dut.sv? r11v120repro/grid/M/m01_genif_else_diff_lits/dut.sv? r11v120repro/grid/M/m03_casegen_lits/dut.sv? r11v120repro/grid/M/m06_hex_and_neg/dut.sv?
 
 ### `fpLineFiller120`
-- commits: 19e360239
+- commits: 521ec52e0 19e360239
 - pass: r11u120repro (verified by r11v120repro)
 - switches: R11U110_OFF R11U120_FPLINE_OFF R11U120_FP_OFF R11U120_IFACEAGGPARENTNM_OFF R11U120_IFACEAGGPARENT_OFF R11U120_MEMBERSELRHS_OFF R11U120_OFF R11U120_TPDEFPORT_OFF R11U120_TPDIMVEC_OFF R11U120_TPSHARE_OFF
 - source: uhdm_main.cpp(2)
@@ -16344,7 +16344,7 @@ laws with cases in the gate: 2538.
 - cases in the evidence (tools/probe/): r11u425repro/cases/LD/ld04/dut.sv r11u425repro/cases/LD/ld05/dut.sv r11u425repro/evidence/residue_cases/ra05_bits_select_golden/dut.sv? v11u425repro/cases/VL/vl08/dut.sv v11u425repro/cases/VL/vl10/dut.sv v11u425repro/cases/VL/vl13/dut.sv v11u425repro/cases/VL/vl17/dut.sv
 
 ### `lintEnumParamTs508`
-- commits: none on this branch
+- commits: 521ec52e0
 - pass: r11u508repro (verified by v11u508repro)
 - switches: R11U508_LINT_OFF R11U508_OFF
 - source: uhdm_main.cpp(4)
@@ -20299,7 +20299,7 @@ laws with cases in the gate: 2538.
 - also mentioned by: r10uvm116repro
 
 ### `parseViewSizeExprEval228`
-- commits: e4650c148 cd4fd02a4
+- commits: 521ec52e0 e4650c148 cd4fd02a4
 - pass: r11u228repro (verified by v11u228repro)
 - switches: R11U216_NDASIZEFOLD_OFF R11U228_MEMROOTFOLD_OFF R11U228_OFF R11U228_PVSIZE_OFF R11U228_SIZEBITNET_OFF R11V228_PVSIZEDYN_OFF
 - source: src/ModuleEmit.cpp(1) uhdm_main.cpp(1)
