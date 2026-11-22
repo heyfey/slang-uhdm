@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3513. Cases in the gate: 33108, tied to one law 31857, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2849;
+Laws with a commit on this branch: 2850;
 laws with cases in the gate: 2539.
 
 ## 1. Laws
@@ -27061,7 +27061,7 @@ laws with cases in the gate: 2539.
 - also mentioned by: r10uvm66repro
 
 ### `tfItemInitLhsImportCopy507`
-- commits: none on this branch
+- commits: b0e1e85b8
 - pass: r11u507repro (verified by v11u507repro)
 - switches: R11U507_OFF R11U507_TFINITLHS_OFF
 - source: src/StmtEmit.cpp(3)
