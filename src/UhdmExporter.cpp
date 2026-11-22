@@ -24899,6 +24899,20 @@ UHDM::design* UhdmExporter::exportDesign() {
         lawTrace(500, "bitsKeptArgBindsNet500", std::string(k500.sym->name));
         k500.ref->Actual_group(nt500->second);
     }
+    // § pkgSizeCastRefBindsRhs506 — the package's param_assigns exist by
+    // now; bind each recorded size-cast width ref to its parameter's Rhs.
+    for (auto& [r506, pk506] : pkgSizeCastRefs506()) {
+        if (!r506 || r506->Actual_group() || !pk506->Param_assigns())
+            continue;
+        for (auto* pa506 : *pk506->Param_assigns())
+            if (pa506->Lhs() && pa506->Lhs()->VpiName() == r506->VpiName() &&
+                pa506->Rhs()) {
+                lawTrace(506, "§ pkgSizeCastRefBindsRhs506", std::string(r506->VpiName()));
+                r506->Actual_group((UHDM::any*)pa506->Rhs());
+                break;
+            }
+    }
+    pkgSizeCastRefs506().clear();
     // § unitImportHoistsPkgParams146, THE BINDING ARM — DEAD LAST, and it can
     // only ever REPLACE a folded package-parameter value on a reference whose
     // name the design listing carries.  It never fills a null Actual_group (so

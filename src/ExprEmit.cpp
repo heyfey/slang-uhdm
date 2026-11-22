@@ -12507,6 +12507,125 @@ bool UhdmExporter::syntaxReadsUnitParam(const slang::syntax::SyntaxNode& n,
     return false;
 }
 
+// § paramSizeCastLogicTs506 (r11u506, R11U506_PARAMCASTTS_OFF) — the v1.88
+// size cast `P'(x)` whose width is a bare VALUE parameter of the enclosing
+// component.  Surelog's paCast arm (third_party/Surelog/src/DesignCompile/
+// CompileExpression.cpp:3254-3326, commit 646dcd691d) looks the identifier up
+// in `component->getParameterMap()` (the component's own parameters and the
+// ones a header or body `import` copied in, CompileHelper.cpp:197-213) and,
+// when it is a non-type parameter, builds a logic_typespec at the name
+// (`populateCoreMembers(Simple_type, Simple_type, lts)`) with ONE loc-less
+// range `[P - 1 : 0]`: Left_expr an operation vpiSubOp over the UNREDUCED name
+// (compileExpression(..., Reduce::No): a ref_obj at the name) and a
+// constant UINT:1 (size 64, vpiUIntConst), Right_expr a constant UINT:0.
+// compileTypespec() of the parameter's own type is never reached, so the
+// parameter's declaration typespec is not stamped either.  A generate scope
+// is its own component with no parameters of its own (the old path: an
+// unsupported_typespec), a subroutine-local or $unit parameter is not in the
+// map, a `pkg::P` or `(P)` spelling is not a bare ps_type_identifier: all
+// abstain.  A package parameter imported in the header, the body or at file
+// scope is in the map (grid B b05, b06, b23, b24).  Grid tools/probe/r11u506repro/cases/B.
+//
+// § dottedSizeCastLogicTs506 (r11u506, R11U506_DOTCASTTS_OFF) — the
+// `Cfg.M'(x)` twin (CompileExpression.cpp:3327-3421, commit 818c5a8cfa): a
+// cast type written as a member of a struct-valued parameter is a size cast
+// of width `Cfg.M` in every scope (the instance walk finds the value in a
+// generate block too): the same logic_typespec, anchored from the base name
+// to the end of the member select, its Left_expr's first operand the
+// hier_path `Cfg.M` compileExpression builds.  Grid cases/D.
+static bool sizeCastBareParam506(const slang::syntax::CastExpressionSyntax& ce,
+                                 const slang::ast::Symbol* symp) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!ce.left || ce.left->kind != SK::IdentifierName || !symp)
+        return false;
+    auto& sym = *symp;
+    if (sym.kind != SymbolKind::Parameter ||
+        sym.as<ParameterSymbol>().isFromGenvar())
+        return false;
+    // the component: the nearest enclosing design element, no generate
+    // construct crossed on the way
+    const slang::syntax::SyntaxNode* d = nullptr;
+    for (const slang::syntax::SyntaxNode* u = ce.parent; u; u = u->parent) {
+        if (u->kind == SK::LoopGenerate || u->kind == SK::IfGenerate ||
+            u->kind == SK::CaseGenerate || u->kind == SK::GenerateBlock)
+            return false;
+        if (u->kind == SK::ModuleDeclaration || u->kind == SK::InterfaceDeclaration ||
+            u->kind == SK::ProgramDeclaration || u->kind == SK::PackageDeclaration ||
+            u->kind == SK::ClassDeclaration) {
+            d = u;
+            break;
+        }
+    }
+    if (!d)
+        return false;
+    auto* home = sym.getParentScope();
+    if (!home)
+        return false;
+    auto& hs = home->asSymbol();
+    if (hs.getSyntax() == d)
+        return true;
+    // a package parameter a bare name reaches: an import of the component
+    // (header, body) or of the file ($unit) copied it into the map (grid
+    // B b05, b06, b23, b24)
+    return hs.kind == SymbolKind::Package && d->kind != SK::ClassDeclaration;
+}
+// The same predicate with the width name looked up from `sc` (a fold or an
+// arm that has no bound size expression).  The home check above guards a
+// stale lookup scope: the parameter must belong to the cast's own component.
+static bool sizeCastBareParamAt506(const slang::syntax::CastExpressionSyntax& ce,
+                                   const slang::ast::Scope* sc) {
+    if (!sc || !ce.left || ce.left->kind != slang::syntax::SyntaxKind::IdentifierName)
+        return false;
+    auto nm = ce.left->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText();
+    return sizeCastBareParam506(ce, slang::ast::Lookup::unqualified(*sc, nm));
+}
+// `Cfg.M'(x)`: the base parameter's name token and the member token, or false.
+static bool sizeCastDottedParam506(const slang::syntax::CastExpressionSyntax& ce,
+                                   const slang::ast::Expression& sizeExpr,
+                                   slang::parsing::Token& base,
+                                   slang::parsing::Token& member) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!ce.left || ce.left->kind != SK::ScopedName)
+        return false;
+    auto& sn = ce.left->as<slang::syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != slang::parsing::TokenKind::Dot ||
+        sn.left->kind != SK::IdentifierName || sn.right->kind != SK::IdentifierName)
+        return false;
+    const auto* e = &sizeExpr;
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    if (e->kind != ExpressionKind::MemberAccess)
+        return false;
+    const auto* b = &e->as<MemberAccessExpression>().value();
+    while (b->kind == ExpressionKind::Conversion &&
+           b->as<ConversionExpression>().isImplicit())
+        b = &b->as<ConversionExpression>().operand();
+    if (b->kind != ExpressionKind::NamedValue ||
+        b->as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+        return false;
+    base = sn.left->as<slang::syntax::IdentifierNameSyntax>().identifier;
+    member = sn.right->as<slang::syntax::IdentifierNameSyntax>().identifier;
+    return true;
+}
+// § pkgSizeCastRefBindsRhs506 (r11u506, R11U506_PKGREFRHS_OFF) — inside a
+// PACKAGE (a package subroutine, a package parameter's initializer) the
+// unreduced width name is bound by compileExpression to the VALUE the
+// package's param_assign carries: golden B b10, b20, b31 `ref_obj (W)` with
+// vpiActual the param_assign's Rhs constant of the listing being written
+// (allPackages and topPackages each their own).  A module's ref stays
+// unbound.
+static void pkgSizeCastRefBind506(UHDM::ref_obj* r, UHDM::instance* pkg) {
+    if (!pkg)
+        pkg = pkgParamListing506();
+    // recorded: a package parameter's initializer is written before the
+    // package's param_assigns are attached; UhdmExporter.cpp binds at the end
+    if (pkg && pkg->UhdmType() == UHDM::uhdmpackage &&
+        lawOn(506, "R11U506_PKGREFRHS_OFF"))
+        pkgSizeCastRefs506().push_back({r, pkg});
+}
+// sizeCastRangeTs506: src/law/LawState.h, pass 506.
+
 // The FIRST `<name>'(...)` size cast under `n`, returned as the cast's own
 // type-name node (its span is where Surelog anchors the minted typespec).
 // Surelog resolves a cast's type name through the component's type cache: for
@@ -16727,10 +16846,38 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
         // is not a size cast.  Grid tools/probe/r11v158repro/cases/sc.
         // Switch R11V158_SCNAMEDW_OFF.
         const auto wk158 = sc.syntax->as<syntax::CastExpressionSyntax>().left->kind;
-        const bool namedW158 = !sc.type->isAlias() &&
+        bool namedW158 = !sc.type->isAlias() &&
                                (wk158 == syntax::SyntaxKind::IdentifierName ||
                                 wk158 == syntax::SyntaxKind::ScopedName) &&
                                fixOn(158, "R11V158_SCNAMEDW_OFF");
+        // § paramSizeCastMasks506 (r11u506, R11U506_CASTMASK_OFF) — in v1.88
+        // the bare value-parameter width IS applied: the cast's typespec is
+        // the logic_typespec [W-1:0] of § paramSizeCastLogicTs506 and the
+        // netlist fold masks to it (golden B b16 `W'(16'h1ff)`, W = 8, into
+        // logic [15:0] -> UINT:255 size 16, where v1.87 kept 511).  A
+        // `pkg::W` spelling keeps the v1.87 rule.
+        // The `Cfg.M'(x)` spelling of § dottedSizeCastLogicTs506 masks the
+        // same way (golden D d09 -> UINT:255).  A bare NAME operand
+        // (`W'(V)`, W = 2, V = 7, into logic [3:0]) then joins the literal
+        // tree: golden B b33 UINT:3 size 4, not the signed arm's INT:-1.
+        bool mask506 = false;
+        if (namedW158 && lawOn(506, "R11U506_CASTMASK_OFF")) {
+            auto& ce506 = sc.syntax->as<syntax::CastExpressionSyntax>();
+            if (wk158 == syntax::SyntaxKind::IdentifierName)
+                mask506 = sizeCastBareParamAt506(
+                    ce506, currentSubSym ? (const Scope*)currentSubSym
+                           : castSiteScope57 ? castSiteScope57
+                                             : currentScope);
+            else if (auto& sn506 = ce506.left->as<syntax::ScopedNameSyntax>();
+                     sn506.separator.kind == slang::parsing::TokenKind::Dot &&
+                     sn506.left->kind == syntax::SyntaxKind::IdentifierName &&
+                     sn506.right->kind == syntax::SyntaxKind::IdentifierName)
+                mask506 = true;
+        }
+        if (mask506) {
+            lawTrace(506, "§ paramSizeCastMasks506");
+            namedW158 = false;
+        }
         // § sizeCastSignedLitAbstain158v (r11v158) — a bare SIGNED based
         // literal operand (`2'(3'sd7)`, `3'(4'sd7)`) is the signed arm in
         // golden (INT:-1 at the assignment's width), not the unsigned mask:
@@ -16748,7 +16895,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
         const bool narrow158 = tw158 < cw158 && fixOn(158, "R11V158_SCNARROW_OFF");
         if (sLit158 || narrow158)
             lawTrace(158, sLit158 ? "V:SCSLIT" : "V:SCNARROW");
-        if (!sLit158 && !narrow158 && litTree158(op158, !namedW158) && cw158 > 0 &&
+        if (!sLit158 && !narrow158 && litTree158(op158, !namedW158 && !mask506) && cw158 > 0 &&
             cw158 < 64 && expr.type->getBitWidth() <= 64) {
             ASTContext octx158(comp.getRoot(), LookupLocation::max);
             ConstantValue ov158 = octx158.tryEval(op158);
@@ -41300,6 +41447,51 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                     auto& sizeExpr = *sizeExprP9;
                     auto lr = leftSyn->sourceRange();
+                    // § paramSizeCastLogicTs506 / § dottedSizeCastLogicTs506
+                    // (laws at sizeCastBareParam506): the v1.88 size cast by
+                    // a value parameter is a logic_typespec [W-1:0].
+                    if (!cts && sizeCastBareParam506(cesyn, [&]() -> const Symbol* {
+                            auto& c506 = stripImplicitConv(sizeExpr);
+                            return c506.kind == ExpressionKind::NamedValue
+                                       ? &c506.as<NamedValueExpression>().symbol
+                                       : nullptr;
+                        }()) &&
+                        lawOn(506, "R11U506_PARAMCASTTS_OFF")) {
+                        auto nm506 = cesyn.left->as<syntax::IdentifierNameSyntax>()
+                                         .identifier.valueText();
+                        lawTrace(506, "§ paramSizeCastLogicTs506", std::string(nm506));
+                        auto* r506 = s.MakeRef_obj();
+                        r506->VpiName(std::string(nm506));
+                        if (reemitting)
+                            r506->VpiFullName(prefix + "." + std::string(nm506));
+                        setLoc(r506, lr);
+                        pkgSizeCastRefBind506(r506, pkgScopeInst);
+                        auto* l506 = sizeCastRangeTs506(s, r506);
+                        setLoc(l506, lr);
+                        cts = l506;
+                    }
+                    if (slang::parsing::Token b506, m506;
+                        !cts && sizeCastDottedParam506(cesyn, sizeExpr, b506, m506) &&
+                        lawOn(506, "R11U506_DOTCASTTS_OFF")) {
+                        lawTrace(506, "§ dottedSizeCastLogicTs506",
+                                 std::string(rawText(lr)));
+                        auto* h506 = s.MakeHier_path();
+                        h506->VpiName(std::string(b506.valueText()) + "." +
+                                      std::string(m506.valueText()));
+                        setLoc(h506, b506.range());
+                        auto* pe506 = s.MakeAnyVec();
+                        for (auto nmTok : {b506, m506}) {
+                            auto* e506 = s.MakeRef_obj();
+                            e506->VpiName(std::string(nmTok.valueText()));
+                            setLoc(e506, m506.range());
+                            e506->VpiParent(h506);
+                            pe506->push_back(e506);
+                        }
+                        h506->Path_elems(pe506);
+                        auto* l506 = sizeCastRangeTs506(s, h506);
+                        setLoc(l506, lr);
+                        cts = l506;
+                    }
                     // § castModTypeParamDefaultTs294 (r11u294) — A CAST TO A
                     // MODULE'S OR INTERFACE'S TYPE PARAMETER (`idx_t'(a)` with
                     // `parameter type idx_t = logic [W-1:0]`) BINDS THE TYPE
@@ -42282,6 +42474,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                         castSynOverride = nullptr;
                     }
+                }
+            }
+            // § paramSizeCastLogicTs506 — the same object where no bind scope
+            // reached the arm above (a package subroutine body): the name is
+            // looked up from the subroutine.
+            if (!cts && effCastSyn &&
+                effCastSyn->kind == syntax::SyntaxKind::CastExpression &&
+                effCastSyn->as<syntax::CastExpressionSyntax>().left->kind ==
+                    syntax::SyntaxKind::IdentifierName) {
+                auto& ce506 = effCastSyn->as<syntax::CastExpressionSyntax>();
+                auto nm506 = ce506.left->as<syntax::IdentifierNameSyntax>()
+                                 .identifier.valueText();
+                const Scope* ls506 = currentSubSym ? (const Scope*)currentSubSym
+                                     : castSiteScope57 ? castSiteScope57
+                                                       : currentScope;
+                if (sizeCastBareParamAt506(ce506, ls506) &&
+                    lawOn(506, "R11U506_PARAMCASTTS_OFF")) {
+                    lawTrace(506, "§ paramSizeCastLogicTs506", "unbound " + std::string(nm506));
+                    auto lr506 = ce506.left->sourceRange();
+                    auto* r506 = s.MakeRef_obj();
+                    r506->VpiName(std::string(nm506));
+                    if (reemitting)
+                        r506->VpiFullName(prefix + "." + std::string(nm506));
+                    setLoc(r506, lr506);
+                    pkgSizeCastRefBind506(r506, pkgScopeInst);
+                    auto* l506 = sizeCastRangeTs506(s, r506);
+                    setLoc(l506, lr506);
+                    cts = l506;
                 }
             }
             if (!cts) {

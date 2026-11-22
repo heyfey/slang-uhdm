@@ -29078,6 +29078,36 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 // (RANKED residue, r10c5's t6.sv) — it needs the package's
                 // shared listing object, not a mint.
                 case syntax::SyntaxKind::ScopedName: {
+                    // § dottedSizeCastLogicTs506 (ExprEmit.cpp) in a def-view
+                    // generate scope: compileTypespec() of the base name comes
+                    // back unsupported there, which is itself the trigger of
+                    // the size-cast reading (CompileExpression.cpp:3386-3389),
+                    // so every two-name dotted target is the logic_typespec
+                    // [Cfg.M-1:0] (grid D d03, d08).
+                    if (auto& sn506 = ce.left->as<syntax::ScopedNameSyntax>();
+                        sn506.separator.kind == parsing::TokenKind::Dot &&
+                        sn506.left->kind == syntax::SyntaxKind::IdentifierName &&
+                        sn506.right->kind == syntax::SyntaxKind::IdentifierName &&
+                        lawOn(506, "R11U506_DOTCASTTS_OFF")) {
+                        auto b506 = sn506.left->as<syntax::IdentifierNameSyntax>().identifier;
+                        auto m506 = sn506.right->as<syntax::IdentifierNameSyntax>().identifier;
+                        lawTrace(506, "§ dottedSizeCastLogicTs506", "def-gen");
+                        auto* h506 = s.MakeHier_path();
+                        h506->VpiName(std::string(b506.valueText()) + "." +
+                                      std::string(m506.valueText()));
+                        setLoc(h506, b506.range());
+                        auto* pe506 = s.MakeAnyVec();
+                        for (auto nmTok : {b506, m506}) {
+                            auto* e506 = s.MakeRef_obj();
+                            e506->VpiName(std::string(nmTok.valueText()));
+                            setLoc(e506, m506.range());
+                            e506->VpiParent(h506);
+                            pe506->push_back(e506);
+                        }
+                        h506->Path_elems(pe506);
+                        cts = sizeCastRangeTs506(s, h506);
+                        break;
+                    }
                     const ParameterSymbol* cp17 = nullptr;
                     {
                         std::string qn17;

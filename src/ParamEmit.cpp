@@ -11688,14 +11688,22 @@ static std::optional<SourceRange> ternPickedLeaf250(const Expression& e0,
 // under `n`, as the cast's type-name node (inside the parentheses for the
 // second form: golden bsg_dff_async_reset `(width_p)'(reset_val_p)` anchors
 // the minted int_typespec at `width_p`, 22:20-27).
+// § paramSizeCastNoParamTs506 (r11u506, R11U506_CASTNOPTS_OFF): with
+// `parenOnly` a BARE `P'(x)` is skipped -- in v1.88 it is a size cast whose
+// logic_typespec never reaches compileTypespec() of the parameter
+// (§ paramSizeCastLogicTs506, CompileExpression.cpp:3254-3326), so it mints
+// and stamps nothing on the parameter; only the `(P)'(x)` spelling still does.
 static const slang::syntax::SyntaxNode* findParamSizeCastParen405(
-    const slang::syntax::SyntaxNode& n, std::string_view name, bool parens = true) {
+    const slang::syntax::SyntaxNode& n, std::string_view name, bool parens = true,
+    bool parenOnly = false) {
     using SK = slang::syntax::SyntaxKind;
     if (n.kind == SK::CastExpression) {
         auto& ce = n.as<slang::syntax::CastExpressionSyntax>();
         const slang::syntax::ExpressionSyntax* l = ce.left;
         while (parens && l && l->kind == SK::ParenthesizedExpression)
             l = l->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+        if (parenOnly && l == ce.left)
+            l = nullptr;
         if (l && l->kind == SK::IdentifierName &&
             l->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText() == name)
             return l;
@@ -11717,7 +11725,7 @@ static const slang::syntax::SyntaxNode* findParamSizeCastParen405(
         return nullptr;
     for (size_t i = 0; i < n.getChildCount(); i++)
         if (auto* c = n.childNode(i))
-            if (auto* r = findParamSizeCastParen405(*c, name, parens))
+            if (auto* r = findParamSizeCastParen405(*c, name, parens, parenOnly))
                 return r;
     return nullptr;
 }
@@ -11734,6 +11742,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         bool v;
         ~EpdRestore() { f = v; }
     } epdRestore{elabParamDim, savedEpd};
+    // § pkgSizeCastRefBindsRhs506: the package listing a parameter
+    // initializer's size-cast width ref belongs to.
+    UHDM::instance* savedPkgParam506 = pkgParamListing506();
+    pkgParamListing506() = (inPackage && m && m->UhdmType() == UHDM::uhdmpackage)
+                               ? (UHDM::instance*)m
+                               : nullptr;
+    struct Pkg506Restore {
+        UHDM::instance* v;
+        ~Pkg506Restore() { pkgParamListing506() = v; }
+    } pkg506Restore{savedPkgParam506};
     // § tpAnonStructLastParamUser167 — record every type parameter of a
     // module or interface listing whose type in force is its WRITTEN
     // anonymous packed struct/union default, with the value parameters
@@ -13206,8 +13224,9 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // test_bsg_data_gen `ring_width ' (num_channels_p)`: the
                     // parameter typespec-less).  Grid cases/SC sc18-sc20.
                     if (auto* cl = [&]() -> const syntax::SyntaxNode* {
+                            const bool po506 = lawOn(506, "R11U506_CASTNOPTS_OFF");
                             if (!defaultInit)
-                                return findParamSizeCastParen405(*bsy, ps.name);
+                                return findParamSizeCastParen405(*bsy, ps.name, true, po506);
                             // § castSizeParenComputed405 (r11u405,
                             // R11U405_CASTPARENCOMP_OFF) — the PARENTHESIZED
                             // spelling `(P)'(x)` mints the same object for a
@@ -13219,9 +13238,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             auto* any405 = findParamSizeCast(*bsy, ps.name);
                             const syntax::SyntaxNode* pick405 = any405;
                             if (fence405)
-                                pick405 = findParamSizeCastParen405(*bsy, ps.name, paren405);
+                                pick405 = findParamSizeCastParen405(*bsy, ps.name, paren405,
+                                                                    po506 && paren405);
                             else if (paren405 && !any405)
                                 pick405 = nullptr;  // the paren form rides on the fenced finder only
+                            if (po506 && pick405 && pick405->parent &&
+                                pick405->parent->kind == syntax::SyntaxKind::CastExpression) {
+                                lawTrace(506, "§ paramSizeCastNoParamTs506", std::string(ps.name));
+                                pick405 = nullptr;
+                            }
                             if (pick405 != any405)
                                 lawTrace(405, pick405 && pick405->parent &&
                                                       pick405->parent->kind !=

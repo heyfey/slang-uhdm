@@ -792,6 +792,53 @@ inline std::map<std::pair<uint32_t, size_t>, std::pair<double, double>>&
 timeScopeMemo505() {
     static std::map<std::pair<uint32_t, size_t>, std::pair<double, double>> m;
     return m;
+// ---- pass 506 (r11u506) ----
+// § paramSizeCastLogicTs506 / § dottedSizeCastLogicTs506 (ExprEmit.cpp, at
+// sizeCastBareParam506), and their def-view generate twin in TypeEmit.cpp:
+// the `[W - 1 : 0]` logic_typespec the laws mint around `widthRef`.
+inline UHDM::logic_typespec* sizeCastRangeTs506(UHDM::Serializer& s,
+                                                UHDM::any* widthRef) {
+    auto* one = s.MakeConstant();
+    one->VpiValue("UINT:1");
+    one->VpiConstType(vpiUIntConst);
+    one->VpiSize(64);
+    auto* sub = s.MakeOperation();
+    sub->VpiOpType(vpiSubOp);
+    auto* ops = s.MakeAnyVec();
+    ops->push_back(widthRef);
+    ops->push_back(one);
+    sub->Operands(ops);
+    widthRef->VpiParent(sub);
+    one->VpiParent(sub);
+    auto* zero = s.MakeConstant();
+    zero->VpiValue("UINT:0");
+    zero->VpiConstType(vpiUIntConst);
+    zero->VpiSize(64);
+    auto* rng = s.MakeRange();
+    rng->Left_expr(sub);
+    rng->Right_expr(zero);
+    sub->VpiParent(rng);
+    zero->VpiParent(rng);
+    auto* rv = s.MakeRangeVec();
+    rv->push_back(rng);
+    auto* lts = s.MakeLogic_typespec();
+    lts->Ranges(rv);
+    rng->VpiParent(lts);
+    return lts;
+}
+
+// § pkgSizeCastRefBindsRhs506's record: the width refs minted inside a
+// package, bound at design end to the Rhs of the package's param_assign of
+// that name.
+// The package listing whose parameters ParamEmit's emitParameters is writing
+// (null outside a package).
+inline UHDM::instance*& pkgParamListing506() {
+    static UHDM::instance* v = nullptr;
+    return v;
+}
+inline std::vector<std::pair<UHDM::ref_obj*, UHDM::instance*>>& pkgSizeCastRefs506() {
+    static std::vector<std::pair<UHDM::ref_obj*, UHDM::instance*>> v;
+    return v;
 }
 
 }  // namespace slang_uhdm
