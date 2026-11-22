@@ -792,6 +792,8 @@ inline std::map<std::pair<uint32_t, size_t>, std::pair<double, double>>&
 timeScopeMemo505() {
     static std::map<std::pair<uint32_t, size_t>, std::pair<double, double>> m;
     return m;
+}
+
 // ---- pass 506 (r11u506) ----
 // § paramSizeCastLogicTs506 / § dottedSizeCastLogicTs506 (ExprEmit.cpp, at
 // sizeCastBareParam506), and their def-view generate twin in TypeEmit.cpp:
