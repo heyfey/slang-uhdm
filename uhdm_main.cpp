@@ -23,6 +23,7 @@
 #include <uhdm/ExprEval.h>
 #include <algorithm>
 #include <uhdm/UhdmAdjuster.h>
+#include <uhdm/UhdmLint.h>
 #include <uhdm/uhdm.h>
 
 #include "slang/ast/Compilation.h"
@@ -1140,10 +1141,68 @@ static int realMain(int argc, char** argv) {
     if (elabUhdm != true)
         exporter.applyCaCastFoldDef119(design);
 
-    // Post-export UHDM passes, in the order Surelog's UhdmWriter runs them.
-    // (Surelog also runs UhdmLint here unconditionally; it is read-only -- no
-    // Erase, no Make, no setters -- so it cannot change the database and is
-    // deliberately not run.)
+    // Post-export UHDM passes, in the order Surelog's UhdmWriter runs them:
+    // the elaborator and the adjuster (-elabuhdm), UhdmLint (always), then
+    // SynthSubset (-synth), then Save (UhdmWriter.cpp:5334-5377 at v1.88).
+    //
+    // § lintEnumParamTs508 (r11u508, the v1.88 sv-tests head of 355
+    // generated/basejump rows: `ref_typespec` under an `operation`, golden
+    // only) — Surelog runs UhdmLint unconditionally after the elaborated
+    // model is built (UhdmWriter.cpp:5341-5342).  Up to v1.87 the lint was
+    // read-only and was deliberately not run here.  At v1.88 it is not:
+    // UhdmLint::leaveEnum_typespec (UHDM templates/UhdmLint.cpp:214-232)
+    // sizes every enum's base typespec with ExprEval::size, inst = the
+    // enum's vpiInstance (else its parent).  Reducing each range bound
+    // reaches ExprEval::getValue (templates/ExprEval.cpp:324), which walks
+    // inst and its parents' param_assigns.  When the matching param_assign's
+    // Rhs is an `operation` without a typespec and its Lhs parameter has a
+    // typespec, getValue gives the operation, IN PLACE, a new location-less
+    // ref_typespec to the parameter's typespec (ExprEval.cpp:383-399, UHDM
+    // 99071e8 "fold pattern values against declared geometry", the companion
+    // of Surelog 4764cf8ffb).  It then reduces that Rhs with the same inst,
+    // so every typed parameter the reduction reaches is stamped (`c = b * 2`,
+    // `b = a + 1`: both).  Only the definition views keep an operation Rhs:
+    // packages, modules, interfaces and classes (tools/probe/r11u508repro/
+    // cases/PT).  An enum reading `p::b` resolves in the top package, whose
+    // Rhs is folded; an enum in a generate scope resolves in the elaborated
+    // instance; an untyped parameter has no typespec: none is stamped.  The
+    // lint is run here as Surelog runs it, so its reach is ExprEval's own.
+    // CompileHelper::getObject (CompileExpression.cpp:346-377), which stamps
+    // the same way, is not reached by any grid cell (gdb on p07 p16 p27 p30 p35 p45: no call).
+    // Lint diagnostics are not printed (Surelog logs them; no byte of the
+    // database depends on them).  Switch R11U508_LINT_OFF.
+    auto runLint508 = [&]() {
+        if (!slang_uhdm::lawOn(508, "R11U508_LINT_OFF"))
+            return;
+        std::vector<vpiHandle> lintDesigns{
+            reinterpret_cast<vpiHandle>(new uhdm_handle(UHDM::uhdmdesign, design))};
+        // Trace only: the param_assigns whose operation Rhs has no typespec
+        // before the lint, reported after it when the lint stamped one.
+        std::vector<UHDM::param_assign*> untyped508;
+        if (slang_uhdm::lawTraceOn(508))
+            for (auto& kv : serializer.AllObjects())
+                if (kv.first && kv.first->UhdmType() == UHDM::uhdmparam_assign) {
+                    auto* pa = (UHDM::param_assign*)kv.first;
+                    if (pa->Rhs() && pa->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                        !((UHDM::operation*)pa->Rhs())->Typespec())
+                        untyped508.push_back(pa);
+                }
+        UHDM::ErrorHandler saved508 = serializer.GetErrorHandler();
+        serializer.SetErrorHandler(
+            [](UHDM::ErrorType, const std::string&, const UHDM::any*, const UHDM::any*) {});
+        {
+            UHDM::UhdmLint linter(&serializer, design);
+            linter.listenDesigns(lintDesigns);
+        }
+        serializer.SetErrorHandler(saved508);
+        for (auto* pa : untyped508)
+            if (((UHDM::operation*)pa->Rhs())->Typespec())
+                slang_uhdm::lawTrace(508, "§ lintEnumParamTs508",
+                                     std::string(pa->Lhs() ? pa->Lhs()->VpiName() : "?") +
+                                         " " + std::string(pa->VpiFile()) + ":" +
+                                         std::to_string(pa->VpiLineNo()));
+    };
+
     if (elabUhdm == true || synthSubset) {
         std::vector<vpiHandle> designs{
             reinterpret_cast<vpiHandle>(new uhdm_handle(UHDM::uhdmdesign, design))};
@@ -1326,6 +1385,7 @@ static int realMain(int argc, char** argv) {
         }
 
         if (synthSubset) {
+            runLint508();  // § lintEnumParamTs508: before SynthSubset, as Surelog
             // SynthSubset ships with UHDM, so -synth is reused rather than
             // reimplemented. reportErrors mirrors Surelog's `true`; allowFormal
             // is what separates -formal from -synth.
@@ -1688,6 +1748,11 @@ static int realMain(int argc, char** argv) {
         for (auto* av : noElem228v)
             av->Variables(nullptr);
     }
+
+    // § lintEnumParamTs508 — without -synth the lint runs here, after every
+    // post-export pass that models Surelog's writer (law at runLint508).
+    if (!synthSubset)
+        runLint508();
 
     // § fpLineFiller120 — the post-pass (decode at the event walk above).
     if (fpLines120 && !fpEvents120.empty()) {
