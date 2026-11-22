@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3511. Cases in the gate: 32993, tied to one law 31742, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2846;
+Laws with a commit on this branch: 2848;
 laws with cases in the gate: 2537.
 
 ## 1. Laws
@@ -27388,7 +27388,7 @@ laws with cases in the gate: 2537.
 - cases in the evidence (tools/probe/): none
 
 ### `timeLitModuleUnit505`
-- commits: none on this branch
+- commits: 687b48e25
 - pass: r11u505repro (verified by v11u505repro)
 - switches: R11U505_OFF R11U505_TIMELITFS_OFF R11U505_TIMELITUNIT_OFF R11V505_MACROEXT_OFF R11V505_OFF
 - source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -27414,7 +27414,7 @@ laws with cases in the gate: 2537.
 - also mentioned by: r10oth1repro r11u505repro
 
 ### `timeLitScaled505`
-- commits: none on this branch
+- commits: 687b48e25
 - pass: r11u505repro (verified by v11u505repro)
 - switches: R11U505_OFF R11U505_TIMELITFS_OFF R11U505_TIMELITUNIT_OFF
 - source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(1)
