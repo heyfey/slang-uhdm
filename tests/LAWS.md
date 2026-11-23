@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3553. Cases in the gate: 33922, tied to one law 32671, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2887;
+Laws with a commit on this branch: 2889;
 laws with cases in the gate: 2578.
 
 ## 1. Laws
@@ -18294,7 +18294,7 @@ laws with cases in the gate: 2578.
 - also mentioned by: r11u250repro r11u251repro
 
 ### `modTdNamedElemWraps510`
-- commits: none on this branch
+- commits: 42bc1f742
 - pass: r11u510repro (verified by v11u510repro)
 - switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
 - source: src/TypeEmit.cpp(3)
@@ -28017,7 +28017,7 @@ laws with cases in the gate: 2578.
 - also mentioned by: r11u510repro
 
 ### `tpDimVecWraps510`
-- commits: none on this branch
+- commits: 42bc1f742
 - pass: r11u510repro (verified by v11u510repro)
 - switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(8) src/StmtEmit.cpp(1)
