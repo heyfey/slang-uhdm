@@ -28846,6 +28846,15 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // where ours was anonymous over the whole call), linked to the
             // class's own function.
             const ClassType* cls501 = nullptr;
+            bool clone513syn = false;  // § classCallParamClone513
+            // § classCallPartSelBound513, verifier clause (EmitHelpers.h
+            // inConstCtx513v): a typespec range bound, a cast size or a
+            // case-generate condition is a constant_expression, compiled by
+            // Surelog's constant-primary arm (CompileExpression.cpp:4083-4106):
+            // the call is unlinked and located at the class scope `K::`.
+            const bool constCtx513v = (boundCallNameSpan || inConstCtx513v(parent)) &&
+                                      lawOn(513, "R11U513_PSELBOUND_OFF") &&
+                                      fixOn(513, "R11V513_CONSTCTX_OFF");
             slang::SourceRange tok501;
             std::string mth501;
             if (!qualPkgFn18 && inv.arguments &&
@@ -28873,9 +28882,91 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     bool gen501 = false;
                     mth501 = std::string(sn501.right->as<syntax::IdentifierNameSyntax>()
                                              .identifier.valueText());
-                    cls501 = unitClassStaticCall501(comp, ft501.valueText(), gen501);
+                    const Symbol* g513 = nullptr;
+                    cls501 = unitClassStaticCall501(comp, ft501.valueText(), gen501, &g513);
                     if (cls501 && !lawOn(501, "R11U501_CLSCALL_OFF"))
                         cls501 = nullptr;
+                    // § classCallParamClone513 — the syntax road of the clone
+                    // road (law at the call arm, ExprEmit.cpp): a class that
+                    // takes Surelog's clone is minted the same way; a written
+                    // `#(...)` override has no bound expression here and
+                    // abstains.
+                    if (!cls501 && gen501 && g513 &&
+                        !(builtins && fullFilePath(g513->location) == builtinFilePath) &&
+                        lawOn(501, "R11U501_CLSCALL_OFF") &&
+                        lawOn(513, "R11U513_CLSCLONE_OFF")) {
+                        ClsCallClone513 r;
+                        r.call = fc;
+                        r.cls = g513;
+                        r.method = mth501;
+                        r.link = !inGenScopeProc && !elabConnEmit21 && !inElabGenScope501(parent) &&
+                                 !constCtx513v;
+                        // a written `#(...)` has no bound expression on this
+                        // road: the call is minted, no copy is made
+                        r.unknownOv =
+                            first501->kind == syntax::SyntaxKind::ClassName &&
+                            !first501->as<syntax::ClassNameSyntax>().parameters->parameters.empty();
+                        // § classCallParamClone513, verifier clause (v11u513,
+                        // R11V513_SYNOV_OFF): the written overrides compiled
+                        // from their syntax, as Surelog compiles them
+                        // (CompileExpression.cpp:6933-6949, a null parent);
+                        // a keyword data type yields no object (its slot
+                        // reads the class's own Rhs, golden VC vc05).  Golden
+                        // VC vc10, vc32, vc33: a call in a generate block's
+                        // definition view links its copy.  A class with a
+                        // TYPE parameter still abstains (an identifier there
+                        // may name a type).
+                        if (r.unknownOv && first501 == sn501.left.get() &&
+                            fixOn(513, "R11V513_SYNOV_OFF")) {
+                            bool hasType = false;
+                            const Scope* ds = nullptr;
+                            if (g513->kind == SymbolKind::GenericClassDef) {
+                                if (auto* dt = g513->getParentScope()
+                                                   ? g513->as<GenericClassDefSymbol>()
+                                                         .getDefaultSpecialization(
+                                                             *g513->getParentScope())
+                                                   : nullptr)
+                                    if (dt->isClass())
+                                        ds = &dt->getCanonicalType().as<ClassType>();
+                            }
+                            else if (g513->kind == SymbolKind::ClassType)
+                                ds = &g513->as<ClassType>();
+                            if (ds) {
+                                for (auto& m : ds->members())
+                                    if (m.kind == SymbolKind::TypeParameter)
+                                        hasType = true;
+                            }
+                            if (ds && !hasType) {
+                                auto kw = [](const syntax::ExpressionSyntax* es) {
+                                    return syntax::DataTypeSyntax::isKind(es->kind);
+                                };
+                                for (auto* pa : first501->as<syntax::ClassNameSyntax>()
+                                                    .parameters->parameters) {
+                                    if (pa->kind == syntax::SyntaxKind::OrderedParamAssignment) {
+                                        auto* es = pa->as<syntax::OrderedParamAssignmentSyntax>().expr.get();
+                                        r.positional.push_back(
+                                            es && !kw(es) ? emitSyntaxExpr(*es, nullptr) : nullptr);
+                                    }
+                                    else if (pa->kind == syntax::SyntaxKind::NamedParamAssignment) {
+                                        auto& np = pa->as<syntax::NamedParamAssignmentSyntax>();
+                                        if (np.expr)
+                                            r.named[std::string(np.name.valueText())] =
+                                                !kw(np.expr) ? emitSyntaxExpr(*np.expr, nullptr)
+                                                             : nullptr;
+                                    }
+                                }
+                                r.unknownOv = false;
+                                lawTrace(513, "§ classCallParamClone513", "syntax overrides");
+                            }
+                        }
+                        clsCallClones513().push_back(std::move(r));
+                        clsCalls501().insert(fc);
+                        fc->VpiName(std::string(ft501.valueText()) + "::" + mth501);
+                        tok501 = ft501.range();
+                        clone513syn = true;
+                        lawTrace(513, "§ classCallParamClone513",
+                                 "syntax " + std::string(fc->VpiName()));
+                    }
                     // A builtin class is not registered yet when a module
                     // compiles (see the call arm in ExprEmit.cpp).
                     if (cls501 && builtins &&
@@ -28988,12 +29079,23 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // one, in the def view, whatever the statement kind.
             if (qualPkgFn18)
                 fc->Function(qualPkgFn18);
+            if (clone513syn)
+                setLoc(fc, tok501);
             if (cls501) {
                 clsCalls501().insert(fc);
                 setLoc(fc, tok501);
+            }
+            if ((cls501 || clone513syn) && constCtx513v && qsn137 && qsn137->left &&
+                qsn137->separator) {
+                setLoc(fc, SourceRange(qsn137->left->sourceRange().start(),
+                                       qsn137->separator.range().end()));
+                lawTrace(513, "§ classCallPartSelBound513", "syntax const " +
+                                                               std::string(fc->VpiName()));
+            }
+            if (cls501) {
                 const SubroutineSymbol* tgt501 = nullptr;
                 if (auto* m501 = cls501->find(mth501);
-                    m501 && m501->kind == SymbolKind::Subroutine &&
+                    !constCtx513v && m501 && m501->kind == SymbolKind::Subroutine &&
                     m501->getParentScope() == static_cast<const Scope*>(cls501) &&
                     m501->as<SubroutineSymbol>().subroutineKind == SubroutineKind::Function &&
                     !inGenScopeProc && !elabConnEmit21 && !inElabGenScope501(parent))
@@ -29007,6 +29109,16 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     }
                     else
                         pendingScopedCallBind26.push_back({fc, tgt501});
+                    // § classCallParamClone513 — the copy when the class_defn
+                    // carries param_assigns (see the call arm, ExprEmit.cpp)
+                    if (lawOn(513, "R11U513_CLSCLONE_OFF")) {
+                        ClsCallClone513 r;
+                        r.call = fc;
+                        r.cls = cls501;
+                        r.method = mth501;
+                        r.via501 = true;
+                        clsCallClones513().push_back(std::move(r));
+                    }
                 }
                 lawTrace(501, "§ classStaticCallBinds501",
                          "syntax " + std::string(fc->VpiName()) +

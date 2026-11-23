@@ -44239,6 +44239,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             const slang::ast::SubroutineSymbol* tgt501 = nullptr;
                             bool fire501 = false;
                             bool param501 = false;
+                            bool clone513 = false;  // § classCallParamClone513
+                            const Symbol* cls501s = nullptr;
                             {
                                 const slang::syntax::SyntaxNode* inv501 =
                                     parenCallCallee479(expr.syntax);
@@ -44249,9 +44251,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     inv501->as<syntax::InvocationExpressionSyntax>()
                                         .arguments;
                                 bool gen501 = false;
+                                const Symbol* cls513 = nullptr;
                                 const ClassType* uc501 =
                                     (!hit26 && args501)
-                                        ? unitClassStaticCall501(comp, f12, gen501)
+                                        ? unitClassStaticCall501(comp, f12, gen501, &cls513)
                                         : nullptr;
                                 if (!hit26 && args501 && gen501)
                                     lawTrace(501, "§ classStaticCallBinds501",
@@ -44282,6 +44285,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 }
                                 if (uc501 && lawOn(501, "R11U501_CLSCALL_OFF")) {
                                     fire501 = true;
+                                    cls501s = uc501;
                                     if (auto* m501 = uc501->find(l12);
                                         m501 && m501->kind == SymbolKind::Subroutine &&
                                         m501->getParentScope() ==
@@ -44296,8 +44300,339 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         param501 = true;
                                         tgt501 = nullptr;
                                     }
+                                    // § classCallPartSelBound513 (EmitHelpers.h)
+                                    if ((inPartSelRange513(parent) ||
+                                         (inConstCtx513v(parent) &&
+                                          fixOn(513, "R11V513_CONSTCTX_OFF"))) &&
+                                        lawOn(513, "R11U513_PSELBOUND_OFF")) {
+                                        lawTrace(513, "§ classCallPartSelBound513", nm12);
+                                        param501 = true;
+                                        tgt501 = nullptr;
+                                    }
                                     lawTrace(501, "§ classStaticCallBinds501",
                                              nm12 + (tgt501 ? " linked" : " unlinked"));
+                                }
+                                // § classCallParamClone513 (r11u513,
+                                // R11U513_CLSCLONE_OFF; cases
+                                // tests/probe/r11u513repro/cases/PC, grid and
+                                // residues tools/probe/r11u513repro) — THE CLONE
+                                // ROAD the 501 arm left to the ref_obj.  The
+                                // v1.88 class_scope arm mints the func_call for
+                                // ANY unit class (CompileExpression.cpp:6925-6953),
+                                // parameterized or not, and records the written
+                                // `#(...)` overrides (:6944-6962: ordered in
+                                // written order, named by the parameter's
+                                // name, compiled with Reduce::Yes and NO parent).
+                                // bindPendingClassMethodCalls
+                                // (CompileDesign.cpp:287-345) then finds the
+                                // class's OWN method of the final name and, when
+                                // the class's param_assign list is not empty
+                                // (any value parameter, localparam, or a
+                                // parameter a file-level import handed it:
+                                // golden SC sc38, sc22, PC pc17), binds a
+                                // clone_tree copy of it, parented at the call,
+                                // carrying one param_assign per class
+                                // param_assign (:314-337).  The copy is made per
+                                // CALL (pc06: two calls, two copies; pc07).  A
+                                // class with only type parameters has an empty
+                                // list and links its own function (pc13).  The
+                                // link, the copy and its param_assigns are made
+                                // design-final (drainClsCallClones513); here the
+                                // call is minted and recorded.
+                                bool link513 = false;
+                                if (!fire501 && !hit26 && args501 && gen501 && cls513 &&
+                                    !(builtins &&
+                                      fullFilePath(cls513->location) == builtinFilePath) &&
+                                    lawOn(501, "R11U501_CLSCALL_OFF") &&
+                                    lawOn(513, "R11U513_CLSCLONE_OFF")) {
+                                    clone513 = true;
+                                    link513 = !elab501;
+                                    if (inParamAssign501(parent) &&
+                                        fixOn(501, "R11V501_PARAMCALL_OFF")) {
+                                        param501 = true;
+                                        link513 = false;
+                                    }
+                                    // § classCallPartSelBound513 (EmitHelpers.h)
+                                    if ((inPartSelRange513(parent) ||
+                                         (inConstCtx513v(parent) &&
+                                          fixOn(513, "R11V513_CONSTCTX_OFF"))) &&
+                                        lawOn(513, "R11U513_PSELBOUND_OFF")) {
+                                        lawTrace(513, "§ classCallPartSelBound513", nm12);
+                                        param501 = true;
+                                        link513 = false;
+                                    }
+                                    // The written overrides: only a two-segment
+                                    // `R#(..)::f`, whose callee's scope is the
+                                    // specialization slang built for them.
+                                    const syntax::NameSyntax* fs513 =
+                                        ns12->as<syntax::ScopedNameSyntax>().left.get();
+                                    const bool two513 =
+                                        fs513 && fs513->kind != syntax::SyntaxKind::ScopedName;
+                                    while (fs513 && fs513->kind == syntax::SyntaxKind::ScopedName)
+                                        fs513 = fs513->as<syntax::ScopedNameSyntax>().left.get();
+                                    const syntax::ParameterValueAssignmentSyntax* pva513 = nullptr;
+                                    if (fs513 && fs513->kind == syntax::SyntaxKind::ClassName)
+                                        pva513 = fs513->as<syntax::ClassNameSyntax>().parameters.get();
+                                    // The specialization slang built for the
+                                    // written `#(...)`: the callee's scope for
+                                    // `R#(..)::f`; for `R#(..)::T::f` the one
+                                    // of the generic's specializations whose
+                                    // parameters were made from that syntax
+                                    // (golden PC pc25: the copy carries the 4
+                                    // of `R#(4)::type_id::create`).
+                                    const Scope* spec513 = two513 ? pscS : nullptr;
+                                    auto madeFrom513 = [&](const Scope& sc) {
+                                        for (auto& m : sc.members())
+                                            if (m.kind == SymbolKind::Parameter)
+                                                for (auto* pa : pva513->parameters) {
+                                                    const syntax::ExpressionSyntax* es = nullptr;
+                                                    if (pa->kind == syntax::SyntaxKind::OrderedParamAssignment)
+                                                        es = pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+                                                    else if (pa->kind == syntax::SyntaxKind::NamedParamAssignment)
+                                                        es = pa->as<syntax::NamedParamAssignmentSyntax>().expr;
+                                                    if (es && m.as<ParameterSymbol>()
+                                                                      .getDeclaredType()
+                                                                      ->getInitializerSyntax() == es)
+                                                        return true;
+                                                }
+                                        return false;
+                                    };
+                                    if (pva513 && !pva513->parameters.empty() && !two513 &&
+                                        cls513->kind == SymbolKind::GenericClassDef)
+                                        for (auto& sp : cls513->as<GenericClassDefSymbol>().specializations())
+                                            if (sp.kind == SymbolKind::ClassType &&
+                                                madeFrom513(sp.as<ClassType>())) {
+                                                spec513 = &sp.as<ClassType>();
+                                                break;
+                                            }
+                                    if (pva513 && !pva513->parameters.empty() && spec513) {
+                                        auto initOf513 = [&](const syntax::ExpressionSyntax* es)
+                                            -> const Expression* {
+                                            if (!es)
+                                                return nullptr;
+                                            for (auto& m : spec513->members())
+                                                if (m.kind == SymbolKind::Parameter) {
+                                                    auto& ps = m.as<ParameterSymbol>();
+                                                    if (ps.getDeclaredType()->getInitializerSyntax() == es)
+                                                        return ps.getInitializer();
+                                                }
+                                            return nullptr;
+                                        };
+                                        // A TYPE override (`R#(shortint)`) is no
+                                        // value: a class whose parameters are all
+                                        // types has an empty param_assign list and
+                                        // binds its own function (golden PC pc13);
+                                        // beside a value parameter the override's
+                                        // slot is Surelog's compile of a data type,
+                                        // which this law does not model (abstains).
+                                        bool hasVal513 = false, hasType513 = false;
+                                        for (auto& m : spec513->members()) {
+                                            if (m.kind == SymbolKind::Parameter)
+                                                hasVal513 = true;
+                                            else if (m.kind == SymbolKind::TypeParameter)
+                                                hasType513 = true;
+                                        }
+                                        auto typeOk513 = [&](const Expression* e) {
+                                            return e || (hasType513 && !hasVal513);
+                                        };
+                                        bool ok513 = true;
+                                        std::vector<const Expression*> pos513;
+                                        std::vector<std::pair<std::string, const Expression*>> nam513;
+                                        // § classCallParamClone513, verifier
+                                        // clauses (v11u513): an override the
+                                        // specialization's initializers do not
+                                        // hold.  (a) R11V513_TYPEOV_OFF — a
+                                        // keyword data type (`R#(shortint, 6)`,
+                                        // `R#(byte)` beside a localparam):
+                                        // Surelog's compileExpression of a type
+                                        // yields no object, so its slot reads
+                                        // the class's own Rhs (golden VC vc05:
+                                        // W keeps its default 4, the written 6
+                                        // lands on no param_assign; vc20, vc30).
+                                        // (b) R11V513_OVSYN_OFF — a value whose
+                                        // specialization slang SHARED with an
+                                        // earlier `#(...)` of the same values
+                                        // (golden vc03 `D extends R#(3)` then
+                                        // `R#(3)::f`, vc29, vc13: the second
+                                        // spelling's initializer is the first
+                                        // one's): the written expression itself.
+                                        const syntax::ExpressionSyntax* ovs513 = nullptr;
+                                        std::vector<const syntax::ExpressionSyntax*> posS513;
+                                        std::vector<const syntax::ExpressionSyntax*> namS513;
+                                        std::vector<const syntax::ExpressionSyntax*> posAll513, namAll513;
+                                        auto kwType513 = [](const syntax::ExpressionSyntax* es) {
+                                            return es && syntax::DataTypeSyntax::isKind(es->kind) &&
+                                                   es->kind != syntax::SyntaxKind::NamedType;
+                                        };
+                                        auto fix513v = [&](const Expression* e) {
+                                            if (e || typeOk513(e))
+                                                return true;
+                                            if (kwType513(ovs513) && fixOn(513, "R11V513_TYPEOV_OFF"))
+                                                return true;
+                                            if (ovs513 && !syntax::DataTypeSyntax::isKind(ovs513->kind) &&
+                                                !hasType513 && fixOn(513, "R11V513_OVSYN_OFF"))
+                                                return true;
+                                            return false;
+                                        };
+                                        for (auto* pa : pva513->parameters) {
+                                            if (pa->kind == syntax::SyntaxKind::OrderedParamAssignment) {
+                                                ovs513 = pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+                                                auto* e = initOf513(ovs513);
+                                                if (!fix513v(e))
+                                                    ok513 = false;
+                                                pos513.push_back(e);
+                                                posAll513.push_back(ovs513);
+                                                posS513.push_back(!e && !hasType513 && !syntax::DataTypeSyntax::isKind(ovs513->kind)
+                                                                  ? ovs513
+                                                                  : nullptr);
+                                            }
+                                            else if (pa->kind == syntax::SyntaxKind::NamedParamAssignment) {
+                                                auto& np = pa->as<syntax::NamedParamAssignmentSyntax>();
+                                                if (!np.expr)
+                                                    continue;
+                                                ovs513 = np.expr;
+                                                auto* e = initOf513(ovs513);
+                                                if (!fix513v(e))
+                                                    ok513 = false;
+                                                nam513.push_back({std::string(np.name.valueText()), e});
+                                                namAll513.push_back(ovs513);
+                                                namS513.push_back(!e && !hasType513 && !syntax::DataTypeSyntax::isKind(ovs513->kind)
+                                                                  ? ovs513
+                                                                  : nullptr);
+                                            }
+                                        }
+                                        if (!ok513) {
+                                            lawTrace(513, "§ classCallParamClone513",
+                                                     "unmodelled override " + nm12);
+                                            ClsCallClone513 r;
+                                            r.unknownOv = true;
+                                            clsCallClones513().push_back(std::move(r));
+                                        }
+                                        else {
+                                            ClsCallClone513 r;
+                                            // § classCallParamClone513, verifier
+                                            // clause (v11u513,
+                                            // R11V513_OVREDUCE_OFF; golden
+                                            // tools/probe/r11u513repro PC pc14,
+                                            // VC vc21, vc24): Surelog compiles
+                                            // the override with Reduce::Yes
+                                            // (CompileExpression.cpp:6936-6948),
+                                            // so an operation over literals is
+                                            // its reduced constant (`2+3` ->
+                                            // UINT:5, `-2` -> INT:-2, size 64),
+                                            // located at the expression's FIRST
+                                            // token.  An override naming
+                                            // anything (`P`, `LP`) is left as it
+                                            // was (residue).
+                                            // Measured shapes only: a unary
+                                            // minus over an integer literal
+                                            // (located at the operator) and a
+                                            // `+`, `-` or `*` of two integer
+                                            // literals (at the left operand);
+                                            // `(1 << 3) - 1` reduces to INT:7
+                                            // over the parenthesised operand
+                                            // (golden vc37), a face this clause
+                                            // leaves alone.
+                                            auto reducible513v = [](const syntax::ExpressionSyntax* es) {
+                                                if (!es)
+                                                    return false;
+                                                auto lit = [](const syntax::ExpressionSyntax& x) {
+                                                    return x.kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                                                };
+                                                if (es->kind == syntax::SyntaxKind::UnaryMinusExpression)
+                                                    return lit(*es->as<syntax::PrefixUnaryExpressionSyntax>().operand);
+                                                if (es->kind == syntax::SyntaxKind::AddExpression ||
+                                                    es->kind == syntax::SyntaxKind::SubtractExpression ||
+                                                    es->kind == syntax::SyntaxKind::MultiplyExpression) {
+                                                    auto& bx = es->as<syntax::BinaryExpressionSyntax>();
+                                                    return lit(*bx.left) && lit(*bx.right);
+                                                }
+                                                return false;
+                                            };
+                                            auto reduce513v = [&](const Expression* e,
+                                                                  const syntax::ExpressionSyntax* es)
+                                                -> UHDM::any* {
+                                                if (!e || !reducible513v(es) ||
+                                                    !fixOn(513, "R11V513_OVREDUCE_OFF"))
+                                                    return nullptr;
+                                                const slang::ConstantValue* cv = nullptr;
+                                                for (auto& m : spec513->members())
+                                                    if (m.kind == SymbolKind::Parameter &&
+                                                        m.as<ParameterSymbol>().getInitializer() == e)
+                                                        cv = &m.as<ParameterSymbol>().getValue();
+                                                if (!cv || !cv->isInteger() || cv->integer().hasUnknown())
+                                                    return nullptr;
+                                                auto v = cv->integer().as<int64_t>();
+                                                if (!v)
+                                                    return nullptr;
+                                                auto* c = s.MakeConstant();
+                                                // only `+` reduces to a UINT (pc14
+                                                // `2+3`); `-` and `*` and a
+                                                // negation are INT (golden vc38
+                                                // `2*3` INT:6, vc40 `5-2` INT:3,
+                                                // vc39, vc21)
+                                                const bool neg = *v < 0 ||
+                                                                 es->kind != syntax::SyntaxKind::AddExpression;
+                                                c->VpiValue((neg ? "INT:" : "UINT:") + std::to_string(*v));
+                                                c->VpiDecompile(std::to_string(*v));
+                                                c->VpiSize(64);
+                                                c->VpiConstType(neg ? vpiIntConst : vpiUIntConst);
+                                                setLoc(c, es->kind == syntax::SyntaxKind::UnaryMinusExpression
+                                                              ? es->getFirstToken().range()
+                                                              : es->as<syntax::BinaryExpressionSyntax>()
+                                                                    .left->sourceRange());
+                                                lawTrace(513, "§ classCallParamClone513",
+                                                         "reduced override " + std::to_string(*v));
+                                                return c;
+                                            };
+                                            for (size_t i = 0; i < pos513.size(); i++) {
+                                                UHDM::any* o = reduce513v(pos513[i], posAll513[i]);
+                                                if (!o)
+                                                    o = pos513[i] ? emitExpr(*pos513[i], nullptr, prefix, netMap)
+                                                        : posS513[i] ? emitSyntaxExpr(*posS513[i], nullptr)
+                                                                     : nullptr;
+                                                r.positional.push_back(o);
+                                            }
+                                            for (size_t i = 0; i < nam513.size(); i++) {
+                                                UHDM::any* o = reduce513v(nam513[i].second, namAll513[i]);
+                                                if (!o)
+                                                    o = nam513[i].second
+                                                            ? emitExpr(*nam513[i].second, nullptr, prefix, netMap)
+                                                        : namS513[i] ? emitSyntaxExpr(*namS513[i], nullptr)
+                                                                     : nullptr;
+                                                r.named[nam513[i].first] = o;
+                                            }
+                                            clsCallClones513().push_back(std::move(r));
+                                        }
+                                    }
+                                    else if (pva513 && !pva513->parameters.empty()) {
+                                        // `R#(..)::T::f`: the overrides of the
+                                        // first segment (CompileExpression.cpp:6941,
+                                        // `Sibling(Class_type_name)`) are not the
+                                        // callee scope's; the call is minted, and
+                                        // a copy (which would carry them) is not
+                                        // made (golden sv-tests testbenches/
+                                        // uvm_scoreboard_env
+                                        // `comparator#(packet_out)::type_id::create`,
+                                        // a component without its own `create`:
+                                        // no link at all).
+                                        lawTrace(513, "§ classCallParamClone513",
+                                                 "unmodelled nested override " + nm12);
+                                        ClsCallClone513 r;
+                                        r.unknownOv = true;
+                                        clsCallClones513().push_back(std::move(r));
+                                    }
+                                    else
+                                        clsCallClones513().push_back({});
+                                    if (clone513) {
+                                        auto& r = clsCallClones513().back();
+                                        r.cls = cls513;
+                                        r.method = l12;
+                                        r.link = link513;
+                                        fire501 = true;
+                                        lawTrace(513, "§ classCallParamClone513",
+                                                 nm12 + (link513 ? " clone" : " unlinked"));
+                                    }
                                 }
                             }
                             if (hit26 || fire501) {
@@ -44322,6 +44657,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     setLoc(c26, SourceRange(ns12->sourceRange().start(), e12));
                                 if (fire501)
                                     clsCalls501().insert(c26);
+                                if (clone513)
+                                    clsCallClones513().back().call =
+                                        (UHDM::func_call*)c26;
+                                // § classCallParamClone513 — a class the 501
+                                // predicate binds directly still takes the copy
+                                // when its class_defn carries param_assigns
+                                // (read design-final): a parameter package
+                                // imported at file level before an `include`d
+                                // class file (golden sv-tests
+                                // generated/easyUVM/top, `packet_in::type_id::
+                                // create` bound to `work@sequence_in::body::create`).
+                                else if (fire501 && cls501s &&
+                                         c26->UhdmType() == UHDM::uhdmfunc_call &&
+                                         lawOn(513, "R11U513_CLSCLONE_OFF")) {
+                                    ClsCallClone513 r;
+                                    r.call = (UHDM::func_call*)c26;
+                                    r.cls = cls501s;
+                                    r.method = l12;
+                                    r.via501 = true;
+                                    clsCallClones513().push_back(std::move(r));
+                                }
                                 bool nameOk501 = clsBindName501(
                                     c26, tf26, fire501 && fixOn(501, "R11V501_NAMEBIND_OFF"));
                                 if (tf26 && !nameOk501) {
@@ -56787,10 +57143,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // func_call (C::mk) at the class token, linked, the
                         // member dropped); the call arm below builds it.
                         bool gen501m = false;
+                        // § classCallParamClone513 — a class on the clone
+                        // road builds its base call the same way (grid PC
+                        // pc23 `C::mk().s` with a localparam in C).
+                        const Symbol* g513m = nullptr;
                         if (!fn413.empty() && !mn413.empty() &&
                             base->syntax->as<syntax::InvocationExpressionSyntax>()
                                 .arguments &&
-                            unitClassStaticCall501(comp, fn413, gen501m) &&
+                            (unitClassStaticCall501(comp, fn413, gen501m, &g513m) ||
+                             (gen501m && g513m && lawOn(513, "R11U513_CLSCLONE_OFF"))) &&
                             lawOn(501, "R11U501_CLSCALL_OFF")) {
                             lawTrace(501, "§ classStaticCallBinds501",
                                      "member base " + fn413 + "::" + mn413);

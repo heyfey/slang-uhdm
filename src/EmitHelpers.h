@@ -1618,6 +1618,53 @@ inline bool inParamAssign501(const UHDM::any* p) {
     return false;
 }
 
+// § classCallPartSelBound513 (r11u513, R11U513_PSELBOUND_OFF; cases
+// tests/probe/r11u513repro/cases/PC pc29-pc31, pc34, pc36; tools/probe
+// v11u201repro/cases/C c06) — a class-scope call written in a PART-SELECT's
+// range (`x[K::f(3):0]`, directly or as an operand of the bound) is golden's
+// func_call spanning the qualifier `K::` (5:17-5:20) with NO vpiFunction, in
+// a continuous assignment, a process and a class method alike, for a plain
+// class and a clone-road class alike; a bit-select index (pc32) and an
+// indexed part-select base (pc33) keep the class-token span and the link.
+// The range is compiled the way § classStaticCallBinds501's parameter-value
+// calls are (inParamAssign501), so the call sites take that road.  True when
+// `p` is a part_select, reached through operations only.
+inline bool inPartSelRange513(const UHDM::any* p) {
+    for (int g = 0; p && g < 32; g++, p = p->VpiParent()) {
+        if (p->UhdmType() == UHDM::uhdmpart_select)
+            return true;
+        if (p->UhdmType() != UHDM::uhdmoperation)
+            return false;
+    }
+    return false;
+}
+
+// § classCallPartSelBound513, verifier clause (v11u513, R11V513_CONSTCTX_OFF;
+// cases tests/probe/v11u513repro/cases/VP) — the arm is Surelog's
+// CONSTANT-PRIMARY one: a `subroutine_call` under `constant_primary`
+// (SV3_1aParser.g4 constant_primary) compiles through the paSubroutine_call
+// case of CompileExpression.cpp:4053-4130, whose class_scope branch
+// (:4083-4106) names the func_call `K::f`, locates it at the class_scope node
+// (`K::`) and asks getTaskFunc, which finds no class method: unlinked.  Every
+// constant_expression position takes it, not only a part-select's range: an
+// indexed part-select's WIDTH (`x[0 +: K::f(4)]`, vp01; the base is an
+// `expression`, pc33) and a dimension range (`logic [K::f(3):0]`, vp02).
+// True when `p`, reached through operations only, is such a position.
+inline bool inConstCtx513v(const UHDM::any* p) {
+    const UHDM::any* prev = nullptr;
+    for (int g = 0; p && g < 32; g++, prev = p, p = p->VpiParent()) {
+        if (p->UhdmType() == UHDM::uhdmindexed_part_select) {
+            auto* ips = (const UHDM::indexed_part_select*)p;
+            return ips->Base_expr() && ips->Base_expr() != prev;
+        }
+        if (p->UhdmType() == UHDM::uhdmrange)
+            return true;
+        if (p->UhdmType() != UHDM::uhdmoperation)
+            return false;
+    }
+    return false;
+}
+
 // § classStaticCallBinds501 (r11u501, R11U501_CLSCALL_OFF; cases
 // tests/probe/r11u501repro/cases/SC, grid and residues
 // tools/probe/r11u501repro) — THE PREDICATE.  Surelog v1.88 (bc5730cbe4,
@@ -1640,10 +1687,16 @@ inline bool inParamAssign501(const UHDM::any* p) {
 // method).  Returns that unit class, or null when the arm does not fire.
 // `generic` is set for a class whose binding Surelog CLONES (any parameter or
 // localparam, CompileDesign.cpp:314-337), which this pass leaves alone.
+// § classCallParamClone513 (r11u513): `clone513`, when given, receives the
+// unit class (the GenericClassDef or the ClassType) whose binding takes the
+// clone road, so the caller can follow Surelog there.
 inline const slang::ast::ClassType* unitClassStaticCall501(
-    const slang::ast::Compilation& comp, std::string_view f12, bool& generic) {
+    const slang::ast::Compilation& comp, std::string_view f12, bool& generic,
+    const slang::ast::Symbol** clone513 = nullptr) {
     using namespace slang::ast;
     generic = false;
+    if (clone513)
+        *clone513 = nullptr;
     if (f12.empty() || comp.getPackage(f12))
         return nullptr;
     for (auto* cu : comp.getCompilationUnits()) {
@@ -1652,6 +1705,8 @@ inline const slang::ast::ClassType* unitClassStaticCall501(
             continue;
         if (m->kind == SymbolKind::GenericClassDef) {
             generic = true;
+            if (clone513)
+                *clone513 = m;
             return nullptr;
         }
         if (m->kind != SymbolKind::ClassType)
@@ -1661,6 +1716,8 @@ inline const slang::ast::ClassType* unitClassStaticCall501(
             if (mem.kind == SymbolKind::Parameter ||
                 mem.kind == SymbolKind::TypeParameter) {
                 generic = true;
+                if (clone513)
+                    *clone513 = &ct;
                 return nullptr;
             }
         // A FILE-level import, written before the class in the class's own
@@ -1685,6 +1742,8 @@ inline const slang::ast::ClassType* unitClassStaticCall501(
                 if (pm.kind == SymbolKind::Parameter ||
                     pm.kind == SymbolKind::TypeParameter) {
                     generic = true;
+                    if (clone513)
+                        *clone513 = &ct;
                     return nullptr;
                 }
         }

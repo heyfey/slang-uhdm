@@ -853,4 +853,23 @@ inline bool& caseCallOuter509v() {
     return v;
 }
 
+// Pass 513 (r11u513) — § classCallParamClone513's record: every v1.88
+// class-scope func_call whose unit class takes Surelog's clone road
+// (bindPendingClassMethodCalls, CompileDesign.cpp:314-337), with the
+// written parameter overrides, cloned and linked design-final.
+struct ClsCallClone513 {
+    UHDM::func_call* call = nullptr;
+    const void* cls = nullptr;  // the unit class symbol (ClassType or GenericClassDef)
+    std::string method;         // the final written identifier
+    bool link = true;           // false: compiled after the bind ran (no clone, no link)
+    std::vector<UHDM::any*> positional;      // ordered overrides, written order
+    std::map<std::string, UHDM::any*> named; // named overrides
+    bool unknownOv = false;  // an override this law does not model: no copy is made
+    bool via501 = false;     // § classStaticCallBinds501 already linked the call
+};
+inline std::vector<ClsCallClone513>& clsCallClones513() {
+    static std::vector<ClsCallClone513> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

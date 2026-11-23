@@ -31964,6 +31964,164 @@ UHDM::design* UhdmExporter::exportDesign() {
         // § specArgPairsImportedFormal468 — the re-paired formals' own
         // ranges, on every exit.
         freshRangesRepaired468(s);
+        // § classCallParamClone513 (r11u513, R11U513_CLSCLONE_OFF; law at the
+        // call arm, ExprEmit.cpp) — bindPendingClassMethodCalls
+        // (third_party/Surelog/src/DesignCompile/CompileDesign.cpp:287-345),
+        // design-final so the copy reads the settled function: the class's
+        // OWN method of the final written name (:298-305, the first of the
+        // class's task_funcs by name), and, when the class's param_assign
+        // list is not empty, a clone_tree copy of it made with
+        // ElaboratorContext(&s, false, true) (:316-317), parented at the
+        // call (:338), carrying one param_assign per class param_assign in
+        // the class's order (:321-336): Lhs the class's parameter, Rhs the
+        // k-th WRITTEN ordered override (k counts the class's list, imported
+        // parameters first: golden PC pc17 binds `R#(3)`'s 3 to the imported
+        // K), else a named override of that name, else the class's own Rhs;
+        // the param_assign has no location and is parented at the copy.  A
+        // function links the copy (:340-343); a task stays unlinked.
+        if (lawOn(513, "R11U513_CLSCLONE_OFF")) {
+            for (auto& r : clsCallClones513()) {
+                if (!r.call || !r.link)
+                    continue;
+                // the 501 arm's own link: copied only when it holds one
+                if (r.via501 && !r.call->Function())
+                    continue;
+                const Symbol* sym = (const Symbol*)r.cls;
+                UHDM::class_defn* cd = nullptr;
+                if (auto it = classDefnMap.find(sym); it != classDefnMap.end())
+                    cd = it->second;
+                else if (auto gi = genericDefnMap.find(sym); gi != genericDefnMap.end())
+                    cd = gi->second;
+                if (!cd || !cd->Task_funcs()) {
+                    lawTrace(513, "§ classCallParamClone513",
+                             "no class " + std::string(r.call->VpiName()));
+                    continue;
+                }
+                // The ClassDefinition's OWN methods: the class_defn also lists
+                // the subroutines a file-level import copies in (UVM's
+                // `uvm_component::create` on every class after
+                // `import uvm_pkg::*`), which the bind never sees (golden
+                // sv-tests testbenches/uvm_agent_active `monitor::create`,
+                // unlinked).
+                UHDM::task_func* tf = nullptr;
+                for (auto* t : *cd->Task_funcs())
+                    if (t->VpiParent() == cd && t->VpiName() == r.method) {
+                        tf = t;
+                        break;
+                    }
+                if (r.via501)
+                    tf = r.call->Function();
+                if (!tf)
+                    continue;
+                auto* cpas = cd->Param_assigns();
+                if (r.via501 && (!cpas || cpas->empty()))
+                    continue;
+                if (r.unknownOv && cpas && !cpas->empty()) {
+                    lawTrace(513, "§ classCallParamClone513",
+                             "no copy, unmodelled override " + std::string(r.call->VpiName()));
+                    continue;
+                }
+                if (cpas && !cpas->empty()) {
+                    UHDM::ElaboratorContext ctx(&s, false, true);
+                    auto* c513 = (UHDM::any*)UHDM::clone_tree(tf, &ctx);
+                    UHDM::task_func* spec =
+                        c513 && (c513->UhdmType() == UHDM::uhdmfunction ||
+                                 c513->UhdmType() == UHDM::uhdmtask)
+                            ? (UHDM::task_func*)c513
+                            : nullptr;
+                    if (spec) {
+                        auto* pas = s.MakeParam_assignVec();
+                        size_t k = 0;
+                        for (auto* cpa : *cpas) {
+                            UHDM::any* lhs = cpa->Lhs();
+                            UHDM::any* rhs = cpa->Rhs();
+                            std::string pn = lhs ? std::string(lhs->VpiName()) : "";
+                            if (k < r.positional.size() && r.positional[k])
+                                rhs = r.positional[k];
+                            if (auto ni = r.named.find(pn); ni != r.named.end() && ni->second)
+                                rhs = ni->second;
+                            auto* pa = s.MakeParam_assign();
+                            pa->Lhs(lhs);
+                            pa->Rhs(rhs);
+                            pa->VpiParent(spec);
+                            pas->push_back(pa);
+                            k++;
+                        }
+                        spec->Param_assigns(pas);
+                        spec->VpiParent(r.call);
+                        // `*clone = *this` copies a STORED full name, and ours
+                        // are stored by any earlier read (UHDM's getter stores
+                        // what it computes); Surelog's copy is taken before
+                        // any is stored, so every object the copy owns reads
+                        // its name from its new parent chain (golden PC pc23
+                        // `work@top.mk.x`, sv-tests `work@sequence_in::body::
+                        // create::tmp`).
+                        if (lawOn(513, "R11U513_CLONENAME_OFF")) {
+                            struct Own513 final : public UHDM::UhdmListener {
+                                const UHDM::any* root = nullptr;
+                                std::vector<const UHDM::any*> own;
+                                bool inside(const UHDM::any* o) const {
+                                    for (int k = 0; o && k < 256; ++k, o = o->VpiParent())
+                                        if (o == root)
+                                            return true;
+                                    return false;
+                                }
+                                void enterAny(const UHDM::any* const o) override {
+                                    if (o == root || inside(o))
+                                        own.push_back(o);
+                                    else
+                                        visited.insert(o);
+                                }
+                            } w513;
+                            w513.root = spec;
+                            w513.listenAny(spec);
+                            for (auto* co : w513.own) {
+                                auto* o = const_cast<UHDM::any*>(co);
+                                // a hier_path and its path elements keep the
+                                // names compile wrote (golden pc23 `x.s`, `x`)
+                                if (o->UhdmType() == UHDM::uhdmhier_path ||
+                                    (o->VpiParent() &&
+                                     o->VpiParent()->UhdmType() == UHDM::uhdmhier_path))
+                                    continue;
+                                // a uniquified typespec copy is made before
+                                // UhdmWriter stamps the design instance on the
+                                // $unit typespec (golden pc23: the copy of
+                                // `st_t` has no vpiInstance, the original has)
+                                if (auto* ts = dynamic_cast<UHDM::typespec*>(o);
+                                    ts && ts->Instance() &&
+                                    ts->Instance()->UhdmType() == UHDM::uhdmdesign) {
+                                    ts->Instance(nullptr);
+                                    continue;
+                                }
+                                if (auto* x = dynamic_cast<UHDM::scope*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::variables*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::ref_obj*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::ref_typespec*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::hier_path*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::parameter*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::type_parameter*>(o))
+                                    x->VpiFullName("");
+                                else if (auto* x = dynamic_cast<UHDM::nets*>(o))
+                                    x->VpiFullName("");
+                            }
+                        }
+                        tf = spec;
+                    }
+                }
+                if (tf->UhdmType() == UHDM::uhdmfunction)
+                    r.call->Function((UHDM::function*)tf);
+                lawTrace(513, "§ classCallParamClone513",
+                         std::string(r.call->VpiName()) +
+                             (tf->VpiParent() == r.call ? " cloned" : " own"));
+            }
+            clsCallClones513().clear();
+        }
         return d420;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))

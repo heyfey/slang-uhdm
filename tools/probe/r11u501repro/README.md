@@ -92,6 +92,9 @@ Predicate `unitClassStaticCall501` and frontier `inElabGenScope501` (src/EmitHel
 stay here. With R11U501_OFF=1 or R11U501_CLSCALL_OFF=1 the final binary writes the pristine bytes on
 all 39 cells.
 
+Pass 513 (§ classCallParamClone513, tools/probe/r11u513repro/README.md) converted the clone-road
+residues sc07, sc08, sc19, sc22, sc38: they moved to tests/probe/r11u513repro/cases/SC.
+
 ## Movers (final binary vs control /tmp/int498)
 
 Predicted before building: the 177 rank-2 rows; every sv-tests UVM row (151, all DIFFERENT) and the 9
