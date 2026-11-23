@@ -11136,9 +11136,37 @@ struct Trig497
             }
         }));
     }
+    // § paramFoldRetTs515 — a value parameter written without a type whose
+    // whole initializer is a call (`localparam P = f(3);`)
+    std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas;
     void handle(const slang::ast::ParameterSymbol& p) {
-        if (auto* i = p.getInitializer())
+        if (auto* i = p.getInitializer()) {
             gateRoot(*i);
+            auto& r = stripImplicitConv(*i);
+            const slang::syntax::DataTypeSyntax* ts =
+                p.getDeclaredType() ? p.getDeclaredType()->getTypeSyntax() : nullptr;
+            const bool implicit =
+                !ts || (ts->kind == slang::syntax::SyntaxKind::ImplicitType &&
+                        ts->as<slang::syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                        !ts->as<slang::syntax::ImplicitTypeSyntax>().signing);
+            // § paramFoldRetTs515 defparam (v11u515) — a defparam'd value
+            // replaces the call (slang keeps the default initializer and sets
+            // the value, ParameterBuilder.cpp:276-285): the elaborated value
+            // is the defparam's, untyped (golden v11u515 a47).
+            // R11V515_DEFPARAM_OFF.
+            bool dp515 = false;
+            if (fixOn(515, "R11V515_DEFPARAM_OFF"))
+                if (auto* sc = p.getParentScope();
+                    sc && sc->asSymbol().kind == SymbolKind::InstanceBody)
+                    if (auto* on = sc->asSymbol()
+                                       .as<slang::ast::InstanceBodySymbol>()
+                                       .hierarchyOverrideNode;
+                        on && p.getSyntax() && on->paramOverrides.count(p.getSyntax()))
+                        dp515 = true;
+            if (implicit && !dp515 && r.kind == ExpressionKind::Call &&
+                !r.as<CallExpression>().isSystemCall())
+                pas.emplace_back(&p, &r.as<CallExpression>());
+        }
         visitDefault(p);
     }
     void handle(const slang::ast::ContinuousAssignSymbol& ca) {
@@ -11204,7 +11232,8 @@ struct Trig497
 void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     const bool lit497 = lawOn(497, "R11U497_EVALLOCAL_OFF");
     const bool fold497 = lawOn(497, "R11U497_FOLDRETTS_OFF");
-    if (!d || (!lit497 && !fold497))
+    const bool law515 = lawOn(515, "R11U515_PARAMFOLDTS_OFF");
+    if (!d || (!lit497 && !fold497 && !law515))
         return;
     using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;
     // literal span -> (1 when stored as the return value, whose type it carries)
@@ -11213,10 +11242,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::vector<std::pair<const slang::ast::AssignmentExpression*, const CallExpression*>> cas;
     std::map<const CallExpression*, const Expression*> rootOf;
     std::map<const Expression*, std::vector<const CallExpression*>> rootCalls;
+    std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas515;
     {
         Trig497 t(calls);
         comp.getRoot().visit(t);
         cas = std::move(t.cas);
+        pas515 = std::move(t.pas);
         rootOf = std::move(t.rootOf);
         rootCalls = std::move(t.rootCalls);
         calls.erase(std::remove_if(calls.begin(), calls.end(),
@@ -11286,6 +11317,30 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // § evalFuncFoldRetTs497 — per continuous assignment span, the declared
     // type the folded call's returned constant carries
     std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds;
+    // § paramFoldRetTs515 — per untyped parameter (its name's location), the
+    // declared type its folded call's returned constant carries
+    std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds515;
+    // § paramFoldRetTs515 instPath (v11u515) — the same fold per elaborated
+    // scope: instances of one definition share the parameter's location, and
+    // the value one instance folded is not another's (an override replaces
+    // it; a width parameter re-sizes it).  R11V515_INSTPATH_OFF.
+    const bool path515v = fixOn(515, "R11V515_INSTPATH_OFF");
+    std::map<std::pair<Key, std::string>,
+             std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>>
+        foldsAt515;
+    auto scopePath515 = [](const slang::ast::ParameterSymbol& p) -> std::string {
+        auto* sc = p.getParentScope();
+        if (!sc)
+            return {};
+        auto& ss = sc->asSymbol();
+        if (ss.kind == SymbolKind::InstanceBody) {
+            auto* pi = ss.as<slang::ast::InstanceBodySymbol>().parentInstance;
+            return pi ? "work@" + pi->getHierarchicalPath() : std::string();
+        }
+        if (ss.kind == SymbolKind::GenerateBlock)
+            return "work@" + ss.getHierarchicalPath();
+        return {};
+    };
     // A root's calls run in evaluation order (arguments first), and a root
     // whose call failed runs no later call (R11V497_CALLFAIL_OFF).
     std::set<const CallExpression*> inCalls(calls.begin(), calls.end());
@@ -11312,6 +11367,23 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             continue;
         if (emu.runCall(*ce, nullptr) && root)
             failedRoot.insert(root);
+        if (law515)
+            for (auto& [ps, c] : pas515)
+                if (c == ce) {
+                    auto it = emu.retOwner.find(ce);
+                    auto* sp = std::get_if<const SubroutineSymbol*>(&ce->subroutine);
+                    if (it == emu.retOwner.end() || !it->second || !sp || !*sp)
+                        continue;
+                    uint32_t l = 0, cc = 0;
+                    locLineCol(ps->location, l, cc);
+                    folds515.emplace(Key{fullFilePath(ps->location), l, cc, 0, 0},
+                                     std::make_pair(*sp, it->second));
+                    if (path515v)
+                        foldsAt515.emplace(
+                            std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
+                                           scopePath515(*ps)),
+                            std::make_pair(*sp, it->second));
+                }
         for (auto& [ae, c] : cas)
             if (c == ce) {
                 auto it = emu.retOwner.find(ce);
@@ -11326,7 +11398,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                                   std::make_pair(*sp, it->second));
             }
     }
-    if (keys.empty() && folds.empty())
+    if (keys.empty() && folds.empty() && folds515.empty())
         return;
     auto keyOf = [](const UHDM::any* o) {
         return Key{std::string(o->VpiFile()), o->VpiLineNo(), o->VpiColumnNo(),
@@ -11528,6 +11600,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // the elaborated tree: every instance and generate scope, its own
     // subroutine listing and its continuous assignments
     std::vector<std::pair<UHDM::cont_assign*, const UHDM::any*>> elabCas;
+    std::vector<std::pair<UHDM::param_assign*, const UHDM::any*>> elabPas515;
     std::function<void(const UHDM::any*)> walk = [&](const UHDM::any* o) {
         if (!o)
             return;
@@ -11561,6 +11634,17 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         if (cs)
             for (auto* ca : *cs)
                 elabCas.emplace_back(ca, o);
+        if (law515 && !folds515.empty()) {
+            UHDM::VectorOfparam_assign* pv = nullptr;
+            if (o->UhdmType() == UHDM::uhdmmodule_inst ||
+                o->UhdmType() == UHDM::uhdminterface_inst)
+                pv = ((const UHDM::instance*)o)->Param_assigns();
+            else if (o->UhdmType() == UHDM::uhdmgen_scope)
+                pv = ((const UHDM::gen_scope*)o)->Param_assigns();
+            if (pv)
+                for (auto* pa : *pv)
+                    elabPas515.emplace_back(pa, o);
+        }
         if (mods)
             for (auto* c : *mods)
                 walk(c);
@@ -11590,7 +11674,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // fold the replay did not reach, or whose Rhs we keep as a call,
     // abstains.  R11U497_FOLDRETTS_OFF.
     int nf497 = 0;
-    if (!folds.empty() && fold497) {
+    if ((!folds.empty() && fold497) || (!folds515.empty() && law515)) {
         auto tfOf = [&](const SubroutineSymbol& sub) -> const UHDM::task_func* {
             uint32_t l = 0, c = 0;
             locLineCol(sub.location, l, c);
@@ -11632,6 +11716,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             return hit;
         };
         for (auto& [ca, sc] : elabCas) {
+            if (!fold497)
+                break;
             auto it = folds.find(keyOf(ca));
             if (it == folds.end())
                 continue;
@@ -11656,6 +11742,89 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             ++nf497;
             lawTrace(497, "§ evalFuncFoldRetTs497",
                      std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+        }
+        // § paramFoldRetTs515 (r11u515) — AN UNTYPED PARAMETER WHOSE VALUE IS
+        // ONE CALL CARRIES THE TYPE ITS FOLDED VALUE WAS STORED UNDER.  The
+        // instance's parameter is reduced by CompileHelper::EvalFunc
+        // (src/DesignCompile/EvalFunc.cpp:48-85, reached from reduceExpr's
+        // func_call arm, CompileExpression.cpp:4125), whose ExprEval::evalFunc
+        // hands back the constant the run stored as the function's value
+        // (third_party/UHDM/templates/ExprEval.cpp:8615-8703): stamped by
+        // setValueInInstance with the typespec of the variable it was stored
+        // under (ExprEval.cpp:7876-7896: the function name for `f = ..` and
+        // `return ..`, a local for `return t`), cloned on a logic return.
+        // With no declared type the parameter keeps that object as its
+        // elaborated value: golden P p01 p02 p07 p09 p13 p15 (RepeatStmt,
+        // Func128Bits, func_tern_hint) list a ref_typespec named after the
+        // instance or scope, pointing at a clone of the declared typespec, and
+        // the value is as wide as that type (p03 `int` 32, p06 `logic [3:0]`
+        // local 4, where ours wrote 64 and 8).  A typed parameter (p04, p05),
+        // a call under an operator (p10), a fold our emission does not make,
+        // or a value the replay did not reach abstains.
+        // R11U515_PARAMFOLDTS_OFF.
+        for (auto& [pa, sc] : elabPas515) {
+            if (!law515)
+                break;
+            auto* lhs = pa->Lhs();
+            auto* r = pa->Rhs();
+            if (!lhs || !r || r->UhdmType() != UHDM::uhdmconstant ||
+                ((const UHDM::constant*)r)->Typespec())
+                continue;
+            auto it = folds515.find(
+                Key{std::string(lhs->VpiFile()), lhs->VpiLineNo(), lhs->VpiColumnNo(), 0, 0});
+            if (it == folds515.end())
+                continue;
+            auto fw = it->second;
+            if (path515v) {
+                auto at = foldsAt515.find(std::make_pair(
+                    it->first, std::string(((const UHDM::scope*)sc)->VpiFullName())));
+                if (at == foldsAt515.end())
+                    continue;
+                fw = at->second;
+            }
+            auto* ts = ownerTs(*fw.second);
+            if (!ts)
+                continue;
+            UHDM::ElaboratorContext ctx515(&s, false, /*muteErrors=*/true);
+            auto* cl = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx515);
+            if (!cl)
+                continue;
+            auto* c = (UHDM::constant*)r;
+            auto* rt = s.MakeRef_typespec();
+            rt->VpiParent(c);
+            rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+            cl->VpiParent(rt);
+            rt->Actual_typespec(cl);
+            c->Typespec(rt);
+            auto& who = *fw.second;
+            if (who.isValue() && (c->VpiConstType() == vpiUIntConst ||
+                                  c->VpiConstType() == vpiIntConst)) {
+                auto w = who.as<slang::ast::ValueSymbol>().getType().getBitstreamWidth();
+                if (w > 0 && w <= 64)
+                    c->VpiSize((int)w);
+            }
+            lawTrace(515, "§ paramFoldRetTs515",
+                     std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
+            // The same scope's continuous assignment that reads the parameter
+            // (`assign y = P;`): writeCont_assign reduces the reference to
+            // the parameter's value and keeps adjustSize's copy of it
+            // (UhdmWriter.cpp:2251-2281), whose ref_typespec is cloned with
+            // the constant and points at the same declared-type clone
+            // (golden P p01 p02 p08 p15).  Ours wrote that copy untyped.
+            for (auto& [ca, csc] : elabCas) {
+                if (csc != sc || !ca->Rhs() || ca->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    continue;
+                auto* cc = (UHDM::constant*)ca->Rhs();
+                if (cc == c || cc->Typespec() || keyOf(cc) != keyOf(c))
+                    continue;
+                auto* rt2 = s.MakeRef_typespec();
+                rt2->VpiParent(cc);
+                rt2->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+                rt2->Actual_typespec(cl);
+                cc->Typespec(rt2);
+                lawTrace(515, "§ paramFoldRetTs515 ca",
+                         std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+            }
         }
     }
     lawTrace(497, "§ evalFuncLocalLitTs497", "keys " + std::to_string(keys.size()) +

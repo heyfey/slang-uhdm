@@ -49934,6 +49934,53 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         !([&] {
                             if (!ps.getInitializer())
                                 return false;
+                            // § paramFoldRetTs515 caFold (v11u515) — v1.88:
+                            // an untyped parameter whose whole value is one
+                            // call holds evalFunc's constant
+                            // (EvalFunc.cpp:48-85), so writeCont_assign
+                            // reduces `assign y = P;` to a fresh elaborated
+                            // cont_assign with adjustSize's copy of it
+                            // (UhdmWriter.cpp:2251-2281; golden r11u515 CA p01-p15, v11u515 C
+                            // c02 c90 c91 c92 c97).  A parameter typed, ranged, signed,
+                            // overridden or defparam'd keeps the v1.87 share.
+                            // R11V515_CAFOLD_OFF.
+                            if (lawOn(515, "R11U515_PARAMFOLDTS_OFF") &&
+                                fixOn(515, "R11V515_CAFOLD_OFF") &&
+                                !ps.isOverridden()) {
+                                auto& r15 = stripImplicitConv(*ps.getInitializer());
+                                const syntax::DataTypeSyntax* ts15 =
+                                    ps.getDeclaredType() ? ps.getDeclaredType()->getTypeSyntax()
+                                                         : nullptr;
+                                bool impl15 =
+                                    !ts15 ||
+                                    (ts15->kind == syntax::SyntaxKind::ImplicitType &&
+                                     ts15->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                                     !ts15->as<syntax::ImplicitTypeSyntax>().signing);
+                                // A package parameter (golden r11u515 CA p11)
+                                // keeps the share: only an instance's own.
+                                auto* sc15 = ps.getParentScope();
+                                bool dp15 = !sc15 ||
+                                            sc15->asSymbol().kind != SymbolKind::InstanceBody;
+                                if (sc15 && sc15->asSymbol().kind == SymbolKind::InstanceBody)
+                                    if (auto* on15 = sc15->asSymbol()
+                                                         .as<InstanceBodySymbol>()
+                                                         .hierarchyOverrideNode;
+                                        on15 && ps.getSyntax() &&
+                                        on15->paramOverrides.count(ps.getSyntax()))
+                                        dp15 = true;
+                                if (impl15 && !dp15 && r15.kind == ExpressionKind::Call &&
+                                    !r15.as<CallExpression>().isSystemCall())
+                                    return false;
+                                // A defparam'd instance parameter: the value
+                                // is the defparam's constant, so the read folds
+                                // to a fresh cont_assign with adjustSize's
+                                // untyped copy (golden v11u515 C c47, c49
+                                // instance `a`).  R11V515_CADEFPARAM_OFF.
+                                if (dp15 && sc15 &&
+                                    sc15->asSymbol().kind == SymbolKind::InstanceBody &&
+                                    fixOn(515, "R11V515_CADEFPARAM_OFF"))
+                                    return false;
+                            }
                             bool call9 = false;
                             ps.getInitializer()->visit(makeVisitor(
                                 [&](auto& v9, const CallExpression& cc9) {
