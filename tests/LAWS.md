@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3578. Cases in the gate: 34325, tied to one law 33074, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2909;
+Laws with a commit on this branch: 2916;
 laws with cases in the gate: 2603.
 
 ## 1. Laws
@@ -13467,7 +13467,7 @@ laws with cases in the gate: 2603.
 - also mentioned by: r10buvm23repro r10earl69repro r10uvm99repro r10v99repro r11u215repro r11u417repro
 
 ### `hpLitIdxElemBitSel518`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u518repro (verified by v11u518repro)
 - switches: R11U518_HPLITIDXBITSEL_OFF R11U518_HPSELOPHP_OFF R11U518_IFPORTARRELEM_OFF
 - source: src/ExprEmit.cpp(2)
@@ -13700,7 +13700,7 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): none
 
 ### `hpSelOpHierPathRender518`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u518repro (verified by v11u518repro)
 - switches: R11U518_HPLITIDXBITSEL_OFF R11U518_HPSELOPHP_OFF
 - source: src/ExprEmit.cpp(9)
@@ -14478,7 +14478,7 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): v11u293repro/cases/VI/vi16_bodyfirst_gen_proc/dut.sv v11u293repro/cases/VI/vi20_mixed_dirs_body_read/dut.sv
 
 ### `ifaceMemberActualKeepsPath518`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u518repro (verified by v11u518repro)
 - switches: R11U518_HCKEEPPATH_OFF R11U518_OFF R11V518_HCKIND_OFF R11V518_POSTNOTD_OFF
 - source: src/ModuleEmit.cpp(7) src/UhdmExporter.cpp(4)
@@ -14503,7 +14503,7 @@ laws with cases in the gate: 2603.
 - also mentioned by: r10uvm226repro r10v223repro r10v225repro
 
 ### `ifacePortArrElemConnSyntax518`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u518repro (verified by v11u518repro)
 - switches: R11U518_HPLITIDXBITSEL_OFF R11U518_IFPORTARRELEM_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -14567,7 +14567,7 @@ laws with cases in the gate: 2603.
 - also mentioned by: r11u484repro
 
 ### `ifacePortVarHighConn`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: -
 - source: src/ModuleEmit.cpp(2)
 - cases in the gate (tests/probe/): r10rggen9repro/t8 r10rggen9repro/t9
@@ -14661,7 +14661,7 @@ laws with cases in the gate: 2603.
 - also mentioned by: r11u162verify
 
 ### `ifaceSigConnNamedByChildPort155`
-- commits: 0f607463f 75226e072
+- commits: 89f01b2d6 0f607463f 75226e072
 - pass: r11u155repro (verified by v11u155repro)
 - switches: R11U155_DIRLESSNAME_OFF R11U155_IFSIGCHILD_OFF R11U155_IMPLARGDIM_OFF R11U155_MODAGGARG_OFF R11U155_NAARRNET_OFF R11U155_NDAFOLDLOC_OFF R11U155_OFF R11U155_PRGINITEND_OFF R11U155_PSELNAME_OFF R11U155_PVLEFTOP_OFF R11U155_TDSTRETCHHDR_OFF R11U155_UNITSTRUCTARG_OFF R11U155_UNITUNIONARG_OFF
 - source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(2)
@@ -18596,7 +18596,7 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): r10v215repro/armsv215/v2_onealt.sv r10v215repro/armsv215/v3_tfport.sv r10v215repro/armsv215/v4_array.sv r10v215repro/armsv215/v5_nested.sv
 
 ### `modportOpOrphanReparent209`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u209repro (verified by v11u209repro)
 - switches: R11U205_GENIDXSEL_OFF R11U205_IPSNAME_OFF R11U205_PORTDECLTS_OFF R11U205_TPDEFUSE_OFF R11U209_ARRTDCLONE_OFF R11U209_CLSENUMMEM_OFF R11U209_MPORPHAN_OFF R11U209_OFF R11U209_OPLEAFCHAIN_OFF R11U209_TFINITTYPE_OFF R11U209_TFSPECNAME_OFF R11U209_TWINELEM_OFF R11V209_MPCONCAT_OFF R11V209_MPLATER_OFF R11V209_OFF R11V209_PDNAMED_OFF
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(2)
@@ -23547,7 +23547,7 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): r11u264repro/cases/G/g06_no_member_concat/dut.sv r11u264repro/cases/G/g10_plain_member_opbound/dut.sv v11u264repro/cases/VG/vg05_two_level_for/dut.sv v11u264repro/cases/VG/vg12_iface_body_member_ips/dut.sv
 
 ### `portConnOpLeafChain209`
-- commits: none on this branch
+- commits: 89f01b2d6
 - pass: r11u209repro (verified by v11u209repro)
 - switches: R11U205_GENIDXSEL_OFF R11U205_IPSNAME_OFF R11U205_PORTDECLTS_OFF R11U205_TPDEFUSE_OFF R11U209_ARRTDCLONE_OFF R11U209_CLSENUMMEM_OFF R11U209_MPORPHAN_OFF R11U209_OFF R11U209_OPLEAFCHAIN_OFF R11U209_TFINITTYPE_OFF R11U209_TFSPECNAME_OFF R11U209_TWINELEM_OFF
 - source: src/UhdmExporter.cpp(2)
