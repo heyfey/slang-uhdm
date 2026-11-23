@@ -5484,6 +5484,26 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 if (its.signing.valid()) {
                     range = its.signing.range();
                     implicitSigning = true;
+                    // § tfItemSignedDimSpan519 (r11u519, R11U519_TFSIGNDIM_OFF)
+                    // — a NON-ANSI subroutine port (`input signed [7:0] a;`, a
+                    // tf_item port declaration) is compiled by Surelog v1.88's
+                    // compileTfPortDecl (third_party/Surelog/src/DesignCompile/
+                    // CompileStmt.cpp:1678-1700, #4261): the signing keyword
+                    // is skipped and the logic_typespec is located at the
+                    // first Packed_dimension (populateCoreMembers(Data_type)),
+                    // `[7:0]`; with no dimension it spans the keyword
+                    // (:1701-1707), which the line above already writes.
+                    // Golden uhdm2rtlil function_signed_implicit_port 15:18-23
+                    // and 5:16-21; grid tools/probe/r11u519repro/cases/TS.
+                    if (!its.dimensions.empty() &&
+                        declSymbol.kind == SymbolKind::FormalArgument &&
+                        declSymbol.getSyntax() && declSymbol.getSyntax()->parent &&
+                        declSymbol.getSyntax()->parent->kind ==
+                            syntax::SyntaxKind::PortDeclaration &&
+                        lawOn(519, "R11U519_TFSIGNDIM_OFF")) {
+                        range = its.dimensions[0]->sourceRange();
+                        lawTrace(519, "§ tfItemSignedDimSpan519", std::string(declSymbol.name));
+                    }
                 }
             }
         }

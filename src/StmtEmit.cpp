@@ -3346,7 +3346,27 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 ub->VpiFullName(prefix);
                 // stmt.sourceRange covers only the body; the syntax node
                 // covers the full begin..end region that Surelog reports.
-                if (stmt.syntax)
+                //
+                // § blockAttrSkipsToBegin519 (r11u519, R11U519_BLKATTR_OFF) —
+                // the syntax node also covers the attribute instances in
+                // front of `begin` (`always_comb (* a *) (* b *) begin`);
+                // Surelog skips them (#4175, the statement is compiled from
+                // the node after the Attribute_instance siblings) and the
+                // begin starts at its keyword: golden uhdm2rtlil
+                // always_comb_attribute_instance 13:51, grid
+                // tools/probe/r11u519repro/cases/AB.
+                if (stmt.syntax &&
+                    (stmt.syntax->kind == syntax::SyntaxKind::SequentialBlockStatement ||
+                     stmt.syntax->kind == syntax::SyntaxKind::ParallelBlockStatement) &&
+                    !stmt.syntax->as<syntax::BlockStatementSyntax>().attributes.empty() &&
+                    !stmt.syntax->as<syntax::BlockStatementSyntax>().label &&
+                    lawOn(519, "R11U519_BLKATTR_OFF")) {
+                    auto& bss = stmt.syntax->as<syntax::BlockStatementSyntax>();
+                    setLoc(ub, slang::SourceRange(bss.begin.location(),
+                                                  stmt.syntax->sourceRange().end()));
+                    lawTrace(519, "§ blockAttrSkipsToBegin519", "begin");
+                }
+                else if (stmt.syntax)
                     setLoc(ub, stmt.syntax->sourceRange());
                 // § invalidBlockLocFromSyntax244 — the child of a bad block
                 else if (!stmt.sourceRange.start().valid() &&
@@ -8243,6 +8263,53 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                             }
                             setLoc(init, SourceRange(start, end));
+                        }
+                    }
+                    // § forInitDeclListSpan519 (r11u519, R11U519_FORDECLLIST_OFF)
+                    // — `for (int i = 0, j = 7; ...)`: a declarator with no
+                    // type of its own continues the previous one's
+                    // declaration, and Surelog compiles the run as ONE
+                    // For_variable_declaration (third_party/Surelog/src/
+                    // DesignCompile/CompileStmt.cpp:3037-3066: one Data_type,
+                    // then a `Var = Expression` pair per variable, each
+                    // assignment located by populateCoreMembers on the whole
+                    // declaration node, each variable compiled from the
+                    // shared Data_type): every assignment of the run spans the whole
+                    // list, type keyword through the last initializer, and
+                    // the continuing variables' typespec is located at the
+                    // shared type (golden uhdm2rtlil lrm_for_multi_init_step
+                    // 6:10-6:26 twice, the second `int` at 6:10-6:13; grid
+                    // tools/probe/r11u519repro/cases/FD).  A list whose every
+                    // declarator is typed keeps one span each.
+                    if (auto* lsyn = lv->getSyntax();
+                        lsyn && lsyn->parent &&
+                        lsyn->parent->kind == syntax::SyntaxKind::ForVariableDeclaration &&
+                        lsyn->parent->parent &&
+                        lsyn->parent->parent->kind == syntax::SyntaxKind::ForLoopStatement &&
+                        lawOn(519, "R11U519_FORDECLLIST_OFF")) {
+                        const syntax::SyntaxNode* fvd = lsyn->parent.get();
+                        auto& fls = lsyn->parent->parent->as<syntax::ForLoopStatementSyntax>();
+                        std::vector<const syntax::ForVariableDeclarationSyntax*> list;
+                        for (auto* n : fls.initializers)
+                            list.push_back(n->kind == syntax::SyntaxKind::ForVariableDeclaration
+                                               ? &n->as<syntax::ForVariableDeclarationSyntax>()
+                                               : nullptr);
+                        size_t k = 0;
+                        while (k < list.size() && (const syntax::SyntaxNode*)list[k] != fvd)
+                            ++k;
+                        if (k < list.size()) {
+                            size_t a = k, b = k;
+                            while (a > 0 && list[a] && !list[a]->type && list[a - 1])
+                                --a;
+                            while (b + 1 < list.size() && list[b + 1] && !list[b + 1]->type)
+                                ++b;
+                            if (a != b && list[a] && list[a]->type) {
+                                setLoc(init, SourceRange(list[a]->sourceRange().start(),
+                                                         list[b]->sourceRange().end()));
+                                if (!list[k]->type)
+                                    setLoc(ts, list[a]->type->sourceRange());
+                                lawTrace(519, "§ forInitDeclListSpan519", std::string(lv->name));
+                            }
                         }
                     }
                     init->Lhs((UHDM::expr*)(UHDM::any*)v);
