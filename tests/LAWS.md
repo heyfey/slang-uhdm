@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3574. Cases in the gate: 34246, tied to one law 32995, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2905;
+Laws with a commit on this branch: 2909;
 laws with cases in the gate: 2599.
 
 ## 1. Laws
@@ -18182,7 +18182,7 @@ laws with cases in the gate: 2599.
 - cases in the evidence (tools/probe/): r11u431repro/cases/PA/pa01/dut.sv r11u431repro/cases/PA/pa02/dut.sv r11u431repro/cases/PA/pa03/dut.sv r11u431repro/cases/PA/pa05/dut.sv v11u431repro/cases/VA/va01/dut.sv v11u431repro/cases/VA/va02/dut.sv v11u431repro/cases/VA/va03/dut.sv v11u431repro/cases/VA/va04/dut.sv v11u431repro/cases/VA/va05/dut.sv v11u431repro/cases/VA/va06/dut.sv v11u431repro/cases/VA/va07/dut.sv v11u431repro/cases/VA/va08/dut.sv v11u431repro/cases/VA/va09/dut.sv
 
 ### `modParamBitOpFold520`
-- commits: none on this branch
+- commits: cf63048fc
 - pass: r11u520repro (verified by v11u520repro)
 - switches: R11U516_TABLESEL_OFF R11U520_MEMBERDIM_OFF R11U520_MODPARAMOP_OFF R11U520_MODPARAMSEL_OFF R11U520_OFF R11U520_UNITBOUND_OFF R11V515_CAFOLD_OFF R11V516_SHAREDCA_OFF R11V520_ASC_OFF R11V520_ELEMW_OFF R11V520_NEGIDX_OFF R11V520_OFF R11V520_UNPACKDIM_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(3) src/ParamEmit.cpp(1)
@@ -18223,7 +18223,7 @@ laws with cases in the gate: 2599.
 - also mentioned by: r10earl42repro
 
 ### `modParamSelFold520`
-- commits: none on this branch
+- commits: cf63048fc
 - pass: r11u520repro (verified by v11u520repro)
 - switches: R11U516_TABLESEL_OFF R11U520_MEMBERDIM_OFF R11U520_MODPARAMOP_OFF R11U520_MODPARAMSEL_OFF R11U520_OFF R11U520_UNITBOUND_OFF R11V515_CAFOLD_OFF R11V516_SHAREDCA_OFF R11V520_ASC_OFF R11V520_ELEMW_OFF R11V520_NEGIDX_OFF R11V520_OFF R11V520_UNPACKDIM_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -29897,7 +29897,7 @@ laws with cases in the gate: 2599.
 - cases in the evidence (tools/probe/): v11u245repro/cases/K/k02_plainvar/dut.sv v11u245repro/cases/K/k03_taskformal/dut.sv v11u245repro/cases/K/k04_struct/dut.sv
 
 ### `unitMemberDimRange520`
-- commits: none on this branch
+- commits: cf63048fc
 - pass: r11u520repro (verified by v11u520repro)
 - switches: R11U520_MEMBERDIM_OFF R11U520_MODPARAMOP_OFF R11U520_MODPARAMSEL_OFF R11U520_OFF R11U520_UNITBOUND_OFF
 - source: src/TypeEmit.cpp(1)
@@ -29960,7 +29960,7 @@ laws with cases in the gate: 2599.
 - cases in the evidence (tools/probe/): v11u412repro/cases/VL/vl03/dut.sv v11u412repro/cases/VL/vl04/dut.sv
 
 ### `unitParamBoundKeepsTs520`
-- commits: none on this branch
+- commits: cf63048fc
 - pass: r11u520repro (verified by v11u520repro)
 - switches: R11U520_MEMBERDIM_OFF R11U520_MODPARAMOP_OFF R11U520_MODPARAMSEL_OFF R11U520_OFF R11U520_UNITBOUND_OFF
 - source: include/UhdmExporter.h(1) src/TypeEmit.cpp(4)
