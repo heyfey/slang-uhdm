@@ -914,4 +914,14 @@ inline const slang::ast::Expression*& caRhs516() {
     return e;
 }
 
+// Pass 517 (r11u517, verified and extended by v11u517) — § modTdElemElabCopy517's
+// record: the ELABORATED element typespecs of an unpacked array declared over
+// a module vector typedef.  Golden leaves them unparented (an elabTypespec
+// clone, CompileType.cpp:2395), so the element-var builder must not parent
+// them (emitArrayVar's `elemTs->VpiParent(reg)`).
+inline std::set<const UHDM::typespec*>& tdElemElabCopies517() {
+    static std::set<const UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -13989,10 +13989,36 @@ inline bool utdVarElemIsLogic106(const TypeAliasType& ta) {
            e->as<ScalarType>().scalarKind == ScalarType::Logic;
 }
 
+/// § utdVarFoldAtomElem517 (v11u517, R11U517_UTDATOMFOLD_OFF; cases
+/// tools/probe/v11u517repro/cases/tdel) — the same fold for an element that is
+/// a keyword ATOM (`int`, `int unsigned`, `byte`, `shortint`, `longint`,
+/// `integer`) or a `bit` scalar or vector.  The producer never looks at the
+/// element: `CompileHelper::elabTypespec` (CompileType.cpp:2395-2450) clones
+/// any array_typespec that has ranges and reduces its own bounds.  Golden
+/// `typedef int unsigned s_t [W]; s_t v;` reads `INT:3` on the elaborated
+/// variable's copy where ours kept the definition's `W-1` operation
+/// (uhdm2rtlil typedef_unpacked_array_elem_select, typedef_2d_unpacked_elem_select).
+inline bool utdVarElemIsAtom517(const TypeAliasType& ta) {
+    const Type* e = &ta.targetType.getType();
+    while (e->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        e = &e->as<FixedSizeUnpackedArrayType>().elementType;
+    while (e->kind == SymbolKind::PackedArrayType)
+        e = &e->as<PackedArrayType>().elementType;
+    if (e->kind == SymbolKind::PredefinedIntegerType)
+        return true;
+    return e->kind == SymbolKind::ScalarType &&
+           e->as<ScalarType>().scalarKind == ScalarType::Bit;
+}
+
 inline void utdVarFold106(UHDM::Serializer& s, UHDM::array_typespec* cp,
                           const TypeAliasType& ta) {
-    if (!cp || !cp->Ranges() || !utdVarFoldOp106 || !utdVarElemIsLogic106(ta))
+    if (!cp || !cp->Ranges() || !utdVarFoldOp106)
         return;
+    if (!utdVarElemIsLogic106(ta)) {
+        if (!utdVarElemIsAtom517(ta) || !lawOn(517, "R11U517_UTDATOMFOLD_OFF"))
+            return;
+        lawTrace(517, "§ utdVarFoldAtomElem517", std::string(ta.name));
+    }
     // § bitsAnonVecOne109 — the size form `[$bits(<vector type>)]` is
     // `[0 : $bits(..) - 1]` and its right bound reduces to INT:0; any other
     // `$bits`-of-a-vector dimension still declines the whole typedef.

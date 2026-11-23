@@ -42581,6 +42581,90 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
         // is a no-op outside the law's gate.
         ts = makeTypespec(*pn.sym, nullptr, pn.port);
         tfContext = savedTf0;
+        // § modTdElemDefClone517 (v11u517, R11U517_TDELEMDEF_OFF; cases
+        // tools/probe/v11u517repro/cases/tdel) — the DEFINITION net of an
+        // unpacked array declared over a MODULE vector typedef (`typedef
+        // logic [W-1:0] s_t; s_t v [2];`) binds the named alias clone that
+        // compileTypespec makes for a SimpleType typedef (CompileType.cpp:
+        // 906-923), compiled with Reduce::No by writeNets
+        // (UhdmWriter.cpp:877-888): each written non-literal bound is the
+        // unreduced syntax with its references named through the typedef
+        // (`s_t.W`), as § defNetModTdCloneBoundSyntax440 writes for the
+        // scalar net, and the end-only populate of UhdmWriter.cpp:887 moves
+        // the clone's END to the first unpacked dimension's (golden
+        // 2:11-3:12).  The elaborated element is § modTdElemElabCopy517's.
+        // A `bit` typedef is not admitted: golden's definition net binds a
+        // clone WITHOUT the alias there (case tdel/f04, unmodelled).
+        if (ts && tdVecClone42.count(ts) && moduleDefEmit &&
+            ts->UhdmType() == UHDM::uhdmlogic_typespec &&
+            lawOn(517, "R11U517_TDELEMDEF_OFF"))
+            if (auto* dt517 = pn.sym->getDeclaredType()) {
+                const Type* el517 = &dt517->getType();
+                while (el517->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                    el517 = &el517->as<FixedSizeUnpackedArrayType>().elementType;
+                const syntax::SyntaxNode* tg517 = nullptr;
+                const Scope* sc517 = nullptr;
+                if (el517 != &dt517->getType() && el517->kind == SymbolKind::TypeAlias) {
+                    sc517 = el517->as<TypeAliasType>().getParentScope();
+                    if (auto as517 = el517->getSyntax())
+                        if (as517->kind == syntax::SyntaxKind::TypedefDeclaration)
+                            tg517 = as517->as<syntax::TypedefDeclarationSyntax>().type;
+                }
+                const syntax::DeclaratorSyntax* dd517 = nullptr;
+                if (auto ds517 = pn.sym->getSyntax();
+                    ds517 && ds517->kind == syntax::SyntaxKind::Declarator)
+                    dd517 = &ds517->as<syntax::DeclaratorSyntax>();
+                auto* rv517 = ts->UhdmType() == UHDM::uhdmlogic_typespec
+                                  ? ((UHDM::logic_typespec*)ts)->Ranges()
+                                  : ((UHDM::bit_typespec*)ts)->Ranges();
+                if (sc517 && sc517->asSymbol().kind == SymbolKind::InstanceBody &&
+                    sc517->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                        DefinitionKind::Module &&
+                    tg517 && syntax::IntegerTypeSyntax::isKind(tg517->kind) && dd517 &&
+                    !dd517->dimensions.empty() && !dd517->initializer && rv517 &&
+                    rv517->size() == tg517->as<syntax::IntegerTypeSyntax>().dimensions.size()) {
+                    auto& its517 = tg517->as<syntax::IntegerTypeSyntax>();
+                    auto savedP517 = syntaxRefPrefix;
+                    auto savedS517 = syntaxRefSep;
+                    syntaxRefPrefix = std::string(el517->name);
+                    syntaxRefSep = ".";
+                    for (size_t i517 = 0; i517 < rv517->size(); ++i517) {
+                        auto* d517 = its517.dimensions[i517];
+                        if (!d517->specifier ||
+                            d517->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier ||
+                            d517->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                    .selector->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                            continue;
+                        auto& rs517 = d517->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                          .selector->as<syntax::RangeSelectSyntax>();
+                        auto* r517 = (*rv517)[i517];
+                        for (int side = 0; side < 2; ++side) {
+                            const syntax::ExpressionSyntax* bs =
+                                side ? rs517.right.get() : rs517.left.get();
+                            auto* cur = side ? r517->Right_expr() : r517->Left_expr();
+                            if (!bs || !cur ||
+                                bs->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+                                bs->kind == syntax::SyntaxKind::IdentifierName ||
+                                cur->UhdmType() != UHDM::uhdmconstant)
+                                continue;
+                            if (auto* e517 = (UHDM::expr*)emitSyntaxExpr(*bs, r517)) {
+                                if (side)
+                                    r517->Right_expr(e517);
+                                else
+                                    r517->Left_expr(e517);
+                            }
+                        }
+                    }
+                    syntaxRefPrefix = savedP517;
+                    syntaxRefSep = savedS517;
+                    const uint32_t l517 = ts->VpiLineNo(), c517 = ts->VpiColumnNo();
+                    setLoc(ts, dd517->dimensions[0]->sourceRange());
+                    ts->VpiLineNo(l517);
+                    ts->VpiColumnNo(c517);
+                    lawTrace(517, "§ modTdElemDefClone517",
+                             std::string(el517->name) + " " + std::string(pn.sym->name));
+                }
+            }
         // The anonymous logic ts's Elem ref binds the BARE shared typedef;
         // Surelog instead points it at a fresh NAMED alias-clone (name, ranges,
         // Typedef_alias -> the shared base, Instance = module) created per use.

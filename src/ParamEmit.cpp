@@ -14759,7 +14759,24 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     }
             }
         }
-        if (topView && overridden && boundInit &&
+        // § structNoDefOvPat517 (R11U517_STRUCTNODEF_OFF; cases
+        // tools/probe/v11u517repro/cases/sp) -- a struct parameter written
+        // with NO default (`parameter cfg_t P`) and bound on the instance to
+        // a reference to a pattern parameter keeps the assignment pattern in
+        // the instance's param_assign, exactly as an overridden DEFAULTED
+        // one does.  Surelog does not tell the two apart:
+        // DesignElaboration.cpp:2203-2229 stores the override as the
+        // instance's complex value, and NetlistElaboration.cpp:254-272 takes
+        // the "Don't reduce these operations" arm for an assignment-pattern
+        // complex value whatever the default (`(!isOverriden) ||
+        // complexVal`).  Only our predicate differed: isOverriddenParam
+        // (EmitHelpers.h:3023) needs a default's syntax to compare against
+        // and reads a no-default binding as not overridden, so the arm below
+        // never ran and the fold arm wrote one packed constant.
+        bool noDefOv517 = !overridden && !hasDefault && topView && boundInit &&
+                          !inPackage && !funcScope &&
+                          lawOn(517, "R11U517_STRUCTNODEF_OFF");
+        if (topView && (overridden || noDefOv517) && boundInit &&
             (ps.getType().getCanonicalType().kind ==
                  SymbolKind::PackedStructType ||
              ps.getType().getCanonicalType().kind ==
@@ -14839,6 +14856,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     }
                 }
         }
+        if (noDefOv517 && structOvPat)
+            lawTrace(517, "§ structNoDefOvPat517", prefix + "." + std::string(ps.name));
         // A module struct param DEFAULTED from a bare reference to a
         // PACKAGE struct param (`parameter target_cfg_t TargetCfg =
         // DefaultTargetCfg`) substitutes that param's pattern the same way in
@@ -17905,7 +17924,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // A NO-DEFAULT param carries no direct Rhs (the bound initializer is
         // the override expression); the ELAB param_assign later SHARES the
         // cont-assign fold constant (noDefOvPa backpatch).
-        if (!hasDefault && topView && boundInit) {
+        // § structNoDefOvPat517: the kept pattern is this row's Rhs (the
+        // generic tail below), never a shared fold constant.
+        const bool spPat517 = noDefOv517 && structOvPat;
+        if (!hasDefault && topView && boundInit && !spPat517) {
             noDefOvPa[&member].push_back(pa);
             // ...and if no CA fold ever claims it, synthesize the Rhs from the
             // override literal itself (drainNoDefOvRhs).
@@ -17916,6 +17938,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // ACTUAL's, not the declaration default's.
         if (auto init0 = (elabOvMiseval9   ? boundInit
                           : overridden     ? defaultInit
+                          : spPat517       ? structOvPat
                           : (!hasDefault) ? nullptr
                                           : ps.getInitializer())) {
             const Expression* init = init0;

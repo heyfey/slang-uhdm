@@ -4009,6 +4009,87 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     // question: golden hands back neither, it hands back a
                     // PER-DECLARATION NAMED CLONE that aliases the view's
                     // listing object.  See tdVecNamedClone42.
+                    // § modTdElemElabCopy517 (v11u517, R11U517_TDELEMELAB_OFF;
+                    // cases tools/probe/v11u517repro/cases/tdel) — in the
+                    // ELABORATED view, the element of an unpacked array
+                    // declared over a MODULE vector typedef (`typedef logic
+                    // [W-1:0] s_t; s_t v [2];`) is not the named alias clone:
+                    // NetlistElaboration::elabSignal hands the element type to
+                    // CompileHelper::elabTypespec (CompileType.cpp:2395-2420),
+                    // which clones the typedef's own logic_typespec (no
+                    // Typedef_alias, no Instance, no parent) and reduces each
+                    // bound: a written expression becomes the evaluator's
+                    // unlocated, unparented INT constant, a literal keeps its
+                    // located UINT.  The alias clone belongs to the
+                    // DEFINITION net (UhdmWriter.cpp:877-888, the clone of
+                    // CompileType.cpp:906-923), which keeps its bounds
+                    // symbolic and stretches its end to the unpacked
+                    // dimension: tdVecNamedClone42 below still mints it there.
+                    if (!moduleDefEmit && el9->kind == SymbolKind::TypeAlias &&
+                        base9 && base9->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        declSymbol.kind == SymbolKind::Variable &&
+                        lawOn(517, "R11U517_TDELEMELAB_OFF")) {
+                        auto& ta517 = el9->as<TypeAliasType>();
+                        auto* sc517 = ta517.getParentScope();
+                        const syntax::SyntaxNode* tg517 = nullptr;
+                        if (auto as517 = ta517.getSyntax())
+                            if (as517->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                tg517 = as517->as<syntax::TypedefDeclarationSyntax>().type;
+                        const syntax::SyntaxList<syntax::VariableDimensionSyntax>* d517 = nullptr;
+                        if (tg517 && (tg517->kind == syntax::SyntaxKind::LogicType ||
+                                      tg517->kind == syntax::SyntaxKind::BitType ||
+                                      tg517->kind == syntax::SyntaxKind::RegType))
+                            d517 = &tg517->as<syntax::IntegerTypeSyntax>().dimensions;
+                        if (sc517 && sc517->asSymbol().kind == SymbolKind::InstanceBody &&
+                            sc517->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                                DefinitionKind::Module &&
+                            declSymbol.getParentScope() == sc517 && d517 &&
+                            ta517.targetType.getType().kind != SymbolKind::TypeAlias) {
+                            UHDM::typespec* cp517 = nullptr;
+                            {
+                                bool by517 = bypassTypedefShare;
+                                bypassTypedefShare = true;
+                                cp517 = makeTypespec(ta517, tg517);
+                                bypassTypedefShare = by517;
+                            }
+                            auto* rv517 = cp517 && cp517->UhdmType() == UHDM::uhdmlogic_typespec
+                                              ? ((UHDM::logic_typespec*)cp517)->Ranges()
+                                              : nullptr;
+                            if (rv517 && rv517->size() == d517->size()) {
+                                cp517->VpiName(ta517.name);
+                                cp517->Instance(nullptr);
+                                cp517->VpiParent(nullptr);
+                                for (size_t i517 = 0; i517 < rv517->size(); i517++) {
+                                    auto* sp517 = (*d517)[i517]->specifier;
+                                    if (!sp517 || sp517->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                                        continue;
+                                    auto* sl517 = sp517->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                                    if (!sl517 || sl517->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                                        continue;
+                                    auto& rs517 = sl517->as<syntax::RangeSelectSyntax>();
+                                    for (int side = 0; side < 2; side++) {
+                                        const syntax::ExpressionSyntax* bs =
+                                            side ? rs517.right.get() : rs517.left.get();
+                                        auto* be = side ? (*rv517)[i517]->Right_expr()
+                                                        : (*rv517)[i517]->Left_expr();
+                                        if (!bs || !be || be->UhdmType() != UHDM::uhdmconstant ||
+                                            bs->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                                            continue;
+                                        be->VpiParent(nullptr);
+                                        be->VpiFile("");
+                                        be->VpiLineNo(0);
+                                        be->VpiColumnNo(0);
+                                        be->VpiEndLineNo(0);
+                                        be->VpiEndColumnNo(0);
+                                    }
+                                }
+                                tdElemElabCopies517().insert(cp517);
+                                lawTrace(517, "§ modTdElemElabCopy517",
+                                         std::string(ta517.name) + " " + std::string(declSymbol.name));
+                                return cp517;
+                            }
+                        }
+                    }
                     if (auto* cl42 =
                             tdVecNamedClone42(*el9, (const void*)&declSymbol,
                                               base9, /*posKey=*/0))
@@ -25359,6 +25440,54 @@ static std::optional<std::pair<slang::SourceRange, const void*>> firstClassTdSpa
     return found;
 }
 
+// § modTdArrDimSymbolic517 — the bound syntax of packed dim `i` of a
+// typedef's packed struct / enum array.  Over a NAMED type: slang parses `entry_t [N-1:0]` as a
+// NamedType whose name is an IdentifierSelectName (or a ScopedName ending in
+// one) carrying one range selector per dim.  Abstains (both null) unless
+// the selector count equals the dim count and dim `i` is a plain `[l:r]`.
+static void tdArrDimSyn517(const syntax::SyntaxNode* typeSyn, int arrDims, int i,
+                             const syntax::ExpressionSyntax*& l,
+                             const syntax::ExpressionSyntax*& r) {
+    l = r = nullptr;
+    if (!typeSyn)
+        return;
+    // An anonymous struct / union / enum body carries its packed dims in
+    // its own `dimensions` list (grid c02: the same Reduce::No reading).
+    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims = nullptr;
+    if (typeSyn->kind == syntax::SyntaxKind::StructType ||
+        typeSyn->kind == syntax::SyntaxKind::UnionType)
+        dims = &typeSyn->as<syntax::StructUnionTypeSyntax>().dimensions;
+    else if (typeSyn->kind == syntax::SyntaxKind::EnumType)
+        dims = &typeSyn->as<syntax::EnumTypeSyntax>().dimensions;
+    if (dims) {
+        if ((int)dims->size() != arrDims || i < 0 || i >= arrDims)
+            return;
+        auto* sp = (*dims)[i]->specifier;
+        if (!sp || sp->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            return;
+        const syntax::SelectorSyntax* sel = sp->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+        if (!sel || sel->kind != syntax::SyntaxKind::SimpleRangeSelect)
+            return;
+        l = sel->as<syntax::RangeSelectSyntax>().left;
+        r = sel->as<syntax::RangeSelectSyntax>().right;
+        return;
+    }
+    if (typeSyn->kind != syntax::SyntaxKind::NamedType)
+        return;
+    const syntax::NameSyntax* nm = typeSyn->as<syntax::NamedTypeSyntax>().name;
+    while (nm && nm->kind == syntax::SyntaxKind::ScopedName)
+        nm = nm->as<syntax::ScopedNameSyntax>().right;
+    if (!nm || nm->kind != syntax::SyntaxKind::IdentifierSelectName)
+        return;
+    auto& sels = nm->as<syntax::IdentifierSelectNameSyntax>().selectors;
+    if ((int)sels.size() != arrDims || i < 0 || i >= arrDims || !sels[i]->selector ||
+        sels[i]->selector->kind != syntax::SyntaxKind::SimpleRangeSelect)
+        return;
+    auto& rs = sels[i]->selector->as<syntax::RangeSelectSyntax>();
+    l = rs.left;
+    r = rs.right;
+}
+
 void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* m,
                                 const std::string& prefix, DefInfo& info) {
     auto* tds = s.MakeTypespecVec();
@@ -25796,8 +25925,40 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
                         setLoc(c, *loc);
                     return c;
                 };
-                r->Left_expr(mkB(arrRanges[i].left, ds ? &ds->left : nullptr));
-                r->Right_expr(mkB(arrRanges[i].right, ds ? &ds->right : nullptr));
+                // § modTdArrDimSymbolic517 — a MODULE / INTERFACE /
+                // PROGRAM typedef of a packed array of a struct or enum keeps
+                // a non-literal packed bound SYMBOLIC.  Over a NAMED element
+                // (`typedef entry_t [Entries-1:0] dir_t`): Surelog v1.88
+                // 6ed19d8064, ElaborationStep.cpp:240-247 (bindTypedefs_, the
+                // DUMMY arm) compiles the dimension with Reduce::No unless the
+                // scope is a Package or a FileContent.  Over an anonymous body
+                // (`typedef struct packed {..} [N-1:0] d_t`): CompileModule.cpp
+                // :653 / :1146 compile the module / interface declaration with
+                // Reduce::No.  The reference is named `<typedef>.<param>` and
+                // has no actual.  Grid tools/probe/r11u517repro/cases/tdpk
+                // (c01, c02, c04, c06, c07, c08, c11, c12).  A literal bound
+                // keeps the 64-bit UINT constant (c05).  Switch
+                // R11U517_TDDIMSYM_OFF.
+                const syntax::ExpressionSyntax* sl517 = nullptr;
+                const syntax::ExpressionSyntax* sr517 = nullptr;
+                if (lawOn(517, "R11U517_TDDIMSYM_OFF"))
+                    tdArrDimSyn517(typeSyn, arrDims, i, sl517, sr517);
+                auto bnd517 = [&](const syntax::ExpressionSyntax* bs, int64_t v,
+                                  const SourceRange* loc) -> UHDM::expr* {
+                    if (bs && bs->kind != syntax::SyntaxKind::IntegerLiteralExpression) {
+                        std::string savedPfx517 = syntaxRefPrefix;
+                        syntaxRefPrefix = std::string(ta.name);
+                        auto* e = (UHDM::expr*)emitSyntaxExpr(*bs, r);
+                        syntaxRefPrefix = savedPfx517;
+                        if (e) {
+                            lawTrace(517, "§ modTdArrDimSymbolic517", alias);
+                            return e;
+                        }
+                    }
+                    return mkB(v, loc);
+                };
+                r->Left_expr(bnd517(sl517, arrRanges[i].left, ds ? &ds->left : nullptr));
+                r->Right_expr(bnd517(sr517, arrRanges[i].right, ds ? &ds->right : nullptr));
                 rvec->push_back(r);
             }
             pat->Ranges(rvec);
@@ -34645,7 +34806,8 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     }
     else {
         regRt->Actual_typespec(elemTs);
-        if (!classElem414)
+        // § modTdElemElabCopy517: golden's elabTypespec clone has no parent.
+        if (!classElem414 && !tdElemElabCopies517().count(elemTs))
             elemTs->VpiParent(reg);
     }
     reg->Typespec(regRt);
