@@ -1,3 +1,5 @@
+#include <uhdm/ElaboratorListener.h>  // § letCallClonesBody514 (clone_tree)
+#include <uhdm/clone_tree.h>
 #include <unistd.h>
 //------------------------------------------------------------------------------
 //! @file ExprEmit.cpp
@@ -22106,7 +22108,23 @@ struct LetActualFinder
 };
 } // namespace
 
-UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass* parent) {
+const Symbol* UhdmExporter::pkgSubLastResort514(std::string_view name) {
+    std::vector<const PackageSymbol*> pk;
+    for (auto* p : comp.getPackages())
+        if (p && p->name != "std" && p->location.valid())
+            pk.push_back(p);
+    std::stable_sort(pk.begin(), pk.end(), [this](const PackageSymbol* a, const PackageSymbol* b) {
+        return srcOrderLess(a->location, b->location);
+    });
+    for (auto* p : pk)
+        for (auto& m : p->members())
+            if (m.kind == SymbolKind::Subroutine && m.name == name)
+                return &m;
+    return nullptr;
+}
+
+UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass* parent,
+                                        const std::string* prefix, NetMap* netMap) {
     if (noLetSubst)
         return nullptr;
     auto* ld = letDeclFor(expr);
@@ -22118,6 +22136,134 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
     auto* body = dit->second->Expressions();
     if (!body || body->size() != 1)
         return nullptr;
+    // § letCallClonesBody514 — Surelog v1.88 3bf402654a (CompileHelper.cpp:
+    // 4741-4822 compileTfCall, the let-substitution arm): the call is a
+    // CLONE of the let_decl's body (clone_tree) in which every ref_obj named
+    // after a formal is replaced by that formal's actual, compiled at the
+    // call's parent (by name for `.x(a)`, by position otherwise), recursively
+    // through operation operands and call arguments; an actual left
+    // unparented takes the operation; the clone is parented at the call site
+    // and the let_decl keeps its own body (sv-tests 11.12--let_construct,
+    // grid LT).  Switch R11U514_LETCLONE_OFF restores the shared body.
+    if (prefix && netMap && !letInFlight.count(&expr) &&
+        lawOn(514, "R11U514_LETCLONE_OFF")) {
+        letInFlight.insert(&expr);
+        LetActualFinder f514;
+        f514.ld = ld;
+        expr.visit(f514);
+        // slang rebinds each actual at the FORMAL's position in the body;
+        // Surelog compiles the ACTUAL's own syntax, so its span is the call
+        // site's argument.  Find this call's invocation syntax (inside the
+        // parent's span) and read each formal's argument range from it.
+        std::map<std::string, SourceRange> argRange514;
+        if (auto* psc514 = ld->getParentScope())
+            if (auto* msyn514 = psc514->asSymbol().getSyntax()) {
+                std::vector<const syntax::InvocationExpressionSyntax*> invs514;
+                std::function<void(const syntax::SyntaxNode&)> walk514 =
+                    [&](const syntax::SyntaxNode& n) {
+                        if (n.kind == syntax::SyntaxKind::InvocationExpression) {
+                            auto& iv = n.as<syntax::InvocationExpressionSyntax>();
+                            if (iv.left->kind == syntax::SyntaxKind::IdentifierName &&
+                                iv.left->as<syntax::IdentifierNameSyntax>()
+                                        .identifier.valueText() == ld->name)
+                                invs514.push_back(&iv);
+                        }
+                        for (size_t i = 0; i < n.getChildCount(); i++)
+                            if (auto* c = n.childNode(i))
+                                walk514(*c);
+                    };
+                walk514(*msyn514);
+                auto* pa514 = dynamic_cast<const UHDM::any*>(parent);
+                auto inSpan = [&](const syntax::InvocationExpressionSyntax* iv) {
+                    if (!pa514)
+                        return false;
+                    auto st = iv->sourceRange().start();
+                    uint32_t l = (uint32_t)sm->getLineNumber(st), c = (uint32_t)sm->getColumnNumber(st);
+                    uint32_t pl = pa514->VpiLineNo(), pc = pa514->VpiColumnNo();
+                    uint32_t el = pa514->VpiEndLineNo(), ec = pa514->VpiEndColumnNo();
+                    return (l > pl || (l == pl && c >= pc)) && (l < el || (l == el && c <= ec));
+                };
+                const syntax::InvocationExpressionSyntax* call514 = nullptr;
+                for (auto* iv : invs514)
+                    if (inSpan(iv)) {
+                        if (!call514)
+                            call514 = iv;
+                        else {
+                            call514 = nullptr;  // several calls in one parent: abstain
+                            break;
+                        }
+                    }
+                if (call514 && call514->arguments) {
+                    size_t pos514 = 0;
+                    for (auto* a : call514->arguments->parameters) {
+                        if (a->kind == syntax::SyntaxKind::NamedArgument) {
+                            auto& na = a->as<syntax::NamedArgumentSyntax>();
+                            if (na.expr)
+                                argRange514[std::string(na.name.valueText())] =
+                                    na.expr->sourceRange();
+                        }
+                        else if (a->kind == syntax::SyntaxKind::OrderedArgument &&
+                                 pos514 < ld->ports.size())
+                            argRange514[std::string(ld->ports[pos514]->name)] =
+                                a->as<syntax::OrderedArgumentSyntax>().expr->sourceRange();
+                        pos514++;
+                    }
+                }
+            }
+        std::map<std::string, UHDM::any*> subst514;
+        for (auto* formal514 : ld->ports) {
+            auto a514 = f514.byFormal.find(formal514);
+            if (a514 == f514.byFormal.end())
+                continue;
+            if (auto* e514 = emitExpr(*a514->second, parent, *prefix, *netMap)) {
+                if (auto r514 = argRange514.find(std::string(formal514->name));
+                    r514 != argRange514.end())
+                    setLoc((UHDM::any*)e514, r514->second);
+                subst514.emplace(std::string(formal514->name), e514);
+            }
+        }
+        letInFlight.erase(&expr);
+        UHDM::ElaboratorContext ctx514(&s, false);
+        auto* cl514 = UHDM::clone_tree(body->at(0), &ctx514);
+        std::function<UHDM::any*(UHDM::any*)> rw514 = [&](UHDM::any* n) -> UHDM::any* {
+            if (!n)
+                return n;
+            if (n->UhdmType() == UHDM::uhdmref_obj) {
+                auto it = subst514.find(std::string(n->VpiName()));
+                return it != subst514.end() ? it->second : n;
+            }
+            if (n->UhdmType() == UHDM::uhdmoperation) {
+                auto* op = (UHDM::operation*)n;
+                if (op->Operands())
+                    for (auto& o : *op->Operands()) {
+                        auto* r = rw514(o);
+                        if (r != o) {
+                            o = r;
+                            if (!r->VpiParent())
+                                r->VpiParent(op);
+                        }
+                    }
+            }
+            else if (auto* tfc = dynamic_cast<UHDM::tf_call*>(n)) {
+                if (tfc->Tf_call_args())
+                    for (auto& a : *tfc->Tf_call_args()) {
+                        auto* r = rw514(a);
+                        if (r != a) {
+                            a = r;
+                            if (!r->VpiParent())
+                                r->VpiParent(tfc);
+                        }
+                    }
+            }
+            return n;
+        };
+        if (cl514) {
+            cl514 = rw514(cl514);
+            cl514->VpiParent(parent);
+            lawTrace(514, "letCallClonesBody514", std::string(ld->name));
+            return cl514;
+        }
+    }
     // Surelog "inlines" by handing back the declaration's OWN body object --
     // `cts->Rhs((expr*)stmt->Expr())` in the gated branch -- so every call of a
     // let is literally the same object as the let_decl's body, formals left
@@ -28120,7 +28266,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
     if (!letBodySyntax.empty()) {
         if (auto* le = emitLetExprCall(expr, parent, prefix, netMap))
             return le;
-        if (auto* sh = emitLetInlined(expr, parent))
+        if (auto* sh = emitLetInlined(expr, parent, &prefix, &netMap))
             return sh;
     }
     // `parameter value = (1:2:3)`: Surelog keeps the whole min:typ:max as an
@@ -39297,8 +39443,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     envSet("R11U124_OFF") ||
                     envSet("R11U124_REALTXT_OFF");
                 if (!offRt124)
-                    c->VpiValue("REAL:" +
-                                std::string(rawText(expr.sourceRange)));
+                    // § realLitValueBare514 (EmitHelpers.h): v1.88 drops the `_`s.
+                    c->VpiValue("REAL:" + realLitValueBare514(std::string(
+                                              rawText(expr.sourceRange))));
             }
             c->VpiConstType(vpiRealConst);
             setLoc(c, expr.sourceRange);
@@ -46835,9 +46982,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                            SymbolKind::GenerateBlock) {
                         // Def-view gen contents compile before the gen
                         // function exists: a name-only, unlinked call.
-                        auto* fc0 = sub.subroutineKind == SubroutineKind::Function
-                                        ? (UHDM::tf_call*)s.MakeFunc_call()
-                                        : (UHDM::tf_call*)s.MakeTask_call();
+                        // § defGenCallPkgLastResort514 — unless a package
+                        // declares a subroutine of the name: Surelog's
+                        // getTaskFunc last resort binds it (sv-tests p729,
+                        // grid PF c01, a gen-block local shadowing p::f).
+                        const Symbol* lr514 = nullptr;
+                        UHDM::task_func* lrTf514 = nullptr;
+                        if (defGenProcessEmit && lawOn(514, "R11U514_DEFGENPKG_OFF"))
+                            if ((lr514 = pkgSubLastResort514(sub.name)))
+                                if (auto f514 = subMap.find(lr514);
+                                    f514 != subMap.end() && f514->second.tf) {
+                                    lrTf514 = f514->second.tf;
+                                    if (!curPkgEmitSym)
+                                        if (auto e514 = pkgElabSubTf.find(lr514);
+                                            e514 != pkgElabSubTf.end() && e514->second)
+                                            lrTf514 = e514->second;
+                                }
+                        const bool fn514 = lrTf514
+                                               ? lr514->as<SubroutineSymbol>().subroutineKind ==
+                                                     SubroutineKind::Function
+                                               : sub.subroutineKind == SubroutineKind::Function;
+                        auto* fc0 = fn514 ? (UHDM::tf_call*)s.MakeFunc_call()
+                                          : (UHDM::tf_call*)s.MakeTask_call();
+                        if (lrTf514) {
+                            if (fn514)
+                                ((UHDM::func_call*)fc0)->Function((UHDM::function*)lrTf514);
+                            else
+                                ((UHDM::task_call*)fc0)->Task((UHDM::task*)lrTf514);
+                            lawTrace(514, "defGenCallPkgLastResort514",
+                                     "genlocal " + std::string(sub.name));
+                        }
                         fc0->VpiName(sub.name);
                         fc0->VpiParent(parent);
                         setLoc(fc0, expr.sourceRange);
@@ -47340,8 +47514,46 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // untouched, so the bind is taken only when the callee really
                 // is a function (a coerced task_call would be a bad cast).
                 const bool realIsFunc18 = isFunc;
+                // § defGenCallPkgLastResort514 — Surelog v1.88 d2c136d40b
+                // (CompileExpression.cpp:477-492, getTaskFunc's last resort):
+                // a callee the def-view generate body cannot resolve is looked
+                // up BY NAME in every package, in package order, and the
+                // first package task/function of that name binds — whatever
+                // slang resolved (a gen-block local, p729 / grid PF c01) and
+                // whether or not the package is imported (c05).  A task binds
+                // as a task_call (c08).  No package subroutine of the name:
+                // the bare func_call stays (c03, c07).  Qualified calls keep
+                // § defGenQualPkgCallBinds18.  Switch R11U514_DEFGENPKG_OFF.
+                const Symbol* lr514 = nullptr;
+                if (defGenProcessEmit && !inheritedNoBind9 &&
+                    lawOn(514, "R11U514_DEFGENPKG_OFF")) {
+                    std::string raw514 = rawText(expr.sourceRange);
+                    auto lp514 = raw514.find('(');
+                    if (raw514.substr(0, lp514).find("::") == std::string::npos &&
+                        raw514.substr(0, lp514).find('.') == std::string::npos) {
+                        lr514 = pkgSubLastResort514(sub.name);
+                        if (lr514) {
+                            auto f514 = subMap.find(lr514);
+                            if (f514 == subMap.end() || !f514->second.tf)
+                                lr514 = nullptr;
+                            else {
+                                siTf = f514->second.tf;
+                                if (!curPkgEmitSym)
+                                    if (auto e514 = pkgElabSubTf.find(lr514);
+                                        e514 != pkgElabSubTf.end() && e514->second)
+                                        siTf = e514->second;
+                                lawTrace(514, "defGenCallPkgLastResort514",
+                                         std::string(lr514->getParentScope()->asSymbol().name) +
+                                             "::" + std::string(sub.name));
+                            }
+                        }
+                    }
+                }
                 if (inheritedNoBind9 || defGenProcessEmit)
                     isFunc = true;
+                if (lr514)
+                    isFunc = lr514->as<SubroutineSymbol>().subroutineKind ==
+                             SubroutineKind::Function;
                 // § pkgRetCallPassArgShare457 — consumed here, once
                 const bool pass457 = passCall457() == &call;
                 passCall457() = nullptr;
@@ -47729,7 +47941,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // vpiFunction / vpiTask".
                 bool linked4 = false;
                 if ((inheritedNoBind9 || defGenProcessEmit) &&
-                    !(qualPkgCall18 && realIsFunc18)) {
+                    !(qualPkgCall18 && realIsFunc18) && !lr514) {
                     // name only — no vpiFunction / vpiTask (§ defGenCallNoBind,
                     // narrowed to the UNQUALIFIED case by
                     // § defGenQualPkgCallBinds18)
@@ -47744,6 +47956,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                    ? boundClone
                                    : (listClone227 ? listClone227
                                                    : (UHDM::function*)siTf);
+                    if (lr514)
+                        f4 = (UHDM::function*)siTf;  // § defGenCallPkgLastResort514
                     // § externProtoInBodyCallBinds12 — CALL SITE 2 of 2, the
                     // REDIRECT.  A class-PROPERTY initializer is drained after
                     // emitTaskFuncs (`lateInit29`), so by then `subMap` DOES

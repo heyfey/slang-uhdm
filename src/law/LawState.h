@@ -872,4 +872,18 @@ inline std::vector<ClsCallClone513>& clsCallClones513() {
     return v;
 }
 
+// ---- pass 514 (r11u514) ----
+// § ifaceClassTypeParamLeaks514: the definition-view type_parameter minted
+// for an interface class's type parameter, keyed "<defName>\n<name>"; the
+// LAST object registered for a name is shared into the elaborated listings
+// (v11u514: Surelog writeElabParameters, UhdmWriter.cpp:471-499, erases the
+// earlier same-named entry before pushing each definition type_parameter;
+// § instTypeParamSharesDef120's post-pass leaves a listed definition object
+// alone; grid v11u514repro VQ q09, q10).  Switch R11V514_TPLAST_OFF keeps
+// the implementer's first-registered object.
+inline std::map<std::string, UHDM::any*>& ifaceClsTp514() {
+    static std::map<std::string, UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

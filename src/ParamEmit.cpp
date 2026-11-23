@@ -31401,6 +31401,85 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         }
         spliceTypeParam9(tp, member0);
     }
+    // § ifaceClassTypeParamLeaks514 — Surelog v1.88: collectModuleObjects_'s
+    // walk stops at a Class_declaration (CompileModule.cpp:528-538) but NOT
+    // at an `interface class`, so the interface class's Parameter_port_list
+    // reaches the module's paParameter_port_list arm (:719-748), and since
+    // 784014658a a bare `type T = d` item there takes the TYPE-parameter
+    // path: the module gains a type_parameter `work@<mod>.T` per declarator
+    // (definition view: every declarator in source order, at its name, the
+    // default's typespec parented at it; elaborated view: one per NAME, a
+    // definition object shared (LawState.h ifaceClsTp514); grid BT b10, sv-tests
+    // 8.26.6.2--parameter_type_conflict; `parameter type` items too, b12).
+    // A plain class does not leak (b06).  A VALUE item leaks as well (b11:
+    // golden parameter + param_assign) and is not modelled.  Abstains when
+    // the module lists parameters of its own (their relative order is not
+    // measured).  Switch R11U514_IFACECLSTP_OFF.
+    if (!funcScope && !inPackage && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+        params->empty() && body.asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(514, "R11U514_IFACECLSTP_OFF")) {
+        auto& ib514 = body.asSymbol().as<InstanceBodySymbol>();
+        auto* ms514 = ib514.getDefinition().getSyntax();
+        auto* md514 = ms514 ? ms514->as_if<syntax::ModuleDeclarationSyntax>() : nullptr;
+        std::string defName514 = "work@" + std::string(ib514.getDefinition().name);
+        std::vector<std::pair<std::string, const syntax::TypeAssignmentSyntax*>> decls514;
+        if (md514 && md514->kind == syntax::SyntaxKind::ModuleDeclaration)
+            for (auto* mem514 : md514->members) {
+                auto* cd514 = mem514->as_if<syntax::ClassDeclarationSyntax>();
+                if (!cd514 || cd514->virtualOrInterface.kind != parsing::TokenKind::InterfaceKeyword ||
+                    !cd514->parameters)
+                    continue;
+                for (auto* pd514 : cd514->parameters->declarations) {
+                    auto* tpd514 = pd514->as_if<syntax::TypeParameterDeclarationSyntax>();
+                    if (!tpd514)
+                        continue;
+                    for (auto* ta514 : tpd514->declarators)
+                        if (ta514->assignment && ta514->assignment->type)
+                            decls514.emplace_back(std::string(ta514->name.valueText()), ta514);
+                }
+            }
+        if (!topView) {
+            for (auto& [nm514, ta514] : decls514) {
+                auto* tp514 = s.MakeType_parameter();
+                tp514->VpiName(nm514);
+                tp514->VpiFullName(joinPath(prefix, nm514));
+                tp514->VpiParent(m);
+                setLoc(tp514, ta514->name.range());
+                if (auto* its514 = makeTypeParamDefaultTs(*ta514->assignment->type, body)) {
+                    its514->VpiParent(tp514);
+                    auto* rt514 = s.MakeRef_typespec();
+                    rt514->VpiParent(tp514);
+                    rt514->VpiFullName(joinPath(prefix, nm514));
+                    rt514->Actual_typespec(its514);
+                    tp514->Typespec(rt514);
+                }
+                params->push_back(tp514);
+                // v11u514 (verifier): the LAST declarator of a name is the
+                // one the elaborated listing shares (Surelog
+                // writeElabParameters, UhdmWriter.cpp:471-499, erases the
+                // earlier same-named entry before each push).  Switch
+                // R11V514_TPLAST_OFF keeps the first.
+                if (fixOn(514, "R11V514_TPLAST_OFF"))
+                    ifaceClsTp514()[defName514 + "\n" + nm514] = tp514;
+                else
+                    ifaceClsTp514().emplace(defName514 + "\n" + nm514, tp514);
+                lawTrace(514, "ifaceClassTypeParamLeaks514", joinPath(prefix, nm514));
+            }
+        }
+        else {
+            std::set<std::string> seen514;
+            for (auto& [nm514, ta514] : decls514) {
+                (void)ta514;
+                if (!seen514.insert(nm514).second)
+                    continue;
+                auto f514 = ifaceClsTp514().find(defName514 + "\n" + nm514);
+                if (f514 == ifaceClsTp514().end())
+                    continue;
+                params->push_back(f514->second);
+                lawTrace(514, "ifaceClassTypeParamLeaks514", "elab " + joinPath(prefix, nm514));
+            }
+        }
+    }
     // MATERIALIZED imported params: the Parameters vec and the Param_assigns
     // vec share the IMPORT-ITEM key and differ only in the tie-break INSIDE
     // one item — Surelog's importPackage walks the package's
@@ -33584,6 +33663,68 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             }
         }
     }
+    // § constFuncFoldReturnTs514 — Surelog v1.88: an UNTYPED parameter whose
+    // elaborated value is folded from a call of a user constant function
+    // carries the function's RETURN typespec (UHDM ExprEval::evalFunc binds
+    // the return variable to func->Return()'s typespec, ExprEval.cpp:8533-8548,
+    // and the reduced constant keeps it) and that type's width: grid CF f01
+    // int -> size 32 + ref (named after the instance) to the return
+    // int_typespec, f02 `integer`, f04 `parameter`, f06 a package function,
+    // f09 declared first; sv-tests 13.4.3--const-function, p328.  An implicit
+    // return type (f07, no return typespec) and a typed parameter (f03)
+    // abstain.  Switch R11U514_FUNCFOLDTS_OFF.
+    if (topView && !funcScope && !passigns->empty() &&
+        lawOn(514, "R11U514_FUNCFOLDTS_OFF"))
+        for (auto* pa514 : *passigns) {
+            if (!pa514 || !pa514->Lhs() || !pa514->Rhs() ||
+                pa514->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            auto* c514 = (UHDM::constant*)pa514->Rhs();
+            if (c514->Typespec())
+                continue;
+            auto* sym514 = body.find(pa514->Lhs()->VpiName());
+            if (!sym514 || sym514->kind != SymbolKind::Parameter)
+                continue;
+            auto& ps514 = sym514->as<ParameterSymbol>();
+            auto dt514 = ps514.getDeclaredType();
+            auto* tsyn514 = dt514 ? dt514->getTypeSyntax() : nullptr;
+            if (tsyn514 && (tsyn514->kind != syntax::SyntaxKind::ImplicitType ||
+                            !tsyn514->as<syntax::ImplicitTypeSyntax>().dimensions.empty() ||
+                            tsyn514->as<syntax::ImplicitTypeSyntax>().signing.valid()))
+                continue;
+            auto* init514 = ps514.getInitializer();
+            if (!init514)
+                continue;
+            auto& ic514 = stripImplicitConv(*init514);
+            if (ic514.kind != ExpressionKind::Call ||
+                ic514.as<CallExpression>().isSystemCall())
+                continue;
+            auto* sub514 = std::get_if<const SubroutineSymbol*>(
+                &ic514.as<CallExpression>().subroutine);
+            if (!sub514 || !*sub514 ||
+                (*sub514)->subroutineKind != SubroutineKind::Function)
+                continue;
+            auto f514 = subMap.find(*sub514);
+            if (f514 == subMap.end() || !f514->second.tf ||
+                f514->second.tf->UhdmType() != UHDM::uhdmfunction)
+                continue;
+            auto* rv514 = ((UHDM::function*)f514->second.tf)->Return();
+            auto* rrt514 = rv514 ? rv514->Typespec() : nullptr;
+            auto* rts514 = rrt514 ? rrt514->Actual_typespec() : nullptr;
+            if (!rts514)
+                continue;
+            auto w514 = (*sub514)->getReturnType().getBitWidth();
+            if (w514 == 0)
+                continue;
+            c514->VpiSize((int)w514);
+            auto* rt514 = s.MakeRef_typespec();
+            rt514->VpiParent(c514);
+            rt514->VpiFullName(prefix);
+            rt514->Actual_typespec(rts514);
+            c514->Typespec(rt514);
+            lawTrace(514, "constFuncFoldReturnTs514",
+                     prefix + "." + std::string(ps514.name) + " w=" + std::to_string(w514));
+        }
     if (!params->empty())
         m->Parameters(params);
     if (!passigns->empty())

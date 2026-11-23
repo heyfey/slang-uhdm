@@ -10470,7 +10470,7 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                         // `%f` REAL:1.500000 — uhdm2rtlil writes the string
                         // into the RTLIL attribute (cdc_static_basic).
                         if (lawOn(119, "R11U119_REALATTR_OFF")) {
-                            ua->VpiValue("REAL:" + rawText(valExpr->sourceRange()));
+                            ua->VpiValue("REAL:" + realLitValueBare514(std::string(rawText(valExpr->sourceRange()))));
                         }
                         else {
                             char buf[64];
@@ -11936,7 +11936,17 @@ static const Scope* connGenBlockScope61(const InstanceSymbol& inst) {
     return nullptr;
 }
 
+// § instListOwnConns514 — RETIRES the donor rule above for Surelog v1.88:
+// 3d52c754a5 (NetlistElaboration.cpp high_conn_ and getInterfaceInstance_)
+// picks the hierarchical_instance whose name is this instance's own, so every
+// instance of `mod amod(stim1), bmod(stim2);` reads its own connections
+// (sv-tests hdlconvertor p723, grid IL).  Switch R11U514_INSTLIST_OFF.
 static const InstanceSymbol& elabConnDonor(const InstanceSymbol& inst) {
+    // A UDP-shaped statement (two or more positional connections, no
+    // parameter assignment) is still a udp_instantiation to Surelog, whose
+    // gate path the fix does not touch: the donor stays (grid IL i04).
+    if (!udpShapedInstantiation(inst) && lawOn(514, "R11U514_INSTLIST_OFF"))
+        return inst;
     auto* isyn = inst.getSyntax();
     if (!isyn || isyn->kind != syntax::SyntaxKind::HierarchicalInstance)
         return inst;

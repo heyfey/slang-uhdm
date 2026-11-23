@@ -1117,6 +1117,41 @@ inline bool ansiHeaderIsDirectionlessVar(const syntax::VariablePortHeaderSyntax&
            h.dataType->kind != syntax::SyntaxKind::TypeReference;
 }
 
+// § ansiGroupedVecPortDirected514 — Surelog v1.88 (6fbb79ac4f,
+// CompileHelper.cpp:2066-2101 compileAnsiPortDeclaration) sends a header with
+// NO direction keyword whose data type is a VECTOR keyword (`logic`, `reg`,
+// `bit`: paIntVec_TypeLogic/Reg/Bit) down the DIRECTED path, the direction
+// inherited from the group (`port_direction`, CompileModule.cpp:586, carried
+// across the list; slNoType before the first keyword).  Such a port is no
+// longer a directionless VARIABLE port: the head keeps its place in the def
+// net list, the port carries its vpiTypedef (the header's typespec), the
+// elab signal shares the header typespec, and a continuation (`logic [7:0]
+// a, b`) reuses the head's Signal (CompileHelper.cpp:2246-2262).  The
+// variable-ness of the old model stays only while NO direction keyword has
+// been written yet (port_direction slNoType): grid GA g01/g02 elaborate
+// logic_var, g03/g04/g06/g08 (inherited input/output) a net, exactly like the
+// directed form.  Other builtin types (`int k`, PR g10) keep the v1.87 path.
+// Switch R11U514_GROUPVEC_OFF.
+inline bool ansiHeaderIsVecKwNoDir514(const syntax::VariablePortHeaderSyntax& h) {
+    if (h.direction.valid() || h.varKeyword.valid() || !h.dataType)
+        return false;
+    auto k = h.dataType->kind;
+    return k == syntax::SyntaxKind::LogicType || k == syntax::SyntaxKind::RegType ||
+           k == syntax::SyntaxKind::BitType;
+}
+
+// § realLitValueBare514 — Surelog v1.88 5a43a34477 (CompileExpression.cpp:
+// 647-659 compileConst, slRealConst arm): a real literal's VpiValue is
+// "REAL:" + its spelling with every digit separator `_` REMOVED; the
+// decompile keeps the spelling (`236.123_763_e-12` -> REAL:236.123763e-12,
+// sv-tests 5.7.2-real-constants, grid RL).  Applies wherever the value is
+// the source text.  Switch R11U514_REALBARE_OFF.
+inline std::string realLitValueBare514(std::string t) {
+    if (t.find('_') != std::string::npos && lawOn(514, "R11U514_REALBARE_OFF"))
+        t.erase(std::remove(t.begin(), t.end(), '_'), t.end());
+    return t;
+}
+
 // The ImplicitAnsiPort this port's internal symbol was declared in, or null.
 inline const syntax::ImplicitAnsiPortSyntax* ansiPortSyntaxOf(const Symbol& internal) {
     for (auto p = internal.getSyntax(); p; p = p->parent) {
@@ -1135,20 +1170,34 @@ inline bool ansiTypedVarPortHead(const Symbol& internal) {
     if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
         return false;
     auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (ansiHeaderIsVecKwNoDir514(h) && lawOn(514, "R11U514_GROUPVEC_OFF"))
+        return false; // § ansiGroupedVecPortDirected514: keeps its place
     return !ansiHeaderIsInherited(h) && ansiHeaderIsDirectionlessVar(h);
 }
 
 // This port's EFFECTIVE header (its own, or the one it continues) is a
-// directionless variable header.
-inline bool ansiDirectionlessVarPort(const Symbol& internal) {
+// directionless variable header.  `grouped514` (out) is set when that header
+// is § ansiGroupedVecPortDirected514's shape; the answer is then false while
+// the law is on (the port is directed), and `*grouped514` tells the caller.
+inline bool ansiDirectionlessVarPort(const Symbol& internal, bool* grouped514 = nullptr) {
+    if (grouped514)
+        *grouped514 = false;
     auto* ap = ansiPortSyntaxOf(internal);
     if (!ap)
         return false;
     if (ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
         return false;
     auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    auto answer514 = [&](const syntax::VariablePortHeaderSyntax& oh) {
+        if (ansiHeaderIsVecKwNoDir514(oh) && lawOn(514, "R11U514_GROUPVEC_OFF")) {
+            if (grouped514)
+                *grouped514 = true;
+            return false;
+        }
+        return ansiHeaderIsDirectionlessVar(oh);
+    };
     if (!ansiHeaderIsInherited(h))
-        return ansiHeaderIsDirectionlessVar(h);
+        return answer514(h);
     // Continuation: walk back to the nearest preceding port that owns a
     // header and answer for that one.
     const syntax::SyntaxNode* list = ap->parent;
@@ -1174,8 +1223,43 @@ inline bool ansiDirectionlessVarPort(const Symbol& internal) {
     }
     if (!owner)
         return false;
-    return ansiHeaderIsDirectionlessVar(
-        owner->header->as<syntax::VariablePortHeaderSyntax>());
+    return answer514(owner->header->as<syntax::VariablePortHeaderSyntax>());
+}
+
+// § ansiGroupedVecPortDirected514, the variable half: the port is the law's
+// shape AND no port before it in the list wrote a direction keyword
+// (Surelog's port_direction is still slNoType), so it elaborates a variable
+// as in v1.87 (GA g01, g02; sv-tests p469, p488).
+inline bool ansiGroupedVecNoDirYet514(const Symbol& internal) {
+    bool g = false;
+    ansiDirectionlessVarPort(internal, &g);
+    if (!g)
+        return false;
+    auto* ap = ansiPortSyntaxOf(internal);
+    const syntax::SyntaxNode* list = ap ? ap->parent : nullptr;
+    if (!list)
+        return false;
+    for (size_t ci = 0; ci < list->getChildCount(); ci++) {
+        const syntax::SyntaxNode* cn = list->childNode(ci);
+        if (!cn)
+            continue;
+        if (cn == (const syntax::SyntaxNode*)ap)
+            return true;
+        if (cn->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+            const syntax::SyntaxNode& hd = *cn->as<syntax::ImplicitAnsiPortSyntax>().header;
+            if (hd.kind == syntax::SyntaxKind::VariablePortHeader &&
+                hd.as<syntax::VariablePortHeaderSyntax>().direction.valid())
+                return false;
+            if (hd.kind == syntax::SyntaxKind::NetPortHeader &&
+                hd.as<syntax::NetPortHeaderSyntax>().direction.valid())
+                return false;
+        }
+        else if (cn->kind == syntax::SyntaxKind::ExplicitAnsiPort) {
+            if (cn->as<syntax::ExplicitAnsiPortSyntax>().direction.valid())
+                return false;
+        }
+    }
+    return false;
 }
 
 inline const syntax::NetPortHeaderSyntax* ansiNetHeader(const Symbol& internal) {

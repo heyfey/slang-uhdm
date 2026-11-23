@@ -6429,7 +6429,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         std::string rtx30 =
                             rawText(stripImplicitConv(*dv).sourceRange);
                         if (!rtx30.empty())
-                            ((UHDM::constant*)de)->VpiValue("REAL:" + rtx30);
+                            ((UHDM::constant*)de)->VpiValue("REAL:" + realLitValueBare514(rtx30));
                     }
                     if (de)
                         io->Expr((UHDM::expr*)de);

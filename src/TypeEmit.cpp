@@ -10812,6 +10812,10 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
     // to Surelog even though slang models it as an inout NET (EmitHelpers
     // ansiDirectionlessVarPort).
     bool dirlessVarPort = portBacked && ansiDirectionlessVarPort(internal);
+    // § ansiGroupedVecPortDirected514 (EmitHelpers): a grouped vector port
+    // before any direction keyword stays a variable.
+    if (portBacked && !dirlessVarPort && ansiGroupedVecNoDirYet514(internal))
+        dirlessVarPort = true;
     // § pkgScopedPortAnyDirVar77 — a port whose written type is a SCOPED
     // package type name (`pkg::T`, T a packed logic vector) backs a VARIABLE
     // in EVERY direction, not only in the one slang models as a variable.
@@ -22160,7 +22164,16 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         // reference is named after the struct and binds a void_typespec
         // spanning the qualifier through the type, and only vpiRefFile is
         // recorded.
-        if (lawOn(414, "R11U414_RANDMEMBER_OFF"))
+        //
+        // § structRandMemberNamed514 — RETIRES the law above for Surelog
+        // v1.88: 4ee2dd6422 (CompileType.cpp, the Struct_union_member loop)
+        // skips a random_qualifier like an attribute instance, so a `rand` /
+        // `randc` member compiles as the unqualified member does (name,
+        // identifier span, its own typespec, vpiRef* span; sv-tests
+        // typedef_test_18, grid RM).  Switch R11U514_RANDMEMBER_OFF brings
+        // the v1.87 unnamed void member back.
+        if (lawOn(414, "R11U414_RANDMEMBER_OFF") &&
+            !lawOn(514, "R11U514_RANDMEMBER_OFF"))
             for (auto p414 = fm.getSyntax(); p414; p414 = p414->parent)
                 if (p414->kind == syntax::SyntaxKind::StructUnionMember) {
                     auto& sum414 = p414->as<syntax::StructUnionMemberSyntax>();
@@ -29124,6 +29137,23 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                          "syntax " + std::string(fc->VpiName()) +
                              (tgt501 ? " linked" : " unlinked"));
             }
+            // § defGenCallPkgLastResort514 (ExprEmit.cpp), the syntax road: an
+            // unqualified call in a def-view generate body's CONTINUOUS
+            // assignment binds the first package function of its name too
+            // (grid PF c10).
+            if (!fc->Function() && !tfContext && !clsCall432 && !qualPkgFn18 && !cls501 &&
+                inv.left->kind == syntax::SyntaxKind::IdentifierName &&
+                underDefGen161(fc) && underContAssign434(&syn) &&
+                lawOn(514, "R11U514_DEFGENPKG_OFF"))
+                if (auto* lr514 = pkgSubLastResort514(fc->VpiName());
+                    lr514 && lr514->as<SubroutineSymbol>().subroutineKind ==
+                                 SubroutineKind::Function)
+                    if (auto f514 = subMap.find(lr514);
+                        f514 != subMap.end() && f514->second.tf &&
+                        f514->second.tf->UhdmType() == UHDM::uhdmfunction) {
+                        fc->Function((UHDM::function*)f514->second.tf);
+                        lawTrace(514, "defGenCallPkgLastResort514", "syntax " + std::string(fc->VpiName()));
+                    }
             // Only TYPEDEF/PORT-context bounds (tfContext) link the
             // function; gen-conn call args stay unbound (Surelog).
             if (tfContext)

@@ -4485,6 +4485,21 @@ static void shareInstTypeParams120(
                     if (oit != ovr.end() &&
                         oit->second.count(std::string(ip->VpiName())))
                         continue;
+                    // v11u514 (verifier), § ifaceClassTypeParamLeaks514: an
+                    // entry that already IS one of the definition's objects
+                    // stays.  The definition may list several type_parameters
+                    // of one name (one per interface class declarator) and
+                    // the instance shares the LAST of them, as Surelog's
+                    // writeElabParameters erases the earlier same-named entry
+                    // before pushing each (UhdmWriter.cpp:471-499); the swap
+                    // below would trade it for the first other one (grid
+                    // tools/probe/v11u514repro VQ q09, q10).  Switch
+                    // R11V514_TPLAST_OFF.
+                    if (lawFixOn(514, "R11V514_TPLAST_OFF") &&
+                        std::find(dit->second->Parameters()->begin(),
+                                  dit->second->Parameters()->end(),
+                                  ip) != dit->second->Parameters()->end())
+                        continue;
                     for (auto* dp : *dit->second->Parameters())
                         if (dp && dp != ip &&
                             dp->UhdmType() == UHDM::uhdmtype_parameter &&
@@ -11536,7 +11551,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                     auto* c4 = s.MakeConstant();
                     c4->VpiDecompile(rtx4);
                     c4->VpiSize(64);
-                    c4->VpiValue(std::string("REAL:") + rtx4);
+                    c4->VpiValue(std::string("REAL:") + realLitValueBare514(rtx4));
                     c4->VpiConstType(vpiRealConst);
                     setLoc(c4, ub0.sourceRange);
                     auto* op4 = s.MakeOperation();
@@ -11639,7 +11654,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                 auto* c3 = s.MakeConstant();
                 c3->VpiDecompile(rtx3);
                 c3->VpiSize(64);
-                c3->VpiValue(std::string("REAL:") + rtx3);
+                c3->VpiValue(std::string("REAL:") + realLitValueBare514(rtx3));
                 c3->VpiConstType(vpiRealConst);
                 c3->VpiParent(v);
                 setLoc(c3, ic0.sourceRange);
@@ -20964,6 +20979,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                 // name-sorted listing (ft06: t-twin, a, b, c, t); every
                 // later forward typedef adds no listed twin (ft03, ft07,
                 // ft10).
+                UHDM::typespec* twin514 = nullptr;
+                const TypeAliasType* twinTa514 = nullptr;
                 if (lawOn(414, "R11U414_FWDTDTWIN_OFF")) {
                     const ForwardingTypedefSymbol* first414 = nullptr;
                     const TypeAliasType* firstTa414 = nullptr;
@@ -21028,11 +21045,81 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 ar414->Actual_typespec(real414);
                                 tw414->Typedef_alias(ar414);
                                 tds->push_back(tw414);
+                                twin514 = tw414;
+                                twinTa514 = firstTa414;
                                 lawTrace(414, "unitFwdTypedefTwin414",
                                          std::string(firstTa414->name));
                             }
                         }
                 }
+                // § unitFwdTypedefAfterOrphan514 — Surelog v1.88: a bare
+                // forward typedef of $unit written AFTER its definition
+                // (`typedef int t; typedef t;`) runs compileTypeDef's
+                // named-type branch with the name already bound
+                // (CompileHelper.cpp:1027-1036, the FileContent arm), whose
+                // `tpclone = clone_tree(ts)` (:1037-1044, :1152-1160) is
+                // named t, carries a Typedef_alias to the real typespec and is
+                // pushed nowhere: one unparented, uninstanced twin, reached
+                // only through the listed twin's (§ unitFwdTypedefTwin414)
+                // Typedef_alias, so it reads in the weaklyReferenced tail; one
+                // per alias, however many forward
+                // declarations follow (grid FT f03, f04; sv-tests
+                // typedef_test_0).  A forward typedef BEFORE the definition
+                // adds none (f02), nor a struct alias (f10).  Package forward typedefs (f08) abstain.
+                // Switch R11U514_FWDAFTER_OFF.
+                if (lawOn(514, "R11U514_FWDAFTER_OFF"))
+                    for (auto unit514 : comp.getCompilationUnits())
+                        for (auto& m514 : unit514->members()) {
+                            if (m514.kind != SymbolKind::TypeAlias)
+                                continue;
+                            auto& ta514 = m514.as<TypeAliasType>();
+                            bool after514 = false;
+                            for (auto* f514 = ta514.getFirstForwardDecl(); f514;
+                                 f514 = f514->getNextForwardDecl())
+                                if (f514->typeRestriction == ForwardTypeRestriction::None &&
+                                    srcOrderLess(ta514.location, f514->location))
+                                    after514 = true;
+                            if (!after514)
+                                continue;
+                            auto b514 = byName.find(std::string(ta514.name));
+                            if (b514 == byName.end() || !b514->second ||
+                                b514->second->UhdmType() == UHDM::uhdmclass_typespec ||
+                                b514->second->UhdmType() == UHDM::uhdmunsupported_typespec ||
+                                // a struct / union / enum adds none (f10)
+                                b514->second->UhdmType() == UHDM::uhdmstruct_typespec ||
+                                b514->second->UhdmType() == UHDM::uhdmunion_typespec ||
+                                b514->second->UhdmType() == UHDM::uhdmenum_typespec)
+                                continue;
+                            auto* real514 = b514->second;
+                            // v11u514 (verifier): an alias OF AN ALIAS
+                            // (`typedef int b_t; typedef b_t d_t; typedef
+                            // d_t;`) mints no reachable clone: golden's listed
+                            // twin keeps its alias on the real d_t, which
+                            // already carries a Typedef_alias (grid
+                            // tools/probe/v11u514repro VF f03).  Switch
+                            // R11V514_FWDALIAS_OFF.
+                            if (real514->Typedef_alias() && fixOn(514, "R11V514_FWDALIAS_OFF"))
+                                continue;
+                            UHDM::ElaboratorContext ctx514(&s, false, true);
+                            auto* tw514 = (UHDM::typespec*)UHDM::clone_tree(real514, &ctx514);
+                            if (!tw514)
+                                continue;
+                            tw514->VpiParent(nullptr);
+                            tw514->Instance(nullptr);
+                            tw514->VpiName(real514->VpiName());
+                            auto* ar514 = s.MakeRef_typespec();
+                            ar514->VpiParent(tw514);
+                            ar514->VpiFullName(std::string(real514->VpiName()));
+                            ar514->Actual_typespec(real514);
+                            tw514->Typedef_alias(ar514);
+                            // The listed twin's alias now names this clone:
+                            // the clone is reachable only through it (a
+                            // shallow reference, the weaklyReferenced tail).
+                            if (twin514 && twinTa514 == &ta514 && twin514->Typedef_alias())
+                                twin514->Typedef_alias()->Actual_typespec(tw514);
+                            lawTrace(514, "unitFwdTypedefAfterOrphan514",
+                                     std::string(ta514.name));
+                        }
                 for (auto& [nm, ts] : ordered9)
                     tds->push_back(ts);
                 d->Typespecs(tds);
@@ -22710,7 +22797,15 @@ UHDM::design* UhdmExporter::exportDesign() {
     // listing.  (Its USES are the parameter emitter's face: golden writes an
     // unsupported_typespec named after it and a net where we resolve the
     // default, tp02/tp03.)
-    if (lawOn(412, "R11U412_KWLESSTP_OFF")) {
+    //
+    // § modKwlessTypeParamListed514 — RETIRES the law above for Surelog
+    // v1.88: 784014658a (CompileModule.cpp:721-744, the Parameter_port_list
+    // loop) unwraps a Parameter_port_declaration -> List_of_type_assignments
+    // item and hands it to compileParameterDeclaration's type-parameter path,
+    // so a keyword-less `type T = real` is a type_parameter of the module in
+    // both views like `parameter type T` (grid BT b01, b03-b05, b09; sv-tests
+    // 6.20.3--parameter_type).  Switch R11U514_KWLESSTP_OFF restores the drop.
+    if (lawOn(412, "R11U412_KWLESSTP_OFF") && !lawOn(514, "R11U514_KWLESSTP_OFF")) {
         std::map<std::string, std::set<std::string>> drop412;
         for (auto* ds412 : comp.getDefinitions()) {
             if (!ds412 || ds412->kind != SymbolKind::Definition)
@@ -30381,7 +30476,12 @@ UHDM::design* UhdmExporter::exportDesign() {
         // generated/hdlconv_std2017/hdlconvertor_std2017_p489.sv, uhdm-cmp
         // head at work@m's vpiVariables in2; cases PP).  Modules only, a
         // `logic` leader only.  Switch R11U428_LOGICFOLLOWNET_OFF.
-        if (d420 && lawOn(428, "R11U428_LOGICFOLLOWNET_OFF")) {
+        // § ansiGroupedVecPortDirected514 (EmitHelpers.h) RETIRES this law
+        // for Surelog v1.88: the `logic` leader now takes the directed path
+        // and its follower reuses the leader's Signal, typespec included
+        // (grid GA g04, g09; sv-tests p489).
+        if (d420 && lawOn(428, "R11U428_LOGICFOLLOWNET_OFF") &&
+            !lawOn(514, "R11U514_GROUPVEC_OFF")) {
             std::map<std::string, std::set<std::string>> fol428, lead428;
             for (auto* dsym : comp.getDefinitions()) {
                 if (!dsym || dsym->kind != SymbolKind::Definition)

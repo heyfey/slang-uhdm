@@ -9162,7 +9162,11 @@ private:
     /// the declaration's shared body object -- Surelog inlines by pointer, not
     /// by substituting the actuals. Null when @a expr is not an expansion or
     /// the flag turned substitution off.
-    UHDM::any* emitLetInlined(const slang::ast::Expression& expr, UHDM::BaseClass* parent);
+    // § defGenCallPkgLastResort514: the first package (package order) that
+    // declares a subroutine named `name`, or null.
+    const slang::ast::Symbol* pkgSubLastResort514(std::string_view name);
+    UHDM::any* emitLetInlined(const slang::ast::Expression& expr, UHDM::BaseClass* parent,
+                              const std::string* prefix = nullptr, NetMap* netMap = nullptr);
     // Expansions currently being turned into a let_expr; `let id(x) = x;`
     // expands to its own argument, so emitting it would otherwise re-enter.
     std::set<const slang::ast::Expression*> letInFlight;
