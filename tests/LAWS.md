@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3559. Cases in the gate: 34015, tied to one law 32764, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2889;
+Laws with a commit on this branch: 2894;
 laws with cases in the gate: 2584.
 
 ## 1. Laws
@@ -1207,7 +1207,7 @@ laws with cases in the gate: 2584.
 - also mentioned by: r10buvm27repro r10buvm28repro r10uvm133repro r10vbuvm31repro r11u516repro v11u499repro
 
 ### `bitsSelectStripsDims516`
-- commits: none on this branch
+- commits: d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U514_FUNCFOLDTS_OFF R11U515_PARAMFOLDTS_OFF R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(2)
@@ -2312,7 +2312,7 @@ laws with cases in the gate: 2584.
 - cases in the evidence (tools/probe/): r11u236repro/cases/N/n12/dut.sv r11u236repro/cases/N/n14/dut.sv v11u236repro/cases/B/b02/dut.sv v11u236repro/cases/B/b03/dut.sv v11u236repro/cases/B/b04/dut.sv v11u236repro/cases/B/b10/dut.sv
 
 ### `caOpConstArgBare516`
-- commits: none on this branch
+- commits: d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(2) src/ModuleEmit.cpp(1)
@@ -6546,7 +6546,7 @@ laws with cases in the gate: 2584.
 - also mentioned by: r11u141verify
 
 ### `constFuncFoldReturnTs514`
-- commits: 5612ac9ff
+- commits: d46347c8e 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -9901,7 +9901,7 @@ laws with cases in the gate: 2584.
 - cases in the evidence (tools/probe/): r11u237repro/cases/FM/m01/dut.sv r11u237repro/cases/FM/m02/dut.sv r11u237repro/cases/FM/m03/dut.sv r11u237repro/cases/FM/m04/dut.sv r11u237repro/cases/FM/m05/dut.sv r11u237repro/cases/FM/m07/dut.sv r11u237repro/cases/FM/m08/dut.sv r11u237repro/cases/FM/m09/dut.sv r11u237repro/cases/FM/m11/dut.sv r11u237repro/cases/FM/m12/dut.sv r11u237repro/cases/FM/m13/dut.sv r11u237repro/cases/FM/m14/dut.sv r11u237repro/cases/FM/m15/dut.sv r11u237repro/cases/FM/m16/dut.sv r11u237repro/cases/FM/m17/dut.sv r11u237repro/cases/FM/m18/dut.sv r11u237repro/cases/FM/m19/dut.sv r11u237repro/cases/FM/m20/dut.sv r11u237repro/cases/FM/m21/dut.sv v11u237repro/cases/PM/p01/dut.sv v11u237repro/cases/PM/p02/dut.sv v11u237repro/cases/PM/p03/dut.sv v11u237repro/cases/PM/p04/dut.sv v11u237repro/cases/PM/p05/dut.sv v11u237repro/cases/PM/p06/dut.sv v11u237repro/cases/PM/p07/dut.sv v11u237repro/cases/PM/p08/dut.sv v11u237repro/cases/PM/p09/dut.sv v11u237repro/cases/PM/p11/dut.sv v11u237repro/cases/PM/p13/dut.sv v11u237repro/cases/PM/p14/dut.sv
 
 ### `evalFuncRetFillReached516`
-- commits: none on this branch
+- commits: d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
@@ -9936,7 +9936,7 @@ laws with cases in the gate: 2584.
 - cases in the evidence (tools/probe/): r11u287repro/cases/EV/c01_sellhs_add/dut.sv r11u287repro/cases/EV/c02_sellhs_lit/dut.sv r11u287repro/cases/EV/c03_sellhs_local/dut.sv r11u287repro/cases/EV/c04_sellhs_formalsel/dut.sv r11u287repro/cases/EV/c06_cmp_formal_noselect/dut.sv r11u287repro/cases/EV/c07_if_formalsel/dut.sv r11u287repro/cases/EV/c08_ret_cmp_formalsel/dut.sv r11u287repro/cases/EV/c10_pkg_loop_lit/dut.sv r11u287repro/cases/EV/c11_pkg_ret_param/dut.sv r11u287repro/cases/EV/c12_pkg_cmp_param/dut.sv r11u287repro/cases/EV/c14_pkg_if_formalsel/dut.sv r11u287repro/cases/EV/d03_for_param_init/dut.sv r11u287repro/cases/EV/d05_for_localvar_cond/dut.sv r11u287repro/cases/EV/d06_for_formal_cond/dut.sv r11u287repro/cases/EV/e03_assign_param_only/dut.sv r11u287repro/cases/EV/e04_ret_param/dut.sv r11u287repro/cases/EV/f05_loop_cmpd/dut.sv r11u287repro/cases/EV/f07_loop_noparam/dut.sv r11u287repro/cases/EV/f08_loopvar_outside/dut.sv r11u287repro/cases/EV/h01_md_ret/dut.sv r11u287repro/cases/EV/h02_ret_bit/dut.sv r11u287repro/cases/EV/h03_local_bit/dut.sv r11u287repro/cases/EV/h04_tern/dut.sv r11u287repro/cases/EV/h11_log_bit/dut.sv r11u287repro/cases/EV/k08_pluseq_int/dut.sv r11u287repro/cases/EV/k10_assign_tern/dut.sv r11u287repro/cases/EV/k11_ret_ne/dut.sv r11u287repro/cases/EV/k12_ret_tern/dut.sv r11u287repro/cases/EV/k13_h04_withlp/dut.sv r11u287repro/cases/EV/k15_h04_intlp/dut.sv r11u287repro/cases/EV/k16_h04_lp32/dut.sv r11u287repro/cases/EV/k17_h04_param/dut.sv r11u287repro/cases/EV/k19_h04_zero/dut.sv r11u287repro/cases/EV/k20_ret0/dut.sv r11u287repro/cases/EV/k27/dut.sv r11u287repro/cases/EV/k29/dut.sv v11u287repro/cases/VE/ve03_fn_localparam/dut.sv v11u287repro/cases/VE/ve05_param_in_selidx/dut.sv v11u287repro/cases/VE/ve11_real_param/dut.sv v11u287repro/cases/VE/ve12_pkgfn_otherpkg/dut.sv v11u287repro/cases/VE/ve13_pkgfn_local_lp/dut.sv
 
 ### `evalFuncUnsizedFill516`
-- commits: none on this branch
+- commits: d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U514_FUNCFOLDTS_OFF R11U515_PARAMFOLDTS_OFF R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(3) src/TaskFuncEmit.cpp(2)
@@ -20193,7 +20193,7 @@ laws with cases in the gate: 2584.
 - cases in the evidence (tools/probe/): r11u512repro/cases/EN/e06_xz_typedef/dut.sv? r11u512repro/cases/IFF/c03_param/dut.sv? r11u512repro/cases/IFF/c05_paramimply/dut.sv? r11u512repro/cases/IK/k04_param/dut.sv? r11u512repro/cases/IK/k07_struct/dut.sv? r11u512repro/cases/PR/p01_implicit_range/dut.sv? r11u512repro/cases/SS/s05_param/dut.sv? r11u512repro/cases/UX/u02_logic8_z1/dut.sv? r11u512repro/cases/UX/u06_localparam_read/dut.sv?
 
 ### `packedTableElemFold516`
-- commits: none on this branch
+- commits: d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -20301,7 +20301,7 @@ laws with cases in the gate: 2584.
 - also mentioned by: r11u141verify
 
 ### `paramFoldRetTs515`
-- commits: 237803bbb
+- commits: d46347c8e 237803bbb
 - pass: r11u515repro (verified by v11u515repro)
 - switches: R11U515_OFF R11U515_PARAMFOLDTS_OFF R11V515_CADEFPARAM_OFF R11V515_CAFOLD_OFF R11V515_DEFPARAM_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(8)
