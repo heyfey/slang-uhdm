@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3551. Cases in the gate: 33885, tied to one law 32634, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2886;
+Laws with a commit on this branch: 2887;
 laws with cases in the gate: 2576.
 
 ## 1. Laws
@@ -9791,7 +9791,7 @@ laws with cases in the gate: 2576.
 - also mentioned by: r11u195repro r11u204verify r11u232repro r11u239repro
 
 ### `evalFuncFoldRetTs497`
-- commits: 13d9159c6
+- commits: 237803bbb 13d9159c6
 - pass: r11u497repro (verified by v11u497repro)
 - switches: R11U497_FOLDRETTS_OFF R11U497_XORGATE_OFF R11V497_DOTCALL_OFF R11V497_WIDELIT_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -20243,7 +20243,7 @@ laws with cases in the gate: 2576.
 - also mentioned by: r11u141verify
 
 ### `paramFoldRetTs515`
-- commits: none on this branch
+- commits: 237803bbb
 - pass: r11u515repro (verified by v11u515repro)
 - switches: R11U515_OFF R11U515_PARAMFOLDTS_OFF R11V515_CADEFPARAM_OFF R11V515_CAFOLD_OFF R11V515_DEFPARAM_OFF
 - source: src/ModuleEmit.cpp(1) src/TaskFuncEmit.cpp(7)
