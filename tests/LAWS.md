@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3570. Cases in the gate: 34165, tied to one law 32914, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2899;
+Laws with a commit on this branch: 2905;
 laws with cases in the gate: 2595.
 
 ## 1. Laws
@@ -1302,7 +1302,7 @@ laws with cases in the gate: 2595.
 - also mentioned by: r10buvm13repro r10buvm5repro
 
 ### `blockAttrSkipsToBegin519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TFSIGNDIM_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/StmtEmit.cpp(2)
@@ -9836,7 +9836,7 @@ laws with cases in the gate: 2595.
 - cases in the evidence (tools/probe/): v11u287repro/cases/VM/if_iface/dut.sv v11u287repro/cases/VM/im_addmul/dut.sv v11u287repro/cases/VM/im_addsub/dut.sv v11u287repro/cases/VM/im_div/dut.sv v11u287repro/cases/VM/im_eq/dut.sv v11u287repro/cases/VM/im_gt/dut.sv v11u287repro/cases/VM/im_mul/dut.sv v11u287repro/cases/VM/im_muladd/dut.sv v11u287repro/cases/VM/im_ret_mul/dut.sv v11u287repro/cases/VM/im_sub/dut.sv v11u287repro/cases/VM/im_tern/dut.sv v11u287repro/cases/VM/im_umin/dut.sv v11u287repro/cases/VM/lp_div/dut.sv v11u287repro/cases/VM/lp_mul/dut.sv v11u287repro/cases/VM/lp_muladd/dut.sv v11u287repro/cases/VM/lp_ret_mul/dut.sv v11u287repro/cases/VM/lp_sub/dut.sv v11u287repro/cases/VM/lp_umin/dut.sv v11u287repro/cases/VM/mi_addneg/dut.sv v11u287repro/cases/VM/mi_and/dut.sv v11u287repro/cases/VM/mi_div/dut.sv v11u287repro/cases/VM/mi_lit_add/dut.sv v11u287repro/cases/VM/mi_mul/dut.sv v11u287repro/cases/VM/mi_muladd/dut.sv v11u287repro/cases/VM/mi_or/dut.sv v11u287repro/cases/VM/mi_shl/dut.sv v11u287repro/cases/VM/mi_sub/dut.sv v11u287repro/cases/VM/ml_addneg/dut.sv v11u287repro/cases/VM/ml_div/dut.sv v11u287repro/cases/VM/ml_genscope_mul/dut.sv v11u287repro/cases/VM/ml_mul/dut.sv v11u287repro/cases/VM/ml_muladd/dut.sv v11u287repro/cases/VM/ml_pkgcmp_in_mod/dut.sv v11u287repro/cases/VM/ml_sub/dut.sv v11u287repro/cases/VM/ml_subl/dut.sv v11u287repro/cases/VM/ml_umin/dut.sv v11u287repro/cases/VM/mp_add/dut.sv v11u287repro/cases/VM/mp_addmul/dut.sv v11u287repro/cases/VM/mp_addr/dut.sv v11u287repro/cases/VM/mp_addsub/dut.sv v11u287repro/cases/VM/mp_and/dut.sv v11u287repro/cases/VM/mp_div/dut.sv v11u287repro/cases/VM/mp_eq/dut.sv v11u287repro/cases/VM/mp_gt/dut.sv v11u287repro/cases/VM/mp_mul/dut.sv v11u287repro/cases/VM/mp_muladd/dut.sv v11u287repro/cases/VM/mp_neg/dut.sv v11u287repro/cases/VM/mp_or/dut.sv v11u287repro/cases/VM/mp_ret_mul/dut.sv v11u287repro/cases/VM/mp_shl/dut.sv v11u287repro/cases/VM/mp_sub/dut.sv v11u287repro/cases/VM/mp_tern/dut.sv v11u287repro/cases/VM/mp_umin/dut.sv v11u287repro/cases/VM/mp_xor/dut.sv v11u287repro/cases/VM/mu_div/dut.sv v11u287repro/cases/VM/mu_mul/dut.sv v11u287repro/cases/VM/mu_muladd/dut.sv v11u287repro/cases/VM/mu_ret_mul/dut.sv v11u287repro/cases/VM/mu_sub/dut.sv v11u287repro/cases/VM/mu_umin/dut.sv v11u287repro/cases/VM/pk_addneg/dut.sv v11u287repro/cases/VM/pk_div/dut.sv v11u287repro/cases/VM/pk_mul/dut.sv v11u287repro/cases/VM/pk_muladd/dut.sv v11u287repro/cases/VM/pk_sub/dut.sv v11u287repro/cases/VM/pk_subl/dut.sv v11u287repro/cases/VM/pk_umin/dut.sv v11u287repro/cases/VM/pq_addmul/dut.sv v11u287repro/cases/VM/pq_addsub/dut.sv v11u287repro/cases/VM/pq_div/dut.sv v11u287repro/cases/VM/pq_eq/dut.sv v11u287repro/cases/VM/pq_gt/dut.sv v11u287repro/cases/VM/pq_mul/dut.sv v11u287repro/cases/VM/pq_muladd/dut.sv v11u287repro/cases/VM/pq_ret_mul/dut.sv v11u287repro/cases/VM/pq_sub/dut.sv v11u287repro/cases/VM/pq_tern/dut.sv v11u287repro/cases/VM/pq_umin/dut.sv v11u287repro/cases/VM/pr_add/dut.sv v11u287repro/cases/VM/pr_addmul/dut.sv v11u287repro/cases/VM/pr_addneg/dut.sv v11u287repro/cases/VM/pr_addpar/dut.sv v11u287repro/cases/VM/pr_addr/dut.sv v11u287repro/cases/VM/pr_addsub/dut.sv v11u287repro/cases/VM/pr_and/dut.sv v11u287repro/cases/VM/pr_div/dut.sv v11u287repro/cases/VM/pr_eq/dut.sv v11u287repro/cases/VM/pr_gt/dut.sv v11u287repro/cases/VM/pr_le/dut.sv v11u287repro/cases/VM/pr_mul/dut.sv v11u287repro/cases/VM/pr_muladd/dut.sv v11u287repro/cases/VM/pr_ne/dut.sv v11u287repro/cases/VM/pr_neg/dut.sv v11u287repro/cases/VM/pr_or/dut.sv v11u287repro/cases/VM/pr_shl/dut.sv v11u287repro/cases/VM/pr_sub/dut.sv v11u287repro/cases/VM/pr_tern/dut.sv v11u287repro/cases/VM/pr_umin/dut.sv v11u287repro/cases/VM/pr_xor/dut.sv
 
 ### `evalFuncLocalLitTs497`
-- commits: 13d9159c6
+- commits: a66e7b7e0 13d9159c6
 - pass: r11u497repro (verified by v11u497repro)
 - switches: R11U497_EVALLOCAL_OFF R11V497_CALLFAIL_OFF R11V497_DOTCALL_OFF R11V497_INCLDEF_OFF R11V497_NETINIT_OFF R11V497_PARAMACT_OFF R11V497_PROGRAM_OFF R11V497_SHADOW_OFF R11V497_VARINIT_OFF R11V497_WIDELIT_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(1) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(4) src/UhdmExporter.cpp(2)
@@ -9854,7 +9854,7 @@ laws with cases in the gate: 2595.
 - cases in the evidence (tools/probe/): none
 
 ### `evalFuncNestedRetTs519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -9927,7 +9927,7 @@ laws with cases in the gate: 2595.
 - also mentioned by: v11u519repro
 
 ### `evalFuncRetNameTs519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -10383,7 +10383,7 @@ laws with cases in the gate: 2595.
 - cases in the evidence (tools/probe/): none
 
 ### `forInitDeclListSpan519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TFSIGNDIM_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/StmtEmit.cpp(2)
@@ -27572,7 +27572,7 @@ laws with cases in the gate: 2595.
 - also mentioned by: r11u217verify
 
 ### `tfItemSignedDimSpan519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TFSIGNDIM_OFF
 - source: src/TypeEmit.cpp(2)
@@ -28822,7 +28822,7 @@ laws with cases in the gate: 2595.
 - cases in the evidence (tools/probe/): v11u427repro/cases/VE/ve08/dut.sv v11u427repro/cases/VE/ve11/dut.sv
 
 ### `typedParamFoldTs519`
-- commits: none on this branch
+- commits: a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/TaskFuncEmit.cpp(4)
