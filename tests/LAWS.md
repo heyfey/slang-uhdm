@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3539. Cases in the gate: 33667, tied to one law 32416, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2874;
+Laws with a commit on this branch: 2876;
 laws with cases in the gate: 2565.
 
 ## 1. Laws
@@ -3615,7 +3615,7 @@ laws with cases in the gate: 2565.
 - also mentioned by: r10buvm4repro r10uvm113repro r10uvm72repro r11u207repro v11u207repro
 
 ### `classCallParamClone513`
-- commits: none on this branch
+- commits: 9337dd19d
 - pass: r11u513repro (verified by v11u513repro)
 - switches: R11U513_CLONENAME_OFF R11U513_CLSCLONE_OFF R11U513_OFF R11U513_PSELBOUND_OFF R11V513_CONSTCTX_OFF R11V513_OFF R11V513_OVREDUCE_OFF R11V513_OVSYN_OFF R11V513_SYNOV_OFF R11V513_TYPEOV_OFF
 - source: src/ExprEmit.cpp(10) src/TypeEmit.cpp(6) src/UhdmExporter.cpp(4)
@@ -3624,7 +3624,7 @@ laws with cases in the gate: 2565.
 - also mentioned by: r11u501repro
 
 ### `classCallPartSelBound513`
-- commits: none on this branch
+- commits: 9337dd19d
 - pass: r11u513repro (verified by v11u513repro)
 - switches: R11U513_CLONENAME_OFF R11U513_CLSCLONE_OFF R11U513_OFF R11U513_PSELBOUND_OFF R11V513_CONSTCTX_OFF R11V513_OFF R11V513_OVREDUCE_OFF R11V513_OVSYN_OFF R11V513_SYNOV_OFF R11V513_TYPEOV_OFF
 - source: src/ExprEmit.cpp(4) src/TypeEmit.cpp(2)
