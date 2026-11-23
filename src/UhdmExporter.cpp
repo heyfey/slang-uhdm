@@ -5048,6 +5048,36 @@ static void modportOpOrphanReparent209(UHDM::Serializer& s, UHDM::design* d) {
                     continue;
                 if (pes->size() >= 3 && vo->UhdmType() == UHDM::uhdmstruct_net)
                     trig = true;
+                // § ifaceMemberActualKeepsPath518 — Surelog v1.88 (7aaa918d99)
+                // recompiles the actual unreduced when ANY top-level operand
+                // of the reduced operation is a variable or net
+                // (NetlistElaboration.cpp:1565-1574), not only a struct_net,
+                // so a two-element `<port>.<member>` operand orphans the
+                // operation too (golden: the view's `a` reads no full name,
+                // grid tools/probe/r11u518repro/cases/hca exprop).
+                // (v11u518 fix: only the kinds isVarOrNet lists, :1548-1563;
+                // an int / integer / byte / real operand reduces as before,
+                // grid tools/probe/v11u518repro/cases/vk int_not.  Switch
+                // R11V518_HCKIND_OFF.)
+                else if (!trig && lawOn(518, "R11U518_HCKEEPPATH_OFF") &&
+                         (any_cast<UHDM::variables*>(vo) || any_cast<UHDM::nets*>(vo)) &&
+                         (!lawFixOn(518, "R11V518_HCKIND_OFF") ||
+                          [&] {
+                              switch (vo->UhdmType()) {
+                                  case UHDM::uhdmlogic_var: case UHDM::uhdmbit_var:
+                                  case UHDM::uhdmpacked_array_var: case UHDM::uhdmarray_var:
+                                  case UHDM::uhdmstruct_var: case UHDM::uhdmenum_var:
+                                  case UHDM::uhdmlogic_net: case UHDM::uhdmarray_net:
+                                  case UHDM::uhdmstruct_net:
+                                      return true;
+                                  default:
+                                      return false;
+                              }
+                          }())) {
+                    lawTrace(518, "§ ifaceMemberActualKeepsPath518 orphan",
+                             std::string(vo->VpiName()));
+                    trig = true;
+                }
                 if (std::find(red.begin(), red.end(), vo) == red.end())
                     red.push_back(vo);
             }
@@ -32290,8 +32320,22 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (std::find(v.begin(), v.end(), sym) == v.end())
             v.push_back(sym);
     }
-    if (byName.empty())
+    // § ifaceMemberActualKeepsPath518, verifier fix (v11u518): the two
+    // modport post-passes below (portConnOpLeafChain209 and
+    // modportOpOrphanReparent209, pass 209) sat after this early return, so a design
+    // with no typedef candidate never ran them and the orphaned view object of
+    // an operation actual (`.i(~p.a)`, `.i({p.a, p.c})`) kept its full name
+    // (grid tools/probe/v11u518repro: vh/not_actual vs vh/not_actual_td, the
+    // same design with one typedef).  They run here too, once.  Switch
+    // R11V518_POSTNOTD_OFF (R11U518_OFF and R11U518_HCKEEPPATH_OFF drop it too).
+    if (byName.empty()) {
+        if (lawFixOn(518, "R11V518_POSTNOTD_OFF") && lawOn(518, "R11U518_HCKEEPPATH_OFF")) {
+            lawTrace(518, "§ ifaceMemberActualKeepsPath518 postpass", "no typedef");
+            portConnOpLeafChain209(s);
+            modportOpOrphanReparent209(s, d);
+        }
         return final287(finish241());
+    }
     struct Writer {
         const Symbol* td;
         SourceRange tok;

@@ -14529,6 +14529,106 @@ static bool dhRender314(const UHDM::any* o, std::string& out, int d = 0) {
             return true;  // no row: the empty string
     }
 }
+// § hpSelOpHierPathRender518 — THE BOUND OPERATION OF A PATH'S TRAILING
+// SELECT DROPS ITS HIER_PATH OPERANDS FROM THE PATH NAME.  Surelog names the
+// hier_path by appending decompileHelper(select) (CompileExpression.cpp:7214,
+// :7223 and :7240, the hier_path element loop; CompileHelper.cpp:2741-2795), whose
+// operation row is UHDM's ExprEval::prettyPrint (ExprEval.cpp:1064-1384),
+// which has NO hier_path row: `P.BIAS[P.NE-1:0]` (P a struct parameter) is
+// named `P.BIAS[ - 1:0]`, `req.mem_req_id[0 +: Cfg.u.memIdWidth-1]`
+// `req.mem_req_id[0+: - 1]`.  We kept the written text.  The law fires only
+// when a bound of the trailing part select / indexed part select is a
+// hier_path (`P.BIAS[P.NE:0]`: golden `P.BIAS[:0]`) or an operation holding
+// one, renders the select through dhRender314 (the
+// transcribed decompileHelper calling the real prettyPrint) and abstains when
+// the render writes an identifier the old bracket text lacks.  The select's
+// own full name follows when it was the path's name.  Grid
+// tools/probe/r11u518repro/cases/hpo.  Switch R11U518_HPSELOPHP_OFF.
+static bool opHasHierPath518(const UHDM::any* o, int d = 0) {
+    if (!o || d > 32)
+        return false;
+    if (o->UhdmType() == UHDM::uhdmhier_path)
+        return true;
+    if (o->UhdmType() != UHDM::uhdmoperation)
+        return false;
+    if (auto* os = ((const UHDM::operation*)o)->Operands())
+        for (auto* x : *os)
+            if (opHasHierPath518(x, d + 1))
+                return true;
+    return false;
+}
+static void hpSelOpHierPathRender518(UHDM::hier_path* hp) {
+    static const bool on = lawOn(518, "R11U518_HPSELOPHP_OFF");
+    if (!on || !hp || !hp->Path_elems() || hp->Path_elems()->empty())
+        return;
+    UHDM::any* last = hp->Path_elems()->back();
+    const UHDM::any *b1 = nullptr, *b2 = nullptr;
+    if (auto* ps = any_cast<UHDM::part_select*>(last)) {
+        b1 = ps->Left_range();
+        b2 = ps->Right_range();
+    }
+    else if (auto* ips = any_cast<UHDM::indexed_part_select*>(last)) {
+        b1 = ips->Base_expr();
+        b2 = ips->Width_expr();
+    }
+    else
+        return;
+    auto opHp = [](const UHDM::any* b) {
+        return b && (b->UhdmType() == UHDM::uhdmhier_path ||
+                     (b->UhdmType() == UHDM::uhdmoperation && opHasHierPath518(b)));
+    };
+    if (!opHp(b1) && !opHp(b2))
+        return;
+    std::string sel;
+    if (!dhRender314(last, sel) || sel.size() < 2 || sel.front() != '[' || sel.back() != ']')
+        return;
+    const std::string old(hp->VpiName());
+    size_t lb = std::string::npos;
+    int dep = 0;
+    for (size_t i = old.size(); i-- > 0;) {
+        if (old[i] == ']')
+            dep++;
+        else if (old[i] == '[' && --dep == 0) {
+            lb = i;
+            break;
+        }
+    }
+    if (lb == std::string::npos || old.back() != ']')
+        return;
+    auto idents = [](const std::string& t) {
+        std::set<std::string> out;
+        for (size_t i = 0; i < t.size();) {
+            if (isalpha((unsigned char)t[i]) || t[i] == '_') {
+                size_t j = i;
+                while (j < t.size() && (isalnum((unsigned char)t[j]) || t[j] == '_' || t[j] == '$'))
+                    j++;
+                if (i == 0 || !(isdigit((unsigned char)t[i - 1]) || t[i - 1] == '\''))
+                    out.insert(t.substr(i, j - i));
+                i = j;
+            }
+            else
+                i++;
+        }
+        return out;
+    };
+    const auto have = idents(old.substr(lb));
+    for (auto& id : idents(sel))
+        if (!have.count(id)) {
+            lawTrace(518, "§ hpSelOpHierPathRender518 ABSTAIN", "ident " + id + " " + old);
+            return;
+        }
+    std::string nm = old.substr(0, lb) + sel;
+    if (nm == old)
+        return;
+    lawTrace(518, "§ hpSelOpHierPathRender518", old + " -> " + nm);
+    hp->VpiName(nm);
+    if (hp->VpiFullName() == old)
+        hp->VpiFullName(nm);
+    const std::string st = storedFullName308(last);
+    if (st == old)
+        ((UHDM::ref_obj*)last)->VpiFullName(nm);
+}
+
 static void hpIdxBaseHierPathEmpty94(UHDM::hier_path* hp) {
     if (!hp || !hp->Path_elems() || hp->Path_elems()->empty())
         return;
@@ -53945,6 +54045,65 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 elems->push_back(bs3);
                                 continue;
                             }
+                            // § hpLitIdxElemBitSel518 — a NON-TRAILING path
+                            // component written with a LITERAL index
+                            // (`f[1].v[6]`, `g[1].w[2]`, `u[1].w[2]`: an
+                            // interface-instance array, an interface-port
+                            // array, a generate-block array, a module-instance
+                            // array) is a bit_select in golden when the path
+                            // ENDS in a bit select too: CompileExpression.cpp
+                            // :7247-7260 (the bit_select at :7254), the hier_path element loop, compiles
+                            // `name[index]` as a bit_select named by the base
+                            // (`f`), full name the running `the_name` (`f[1]`),
+                            // spanning the base token (populateCoreMembers(name,
+                            // name)), the index the reduced constant (UINT,
+                            // size 64, no parent printed).  The range-select
+                            // twin below already minted it (its digit arm);
+                            // this element-select builder kept a ref_obj named
+                            // `f[1]` spanning the written component.  Grid
+                            // tools/probe/r11u518repro/cases/iab.  Switch:
+                            // R11U518_HPLITIDXBITSEL_OFF.
+                            {
+                                static const bool on518 =
+                                    lawOn(518, "R11U518_HPLITIDXBITSEL_OFF");
+                                auto lb518 = cn.find('[');
+                                auto rb518 = cn.find(']');
+                                if (on518 && lb518 != std::string::npos &&
+                                    lb518 > 0 && rb518 == cn.size() - 1 &&
+                                    rb518 > lb518 + 1 &&
+                                    cn.find_first_not_of("0123456789", lb518 + 1) ==
+                                        rb518) {
+                                    std::string soFar518;
+                                    for (size_t cj = 0; cj <= ci; cj++)
+                                        soFar518 += (cj ? "." : "") + comps[cj].first;
+                                    std::string bn518 = cn.substr(0, lb518);
+                                    std::string ix518 =
+                                        cn.substr(lb518 + 1, rb518 - lb518 - 1);
+                                    lawTrace(518, "§ hpLitIdxElemBitSel518", soFar518);
+                                    auto* bsm518 = s.MakeBit_select();
+                                    bsm518->VpiName(bn518);
+                                    bsm518->VpiFullName(hpElemSelName154(cn, soFar518));
+                                    bsm518->VpiParent(hp);
+                                    setLoc(bsm518, SourceRange(exprStart + co,
+                                                               exprStart + co +
+                                                                   bn518.size()));
+                                    auto* c518 = s.MakeConstant();
+                                    std::string d518 = std::to_string(
+                                        strtoull(ix518.c_str(), nullptr, 10));
+                                    c518->VpiDecompile(d518);
+                                    c518->VpiSize(64);
+                                    c518->VpiValue("UINT:" + d518);
+                                    c518->VpiConstType(vpiUIntConst);
+                                    size_t dOff518 = co + lb518 + 1;
+                                    setLoc(c518, SourceRange(exprStart + dOff518,
+                                                             exprStart + dOff518 +
+                                                                 ix518.size()));
+                                    bsm518->VpiIndex(c518);
+                                    elems->push_back(bsm518);
+                                    dottedSoFar2 += "[" + ix518 + "]";
+                                    continue;
+                                }
+                            }
                             auto* r2 = s.MakeRef_obj();
                             r2->VpiName(cn);
                             r2->VpiFullName(cn); // name-only (dump omits)
@@ -54053,7 +54212,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         elems->push_back(bs2);
                         hp->Path_elems(elems);
                         // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-                        hpIdxBaseHierPathEmpty94(hp);
+                        hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
                         // § hpNameBareIdxFold69 — decompileHelper renders a select bound
                         // the compiler REDUCED by its VALUE, not by its spelling.
                         hpNameBareIdxFold69(hp);
@@ -55125,7 +55284,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                     hp->Path_elems(elems);
                     // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-                    hpIdxBaseHierPathEmpty94(hp);
+                    hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
                     // § hpNameBareIdxFold69 — decompileHelper renders a select bound
                     // the compiler REDUCED by its VALUE, not by its spelling.
                     hpNameBareIdxFold69(hp);
@@ -55713,7 +55872,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                     hp->Path_elems(elems);
                     // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-                    hpIdxBaseHierPathEmpty94(hp);
+                    hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
                     // § hpNameBareIdxFold69 — decompileHelper renders a select bound
                     // the compiler REDUCED by its VALUE, not by its spelling.
                     hpNameBareIdxFold69(hp);
@@ -56811,7 +56970,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         suppressConstParent = sup;
                         hp->Path_elems(elems);
                         // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-                        hpIdxBaseHierPathEmpty94(hp);
+                        hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
                         // § hpNameBareIdxFold69 — decompileHelper renders a select bound
                         // the compiler REDUCED by its VALUE, not by its spelling.
                         hpNameBareIdxFold69(hp);
@@ -58037,7 +58196,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
             hp->Path_elems(elems);
             // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-            hpIdxBaseHierPathEmpty94(hp);
+            hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
             // § hpNameBareIdxFold69 — decompileHelper renders a select bound
             // the compiler REDUCED by its VALUE, not by its spelling.
             hpNameBareIdxFold69(hp);
@@ -61535,7 +61694,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
             hp->Path_elems(elems);
             // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
-            hpIdxBaseHierPathEmpty94(hp);
+            hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
             // § hpNameBareIdxFold69 — decompileHelper renders a select bound
             // the compiler REDUCED by its VALUE, not by its spelling.
             hpNameBareIdxFold69(hp);

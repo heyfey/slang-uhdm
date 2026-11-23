@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3574. Cases in the gate: 34246, tied to one law 32995, listed with `?`
+Laws: 3578. Cases in the gate: 34325, tied to one law 33074, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2909;
-laws with cases in the gate: 2599.
+laws with cases in the gate: 2603.
 
 ## 1. Laws
 
@@ -13466,6 +13466,14 @@ laws with cases in the gate: 2599.
 - cases in the evidence (tools/probe/): r10uvm92repro/g92_a1_ppgrid.sv r10uvm92repro/g92_a2_ppkinds.sv r10uvm92repro/g92_a3_recv.sv r10uvm92repro/v92_b1_break.sv r10uvm92repro/v92_b3_recv.sv r10uvm92repro/v92_b4_fixedge.sv r10uvm92repro/v92_b5_lit.sv
 - also mentioned by: r10buvm23repro r10earl69repro r10uvm99repro r10v99repro r11u215repro r11u417repro
 
+### `hpLitIdxElemBitSel518`
+- commits: none on this branch
+- pass: r11u518repro (verified by v11u518repro)
+- switches: R11U518_HPLITIDXBITSEL_OFF R11U518_HPSELOPHP_OFF R11U518_IFPORTARRELEM_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u518repro/cases/iab/gen_rv_bit r11u518repro/cases/iab/loc_proc_rv_bit r11u518repro/cases/iab/loc_rv_bit r11u518repro/cases/iab/loc_rv_part r11u518repro/cases/iab/loc_rv_whole r11u518repro/cases/iab/modarr_rv_bit r11u518repro/cases/iab/port_rv_bit r11u518repro/cases/iab/port_rv_bit_var r11u518repro/cases/iab/port_rv_part r11u518repro/cases/iab/port_rv_whole r11u518repro/cases/iab/scalar_rv_bit v11u518repro/cases/vb/as_port_actual v11u518repro/cases/vb/gen_if_name v11u518repro/cases/vb/in_always v11u518repro/cases/vb/in_function v11u518repro/cases/vb/large_idx v11u518repro/cases/vb/member_end v11u518repro/cases/vb/modarr_port v11u518repro/cases/vb/nested_gen v11u518repro/cases/vb/struct_member v11u518repro/cases/vb/two_reads v11u518repro/cases/vb/var_trailing_idx
+- cases in the evidence (tools/probe/): r11u518repro/cases/iab/loc_lv_bit_ca/dut.sv r11u518repro/cases/iab/loc_lv_bit_comb/dut.sv r11u518repro/cases/iab/loc_rv_bit2d/dut.sv
+
 ### `hpLvNewClassFirstElemSpan224`
 - commits: ac0dda58d
 - pass: r11u224repro (verified by v11u224repro)
@@ -13690,6 +13698,14 @@ laws with cases in the gate: 2599.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq RangeSelect Rggen Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
+
+### `hpSelOpHierPathRender518`
+- commits: none on this branch
+- pass: r11u518repro (verified by v11u518repro)
+- switches: R11U518_HPLITIDXBITSEL_OFF R11U518_HPSELOPHP_OFF
+- source: src/ExprEmit.cpp(9)
+- cases in the gate (tests/probe/): r11u518repro/cases/hpo/ps_plain_param v11u518repro/cases/vo/iface_param_bare v11u518repro/cases/vo/iface_param_bound v11u518repro/cases/vo/iface_param_ips v11u518repro/cases/vo/struct_param_bound v11u518repro/cases/vo/struct_param_two
+- cases in the evidence (tools/probe/): r11u518repro/cases/hpo/ips_param_struct_width/dut.sv r11u518repro/cases/hpo/ips_struct_var_width/dut.sv r11u518repro/cases/hpo/ps_param_struct/dut.sv r11u518repro/cases/hpo/ps_struct_left_bare/dut.sv
 
 ### `hpSelParenStrip`
 - commits: 2c7f693dc
@@ -14461,6 +14477,14 @@ laws with cases in the gate: 2599.
 - cases in the gate (tests/probe/): r11u293repro/cases/IF/if02_bodyfirst r11u293repro/cases/IF/if11_mixed v11u293repro/cases/VI/vi08_body_multi_decl v11u293repro/cases/VI/vi25_body_first_hier
 - cases in the evidence (tools/probe/): v11u293repro/cases/VI/vi16_bodyfirst_gen_proc/dut.sv v11u293repro/cases/VI/vi20_mixed_dirs_body_read/dut.sv
 
+### `ifaceMemberActualKeepsPath518`
+- commits: none on this branch
+- pass: r11u518repro (verified by v11u518repro)
+- switches: R11U518_HCKEEPPATH_OFF R11U518_OFF R11V518_HCKIND_OFF R11V518_POSTNOTD_OFF
+- source: src/ModuleEmit.cpp(7) src/UhdmExporter.cpp(4)
+- cases in the gate (tests/probe/): r11u518repro/cases/hca/bitsel r11u518repro/cases/hca/gen_scope r11u518repro/cases/hca/localinst r11u518repro/cases/hca/net_member r11u518repro/cases/hca/nomodport r11u518repro/cases/hca/ordered r11u518repro/cases/hca/ownport_net r11u518repro/cases/hca/partsel r11u518repro/cases/hca/var_named v11u518repro/cases/vh/bit_int v11u518repro/cases/vh/concat_actual v11u518repro/cases/vh/conn_modport v11u518repro/cases/vh/enum_member v11u518repro/cases/vh/generic_port v11u518repro/cases/vh/inout_port v11u518repro/cases/vh/int_logic_concat v11u518repro/cases/vh/last_writer v11u518repro/cases/vh/mixed_named_local v11u518repro/cases/vh/not_actual v11u518repro/cases/vh/not_actual_td v11u518repro/cases/vh/ordered_struct v11u518repro/cases/vh/param_iface v11u518repro/cases/vh/port_mp_wire_out v11u518repro/cases/vh/struct_field v11u518repro/cases/vh/struct_whole v11u518repro/cases/vh/ternary_actual v11u518repro/cases/vh/two_inst v11u518repro/cases/vh/two_level v11u518repro/cases/vh/unpacked_elem v11u518repro/cases/vh/unpacked_whole v11u518repro/cases/vk/byte_only v11u518repro/cases/vk/int_arr v11u518repro/cases/vk/int_bitsel v11u518repro/cases/vk/int_only v11u518repro/cases/vk/int_ordered v11u518repro/cases/vk/integer_only v11u518repro/cases/vk/longint_only v11u518repro/cases/vk/mixed_int_logic v11u518repro/cases/vk/real_only v11u518repro/cases/vk/shortint_only
+- cases in the evidence (tools/probe/): r11u518repro/cases/hca/exprop/dut.sv v11u518repro/cases/vb/based_idx/dut.sv v11u518repro/cases/vb/gen_member_struct/dut.sv v11u518repro/cases/vb/method_call/dut.sv v11u518repro/cases/vb/nested_iface/dut.sv v11u518repro/cases/vb/param_index_comp/dut.sv v11u518repro/cases/vb/two_d_arr/dut.sv v11u518repro/cases/ve/no_modport/dut.sv v11u518repro/cases/ve/range_desc/dut.sv v11u518repro/cases/ve/two_d/dut.sv v11u518repro/cases/vh/arr_elem_member/dut.sv v11u518repro/cases/vh/cast_actual/dut.sv v11u518repro/cases/vh/gen_generic/dut.sv v11u518repro/cases/vh/gen_member/dut.sv v11u518repro/cases/vh/ipsel_param/dut.sv v11u518repro/cases/vh/struct_net/dut.sv v11u518repro/cases/vk/int_not/dut.sv v11u518repro/cases/vo/plain_bound_mixed/dut.sv
+
 ### `ifaceMemberTrailIdxNamesByPath147`
 - commits: b6af876cd
 - pass: r11u147repro (verified by r11v147repro)
@@ -14477,6 +14501,14 @@ laws with cases in the gate: 2599.
 - cases in the gate (tests/probe/): r10uvm226repro/grid226/a12_pkgimport
 - cases in the evidence (tools/probe/): r10uvm222repro/grid222/a1_home.sv r10uvm222repro/grid222/a2_qual.sv r10uvm222repro/grid222/a3_holder.sv r10uvm222repro/grid222/a4_dpi.sv r10uvm222repro/grid222/a5_edge.sv r10uvm222repro/grid222/a6_reject.sv r10v222repro/arms/v222_escparen.sv r10v222repro/arms/v222_kinds.sv r10v222repro/arms/v222_paren.sv r10v222repro/arms/v222_parenrecv.sv
 - also mentioned by: r10uvm226repro r10v223repro r10v225repro
+
+### `ifacePortArrElemConnSyntax518`
+- commits: none on this branch
+- pass: r11u518repro (verified by v11u518repro)
+- switches: R11U518_HPLITIDXBITSEL_OFF R11U518_IFPORTARRELEM_OFF
+- source: src/ModuleEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u518repro/cases/iae/local_elem r11u518repro/cases/iae/local_elem_gen r11u518repro/cases/iae/port_elem_const r11u518repro/cases/iae/port_elem_gen r11u518repro/cases/iae/port_elem_ordered v11u518repro/cases/ve/gen_if_inside v11u518repro/cases/ve/gen_ordered v11u518repro/cases/ve/local_and_port v11u518repro/cases/ve/range_asc v11u518repro/cases/ve/two_deep v11u518repro/cases/ve/whole_pass
+- cases in the evidence (tools/probe/): v11u518repro/cases/ve/expr_idx/dut.sv v11u518repro/cases/ve/hex_idx/dut.sv v11u518repro/cases/ve/param_idx/dut.sv v11u518repro/cases/ve/spaces/dut.sv
 
 ### `ifacePortArrMemberChainPath401`
 - commits: c51d5b5f4
@@ -14518,7 +14550,7 @@ laws with cases in the gate: 2599.
 - commits: 73c550303
 - pass: r11u257repro (verified by v11u257repro)
 - switches: R11U257_DGLHSIDX_OFF R11U257_FWKIND_OFF R11U257_FWSPEC_OFF R11U257_GENLPADD_OFF R11U257_GENLPLEFT_OFF R11U257_IFPORTHC_OFF R11U257_IMPLDIM1_OFF R11U257_OFF R11V257_CLONETFORDER_OFF R11V257_HCORDER_OFF
-- source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
+- source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(1)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq OneNetModPort OneNetModport Rggen SeqDriver SimpleUVM SizeOfUnsignedParameter
 - cases in the gate (tests/probe/): r11u257repro/cases/R/r01_gen_iface_member r11u257repro/cases/R/r02_nogen_iface_member r11u257repro/cases/R/r03_inst_member r11u257repro/cases/R/r04_generic_port r11u257repro/cases/R/r05_select r11u257repro/cases/R/r06_two_users r11u257repro/cases/R/r07_positional r11u257repro/cases/R/r09_op r11u257repro/cases/R/r10_two_insts r11u257repro/cases/R/r11_gen_two r11u257repro/cases/R/r12_two_level r11u257repro/cases/R/r13_array_elem r11u257repro/cases/R/r14_gen_inst v11u257repro/cases/R/vr01_child_iface v11u257repro/cases/R/vr02_child_program v11u257repro/cases/R/vr04_two_ifports v11u257repro/cases/R/vr05_same_inst_two_ports v11u257repro/cases/R/vr06_output_member v11u257repro/cases/R/vr08_gen_encl_top v11u257repro/cases/R/vr09_member_also_assigned v11u257repro/cases/R/vr10_two_encl_insts v11u257repro/cases/R/vr11_wildcard v11u257repro/cases/R/vr12_bit_select
 - cases in the evidence (tools/probe/): r11u257repro/cases/R/r08_net_member/dut.sv v11u257repro/cases/R/vr07_kinds/dut.sv
@@ -14540,7 +14572,7 @@ laws with cases in the gate: 2599.
 - source: src/ModuleEmit.cpp(2)
 - cases in the gate (tests/probe/): r10rggen9repro/t8 r10rggen9repro/t9
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r10rggen9repro v11u257repro
+- also mentioned by: r10rggen9repro r11u518repro v11u257repro
 
 ### `ifacePortViewActualScopeGate16`
 - commits: f969774f6
@@ -14635,7 +14667,7 @@ laws with cases in the gate: 2599.
 - source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u155repro/cases/IC/i01 r11u155repro/cases/IC/i02 r11u155repro/cases/IC/i03 r11u155repro/cases/IC/i04 r11u155repro/cases/IC/i05 r11u155repro/cases/IC/i06 r11u155repro/cases/IC/i07 r11u155repro/cases/IC/i08 r11u155repro/cases/IC/i09 r11u162verify/cases/cx/x05_elem_path_and_child_port r11u162verify/cases/cx/x06_elem_read_and_child_port r11u162verify/cases/cx/x12_elem_ps_and_child_port r11u162verify/cases/isc/c01_sliced_member r11u162verify/cases/isc/c02_width_conv r11u162verify/cases/isc/c04_iface_array_elem r11u162verify/cases/isc/c05_macro_conn r11u162verify/cases/isc/c06_inst_modport_conn r11u162verify/cases/isc/c07_concat_member r11u162verify/cases/isc/c08_macro_first_then_plain r11u162verify/cases/isc/c09_two_views_two_modports r11u162verify/cases/isc/c10_bitsel_member r11u162verify/cases/isc/c11_bare_then_sliced r11u162verify/cases/isc/c12_sliced_then_bare r11u162verify/cases/isc/c13_ips_member v11u155repro/cases/IC/c01 v11u155repro/cases/IC/c02 v11u155repro/cases/IC/c03 v11u155repro/cases/IC/c04 v11u155repro/cases/IC/c05 v11u155repro/cases/IC/c06 v11u155repro/cases/IC/c08 v11u155repro/cases/IC/c09 v11u155repro/cases/IC/c10 v11u155repro/cases/IC/c11 v11u155repro/cases/IC/c12 v11u155repro/cases/IC/c13 v11u155repro/cases/IC/c15 v11u155repro/cases/IC/c16
 - cases in the evidence (tools/probe/): r11u162verify/cases/isc/c03_escaped_port/dut.sv r11u166mac/cases/ds/c05_macro_conn/dut.sv r11u166mac/cases/ds/c08_macro_first_then_plain/dut.sv v11u155repro/cases/IC/c07/dut.sv v11u155repro/cases/IC/c14/dut.sv
-- also mentioned by: r11u162verify r11u217verify v11u209repro
+- also mentioned by: r11u162verify r11u217verify r11u518repro v11u209repro v11u518repro
 
 ### `ifaceSigConnSelectWrites162v`
 - commits: 0f607463f
@@ -18570,7 +18602,7 @@ laws with cases in the gate: 2599.
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u209repro/cases/IM/g03 r11u209repro/cases/IM/g05 r11u209repro/cases/IM/m01 r11u209repro/cases/IM/m02 r11u209repro/cases/IM/m04 r11u209repro/cases/IM/m05 r11u209repro/cases/IM/m06 r11u209repro/cases/IM/m07 r11u217verify/cases/IM/m04 v11u209repro/cases/IM/v01 v11u209repro/cases/IM/v03 v11u209repro/cases/IM/v04 v11u209repro/cases/IM/v05 v11u209repro/cases/IM/v06 v11u209repro/cases/IM/v07 v11u209repro/cases/IM/v08 v11u209repro/cases/IM/v09 v11u209repro/cases/IM/v20 v11u209repro/cases/IM/v23 v11u209repro/cases/IM/v24 v11u209repro/cases/IM/v25 v11u209repro/cases/IM/v26 v11u209repro/cases/IM/v27 v11u209repro/cases/IM/v29 v11u209repro/cases/IM/v30
 - cases in the evidence (tools/probe/): r11u217verify/cases/IM/m01/dut.sv r11u217verify/cases/IM/m08/dut.sv v11u209repro/cases/IM/v10/dut.sv v11u209repro/cases/IM/v11/dut.sv
-- also mentioned by: r11u217verify
+- also mentioned by: r11u217verify r11u518repro v11u518repro
 
 ### `modportPortViewParamDef164`
 - commits: e3f14d0a6 35ed40565
@@ -18630,7 +18662,7 @@ laws with cases in the gate: 2599.
 - source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u217verify/cases/IM/m03 v11u209repro/cases/IM/v19 v11u209repro/cases/IM/v22
 - cases in the evidence (tools/probe/): r11u217verify/cases/IM/m07/dut.sv v11u209repro/cases/IM/v28/dut.sv
-- also mentioned by: r11u217verify
+- also mentioned by: r11u217verify v11u518repro
 
 ### `mpOrphanSkipConcat209v`
 - commits: none on this branch
@@ -23521,7 +23553,7 @@ laws with cases in the gate: 2599.
 - source: src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u209repro/cases/IM/g10 r11u209repro/cases/IM/m03 r11u209repro/cases/IM/m10 r11u209repro/cases/IM/m11 r11u209repro/cases/IM/m12 r11u209repro/cases/IM/m13 r11u209repro/cases/IM/m14 r11u209repro/cases/IM/m15 r11u209repro/cases/IM/m16 r11u217verify/cases/IM/m05 r11u217verify/cases/IM/m06 v11u209repro/cases/IM/v12 v11u209repro/cases/IM/v13 v11u209repro/cases/IM/v14 v11u209repro/cases/IM/v15 v11u209repro/cases/IM/v17
 - cases in the evidence (tools/probe/): v11u209repro/cases/IM/v16/dut.sv v11u209repro/cases/IM/v18/dut.sv
-- also mentioned by: r11u217verify
+- also mentioned by: r11u217verify r11u518repro v11u518repro
 
 ### `portConnParamFoldAtActual152`
 - commits: 78f8134a6
@@ -27317,7 +27349,7 @@ laws with cases in the gate: 2599.
 - corpus tests: BuildUVMPkg MiniAmiq SeqDriver SimpleUVM arb_idx_cast const_cast_signext func_typename_ret
 - cases in the gate (tests/probe/): r11u176repro/cases/PQ/q01_enum r11u176repro/cases/PQ/q02_struct r11u176repro/cases/PQ/q03_two_funcs r11u176repro/cases/PQ/q04_task r11u176repro/cases/PQ/q05_mix_bare r11u176repro/cases/PQ/q06_pkgfunc_other_pkg r11u176repro/cases/PQ/q07_spaced r11u176repro/cases/PQ/q08_port_and_formal r11u176repro/cases/PQ/q09_union r11u176repro/cases/PQ/q11_two_modules r11u176repro/cases/PQ/q12_alias r11u176repro/cases/PQ/q13_return_ctl r11u176repro/cases/PQ/q14_unpacked_formal r11u176repro/cases/PQ/q16_unused_func r11u176repro/cases/PQ/q17_struct_bare_import r11u176repro/cases/PQ/q18_struct_inside_pkg r11u176repro/cases/PQ/q19_func_input_dir r11u176repro/cases/PQ/q20_bare_input_dir r11u185verify/cases/TW/w04_qual_formal_imported_pkg r11u185verify/cases/TW/w05_three_containers r11u185verify/cases/TW/w14_cls_qual_imported_only r11u185verify/cases/TW/w15_qual_iface_ref_struct r11u185verify/cases/TW/w16_qual_union_modfunc v11u176repro/cases/PQ/q01_cls_other_pkg_qual v11u176repro/cases/PQ/q02_iface_func_qual_struct v11u176repro/cases/PQ/q03_rtl_qual_struct v11u176repro/cases/PQ/q04_rtl_qual_enum_case v11u176repro/cases/PQ/q05_two_pkgs_same_name v11u176repro/cases/PQ/q06_qual_and_import_other_mod v11u176repro/cases/PQ/q07_qual_unpacked_struct v11u176repro/cases/PQ/q08_qual_task_output v11u176repro/cases/PQ/q09_qual_prog v11u176repro/cases/PQ/q10_qual_typedef_in_module_pkgtype v11u176repro/cases/PQ/q11_ref_dir v11u176repro/cases/PQ/q12_const_ref_dir v11u176repro/cases/PQ/q13_input_two_declarators v11u176repro/cases/PQ/q14_inout_task v11u176repro/cases/PQ/q15_qual_packed_dim v11u176repro/cases/PQ/q16_qual_macro v11u176repro/cases/PQ/q17_qual_multiline v11u176repro/cases/PQ/q18_qual_unused_func_twice v11u176repro/cases/PQ/q19_qual_pasted v11u176repro/cases/PQ/q20_qual_macro_arg_func v11u176repro/cases/PQ/q21_qual_inactive_branch
 - cases in the evidence (tools/probe/): r11u176repro/cases/PQ/q15_in_pkg_self/dut.sv
-- also mentioned by: r11u180repro r11u185verify r11u193repro r11u196repro r11u223repro r11u299repro r11u492repro v11u193repro
+- also mentioned by: r11u180repro r11u185verify r11u193repro r11u196repro r11u223repro r11u299repro r11u492repro r11u518repro v11u193repro
 
 ### `tfArgQualVecTdShared492`
 - commits: c02c05def
@@ -32138,6 +32170,7 @@ lists it under the law).
 | r11u515repro |  | `paramFoldRetTs515` | 25 | 7 |
 | r11u516repro |  | `bitsSelectStripsDims516` `caOpConstArgBare516` `evalFuncParamFoldSize516` `evalFuncRetFillReached516` `evalFuncUnsizedFill516` `packedTableElemFold516` | 46 | 20 |
 | r11u517repro |  | `modTdArrDimSymbolic517` | 6 | 9 |
+| r11u518repro |  | `hpLitIdxElemBitSel518` `hpSelOpHierPathRender518` `ifaceMemberActualKeepsPath518` `ifacePortArrElemConnSyntax518` | 26 | 8 |
 | r11u519repro |  | `blockAttrSkipsToBegin519` `evalFuncNestedRetTs519` `evalFuncRetNameTs519` `forInitDeclListSpan519` `tfItemSignedDimSpan519` `typedParamFoldTs519` | 35 | 7 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u520repro |  | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 31 | 8 |
@@ -32529,6 +32562,7 @@ lists it under the law).
 | v11u515repro | r11u515repro | `paramFoldRetTs515` | 62 | 36 |
 | v11u516repro | r11u516repro | `bitsSelectStripsDims516` `caOpConstArgBare516` `evalFuncParamFoldSize516` `evalFuncRetFillReached516` `evalFuncUnsizedFill516` `packedTableElemFold516` | 47 | 95 |
 | v11u517repro | r11u517repro | `modTdArrDimSymbolic517` `modTdElemDefClone517` `modTdElemElabCopy517` `structNoDefOvPat517` `utdVarFoldAtomElem517` | 46 | 22 |
+| v11u518repro | r11u518repro | `hpLitIdxElemBitSel518` `hpSelOpHierPathRender518` `ifaceMemberActualKeepsPath518` `ifacePortArrElemConnSyntax518` | 53 | 21 |
 | v11u519repro | r11u519repro | `blockAttrSkipsToBegin519` `evalFuncNestedRetTs519` `evalFuncRetNameTs519` `forInitDeclListSpan519` `tfItemSignedDimSpan519` `typedParamFoldTs519` | 63 | 27 |
 | v11u520repro | r11u520repro | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 50 | 28 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |

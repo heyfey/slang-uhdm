@@ -14116,9 +14116,63 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                     // An interface-ARRAY element connection (.b(arr[0])) is a
                     // bit_select on the module_array, named by the array and
                     // scoped by the child instance (work@dut.p0.arr) — Surelog.
+                    // § ifacePortArrElemConnSyntax518, the DEFINITION view:
+                    // a literal-index element of the enclosing module's own
+                    // interface-array PORT (`.o(arr[1])`) is bound by slang
+                    // to an expression spanning `arr` alone, so the ref_obj
+                    // below was named `arr` and the bit_select arm never
+                    // fired (golden: bit_select `work@mid.u0.arr`, index
+                    // constant, both spanning the index).  The written text
+                    // and its range come from the connection syntax.
+                    std::optional<SourceRange> defRange518;
+                    std::string defRaw518;
+                    if (conn->port.kind == SymbolKind::InterfacePort &&
+                        h->UhdmType() == UHDM::uhdmref_obj &&
+                        std::string(((UHDM::ref_obj*)h)->VpiName()).find('[') ==
+                            std::string::npos &&
+                        [&]() {
+                            const Symbol* bs518 =
+                                body.find(std::string(((UHDM::ref_obj*)h)->VpiName()));
+                            return bs518 && bs518->kind == SymbolKind::InterfacePort;
+                        }() &&
+                        lawOn(518, "R11U518_IFPORTARRELEM_OFF")) {
+                        const syntax::ExpressionSyntax* sx518 = nullptr;
+                        if (auto* npc518 = findConnSyntax(child, conn->port.name))
+                            sx518 = connActualSyntax(npc518->expr);
+                        else if (auto* isy518 = child.getSyntax();
+                                 isy518 && isy518->kind ==
+                                               syntax::SyntaxKind::HierarchicalInstance) {
+                            auto pcs518 = child.getPortConnections();
+                            size_t k518 = 0;
+                            while (k518 < pcs518.size() && pcs518[k518] != conn)
+                                k518++;
+                            auto& cl518 =
+                                isy518->as<syntax::HierarchicalInstanceSyntax>().connections;
+                            if (k518 < cl518.size() &&
+                                cl518[k518]->kind == syntax::SyntaxKind::OrderedPortConnection)
+                                sx518 = connActualSyntax(
+                                    cl518[k518]->as<syntax::OrderedPortConnectionSyntax>().expr);
+                        }
+                        if (sx518) {
+                            std::string t518 = rawText(sx518->sourceRange());
+                            std::string rn518(((UHDM::ref_obj*)h)->VpiName());
+                            auto lb518 = t518.find('[');
+                            if (t518.size() > 2 && t518.back() == ']' &&
+                                lb518 != std::string::npos &&
+                                t518.substr(0, lb518) == rn518 &&
+                                t518.find_first_not_of("0123456789 \t", lb518 + 1) ==
+                                    t518.size() - 1) {
+                                lawTrace(518, "§ ifacePortArrElemConnSyntax518 def",
+                                         prefix + "." + std::string(child.name) + " " + t518);
+                                defRaw518 = t518;
+                                defRange518 = sx518->sourceRange();
+                            }
+                        }
+                    }
                     if (conn->port.kind == SymbolKind::InterfacePort &&
                         h->UhdmType() == UHDM::uhdmref_obj) {
-                        std::string rn(((UHDM::ref_obj*)h)->VpiName());
+                        std::string rn(defRange518 ? defRaw518
+                                                   : std::string(((UHDM::ref_obj*)h)->VpiName()));
                         if (auto lb = rn.find('[');
                             lb != std::string::npos && !rn.empty() &&
                             rn.back() == ']') {
@@ -14144,8 +14198,8 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             // Surelog spans this synthesized bit_select (and
                             // its index constant) over the INDEX token only,
                             // not the whole `arr[0]` connection expression.
-                            SourceRange ixr9 =
-                                ifaceElemIndexRange(expr->sourceRange);
+                            SourceRange ixr9 = ifaceElemIndexRange(
+                                defRange518 ? *defRange518 : expr->sourceRange);
                             setLoc(bs, ixr9);
                             auto* ic = s.MakeConstant();
                             ic->VpiValue("UINT:" + idxS);
@@ -20260,6 +20314,28 @@ static void elemConcatNames422(
     }
 }
 
+// § ifaceMemberActualKeepsPath518 (v11u518 fix): the kinds Surelog's
+// NetlistElaboration isVarOrNet lists (NetlistElaboration.cpp:1548-1563); a
+// port actual reduced to one of them is recompiled unreduced.
+static bool hcKeepKind518(const UHDM::any* o) {
+    if (!o)
+        return false;
+    switch (o->UhdmType()) {
+        case UHDM::uhdmlogic_var:
+        case UHDM::uhdmbit_var:
+        case UHDM::uhdmpacked_array_var:
+        case UHDM::uhdmarray_var:
+        case UHDM::uhdmstruct_var:
+        case UHDM::uhdmenum_var:
+        case UHDM::uhdmlogic_net:
+        case UHDM::uhdmarray_net:
+        case UHDM::uhdmstruct_net:
+            return true;
+        default:
+            return false;
+    }
+}
+
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -24349,6 +24425,66 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     iconn && connectionExpr(*iconn)
                         ? rawText(connectionExpr(*iconn)->sourceRange)
                         : std::string{};
+                // § ifacePortArrElemConnSyntax518 — an ELEMENT of the
+                // enclosing module's own interface-ARRAY PORT as the actual
+                // (`.o(arr[i])`, `.o(arr[1])`, `arr` a `bif.mp arr[N]` port):
+                // slang binds it to an ArbitrarySymbolExpression whose range
+                // covers the port NAME alone, so connRaw read `arr`, the
+                // interface-array element arm below never fired and the
+                // HighConn fell through to a ref_obj named by the element
+                // instance (empty: `work@top.m.`).  Golden's elaborated
+                // high_conn is the bit_select of every other interface-array
+                // element actual (NetlistElaboration.cpp:1536-1584, the named
+                // connection's Reduce::Yes compile of `arr[i]` is a select,
+                // kept; :1238-1295 the ordered one): named by the array,
+                // scoped by the child, spanning the index, its index the
+                // element's constant.  The written text and range are read
+                // off the connection SYNTAX (named, else the ordered
+                // connection at the port's position).  Grid
+                // tools/probe/r11u518repro/cases/iae.  Switch
+                // R11U518_IFPORTARRELEM_OFF.
+                std::optional<SourceRange> connRange518;
+                if (conn.first && iconn && connectionExpr(*iconn) &&
+                    connRaw.find('[') == std::string::npos &&
+                    lawOn(518, "R11U518_IFPORTARRELEM_OFF")) {
+                    const Symbol* rs518 = nullptr;
+                    for (auto* ps518 = inst.getParentScope(); ps518 && !rs518;
+                         ps518 = ps518->asSymbol().kind == SymbolKind::InstanceBody
+                                     ? nullptr
+                                     : ps518->asSymbol().getParentScope())
+                        rs518 = ps518->find(connRaw);
+                    if (rs518 && rs518->kind == SymbolKind::InterfacePort) {
+                        const syntax::ExpressionSyntax* sx518 = nullptr;
+                        if (auto* npc518 = findConnSyntax(inst, ip.name))
+                            sx518 = connActualSyntax(npc518->expr);
+                        else if (auto* isy518 = inst.getSyntax();
+                                 isy518 && isy518->kind ==
+                                               syntax::SyntaxKind::HierarchicalInstance) {
+                            auto pcs518 = inst.getPortConnections();
+                            size_t k518 = 0;
+                            while (k518 < pcs518.size() && pcs518[k518] != iconn)
+                                k518++;
+                            auto& cl518 =
+                                isy518->as<syntax::HierarchicalInstanceSyntax>().connections;
+                            if (k518 < cl518.size() &&
+                                cl518[k518]->kind == syntax::SyntaxKind::OrderedPortConnection)
+                                sx518 = connActualSyntax(
+                                    cl518[k518]->as<syntax::OrderedPortConnectionSyntax>().expr);
+                        }
+                        if (sx518) {
+                            std::string t518 = rawText(sx518->sourceRange());
+                            if (t518.size() > 2 && t518.back() == ']' &&
+                                t518.find('[') != std::string::npos &&
+                                t518.find('.') == std::string::npos &&
+                                t518.compare(0, connRaw.size(), connRaw) == 0) {
+                                lawTrace(518, "§ ifacePortArrElemConnSyntax518",
+                                         prefix + "." + std::string(ip.name) + " " + t518);
+                                connRaw = t518;
+                                connRange518 = sx518->sourceRange();
+                            }
+                        }
+                    }
+                }
                 if (conn.first && connRaw.find('.') != std::string::npos) {
                     // Modport-qualified connection (s.mon): hier_path HighConn
                     // [s (name-only), mon (child-port-scoped fullname)].
@@ -24466,7 +24602,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // whole `arr[0]` connection expression.
                         if (iconn && connectionExpr(*iconn))
                             setLoc(bs, ifaceElemIndexRange(
-                                           connectionExpr(*iconn)->sourceRange));
+                                           (connRange518 ? *connRange518 : connectionExpr(*iconn)->sourceRange)));
                         // § ifaceElemPosSelWholeSpan311 (r11u311) — an ordered
                         // connection list whose first terminal is a net lvalue
                         // is a udp_instantiation to Surelog's parser
@@ -24490,7 +24626,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 if (p311->kind == syntax::SyntaxKind::BindDirective)
                                     bind311 = true;
                             if (!bind311) {
-                                setLoc(bs, connectionExpr(*iconn)->sourceRange);
+                                setLoc(bs, (connRange518 ? *connRange518 : connectionExpr(*iconn)->sourceRange));
                                 lawTrace(311, "ifaceElemPosSelWholeSpan311",
                                          prefix + "." + std::string(ip.name) + " " +
                                              connRaw);
@@ -24507,7 +24643,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         ic->VpiParent(bs);
                         if (iconn && connectionExpr(*iconn))
                             setLoc(ic, ifaceElemIndexRange(
-                                           connectionExpr(*iconn)->sourceRange));
+                                           (connRange518 ? *connRange518 : connectionExpr(*iconn)->sourceRange)));
                         // § genvarIdxFoldRerender14.  The three lines above
                         // are the SOURCE TEXT of the index: right for the
                         // literal `arr[0]` this site was written for, and
@@ -27133,7 +27269,38 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // Decoded on tools/probe/r10rggen9repro/t8.sv, which pairs
                     // both bases and both shapes in one file; the Rggen reach
                     // is rggen_register_common:44/45 (55 census rows).
-                    if (h && h->UhdmType() == UHDM::uhdmhier_path) {
+                    // § ifaceMemberActualKeepsPath518 — SUPERSEDES the rule
+                    // above at Surelog v1.88 (7aaa918d99): high_conn_ now
+                    // recompiles a port actual WITHOUT reduction whenever the
+                    // reduced result is a variable or net
+                    // (NetlistElaboration.cpp:1269-1293, the ordered path;
+                    // :1548-1584, the named path) and keeps the unreduced
+                    // hier_path / select / operation, so the modport member
+                    // is no longer resolved to the interface's variable, the
+                    // variable stays under its interface_inst (no
+                    // § ifacePortMemberHighConnParent257 re-parent) and a
+                    // select on it is kept.  The hier_path we emit is the
+                    // unreduced form already.  Grid
+                    // tools/probe/r11u518repro/cases/hca.  Switch:
+                    // R11U518_HCKEEPPATH_OFF.
+                    static const bool keepPath518 =
+                        lawOn(518, "R11U518_HCKEEPPATH_OFF");
+                    // § ifaceMemberActualKeepsPath518, verifier fix
+                    // (v11u518): Surelog's isVarOrNet (NetlistElaboration.cpp
+                    // :1548-1563) lists logic_var, bit_var, packed_array_var,
+                    // array_var, struct_var, enum_var, logic_net, array_net
+                    // and struct_net only.  A member of any other kind (int,
+                    // integer, byte, shortint, longint, real: int_var,
+                    // integer_var, ...) still reduces to the view's object and
+                    // is handed to the child port as before v1.88 (grid
+                    // tools/probe/v11u518repro/cases/vk: pristine EQUAL, the
+                    // unconditional keep STRICT fullname(5)).  The old
+                    // resolution runs and is skipped only for a listed kind.
+                    // Switch R11V518_HCKIND_OFF (the unconditional keep).
+                    static const bool kind518v = lawFixOn(518, "R11V518_HCKIND_OFF");
+                    if (keepPath518 && !kind518v && h && h->UhdmType() == UHDM::uhdmhier_path)
+                        lawTrace(518, "§ ifaceMemberActualKeepsPath518", std::string(h->VpiName()));
+                    if ((!keepPath518 || kind518v) && h && h->UhdmType() == UHDM::uhdmhier_path) {
                         const Expression* cur9 = &stripImplicitConv(*expr);
                         while (true) {
                             if (cur9->kind == ExpressionKind::ElementSelect)
@@ -27213,6 +27380,15 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                             vo9 = n9;
                                             break;
                                         }
+                            if (vo9 && keepPath518 && kind518v &&
+                                hcKeepKind518(vo9)) {
+                                lawTrace(518, "§ ifaceMemberActualKeepsPath518",
+                                         std::string(h->VpiName()));
+                                vo9 = nullptr;
+                            }
+                            else if (vo9 && keepPath518 && kind518v)
+                                lawTrace(518, "§ ifaceMemberActualKeepsPath518 unlisted kind",
+                                         std::string(h->VpiName()));
                             if (vo9) {
                                 h = vo9;
                                 // § ifacePortHcConnOrder257v: the connection's
@@ -63970,8 +64146,15 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         // A GENERIC port (`interface intf`) whose modport comes from the
         // connection keeps the port-view name (OneNetModPortGeneric's
         // `work@TOP.dut1.middle1.intf.drive`; grid IC i08).
+        // § ifaceMemberActualKeepsPath518 retires this law at Surelog v1.88:
+        // the member is no longer reduced to the view's object and handed to
+        // the child port (NetlistElaboration.cpp:1548-1584 recompiles it
+        // unreduced), so the view's net / variable keeps its port-view name
+        // (golden `work@top.m.p.a`, grid tools/probe/r11u518repro/cases/hca).
+        // R11U518_HCKEEPPATH_OFF restores it.
         if (portView && !connModport.empty() && !connModportFromConn &&
-            iface->Modports() && lawOn(155, "R11U155_IFSIGCHILD_OFF")) {
+            iface->Modports() && lawOn(155, "R11U155_IFSIGCHILD_OFF") &&
+            !lawOn(518, "R11U518_HCKEEPPATH_OFF")) {
             auto dot155 = prefix.rfind('.');
             if (dot155 != std::string::npos) {
                 std::string owner155 = prefix.substr(0, dot155);
