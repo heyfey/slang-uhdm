@@ -11416,8 +11416,115 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         return nullptr;
     };
     int n497 = 0;
+    // § evalFuncUnsizedFill516 (r11u516, R11U516_UNSIZEDFILL_OFF) — THE
+    // UNSIZED LITERAL A RUN STORES IS WIDENED TO ITS VARIABLE.  The same
+    // `ExprEval::setValueInInstance` arm that stamps the literal
+    // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:7849-7874)
+    // first rewrites a `vpiBinaryConst` of size -1 (`'0`, `'1`) in place:
+    // `size = ExprEval::size(lhsexp)` (the declared variable, else
+    // local_vars[lhs]'s typespec), `bval` = that many `1` when the value is
+    // non-zero, else `NumUtils::toBinary(size, 0)`; `VpiValue("BIN:" + bval)`,
+    // `VpiDecompile(bval)`, `VpiSize(size)`.  `c` is the body's own literal, so
+    // the definition listing carries the widened constant: golden grid
+    // tools/probe/r11u516repro/cases/U u01 u02 u06 u07 u09 u10 (`logic [7:0]
+    // r = '0;` -> BIN:00000000 size 8, `int t = '1;` -> 32 ones, a packed
+    // struct -> its width, a run with an unvalued formal too); a function no
+    // run reaches keeps `'0` at size -1 (u05).  `'x`/`'z` take the untyped
+    // arm and are not rewritten (u08).  The return statement's literal is
+    // § retUnbasedSizing's (StmtEmit.cpp).  Abstains on a variable whose type
+    // has no fixed integral width.
+    static const bool fill516 = lawOn(516, "R11U516_UNSIZEDFILL_OFF");
+    auto fill = [&](UHDM::constant* c) {
+        if (!fill516 || c->VpiSize() != -1 || c->VpiConstType() != vpiBinaryConst)
+            return;
+        auto it = keys.find(keyOf(c));
+        if (it == keys.end() || !it->second.second)
+            return;
+        auto* who = it->second.second;
+        if (!who->isValue())
+            return;
+        auto& t = who->as<slang::ast::ValueSymbol>().getType();
+        if (!t.isIntegral() || t.getBitWidth() == 0)
+            return;
+        std::string_view v = c->VpiValue();
+        if (v != "BIN:0" && v != "BIN:1")
+            return;
+        // `ExprEval::size` reads the declared range through the evaluator's
+        // placeholder scope, which holds a parameter only as the value its
+        // param_assign was written with: a bound over a parameter whose
+        // value is not a literal (`localparam int PW = $clog2(D) + 1;
+        // logic [PW-1:0] r; r = '0;`) does not size, and the rewrite runs at
+        // width 1 (golden u12, uhdm2rtlil func_downward_loop); a literal-valued
+        // parameter sizes (u11, u13).
+        size_t w = (size_t)t.getBitWidth();
+        if (auto dt = who->getDeclaredType())
+            if (auto ts = dt->getTypeSyntax())
+                if (auto* sc = who->getParentScope()) {
+                    bool unsized = false, overridden = false;
+                    static const bool basedFix516 = lawFixOn(516, "R11V516_BASEDLIT_OFF");
+                    static const bool overFix516 = lawFixOn(516, "R11V516_OVERRIDE_OFF");
+                    std::function<void(const slang::syntax::SyntaxNode&)> scan =
+                        [&](const slang::syntax::SyntaxNode& n) {
+                            for (uint32_t i = 0; i < n.getChildCount(); i++) {
+                                if (auto* ch = n.childNode(i)) {
+                                    scan(*ch);
+                                    continue;
+                                }
+                                auto tk = n.childToken(i);
+                                if (tk.kind != slang::parsing::TokenKind::Identifier)
+                                    continue;
+                                auto* ls = sc->lookupName(tk.valueText());
+                                if (ls && ls->kind == SymbolKind::Parameter) {
+                                    auto* in = ls->as<slang::ast::ParameterSymbol>().getInitializer();
+                                    if (!in || stripImplicitConv(*in).kind !=
+                                                   ExpressionKind::IntegerLiteral)
+                                        unsized = true;
+                                    // verifier fix R11V516_BASEDLIT_OFF — only
+                                    // a plain decimal literal sizes: a based
+                                    // or sized one (`'d12`, `4'hc`, `12'd12`,
+                                    // `32'sd12`, `int W = 32'd12`) runs at
+                                    // width 1 (golden v11u516 W w01-w04 w06
+                                    // w07 w09 w12, A a29; `12`, `(12)`,
+                                    // `logic [7:0] W = 12` size: w05 w08 w10)
+                                    else if (basedFix516) {
+                                        auto& il = stripImplicitConv(*in);
+                                        const slang::syntax::SyntaxNode* sx = il.syntax;
+                                        while (sx && sx->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+                                            sx = sx->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+                                        if (!sx || sx->kind !=
+                                                       slang::syntax::SyntaxKind::IntegerLiteralExpression)
+                                            unsized = true;
+                                    }
+                                    // verifier fix R11V516_OVERRIDE_OFF — the
+                                    // placeholder holds the DEFAULT value, so
+                                    // an overridden parameter's instance type
+                                    // is not the width the run sizes at
+                                    // (golden v11u516 A a20: 8, not the
+                                    // override's 16): abstain
+                                    if (overFix516 && isOverriddenParam(*ls) &&
+                                        !paramInitCallsSub516(*who))
+                                        overridden = true;
+                                }
+                            }
+                        };
+                    scan(*ts);
+                    if (overridden)
+                        return;
+                    if (unsized)
+                        w = 1;
+                }
+        std::string b(w, v == "BIN:1" ? '1' : '0');
+        c->VpiValue("BIN:" + b);
+        c->VpiDecompile(b);
+        c->VpiSize((int)w);
+        lawTrace(516, "§ evalFuncUnsizedFill516",
+                 std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
+                     std::to_string(c->VpiColumnNo()));
+    };
     auto put = [&](UHDM::any* c0, const UHDM::typespec* ts) {
         auto* c = (UHDM::constant*)c0;
+        if (lit497 && ts)
+            fill(c);
         if (!lit497 || !ts || c->Typespec())
             return;
         auto* rt = s.MakeRef_typespec();
@@ -11571,6 +11678,23 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     auto& ds = keyDefs[it->first];
                     if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
                         return;
+                }
+                // § evalFuncRetFillReached516 — the run reached this return:
+                // the parked literal takes § retUnbasedSizing's fill.
+                {
+                    auto& df516 = retFillDefer516();
+                    auto dit = df516.find((UHDM::constant*)r);
+                    if (dit != df516.end()) {
+                        auto* c516 = (UHDM::constant*)r;
+                        c516->VpiDecompile(dit->second);
+                        c516->VpiSize((int)dit->second.size());
+                        c516->VpiValue("BIN:" + dit->second);
+                        c516->VpiConstType(vpiBinaryConst);
+                        lawTrace(516, "§ evalFuncRetFillReached516",
+                                 std::string(c516->VpiFile()) + ":" +
+                                     std::to_string(c516->VpiLineNo()));
+                        df516.erase(dit);
+                    }
                 }
                 put(const_cast<UHDM::any*>((const UHDM::any*)r), tsOfVar(tf->Return()));
             }
@@ -11762,13 +11886,33 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         // a call under an operator (p10), a fold our emission does not make,
         // or a value the replay did not reach abstains.
         // R11U515_PARAMFOLDTS_OFF.
+        static const bool pf516 = lawOn(516, "R11U516_PARAMFOLD_OFF");
         for (auto& [pa, sc] : elabPas515) {
             if (!law515)
                 break;
             auto* lhs = pa->Lhs();
             auto* r = pa->Rhs();
+            // verifier fix R11V516_FOLD514_OFF (v11u516) — ONE RULE, THREE
+            // SITES.  § constFuncFoldReturnTs514 (ParamEmit.cpp, at
+            // emission) types an untyped call-valued parameter with the
+            // function's RETURN typespec and width; this law, run after the
+            // 497 replay, knows the variable the value was really stored
+            // under (a local for `return t`, golden r11u515 P p06), clones
+            // its typespec and types the `assign y = P;` copy.  Where the
+            // replay folded the call, this law's typing replaces 514's (the
+            // 514 typing alone left r11u515 CA p01-p15 and v11u515 A/C
+            // NOT_EQUAL at 0543368e9); where it did not, 514's stays.
+            static const bool fold514v = lawFixOn(516, "R11V516_FOLD514_OFF");
+            const UHDM::typespec* ts514 = nullptr;
+            if (r && r->UhdmType() == UHDM::uhdmconstant &&
+                ((const UHDM::constant*)r)->Typespec() && fold514v) {
+                auto f5 = funcFold514().find((UHDM::constant*)r);
+                if (f5 != funcFold514().end() &&
+                    ((const UHDM::constant*)r)->Typespec()->Actual_typespec() == f5->second)
+                    ts514 = f5->second;
+            }
             if (!lhs || !r || r->UhdmType() != UHDM::uhdmconstant ||
-                ((const UHDM::constant*)r)->Typespec())
+                (((const UHDM::constant*)r)->Typespec() && !ts514))
                 continue;
             auto it = folds515.find(
                 Key{std::string(lhs->VpiFile()), lhs->VpiLineNo(), lhs->VpiColumnNo(), 0, 0});
@@ -11785,23 +11929,78 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             auto* ts = ownerTs(*fw.second);
             if (!ts)
                 continue;
+            // verifier fix R11V516_NOCLONE_OFF (v11u516) — evalFunc clones
+            // the returned constant only for a LOGIC return type
+            // (ExprEval.cpp:8649-8684: `tps->UhdmType() ==
+            // uhdmlogic_typespec` -> clone_tree(c)); any other return type
+            // hands back the stored object itself, whose reference points at
+            // the declared typespec, no clone in the tail (golden r11u514 CF
+            // f01 f02 f04 f06 f09, v11u515 A a08 a19 a38 a41 a45 a46, C c08
+            // c38: the bytes § constFuncFoldReturnTs514 wrote).
+            bool clone516 = true;
+            if (lawFixOn(516, "R11V516_NOCLONE_OFF")) {
+                auto* rtf = tfOf(*fw.first);
+                auto* rts516 =
+                    rtf && rtf->UhdmType() == UHDM::uhdmfunction
+                        ? tsOfVar(((const UHDM::function*)rtf)->Return())
+                        : nullptr;
+                clone516 = !rts516 || rts516->UhdmType() == UHDM::uhdmlogic_typespec;
+            }
             UHDM::ElaboratorContext ctx515(&s, false, /*muteErrors=*/true);
-            auto* cl = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx515);
+            auto* cl = clone516 ? (UHDM::typespec*)UHDM::clone_tree(ts, &ctx515)
+                                : const_cast<UHDM::typespec*>(ts);
             if (!cl)
                 continue;
             auto* c = (UHDM::constant*)r;
+            if (ts514) {
+                // drop 514's reference (its actual is the function's own
+                // return typespec): the constant reads as 515 alone wrote it
+                auto* r514 = c->Typespec();
+                c->Typespec(nullptr);
+                s.Erase(r514);
+                lawTrace(516, "§ fold514Reconciled", std::string(lhs->VpiName()));
+            }
             auto* rt = s.MakeRef_typespec();
             rt->VpiParent(c);
             rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
-            cl->VpiParent(rt);
+            if (clone516)
+                cl->VpiParent(rt);
             rt->Actual_typespec(cl);
             c->Typespec(rt);
             auto& who = *fw.second;
-            if (who.isValue() && (c->VpiConstType() == vpiUIntConst ||
+            // verifier fix R11V516_SHAREDCA_OFF (v11u516) — a constant the
+            // `assign y = P;` fold shares (an INT, adjustSize'd IN PLACE to
+            // the left side, § caFoldTsFollowsPa487) already has its final
+            // width: golden v11u515 C c38 (size 8 under an 8-bit y)
+            const bool shared516 = lawFixOn(516, "R11V516_SHAREDCA_OFF") && c->VpiParent() &&
+                                   c->VpiParent()->UhdmType() == UHDM::uhdmcont_assign;
+            if (shared516)
+                ;
+            else if (who.isValue() && (c->VpiConstType() == vpiUIntConst ||
                                   c->VpiConstType() == vpiIntConst)) {
                 auto w = who.as<slang::ast::ValueSymbol>().getType().getBitstreamWidth();
                 if (w > 0 && w <= 64)
                     c->VpiSize((int)w);
+            }
+            // § evalFuncParamFoldSize516 (r11u516, R11U516_PARAMFOLD_OFF;
+            // widens § paramFoldRetTs515, reconciled by v11u516) — THE WIDTH
+            // FOLLOWS THE STORED VARIABLE IN EVERY VALUE FORM.  The returned
+            // object is the one setValueInInstance stored (ExprEval.cpp:
+            // 8608-8650, :7876-7896), and an untyped parameter has no
+            // typespec of its own for adjustSize to apply
+            // (DesignElaboration.cpp:2609-2622), so a value our fold writes
+            // in another form (BIN, HEX, wider than 64 bits) is as wide as
+            // the stored variable's integral type too (golden FuncStatic
+            // `value1 = accumulate1(2)`, `static int acc`: size 32;
+            // tools/probe/r11u516repro/cases/F).
+            else if (pf516 && who.isValue() && c->VpiConstType() != vpiRealConst &&
+                     c->VpiConstType() != vpiStringConst) {
+                auto& wt516 = who.as<slang::ast::ValueSymbol>().getType();
+                if (wt516.isIntegral() && wt516.getBitWidth() > 0 &&
+                    c->VpiSize() != (int)wt516.getBitWidth()) {
+                    c->VpiSize((int)wt516.getBitWidth());
+                    lawTrace(516, "§ evalFuncParamFoldSize516", std::string(lhs->VpiName()));
+                }
             }
             lawTrace(515, "§ paramFoldRetTs515",
                      std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
@@ -11815,6 +12014,18 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (csc != sc || !ca->Rhs() || ca->Rhs()->UhdmType() != UHDM::uhdmconstant)
                     continue;
                 auto* cc = (UHDM::constant*)ca->Rhs();
+                // R11V516_FOLD514_OFF: with 514's typing on the parameter the
+                // copy kept the fold's drained typespec (§ caFoldTsFollowsPa487
+                // drops it only for an untyped Rhs): drop it, as 515 alone
+                // would have read it
+                if (cc != c && ts514 && cc->Typespec() && keyOf(cc) == keyOf(c)) {
+                    auto* r0 = (UHDM::ref_typespec*)cc->Typespec();
+                    auto* a0 = r0->Actual_typespec();
+                    cc->Typespec(nullptr);
+                    if (a0 && a0->VpiParent() == r0)
+                        s.Erase(a0);
+                    s.Erase(r0);
+                }
                 if (cc == c || cc->Typespec() || keyOf(cc) != keyOf(c))
                     continue;
                 auto* rt2 = s.MakeRef_typespec();

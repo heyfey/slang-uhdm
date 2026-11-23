@@ -33695,6 +33695,19 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             auto* init514 = ps514.getInitializer();
             if (!init514)
                 continue;
+            // verifier fix R11V516_FOLD514_OFF (v11u516) — a defparam'd value
+            // replaces the call (slang keeps the default initializer and
+            // sets the value): the elaborated value is the defparam's,
+            // untyped at 64 bits (golden v11u515 A a47 a49, C c47 c49; the
+            // same guard as § paramFoldRetTs515's R11V515_DEFPARAM_OFF)
+            if (lawFixOn(516, "R11V516_FOLD514_OFF"))
+                if (auto* on514 = body.asSymbol().kind == SymbolKind::InstanceBody
+                                      ? body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode
+                                      : nullptr;
+                    on514 && ps514.getSyntax() && on514->paramOverrides.count(ps514.getSyntax())) {
+                    lawTrace(514, "constFuncFoldReturnTs514", "abstain defparam " + std::string(ps514.name));
+                    continue;
+                }
             auto& ic514 = stripImplicitConv(*init514);
             if (ic514.kind != ExpressionKind::Call ||
                 ic514.as<CallExpression>().isSystemCall())
@@ -33722,6 +33735,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             rt514->VpiFullName(prefix);
             rt514->Actual_typespec(rts514);
             c514->Typespec(rt514);
+            funcFold514()[c514] = rts514;  // R11V516_FOLD514_OFF's record
             lawTrace(514, "constFuncFoldReturnTs514",
                      prefix + "." + std::string(ps514.name) + " w=" + std::to_string(w514));
         }

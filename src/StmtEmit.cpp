@@ -10345,7 +10345,30 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         logic_t b9 = rl9.as<UnbasedUnsizedIntegerLiteral>()
                                          .getLiteralValue();
                         int32_t w9 = (int32_t)rs.expr->type->getBitWidth();
-                        if (!b9.isUnknown() && w9 > 0) {
+                        // § evalFuncRetFillReached516 (r11u516,
+                        // R11U516_RETFILLRUN_OFF) — the fill above is
+                        // `ExprEval::setValueInInstance`'s (UHDM
+                        // templates/ExprEval.cpp:7849-7874, reached from
+                        // evalStmt's return arm :8263-8275 with the function
+                        // name as Lhs), so it lands only on a return that an
+                        // `evalFunc` run REACHES: golden grid
+                        // tools/probe/r11u516repro/cases/R — filled under a
+                        // continuous assignment's whole rhs (r02), a
+                        // parameter initializer (r06), a taken constant `if`
+                        // arm (r08), a run with a non-constant actual (r09);
+                        // raw `'0`/`'1` at size -1 in a function called only
+                        // from always_comb (r01) or initial (r04), never
+                        // called (r05), behind a non-constant `if` (r03), or
+                        // under `^` beside a port (r07).  The literal is
+                        // parked here and § evalFuncLocalLitTs497's replay
+                        // (TaskFuncEmit.cpp) fills the ones its run reaches.
+                        if (!b9.isUnknown() && w9 > 0 &&
+                            lawOn(516, "R11U516_RETFILLRUN_OFF")) {
+                            retFillDefer516()[(UHDM::constant*)e] =
+                                std::string((size_t)w9, b9.value ? '1' : '0');
+                            lawTrace(516, "§ evalFuncRetFillReached516", "parked");
+                        }
+                        else if (!b9.isUnknown() && w9 > 0) {
                             std::string dg9((size_t)w9, b9.value ? '1' : '0');
                             auto* c9 = (UHDM::constant*)e;
                             c9->VpiDecompile(dg9);

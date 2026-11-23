@@ -1944,6 +1944,70 @@ struct PathFind195
     }
 };
 } // namespace
+// § caOpConstArgBare516 (r11u516, R11U516_CAOPARG_OFF) — A CONSTANT ACTUAL
+// OF A CALL UNDER AN OPERATOR IN A CONTINUOUS ASSIGNMENT IS STAMPED ONLY WHERE
+// THE OPERATION REDUCES.  The stamp (formal's ref_typespec, formal's width) is
+// written by `ExprEval::evalFunc`'s "set args" loop (third_party/Surelog/
+// third_party/UHDM/templates/ExprEval.cpp:8462-8520), so it exists only where
+// reduceExpr evaluated the call.  The definition compile never reduces a
+// continuous assignment's operation; the elaborated one does, operator by
+// operator, but `reduceExpr`'s constantOperands pre-check (ExprEval.cpp:
+// 4341-4364) refuses the whole operation when an operand is a `ref_obj`
+// whose getValue finds nothing (a port, net or variable) or a kind outside
+// its list (a part select), so the call is never evaluated.  Golden grid
+// tools/probe/r11u516repro/cases/X: `f(1) ^ a`, `f(1) & a`, `f(1) + a`,
+// `a ^ f(1)`, `f(1) | a`, `f(1) ^ a[7:0]` bare (size 64) in both views
+// (x01 x03 x04 x05 x09 x07); `f(1) ^ 8'd3`, `f(1) ^ P`, `f(1) ^ a[0]`
+// bare in the definition and stamped in the elaborated view (x02 x06 x08);
+// the whole right side `f(1)` stamped in both (x10).  Only a path of binary
+// operators and conversions is modelled; anything else abstains.
+// Returns true when the stamp must be withheld.
+static bool caOpConstArgBare516(const slang::ast::Expression& call, int view) {
+    using namespace slang::ast;
+    const Expression* root = caRhs516();
+    if (!root || view == 0)
+        return false;
+    static const bool on516 = lawOn(516, "R11U516_CAOPARG_OFF");
+    if (!on516)
+        return false;
+    PathFind195 pf;
+    pf.target = &call;
+    root->visit(pf);
+    if (!pf.found)
+        return false;
+    bool sawOp = false, unred = false;
+    for (size_t i = 0; i < pf.path.size(); i++) {
+        auto* a = pf.path[i];
+        const Expression* nxt = i + 1 < pf.path.size() ? pf.path[i + 1] : &call;
+        if (a->kind == ExpressionKind::Conversion)
+            continue;
+        if (a->kind != ExpressionKind::BinaryOp)
+            return false;
+        sawOp = true;
+        auto& be = a->as<BinaryExpression>();
+        const Expression& other = (&be.left() == nxt) ? be.right() : be.left();
+        auto& so = stripImplicitConv(other);
+        if (so.kind == ExpressionKind::RangeSelect)
+            unred = true;
+        else if (so.kind == ExpressionKind::NamedValue) {
+            auto k = so.as<NamedValueExpression>().symbol.kind;
+            if (k == SymbolKind::Net || k == SymbolKind::Variable)
+                unred = true;
+            else if (k != SymbolKind::Parameter)
+                return false;
+        }
+        else if (so.kind != ExpressionKind::IntegerLiteral &&
+                 so.kind != ExpressionKind::ElementSelect)
+            return false;
+    }
+    if (!sawOp)
+        return false;
+    if (view == 1 || unred) {
+        lawTrace(516, "§ caOpConstArgBare516", view == 1 ? "def" : "elab");
+        return true;
+    }
+    return false;
+}
 // § evalFuncOpReduceGate195 (r11u195, R11U195_EVALOP_OFF; refines
 // § evalFuncExecCallArgTs191) — ExprEval::reduceExpr (UHDM
 // templates/ExprEval.cpp) reduces an operation's operands, and so evaluates a
@@ -13423,6 +13487,60 @@ bool UhdmExporter::bitsRootWidth95Applies(
     uint64_t w = 0;
     if (!srlgBitsRootWidth95(dt->getType(), w))
         return false;
+    // § bitsSelectStripsDims516 (r11u516, R11U516_BITSSTRIP_OFF) — SURELOG
+    // V1.88 STRIPS ONE DIMENSION PER SELECT.  Surelog a92ea531ce (#4233)
+    // made compileBits' selected-primary path count the element selects on
+    // the bare base name and strip one dimension per select, outermost
+    // first, unpacked ranges then the element type's
+    // (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:6143-6241
+    // bits_stripped, :6314-6321), and a trailing part-select is its own range
+    // (:6293-6309): `$bits(arr[1])` on `bit [3:0][7:0] arr [1:10]` is 32,
+    // not the root's 320.  The answer is the select's own width.  Golden grid
+    // tools/probe/r11u516repro/cases/B: b01-b07 b09 b10 (unpacked, 2-D,
+    // partial, packed bit, packed element, part select, into the packed
+    // element, scalar element) in a continuous assignment, b11 always_comb,
+    // b12 a module function, b14 a localparam, b16 a class method.  The
+    // root rule stays the gate (a root Surelog cannot size keeps the call).
+    static const bool strip516 = lawOn(516, "R11U516_BITSSTRIP_OFF");
+    if (strip516 && a.type &&
+        (a.kind == slang::ast::ExpressionKind::ElementSelect ||
+         a.kind == slang::ast::ExpressionKind::RangeSelect)) {
+        bool chain516 = true;
+        const slang::ast::Expression* q = &a;
+        bool first516 = true;
+        while (q->kind == slang::ast::ExpressionKind::ElementSelect ||
+               q->kind == slang::ast::ExpressionKind::RangeSelect) {
+            if (q->kind == slang::ast::ExpressionKind::RangeSelect && !first516)
+                chain516 = false;
+            first516 = false;
+            q = q->kind == slang::ast::ExpressionKind::ElementSelect
+                    ? &stripImplicitConv(q->as<slang::ast::ElementSelectExpression>().value())
+                    : &stripImplicitConv(q->as<slang::ast::RangeSelectExpression>().value());
+        }
+        if (chain516 && q->kind == slang::ast::ExpressionKind::NamedValue &&
+            a.type->isFixedSize()) {
+            uint64_t sw = a.type->getBitstreamWidth();
+            // verifier fix R11V516_PARTCOUNT_OFF — a trailing part select
+            // answers its range's COUNT, not its bits (`bits = |l - r| + 1`,
+            // an indexed `+:`/`-:` its width, CompileExpression.cpp:
+            // 6299-6311): `$bits(arr[2:3])` on `logic [7:0] arr [8]` is 2,
+            // `$bits(pa[1:0])` on `logic [3:0][7:0] pa` is 2 (golden v11u516
+            // D d04 d11 d12 d13; a vector's part select coincides, b06 d01).
+            static const bool cnt516 = lawFixOn(516, "R11V516_PARTCOUNT_OFF");
+            if (cnt516 && a.kind == slang::ast::ExpressionKind::RangeSelect) {
+                auto& ct = a.type->getCanonicalType();
+                if (ct.kind == slang::ast::SymbolKind::PackedArrayType)
+                    sw = ct.as<slang::ast::PackedArrayType>().range.width();
+                else if (ct.kind == slang::ast::SymbolKind::FixedSizeUnpackedArrayType)
+                    sw = ct.as<slang::ast::FixedSizeUnpackedArrayType>().range.width();
+            }
+            if (sw > 0) {
+                lawTrace(516, "§ bitsSelectStripsDims516",
+                         std::to_string(w) + " -> " + std::to_string(sw));
+                w = sw;
+            }
+        }
+    }
     out = w;
     return true;
 }
@@ -28820,6 +28938,62 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     stripImplicitConv(*rhsExpr).kind ==
                         ExpressionKind::UnbasedUnsizedIntegerLiteral) {
                     int32_t w = (int32_t)ae.left().type->getBitWidth();
+                    // § evalFuncUnsizedFill516's width half (TaskFuncEmit.cpp,
+                    // R11U516_UNSIZEDFILL_OFF): a declared range over a
+                    // parameter whose value is not a literal does not size in
+                    // the evaluator's placeholder scope and the rewrite runs at
+                    // width 1 (golden grid cases/U u12; uhdm2rtlil
+                    // func_downward_loop `logic [PTR_WIDTH-1:0] dec_tmp;
+                    // dec_tmp = '0;` with PTR_WIDTH = $clog2(Depth) + 1).
+                    if (w > 1 && lawOn(516, "R11U516_UNSIZEDFILL_OFF")) {
+                        auto& lv516 = stripImplicitConv(ae.left());
+                        const Symbol* ls516 = lv516.kind == ExpressionKind::NamedValue
+                                                  ? &lv516.as<NamedValueExpression>().symbol
+                                                  : nullptr;
+                        const DeclaredType* dt516 = ls516 ? ls516->getDeclaredType() : nullptr;
+                        const syntax::DataTypeSyntax* ts516 = dt516 ? dt516->getTypeSyntax() : nullptr;
+                        const Scope* sc516 = ls516 ? ls516->getParentScope() : nullptr;
+                        bool unsized516 = false, over516 = false;
+                        std::function<void(const syntax::SyntaxNode&)> scan516 =
+                            [&](const syntax::SyntaxNode& n) {
+                                for (uint32_t i = 0; i < n.getChildCount(); i++) {
+                                    if (auto* ch = n.childNode(i)) {
+                                        scan516(*ch);
+                                        continue;
+                                    }
+                                    auto tk = n.childToken(i);
+                                    if (tk.kind != parsing::TokenKind::Identifier)
+                                        continue;
+                                    auto* ps = sc516->lookupName(tk.valueText());
+                                    if (ps && ps->kind == SymbolKind::Parameter) {
+                                        auto* in = ps->as<ParameterSymbol>().getInitializer();
+                                        if (!in || stripImplicitConv(*in).kind !=
+                                                       ExpressionKind::IntegerLiteral)
+                                            unsized516 = true;
+                                        // verifier fixes R11V516_BASEDLIT_OFF and
+                                        // R11V516_OVERRIDE_OFF (TaskFuncEmit.cpp,
+                                        // § evalFuncUnsizedFill516's fill)
+                                        else if (lawFixOn(516, "R11V516_BASEDLIT_OFF")) {
+                                            auto& il = stripImplicitConv(*in);
+                                            const syntax::SyntaxNode* sx = il.syntax;
+                                            while (sx && sx->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                                sx = sx->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                                            if (!sx || sx->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                                                unsized516 = true;
+                                        }
+                                        if (lawFixOn(516, "R11V516_OVERRIDE_OFF") && isOverriddenParam(*ps) &&
+                                            !paramInitCallsSub516(*ls516))
+                                            over516 = true;
+                                    }
+                                }
+                            };
+                        if (ts516 && sc516)
+                            scan516(*ts516);
+                        if (unsized516 && !over516) {
+                            w = 1;
+                            lawTrace(516, "§ evalFuncUnsizedFill516", "width 1 " + std::string(ls516->name));
+                        }
+                    }
                     if (w > 0) {
                         auto* c = (UHDM::constant*)rhs;
                         std::string v(c->VpiValue());
@@ -49481,6 +49655,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             isFunc && !inProcessEmit && !inGenScopeProc &&
                             !defGenProcessEmit &&
                             !caCondReduceStop &&
+                            !(a->UhdmType() == UHDM::uhdmconstant && !currentTf &&
+                              !currentSubSym &&
+                              caOpConstArgBare516(expr, contAssignView)) &&
                             (argCtxOk || pkgRetArgTs8 ||
                              // § evalFuncExecCallArgTs191 (the law's header
                              // is at the top of this file)

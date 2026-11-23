@@ -3104,6 +3104,35 @@ inline bool isImplicitPortParam(const ParameterSymbol& ps) {
     }
     return false;
 }
+// verifier fix R11V516_OVERRIDE_OFF (§ evalFuncUnsizedFill516) — true when a
+// parameter initializer of the subroutine's own scope calls the subroutine
+// that declares `var`: Surelog runs that call with the INSTANCE's parameter
+// values, where a continuous assignment's run sizes with the defaults (golden
+// r10rgg13repro/top `LP = flp(P)`: P's override; v11u516 O o01-o07: the
+// default).
+inline bool paramInitCallsSub516(const Symbol& var) {
+    const SubroutineSymbol* sub = nullptr;
+    for (auto* sc = var.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == SymbolKind::Subroutine) {
+            sub = &sc->asSymbol().as<SubroutineSymbol>();
+            break;
+        }
+    if (!sub || !sub->getParentScope())
+        return false;
+    bool hit = false;
+    for (auto& m : sub->getParentScope()->members()) {
+        if (hit || m.kind != SymbolKind::Parameter)
+            continue;
+        if (auto* in = m.as<ParameterSymbol>().getInitializer())
+            in->visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+                    sp && *sp == sub)
+                    hit = true;
+                v.visitDefault(ce);
+            }));
+    }
+    return hit;
+}
 inline bool isOverriddenParam(const Symbol& sym) {
     if (sym.kind != SymbolKind::Parameter)
         return false;

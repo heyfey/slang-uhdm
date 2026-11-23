@@ -49612,6 +49612,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // elab view re-emits it FOLDED to the element constant (Surelog), so it
         // must NOT share the def-view var_select/bit_select.
         bool unpackedParamSel = false;
+        // § packedTableElemFold516: the elaborated cell is the fold, never
+        // the definition's shared bit_select (the law's site below)
+        bool tableSel516 = false;
         {
             auto& rc = stripImplicitConv(ae.right());
             const Expression* selBase = &rc;
@@ -49628,6 +49631,39 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     if (auto sc0 = bsym.getParentScope();
                         sc0 && sc0->asSymbol().kind == SymbolKind::Package)
                         pkgParamSel = &bsym.as<ParameterSymbol>();
+                    // only a table WRITTEN as a literal or a concatenation of
+                    // literals (the grid's shape): a call-valued table
+                    // (`LIST = mk_list(N)`, golden `16'b...` with no
+                    // typespec) and an overridden one fold another way
+                    const Expression* init516 = bsym.as<ParameterSymbol>().getInitializer();
+                    bool litInit516 = false;
+                    if (init516) {
+                        auto& ie516 = stripImplicitConv(*init516);
+                        litInit516 = ie516.kind == ExpressionKind::IntegerLiteral;
+                        if (ie516.kind == ExpressionKind::Concatenation) {
+                            litInit516 = true;
+                            for (auto* op516 : ie516.as<ConcatenationExpression>().operands())
+                                if (stripImplicitConv(*op516).kind != ExpressionKind::IntegerLiteral)
+                                    litInit516 = false;
+                        }
+                    }
+                    if (topView && litInit516 && !isOverriddenParam(bsym.as<ParameterSymbol>()) &&
+                        bsym.getType().getCanonicalType().kind == SymbolKind::PackedArrayType &&
+                        lawOn(516, "R11U516_TABLESEL_OFF")) {
+                        bool ok516 = true;
+                        ASTContext ctx516(comp.getRoot(), LookupLocation::max);
+                        for (const Expression* q = &rc; q->kind == ExpressionKind::ElementSelect;
+                             q = &stripImplicitConv(q->as<ElementSelectExpression>().value())) {
+                            if (!q->type || !q->type->isIntegral() || q->type->getBitWidth() < 2 ||
+                                !ctx516.tryEval(q->as<ElementSelectExpression>().selector()))
+                                ok516 = false;
+                        }
+                        if (ok516) {
+                            auto cv516 = ctx516.tryEval(rc);
+                            ok516 = cv516 && cv516.isInteger() && !cv516.integer().hasUnknown();
+                        }
+                        tableSel516 = ok516;
+                    }
                 }
             }
         }
@@ -51266,7 +51302,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
              (plainLhs &&
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
-              !pkgParamSel && !unpackedParamSel && !noDefOvRhs &&
+              !pkgParamSel && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
               !paramPartSelRhs && !structParamSetter));
         // § caInsideRhsClonesCell301 — the cell this branch would share is
         // cloned instead (the law at insideRhs301).
@@ -52225,6 +52261,107 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 c->Typespec(rt2);
                 pendingParamCloneTs.push_back({rt2, &ps2});
                 rhs = c;
+            }
+        }
+        // § packedTableElemFold516 (r11u516, R11U516_TABLESEL_OFF) — AN
+        // ELEMENT SELECT OF A PACKED PARAMETER TABLE FOLDS TO THE ELEMENT.
+        // UHDM's reducePackedElemSelect (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp:2714-2806, v1.88: 6c02ed0, c3a0785, b661a21,
+        // and Surelog a328d782c4 for a PACKAGE-qualified table) slices the
+        // whole element out of the folded value: `ec = MakeConstant()` with
+        // `BIN:<element bits>`, decompile the bits, size the element width,
+        // vpiBinaryConst, no location, and a ref_typespec to the ELEMENT
+        // typespec (the table's typespec minus its outermost range, or the
+        // packed array's element type); a further select repeats on that.
+        // The elaborated continuous assignment installs it as its Rhs
+        // (UhdmWriter.cpp:2265-2283).  Golden grid tools/probe/r11u516repro/
+        // cases/P: p01 (module localparam), p02 (package parameter), p03
+        // (onto a wider net: size stays the element's), p04 (typedef
+        // element), p05 (three ranges, one and two selects), p10 (ascending
+        // range).  A one-bit result is reduceBitSelect's (p07) and abstains;
+        // a select under an operator or in a parameter value is untouched
+        // (p08, p09).
+        if (!rhs && topView && tableSel516) {
+            auto& rc516 = stripImplicitConv(ae.right());
+            std::vector<const Expression*> sels516;
+            const Expression* b516 = &rc516;
+            while (b516->kind == ExpressionKind::ElementSelect) {
+                sels516.push_back(b516);
+                b516 = &stripImplicitConv(b516->as<ElementSelectExpression>().value());
+            }
+            const ParameterSymbol* tp516 = nullptr;
+            if (!sels516.empty() && b516->kind == ExpressionKind::NamedValue &&
+                b516->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                tp516 = &b516->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+            bool ok516 = tp516 && tp516->getType().getCanonicalType().kind ==
+                                      SymbolKind::PackedArrayType;
+            // every intermediate and the result stay packed and >= 2 bits wide
+            for (auto* e516 : sels516)
+                if (ok516 && (!e516->type || !e516->type->isIntegral() ||
+                              e516->type->getBitWidth() < 2))
+                    ok516 = false;
+            ConstantValue cv516;
+            if (ok516) {
+                ASTContext ctx516(comp.getRoot(), LookupLocation::max);
+                for (auto* e516 : sels516)
+                    if (!ctx516.tryEval(e516->as<ElementSelectExpression>().selector()))
+                        ok516 = false;
+                if (ok516)
+                    cv516 = ctx516.tryEval(rc516);
+                if (!cv516 || !cv516.isInteger() || cv516.integer().hasUnknown())
+                    ok516 = false;
+            }
+            UHDM::typespec* ets516 = nullptr;
+            if (ok516) {
+                bool tp2 = false;
+                if (auto d0 = tp516->getDeclaredType())
+                    if (auto t0 = d0->getTypeSyntax())
+                        tp2 = t0->kind != syntax::SyntaxKind::ImplicitType;
+                ets516 = makeParamTs(*tp516, tp2);
+                bool fresh516 = true;  // only the minted typespec is trimmed
+                // one dimension per select, outermost first
+                for (size_t k = 0; k < sels516.size() && ets516; k++) {
+                    if (ets516->UhdmType() == UHDM::uhdmpacked_array_typespec) {
+                        auto* pa516 = (UHDM::packed_array_typespec*)ets516;
+                        ets516 = pa516->Elem_typespec()
+                                     ? (UHDM::typespec*)pa516->Elem_typespec()->Actual_typespec()
+                                     : nullptr;
+                        fresh516 = false;
+                    }
+                    else if (ets516->UhdmType() == UHDM::uhdmlogic_typespec) {
+                        auto* lt516 = (UHDM::logic_typespec*)ets516;
+                        if (lt516->Elem_typespec()) {
+                            ets516 = (UHDM::typespec*)lt516->Elem_typespec()->Actual_typespec();
+                            fresh516 = false;
+                        }
+                        else if (fresh516 && lt516->Ranges() && lt516->Ranges()->size() >= 2)
+                            lt516->Ranges()->erase(lt516->Ranges()->begin());
+                        else
+                            ets516 = nullptr;
+                    }
+                    else
+                        ets516 = nullptr;
+                }
+            }
+            if (ok516 && ets516) {
+                auto& iv516 = cv516.integer();
+                int32_t w516 = (int32_t)iv516.getBitWidth();
+                std::string b516s;
+                for (int32_t i = w516 - 1; i >= 0; i--)
+                    b516s += (iv516[i] == slang::logic_t(1)) ? '1' : '0';
+                auto* c516 = s.MakeConstant();
+                c516->VpiValue("BIN:" + b516s);
+                c516->VpiDecompile(b516s);
+                c516->VpiSize(w516);
+                c516->VpiConstType(vpiBinaryConst);
+                c516->VpiParent(ca);
+                auto* rt516 = s.MakeRef_typespec();
+                rt516->VpiFullName(prefix);
+                rt516->VpiParent(c516);
+                rt516->Actual_typespec(ets516);
+                c516->Typespec(rt516);
+                lawTrace(516, "§ packedTableElemFold516", prefix + " " + std::string(tp516->name));
+                rhs = c516;
             }
         }
         if (!rhs && topView && pkgParamSel) {
@@ -54258,6 +54395,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
             paramInitDef = !topView;
             contAssignView = topView ? 2 : 1;
+            caRhs516() = &ae.right();  // § caOpConstArgBare516
             // When the ENTIRE RHS is a signed based literal, record the LHS
             // target signedness (no implicit conversion is inserted for a
             // same-width signedness change) so the literal's int_typespec drops
@@ -54338,6 +54476,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             caCondPatSet99.clear();
             implicitConvTargetSigned = savedICT7;
             contAssignView = 0;
+            caRhs516() = nullptr;
             paramInitDef = false;
             // Flat pattern on an UNPACKED-array LHS: based-literal leaves are
             // SIZELESS in both views; the DEF view also leaves them UNPARENTED

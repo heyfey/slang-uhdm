@@ -886,4 +886,32 @@ inline std::map<std::string, UHDM::any*>& ifaceClsTp514() {
     return v;
 }
 
+// Pass 516 (r11u516) — § evalFuncRetFillReached516's record: every module
+// function's unbased-unsized `return` literal § retUnbasedSizing would fill,
+// with the filled digits; § evalFuncLocalLitTs497's replay fills the ones its
+// run reaches (TaskFuncEmit.cpp) and leaves the rest raw.
+inline std::map<UHDM::constant*, std::string>& retFillDefer516() {
+    static std::map<UHDM::constant*, std::string> m;
+    return m;
+}
+}  // namespace slang_uhdm
+namespace slang::ast {
+class Expression;
+}
+namespace slang_uhdm {
+// verifier fix R11V516_FOLD514_OFF (v11u516): every constant
+// § constFuncFoldReturnTs514 (ParamEmit.cpp) typed with its function's return
+// typespec, with that typespec; § paramFoldRetTs515's post-pass
+// (TaskFuncEmit.cpp) re-types the ones its replay folded.
+inline std::map<UHDM::constant*, const UHDM::typespec*>& funcFold514() {
+    static std::map<UHDM::constant*, const UHDM::typespec*> m;
+    return m;
+}
+// § caOpConstArgBare516's context: the right side of the continuous
+// assignment being emitted (null outside one), set with contAssignView.
+inline const slang::ast::Expression*& caRhs516() {
+    static const slang::ast::Expression* e = nullptr;
+    return e;
+}
+
 }  // namespace slang_uhdm
