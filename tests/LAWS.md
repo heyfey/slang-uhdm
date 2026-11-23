@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3549. Cases in the gate: 33798, tied to one law 32547, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2876;
+Laws with a commit on this branch: 2886;
 laws with cases in the gate: 2575.
 
 ## 1. Laws
@@ -318,7 +318,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): v11u402repro/cases/VS/vs03_genblk/dut.sv
 
 ### `ansiGroupedVecPortDirected514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/TypeEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -326,7 +326,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): r11u514repro/cases/BT/b03_after_value/dut.sv? r11u514repro/cases/BT/b11_iface_value/dut.sv? r11u514repro/cases/CF/f03_typed_lp/dut.sv? r11u514repro/cases/CF/f07_implicit/dut.sv? r11u514repro/cases/FT/f08_pkg_fwd_after/dut.sv? r11u514repro/cases/GA/g09_unpacked/dut.sv? r11u514repro/cases/GA/g10_int_group/dut.sv? r11u514repro/cases/GA/g12_directed_unpacked/dut.sv? r11u514repro/cases/PF/c05_unimported_first/dut.sv? r11u514repro/cases/PU/u01_bitsel_use/dut.sv? r11u514repro/cases/PU/u02_no_use/dut.sv? r11u514repro/cases/PU/u03_whole_use/dut.sv? r11u514repro/cases/PU/u04_zero_based/dut.sv? r11u514repro/cases/PU/u05_ansi/dut.sv? r11u514repro/cases/RM/r02_randc_arr/dut.sv? r11u514repro/cases/RM/r05_norand_arr/dut.sv? v11u514repro/cases/VC/c01_override/dut.sv? v11u514repro/cases/VC/c02_localparam/dut.sv? v11u514repro/cases/VC/c03_gen_scope/dut.sv? v11u514repro/cases/VC/c04_struct_ret/dut.sv? v11u514repro/cases/VC/c05_shortint/dut.sv? v11u514repro/cases/VC/c06_nested_call_expr/dut.sv? v11u514repro/cases/VC/c07_two_instances/dut.sv? v11u514repro/cases/VC/c08_bit_ret/dut.sv? v11u514repro/cases/VC/c09_signed_logic_ret/dut.sv? v11u514repro/cases/VF/f01_two_types_after/dut.sv? v11u514repro/cases/VF/f02_fwd_after_bit/dut.sv? v11u514repro/cases/VI/i05_real_udp/dut.sv? v11u514repro/cases/VI/i08_mixed_conn/dut.sv? v11u514repro/cases/VK/k04_iface/dut.sv? v11u514repro/cases/VK/k05_typed_default_struct/dut.sv? v11u514repro/cases/VL/l01_default/dut.sv? v11u514repro/cases/VL/l02_nested/dut.sv? v11u514repro/cases/VL/l07_no_args/dut.sv? v11u514repro/cases/VL/l15_gen_block/dut.sv? v11u514repro/cases/VL/l16_default_override/dut.sv? v11u514repro/cases/VL/l17_default_named/dut.sv? v11u514repro/cases/VN/n01_param_sep/dut.sv? v11u514repro/cases/VN/n04_expr_assign/dut.sv? v11u514repro/cases/VP/p01_two_pkgs_imported_second/dut.sv? v11u514repro/cases/VR/r03_rand_packed_struct/dut.sv?
 
 ### `ansiLogicLeaderFollowerNet428`
-- commits: f713a2062
+- commits: 5612ac9ff f713a2062
 - pass: r11u428repro (verified by v11u428repro)
 - switches: R11U428_HPMACROSEL_OFF R11U428_HPPOW_OFF R11U428_IFCMETHODIMPL_OFF R11U428_LOGICFOLLOWNET_OFF R11U428_SYNONEBITX_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -6529,7 +6529,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u141verify
 
 ### `constFuncFoldReturnTs514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -6943,7 +6943,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r10buvm12repro r10buvm4repro r10rggen7repro r10v167repro
 
 ### `defGenCallPkgLastResort514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(3) src/TypeEmit.cpp(1)
@@ -14012,7 +14012,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): r11u408repro/cases/IC/ic06/dut.sv v11u408repro/cases/VI/vi01/dut.sv v11u408repro/cases/VI/vi02/dut.sv v11u408repro/cases/VI/vi07/dut.sv
 
 ### `ifaceClassTypeParamLeaks514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF R11V514_FWDALIAS_OFF R11V514_TPLAST_OFF
 - source: src/ParamEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -15960,7 +15960,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): v11u238repro/cases/B/b09_net/dut.sv v11u238repro/cases/B/b13_modparam/dut.sv
 
 ### `instListOwnConns514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -16460,7 +16460,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u274repro r11u302repro
 
 ### `letCallClonesBody514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -18029,7 +18029,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u413repro
 
 ### `modKwlessTypeParamDropped412`
-- commits: b94cdc046
+- commits: 5612ac9ff b94cdc046
 - pass: r11u412repro (verified by v11u412repro)
 - switches: R11U412_ASSOCCLASSIDX_OFF R11U412_CLSKWPARAMLAST_OFF R11U412_CLSTDRETLOC_OFF R11U412_DECLONLYBODY_OFF R11U412_ENUMRANGED_OFF R11U412_ENUMXZREPL_OFF R11U412_GENPOSNODBL_OFF R11U412_IMPFNNAME_OFF R11U412_INTERCONNECT_OFF R11U412_KWLESSTP_OFF R11U412_MAILBOXSPEC_OFF R11U412_MODNETTYPE_OFF R11U412_OFF R11U412_OOBSCOPEDRET_OFF R11U412_PROPLOCALVAR_OFF R11U412_RETALIASTWIN_OFF R11U412_UDPINITTICK_OFF R11U412_UDPSTAR_OFF R11U412_UNITLITFOLD_OFF R11U412_UNPSTRUCTELEM_OFF R11U412_VARSYSCALL_OFF R11V412_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -18039,7 +18039,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u514repro
 
 ### `modKwlessTypeParamListed514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -24477,7 +24477,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u425repro
 
 ### `realLitValueBare514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/ExprEmit.cpp(1)
@@ -26415,7 +26415,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): r10earl100repro/a2_drive100.sv r10earl100repro/g1_forms100.sv r10earl100repro/g2_uses100.sv r10earl100repro/g3_neg100.sv r10vearl100repro/v2_homes100.sv r10vearl100repro/v3_gen100.sv r10vearl100repro/v4_forms100.sv r10vearl100repro/v5_deep100.sv r10vearl100repro/v7_edge100.sv
 
 ### `structRandMemberNamed514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF
 - source: src/TypeEmit.cpp(1)
@@ -26423,7 +26423,7 @@ laws with cases in the gate: 2575.
 - cases in the evidence (tools/probe/): r11u514repro/cases/BT/b03_after_value/dut.sv? r11u514repro/cases/BT/b11_iface_value/dut.sv? r11u514repro/cases/CF/f03_typed_lp/dut.sv? r11u514repro/cases/CF/f07_implicit/dut.sv? r11u514repro/cases/FT/f08_pkg_fwd_after/dut.sv? r11u514repro/cases/GA/g09_unpacked/dut.sv? r11u514repro/cases/GA/g10_int_group/dut.sv? r11u514repro/cases/GA/g12_directed_unpacked/dut.sv? r11u514repro/cases/PF/c05_unimported_first/dut.sv? r11u514repro/cases/PU/u01_bitsel_use/dut.sv? r11u514repro/cases/PU/u02_no_use/dut.sv? r11u514repro/cases/PU/u03_whole_use/dut.sv? r11u514repro/cases/PU/u04_zero_based/dut.sv? r11u514repro/cases/PU/u05_ansi/dut.sv? r11u514repro/cases/RM/r02_randc_arr/dut.sv? r11u514repro/cases/RM/r05_norand_arr/dut.sv? v11u514repro/cases/VC/c01_override/dut.sv? v11u514repro/cases/VC/c02_localparam/dut.sv? v11u514repro/cases/VC/c03_gen_scope/dut.sv? v11u514repro/cases/VC/c04_struct_ret/dut.sv? v11u514repro/cases/VC/c05_shortint/dut.sv? v11u514repro/cases/VC/c06_nested_call_expr/dut.sv? v11u514repro/cases/VC/c07_two_instances/dut.sv? v11u514repro/cases/VC/c08_bit_ret/dut.sv? v11u514repro/cases/VC/c09_signed_logic_ret/dut.sv? v11u514repro/cases/VF/f01_two_types_after/dut.sv? v11u514repro/cases/VF/f02_fwd_after_bit/dut.sv? v11u514repro/cases/VI/i05_real_udp/dut.sv? v11u514repro/cases/VI/i08_mixed_conn/dut.sv? v11u514repro/cases/VK/k04_iface/dut.sv? v11u514repro/cases/VK/k05_typed_default_struct/dut.sv? v11u514repro/cases/VL/l01_default/dut.sv? v11u514repro/cases/VL/l02_nested/dut.sv? v11u514repro/cases/VL/l07_no_args/dut.sv? v11u514repro/cases/VL/l15_gen_block/dut.sv? v11u514repro/cases/VL/l16_default_override/dut.sv? v11u514repro/cases/VL/l17_default_named/dut.sv? v11u514repro/cases/VN/n01_param_sep/dut.sv? v11u514repro/cases/VN/n04_expr_assign/dut.sv? v11u514repro/cases/VP/p01_two_pkgs_imported_second/dut.sv? v11u514repro/cases/VR/r03_rand_packed_struct/dut.sv?
 
 ### `structRandMemberVoid414`
-- commits: 2416fd57b
+- commits: 5612ac9ff 2416fd57b
 - pass: r11u414repro (verified by v11u414repro)
 - switches: R11U414_ARGALIASTWIN_OFF R11U414_ARRSTRINIT_OFF R11U414_CHANDLEPROP_OFF R11U414_CLASSARRELEM_OFF R11U414_CLSPROPBINOP_OFF R11U414_CLSWILDCARDIDX_OFF R11U414_FWDTDTWIN_OFF R11U414_IFCLSARG_OFF R11U414_MEMBERDEFAULT_OFF R11U414_OFF R11U414_RANDMEMBER_OFF R11U414_REALTIME_OFF R11U414_VARINITMASK_OFF
 - source: src/TypeEmit.cpp(1)
@@ -29489,7 +29489,7 @@ laws with cases in the gate: 2575.
 - also mentioned by: r11u408repro
 
 ### `unitFwdTypedefAfterOrphan514`
-- commits: none on this branch
+- commits: 5612ac9ff
 - pass: r11u514repro (verified by v11u514repro)
 - switches: R11U514_DEFGENPKG_OFF R11U514_FUNCFOLDTS_OFF R11U514_FWDAFTER_OFF R11U514_GROUPVEC_OFF R11U514_IFACECLSTP_OFF R11U514_INSTLIST_OFF R11U514_KWLESSTP_OFF R11U514_LETCLONE_OFF R11U514_OFF R11U514_RANDMEMBER_OFF R11U514_REALBARE_OFF R11V514_FWDALIAS_OFF R11V514_TPLAST_OFF
 - source: src/UhdmExporter.cpp(1)
