@@ -25868,6 +25868,65 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
                     }
             if (!netUse9)
                 lts->VpiParent(m);
+            // § modTdNamedElemWraps510 (r11u510) — a MODULE / INTERFACE typedef
+            // written `typedef E [dims] name;`, E a same-scope vector typedef
+            // or a type parameter with a vector default, is the named
+            // logic_typespec WITH Elem_typespec -> E's object and the written
+            // ranges in Surelog v1.88.  bindTypedefs_ now binds a same-scope
+            // chain base-first (commit 23be5c3ab9,
+            // third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:158-194)
+            // and compiles the dimension with Reduce::No at module scope
+            // (6ed19d8064, :232-245); compileTypespec's named-type wrap
+            // (CompileType.cpp:2108-2183) builds the Elem + Ranges.  v1.87 left
+            // the object bare (its base was still DUMMY, or the type parameter
+            // was not looked up).  The ref is named like the typedef.  Grid
+            // tools/probe/r11u510repro/cases/A, B b7.  The ref's stored full name is
+            // the bare typedef name (b7).  Switch
+            // R11U510_MODTDWRAP_OFF.
+            if (lts && lts->UhdmType() == UHDM::uhdmlogic_typespec &&
+                !((UHDM::logic_typespec*)lts)->Elem_typespec() &&
+                !((UHDM::logic_typespec*)lts)->Ranges() &&
+                lawOn(510, "R11U510_MODTDWRAP_OFF")) {
+                const Type* lf510 = &ta.targetType.getType();
+                while (lf510->kind == SymbolKind::PackedArrayType)
+                    lf510 = &lf510->as<PackedArrayType>().elementType;
+                UHDM::typespec* el510 = nullptr;
+                bool tpEl510 = false;
+                if (lf510->kind == SymbolKind::TypeAlias && lf510 != &ta) {
+                    if (auto e = typedefTs.find(lf510); e != typedefTs.end())
+                        el510 = e->second;
+                    else if (auto* tp510 = typeParamOfAlias(lf510->as<TypeAliasType>()))
+                        if (auto d = typeParamDefaultTs.find(
+                                {(const void*)&body.getDefinition(), std::string(tp510->name)});
+                            d != typeParamDefaultTs.end()) {
+                            el510 = d->second;
+                            tpEl510 = true;
+                        }
+                }
+                // § modTdNamedElemWraps510 (v11u510 fix) — over a TYPE
+                // PARAMETER the typedef's non-literal bounds are reduced
+                // (golden tests/probe/v11u510repro/cases v40, v42:
+                // `T [N-1:0]` -> INT:1 at the bound's first token; residue
+                // tools/probe/v11u510repro/cases v22): the elab-fold arm of
+                // the builder.  The fold reads the DEFINITION's default
+                // values (golden v22 under `#(.N(3))` keeps INT:1), so it
+                // abstains in a body with an overridden value parameter
+                // (that cell keeps the written tree, a residue).  Switch
+                // R11V510_MODTDFOLD_OFF.
+                bool fold510 = tpEl510 && fixOn(510, "R11V510_MODTDFOLD_OFF");
+                if (fold510)
+                    for (auto& mb510 : body.members())
+                        if (isOverriddenParam(mb510)) {
+                            fold510 = false;
+                            break;
+                        }
+                if (el510 && el510->UhdmType() == UHDM::uhdmlogic_typespec)
+                    if (tpDimVecWrap510(ta, el510, fold510, "R11U510_MODTDWRAP_OFF", lts)) {
+                        auto* er = ((UHDM::logic_typespec*)lts)->Elem_typespec();
+                        er->VpiFullName(std::string(ta.name));  // golden b7 `arr_t`
+                        lawTrace(510, "§ modTdNamedElemWraps510", std::string(ta.name));
+                    }
+            }
             typedefClone[&ta] = nullptr;
             ts = lts;
         }

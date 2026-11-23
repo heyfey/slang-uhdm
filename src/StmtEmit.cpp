@@ -7506,6 +7506,37 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 if (!lv)
                     lts = (arrSym && !foreachUnres9) ? makeTypespec(*arrSym)
                                                      : nullptr;
+                // § tpDimVecWraps510 (v11u510 fix, R11V510_FELOOPVAR_OFF) — the
+                // loop variable over an array written `T [d] arr` (T a type
+                // parameter with a vector default) takes the array's typespec,
+                // which v1.88 compiles as the wrapper (Elem -> the default,
+                // the written ranges unreduced), where ours kept the bare
+                // logic_typespec at the written type; it is filled in place
+                // (a logic default only) (uhdm2rtlil
+                // foreach_index_signed_shift, foreach_typeparam_packed_array_elems;
+                // golden tests/probe/v11u510repro/cases v48, v49).
+                if (!lv && lts && arrSym && lts->UhdmType() == UHDM::uhdmlogic_typespec &&
+                    !((UHDM::logic_typespec*)lts)->Elem_typespec() &&
+                    !((UHDM::logic_typespec*)lts)->Ranges() &&
+                    fixOn(510, "R11V510_FELOOPVAR_OFF"))
+                    if (auto* dt510 = arrSym->getDeclaredType()) {
+                        const Type* lf510 = &dt510->getType();
+                        while (lf510->kind == SymbolKind::PackedArrayType)
+                            lf510 = &lf510->as<PackedArrayType>().elementType;
+                        const Scope* sc510 = arrSym->getParentScope();
+                        if (lf510->kind == SymbolKind::TypeAlias && sc510 &&
+                            sc510->asSymbol().kind == SymbolKind::InstanceBody)
+                            if (auto* tp510 = typeParamOfAlias(lf510->as<TypeAliasType>()))
+                                if (auto d510 = typeParamDefaultTs.find(
+                                        {(const void*)&sc510->asSymbol()
+                                             .as<InstanceBodySymbol>().getDefinition(),
+                                         std::string(tp510->name)});
+                                    d510 != typeParamDefaultTs.end())
+                                    if (d510->second &&
+                                        d510->second->UhdmType() == UHDM::uhdmlogic_typespec)
+                                        tpDimVecWrap510(*arrSym, d510->second, false,
+                                                        "R11U510_TPDIMWRAP_OFF", lts);
+                    }
                 // The loop variable takes the array's ELEMENT type, so an
                 // array typespec is drilled through (Surelog's
                 // getSimpleVarFromTypespec recurses the same way).

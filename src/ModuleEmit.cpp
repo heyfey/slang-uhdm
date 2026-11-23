@@ -501,6 +501,136 @@ static const slang::ast::TypeParameterSymbol* tpVecLeafAlias120(const slang::ast
     return typeParamOfAlias(leaf->as<TypeAliasType>());
 }
 
+// § tpDimVecWraps510 (r11u510) — Surelog v1.88 (51a0770979, commit 04938d916e
+// "Keep the packed dimension on a type-parameter-typed member") WRAPS a type
+// parameter written with packed dimensions.  compileTypespec's named-type arm
+// (third_party/Surelog/src/DesignCompile/CompileType.cpp:2108-2133) now looks
+// the name up in the component's own parameter list FIRST when `ranges` are
+// written, and hands the type_parameter's default typespec to the existing
+// wrap (:2135-2172): a logic_typespec (packed_array_typespec over a bit
+// default) whose Elem_typespec is a ref to that default and whose Ranges are
+// the written dimensions, located at the type name .. the dimension
+// (:2173-2183: the end of the LAST written dimension; a body net's end is
+// then moved by writeNets' end-only populate to its first unpacked, else
+// first packed, dimension).  The v1.87
+// producer answered the name with the default object itself, the dimensions
+// dropped (§ tpDimVecPortTsIsDefault120, § defNetTypeParamPackedVec160, which
+// this law replaces at their sites).  The DEFINITION's bounds are compiled
+// unreduced (a literal is a constant, anything else the written tree); the
+// ELABORATED port's typespec is compiled with the instance and folds.
+// Golden grid tools/probe/r11u510repro/cases/B.  Switch R11U510_TPDIMWRAP_OFF.
+UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
+                                              UHDM::typespec* dflt, bool elab,
+                                              const char* sw, UHDM::typespec* into) {
+    using namespace slang::ast;
+    if (!dflt || !lawOn(510, sw))
+        return nullptr;
+    if (dflt->UhdmType() != UHDM::uhdmlogic_typespec &&
+        dflt->UhdmType() != UHDM::uhdmbit_typespec)
+        return nullptr;
+    auto* dt = decl.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != slang::syntax::SyntaxKind::NamedType)
+        return nullptr;
+    const slang::syntax::NameSyntax* nm = tsyn->as<slang::syntax::NamedTypeSyntax>().name;
+    if (!nm || nm->kind != slang::syntax::SyntaxKind::IdentifierSelectName)
+        return nullptr;
+    auto& sels = nm->as<slang::syntax::IdentifierSelectNameSyntax>().selectors;
+    if (sels.empty())
+        return nullptr;
+    std::vector<slang::ConstantRange> dims;
+    const Type* t = &dt->getType();
+    while (t->kind == SymbolKind::PackedArrayType && dims.size() < sels.size()) {
+        dims.push_back(t->as<PackedArrayType>().range);
+        t = &t->as<PackedArrayType>().elementType;
+    }
+    if (dims.size() != sels.size() || t->kind != SymbolKind::TypeAlias)
+        return nullptr;
+    for (auto* sel : sels)
+        if (!sel || !sel->selector ||
+            sel->selector->kind != slang::syntax::SyntaxKind::SimpleRangeSelect)
+            return nullptr;
+    // (v11u510 fix, R11V510_AGGDFLT_OFF) — a type parameter whose WRITTEN
+    // default is an aggregate (`parameter type rule_t = struct packed {
+    // idx_t idx; ... }`) can reach here with a logic_typespec default object
+    // (our stand-in for a struct whose members name other type parameters).
+    // Golden's wrapper over it is a packed_array_typespec whose Elem is the
+    // default's struct (uhdm2rtlil relayed_typeparam_dependent_default
+    // 67:10-67:30): a logic_typespec wrapper made uhdm2rtlil size the port
+    // as a logic vector of the default's (wrong) width, and the downstream
+    // netlist diverged.  Mint the packed_array_typespec kind instead.
+    // The WRITTEN default is read from the ALIAS's TypeAssignment syntax:
+    // slang sets the parameter symbol's own syntax only when it is NOT
+    // overridden (ParameterBuilder: an overridden type parameter only gets
+    // setTypeSyntax on its alias), and the overridden one (`.rule_t(rule_t)`,
+    // the grandchild) is the case that matters.
+    bool aggDflt510 = false;
+    if (auto* tsy510 = t->getSyntax();
+        tsy510 && tsy510->kind == slang::syntax::SyntaxKind::TypeAssignment)
+        if (auto* asg510 = tsy510->as<slang::syntax::TypeAssignmentSyntax>().assignment)
+            if (auto* dty510 = asg510->type.get())
+                aggDflt510 = (dty510->kind == slang::syntax::SyntaxKind::StructType ||
+                              dty510->kind == slang::syntax::SyntaxKind::UnionType ||
+                              dty510->kind == slang::syntax::SyntaxKind::EnumType) &&
+                             fixOn(510, "R11V510_AGGDFLT_OFF");
+    UHDM::typespec* w = into;
+    if (w && (w->UhdmType() != UHDM::uhdmlogic_typespec || aggDflt510))
+        return nullptr;
+    if (!w) {
+        if (dflt->UhdmType() == UHDM::uhdmlogic_typespec && !aggDflt510)
+            w = s.MakeLogic_typespec();
+        else
+            w = s.MakePacked_array_typespec();
+        setLoc(w, slang::SourceRange(tsyn->sourceRange().start(),
+                                     sels.back()->sourceRange().end()));
+    }
+    auto* er = s.MakeRef_typespec();
+    er->VpiParent(w);
+    er->Actual_typespec(dflt);
+    auto* rv = s.MakeRangeVec();
+    for (size_t i = 0; i < sels.size(); i++) {
+        auto& rs = sels[i]->selector->as<slang::syntax::RangeSelectSyntax>();
+        auto* r = s.MakeRange();
+        r->VpiParent(w);
+        setLoc(r, sels[i]->sourceRange());
+        auto bound = [&](const slang::syntax::ExpressionSyntax* b, int64_t v) -> UHDM::expr* {
+            if (!b || b->kind == slang::syntax::SyntaxKind::IntegerLiteralExpression)
+                return makeBoundConst(b, v, r);
+            if (!elab)
+                if (auto* e = emitSyntaxExpr(*b, r))
+                    return (UHDM::expr*)e;
+            auto* c = s.MakeConstant();
+            c->VpiParent(r);
+            c->VpiSize(64);
+            bool si = srlgRedIntSyn(b);
+            c->VpiConstType(si ? vpiIntConst : vpiUIntConst);
+            c->VpiValue((si ? "INT:" : "UINT:") + std::to_string(v));
+            c->VpiDecompile(std::to_string(v));
+            // the reduced constant sits at the bound's FIRST token (golden
+            // b16 `N-1` -> INT:2 at 2:13-2:14)
+            setLoc(c, b->getFirstToken().range());
+            return c;
+        };
+        r->Left_expr(bound(rs.left, dims[i].left));
+        r->Right_expr(bound(rs.right, dims[i].right));
+        rv->push_back(r);
+    }
+    if (w->UhdmType() == UHDM::uhdmlogic_typespec) {
+        ((UHDM::logic_typespec*)w)->Elem_typespec(er);
+        ((UHDM::logic_typespec*)w)->Ranges(rv);
+    }
+    else {
+        ((UHDM::packed_array_typespec*)w)->Elem_typespec(er);
+        ((UHDM::packed_array_typespec*)w)->Ranges(rv);
+    }
+    lawTrace(510, "§ tpDimVecWraps510",
+             std::string(elab ? "elab " : "def ") + std::string(decl.name) +
+                 (aggDflt510 ? " aggregate-default" : ""));
+    return w;
+}
+
 
 // r11u112 kill switches (tools/probe/r11u112repro/README.md): R11U112_OFF drops
 // every r11u112 law, R11U112_<X>_OFF drops one.  The ExprEmit.cpp twin reads the
@@ -28510,8 +28640,15 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     auto td41 = typeParamDefaultTs.find(
                         {(const void*)&inst.getDefinition(),
                          std::string(tpd41->name)});
-                    if (td41 != typeParamDefaultTs.end())
+                    if (td41 != typeParamDefaultTs.end()) {
                         pts = td41->second;
+                        // § tpDimVecWraps510 (v11u510 fix, R11V510_AGGOVR_OFF)
+                        // — the elaborated port's wrapper over a vector
+                        // default overridden with an aggregate.
+                        if (fixOn(510, "R11V510_AGGOVR_OFF"))
+                            if (auto* w510 = tpDimVecWrap510(*internal, pts, true, "R11U510_TPDIMWRAP_OFF"))
+                                pts = w510;
+                    }
                 }
             // § tpDimVecPortTsIsDefault120 — the vector leaf (child road).
             if (!pts)
@@ -28519,8 +28656,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     auto td120 = typeParamDefaultTs.find(
                         {(const void*)&inst.getDefinition(),
                          std::string(tpd120->name)});
-                    if (td120 != typeParamDefaultTs.end())
+                    if (td120 != typeParamDefaultTs.end()) {
                         pts = td120->second;
+                        // § tpDimVecWraps510 — the elaborated port's wrapper.
+                        if (auto* w510 = tpDimVecWrap510(*internal, pts, true, "R11U510_TPDIMWRAP_OFF"))
+                            pts = w510;
+                    }
                 }
             // An unpacked-array-of-packed-STRUCT port's vpiTypedef binds the
             // ELEMENT typedef's SHARED struct typespec (Surelog), not a
@@ -41712,6 +41853,31 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                                         break;
                                     }
                 }
+                // § tpDimVecWraps510 — v1.88 binds the WRAPPER (Elem -> the
+                // default), not the default; writeNets' end-only populate
+                // lands on the wrapper (grid B b15: `T [1:0] x [2];` ->
+                // 2:3-2:16), so the default keeps its own span.
+                if (dflt137 && tpPkDim144)
+                    if (auto* w510 = tpDimVecWrap510(*pn.sym, dflt137, false, "R11U510_TPDIMWRAP_OFF")) {
+                        if (auto dsyn510 = pn.sym->getSyntax();
+                            dsyn510 && dsyn510->kind == syntax::SyntaxKind::Declarator) {
+                            auto& dd510 = dsyn510->as<syntax::DeclaratorSyntax>();
+                            // the first unpacked dimension, else the first
+                            // packed one (grid B b8: `T [1:0][2:0] x;` ->
+                            // 2:3-2:10; a port keeps the whole 1:53-1:65)
+                            auto e510 = tpPkDim144->sourceRange().end();
+                            if (!dd510.dimensions.empty())
+                                e510 = dd510.dimensions[0]->sourceRange().end();
+                            {
+                                uint32_t l510 = 0, c510 = 0;
+                                locLineCol(e510, l510, c510);
+                                w510->VpiEndLineNo(l510);
+                                w510->VpiEndColumnNo(c510);
+                            }
+                        }
+                        pn.rt->Actual_typespec(w510);
+                        return;
+                    }
                 if (dflt137) {
                     // writeNets' end-only populate lands on the shared
                     // default object too: an unpacked dimension moves its
@@ -43276,6 +43442,11 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 if (td120 != typeParamDefaultTs.end()) {
                     topActual = td120->second;
                     defPts = td120->second;
+                    // § tpDimVecWraps510 — one wrapper per view.
+                    if (auto* w510 = tpDimVecWrap510(*internal, td120->second, true, "R11U510_TPDIMWRAP_OFF")) {
+                        topActual = w510;
+                        defPts = tpDimVecWrap510(*internal, td120->second, false, "R11U510_TPDIMWRAP_OFF");
+                    }
                 }
             }
         }
@@ -45083,8 +45254,18 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                         auto td41 = typeParamDefaultTs.find(
                             {(const void*)&body.getDefinition(),
                              std::string(tpd41->name)});
-                        if (td41 != typeParamDefaultTs.end())
+                        if (td41 != typeParamDefaultTs.end()) {
                             ts = td41->second;
+                            // § tpDimVecWraps510 (v11u510 fix,
+                            // R11V510_AGGOVR_OFF) — a VECTOR default whose
+                            // instance overrides T with an aggregate: the
+                            // port still compiles against the default, so it
+                            // is the wrapper over it (uhdm2rtlil
+                            // packed_array_struct_port_sel `#(.T(my_t))`).
+                            if (fixOn(510, "R11V510_AGGOVR_OFF"))
+                                if (auto* w510 = tpDimVecWrap510(*internal, ts, topView, "R11U510_TPDIMWRAP_OFF"))
+                                    ts = w510;
+                        }
                     }
                 // § tpDimVecPortTsIsDefault120 — the vector leaf (def road).
                 if (!ts)
@@ -45092,8 +45273,12 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                         auto td120 = typeParamDefaultTs.find(
                             {(const void*)&body.getDefinition(),
                              std::string(tpd120->name)});
-                        if (td120 != typeParamDefaultTs.end())
+                        if (td120 != typeParamDefaultTs.end()) {
                             ts = td120->second;
+                            // § tpDimVecWraps510 — the definition port's wrapper.
+                            if (auto* w510 = tpDimVecWrap510(*internal, ts, topView, "R11U510_TPDIMWRAP_OFF"))
+                                ts = w510;
+                        }
                     }
                 // A vector-typedef-typed port's vpiTypedef gets its OWN
                 // self-alias clone (Typedef_alias -> shared base), like the

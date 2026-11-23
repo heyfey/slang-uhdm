@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3551. Cases in the gate: 33885, tied to one law 32634, listed with `?`
+Laws: 3553. Cases in the gate: 33922, tied to one law 32671, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2887;
-laws with cases in the gate: 2576.
+laws with cases in the gate: 2578.
 
 ## 1. Laws
 
@@ -7484,16 +7484,16 @@ laws with cases in the gate: 2576.
 - source: src/ModuleEmit.cpp(3) src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): r11u144repro/grid/tq/d1 r11u144repro/grid/tq/d4 r11u144repro/grid/tq/d5 r11u144repro/grid/tq/d6 r11u144repro/grid/tq/d8 r11u149verify/cases/tq/n01_pkg_struct_default r11u149verify/cases/tq/n02_two_packed_dims r11u149verify/cases/tq/n06_local_typedef_ctl r11u149verify/cases/tq/n07_pkg_default_unpacked_137arm r11u149verify/cases/tq/n08_pkg_default_two_nets r11u149verify/cases/tq/n09_pkg_default_other_user v11u144repro/brk/tq/x1 v11u144repro/brk/tq/x5
 - cases in the evidence (tools/probe/): r11u144repro/grid/tq/d2/dut.sv r11u144repro/grid/tq/d3/dut.sv r11u144repro/grid/tq/d7/dut.sv r11u149verify/cases/tq/n03_iface/dut.sv r11u149verify/cases/tq/n04_pkg_union_default/dut.sv r11u149verify/cases/tq/n05_pkg_default_unused_pkg_ref/dut.sv v11u144repro/brk/tq/x2/dut.sv v11u144repro/brk/tq/x3/dut.sv v11u144repro/brk/tq/x4/dut.sv
-- also mentioned by: r11u149verify r11u155repro r11u160repro v11u155repro
+- also mentioned by: r11u149verify r11u155repro r11u160repro r11u510repro v11u155repro
 
 ### `defNetTypeParamPackedVec160`
 - commits: 2dcbc596f d48f8f8a8
 - pass: r11u160repro (verified by v11u160repro)
 - switches: R11U160_BODYTPDEF_OFF R11U160_CATCH_OFF R11U160_IMPLBAREPARAM_OFF R11U160_OBJMACROPAREN_OFF R11U160_OFF R11U160_PPARGNL_OFF R11U160_PPBUILTIN_OFF R11U160_PPINACTIVE_OFF R11U160_PPNESTCOL_OFF R11U160_PPPASTE_OFF R11U160_PPPUSHLINE_OFF R11U160_PPSTRINGIFY_OFF R11U160_TPPACKEDVEC_OFF R11U160_TPUSEDEF_OFF R11U160_TPUSEUNIT_OFF R11U160_TPWHOLELHS_OFF
-- source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
+- source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): r11u160repro/cases/TV/v01 r11u160repro/cases/TV/v02 r11u160repro/cases/TV/v03 r11u160repro/cases/TV/v04 r11u160repro/cases/TV/v05 r11u160repro/cases/TV/v06 r11u160repro/cases/TV/v07 r11u160repro/cases/TV/v08 r11u170verify/cases/cx/x02 r11u170verify/cases/tv/v01 r11u170verify/cases/tv/v02 r11u170verify/cases/tv/v05 r11u170verify/cases/tv/v07 v11u160repro/cases/TV/w01 v11u160repro/cases/TV/w02 v11u160repro/cases/TV/w03
 - cases in the evidence (tools/probe/): r11u160repro/cases/TV/v09/dut.sv r11u170verify/cases/cx/x06/dut.sv r11u170verify/cases/tv/v03/dut.sv r11u170verify/cases/tv/v04/dut.sv r11u170verify/cases/tv/v06/dut.sv r11u170verify/cases/tv/v08/dut.sv
-- also mentioned by: r11u170verify
+- also mentioned by: r11u170verify r11u510repro
 
 ### `defNetTypedefArrayShares134`
 - commits: 8e8d26437
@@ -18293,6 +18293,14 @@ laws with cases in the gate: 2576.
 - cases in the evidence (tools/probe/): r11u249repro/cases/B/b04_two_inst/dut.sv r11u249repro/cases/B/b05_gen_var/dut.sv r11u249repro/cases/B/b06_iface/dut.sv r11u249repro/cases/B/b07_param_size/dut.sv v11u249repro/cases/F/f01_ranged_op/dut.sv v11u249repro/cases/F/f04_two_vars_init/dut.sv v11u249repro/cases/F/f06_ranged_op_hi/dut.sv v11u249repro/cases/F/f07_alias_of_td/dut.sv v11u249repro/cases/F/f08_func_local/dut.sv v11u249repro/cases/F/f10_genblk_var/dut.sv v11u249repro/cases/F/f11_iface_var/dut.sv v11u249repro/cases/F/f12_param_mod_two/dut.sv
 - also mentioned by: r11u250repro r11u251repro
 
+### `modTdNamedElemWraps510`
+- commits: none on this branch
+- pass: r11u510repro (verified by v11u510repro)
+- switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
+- source: src/TypeEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u510repro/cases/A/a3 r11u510repro/cases/B/b7 v11u510repro/cases/v37 v11u510repro/cases/v40 v11u510repro/cases/v42
+- cases in the evidence (tools/probe/): r11u510repro/cases/A/a2/dut.sv r11u510repro/cases/A/a4/dut.sv r11u510repro/cases/A/a6/dut.sv r11u510repro/cases/B/b12/dut.sv r11u510repro/cases/B/b13/dut.sv r11u510repro/cases/B/b14/dut.sv r11u510repro/cases/B/b15/dut.sv r11u510repro/cases/B/b2/dut.sv r11u510repro/cases/B/b4/dut.sv r11u510repro/cases/B/b6/dut.sv v11u510repro/cases/v04/dut.sv v11u510repro/cases/v07/dut.sv v11u510repro/cases/v10/dut.sv v11u510repro/cases/v12/dut.sv v11u510repro/cases/v13/dut.sv v11u510repro/cases/v14/dut.sv v11u510repro/cases/v15/dut.sv v11u510repro/cases/v16/dut.sv v11u510repro/cases/v21/dut.sv v11u510repro/cases/v22/dut.sv v11u510repro/cases/v23/dut.sv v11u510repro/cases/v24/dut.sv v11u510repro/cases/v25/dut.sv v11u510repro/cases/v26/dut.sv v11u510repro/cases/v27/dut.sv v11u510repro/cases/v28/dut.sv v11u510repro/cases/v32/dut.sv v11u510repro/cases/v34/dut.sv v11u510repro/cases/v39/dut.sv v11u510repro/cases/v41/dut.sv v11u510repro/cases/v43/dut.sv v11u510repro/cases/v44/dut.sv v11u510repro/cases/v50/dut.sv v11u510repro/cases/v52/dut.sv
+
 ### `modTdRangeClogKeeps434`
 - commits: c0096a9a7
 - pass: r11u434repro (verified by v11u434repro)
@@ -27996,16 +28004,25 @@ laws with cases in the gate: 2576.
 - pass: r11u41repro
 - source: src/ModuleEmit.cpp(5)
 - cases in the gate (tests/probe/): none
-- cases in the evidence (tools/probe/): r11u41repro/grid41.sv?
-- also mentioned by: r11u120repro
+- cases in the evidence (tools/probe/): r11u41repro/grid41.sv? r11u510repro/cases/A/a1/dut.sv r11u510repro/cases/A/a5/dut.sv v11u510repro/cases/v05/dut.sv v11u510repro/cases/v06/dut.sv
+- also mentioned by: r11u120repro r11u510repro v11u510repro
 
 ### `tpDimVecPortTsIsDefault120`
 - commits: 19e360239
 - pass: r11u120repro (verified by r11v120repro)
 - switches: R11U110_OFF R11U120_FPLINE_OFF R11U120_FP_OFF R11U120_IFACEAGGPARENTNM_OFF R11U120_IFACEAGGPARENT_OFF R11U120_MEMBERSELRHS_OFF R11U120_OFF R11U120_TPDEFPORT_OFF R11U120_TPDIMVEC_OFF R11U120_TPSHARE_OFF
-- source: src/ModuleEmit.cpp(5)
+- source: src/ModuleEmit.cpp(6)
 - cases in the gate (tests/probe/): r11u120repro/grid/gA/a01_two_inst? r11u120repro/grid/gA/a02_genif? r11u120repro/grid/gA/a03_sized_idxpart? r11u120repro/grid/gA/a04_param_rhs? r11u120repro/grid/gA/a05_nested? r11u120repro/grid/gA/a06_union? r11u120repro/grid/gA/a07_dec_multibit? r11u120repro/grid/gA/a08_param_child? r11u120repro/grid/gA/a09_genfor? r11u120repro/grid/gB/b01_arr1_two_readers? r11u120repro/grid/gD/d01_vec_default_child? r11u120repro/grid/gD/d02_vec_default_top? r11u120repro/grid/gD/d03_scalar_default? r11u120repro/grid/gD/d04_vec_overridden? r11u120repro/grid/gD/d05_bit_vec? r11u120repro/grid/gD/d06_gen_scope? r11u120repro/grid/gD/d07_two_dims? r11u120repro/grid/gD/d08_output_port? r11u120repro/grid/gF/f01_inactive_on? r11u120repro/grid/gF/f02_inactive_on_macro? r11u120repro/grid/gF/f03_stray_on? r11u120repro/grid/gF/f04_active_pair? r11u120repro/grid/gF/f05_two_inactive? r11u120repro/grid/gF/f06_active_ifdef_pair? r11u120repro/grid/gF/f07_inactive_else? r11u120repro/grid/gF/f08_macro_noarg_resync? r11u120repro/grid/gF/f09_on_then_macro_same_line? r11u120repro/grid/gF/f10_second_module? r11u120repro/grid/gF/f11_region_inside_module_inst? r11u120repro/grid/gF/f12_multiline_macro_resync? r11u120repro/grid/gT/t01_row_shape? r11u120repro/grid/gT/t02_nonlocal_default? r11u120repro/grid/gT/t04_two_inst? r11u120repro/grid/gT/t05_local_plain? r11u120repro/grid/gT/t06_gen_inst? r11u120repro/grid/gT/t07_local_dep_value? r11u120repro/grid/gT/t08_body_localparam_type? r11u130repro/grid/g7/t01_typeparam r11v120repro/grid/D/d02_signed_vec? r11v120repro/grid/D/d04_two_inst_W? r11v120repro/grid/D/d05_nonansi? r11v120repro/grid/D/d06_ordered_type_override? r11v120repro/grid/D/d07_header_localparam_type? r11v120repro/grid/D/d08_top_ports_inout? r11v120repro/grid/F/x01_trailing_off? r11v120repro/grid/F/x02_block_comment? r11v120repro/grid/F/x03_comma_off? r11v120repro/grid/F/x04_mixed_prefix? r11v120repro/grid/F/x05_off_inactive_on_active? r11v120repro/grid/F/x06_inactive_on_then_include? r11v120repro/grid/F/x07_inactive_on_in_header? r11v120repro/grid/F/x08_elsif_inactive? r11v120repro/grid/F/x09_stray_on_eol? r11v120repro/grid/F/x10_two_on_inactive_no_off? r11v120repro/grid/F/x11_macro_def_then_inactive? r11v120repro/grid/F/x12_upper_case? r11v120repro/grid/F/x13_nested_ifdef_inactive? r11v120repro/grid/F/x14_include_resync_ops? r11v120repro/grid/F/x15_inc_has_inactive_region? r11v120repro/grid/F/x16_ops_two_modules_macro? r11v120repro/grid/F/x17_ifdef_synth_active_region? r11v120repro/grid/F/x18_stray_on_active_ops? r11v120repro/grid/F/x19_balanced_ifdef_in_region? r11v120repro/grid/F/x20_define_in_region? r11v120repro/grid/F/x21_inactive_region_balanced_inner? r11v120repro/grid/I/i01_named_modport_two_fields? r11v120repro/grid/I/i04_scalar_and_agg? r11v120repro/grid/M/m02_netdecl_before? r11v120repro/grid/M/m04_param_width_ones? r11v120repro/grid/M/m05_genfor_member_lit? r11v120repro/grid/T/t01_genfor_named? r11v120repro/grid/T/t02_nested_named? r11v120repro/grid/T/t03_dependent_typeparam? r11v120repro/grid/T/t04_valuedep_typeparam? r11v120repro/grid/T/t05_escaped_inst? r11v120repro/grid/T/t06_genif_named? r11v120repro/grid/T/t07_ordered_and_default_mix? r11v120repro/grid/T/t08_elem_sel_row_two_levels?
 - cases in the evidence (tools/probe/): r11u120repro/grid/gA/a10_arr_elem_member/dut.sv? r11u120repro/grid/gB/b02_twomember_B/dut.sv? r11u120repro/grid/gB/b03_generic_port/dut.sv? r11u120repro/grid/gB/b04_genfor_arr/dut.sv? r11u120repro/grid/gB/b05_scalar_and_agg/dut.sv? r11u120repro/grid/gB/b06_single_default/dut.sv? r11u120repro/grid/gT/t03_ordered_override/dut.sv? r11v120repro/grid/D/d01_typedef_chain/dut.sv? r11v120repro/grid/D/d03_int_control/dut.sv? r11v120repro/grid/I/i02_generic_iface_port/dut.sv? r11v120repro/grid/I/i03_array_pattern_param/dut.sv? r11v120repro/grid/M/m01_genif_else_diff_lits/dut.sv? r11v120repro/grid/M/m03_casegen_lits/dut.sv? r11v120repro/grid/M/m06_hex_and_neg/dut.sv?
+- also mentioned by: r11u510repro
+
+### `tpDimVecWraps510`
+- commits: none on this branch
+- pass: r11u510repro (verified by v11u510repro)
+- switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
+- source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(8) src/StmtEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u510repro/cases/B/b1 r11u510repro/cases/B/b10 r11u510repro/cases/B/b11 r11u510repro/cases/B/b16 r11u510repro/cases/B/b3 r11u510repro/cases/B/b5 r11u510repro/cases/B/b8 r11u510repro/cases/B/b9 r11u510repro/cases/B/c16 v11u510repro/cases/v01 v11u510repro/cases/v02 v11u510repro/cases/v03 v11u510repro/cases/v08 v11u510repro/cases/v09 v11u510repro/cases/v11 v11u510repro/cases/v17 v11u510repro/cases/v18 v11u510repro/cases/v19 v11u510repro/cases/v20 v11u510repro/cases/v29 v11u510repro/cases/v30 v11u510repro/cases/v31 v11u510repro/cases/v33 v11u510repro/cases/v35 v11u510repro/cases/v36 v11u510repro/cases/v38 v11u510repro/cases/v45 v11u510repro/cases/v46 v11u510repro/cases/v47 v11u510repro/cases/v48 v11u510repro/cases/v49 v11u510repro/cases/v51
+- cases in the evidence (tools/probe/): r11u510repro/cases/A/a2/dut.sv r11u510repro/cases/A/a4/dut.sv r11u510repro/cases/A/a6/dut.sv r11u510repro/cases/B/b12/dut.sv r11u510repro/cases/B/b13/dut.sv r11u510repro/cases/B/b14/dut.sv r11u510repro/cases/B/b15/dut.sv r11u510repro/cases/B/b2/dut.sv r11u510repro/cases/B/b4/dut.sv r11u510repro/cases/B/b6/dut.sv v11u510repro/cases/v04/dut.sv v11u510repro/cases/v05/dut.sv v11u510repro/cases/v06/dut.sv v11u510repro/cases/v07/dut.sv v11u510repro/cases/v10/dut.sv v11u510repro/cases/v12/dut.sv v11u510repro/cases/v13/dut.sv v11u510repro/cases/v14/dut.sv v11u510repro/cases/v15/dut.sv v11u510repro/cases/v16/dut.sv v11u510repro/cases/v21/dut.sv v11u510repro/cases/v23/dut.sv v11u510repro/cases/v24/dut.sv v11u510repro/cases/v25/dut.sv v11u510repro/cases/v26/dut.sv v11u510repro/cases/v27/dut.sv v11u510repro/cases/v28/dut.sv v11u510repro/cases/v32/dut.sv v11u510repro/cases/v34/dut.sv v11u510repro/cases/v39/dut.sv v11u510repro/cases/v41/dut.sv v11u510repro/cases/v43/dut.sv v11u510repro/cases/v44/dut.sv v11u510repro/cases/v50/dut.sv v11u510repro/cases/v52/dut.sv
 
 ### `tpElabPortRebindSpanDiffers281`
 - commits: fa9bf4a95
@@ -31938,6 +31955,7 @@ lists it under the law).
 | r11u508repro |  | `lintEnumParamTs508` | 33 | 15 |
 | r11u509repro |  | `genCaseCallNameSpan509` `genRegionEveryItem509` | 33 | 15 |
 | r11u50repro |  | `pkgSubstEncBasedLitAbstain50v` `pkgSubstEncIsReduceTable50` | 0 | 3 |
+| r11u510repro |  | `modTdNamedElemWraps510` `tpDimVecWraps510` | 11 | 12 |
 | r11u511repro |  | `anyPatternVar511` `condPredCompAnd511` `contAssignPatConstParent511` `matchCondOp511` `patternCaseItems511` `patternVarNoBind511` `taggedConstValue511` `taggedValueScopedName511` `unionTaggedTs511` | 44 | 2 |
 | r11u512repro |  | `asgExprDesugars512` `concatSelectNameless512` `enumRangedExpands512` `enumXzReplReduced512` `indexKeyNamesPattern512` `logEquivIsIffOp512` `packedStructSigned512` `unitXzLitWidens512` | 39 | 9 |
 | r11u513repro |  | `classCallParamClone513` `classCallPartSelBound513` | 33 | 3 |
@@ -32324,6 +32342,7 @@ lists it under the law).
 | v11u507repro | r11u507repro | `tfItemInitLhsImportCopy507` | 41 | 7 |
 | v11u508repro | r11u508repro | `lintEnumParamTs508` | 21 | 21 |
 | v11u509repro | r11u509repro | `genCaseCallNameSpan509` `genRegionEveryItem509` | 33 | 20 |
+| v11u510repro | r11u510repro | `modTdNamedElemWraps510` `tpDimVecWraps510` | 26 | 26 |
 | v11u511repro | r11u511repro | `anyPatternVar511` `condPredCompAnd511` `contAssignPatConstParent511` `matchCondOp511` `patternCaseItems511` `patternVarNoBind511` `taggedConstValue511` `taggedValueScopedName511` `unionTaggedTs511` | 82 | 14 |
 | v11u512repro | r11u512repro | `asgExprDesugars512` `concatSelectNameless512` `enumRangedExpands512` `enumXzReplReduced512` `indexKeyNamesPattern512` `logEquivIsIffOp512` `packedStructSigned512` `unitXzLitWidens512` | 89 | 29 |
 | v11u513repro | r11u513repro | `classCallParamClone513` `classCallPartSelBound513` | 42 | 15 |
