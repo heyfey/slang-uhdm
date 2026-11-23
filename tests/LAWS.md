@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3564. Cases in the gate: 34067, tied to one law 32816, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2894;
+Laws with a commit on this branch: 2899;
 laws with cases in the gate: 2589.
 
 ## 1. Laws
@@ -18319,7 +18319,7 @@ laws with cases in the gate: 2589.
 - also mentioned by: r11u220repro r11u226verify
 
 ### `modTdArrDimSymbolic517`
-- commits: none on this branch
+- commits: 62fc812c9
 - pass: r11u517repro (verified by v11u517repro)
 - source: src/TypeEmit.cpp(3)
 - cases in the gate (tests/probe/): r11u517repro/cases/tdpk/c01_mod_struct_dim r11u517repro/cases/tdpk/c02_mod_anon_struct_dim r11u517repro/cases/tdpk/c05_mod_literal_dim r11u517repro/cases/tdpk/c06_mod_bare_param_dim r11u517repro/cases/tdpk/c08_mod_enum_dim r11u517repro/cases/tdpk/c11_mod_default_inst v11u517repro/cases/atk/a04_ascending v11u517repro/cases/atk/a05_sized_literal v11u517repro/cases/atk/a06_paren_literal v11u517repro/cases/atk/a07_clog2 v11u517repro/cases/atk/a08_localparam_bound v11u517repro/cases/atk/a11_chain v11u517repro/cases/atk/a14_noinst_top v11u517repro/cases/atk/a18_two_params v11u517repro/cases/atk/a19_program v11u517repro/cases/atk/a20_struct_member_of_arr v11u517repro/cases/atk/a21_unit_param v11u517repro/cases/atk/a23_pkg_import_elem v11u517repro/cases/atk/a26_port_type
@@ -18344,7 +18344,7 @@ laws with cases in the gate: 2589.
 - also mentioned by: r11u250repro r11u251repro
 
 ### `modTdElemDefClone517`
-- commits: none on this branch
+- commits: 62fc812c9
 - pass: - (verified by v11u517repro)
 - switches: R11U517_OFF R11U517_STRUCTNODEF_OFF R11U517_TDELEMDEF_OFF R11U517_TDELEMELAB_OFF R11U517_UTDATOMFOLD_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -18352,7 +18352,7 @@ laws with cases in the gate: 2589.
 - cases in the evidence (tools/probe/): v11u517repro/cases/atk/a01_union_dim/dut.sv? v11u517repro/cases/atk/a02_logic_vec_named/dut.sv? v11u517repro/cases/atk/a03_anon_enum_dim/dut.sv? v11u517repro/cases/atk/a09_pkg_param_bound/dut.sv? v11u517repro/cases/atk/a10_gen_scope/dut.sv? v11u517repro/cases/atk/a12_chain_of_arr/dut.sv? v11u517repro/cases/atk/a13_iface_named/dut.sv? v11u517repro/cases/atk/a15_unused_typedef/dut.sv? v11u517repro/cases/atk/a16_mixed_lit_sym/dut.sv? v11u517repro/cases/atk/a17_port_of_type/dut.sv? v11u517repro/cases/atk/a22_unpacked_too/dut.sv? v11u517repro/cases/atk/a24_three_inst_same/dut.sv? v11u517repro/cases/atk/a25_param_of_type/dut.sv? v11u517repro/cases/atk/a27_unpacked_struct_body/dut.sv? v11u517repro/cases/sp/v01_nodef_pos_lit/dut.sv? v11u517repro/cases/sp/v08_nodef_gen/dut.sv? v11u517repro/cases/sp/v09_nodef_relay/dut.sv? v11u517repro/cases/sp/v10_nodef_union/dut.sv? v11u517repro/cases/sp/v12_nodef_localmod_struct/dut.sv? v11u517repro/cases/tdel/f03_mod_vec_unp_2inst/dut.sv? v11u517repro/cases/tdel/f04_mod_bit_unp/dut.sv? v11u517repro/cases/tdel/i12_int_range/dut.sv?
 
 ### `modTdElemElabCopy517`
-- commits: none on this branch
+- commits: 62fc812c9
 - pass: - (verified by v11u517repro)
 - switches: R11U517_OFF R11U517_STRUCTNODEF_OFF R11U517_TDELEMDEF_OFF R11U517_TDELEMELAB_OFF R11U517_UTDATOMFOLD_OFF
 - source: src/ModuleEmit.cpp(1) src/TypeEmit.cpp(3)
@@ -26435,7 +26435,7 @@ laws with cases in the gate: 2589.
 - also mentioned by: r11u271repro
 
 ### `structNoDefOvPat517`
-- commits: none on this branch
+- commits: 62fc812c9
 - pass: - (verified by v11u517repro)
 - switches: R11U517_OFF R11U517_STRUCTNODEF_OFF R11U517_TDELEMDEF_OFF R11U517_TDELEMELAB_OFF R11U517_UTDATOMFOLD_OFF
 - source: src/ParamEmit.cpp(3)
@@ -30548,7 +30548,7 @@ laws with cases in the gate: 2589.
 - cases in the evidence (tools/probe/): none
 
 ### `utdVarFoldAtomElem517`
-- commits: none on this branch
+- commits: 62fc812c9
 - pass: - (verified by v11u517repro)
 - switches: R11U517_OFF R11U517_STRUCTNODEF_OFF R11U517_TDELEMDEF_OFF R11U517_TDELEMELAB_OFF R11U517_UTDATOMFOLD_OFF
 - source: not in the source
