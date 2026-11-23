@@ -48123,6 +48123,113 @@ UHDM::any* UhdmExporter::emitCaStructParamSubst55(const Expression& setter,
 }
 
 
+// § modParamSelFold520 (verifier v11u520) — the bit UHDM's reduceBitSelect
+// reads at index `ko` of a parameter value `iv` of canonical type `ct`
+// (templates/ExprEval.cpp:2040-2131): toBinary pads the value MSB-first to
+// its size; a descending (or rangeless) type flips the index,
+// `binary[size - (k + 1)]` = bit k from the LSB; an ASCENDING logic range
+// keeps it unflipped, `binary[k]` = bit (size - 1 - k) from the LSB
+// (R11V520_ASC_OFF; golden v11u520 S s04, r11u520 PB b23); an index at or
+// past the size answers BIN:0 (:2127-2130), and so does a negative one, the
+// `uint32_t index_val` wrapping past the size (R11V520_NEGIDX_OFF; golden
+// v11u520 S s18).  -1: abstain.
+int UhdmExporter::modParamBitAt520(const Type& ct, const SVInt& iv,
+                                   std::optional<int64_t> ko) {
+    if (!ko)
+        return -1;
+    if (*ko < 0) {
+        if (!fixOn(520, "R11V520_NEGIDX_OFF"))
+            return -1;
+        lawTrace(520, "modParamSelFold520 negidx", std::to_string(*ko));
+        return 0;
+    }
+    int64_t w = (int64_t)iv.getBitWidth();
+    bool asc = ct.kind == SymbolKind::PackedArrayType &&
+               ct.as<PackedArrayType>().range.left < ct.as<PackedArrayType>().range.right;
+    if (asc && !fixOn(520, "R11V520_ASC_OFF"))
+        return -1;
+    if (*ko >= w)
+        return 0;
+    if (asc)
+        lawTrace(520, "modParamSelFold520 asc", std::to_string(*ko));
+    int32_t at = asc ? (int32_t)(w - 1 - *ko) : (int32_t)*ko;
+    return iv[at] == slang::logic_t(1) ? 1 : 0;
+}
+
+// § modParamBitOpFold520 — the value Surelog v1.88's reducer gives a `^` /
+// `&` / `|` tree over bit-selects `P[i]` of module-body vector parameters
+// initialized by an integer literal (bit i read from the value's LSB, a
+// constant in-range index, no x/z); nullopt for any other shape.
+std::optional<uint64_t> UhdmExporter::modParamBitOp520(const Expression& top) {
+    if (stripImplicitConv(top).kind != ExpressionKind::BinaryOp)
+        return std::nullopt;
+    ASTContext x520(comp.getRoot(), LookupLocation::max);
+    std::function<std::optional<uint64_t>(const Expression&, int)> ev520 =
+        [&](const Expression& e0, int d) -> std::optional<uint64_t> {
+        auto& e = stripImplicitConv(e0);
+        if (d > 64)
+            return std::nullopt;
+        if (e.kind == ExpressionKind::BinaryOp) {
+            auto& be = e.as<BinaryExpression>();
+            if (be.op != BinaryOperator::BinaryXor &&
+                be.op != BinaryOperator::BinaryAnd &&
+                be.op != BinaryOperator::BinaryOr)
+                return std::nullopt;
+            auto l = ev520(be.left(), d + 1);
+            auto r = ev520(be.right(), d + 1);
+            if (!l || !r)
+                return std::nullopt;
+            if (be.op == BinaryOperator::BinaryXor)
+                return *l ^ *r;
+            if (be.op == BinaryOperator::BinaryAnd)
+                return *l & *r;
+            return *l | *r;
+        }
+        if (e.kind != ExpressionKind::ElementSelect)
+            return std::nullopt;
+        auto& bv = stripImplicitConv(e.as<ElementSelectExpression>().value());
+        if (bv.kind != ExpressionKind::NamedValue ||
+            bv.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+            return std::nullopt;
+        auto& p = bv.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+        auto& ct = p.getType().getCanonicalType();
+        auto* ini = p.getInitializer();
+        if (!p.getParentScope() ||
+            p.getParentScope()->asSymbol().kind != SymbolKind::InstanceBody ||
+            !ct.isIntegral() || ct.kind == SymbolKind::PackedStructType || ct.kind == SymbolKind::PackedUnionType ||
+            ct.kind == SymbolKind::EnumType || !ini ||
+            stripImplicitConv(*ini).kind != ExpressionKind::IntegerLiteral)
+            return std::nullopt;
+        auto& v = p.getValue();
+        if (!v.isInteger() || v.integer().hasUnknown())
+            return std::nullopt;
+        ConstantValue k = x520.tryEval(e.as<ElementSelectExpression>().selector());
+        if (!k || !k.isInteger() || k.integer().hasUnknown())
+            return std::nullopt;
+        auto ko = k.integer().as<int64_t>();
+        // vrfy520 ELEMW: only a ONE-BIT select is reduceBitSelect's bit
+        // (golden v11u520 S s10b: a packed-array element keeps its width)
+        if ((!e.type || e.type->getBitWidth() != 1) && fixOn(520, "R11V520_ELEMW_OFF"))
+            return std::nullopt;
+        if (!fixOn(520, "R11V520_OFF")) {
+            // the implementer's bytes
+            if (!ko || *ko < 0)
+                return std::nullopt;
+            if (ct.kind == SymbolKind::PackedArrayType &&
+                ct.as<PackedArrayType>().range.left < ct.as<PackedArrayType>().range.right)
+                return std::nullopt;
+            if (*ko >= (int64_t)v.integer().getBitWidth())
+                return 0u;
+            return v.integer()[(int32_t)*ko] == slang::logic_t(1) ? 1u : 0u;
+        }
+        int b520 = modParamBitAt520(ct, v.integer(), ko);
+        if (b520 < 0)
+            return std::nullopt;
+        return (uint64_t)b520;
+    };
+    return ev520(top, 0);
+}
+
 void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instance* m,
                                    const std::string& prefix, NetMap& netMap, bool topView,
                                    DefInfo* defInfo, bool shareWithDef,
@@ -49692,6 +49799,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A select of a PACKAGE parameter (pkg::A[0]) folds in the elab view
         // to a BIN constant anchored at the param init's first char.
         const ParameterSymbol* pkgParamSel = nullptr;
+        const ParameterSymbol* modParamSel520 = nullptr;
+        int modParamBit520 = -1;  // the bit of a bit-select; -1 a part-select
+        // § modParamBitOpFold520's value: set when the whole Rhs is a `^` /
+        // `&` / `|` tree over bit-selects of module parameters
+        std::optional<uint64_t> modParamOp520;
         // An element-select on an UNPACKED-ARRAY param (LP[0], P[i][j]): the
         // elab view re-emits it FOLDED to the element constant (Surelog), so it
         // must NOT share the def-view var_select/bit_select.
@@ -49749,6 +49861,101 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         tableSel516 = ok516;
                     }
                 }
+            }
+            // § modParamSelFold520 (r11u520, R11U520_MODPARAMSEL_OFF; grid
+            // tests/probe/r11u520repro/cases/PB) — the same fold for a
+            // MODULE's own parameter.  Surelog v1.88's writeCont_assign
+            // (UhdmWriter.cpp:2251-2281) reduces the elaborated Rhs and a
+            // constant result clones the assignment: a bit-select `P[i]` of a
+            // vector parameter now reduces (UHDM ExprEval reduceBitSelect over
+            // the value getObject hands back, CompileExpression.cpp:331-338),
+            // to `BIN:<bit i of the value>` sized 1, decompile `1'b<bit>`,
+            // located at the value constant's first column (ExprEval's
+            // `c->VpiEndColumnNo(op->VpiColumnNo() + 1)`, § callFoldFormalBitSelLoc144's
+            // decode); the index is read from the value's LSB whatever the
+            // declared range (golden b05 `[9:1] P = 9'b1; P[1]` -> 1'b0).  A
+            // part-select `P[a:b]` reduces through the declared range (UHDM
+            // aabffcd, Surelog 816fe535c2) to an unlocated BIN of its width.
+            // Only a module instance's own body, a packed integral parameter
+            // (no struct, union or enum) initialized by an integer literal, a
+            // constant in-range index and no x/z value; anything else keeps
+            // the shared definition object (pristine).
+            if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+                !pkgParamSel && !unpackedParamSel &&
+                lawOn(520, "R11U520_MODPARAMSEL_OFF")) {
+                const Expression* b520 = nullptr;
+                if (rc.kind == ExpressionKind::ElementSelect)
+                    b520 = &stripImplicitConv(rc.as<ElementSelectExpression>().value());
+                else if (rc.kind == ExpressionKind::RangeSelect &&
+                         rc.as<RangeSelectExpression>().getSelectionKind() ==
+                             RangeSelectionKind::Simple)
+                    b520 = &stripImplicitConv(rc.as<RangeSelectExpression>().value());
+                if (b520 && b520->kind == ExpressionKind::NamedValue &&
+                    b520->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+                    auto& p520 = b520->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                    auto& ct520 = p520.getType().getCanonicalType();
+                    auto* ini520 = p520.getInitializer();
+                    bool home520 = p520.getParentScope() &&
+                                   p520.getParentScope()->asSymbol().kind ==
+                                       SymbolKind::InstanceBody;
+                    if (home520 && ct520.isIntegral() && ct520.kind != SymbolKind::PackedStructType &&
+                        ct520.kind != SymbolKind::PackedUnionType && ct520.kind != SymbolKind::EnumType &&
+                        ini520 &&
+                        stripImplicitConv(*ini520).kind == ExpressionKind::IntegerLiteral) {
+                        auto& v520 = p520.getValue();
+                        ASTContext x520(comp.getRoot(), LookupLocation::max);
+                        if (v520.isInteger() && !v520.integer().hasUnknown()) {
+                            auto& iv520 = v520.integer();
+                            if (rc.kind == ExpressionKind::ElementSelect) {
+                                ConstantValue k520 =
+                                    x520.tryEval(rc.as<ElementSelectExpression>().selector());
+                                if (k520 && k520.isInteger() && !k520.integer().hasUnknown()) {
+                                    auto ko520 = k520.integer().as<int64_t>();
+                                    bool asc520 =
+                                        ct520.kind == SymbolKind::PackedArrayType &&
+                                        ct520.as<PackedArrayType>().range.left <
+                                            ct520.as<PackedArrayType>().range.right;
+                                    // vrfy520 ELEMW: a multi-bit element of a
+                                    // packed array is not reduceBitSelect's bit
+                                    bool elemw520 = (!rc.type || rc.type->getBitWidth() != 1) &&
+                                                    fixOn(520, "R11V520_ELEMW_OFF");
+                                    int bv520 = fixOn(520, "R11V520_OFF")
+                                                    ? modParamBitAt520(ct520, iv520, ko520)
+                                                    : -1;
+                                    if (fixOn(520, "R11V520_OFF") && !elemw520 && bv520 >= 0) {
+                                        modParamSel520 = &p520;
+                                        modParamBit520 = bv520;
+                                    }
+                                    else if (!fixOn(520, "R11V520_OFF") && ko520 &&
+                                             *ko520 >= 0 && !asc520) {
+                                        modParamSel520 = &p520;
+                                        modParamBit520 =
+                                            *ko520 < (int64_t)iv520.getBitWidth() &&
+                                                    iv520[(int32_t)*ko520] ==
+                                                        slang::logic_t(1)
+                                                ? 1
+                                                : 0;
+                                    }
+                                }
+                            }
+                            else {
+                                ConstantValue k520 = x520.tryEval(rc);
+                                if (k520 && k520.isInteger() && !k520.integer().hasUnknown()) {
+                                    modParamSel520 = &p520;
+                                    modParamBit520 = -1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+                !modParamSel520 && !pkgParamSel &&
+                (stripImplicitConv(ae.left()).kind == ExpressionKind::ElementSelect ||
+                 stripImplicitConv(ae.left()).kind == ExpressionKind::RangeSelect) &&
+                rc.kind == ExpressionKind::BinaryOp &&
+                lawOn(520, "R11U520_MODPARAMOP_OFF")) {
+                modParamOp520 = modParamBitOp520(rc);
             }
         }
         // § caAsmMemberSliceFold (r11u16) — A BARE MEMBER SELECT OF AN
@@ -51382,11 +51589,12 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
-              !callFold && !ternFold9 && !ternArm9 && !selOpFold269) ||
+              !callFold && !ternFold9 && !ternArm9 && !selOpFold269 &&
+              !modParamSel520 && !modParamOp520) ||
              (plainLhs &&
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
-              !pkgParamSel && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
+              !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
               !paramPartSelRhs && !structParamSetter));
         // § caInsideRhsClonesCell301 — the cell this branch would share is
         // cloned instead (the law at insideRhs301).
@@ -52447,6 +52655,66 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 lawTrace(516, "§ packedTableElemFold516", prefix + " " + std::string(tp516->name));
                 rhs = c516;
             }
+        }
+        // § modParamBitOpFold520 (r11u520, R11U520_MODPARAMOP_OFF; grid
+        // tests/probe/r11u520repro/cases/PB b01; sv-tests utd-sv ctu_jtag_id,
+        // ctu_mask_id) — a SELECT Lhs whose Rhs is a `^`, `&` or `|` tree over
+        // bit-selects of a module's own vector parameters (the operands
+        // § modParamSelFold520 reduces).  UHDM v1.88 ExprEval reduces the
+        // bitwise operators (#1158, bitwise XOR) over the reduced operands,
+        // so writeCont_assign's trailing `simplified == false` arm
+        // (UhdmWriter.cpp:2251-2281) clones the assignment and installs the
+        // reduced value: a 64-bit `UINT:<v>`, unlocated, parented at the
+        // clone (no typespec reaches adjustSize through a select Lhs).  Each
+        // bit is read from the value's LSB at the written index, as in
+        // § modParamSelFold520.  A whole-name or member Lhs, any other
+        // operator or operand abstain.
+        if (!rhs && topView && modParamOp520) {
+            auto* c = s.MakeConstant();
+            std::string d520 = std::to_string(*modParamOp520);
+            c->VpiDecompile(d520);
+            c->VpiSize(64);
+            c->VpiValue("UINT:" + d520);
+            c->VpiConstType(vpiUIntConst);
+            c->VpiParent(ca);
+            lawTrace(520, "modParamBitOpFold520", prefix + " " + d520);
+            rhs = c;
+        }
+        if (!rhs && topView && modParamSel520) {
+            auto& rc520 = stripImplicitConv(ae.right());
+            auto* c = s.MakeConstant();
+            if (modParamBit520 >= 0) {
+                std::string b520 = std::to_string(modParamBit520);
+                c->VpiDecompile("1'b" + b520);
+                c->VpiSize(1);
+                c->VpiValue("BIN:" + b520);
+                // the DECLARATION's value constant: an overridden instance
+                // still reads the default's span (golden PB b10, b21)
+                const syntax::SyntaxNode* is520 = nullptr;
+                if (auto* ds520 = modParamSel520->getSyntax();
+                    ds520 && ds520->kind == syntax::SyntaxKind::Declarator &&
+                    ds520->as<syntax::DeclaratorSyntax>().initializer)
+                    is520 = ds520->as<syntax::DeclaratorSyntax>().initializer->expr;
+                auto st520 = is520 ? is520->sourceRange().start()
+                                   : modParamSel520->getInitializer()->sourceRange.start();
+                setLoc(c, SourceRange(st520, st520 + 1));
+            }
+            else {
+                ASTContext pctx520(comp.getRoot(), LookupLocation::max);
+                ConstantValue cv520 = pctx520.tryEval(rc520);
+                auto& iv520 = cv520.integer();
+                std::string d520 = iv520.toString(LiteralBase::Binary, false);
+                while (d520.size() < iv520.getBitWidth())
+                    d520 = "0" + d520;
+                c->VpiDecompile(d520);
+                c->VpiSize((int32_t)iv520.getBitWidth());
+                c->VpiValue("BIN:" + d520);
+            }
+            c->VpiConstType(vpiBinaryConst);
+            c->VpiParent(ca);
+            lawTrace(520, "modParamSelFold520",
+                     prefix + " " + std::string(modParamSel520->name));
+            rhs = c;
         }
         if (!rhs && topView && pkgParamSel) {
             ASTContext pctx(comp.getRoot(), LookupLocation::max);

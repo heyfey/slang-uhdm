@@ -38271,6 +38271,24 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                 if (asn.kind != ExpressionKind::Assignment)
                     continue;
                 auto& rhs = asn.as<AssignmentExpression>().right();
+                // § modParamBitOpFold520 — a module-body cont_assign whose
+                // select Lhs takes a `^` / `&` / `|` tree over bit-selects of
+                // the module's parameters is reduced (UHDM v1.88 ExprEval), so
+                // each operand reaches getObject and CompileHelper::setRange
+                // (CompileExpression.cpp:331-338, CompileHelper.cpp:6260-6281)
+                // rewrites the parameter's value typespec: every parameter of
+                // that tree is read (golden PB b01, utd-sv ctu_jtag_id).
+                if (!genScope && lawOn(520, "R11U520_MODPARAMOP_OFF")) {
+                    auto& l520 = stripImplicitConv(asn.as<AssignmentExpression>().left());
+                    if ((l520.kind == ExpressionKind::ElementSelect ||
+                         l520.kind == ExpressionKind::RangeSelect) &&
+                        modParamBitOp520(stripImplicitConv(rhs))) {
+                        harvest(rhs);
+                        lawTrace(520, "modParamBitOpFold520 read",
+                                 std::string(ps.name));
+                        continue;
+                    }
+                }
                 // § caUserCallRhsNotReduced276 — a right side that IS a call
                 // of a MODULE-LOCAL function reads none of its bare-name
                 // arguments: the parameter keeps its LOCATED declaration

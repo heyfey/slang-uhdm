@@ -9051,6 +9051,16 @@ private:
     // reference alone).
     UHDM::expr* cloneUnitParamRhs(const UHDM::expr* src,
                                   UHDM::BaseClass* parent);
+    // § modParamBitOpFold520 (ModuleEmit.cpp)
+    std::optional<uint64_t> modParamBitOp520(const slang::ast::Expression& top);
+    int modParamBitAt520(const slang::ast::Type& ct, const slang::SVInt& iv,
+                         std::optional<int64_t> ko);
+    // § unitParamBoundKeepsTs520 — a bare `$unit` parameter bound as
+    // Surelog v1.88 compiles it (clone of the Rhs + ref_typespec).
+    UHDM::expr* unitParamBoundClone520(const slang::syntax::SyntaxNode* n,
+                                       const slang::ast::Scope& scope,
+                                       UHDM::BaseClass* parent,
+                                       const std::string& refName);
     // § genLoopUnitMiseval — $unit parameters Surelog's reducer could NOT
     // give a value (unfolded init).  Anything whose evaluation depends on one
     // is evaluated by Surelog as "no result", and a GENERATE LOOP with no

@@ -7787,6 +7787,46 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     }
                             }
                         }
+                        // § unitParamBoundKeepsTs520 (r11u520, R11U520_UNITBOUND_OFF;
+                        // tests/probe/r11u520repro/cases/UA c01) — the DEFINITION
+                        // view of a module net / variable whose packed bound is a bare
+                        // `$unit` parameter name.  Surelog v1.88's compileExpression ends
+                        // the plain-name lookup of a Reduce::Yes compile with every
+                        // file's own param_assigns (CompileExpression.cpp:3774-3806,
+                        // commit 6db44ea204 #4213): the bound is a CLONE of the
+                        // parameter's Rhs constant (its size, a ref_typespec onto the
+                        // parameter's typespec), located at the name, where v1.87 kept
+                        // ExprBuilder's 64-bit value with no typespec (ours).  The ref
+                        // takes the declaration's full name (golden c01
+                        // `ref_typespec (work@test.v)`).  The tfContext listing keeps the
+                        // bound ref_obj (golden c01's second logic_typespec), and any
+                        // other bound shape abstains.
+                        if ((declSymbol.kind == SymbolKind::Net ||
+                             declSymbol.kind == SymbolKind::Variable) &&
+                            !elabInstanceTs && !g474IfaceElab && !tfContext &&
+                            declSymbol.getParentScope() &&
+                            declSymbol.getParentScope()->asSymbol().kind ==
+                                SymbolKind::InstanceBody &&
+                            lawOn(520, "R11U520_UNITBOUND_OFF")) {
+                            const syntax::ExpressionSyntax* in520 = bsyn;
+                            while (in520 && in520->kind ==
+                                                syntax::SyntaxKind::ParenthesizedExpression)
+                                in520 = in520->as<syntax::ParenthesizedExpressionSyntax>()
+                                            .expression;
+                            if (auto* cl520 = unitParamBoundClone520(
+                                    in520, *declSymbol.getParentScope(), r,
+                                    "work@" +
+                                        std::string(declSymbol.getParentScope()
+                                                        ->asSymbol()
+                                                        .as<InstanceBodySymbol>()
+                                                        .getDefinition()
+                                                        .name) +
+                                        "." + std::string(declSymbol.name))) {
+                                lawTrace(520, "unitParamBoundKeepsTs520",
+                                         std::string(declSymbol.name) + " packed");
+                                return cl520;
+                            }
+                        }
                         // § boundSizedLitKept424 (r11u424, cases/BV; sv-tests
                         // hdlconvertor p600) — a packed range bound WRITTEN
                         // as a sized or based literal is compiled by
@@ -11608,6 +11648,42 @@ static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* s
     };
     scan(*bsyn);
     return hit && !bad;
+}
+
+// § unitParamBoundKeepsTs520 — the bound itself: `n` a bare name that
+// resolves from `scope` to a `$unit` parameter whose Rhs is a constant; the
+// clone of that constant (CompileExpression.cpp:3796-3799 clone_tree of the
+// param_assign Rhs, populateCoreMembers at the name), with a ref_typespec
+// named `refName` (empty: unnamed) onto the parameter's typespec, resolved
+// design-final through pendingUnitSubstTs.  nullptr when the shape is not
+// that one.
+UHDM::expr* UhdmExporter::unitParamBoundClone520(const syntax::SyntaxNode* n,
+                                                 const Scope& scope,
+                                                 UHDM::BaseClass* parent,
+                                                 const std::string& refName) {
+    if (!n || n->kind != syntax::SyntaxKind::IdentifierName)
+        return nullptr;
+    std::string nm(n->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    const Symbol* sy = Lookup::unqualified(scope, nm);
+    if (!sy || sy->kind != SymbolKind::Parameter || !sy->getParentScope() ||
+        sy->getParentScope()->asSymbol().kind != SymbolKind::CompilationUnit ||
+        !unitParamMap.count(sy))
+        return nullptr;
+    auto rit = unitParamRhs.find(sy);
+    if (rit == unitParamRhs.end() || !rit->second ||
+        rit->second->UhdmType() != UHDM::uhdmconstant)
+        return nullptr;
+    auto* cl = cloneUnitParamRhs(rit->second, parent);
+    if (!cl)
+        return nullptr;
+    setLoc(cl, n->sourceRange());
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiParent(cl);
+    if (!refName.empty())
+        rt->VpiFullName(refName);
+    cl->Typespec(rt);
+    pendingUnitSubstTs.push_back({rt, sy});
+    return cl;
 }
 
 UHDM::constant* UhdmExporter::makeBoundConst(const syntax::SyntaxNode* syn, int64_t value,
@@ -21189,6 +21265,82 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
             auto* ats9 = s.MakeArray_typespec();
             bool main9 = aliasName.find('.') != std::string::npos ||
                          aliasName.find(':') != std::string::npos;
+            // § unitMemberDimRange520 (r11u520, R11U520_MEMBERDIM_OFF; grid
+            // tests/probe/r11u520repro/cases/UA u01, u02, u06, u07, u09) — an
+            // UNPACKED member dimension written `[l:r]` of a struct typedef
+            // declared in the compilation unit.  Surelog's
+            // compileTypespec member loop (CompileType.cpp:1919-1941) compiles
+            // that dimension with compileRanges under the typedef's own reduce
+            // (Reduce::Yes there): the range is located at the dimension, a
+            // literal bound is its own 64-bit constant at its token, a bare
+            // `$unit` / package parameter bound is the clone of the
+            // parameter's Rhs (§ unitParamBoundKeepsTs520's shape, its
+            // ref_typespec unnamed), and the minted array_typespec, its range
+            // and its Elem ref_typespec (unnamed) are left PARENT-FREE while
+            // the element typespec keeps the typespec_member as parent.  Ours
+            // wrote an unlocated `[0:r]` and the clone-tree parent policy.  A
+            // module, package or class home, a `[N]` dimension and any other bound
+            // shape abstain; a package home (u08: its other listing keeps the
+            // bound a ref_obj) is a residue.
+            bool memDim520 = false;
+            const Scope* home520 = nullptr;
+            const syntax::ExpressionSyntax* hi520 = nullptr;
+            const syntax::ExpressionSyntax* lo520 = nullptr;
+            if (!unfoldedTypedefDims && lawOn(520, "R11U520_MEMBERDIM_OFF")) {
+                for (auto* sc520 = structScope.asSymbol().getParentScope(); sc520;
+                     sc520 = sc520->asSymbol().getParentScope()) {
+                    auto k520 = sc520->asSymbol().kind;
+                    if (k520 == SymbolKind::CompilationUnit) {
+                        home520 = sc520;
+                        break;
+                    }
+                    if (k520 == SymbolKind::InstanceBody ||
+                        k520 == SymbolKind::ClassType ||
+                        k520 == SymbolKind::GenericClassDef ||
+                        k520 == SymbolKind::Subroutine)
+                        break;
+                }
+                if (home520)
+                    if (auto ds520 = fm.getSyntax();
+                        ds520 && ds520->kind == syntax::SyntaxKind::Declarator) {
+                        auto& dd520 = ds520->as<syntax::DeclaratorSyntax>();
+                        if (dd520.dimensions.size() == 1 && dd520.dimensions[0]->specifier &&
+                            dd520.dimensions[0]->specifier->kind ==
+                                syntax::SyntaxKind::RangeDimensionSpecifier)
+                            if (auto* rs520 = dd520.dimensions[0]
+                                                  ->specifier
+                                                  ->as<syntax::RangeDimensionSpecifierSyntax>()
+                                                  .selector->as_if<syntax::RangeSelectSyntax>();
+                                rs520 && rs520->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                                hi520 = rs520->left;
+                                lo520 = rs520->right;
+                            }
+                    }
+                auto boundOk520 = [&](const syntax::ExpressionSyntax* b) {
+                    if (!b)
+                        return false;
+                    if (b->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                        return true;
+                    if (b->kind != syntax::SyntaxKind::IdentifierName)
+                        return false;
+                    std::string n520(b->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                    const Symbol* y520 = Lookup::unqualified(*home520, n520);
+                    if (!y520 || y520->kind != SymbolKind::Parameter || !y520->getParentScope())
+                        return false;
+                    auto hk520 = y520->getParentScope()->asSymbol().kind;
+                    if (hk520 == SymbolKind::CompilationUnit)
+                        return unitParamMap.count(y520) && unitParamRhs.count(y520) &&
+                               unitParamRhs[y520] &&
+                               unitParamRhs[y520]->UhdmType() == UHDM::uhdmconstant;
+                    if (hk520 == SymbolKind::Package)
+                        return pkgParamConst.count(y520) != 0;
+                    return false;
+                };
+                memDim520 = home520 && boundOk520(hi520) && boundOk520(lo520);
+                if (memDim520 &&
+                    home520->asSymbol().kind == SymbolKind::CompilationUnit)
+                    main9 = true;
+            }
             ats9MainFree = main9;
             ats9CloneRefParent = !main9;
             auto& ua9 = fm.getDeclaredType()
@@ -21304,7 +21456,41 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                         setLoc(c, bs->sourceRange());
                     return c;
                 };
-                if (unfoldedTypedefDims && hi9 && lo9) {
+                if (memDim520) {
+                    setLoc(r9, dim9->sourceRange());
+                    auto bound520 = [&](const syntax::ExpressionSyntax* b,
+                                        int64_t v) -> UHDM::expr* {
+                        if (b->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                            return makeBoundConst(b, v, r9);
+                        if (auto* u520 = unitParamBoundClone520(b, *home520, r9, ""))
+                            return u520;
+                        std::string n520(
+                            b->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        auto& p520 =
+                            Lookup::unqualified(*home520, n520)->as<ParameterSymbol>();
+                        auto* c520 = s.MakeConstant();
+                        std::string d520 = std::to_string(v);
+                        c520->VpiDecompile(d520);
+                        c520->VpiSize((int32_t)p520.getType().getBitWidth());
+                        c520->VpiValue("UINT:" + d520);
+                        c520->VpiConstType(vpiUIntConst);
+                        c520->VpiParent(r9);
+                        setLoc(c520, b->sourceRange());
+                        if (auto* srt520 = pkgParamConst[&p520]->Typespec())
+                            if (auto* sa520 = srt520->Actual_typespec()) {
+                                auto* rt520 = s.MakeRef_typespec();
+                                rt520->VpiParent(c520);
+                                rt520->Actual_typespec(sa520);
+                                c520->Typespec(rt520);
+                            }
+                        return c520;
+                    };
+                    r9->Left_expr(bound520(hi520, ua9.range.left));
+                    r9->Right_expr(bound520(lo520, ua9.range.right));
+                    lawTrace(520, "unitMemberDimRange520",
+                             aliasName + " " + std::string(fm.name));
+                }
+                else if (unfoldedTypedefDims && hi9 && lo9) {
                     // The dim's OWN refs stay bare (only the element clone's
                     // bounds scope through the member) — Surelog.
                     std::string savedPfxD = syntaxRefPrefix;
@@ -21402,7 +21588,7 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                 // The MODULE-scoped (main) member's elem ref is NAMELESS;
                 // a BARE-scoped clone tree names it alias.member (Surelog).
                 if (aliasName.find('.') == std::string::npos &&
-                    aliasName.find(':') == std::string::npos)
+                    aliasName.find(':') == std::string::npos && !memDim520)
                     ert9->VpiFullName(
                         (aliasName.empty() ? std::string()
                                            : aliasName + memberSep) +
@@ -34357,6 +34543,68 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
             r->Right_expr(mkBound((int32_t)sr9, rightSyn));
             ranges->push_back(r);
             dt = &ua.elementType;
+        }
+    }
+    // § unitParamBoundKeepsTs520 (verifier v11u520, R11V520_UNPACKDIM_OFF;
+    // golden tests/probe/r11u432repro/cases/UD ud01 ud03-ud06 ud08,
+    // v11u520 U u10 u10b, r11u520 UA c02; sv-tests generated/fx68k
+    // `nRam[NANO_DEPTH]`) — the same v1.88 lookup (CompileExpression.cpp:
+    // 3774-3806, Surelog 6db44ea204) compiles an UNPACKED dimension of a
+    // module net or variable: a bare `$unit` parameter name, as a `[K]` size
+    // or as a `[l:r]` bound, is the clone of the parameter's Rhs constant (its
+    // size, a ref_typespec named by the declaration's full name onto the
+    // parameter's typespec), where v1.87 folded it untyped at 64 bits
+    // (§ unitParamSizeDimWide432's reading).  Only a bound this builder
+    // already FOLDED to a constant is replaced.
+    if (!ranges->empty() && dsyn && dsyn->kind == syntax::SyntaxKind::Declarator &&
+        (parent->UhdmType() == UHDM::uhdmarray_var ||
+         parent->UhdmType() == UHDM::uhdmarray_net) &&
+        (sym.kind == SymbolKind::Variable || sym.kind == SymbolKind::Net) &&
+        sym.getParentScope() &&
+        sym.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(520, "R11U520_UNITBOUND_OFF") && fixOn(520, "R11V520_UNPACKDIM_OFF")) {
+        auto& dd520 = dsyn->as<syntax::DeclaratorSyntax>();
+        std::string own520(parent->UhdmType() == UHDM::uhdmarray_var
+                               ? ((UHDM::array_var*)parent)->VpiFullName()
+                               : ((UHDM::array_net*)parent)->VpiFullName());
+        auto& sc520 = *sym.getParentScope();
+        auto swap520 = [&](const syntax::ExpressionSyntax* b, UHDM::expr* old,
+                           UHDM::BaseClass* holder) -> UHDM::expr* {
+            if (!b || !old || old->UhdmType() != UHDM::uhdmconstant)
+                return nullptr;
+            const syntax::ExpressionSyntax* b0 = b;
+            while (b0 && b0->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                b0 = b0->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            auto* cl = unitParamBoundClone520(b0, sc520, holder, own520);
+            if (cl)
+                lawTrace(520, "unitParamBoundKeepsTs520", own520 + " unpacked");
+            return cl;
+        };
+        for (size_t k520 = 0; k520 < dd520.dimensions.size() && k520 < ranges->size(); k520++) {
+            auto* dim = dd520.dimensions[k520];
+            auto* r = (*ranges)[k520];
+            if (!dim->specifier ||
+                dim->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                break;
+            auto& sel = *dim->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+            if (auto* rss = sel.as_if<syntax::RangeSelectSyntax>()) {
+                if (rss->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                    continue;
+                if (auto* n = swap520(rss->left, (UHDM::expr*)r->Left_expr(), r))
+                    r->Left_expr(n);
+                if (auto* n = swap520(rss->right, (UHDM::expr*)r->Right_expr(), r))
+                    r->Right_expr(n);
+            }
+            else if (auto* bss = sel.as_if<syntax::BitSelectSyntax>()) {
+                auto* re = r->Right_expr();
+                if (!re || re->UhdmType() != UHDM::uhdmoperation)
+                    continue;
+                auto* op = (UHDM::operation*)re;
+                if (!op->Operands() || op->Operands()->empty())
+                    continue;
+                if (auto* n = swap520(bss->expr, (UHDM::expr*)(*op->Operands())[0], op))
+                    (*op->Operands())[0] = n;
+            }
         }
     }
     if (ranges->empty())
