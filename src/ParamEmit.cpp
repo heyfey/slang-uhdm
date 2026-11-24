@@ -9992,6 +9992,28 @@ UHDM::typespec* UhdmExporter::predefIntTypespec(const Type& ct,
 // "FOO")? Surelog types such a parameter from the module DEFINITION, so the
 // answer must not depend on an instance override — hence the declarator
 // syntax rather than getInitializer(), which an override replaces.
+// § patWideBin522's type fence: a packed vector or packed array declared
+// with LOGIC/REG all the way down and no typedef on the way (Surelog's
+// logic_typespec; a typedef'd element is the packed_array_typespec arm of
+// CompileHelper::expandPatternAssignment, a struct is not folded there).
+static bool logicPackedNoAlias522(const Type& t0) {
+    const Type* t = &t0;
+    for (int d = 0; d < 32; d++) {
+        if (t->isAlias())
+            return false;
+        if (t->kind == SymbolKind::PackedArrayType) {
+            t = &t->as<PackedArrayType>().elementType;
+            continue;
+        }
+        if (t->kind == SymbolKind::ScalarType) {
+            auto k = t->as<ScalarType>().scalarKind;
+            return k == ScalarType::Logic || k == ScalarType::Reg;
+        }
+        return false;
+    }
+    return false;
+}
+
 static bool declaredStringLiteralParam(const ParameterSymbol& ps) {
     if (auto* dsyn = ps.getSyntax())
         if (auto* decl = dsyn->as_if<syntax::DeclaratorSyntax>())
@@ -17596,6 +17618,51 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 if (vecAliasOv8 || strOv8 || enumOv8 || enumCstOv8 || srcBaseOv8 ||
                     selOv8 || strRefOv8 || mdConcatOv8) {
                 }
+                // § ovRefWideBin522 (r11u522, R11U522_OVREFWIDEBIN_OFF) —
+                // § elabOvRefAsmBinConst's inheritance for a WIDE packed LOGIC
+                // formal: an override actual that is a bare reference to a
+                // parameter whose elaborated constant is the BIN image
+                // § patWideBin522 writes (a pattern wider than 64 bits,
+                // CompileHelper.cpp:6125-6155) copies that value and renders
+                // `<w>'b<bits>`, as golden does (uhdm2rtlil
+                // param_default_pattern_packed_words `u_m.RepWidths`); the
+                // HEX arm below is the encoding of a wide value of any other
+                // origin.  Grid tools/probe/r11u522repro/cases/W w08.
+                else if (typedParam && iv.getBitWidth() > 64 && boundInit &&
+                         logicPackedNoAlias522(ps.getType()) &&
+                         lawOn(522, "R11U522_OVREFWIDEBIN_OFF") &&
+                         [&] {
+                             auto& bo3 = stripImplicitConv(*boundInit);
+                             if (bo3.kind != ExpressionKind::NamedValue)
+                                 return false;
+                             auto& sy3 = bo3.as<NamedValueExpression>().symbol;
+                             if (sy3.kind != SymbolKind::Parameter)
+                                 return false;
+                             auto it3 = elabParamPa.find(&sy3);
+                             if (it3 == elabParamPa.end() || !it3->second)
+                                 return false;
+                             auto* r3 = it3->second->Rhs();
+                             if (!(r3 && r3->UhdmType() == UHDM::uhdmconstant &&
+                                   ((UHDM::constant*)r3)->VpiConstType() ==
+                                       vpiBinaryConst &&
+                                   ((UHDM::constant*)r3)->VpiSize() ==
+                                       (int32_t)iv.getBitWidth()))
+                                 return false;
+                             ovRefSrcConst9 = (UHDM::constant*)r3;
+                             return true;
+                         }()) {
+                    std::string_view av3 = ovRefSrcConst9->VpiValue();
+                    auto cp3 = av3.find(':');
+                    std::string bits3(cp3 == std::string_view::npos
+                                          ? av3
+                                          : av3.substr(cp3 + 1));
+                    c->VpiValue("BIN:" + bits3);
+                    c->VpiConstType(vpiBinaryConst);
+                    c->VpiSize(ovRefSrcConst9->VpiSize());
+                    c->VpiDecompile(std::to_string(ovRefSrcConst9->VpiSize()) +
+                                    "'b" + bits3);
+                    lawTrace(522, "§ ovRefWideBin522", std::string(ps.name));
+                }
                 else if (typedParam && iv.getBitWidth() > 64) {
                     // WIDE values overflow the decimal fold — encode HEX at
                     // the value width with a sized-hex decompile (Surelog).
@@ -20602,6 +20669,40 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         c->VpiDecompile(std::to_string((int32_t)ps.getType().getBitWidth()) +
                                         "'d" + digits);
                         c->VpiConstType(0);
+                        // § patWideBin522 (r11u522, R11U522_PATWIDEBIN_OFF) — A
+                        // PATTERN WIDER THAN 64 BITS FOLDS TO BINARY.  Surelog
+                        // 8505cd807d, CompileHelper::expandPatternAssignment's
+                        // logic_typespec arm (third_party/Surelog/src/
+                        // DesignCompile/CompileHelper.cpp:6125-6155): the per-bit
+                        // `values` image packs into a uint64_t (UINT, `<w>'d<v>`,
+                        // const type unset: the arm above) only while it fits;
+                        // `nbits > 64` writes `BIN:<bits>`, vpiBinaryConst and
+                        // decompile `<w>'b<bits>`.  Ours kept the decimal form,
+                        // whose UINT value serializes as 0.  Only a declared
+                        // packed LOGIC vector or array (Surelog's logic_typespec)
+                        // without a typedef'd element: a struct keeps the pattern
+                        // (:6158) and a packed array of typedef'd elements is the
+                        // packed_array_typespec arm.  Grid
+                        // tools/probe/r11u522repro/cases/W.
+                        int32_t w522 = (int32_t)ps.getType().getBitWidth();
+                        if (w522 > 64 && logicPackedNoAlias522(ps.getType()) &&
+                            lawOn(522, "R11U522_PATWIDEBIN_OFF")) {
+                            auto& pv522 = ps.getValue();
+                            if (pv522.isInteger() && !pv522.integer().hasUnknown()) {
+                                slang::SVInt iv522 = pv522.integer();
+                                iv522.setSigned(false);
+                                iv522 = iv522.resize((slang::bitwidth_t)w522);
+                                std::string b522;
+                                b522.reserve(w522);
+                                for (int32_t i = w522 - 1; i >= 0; i--)
+                                    b522 += iv522[i].value ? '1' : '0';
+                                c->VpiValue("BIN:" + b522);
+                                c->VpiConstType(vpiBinaryConst);
+                                c->VpiDecompile(std::to_string(w522) + "'b" + b522);
+                                c->VpiSize(w522);
+                                lawTrace(522, "§ patWideBin522", std::string(ps.name));
+                            }
+                        }
                     }
                     // A typed-param unbased-unsized default folds at the type
                     // width (Surelog quirk): '0 -> BIN:0/<width>'b0, '1 ->

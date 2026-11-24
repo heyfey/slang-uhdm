@@ -52371,6 +52371,25 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             rcW9.as<NamedValueExpression>().symbol.getType();
                         pty9.isIntegral())
                         oR9 = (int32_t)pty9.getBitWidth();
+                // § caReuseOrigNarrow522 (r11u522, R11U522_REUSEORIG_OFF) —
+                // adjustSize's `orig_size` is `c->VpiSize()`
+                // (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:4387),
+                // and the elaborated parameter constant NetlistElaboration
+                // mints from the instance Value (NetlistElaboration.cpp:536-570)
+                // carries the VALUE's size and typespec, not the parameter's: a
+                // packed-table element fold (`int unsigned K = T2[1][0]`, a
+                // 16-bit element) stays 16 wide, decompile `16'b<bits>`.  The
+                // declared width above stands in for a constant still WIDER
+                // than its parameter (the replication cell p9); a NARROWER one
+                // is its own orig_size, so a 16-bit target leaves it untouched.
+                // Grid tools/probe/r11u522repro/cases/T.
+                if (pcR9->VpiSize() > 0 && pcR9->VpiSize() < oR9 &&
+                    lawOn(522, "R11U522_REUSEORIG_OFF")) {
+                    lawTrace(522, "§ caReuseOrigNarrow522",
+                             prefix + " " + std::to_string(pcR9->VpiSize()) + "<" +
+                                 std::to_string(oR9));
+                    oR9 = pcR9->VpiSize();
+                }
                 if (ctR9 == vpiBinaryConst) {
                     // § replParamConstClampsToDeclWidth (r10oth5) — DIRECTION:
                     // REPLACE.  A REPLICATION-valued parameter's constant still
@@ -54454,8 +54473,31 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // A PKG-TYPEDEF'd vector param cast (int'(P), P typed by an
                 // imported pkg typedef) keeps the cast op; module-local
                 // typedefs still fold (Surelog).
+                // § structPatParamCastFolds522 (r11u522,
+                // R11U522_STRUCTPATCAST_OFF) — since UHDM ffc047f (Surelog
+                // 1eaac1fb1d, v1.88) ExprEval's vpiCastOp arm folds a cast
+                // of a STRUCT ASSIGNMENT PATTERN, directly or through the
+                // parameter holding one, against the parameter's typespec
+                // (foldPatternToConstant, third_party/Surelog/third_party/UHDM/
+                // templates/ExprEval.cpp:5622-5651), so the packed-struct
+                // half of the fence below no longer holds for a parameter
+                // whose initializer IS a pattern (`int'(my_pkg::Sel)` with
+                // `Sel = '{addr: ...}`: golden UINT:3 at the Lhs width, grid
+                // tools/probe/r11u522repro/cases/C c08).
+                const bool structPat522 = [&] {
+                    if (psym.getType().getCanonicalType().kind !=
+                        SymbolKind::PackedStructType)
+                        return false;
+                    auto* in522 = psym.getInitializer();
+                    if (!in522)
+                        return false;
+                    auto k522 = stripImplicitConv(*in522).kind;
+                    return (k522 == ExpressionKind::StructuredAssignmentPattern ||
+                            k522 == ExpressionKind::SimpleAssignmentPattern) &&
+                           lawOn(522, "R11U522_STRUCTPATCAST_OFF");
+                }();
                 if (auto d1 = psym.getDeclaredType();
-                    paramCast && d1 &&
+                    paramCast && d1 && !structPat522 &&
                     d1->getType().kind == SymbolKind::TypeAlias &&
                     d1->getType().getParentScope() &&
                     d1->getType()
@@ -54468,6 +54510,20 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                      psym.getType().getCanonicalType().kind ==
                          SymbolKind::PackedStructType))
                     paramCast = false;
+                if (structPat522 && paramCast)
+                    lawTrace(522, "§ structPatParamCastFolds522", std::string(psym.name));
+            }
+            // § structCastKeeps522 (v11u522, R11V522_STRUCTCAST_OFF; site and
+            // measurement in src/ExprEmit.cpp tryFoldConst): a cast whose
+            // TARGET is a packed struct / union typedef keeps the operation,
+            // a parameter operand too (`s_t'(P)`, v11u522 s02 s05).
+            if ((nestedCast || paramCast) && rc0.type && rc0.type->isAlias() &&
+                (rc0.type->getCanonicalType().kind == SymbolKind::PackedStructType ||
+                 rc0.type->getCanonicalType().kind == SymbolKind::PackedUnionType) &&
+                lawOn(522, "R11U522_KWCASTARM_OFF") &&
+                fixOn(522, "R11V522_STRUCTCAST_OFF")) {
+                lawTrace(522, "§ structCastKeeps522 param", prefix);
+                nestedCast = paramCast = false;
             }
             if ((nestedCast || paramCast) && rc0.syntax &&
                 rc0.syntax->kind == syntax::SyntaxKind::CastExpression) {

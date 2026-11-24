@@ -16772,6 +16772,78 @@ static bool xorFence503(const Expression& e0) {
     return fence;
 }
 
+// § castLogicArm522 (r11u522, R11U522_CASTLOGICARM_OFF) — the site is
+// castElabFoldsTarget (src/EmitHelpers.h): `logic'`, `reg'` and a named
+// one-range LOGIC vector typedef reach ExprEval's v1.88 logic_typespec arm
+// (UHDM ffc047f, third_party/Surelog/third_party/UHDM/templates/
+// ExprEval.cpp:5856-5925) and fold, here and in the parameter folds.
+// § noArmCastOperand522 (v11u522, R11V522_NOARMCAST_OFF) — the operand of a
+// keyword cast reaches ExprEval's vpiCastOp arm already reduced
+// (ExprEval.cpp:5620-5621): a nested cast to byte / time / real / shortreal /
+// realtime has no arm of its own (:5715-5935 mint nothing for those
+// typespecs), stays an operation, get_value() reads it invalid and the OUTER
+// cast is kept too.  Golden keeps `bit'(byte'(3))`, `int'(time'(3))`,
+// `int'(shortreal'(3))`, `logic'(real'(3))` in a top module (grid
+// tools/probe/v11u522repro: the pristine binary kept them, the unfixed pass
+// folded them).  The literal test is syntactic: slang hands a real / time
+// cast of a literal to the outer cast as a converted literal.
+static bool noArmCastInside522(const syntax::SyntaxNode& n, int depth = 0) {
+    if (depth > 64)
+        return true;
+    if (n.kind == syntax::SyntaxKind::CastExpression) {
+        auto k = n.as<syntax::CastExpressionSyntax>().left->kind;
+        if (k == syntax::SyntaxKind::ByteType || k == syntax::SyntaxKind::TimeType ||
+            k == syntax::SyntaxKind::RealType || k == syntax::SyntaxKind::ShortRealType ||
+            k == syntax::SyntaxKind::RealTimeType)
+            return true;
+    }
+    for (size_t i = 0; i < n.getChildCount(); i++)
+        if (auto* ch = n.childNode(i); ch && noArmCastInside522(*ch, depth + 1))
+            return true;
+    return false;
+}
+
+// § topTypeCastFolds522's shape: a keyword cast whose ExprEval arm mints a
+// constant (§ castElabFoldTargetKinds' integral keywords, plus `logic` since
+// UHDM ffc047f) over a plain integer literal.  The logic arm breaks on a
+// negative or signed operand (ExprEval.cpp:5897-5903): abstain on a signed
+// literal or a unary minus.
+static bool topTypeCastLitFolds522(const Expression& c0) {
+    auto k = c0.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+    if (noArmCastInside522(*c0.syntax->as<syntax::CastExpressionSyntax>().right) &&
+        fixOn(522, "R11V522_NOARMCAST_OFF")) {
+        lawTrace(522, "§ noArmCastOperand522 abstain", c0.syntax->toString());
+        return false;
+    }
+    bool logicArm = k == syntax::SyntaxKind::LogicType || k == syntax::SyntaxKind::RegType;
+    if (!castElabFoldsTarget(k, c0.type))
+        return false;
+    if (k == syntax::SyntaxKind::EnumType)
+        return false;
+    auto& op = c0.as<ConversionExpression>().operand();
+    auto& so = stripImplicitConv(op);
+    // the logic arm also takes an unbased '0 / '1: get_value reads 0 / 1 and
+    // the arm masks it to the cast width (`logic'('1)` -> UINT:1)
+    if (logicArm && so.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+        !so.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue().isUnknown())
+        return true;
+    if (so.kind != ExpressionKind::IntegerLiteral) {
+        lawTrace(522, "§ topTypeCastFolds522 abstain-operand",
+                 std::to_string((int)so.kind));
+        return false;
+    }
+    if (logicArm && so.syntax &&
+        so.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+        // An unsized decimal literal is a signed int to slang but Surelog's
+        // constant is a plain unsigned UINT (no typespec): only a written
+        // `'s` makes it signed there.
+        auto b = so.syntax->as<syntax::IntegerVectorExpressionSyntax>().base.rawText();
+        if (b.find('s') != std::string_view::npos || b.find('S') != std::string_view::npos)
+            return false;
+    }
+    return true;
+}
+
 UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* typedConv,
                                       bool paramCtx) {
     // Surelog's netlist elaboration re-compiles top-view cont_assign
@@ -16817,8 +16889,99 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
                             std::get_if<const SubroutineSymbol*>(&cx0.subroutine))
                         evalFolds = *sub0 && srlgEvalFuncFolds(**sub0);
             }
+            // § topTypeCastFolds522 (r11u522, R11U522_TOPCAST_OFF) — a
+            // TOP module's keyword cast of a LITERAL folds as a child's does.
+            // UhdmWriter::writeCont_assign (third_party/Surelog/src/
+            // DesignCompile/UhdmWriter.cpp:2126-2165) binds the whole-name Lhs
+            // and reduces the operation Rhs for every instance, top included:
+            // ExprEval's vpiCastOp arm (third_party/Surelog/third_party/UHDM/
+            // templates/ExprEval.cpp:5615-5935) mints a constant for an
+            // int / longint / shortint / integer / bit target, and since UHDM
+            // ffc047f (v1.88) for a logic_typespec target (`logic'`, :5856-5925)
+            // unless the operand is negative or signed; adjustSize then sizes it
+            // to the Lhs.  Grid tools/probe/r11u522repro/cases/C.  The operand
+            // is a literal only: a parameter operand is § paramCast's road, a
+            // call the srlgEvalFuncFolds gate above.
+            if (!evalFolds && topTypeCastLitFolds522(c0) &&
+                lawOn(522, "R11U522_TOPCAST_OFF")) {
+                lawTrace(522, "§ topTypeCastFolds522", rawText(c0.sourceRange));
+                evalFolds = true;
+            }
             if (!evalFolds)
                 return nullptr;
+        }
+    }
+    // § keywordCastArms522 (r11u522, R11U522_KWCASTARM_OFF) — the two
+    // keyword arms a continuous assignment's reduce does not answer the way
+    // an evaluated assignment does (ExprEval.cpp:5713-5719, castElabFoldTargetKinds
+    // g14): `byte'` / `time'` have no arm, the operation stays; `bit'` mints
+    // BIN:<operand & 1>, size 1, no decompile, which adjustSize leaves alone
+    // (a narrower binary constant is never widened, CompileHelper.cpp:4503).
+    // Grid tools/probe/r11u522repro/cases/C c03 c11.
+    if (!paramCtx) {
+        auto& c3 = stripImplicitConv(expr);
+        if (c3.kind == ExpressionKind::Conversion &&
+            !c3.as<ConversionExpression>().isImplicit() && c3.syntax &&
+            c3.syntax->kind == syntax::SyntaxKind::CastExpression) {
+            auto k3 = c3.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+            if ((k3 == syntax::SyntaxKind::ByteType || k3 == syntax::SyntaxKind::TimeType) &&
+                lawOn(522, "R11U522_KWCASTARM_OFF")) {
+                lawTrace(522, "§ keywordCastArms522 keep", rawText(c3.sourceRange));
+                return nullptr;
+            }
+            // § bitTypedefCastArm522 (v11u522, R11V522_BITTYPEDEF_OFF) — a
+            // named typedef of `bit` or of a one-range `bit` vector is a
+            // bit_typespec to Surelog and takes the same arm (ExprEval.cpp:
+            // 5728-5733): `bv_t'(21)` under `typedef bit [3:0] bv_t` is
+            // BIN:1, size 1 (grid tools/probe/r11u522repro c17, v11u522 b*).
+            const bool bitTd522 = [&] {
+                if ((k3 != syntax::SyntaxKind::IdentifierName &&
+                     k3 != syntax::SyntaxKind::ScopedName) ||
+                    !c3.type || !c3.type->isAlias() ||
+                    !fixOn(522, "R11V522_BITTYPEDEF_OFF"))
+                    return false;
+                auto& ct = c3.type->getCanonicalType();
+                if (ct.kind == SymbolKind::ScalarType)
+                    return ct.as<ScalarType>().scalarKind == ScalarType::Bit;
+                if (ct.kind == SymbolKind::PackedArrayType) {
+                    auto& et = ct.as<PackedArrayType>().elementType.getCanonicalType();
+                    return et.kind == SymbolKind::ScalarType &&
+                           et.as<ScalarType>().scalarKind == ScalarType::Bit;
+                }
+                return false;
+            }();
+            // § structCastKeeps522 (v11u522, R11V522_STRUCTCAST_OFF) — a cast
+            // to a packed struct / union typedef reaches ExprEval's vpiCastOp
+            // arm with a struct_typespec / union_typespec, which no branch
+            // answers (ExprEval.cpp:5715-5935): the operation stays, in a top
+            // module and in a child instance alike (`s_t'(8'h5a)`, grid
+            // tools/probe/r11u522repro c12, v11u522 s*).
+            if ((k3 == syntax::SyntaxKind::IdentifierName ||
+                 k3 == syntax::SyntaxKind::ScopedName) &&
+                c3.type && c3.type->isAlias() &&
+                (c3.type->getCanonicalType().kind == SymbolKind::PackedStructType ||
+                 c3.type->getCanonicalType().kind == SymbolKind::PackedUnionType) &&
+                lawOn(522, "R11U522_KWCASTARM_OFF") &&
+                fixOn(522, "R11V522_STRUCTCAST_OFF")) {
+                lawTrace(522, "§ structCastKeeps522", rawText(c3.sourceRange));
+                return nullptr;
+            }
+            if ((k3 == syntax::SyntaxKind::BitType || bitTd522) &&
+                lawOn(522, "R11U522_KWCASTARM_OFF") &&
+                !(noArmCastInside522(*c3.syntax->as<syntax::CastExpressionSyntax>().right) &&
+                  fixOn(522, "R11V522_NOARMCAST_OFF"))) {
+                ASTContext ctx3(comp.getRoot(), LookupLocation::max);
+                ConstantValue ov3 = ctx3.tryEval(c3.as<ConversionExpression>().operand());
+                if (ov3 && ov3.isInteger() && !ov3.integer().hasUnknown()) {
+                    auto* c = s.MakeConstant();
+                    c->VpiValue(std::string("BIN:") +
+                                (ov3.integer()[0] == slang::logic_t(1) ? "1" : "0"));
+                    c->VpiSize(1);
+                    c->VpiConstType(vpiBinaryConst);
+                    lawTrace(522, "§ keywordCastArms522 bit", rawText(c3.sourceRange));
+                    return c;
+                }
+            }
         }
     }
     // A TYPE cast of a VECTOR-TYPEDEF param (int'(P) where P is a typedef'd
@@ -16927,6 +17090,46 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
     // a full-width BINARY constant preserving the 0/1/x/z bits. Other
     // unknown-valued expressions refuse.
     if (iv.hasUnknown()) {
+        // § sizeCastXzFill522 (r11u522, R11U522_SIZECASTXZ_OFF) — a SIZE cast
+        // of an unbased 'x / 'z (`3'('x)`) folds since UHDM 81a92ac / 3c2fb71
+        // (v1.88): ExprEval's vpiCastOp arm keeps the literal's binary image
+        // (wildcardBinaryImage), pads it to the cast width with its own MSD
+        // and mints BIN at that width (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp:5807-5830); writeCont_assign's adjustSize
+        // then widens an x/z binary constant into the Lhs by ZERO extension,
+        // decompile `<w>'b<bits>` (third_party/Surelog/src/DesignCompile/
+        // CompileHelper.cpp:4413-4450).  Continuous assignments only; grid
+        // tools/probe/r11u522repro/cases/C c07.
+        {
+            auto& sx522 = stripImplicitConv(expr);
+            if (!paramCtx && sx522.kind == ExpressionKind::Conversion &&
+                !sx522.as<ConversionExpression>().isImplicit() && sx522.syntax &&
+                sx522.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                !isTypeSyntaxKind(
+                    sx522.syntax->as<syntax::CastExpressionSyntax>().left->kind) &&
+                sx522.type && expr.type &&
+                stripImplicitConv(sx522.as<ConversionExpression>().operand()).kind ==
+                    ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                lawOn(522, "R11U522_SIZECASTXZ_OFF")) {
+                auto lv522 = stripImplicitConv(sx522.as<ConversionExpression>().operand())
+                                 .as<UnbasedUnsizedIntegerLiteral>()
+                                 .getLiteralValue();
+                int32_t cw522 = (int32_t)sx522.type->getBitWidth();
+                int32_t lw522 = (int32_t)expr.type->getBitWidth();
+                if (lv522.isUnknown() && cw522 > 0 && lw522 >= cw522 && lw522 <= 4096) {
+                    char f522 = lv522.value == slang::logic_t::Z_VALUE ? 'z' : 'x';
+                    std::string b522((size_t)(lw522 - cw522), '0');
+                    b522 += std::string((size_t)cw522, f522);
+                    auto* c522 = s.MakeConstant();
+                    c522->VpiValue("BIN:" + b522);
+                    c522->VpiDecompile(std::to_string(lw522) + "'b" + b522);
+                    c522->VpiSize(lw522);
+                    c522->VpiConstType(vpiBinaryConst);
+                    lawTrace(522, "§ sizeCastXzFill522", rawText(sx522.sourceRange));
+                    return c522;
+                }
+            }
+        }
         if (stripImplicitConv(expr).kind != ExpressionKind::Concatenation)
             return nullptr;
         auto* c = s.MakeConstant();

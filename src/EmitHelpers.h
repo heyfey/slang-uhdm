@@ -3279,8 +3279,16 @@ inline bool castElabFoldsTarget(syntax::SyntaxKind k, const Type* t) {
         case syntax::SyntaxKind::BitType:
         case syntax::SyntaxKind::EnumType:
             return true;
+        // § castLogicArm522 (r11u522, R11U522_CASTLOGICARM_OFF) — UHDM
+        // ffc047f (Surelog 1eaac1fb1d, v1.88) gave ExprEval's vpiCastOp arm a
+        // uhdmlogic_typespec branch (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp:5856-5925): `logic'` / `reg'` and a named
+        // LOGIC vector typedef now fold (UINT at the typespec width), where
+        // the measured v1.87 grid above kept the operation.  Grid
+        // tools/probe/r11u522repro/cases/C c01 c09 c14 c15 c16.
         case syntax::SyntaxKind::LogicType:
         case syntax::SyntaxKind::RegType:
+            return lawOn(522, "R11U522_CASTLOGICARM_OFF");
         case syntax::SyntaxKind::ByteType:
         case syntax::SyntaxKind::TimeType:
         case syntax::SyntaxKind::ShortRealType:
@@ -3310,7 +3318,16 @@ inline bool castElabFoldsTarget(syntax::SyntaxKind k, const Type* t) {
         }
     }
     if (ct.kind == SymbolKind::ScalarType)
-        return ct.as<ScalarType>().scalarKind == ScalarType::Bit;
+        return ct.as<ScalarType>().scalarKind == ScalarType::Bit ||
+               (ct.as<ScalarType>().scalarKind != ScalarType::Bit &&
+                lawOn(522, "R11U522_CASTLOGICARM_OFF"));
+    // § castLogicArm522: a named one-range LOGIC vector typedef is a
+    // logic_typespec too (`typedef logic [2:0] size_t; size_t'(13)`)
+    if (ct.kind == SymbolKind::PackedArrayType && ct.isFourState() &&
+        ct.as<PackedArrayType>().elementType.getCanonicalType().kind ==
+            SymbolKind::ScalarType &&
+        lawOn(522, "R11U522_CASTLOGICARM_OFF"))
+        return true;
     return false;  // struct / union / vector / packed array / real / string
 }
 

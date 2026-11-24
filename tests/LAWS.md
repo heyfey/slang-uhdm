@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3578. Cases in the gate: 34325, tied to one law 33074, listed with `?`
+Laws: 3590. Cases in the gate: 34449, tied to one law 33198, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2916;
-laws with cases in the gate: 2603.
+laws with cases in the gate: 2614.
 
 ## 1. Laws
 
@@ -1087,6 +1087,14 @@ laws with cases in the gate: 2603.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u412repro/cases/BS/bs01 r11u412repro/cases/BS/bs03 r11u412repro/cases/BS/bs05 v11u412repro/cases/VB/vb01 v11u412repro/cases/VB/vb05 v11u412repro/cases/VB/vb06
 - cases in the evidence (tools/probe/): r11u412repro/cases/BS/bs02/dut.sv r11u412repro/cases/BS/bs04/dut.sv r11u412repro/cases/BS/bs06/dut.sv v11u412repro/cases/VB/vb02/dut.sv v11u412repro/cases/VB/vb03/dut.sv v11u412repro/cases/VB/vb04/dut.sv
+
+### `bitTypedefCastArm522`
+- commits: none on this branch
+- pass: - (verified by v11u522repro)
+- switches: R11U522_OFF R11V522_BITTYPEDEF_OFF R11V522_NOARMCAST_OFF R11V522_OFF R11V522_STRUCTCAST_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): v11u522repro/cases/B/b06_chd v11u522repro/cases/B/b06_top
+- cases in the evidence (tools/probe/): v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `bitsAnonVecDecline106v`
 - commits: d92bab050
@@ -2520,6 +2528,14 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): r11u276repro/cases/RK/rk21_iface/dut.sv r11u276repro/cases/RK/rk35_genfor_xor_const/dut.sv v11u276repro/cases/VR/vr26_iface_body/dut.sv v11u276repro/cases/VR/vr30_depth2_ovr/dut.sv v11u276repro/cases/VR/vr32_call_under_xor/dut.sv
 - also mentioned by: r11u512repro
 
+### `caReuseOrigNarrow522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u522repro/cases/T/t08_bin_lit_param v11u522repro/cases/K/a28_reuse__00
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `caSelIdxOpFoldTs112`
 - commits: none on this branch
 - pass: r11u112repro (verified by v11u112repro)
@@ -3119,10 +3135,10 @@ laws with cases in the gate: 2603.
 ### `castElabFoldTargetKinds`
 - commits: 16fd43a8e
 - pass: -
-- source: src/ParamEmit.cpp(4)
+- source: src/ExprEmit.cpp(1) src/ParamEmit.cpp(4)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11vu13repro/v1/dut.sv
-- also mentioned by: r11u12repro r11u496repro r11vu13repro
+- also mentioned by: r11u12repro r11u496repro r11u522repro r11vu13repro
 
 ### `castGenScopeCaParamFreshTs57`
 - commits: f95031496
@@ -3163,6 +3179,14 @@ laws with cases in the gate: 2603.
 - source: src/ExprEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
+
+### `castLogicArm522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u522repro/cases/C/c01_logic_lit r11u522repro/cases/C/c02_child r11u522repro/cases/C/c05_typedef r11u522repro/cases/C/c07_unbased r11u522repro/cases/C/c09_logic_vec r11u522repro/cases/C/c14_logic_signed r11u522repro/cases/C/c15_reg r11u522repro/cases/C/c18_child_typedef
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `castMintDefaultNetType70v`
 - commits: none on this branch
@@ -8401,7 +8425,7 @@ laws with cases in the gate: 2603.
 - corpus tests: Rggen
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r10oth5repro r10rgg9repro r11u301repro r11u475repro r11u489repro
+- also mentioned by: r10oth5repro r10rgg9repro r11u301repro r11u475repro r11u489repro r11u522repro
 
 ### `elabCaTernaryArmInstall92`
 - commits: 6efe8882d 368d0810a 5c6cea7ca
@@ -8782,10 +8806,10 @@ laws with cases in the gate: 2603.
 ### `elabOvRefAsmBinConst`
 - commits: 16fd43a8e
 - pass: -
-- source: include/UhdmExporter.h(1) src/ParamEmit.cpp(4)
+- source: include/UhdmExporter.h(1) src/ParamEmit.cpp(5)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r11u12repro r11u62repro r11vu13repro
+- also mentioned by: r11u12repro r11u522repro r11u62repro r11vu13repro
 
 ### `elabOvRefCopiesParam`
 - commits: a35132c96
@@ -16339,6 +16363,14 @@ laws with cases in the gate: 2603.
 - cases in the gate (tests/probe/): r10earl_repro/cc? r10earl_repro/py20? r10earl_repro/qa28? r10earl_repro/qd25? r10earl_repro/rr? r10earl_repro/tl? r10earl_repro/wf?
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
+### `keywordCastArms522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF R11V522_BITTYPEDEF_OFF R11V522_NOARMCAST_OFF R11V522_OFF R11V522_STRUCTCAST_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u522repro/cases/C/c03_keywords r11u522repro/cases/C/c11_keywords_child v11u522repro/cases/B/b06_chd v11u522repro/cases/B/b06_top v11u522repro/cases/K/a01_kw_top__06 v11u522repro/cases/K/a02_kw_child__00 v11u522repro/cases/K/a02_kw_child__05 v11u522repro/cases/K/a02_kw_child__06 v11u522repro/cases/K/a04_kwparam_child__06 v11u522repro/cases/K/a05_kwexpr_child__00 v11u522repro/cases/K/a05_kwexpr_child__05 v11u522repro/cases/K/a05_kwexpr_child__06 v11u522repro/cases/K/a10_bitvals_top__00 v11u522repro/cases/K/a10_bitvals_top__01 v11u522repro/cases/K/a10_bitvals_top__02 v11u522repro/cases/K/a10_bitvals_top__05 v11u522repro/cases/K/a10_bitvals_top__08 v11u522repro/cases/K/a10b_bitvals_child__00 v11u522repro/cases/K/a10b_bitvals_child__01 v11u522repro/cases/K/a10b_bitvals_child__02 v11u522repro/cases/K/a10b_bitvals_child__05 v11u522repro/cases/K/a10b_bitvals_child__06 v11u522repro/cases/K/a10b_bitvals_child__07 v11u522repro/cases/K/a10b_bitvals_child__08 v11u522repro/cases/K/a10b_bitvals_child__09 v11u522repro/cases/K/a10b_bitvals_child__10 v11u522repro/cases/K/a16b_nested_child__05 v11u522repro/cases/K/a21_kw_typedlhs_child__00 v11u522repro/cases/K/a21_kw_typedlhs_child__01 v11u522repro/cases/K/a21_kw_typedlhs_child__03 v11u522repro/cases/K/a21_kw_typedlhs_child__05 v11u522repro/cases/K/a21b_kw_typedlhs_top__03 v11u522repro/cases/N/n04_chd v11u522repro/cases/N/n04_top v11u522repro/cases/N/n05_chd v11u522repro/cases/N/n05_top v11u522repro/cases/N/n06_chd v11u522repro/cases/N/n06_top v11u522repro/cases/N/n16_chd v11u522repro/cases/N/n16_top v11u522repro/cases/N/n18_chd v11u522repro/cases/N/n19_chd v11u522repro/cases/N/n20_chd v11u522repro/cases/N/n21_chd v11u522repro/cases/N/n28_chd v11u522repro/cases/N/n28_top v11u522repro/cases/N/n33_chd v11u522repro/cases/N/n36_chd v11u522repro/cases/N/n39_chd v11u522repro/cases/N/n41_chd v11u522repro/cases/N/n41_top
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `kind1ConcatKeepsNoTs96`
 - commits: fdaccc06f
 - pass: r11u96repro (verified by r11v96repro)
@@ -19537,6 +19569,14 @@ laws with cases in the gate: 2603.
 - cases in the gate (tests/probe/): r11u437repro/cases/NS/ns04 r11u437repro/cases/NS/ns13 r11u437repro/cases/NS/ns19 v11u437repro/cases/VS/vs01 v11u437repro/cases/VS/vs02 v11u437repro/cases/VS/vs03 v11u437repro/cases/VS/vs09 v11u437repro/cases/VS/vs10 v11u437repro/cases/VS/vs11 v11u437repro/cases/VS/vs12 v11u437repro/cases/VS/vs13 v11u437repro/cases/VS/vs14 v11u437repro/cases/VS/vs17 v11u437repro/cases/VX/vx12 v11u437repro/cases/VY/vy03 v11u437repro/cases/VY/vy10
 - cases in the evidence (tools/probe/): v11u437repro/cases/VS/vs06/dut.sv
 
+### `noArmCastOperand522`
+- commits: none on this branch
+- pass: - (verified by v11u522repro)
+- switches: R11U522_OFF R11V522_BITTYPEDEF_OFF R11V522_NOARMCAST_OFF R11V522_OFF R11V522_STRUCTCAST_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u522repro/cases/K/a16_nested_top__06 v11u522repro/cases/N/n01_top v11u522repro/cases/N/n02_top v11u522repro/cases/N/n03_top v11u522repro/cases/N/n08_top v11u522repro/cases/N/n09_top v11u522repro/cases/N/n13_top v11u522repro/cases/N/n30_top v11u522repro/cases/N/n31_top
+- cases in the evidence (tools/probe/): v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `noDirNamedTypeDefaultDropped30`
 - commits: 1392d0768
 - pass: r10uvm30repro
@@ -20051,6 +20091,14 @@ laws with cases in the gate: 2603.
 - cases in the gate (tests/probe/): v11u491repro/cases/VP/vp26 v11u491repro/cases/VP/vp28 v11u491repro/cases/VP/vp29 v11u491repro/cases/VP/vp30 v11u491repro/cases/VP/vp31 v11u491repro/cases/VP/vp32 v11u491repro/cases/VP/vp37
 - cases in the evidence (tools/probe/): v11u491repro/cases/VP/vp27/dut.sv v11u491repro/cases/VP/vp33/dut.sv v11u491repro/cases/VP/vp36/dut.sv
 
+### `ovRefWideBin522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u522repro/cases/W/w08_override
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `ovSizedActualMoreBases491`
 - commits: 31dd539cb
 - pass: r11u491repro (verified by v11u491repro)
@@ -20363,6 +20411,14 @@ laws with cases in the gate: 2603.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u442repro/cases/AQ/aq01 r11u442repro/cases/AQ/aq02 r11u442repro/cases/AQ/aq05 r11u442repro/cases/AQ/aq06 v11u442repro/cases/VQ/vq01 v11u442repro/cases/VQ/vq02
 - cases in the evidence (tools/probe/): r11u442repro/cases/AQ/aq03/dut.sv r11u442repro/cases/AQ/aq04/dut.sv v11u442repro/cases/VQ/vq03/dut.sv v11u442repro/cases/VQ/vq04/dut.sv v11u442repro/cases/VQ/vq05/dut.sv v11u442repro/cases/VQ/vq06/dut.sv
+
+### `paramCast`
+- commits: none on this branch
+- pass: -
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+- also mentioned by: r11u522repro
 
 ### `paramCastTsBySyntax`
 - commits: 3b588b6a6
@@ -21163,6 +21219,14 @@ laws with cases in the gate: 2603.
 - source: src/ModuleEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u72repro/grid/t4_pred72.sv
+
+### `patWideBin522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ParamEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u522repro/cases/W/w01_wide128 r11u522repro/cases/W/w02_default96 r11u522repro/cases/W/w03_exact64 r11u522repro/cases/W/w04_65bits r11u522repro/cases/W/w05_localparam_default r11u522repro/cases/W/w06_ca_wide r11u522repro/cases/W/w07_wide_struct r11u522repro/cases/W/w08_override
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `patternCaseItems511`
 - commits: 1431f229d
@@ -25875,6 +25939,14 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): r11u170verify/cases/sc/f11/dut.sv r11u170verify/cases/sc/f19/dut.sv r11v158repro/cases/sc/b03/dut.sv r11v158repro/cases/sc/n7/dut.sv r11v158repro/cases/sc/w5/dut.sv r11v158repro/cases/sc/w6/dut.sv
 - also mentioned by: r11u170verify
 
+### `sizeCastXzFill522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u522repro/cases/C/c07_unbased v11u522repro/cases/K/a26_sizexz__00 v11u522repro/cases/K/a26_sizexz__01 v11u522repro/cases/K/a26_sizexz__04 v11u522repro/cases/K/a26_sizexz__06 v11u522repro/cases/K/a26_sizexz__07 v11u522repro/cases/K/a26_sizexz__10
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `sizeDeclineTsInvalid223v`
 - commits: 75a564b01
 - pass: r11u223repro (verified by v11u223repro)
@@ -26472,6 +26544,14 @@ laws with cases in the gate: 2603.
 - cases in the evidence (tools/probe/): r10uvm26repro/t36b/dut.sv r10uvm26repro/t36e/dut.sv
 - also mentioned by: r10uvm118repro r10uvm96repro
 
+### `structCastKeeps522`
+- commits: none on this branch
+- pass: - (verified by v11u522repro)
+- switches: R11U522_OFF R11V522_BITTYPEDEF_OFF R11V522_NOARMCAST_OFF R11V522_OFF R11V522_STRUCTCAST_OFF
+- source: src/ExprEmit.cpp(2) src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u522repro/cases/S/c12_struct_target v11u522repro/cases/S/s01_chd v11u522repro/cases/S/s01_top v11u522repro/cases/S/s02_chd v11u522repro/cases/S/s02_top v11u522repro/cases/S/s03_chd v11u522repro/cases/S/s03_top v11u522repro/cases/S/s05_chd v11u522repro/cases/S/s05_top v11u522repro/cases/S/s07_chd v11u522repro/cases/S/s07_top
+- cases in the evidence (tools/probe/): v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
+
 ### `structCopyNestedAnnotDeep232`
 - commits: 6152687bb
 - pass: r11u232repro (verified by v11u232repro)
@@ -26589,6 +26669,14 @@ laws with cases in the gate: 2603.
 - cases in the gate (tests/probe/): r11v55repro/grid/vv7_gensubst
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r11u55repro r11v55repro
+
+### `structPatParamCastFolds522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u522repro/cases/C/c08_structparam v11u522repro/cases/K/a29_structpat__04 v11u522repro/cases/K/a29_structpat__05
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `structPatternOpTsBoundFold106`
 - commits: d92bab050
@@ -28003,6 +28091,14 @@ laws with cases in the gate: 2603.
 - corpus tests: BuildUVMPkg Earlgrey_0_1 MiniAmiq Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): r11u231repro/cases/TI/t01 r11u231repro/cases/TI/t03 r11u231repro/cases/TI/t04 r11u231repro/cases/TI/t05 r11u231repro/cases/TI/t06 r11u231repro/cases/TI/t07 r11u231repro/cases/TI/t08 r11u231repro/cases/TI/t10 r11u231repro/cases/TI/t11 r11u231repro/cases/TI/t13 r11u231repro/cases/TI/t15 r11u231repro/cases/TI/t17
 - cases in the evidence (tools/probe/): r11u231repro/cases/TI/t02/dut.sv r11u231repro/cases/TI/t09/dut.sv r11u231repro/cases/TI/t14/dut.sv r11u231repro/cases/TI/t16/dut.sv r11u231repro/cases/TI/t18/dut.sv r11u231repro/cases/TI/t18/pk.sv?
+
+### `topTypeCastFolds522`
+- commits: none on this branch
+- pass: r11u522repro (verified by v11u522repro)
+- switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
+- source: src/ExprEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u522repro/cases/C/c01_logic_lit r11u522repro/cases/C/c03_keywords r11u522repro/cases/C/c04_param r11u522repro/cases/C/c06_signal r11u522repro/cases/C/c07_unbased r11u522repro/cases/C/c09_logic_vec r11u522repro/cases/C/c10_nested r11u522repro/cases/C/c14_logic_signed r11u522repro/cases/C/c15_reg r11u522repro/cases/C/c19_netdecl v11u522repro/cases/K/a01_kw_top__01 v11u522repro/cases/K/a01_kw_top__02 v11u522repro/cases/K/a01_kw_top__03 v11u522repro/cases/K/a01_kw_top__04 v11u522repro/cases/K/a01_kw_top__06 v11u522repro/cases/K/a01_kw_top__07 v11u522repro/cases/K/a01_kw_top__08 v11u522repro/cases/K/a10_bitvals_top__00 v11u522repro/cases/K/a10_bitvals_top__01 v11u522repro/cases/K/a10_bitvals_top__02 v11u522repro/cases/K/a10_bitvals_top__05 v11u522repro/cases/K/a10_bitvals_top__08 v11u522repro/cases/K/a13_signs_top__02 v11u522repro/cases/K/a13_signs_top__03 v11u522repro/cases/K/a13_signs_top__04 v11u522repro/cases/K/a13_signs_top__07 v11u522repro/cases/K/a13_signs_top__09 v11u522repro/cases/K/a13_signs_top__10 v11u522repro/cases/K/a20_logic_forms_top__00 v11u522repro/cases/K/a20_logic_forms_top__01 v11u522repro/cases/K/a20_logic_forms_top__03 v11u522repro/cases/K/a20_logic_forms_top__04 v11u522repro/cases/K/a20_logic_forms_top__05 v11u522repro/cases/K/a20_logic_forms_top__06 v11u522repro/cases/K/a20_logic_forms_top__07 v11u522repro/cases/K/a21b_kw_typedlhs_top__02 v11u522repro/cases/K/a21b_kw_typedlhs_top__03 v11u522repro/cases/K/a29_structpat__04 v11u522repro/cases/K/a29_structpat__05 v11u522repro/cases/N/n04_top v11u522repro/cases/N/n05_top v11u522repro/cases/N/n06_top v11u522repro/cases/N/n11_top v11u522repro/cases/N/n12_top v11u522repro/cases/N/n16_top v11u522repro/cases/N/n28_top v11u522repro/cases/N/n41_top
+- cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `tpAnonAggParamTsNoStamp47`
 - commits: 2e089d24e
@@ -32174,6 +32270,7 @@ lists it under the law).
 | r11u519repro |  | `blockAttrSkipsToBegin519` `evalFuncNestedRetTs519` `evalFuncRetNameTs519` `forInitDeclListSpan519` `tfItemSignedDimSpan519` `typedParamFoldTs519` | 35 | 7 |
 | r11u51repro |  |  | 4 | 19 |
 | r11u520repro |  | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 31 | 8 |
+| r11u522repro |  | `caReuseOrigNarrow522` `castLogicArm522` `keywordCastArms522` `ovRefWideBin522` `patWideBin522` `sizeCastXzFill522` `structPatParamCastFolds522` `topTypeCastFolds522` | 24 | 12 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
 | r11u52vrepro |  |  | 3 | 8 |
 | r11u53repro |  | `bitsTypeParamArgNeverFolds53` | 0 | 7 |
@@ -32565,6 +32662,7 @@ lists it under the law).
 | v11u518repro | r11u518repro | `hpLitIdxElemBitSel518` `hpSelOpHierPathRender518` `ifaceMemberActualKeepsPath518` `ifacePortArrElemConnSyntax518` | 53 | 21 |
 | v11u519repro | r11u519repro | `blockAttrSkipsToBegin519` `evalFuncNestedRetTs519` `evalFuncRetNameTs519` `forInitDeclListSpan519` `tfItemSignedDimSpan519` `typedParamFoldTs519` | 63 | 27 |
 | v11u520repro | r11u520repro | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 50 | 28 |
+| v11u522repro | r11u522repro | `bitTypedefCastArm522` `caReuseOrigNarrow522` `castLogicArm522` `keywordCastArms522` `noArmCastOperand522` `ovRefWideBin522` `patWideBin522` `sizeCastXzFill522` `structCastKeeps522` `structPatParamCastFolds522` `topTypeCastFolds522` | 100 | 56 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
