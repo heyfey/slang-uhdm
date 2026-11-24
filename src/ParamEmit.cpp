@@ -721,6 +721,38 @@ static std::set<const UHDM::ref_typespec*>& shareDefOwn262() {
 #include "slang/syntax/SyntaxTree.h"  // § pkgPatUnqualReadTsNoParent178 (the syntax scan)
 
 namespace slang_uhdm {
+// § pkgElabCallFoldWide526 — the init is a call of a user function whose
+// body writes a member or select of its own result (`build.ReadOnly = ...`).
+static bool callWritesResultPart526(const slang::ast::Expression& init) {
+    auto& e = slang_uhdm::stripImplicitConv(init);
+    if (e.kind != slang::ast::ExpressionKind::Call)
+        return false;
+    auto& ce = e.as<slang::ast::CallExpression>();
+    if (ce.isSystemCall())
+        return false;
+    auto* sub = std::get<const slang::ast::SubroutineSymbol*>(ce.subroutine);
+    if (!sub || !sub->getSyntax())
+        return false;
+    std::string body = sub->getSyntax()->toString(), nm(sub->name);
+    for (size_t at = body.find(nm); at != std::string::npos; at = body.find(nm, at + 1)) {
+        size_t q = at + nm.size();
+        bool startOk = at == 0 || !(isalnum((unsigned char)body[at - 1]) || body[at - 1] == '_');
+        while (q < body.size() && (body[q] == ' ' || body[q] == '\t'))
+            q++;
+        // § pkgElabCallFoldWide526 (v11u526 fix, R11V526_CALLSELF_OFF) — a
+        // SELECT write of a vector result (`bset = '0; bset[n] = 1'b1;`) is
+        // folded by Surelog (golden v11u526repro att/WS/sw03: BIN at 80); only
+        // a MEMBER write of a struct result keeps the func_call.
+        static const bool selfSel526v = fixOn(526, "R11V526_CALLSELF_OFF");
+        if (startOk && q < body.size() && (body[q] == '.' || (body[q] == '[' && !selfSel526v)))
+            return true;
+    }
+    return false;
+}
+// § unkBinCastWildcardImage526 (defined beside unknownBasedCastFold)
+static bool unkBinCastImage526(const slang::ast::Expression& init,
+                               const std::function<std::string(slang::SourceRange)>& raw,
+                               std::string& img);
 // § callArgCopyEvalCtxAbstain246v (v11u246, ExprEmit)
 const slang::ast::ParameterSymbol*& curMdimParam246v();
 // § cloneHpIdxNamesByChain220 (r11u220) — defined in ExprEmit.cpp.
@@ -12830,8 +12862,17 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             bool unkCastFold9 =
                 (inPackage || isImported) && topView && !typedParam &&
                 defaultInit && unknownBasedCastFold(*defaultInit, unkCastVal0);
-            if (unkCastFold9)
+            if (unkCastFold9) {
                 up->VpiValue("UINT:" + std::to_string(unkCastVal0));
+                // § unkBinCastWildcardImage526 (the parameter's value)
+                std::string img526;
+                if (unkBinCastImage526(*defaultInit,
+                                       [&](SourceRange r) { return std::string(rawText(r)); },
+                                       img526)) {
+                    up->VpiValue("BIN:" + img526);
+                    lawTrace(526, "§ unkBinCastWildcardImage526", prefix + std::string(ps.name));
+                }
+            }
             // ...and the MODULE-MATERIALIZED import copy of that same
             // size-cast family carries the declaration's implicit
             // int_typespec too.  THE IMPORT-COPY LAW again: the module's copy
@@ -19355,10 +19396,63 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // ELAB-pkg CONST-FUNCTION-CALL init (Z = g(4)) folds to the
                 // evaluated value: size 32, INT/UINT by the value's sign,
                 // whole-init span, ts ref patched to the param ts (Surelog).
+                // § pkgElabCallFoldWide526 (r11u526, R11U526_PKGCALLWIDE_OFF;
+                // cases tools/probe/r11u526repro/cases/WS) — the size-32 int
+                // fold is ExprEval's 64-bit evaluation of the call; a value
+                // WIDER than 64 bits is not that fold in Surelog: the elaborated
+                // package Rhs is the whole value's BIN image at the declared
+                // width, vpiBinaryConst, its decompile the bare bits for a
+                // struct type and none for a vector (grid WS ws01 `cfg_t`
+                // 72 bits, ws04 `logic [99:0]`; golden
+                // pkg_struct_param_const_function BIN at 130), and a builder
+                // that WRITES PART of its result (`build = c; build.F = ...`,
+                // ws03, struct_param_member_bit_select) stays the func_call
+                // (this arm abstains).  Ours wrote the full decimal of the
+                // value as the decompile of a UINT size-32 constant, and the
+                // plugin's stoull on that decompile threw (CRASH).
                 else if (pkgElabComputed && containsUserCall(*init) &&
                          psValue459().isInteger() &&
-                         !psValue459().integer().hasUnknown()) {
+                         !psValue459().integer().hasUnknown() &&
+                         (slPackedWidth(ps.getType()) <= 64 ||
+                          !lawOn(526, "R11U526_PKGCALLWIDE_OFF") ||
+                          !callWritesResultPart526(*init) ||
+                          (lawTrace(526, "§ pkgElabCallFoldWide526 abstain",
+                                    prefix + std::string(ps.name)),
+                           false))) {
                     auto& iv2 = psValue459().integer();
+                    // § pkgElabCallFoldWide526 — the BIN image, see above.
+                    const uint32_t w526 = (uint32_t)slPackedWidth(ps.getType());
+                    if (w526 > 64 && w526 <= 65536 &&
+                        lawOn(526, "R11U526_PKGCALLWIDE_OFF")) {
+                        std::string b526;
+                        for (int32_t i = (int32_t)w526 - 1; i >= 0; i--)
+                            b526 += (i < (int32_t)iv2.getBitWidth() &&
+                                     iv2[i] == slang::logic_t(1))
+                                        ? '1'
+                                        : '0';
+                        auto* c = s.MakeConstant();
+                        if (ps.getType().getCanonicalType().isStruct())
+                            c->VpiDecompile(b526);
+                        c->VpiSize((int32_t)w526);
+                        c->VpiValue("BIN:" + b526);
+                        c->VpiConstType(vpiBinaryConst);
+                        c->VpiParent(pa);
+                        setLoc(c, init->sourceRange);
+                        if (wantTs) {
+                            auto* rt = s.MakeRef_typespec();
+                            std::string tsPrefix = prefix;
+                            if (tsPrefix.size() >= 2 &&
+                                tsPrefix.compare(tsPrefix.size() - 2, 2, "::") == 0)
+                                tsPrefix.resize(tsPrefix.size() - 2);
+                            rt->VpiFullName(tsPrefix);
+                            rt->VpiParent(c);
+                            c->Typespec(rt);
+                            rhsRt = rt;
+                        }
+                        lawTrace(526, "§ pkgElabCallFoldWide526", prefix + std::string(ps.name));
+                        rhs = c;
+                    }
+                    else {
                     std::string digits =
                         iv2.toString(LiteralBase::Decimal, false);
                     bool sgn2 = iv2.isSigned();
@@ -19381,6 +19475,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rhsRt = rt;
                     }
                     rhs = c;
+                    }  // § pkgElabCallFoldWide526
                 }
                 // A STRING-literal init on an (implicitly) INTEGRAL param
                 // re-emits the string constant in the elab view, decompiled
@@ -19428,6 +19523,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     c->VpiSize(32);
                     c->VpiValue("UINT:" + dg9);
                     c->VpiConstType(vpiUIntConst);
+                    // § unkBinCastWildcardImage526 (the elaborated Rhs)
+                    if (std::string img526; unkBinCastImage526(
+                            *init, [&](SourceRange r) { return std::string(rawText(r)); },
+                            img526)) {
+                        c->VpiDecompile(std::string());
+                        c->VpiSize((int32_t)img526.size());
+                        c->VpiValue("BIN:" + img526);
+                        c->VpiConstType(vpiBinaryConst);
+                    }
                     c->VpiParent(pa);
                     setLoc(c, init->sourceRange);
                     if (wantTs) {
@@ -40523,6 +40627,109 @@ UHDM::enum_typespec* UhdmExporter::buildImportAliasEnumTs(
 // evaluate, so this whole family would otherwise stay an unfolded vpiCastOp
 // tree with no value and no typespec.
 // (BlackBePipeInt bp_common_pkg *_match_addr_gp x16.)
+// § unkBinCastWildcardImage526 (r11u526, R11U526_UNKCASTIMG_OFF; cases
+// tools/probe/r11u526repro/cases/WC) — Surelog v1.88's ExprEval keeps the
+// BINARY IMAGE of a size cast over a binary literal with x / z / ? digits
+// instead of the strtoull prefix value: vpiCastOp arm
+// (UHDM templates/ExprEval.cpp:5617-5620 and :5800-5822,
+// wildcardBinaryImage :4217-4245) — the literal's digits (X -> x, Z -> z),
+// padded / trimmed to the literal's own size when it is sized, then padded
+// with the most significant digit when that is x / z / ? (else 0) or trimmed
+// to the cast width: BIN:<image> at the cast width, vpiBinaryConst, no
+// decompile.  Golden inside_wildcard_pattern_member `(dev_w)'('b??1?_????)`
+// BIN:??1????? size 8 on the parameter and its elaborated package Rhs, where
+// ours kept the v1.87 strtoull value UINT:0 (and `a inside {tagop}` matched
+// only 0).  A HEX literal is expanded four bits a digit with its leading
+// zeros stripped (NumUtils::hexToBin; golden wc04 `(16)'('h0_c??)`
+// BIN:00001100????????); octal and decimal abstain.
+static bool unkBinCastImage526(const Expression& init,
+                               const std::function<std::string(SourceRange)>& raw,
+                               std::string& img) {
+    static const bool on = lawOn(526, "R11U526_UNKCASTIMG_OFF");
+    if (!on)
+        return false;
+    auto& sc = stripImplicitConv(init);
+    if (sc.kind != ExpressionKind::Conversion || sc.as<ConversionExpression>().isImplicit() ||
+        !sc.type || !sc.syntax || sc.syntax->kind != syntax::SyntaxKind::CastExpression ||
+        isTypeSyntaxKind(sc.syntax->as<syntax::CastExpressionSyntax>().left->kind))
+        return false;
+    const Expression* in = &stripImplicitConv(sc.as<ConversionExpression>().operand());
+    while (in->kind == ExpressionKind::Conversion)
+        in = &stripImplicitConv(in->as<ConversionExpression>().operand());
+    if (in->kind != ExpressionKind::IntegerLiteral)
+        return false;
+    std::string r = raw(in->sourceRange), rr;
+    for (char ch : r)
+        if (ch != '_' && ch != ' ' && ch != '\t')
+            rr += ch;
+    auto tk = rr.find('\'');
+    if (tk == std::string::npos)
+        return false;
+    size_t bp = tk + 1;
+    if (bp < rr.size() && (rr[bp] == 's' || rr[bp] == 'S'))
+        bp++;
+    if (bp >= rr.size())
+        return false;
+    const char bc = (char)tolower((unsigned char)rr[bp]);
+    if (bc != 'b' && bc != 'h')
+        return false;
+    std::string dg = rr.substr(bp + 1), bits;
+    if (dg.empty() || dg.find_first_of("xXzZ?") == std::string::npos)
+        return false;
+    if (bc == 'b') {
+        if (dg.find_first_not_of("01xXzZ?") != std::string::npos)
+            return false;
+        bits = dg;
+    }
+    else {
+        // NumUtils::hexToBin: four bits a digit, the leading zeros stripped
+        // (golden wc04 `(16)'('h0_c??)` BIN:00001100????????).
+        for (char ch : dg) {
+            if (ch == '?' || ch == 'x' || ch == 'X' || ch == 'z' || ch == 'Z')
+                bits += std::string(4, ch);
+            else if (isxdigit((unsigned char)ch)) {
+                int n = isdigit((unsigned char)ch) ? ch - '0'
+                                                   : 10 + tolower((unsigned char)ch) - 'a';
+                for (int j = 3; j >= 0; j--)
+                    bits += ((n >> j) & 1) ? '1' : '0';
+            }
+            else
+                return false;
+        }
+        auto nz = bits.find_first_not_of('0');
+        if (nz == std::string::npos)
+            return false;
+        bits = bits.substr(nz);
+    }
+    for (char& ch : bits) {
+        if (ch == 'X')
+            ch = 'x';
+        else if (ch == 'Z')
+            ch = 'z';
+    }
+    auto fit = [](std::string& b, int64_t size) {
+        if ((int64_t)b.size() < size) {
+            char msb = b.empty() ? '0' : b[0];
+            char pad = (msb == 'x' || msb == 'z' || msb == '?') ? msb : '0';
+            b.insert(0, (size_t)(size - (int64_t)b.size()), pad);
+        }
+        else if ((int64_t)b.size() > size)
+            b.erase(0, b.size() - (size_t)size);
+    };
+    if (tk > 0) {
+        int64_t ls = strtoll(rr.substr(0, tk).c_str(), nullptr, 10);
+        if (ls <= 0 || ls > 4096)
+            return false;
+        fit(bits, ls);
+    }
+    const int64_t cw = (int64_t)sc.type->getBitWidth();
+    if (cw <= 0 || cw > 4096)
+        return false;
+    fit(bits, cw);
+    img = bits;
+    return true;
+}
+
 bool UhdmExporter::unknownBasedCastFold(const Expression& init, uint64_t& out) {
     auto& sc9 = stripImplicitConv(init);
     if (sc9.kind != ExpressionKind::Conversion ||

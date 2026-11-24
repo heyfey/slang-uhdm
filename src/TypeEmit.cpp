@@ -13418,6 +13418,328 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                 castInit9 =
                     csyn9->kind == syntax::SyntaxKind::CastExpression ||
                     csyn9->kind == syntax::SyntaxKind::SignedCastExpression;
+            // § enumCastInitReduced526 (r11u526, R11U526_ENUMCASTRED_OFF;
+            // cases tools/probe/r11u526repro/cases/EC) — Surelog v1.88
+            // REDUCES the compiled cast when ExprBuilder::evalExpr gives up on
+            // it (CompileHelper.cpp:903-930 typedef path, CompileType.cpp
+            // :1390-1412 inline path): the value is the reduced constant's
+            // (ExprBuilder::fromVpiValue round trip, ExprBuilder.cpp:979),
+            // which ExprEval's vpiCastOp arm writes (UHDM templates/
+            // ExprEval.cpp:5615-5850).  Grid EC, every member of ten enums:
+            //   size cast N'(x), (W+1)'(x), W'(x)  UINT:<value mod 2^N> at N
+            //     (`3'(9)` UINT:1 size 3, `5'(K*7)` UINT:10), INT:<signed
+            //     value> at N when the operand is a bare SIGNED parameter
+            //     (`5'(K)`, K an int: the operand constant's signed typespec,
+            //     the oper_signed arm); no decompile;
+            //   int'(x)                            UINT:<value> at 64;
+            //   unsigned'(x)                       UINT:<value> at 64, decompile
+            //                                      `$unsigned(<operand>)`;
+            //   signed'(x)                         INT:<value> at its width,
+            //                                      decompile `$signed(<operand>)`;
+            //   bit'(x)                            BIN:<bit> at 1;
+            //   a typedef or logic type cast       UINT:<value> at its width.
+            // Golden enum_sized_cast_member `(W+1)'('d4)` UINT:4 size 3; ours
+            // was INT:0 at 64 (§ enumCastInitNotEvaluated, the v1.87 rule),
+            // so every case arm drove 0 (STATUS_DIFF OK / NO_GATES).  A
+            // value with x / z bits or one wider than 64 bits keeps the
+            // v1.87 form.
+            if (castInit9 && c9.kind == ExpressionKind::Conversion && c9.syntax &&
+                lawOn(526, "R11U526_ENUMCASTRED_OFF")) {
+                auto& op526 = stripImplicitConv(c9.as<ConversionExpression>().operand());
+                auto* cv526 = c9.getConstant();
+                const uint32_t w526 = c9.type ? (uint32_t)c9.type->getBitWidth() : 0;
+                std::string val526, dec526;
+                int32_t sz526 = (int32_t)w526;
+                bool ok526 = cv526 && cv526->isInteger() && !cv526->integer().hasUnknown() &&
+                             w526 > 0 && w526 <= 64;
+                // § enumCastInitReduced526 (v11u526 fix, R11V526_ECAST_OFF;
+                // cases tests/probe/v11u526repro/att/EC) — the forms the
+                // implementer's grid did not vary, measured on golden grids
+                // ea01-ea15 / eb01-eb14 (v11u526repro README):
+                //   int'(x) negative             UINT:0 at 64 (ea01, eb12 D);
+                //   shortint'/longint'(x)        UINT:<value> at the type width,
+                //                                negative UINT:0 (eb06);
+                //   integer'(x)                  UINT:<bits> at 32 (eb06 C);
+                //   N'(P), P a NEGATIVE signed   UINT:<bits at N> (ea03, eb04);
+                //   parameter
+                //   N'(x) with x / z bits        BIN:<the operand's bits fitted
+                //                                to N, padded with an x / z
+                //                                most significant digit> (ea05,
+                //                                eb05);
+                //   N'(x), N > 64, value fits    UINT:<value> at N (ea06, eb05);
+                //   signed'(x) / unsigned'(x)    the operand's size: a sized
+                //                                literal or a ranged parameter
+                //                                its own width, an unsized
+                //                                based literal -1, anything
+                //                                else 64 (an int parameter, an
+                //                                unsized decimal, an expression
+                //                                of 32 bits); signed' of a
+                //                                sized binary / octal / hex
+                //                                literal with its top bit set
+                //                                is -(value & (2^(N-1)-1))
+                //                                (`signed'(4'hF)` INT:-7,
+                //                                `signed'(8'h80)` INT:0), a
+                //                                decimal literal or an unsigned
+                //                                parameter its unsigned value;
+                //                                unsigned' of a negative value
+                //                                is its two's complement at the
+                //                                size; unsigned' of a sized hex
+                //                                literal keeps its digits
+                //                                (`unsigned'(8'hF0)` HEX:F0 at
+                //                                8, eb13); unsigned' of a cast
+                //                                has the decompile
+                //                                `$unsigned()` (ea07).
+                if (c9.syntax->kind == syntax::SyntaxKind::CastExpression ||
+                    c9.syntax->kind == syntax::SyntaxKind::SignedCastExpression)
+                if (fixOn(526, "R11V526_ECAST_OFF") && cv526 && cv526->isInteger() && w526 > 0) {
+                    auto& iv = cv526->integer();
+                    std::string fv, fdec;
+                    int32_t fsz = (int32_t)w526;
+                    auto bitsU = [&](uint32_t w) {
+                        uint64_t m = 0;
+                        for (uint32_t b = 0; b < w && b < 64 && b < iv.getBitWidth(); b++)
+                            if (iv[(int32_t)b].value == 1)
+                                m |= (uint64_t)1 << b;
+                        return m;
+                    };
+                    auto sext = [](uint64_t v, uint32_t w) -> int64_t {
+                        if (w == 0 || w >= 64)
+                            return (int64_t)v;
+                        if (v >> (w - 1) & 1)
+                            return (int64_t)(v | (~(uint64_t)0 << w));
+                        return (int64_t)v;
+                    };
+                    std::string opRaw = std::string(rawText(op526.sourceRange));
+                    std::string rr;
+                    for (char ch : opRaw)
+                        if (ch != '_' && ch != ' ' && ch != '\t')
+                            rr += ch;
+                    const auto tk = rr.find('\'');
+                    const bool isLit = op526.kind == ExpressionKind::IntegerLiteral;
+                    const bool sizedLit = isLit && tk != std::string::npos && tk > 0;
+                    const bool unsizedBased = isLit && tk == 0;
+                    char litBase = 'd';
+                    if (isLit && tk != std::string::npos && tk + 1 < rr.size()) {
+                        size_t bp = tk + 1;
+                        if (rr[bp] == 's' || rr[bp] == 'S')
+                            bp++;
+                        if (bp < rr.size())
+                            litBase = (char)tolower((unsigned char)rr[bp]);
+                    }
+                    const ParameterSymbol* prm = nullptr;
+                    if (op526.kind == ExpressionKind::NamedValue &&
+                        op526.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                        prm = &op526.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                    if (c9.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                        const auto lk = c9.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+                        if (iv.hasUnknown()) {
+                            if (!isTypeSyntaxKind(lk) && w526 <= 64 &&
+                                (op526.kind == ExpressionKind::IntegerLiteral ||
+                                 op526.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)) {
+                                const SVInt* lv = nullptr;
+                                SVInt uu;
+                                if (op526.kind == ExpressionKind::IntegerLiteral) {
+                                    uu = op526.as<IntegerLiteral>().getValue();
+                                    lv = &uu;
+                                }
+                                else if (auto* oc = op526.getConstant(); oc && oc->isInteger()) {
+                                    uu = oc->integer();
+                                    lv = &uu;
+                                }
+                                if (lv) {
+                                    std::string b;
+                                    for (int32_t i = (int32_t)lv->getBitWidth() - 1; i >= 0; i--) {
+                                        auto l = (*lv)[i];
+                                        b += l.isUnknown() ? (l.value == slang::logic_t::z.value ? 'z' : 'x')
+                                                           : (l.value == 1 ? '1' : '0');
+                                    }
+                                    if (op526.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                                        b = std::string(w526, b.empty() ? 'x' : b[0]);
+                                    if (b.size() < w526) {
+                                        char pad = (b[0] == 'x' || b[0] == 'z') ? b[0] : '0';
+                                        b.insert(0, w526 - b.size(), pad);
+                                    }
+                                    else if (b.size() > w526)
+                                        b.erase(0, b.size() - w526);
+                                    fv = "BIN:" + b;
+                                }
+                            }
+                        }
+                        else if (lk == syntax::SyntaxKind::IntType && w526 == 32) {
+                            if (sext(bitsU(32), 32) < 0) {
+                                fv = "UINT:0";
+                                fsz = 64;
+                            }
+                        }
+                        else if ((lk == syntax::SyntaxKind::ShortIntType ||
+                                  lk == syntax::SyntaxKind::LongIntType) && w526 <= 64) {
+                            int64_t sv = sext(bitsU(w526), w526);
+                            fv = "UINT:" + std::to_string(sv < 0 ? 0 : sv);
+                        }
+                        else if (lk == syntax::SyntaxKind::IntegerType && w526 == 32)
+                            fv = "UINT:" + std::to_string(bitsU(32));
+                        else if (!isTypeSyntaxKind(lk) && w526 <= 64 && prm &&
+                                 op526.type && op526.type->isSigned()) {
+                            auto& pv = prm->getValue();
+                            if (pv.isInteger() && pv.integer().isNegative())
+                                fv = "UINT:" + std::to_string(bitsU(w526));
+                        }
+                        else if (!isTypeSyntaxKind(lk) && w526 > 64) {
+                            bool fits = true;
+                            for (uint32_t b = 64; b < iv.getBitWidth(); b++)
+                                if (iv[(int32_t)b].value != 0)
+                                    fits = false;
+                            if (fits)
+                                fv = "UINT:" + std::to_string(bitsU(64));
+                        }
+                    }
+                    else if (!iv.hasUnknown() && w526 <= 64) {
+                        auto& sc = c9.syntax->as<syntax::SignedCastExpressionSyntax>();
+                        const bool isSigned = sc.signing.valueText() == "signed";
+                        // the operand's size
+                        bool ownWidth = sizedLit;
+                        if (prm && op526.type) {
+                            auto& ct = op526.type->getCanonicalType();
+                            ownWidth = !(ct.kind == SymbolKind::PredefinedIntegerType &&
+                                         (ct.as<PredefinedIntegerType>().integerKind ==
+                                              PredefinedIntegerType::Int ||
+                                          ct.as<PredefinedIntegerType>().integerKind ==
+                                              PredefinedIntegerType::Integer));
+                        }
+                        else if (!isLit && w526 != 32)
+                            ownWidth = true;
+                        fsz = unsizedBased ? -1 : ownWidth ? (int32_t)w526 : 64;
+                        const uint64_t u = bitsU(w526);
+                        const int64_t sv = sext(u, w526);
+                        std::string in = rawText(sc.inner->sourceRange());
+                        if (in.size() >= 2 && in.front() == '(' && in.back() == ')')
+                            in = in.substr(1, in.size() - 2);
+                        if (isSigned) {
+                            int64_t v = sv;
+                            if (sizedLit && litBase != 'd' && w526 >= 1 && (u >> (w526 - 1) & 1))
+                                v = -(int64_t)(u & ((w526 >= 64) ? ~(uint64_t)0 >> 1
+                                                                 : (((uint64_t)1 << (w526 - 1)) - 1)));
+                            else if (sizedLit && litBase == 'd')
+                                v = (int64_t)u;
+                            else if (prm && op526.type && !op526.type->isSigned())
+                                v = (int64_t)u;
+                            fv = "INT:" + std::to_string(v);
+                            fdec = "$signed(" + in + ")";
+                        }
+                        else {
+                            uint64_t v = u;
+                            if (sv < 0 && fsz == 64)
+                                v = (uint64_t)sv;
+                            fv = "UINT:" + std::to_string(v);
+                            // golden eb13 `unsigned'(8'hF0)` HEX:F0 at 8: a
+                            // sized hex literal keeps its written digits
+                            if (sizedLit && litBase == 'h') {
+                                size_t bp = rr.find_first_of("hH", tk) + 1;
+                                if (bp > 0 && bp < rr.size())
+                                    fv = "HEX:" + rr.substr(bp);
+                            }
+                            fdec = sc.inner->kind == syntax::SyntaxKind::ParenthesizedExpression &&
+                                           sc.inner->as<syntax::ParenthesizedExpressionSyntax>()
+                                                   .expression->kind ==
+                                               syntax::SyntaxKind::CastExpression
+                                       ? std::string("$unsigned()")
+                                       : "$unsigned(" + in + ")";
+                        }
+                    }
+                    if (!fv.empty()) {
+                        ec->VpiValue(fv);
+                        ec->VpiSize(fsz);
+                        if (!fdec.empty())
+                            ec->VpiDecompile(fdec);
+                        lawTrace(526, "§ enumCastInitReduced526 (v11u526 fix)",
+                                 std::string(ev.name) + " " + fv);
+                        consts->push_back(ec);
+                        if (!enumConstMap.count(&ev))
+                            enumConstMap[&ev] = ec;
+                        continue;
+                    }
+                }
+                if (ok526 && c9.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                    auto& ce526 = c9.syntax->as<syntax::CastExpressionSyntax>();
+                    const auto lk526 = ce526.left->kind;
+                    // the value's bits at the cast width, unsigned (`3'(5)`
+                    // is -3 to slang, UINT:5 to Surelog)
+                    std::optional<uint64_t> u526;
+                    {
+                        auto& iv526 = cv526->integer();
+                        uint64_t m526 = 0;
+                        for (uint32_t b526 = 0; b526 < w526 && b526 < iv526.getBitWidth(); b526++)
+                            if (iv526[(int32_t)b526] == slang::logic_t(1))
+                                m526 |= (uint64_t)1 << b526;
+                        u526 = m526;
+                    }
+                    if (!isTypeSyntaxKind(lk526)) {
+                        // size cast
+                        if (op526.kind == ExpressionKind::NamedValue && op526.type &&
+                            op526.type->isSigned()) {
+                            if (auto i526 = cv526->integer().as<int64_t>())
+                                val526 = "INT:" + std::to_string(*i526);
+                            else
+                                ok526 = false;
+                        }
+                        else if (u526)
+                            val526 = "UINT:" + std::to_string(*u526);
+                        else
+                            ok526 = false;
+                    }
+                    else if (lk526 == syntax::SyntaxKind::IntType && u526) {
+                        val526 = "UINT:" + std::to_string((int32_t)*u526);
+                        sz526 = 64;
+                    }
+                    else if (lk526 == syntax::SyntaxKind::BitType && w526 == 1 && u526)
+                        val526 = "BIN:" + std::to_string(*u526 & 1);
+                    else if (u526 && (lk526 == syntax::SyntaxKind::LogicType ||
+                                      lk526 == syntax::SyntaxKind::NamedType))
+                        val526 = "UINT:" + std::to_string(*u526);
+                    else
+                        ok526 = false;
+                }
+                else if (ok526 && c9.syntax->kind == syntax::SyntaxKind::SignedCastExpression) {
+                    auto& sc526 = c9.syntax->as<syntax::SignedCastExpressionSyntax>();
+                    auto u526 = cv526->integer().as<uint64_t>();
+                    if (sc526.signing.valueText() == "unsigned" && u526) {
+                        val526 = "UINT:" + std::to_string(*u526);
+                        sz526 = 64;
+                        std::string in526 = rawText(sc526.inner->sourceRange());
+                        if (in526.size() >= 2 && in526.front() == '(' && in526.back() == ')')
+                            in526 = in526.substr(1, in526.size() - 2);
+                        dec526 = "$unsigned(" + in526 + ")";
+                    }
+                    else if (sc526.signing.valueText() == "signed") {
+                        // golden ec07 `signed'(4'h5)` INT:5 size 4,
+                        // decompile `$signed(4'h5)`
+                        if (auto i526 = cv526->integer().as<int64_t>()) {
+                            val526 = "INT:" + std::to_string(*i526);
+                            std::string in526 = rawText(sc526.inner->sourceRange());
+                            if (in526.size() >= 2 && in526.front() == '(' && in526.back() == ')')
+                                in526 = in526.substr(1, in526.size() - 2);
+                            dec526 = "$signed(" + in526 + ")";
+                        }
+                        else
+                            ok526 = false;
+                    }
+                    else
+                        ok526 = false;
+                }
+                else
+                    ok526 = false;
+                if (ok526 && !val526.empty()) {
+                    ec->VpiValue(val526);
+                    ec->VpiSize(sz526);
+                    if (!dec526.empty())
+                        ec->VpiDecompile(dec526);
+                    lawTrace(526, "§ enumCastInitReduced526", std::string(ev.name) + " " + val526);
+                    consts->push_back(ec);
+                    if (!enumConstMap.count(&ev))
+                        enumConstMap[&ev] = ec;
+                    continue;
+                }
+            }
             if (castInit9) {
                 ec->VpiValue("INT:0");
                 ec->VpiSize(64);

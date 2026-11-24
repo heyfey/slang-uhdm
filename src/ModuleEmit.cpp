@@ -30,6 +30,63 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § ifaceArrSliceConnPartSel526 (r11u526, R11U526_IFSLICEPS_OFF; cases
+// tools/probe/r11u526repro/cases/IS) — an interface-array SLICE as a port
+// actual (`.rx(b[0:1])`, `rx` a `bus_if.rx rx[2]` port) is a part_select in
+// Surelog, both views: the hier-path loop's paPart_select_range arm
+// (CompileExpression.cpp:7217-7230, compilePartSelectRange with
+// "CREATE_UNNAMED_PARENT", the column moved to the name) names it by the
+// array, vpiDefName the array, vpiConstantSelect 1, spanning the whole
+// `b[0:1]`, its bounds unparented UINT constants of size 64 over the digit
+// tokens; it has no written full name, so UHDM's ComputeFullName runs
+// through the port (`work@top.u_mux.rx.b`; a bit_select skips the port).
+// The interface-array element arm took `0:1` for an index and wrote a
+// bit_select whose index constant read `UINT:0` / `0:1`, which the plugin
+// cannot bind (READ_FAIL, iface_array_slice_actual).  Literal bounds only;
+// `rn` must be the written text of `whole` (no blanks), else abstains.
+static UHDM::part_select* ifaceSlicePs526(
+    UHDM::Serializer& s, const std::string& rn, const std::string& base,
+    slang::SourceRange whole, const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc) {
+    static const bool on = lawOn(526, "R11U526_IFSLICEPS_OFF");
+    if (!on)
+        return nullptr;
+    auto lb = rn.find('[');
+    if (lb == std::string::npos || lb == 0 || rn.size() < lb + 5 || rn.back() != ']' ||
+        rn.substr(0, lb) != base ||
+        (size_t)(whole.end().offset() - whole.start().offset()) != rn.size() ||
+        whole.start().buffer() != whole.end().buffer())
+        return nullptr;
+    auto col = rn.find(':', lb);
+    if (col == std::string::npos)
+        return nullptr;
+    const std::string l = rn.substr(lb + 1, col - lb - 1);
+    const std::string r = rn.substr(col + 1, rn.size() - col - 2);
+    auto digits = [](const std::string& x) {
+        return !x.empty() && x.size() < 18 &&
+               x.find_first_not_of("0123456789") == std::string::npos;
+    };
+    if (!digits(l) || !digits(r))
+        return nullptr;
+    auto* ps = s.MakePart_select();
+    ps->VpiName(base);
+    ps->VpiDefName(base);
+    ps->VpiConstantSelect(true);
+    loc(ps, whole);
+    auto mk = [&](const std::string& d, size_t off) {
+        auto* c = s.MakeConstant();
+        std::string v = std::to_string(strtoull(d.c_str(), nullptr, 10));
+        c->VpiDecompile(v);
+        c->VpiSize(64);
+        c->VpiValue("UINT:" + v);
+        c->VpiConstType(vpiUIntConst);
+        loc(c, slang::SourceRange(whole.start() + off, whole.start() + off + d.size()));
+        return c;
+    };
+    ps->Left_range(mk(l, lb + 1));
+    ps->Right_range(mk(r, col + 1));
+    lawTrace(526, "§ ifaceArrSliceConnPartSel526", rn);
+    return ps;
+}
 extern bool g474IfaceElab;  // § elabParamClsScopedSubst474 (TypeEmit.cpp)
 int& ifaceDefArrNet436();  // § ifaceDefArrNetDimSym436 (TypeEmit.cpp)
 // § escNameSpanSites295 (r11u295) — A NAME SPAN WRITTEN BY HAND AS
@@ -14224,6 +14281,15 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             if (lawOn(311, "R11U311_IFIDXTRIM_OFF"))
                                 idxS = trimIdx311(idxS, "def " + prefix + "." +
                                                             std::string(child.name));
+                            // § ifaceArrSliceConnPartSel526 (definition view)
+                            if (auto* ps526 = ifaceSlicePs526(
+                                    s, rn, base,
+                                    defRange518 ? *defRange518 : expr->sourceRange,
+                                    [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); })) {
+                                ps526->VpiParent(p);
+                                h = ps526;
+                            }
+                            else {
                             auto* bs = s.MakeBit_select();
                             bs->VpiName(base);
                             bs->VpiFullName(prefix + "." + std::string(child.name) +
@@ -14244,6 +14310,7 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             setLoc(ic, ixr9);
                             bs->VpiIndex(ic);
                             h = bs;
+                            }
                         }
                     }
                     if (conn->port.kind == SymbolKind::InterfacePort &&
@@ -24627,6 +24694,19 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         if (lawOn(311, "R11U311_IFIDXTRIM_OFF"))
                             idxS = trimIdx311(idxS, "elab " + prefix + "." +
                                                         std::string(ip.name));
+                        // § ifaceArrSliceConnPartSel526 (elaborated view)
+                        UHDM::part_select* ps526 = nullptr;
+                        if (iconn && connectionExpr(*iconn))
+                            ps526 = ifaceSlicePs526(
+                                s, connRaw, base,
+                                connRange518 ? *connRange518
+                                             : connectionExpr(*iconn)->sourceRange,
+                                [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); });
+                        if (ps526) {
+                            ps526->VpiParent(p);
+                            p->High_conn(ps526);
+                        }
+                        else {
                         auto* bs = s.MakeBit_select();
                         bs->VpiName(base);
                         bs->VpiFullName(prefix + "." + base);
@@ -24823,6 +24903,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         bs->VpiIndex(ic);
                         p->High_conn(bs);
+                        }  // § ifaceArrSliceConnPartSel526
                     }
                     // § ifaceArrSliceElemName309 (r11u309) — an element of an
                     // instance array fed a WHOLE interface array through a
@@ -26949,8 +27030,26 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // always slices the actual per element, so undo the slice
                     // when the SOURCE connection is the bare identifier
                     // (InstArray `.datain(inp)`, YosysMarlann `.A(mulA)`).
+                    // § arrayElemUdpFormConnWhole526 (r11u526,
+                    // R11U526_ARRUDPWHOLE_OFF; cases
+                    // tools/probe/r11u526repro/cases/IA) — the UDP-shaped
+                    // ordered list (`sub s [7:0] (allbits, onebit, bitout)`,
+                    // every connection ordered, no parameters) keeps the
+                    // WHOLE actual too at Surelog v1.88: the bit-blast of an
+                    // array element's connection is gone from
+                    // NetlistElaboration (no bitBlast in v1.88's
+                    // src/DesignCompile), and golden instance_array_port_split
+                    // reads the bare `ref_obj work@top.onebit` /
+                    // `work@top.a2` on every element where ours wrote slang's
+                    // per-element part_select / bit_select (DIVERGENT: the
+                    // plugin re-sliced the slice).  The bare-identifier test
+                    // reads the ORDERED connection at the port's position.
+                    // An ordered list with parameters (`sub #(2) s [3:0] (a, y)`,
+                    // grid ia07) is the same: golden whole, ours sliced.
+                    const bool udpArr526 = udpFormInstantiation(inst.getSyntax());
+                    const bool on526 = lawOn(526, "R11U526_ARRUDPWHOLE_OFF");
                     if (!h && !inst.arrayPath.empty() &&
-                        !udpFormInstantiation(inst.getSyntax())) {
+                        (!udpArr526 || on526)) {
                         auto& se9 = stripImplicitConv(*expr);
                         const Expression* base9 = nullptr;
                         if (se9.kind == ExpressionKind::ElementSelect)
@@ -26969,6 +27068,29 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             if (npc9 && npc9->expr)
                                 raw9 = std::string(
                                     rawText(npc9->expr->sourceRange()));
+                            else if (on526)
+                                if (auto* isy526 = inst.getSyntax();
+                                    isy526 && isy526->kind ==
+                                                  syntax::SyntaxKind::HierarchicalInstance) {
+                                    auto pcs526 = connInst.getPortConnections();
+                                    size_t k526 = 0;
+                                    while (k526 < pcs526.size() && pcs526[k526] != conn)
+                                        k526++;
+                                    auto& cl526 = isy526->as<syntax::HierarchicalInstanceSyntax>()
+                                                      .connections;
+                                    if (k526 < cl526.size() &&
+                                        cl526[k526]->kind ==
+                                            syntax::SyntaxKind::OrderedPortConnection)
+                                        if (const syntax::SyntaxNode* ex526 =
+                                                cl526[k526]
+                                                    ->as<syntax::OrderedPortConnectionSyntax>()
+                                                    .expr.get()) {
+                                            raw9 = std::string(rawText(ex526->sourceRange()));
+                                            lawTrace(526, "§ arrayElemUdpFormConnWhole526",
+                                                     prefix + "." + std::string(ps.name) + " " +
+                                                         raw9);
+                                        }
+                                }
                             if (!raw9.empty() &&
                                 raw9.find_first_not_of(
                                     "abcdefghijklmnopqrstuvwxyz"

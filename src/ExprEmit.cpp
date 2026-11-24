@@ -54450,6 +54450,89 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         std::string lastName =
                             comps.empty() ? std::string{} : comps.back().first;
                         size_t lastOff = comps.empty() ? 0 : comps.back().second;
+                        // § ifacePathMultiSelVarSel526 (r11u526,
+                        // R11U526_IFPATHVARSEL_OFF; cases
+                        // tools/probe/r11u526repro/cases/IF) — a dotted
+                        // interface-member path whose LAST member carries
+                        // MORE THAN ONE select (`p.d[w][k]`, `d` an unpacked
+                        // `[2][2]` member read through a modport or interface
+                        // port) ends in ONE var_select in Surelog: the
+                        // hier-path loop's paBit_select arm
+                        // (CompileExpression.cpp:7203-7215) hands every select
+                        // of the member to compileSelectExpression, which
+                        // builds a var_select for a select list longer than
+                        // one, named by the member (`d`), its exprs the
+                        // indices in written order, spanning the member name
+                        // through the last bracket (populateCoreMembers(name,
+                        // dotedName)); it has no written full name.  This arm
+                        // took the member's leading selects for part of its
+                        // name (`bit_select d[w]`, index `k` only), so the
+                        // plugin read the wrong element (golden
+                        // gen_scope_iface_member_clk_actual and
+                        // iface_2d_member_elem_select drive the memory, ours
+                        // NO_GATES).  The index objects are named by the
+                        // var_select's chain (§ hpMemVarSelIdxNamesByChain280,
+                        // § hpMemVarSelNamesFinal280).  A gen-scope process,
+                        // a member select list that is not all element
+                        // selects, or a macro-expanded path abstains.
+                        if (!inGenScopeProc && !sm->isMacroLoc(exprStart) &&
+                            !sm->isMacroLoc(expr.sourceRange.end()) &&
+                            lawOn(526, "R11U526_IFPATHVARSEL_OFF")) {
+                            std::vector<const Expression*> sels526{&es.selector()};
+                            const Expression* v526 = &stripImplicitConv(es.value());
+                            while (v526->kind == ExpressionKind::ElementSelect) {
+                                sels526.push_back(
+                                    &v526->as<ElementSelectExpression>().selector());
+                                v526 = &stripImplicitConv(
+                                    v526->as<ElementSelectExpression>().value());
+                            }
+                            const auto lb526 = lastName.find('[');
+                            size_t groups526 = 0;
+                            bool ok526 = lb526 != std::string::npos && lb526 > 0 &&
+                                         !lastName.empty() && lastName.back() == ']';
+                            for (size_t q526 = lb526, d526 = 0; ok526 && q526 < lastName.size();
+                                 q526++) {
+                                char ch526 = lastName[q526];
+                                if (ch526 == '[') {
+                                    if (d526 == 0)
+                                        groups526++;
+                                    d526++;
+                                }
+                                else if (ch526 == ']')
+                                    d526--;
+                                else if (d526 == 0)
+                                    ok526 = false;  // text between groups
+                                else if (ch526 == ':' && d526 == 1)
+                                    ok526 = false;  // a range select
+                            }
+                            if (ok526 && sels526.size() >= 2 &&
+                                groups526 + 1 == sels526.size()) {
+                                lawTrace(526, "§ ifacePathMultiSelVarSel526", selText);
+                                auto* vs = s.MakeVar_select();
+                                vs->VpiName(lastName.substr(0, lb526));
+                                vs->VpiParent(hp);
+                                (void)vs->VpiFullName();
+                                setLoc(vs, SourceRange(exprStart + lastOff,
+                                                       expr.sourceRange.end()));
+                                auto* idxs = s.MakeExprVec();
+                                bool savedFCP = forceConstParent;
+                                for (auto it3 = sels526.rbegin(); it3 != sels526.rend();
+                                     ++it3) {
+                                    forceConstParent = isLiteralExpr(**it3);
+                                    if (auto* ix = emitExpr(**it3, vs, prefix, netMap))
+                                        idxs->push_back((UHDM::expr*)ix);
+                                }
+                                forceConstParent = savedFCP;
+                                vs->Exprs(idxs);
+                                hpMemVarSelIdxNames280(vs, prefix, hp);
+                                hpMemVarSelRecord280(vs);
+                                elems->push_back(vs);
+                                hp->Path_elems(elems);
+                                hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
+                                hpNameBareIdxFold69(hp);
+                                return hp;
+                            }
+                        }
                         auto* bs2 = s.MakeBit_select();
                         bs2->VpiName(lastName);
                         // Surelog anchors the leaf select at its INDEX and
