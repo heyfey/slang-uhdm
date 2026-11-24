@@ -10517,7 +10517,14 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                             }
                         }
                     }
-        if (defOnly440 >= 0) {
+        // v11u525 R11V525_PKGUNPKW_OFF (src/EmitHelpers.h
+        // pkgStructUnpackedKw525v): `tri p::t m [2];` prints 1 on the
+        // definition net, the keyword lost to bindStructInPackage's wire tag.
+        if (pkgStructUnpackedKw525v(*it.sym) && pkgStructUnpackedWire525(*it.sym)) {
+            n->VpiNetType(vpiWire);
+            lawTrace(525, "§ pkgStructUnpackedWire525 keyword", std::string(n->VpiFullName()));
+        }
+        else if (defOnly440 >= 0) {
             if (defOnly440)
                 n->VpiNetType(defOnly440);
             lawTrace(440, "defOnlyAliasVarNoNetType440",
@@ -10546,8 +10553,20 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
         // net, so Surelog's def pass tags it with no net type at all
         // (HierPathUnpacked `keymgr_pkg::foo_t a;` vs the packed
         // `keymgr_pkg::hw_key_req_t keymgr_key_i;` right beside it).
+        // § defVarKwNoNetType525, § tdChainTypeParamDummy525 and
+        // § tdChainBaseFirst525 (src/EmitHelpers.h, netTypeFor and aliasBind67,
+        // switches R11U525_DEFVARKW_OFF, R11U525_TDCHAINTP_OFF,
+        // R11U525_TDCHAINORDER_OFF) answer inside `netTypeFor(*it.sym, true)`
+        // above.
+        // § pkgStructUnpackedWire525 (src/EmitHelpers.h): an unpacked array
+        // of a flat package struct is tagged as well.
+        else if (pkgStructUnpackedWire525(*it.sym))
+            n->VpiNetType(vpiWire);
+        // § pkgStructAliasNoWire525 (src/EmitHelpers.h): a package typedef
+        // over a type name is never tagged.
         else if (!aliasPackedArr0 && isPkgStructType(*it.sym) &&
                  isExplicitPkgQualified(*it.sym) &&
+                 !pkgStructAliasNoWire525(*it.sym) &&
                  !(it.sym->getDeclaredType() &&
                    it.sym->getDeclaredType()->getType().getCanonicalType().kind ==
                        SymbolKind::UnpackedStructType) &&
@@ -22660,6 +22679,63 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // that already carries them (`typedef a[1:0] b; pkg::b c;`) keeps
             // the packed_array_VAR + packed_array_typespec shape
             // (TypedefPackedDimensions).
+            // § netKwPaStructDimsDropped525 (r11u525, R11U525_NETKWPA_OFF;
+            // cases tools/probe/r11u525repro/cases/P p04, p05) — a body NET
+            // declaration written `wire T [d] x;` over a packed-struct typedef
+            // (bare, imported or `pkg::` scoped) has NO packed dimension on its
+            // Signal: compileNetDeclaration's type-name arm builds it with
+            // `InvalidNodeId` (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2377-2378),
+            // so elabSignal's Struct arm (NetlistElaboration.cpp:2459-2485)
+            // makes a bare struct_net over the struct typespec with the
+            // keyword's net type (wire = 1) — the k04 shape of pass 112.  We
+            // listed a packed_array_var (uhdm2rtlil typed_net_packed_struct_array
+            // `wire req_t [2:0] arr_net`).  Other keywords, unpacked dims and
+            // initializers abstain.
+            else if (UHDM::struct_net* snw525 = [&]() -> UHDM::struct_net* {
+                         if (it.port || it.sym->kind != SymbolKind::Net ||
+                             it.sym->as<NetSymbol>().netType.netKind != NetType::Wire)
+                             return nullptr;
+                         auto* dsy = it.sym->getSyntax();
+                         if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator ||
+                             !dsy->parent ||
+                             dsy->parent->kind != syntax::SyntaxKind::NetDeclaration ||
+                             dsy->as<syntax::DeclaratorSyntax>().initializer ||
+                             !dsy->as<syntax::DeclaratorSyntax>().dimensions.empty())
+                             return nullptr;
+                         auto* dt = it.sym->getDeclaredType();
+                         if (!dt || !dt->getTypeSyntax() ||
+                             dt->getTypeSyntax()->kind != syntax::SyntaxKind::NamedType ||
+                             dt->getType().kind != SymbolKind::PackedArrayType)
+                             return nullptr;
+                         const Type* el = &dt->getType();
+                         while (el->kind == SymbolKind::PackedArrayType)
+                             el = &el->as<PackedArrayType>().elementType;
+                         if (el->kind != SymbolKind::TypeAlias ||
+                             el->getCanonicalType().kind != SymbolKind::PackedStructType)
+                             return nullptr;
+                         auto* est = packedStructArrayElemTs(*it.sym);
+                         if (!est || !lawOn(525, "R11U525_NETKWPA_OFF"))
+                             return nullptr;
+                         auto* sn = s.MakeStruct_net();
+                         sn->VpiName(name);
+                         sn->VpiFullName(fullName);
+                         sn->VpiParent(m);
+                         if (!laterNetDeclarator525v(*it.sym))  // v11u525
+                             sn->VpiNetType(vpiWire);
+                         setLoc(sn, nameSpan(it.sym->location, it.sym->name));
+                         auto* srt = s.MakeRef_typespec();
+                         srt->VpiParent(sn);
+                         srt->VpiFullName(fullName);
+                         srt->Actual_typespec(est);
+                         sn->Typespec(srt);
+                         lawTrace(525, "§ netKwPaStructDimsDropped525", fullName);
+                         return sn;
+                     }()) {
+                topNets[it.sym] = snw525;
+                sigOrder.emplace_back(it.sym, snw525);
+                nets->push_back(snw525);
+                continue;
+            }
             else if (UHDM::packed_array_net* pan9 =
                          (scopedWrittenType(*it.sym) &&
                           it.sym->getDeclaredType()->getType().kind !=
@@ -22714,6 +22790,28 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             rt = s.MakeRef_typespec();
             rt->VpiFullName(fullName);
             rt->Actual_typespec(ts);
+            // § vecTdOverTypeParamNoWrap525's variable (src/EmitHelpers.h;
+            // cases tools/probe/r11u525repro/cases/T t08, t09): the
+            // elaborated logic_var of `td [d] x;`, td a typedef over a type
+            // parameter, binds the TYPEDEF's own typespec, the written dims
+            // dropped — elabSignal's Parameter arm takes `getTypespec()` of
+            // the bound DataType (NetlistElaboration.cpp:2486-2495), never
+            // the packed dims (uhdm2rtlil typaram_pav_dims `data_t [3:0] arr`
+            // -> `logic_typespec (data_t)`).
+            if (!it.port && it.sym->kind == SymbolKind::Variable)
+                if (auto* dt525 = it.sym->getDeclaredType();
+                    dt525 && dt525->getType().kind == SymbolKind::PackedArrayType) {
+                    const Type* l525 = &dt525->getType();
+                    while (l525->kind == SymbolKind::PackedArrayType)
+                        l525 = &l525->as<PackedArrayType>().elementType;
+                    if (l525->kind == SymbolKind::TypeAlias &&
+                        vecTdOverTypeParam525(*l525))
+                        if (auto tt525 = typedefTs.find(l525);
+                            tt525 != typedefTs.end() && tt525->second) {
+                            rt->Actual_typespec(tt525->second);
+                            lawTrace(525, "§ vecTdOverTypeParamNoWrap525 var", fullName);
+                        }
+                }
         }
         // A `real` var DOES carry a typespec ref in the ELAB view; a
         // `shortreal` one does not. Surelog's ElaborationStep signal dispatch
@@ -24230,14 +24328,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     it.sym->getDeclaredType()->getType().isSigned())
                     n->VpiSigned(true);
             }
+            // § pkgStructAliasNoWire525 (src/EmitHelpers.h) fences both arms.
             else if (it.port && n->UhdmType() == UHDM::uhdmlogic_net &&
                      isPkgStructType(*it.sym) &&
-                     isExplicitPkgQualified(*it.sym))
+                     isExplicitPkgQualified(*it.sym) &&
+                     !pkgStructAliasNoWire525(*it.sym))
                 ((UHDM::logic_net*)n)->VpiNetType(vpiWire);
             // A pkg-typedef struct net (non-port, flat members) is a WIRE
             // struct_net; nested-struct members stay untyped.
             else if (isStruct && isPkgStructType(*it.sym) &&
                      isExplicitPkgQualified(*it.sym) &&
+                     !pkgStructAliasNoWire525(*it.sym) &&
                      !hasStructFieldMember(*it.sym))
                 ((UHDM::struct_net*)n)->VpiNetType(vpiWire);
             // § typedefDimNetDropsDims267 — A NET WRITTEN `<logic typedef>
@@ -34345,6 +34446,31 @@ static bool caDelayNameRef289v(const slang::syntax::TimingControlSyntax* dsyn,
 
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
+    // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
+    // tests/probe/v11u296repro/cases/VH vh11_inst_in_genfor_local) —
+    // § genStructNetOwnRefUnbound525 keeps a generate block's struct_net out of
+    // netMap so the block's own cont_assign stays unbound, but a child
+    // instance's HighConn in the block still binds it: golden `sub u
+    // (.a(ql.f[il]))` is a bit_select over the struct member whose vpiExpr is
+    // the struct_net `work@dut.gb[0].ql`.  Around a gen-scope child's
+    // emission the dropped nets are filed in netMap again, then removed.
+    struct GenInstBind525v {
+        NetMap& nm;
+        std::vector<const Symbol*> added;
+        GenInstBind525v(NetMap& n) : nm(n) {
+            if (!lawFixOn(525, "R11V525_GENINSTBIND_OFF"))
+                return;
+            for (auto& [sy, net] : genStructUnbound525v())
+                if (nm.find(sy) == nm.end()) {
+                    nm[sy] = net;
+                    added.push_back(sy);
+                }
+        }
+        ~GenInstBind525v() {
+            for (auto* sy : added)
+                nm.erase(sy);
+        }
+    };
     // An instance whose parameter override reads a member-leftover struct
     // parameter gets NO gen scopes: Surelog's design elaboration precedes the
     // EvalFunc member stamps, so the condition never folds (see
@@ -35838,8 +35964,27 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 srt->VpiParent(sn);
                 srt->Actual_typespec(sts);
                 sn->Typespec(srt);
+                if (genPkgStructWire525(gm))  // § genPkgStructWire525
+                    sn->VpiNetType(vpiWire);
                 genScopeNets[&gm] = sn;
-                netMap[&gm] = sn;
+                // § genStructNetOwnRefUnbound525 (r11u525; cases
+                // tools/probe/r11u525repro/cases/G g01, g03, g06) — a generate
+                // block's struct_net is filed like its logic_net: in
+                // genScopeNets only.  Golden's elaborated refs get their
+                // actual from the netlist ref through ref_obj::DeepClone's
+                // bindAny (UHDM build/generated/src/ref_obj.cpp:108-109), and
+                // a cont_assign in the block that names the block's own local
+                // with no namesake outside stays UNBOUND (§
+                // caGenScopeLhsNamesakeBind74's row "no namesake anywhere";
+                // golden g01 `assign y = r`, g03 `assign r = x`).  The
+                // netMap entry bound both sides of those cells to the
+                // struct_net (uhdm2rtlil comb_member_write_genscope_temp).
+                // The one-hop namesake walk still finds it through
+                // genScopeNets (§ caGenScopeNetNamesakeStore75).
+                if (!lawOn(525, "R11U525_GENSTRUCTUNBOUND_OFF"))
+                    netMap[&gm] = sn;
+                else
+                    genStructUnbound525v().emplace_back(&gm, sn);
                 gnets->push_back(sn);
                 continue;
             }
@@ -36502,6 +36647,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         genConnPrefix = fullName;
                         if (lawOn(313, "R11U313_GENIFBIRTH_OFF"))
                             genIfaceParent313 = gs;
+                        GenInstBind525v gib525v(netMap);  // v11u525 R11V525_GENINSTBIND_OFF
                         auto* ii = emitInterfaceInstance(
                             e->as<InstanceSymbol>(), fullName + "." + iname, m,
                             &netMap, nullptr, /*portView=*/nullptr,
@@ -36555,6 +36701,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             genvarConnFold = true;
                             genConnPrefix = fullName;
                             genChildParent261 = gs;
+                            GenInstBind525v gib525v(netMap);  // v11u525 R11V525_GENINSTBIND_OFF
                             auto* mi = emitInstance(e->as<InstanceSymbol>(),
                                                     fullName + "." + iname, m, &netMap,
                                                     nullptr, /*isTop=*/false);
@@ -36582,6 +36729,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 genConnPrefix = fullName;
                 if (lawOn(313, "R11U313_GENIFBIRTH_OFF"))
                     genIfaceParent313 = gs;   // § genIfaceParentAtBirth313
+                GenInstBind525v gib525v(netMap);  // v11u525 R11V525_GENINSTBIND_OFF
                 auto* ii = emitInterfaceInstance(
                     ci, fullName + "." + std::string(ci.name), m, &netMap,
                     nullptr);
@@ -36598,6 +36746,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             genvarConnFold = true;
             genConnPrefix = fullName;
             genChildParent261 = gs;   // § genChildParentAtBirth261
+            GenInstBind525v gib525v(netMap);  // v11u525 R11V525_GENINSTBIND_OFF
             auto* mi = emitInstance(ci, fullName + "." + std::string(ci.name), m,
                                     &netMap, nullptr, /*isTop=*/false);
             genChildParent261 = nullptr;

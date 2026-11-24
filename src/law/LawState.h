@@ -24,6 +24,7 @@
 #include <uhdm/uhdm_types.h>
 #include <unistd.h>
 #include <unordered_set>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include "slang/text/SourceLocation.h"
@@ -921,6 +922,25 @@ inline const slang::ast::Expression*& caRhs516() {
 // them (emitArrayVar's `elemTs->VpiParent(reg)`).
 inline std::set<const UHDM::typespec*>& tdElemElabCopies517() {
     static std::set<const UHDM::typespec*> v;
+    return v;
+}
+
+// Pass 525 (r11u525) — § modTdElemRefParentName525's record: each module
+// typedef Elem ref with the module-prefixed name it takes when its typedef
+// logic_typespec ends up parented (resolved just before the database is saved,
+// uhdm_main.cpp, because the parent is settled only after emission).
+inline std::vector<std::tuple<UHDM::ref_typespec*, const UHDM::typespec*, std::string>>&
+tdElemRefNames525() {
+    static std::vector<std::tuple<UHDM::ref_typespec*, const UHDM::typespec*, std::string>> v;
+    return v;
+}
+
+// Pass 525 verifier (v11u525, R11V525_GENINSTBIND_OFF) — the generate-block
+// struct_nets that § genStructNetOwnRefUnbound525 keeps out of netMap; a
+// gen-scope child instance's connections still see them (UhdmExporter
+// emitGenScopes, genInstBind525v).
+inline std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>& genStructUnbound525v() {
+    static std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>> v;
     return v;
 }
 

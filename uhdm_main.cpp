@@ -1826,6 +1826,14 @@ static int realMain(int argc, char** argv) {
         }
     }
 
+    // § modTdElemRefParentName525 (src/TypeEmit.cpp): a module typedef's Elem
+    // ref is named `work@<mod>.<td>` when the typedef's typespec is parented.
+    for (auto& [er525, ts525, full525] : slang_uhdm::tdElemRefNames525())
+        if (ts525->VpiParent()) {
+            er525->VpiFullName(full525);
+            slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
+        }
+
     serializer.Save(outputFile.value_or("slang.uhdm"));
 
     if (!exporter.unsupported().empty()) {

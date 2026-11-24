@@ -26705,6 +26705,21 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
                     if (tpDimVecWrap510(ta, el510, fold510, "R11U510_MODTDWRAP_OFF", lts)) {
                         auto* er = ((UHDM::logic_typespec*)lts)->Elem_typespec();
                         er->VpiFullName(std::string(ta.name));  // golden b7 `arr_t`
+                        // § modTdElemRefParentName525 (r11u525,
+                        // R11U525_TDREFNAME_OFF; cases
+                        // tools/probe/r11u525repro/cases/T t01, t03, t05) —
+                        // Surelog stores no name on this ref (CompileType.cpp:2136,
+                        // `MakeRef_typespec` + Actual only); the full name is
+                        // synthesized from the parent chain: `work@<mod>.<td>`
+                        // when the typedef's logic_typespec is parented at the
+                        // module (golden t01 `pair_t`, t05 `entry_t`,
+                        // uhdm2rtlil typaram_typedef_2d), the bare typedef name
+                        // when it carries only Instance (b7, t02).
+                        // The parent is settled after emission, so the
+                        // name is resolved just before the save (uhdm_main.cpp).
+                        if (lawOn(525, "R11U525_TDREFNAME_OFF"))
+                            tdElemRefNames525().emplace_back(
+                                er, lts, prefix + "." + std::string(ta.name));
                         lawTrace(510, "§ modTdNamedElemWraps510", std::string(ta.name));
                     }
             }
@@ -36536,6 +36551,14 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
         srt->VpiFullName(dbl);
         srt->Actual_typespec(structTs);
         sn->Typespec(srt);
+        // § pkgStructUnpackedWire525 (src/EmitHelpers.h): the element of an
+        // unpacked array of a flat package struct carries the Signal's wire tag.
+        if (pkgStructUnpackedWire525(sym)) {
+            // v11u525 R11V525_PKGUNPKW_OFF: the element keeps the keyword.
+            int32_t kw525v = pkgStructUnpackedKw525v(sym);
+            if (!laterNetDeclarator525v(sym))  // v11u525 R11V525_LATERDECL_OFF
+                sn->VpiNetType(kw525v ? kw525v : vpiWire);
+        }
         // The ANON shared struct ts parents at the (last) element struct_net
         // and its member refs scope through the doubled net name
         // (ucsbece154b dll_q.dll_q.tag) — last writer wins.
@@ -36611,6 +36634,11 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
     }
     if (t2->kind != SymbolKind::TypeAlias)
         return nullptr;
+    // § vecTdOverTypeParamNoWrap525 (src/EmitHelpers.h).
+    if (vecTdOverTypeParam525(*t2)) {
+        lawTrace(525, "§ vecTdOverTypeParamNoWrap525", fullName);
+        return nullptr;
+    }
     auto tit = typedefTs.find(t2);
     if (tit == typedefTs.end() ||
         tit->second->UhdmType() != UHDM::uhdmlogic_typespec)

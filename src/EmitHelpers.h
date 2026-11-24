@@ -969,6 +969,208 @@ inline bool structTsIsNetStrict(const UHDM::typespec* ts) {
     return true;
 }
 
+// § pkgStructUnpackedWire525 / § pkgStructAliasNoWire525 (r11u525; cases
+// tools/probe/r11u525repro/cases/W) — the WIRE tag Surelog's
+// `bindStructInPackage` (third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:1288-1301)
+// puts on a signal written `pkg::T` (the Class_scope arm, :1430-1440): it
+// looks `T` up in the package, takes `getActual()` and sets the SIGNAL's type
+// to paNetType_Wire when that is a Struct whose `isNet()` holds
+// (Design/Struct.cpp:44-63: every member's typespec a logic_typespec).
+// `writeNets` (UhdmWriter.cpp:897) and `elabSignal` (NetlistElaboration.cpp,
+// `netKeyword ?: sig->getType()`) both read that Signal type, so:
+//  - pkgStructUnpackedWire525: the tag is a property of the SIGNAL, not of
+//    its dimensions — an UNPACKED array of such a struct (`p::t m[2][4];`)
+//    prints vpiNetType 1 on the definition net and on the elaborated
+//    array_net's element struct_net, where we stopped at the unpacked dim
+//    (uhdm2rtlil struct_array_elem_field_read, array2d_row_default_elem_write,
+//    array_default_struct_pattern);
+//  - pkgStructAliasNoWire525: a package typedef written over another type
+//    NAME (`typedef base_t alias_t;`) is compiled to a DummyType that already
+//    carries its typespec (CompileHelper.cpp:1026-1038, packages compile it
+//    at once), so bindTypedefs_ never rebinds it (ElaborationStep.cpp:195-200
+//    reads `noTypespec` false) and `getActual()` stops at the DummyType: not a
+//    Struct, no tag (uhdm2rtlil bits_pkg_typedef_alias `pk::alias_t v`).
+// Members are tested as the def-view arm tests them (four-state, no atom, no
+// enum, no struct or packed-array-of-struct member).
+inline bool pkgStructFlat525(const Type& sc) {
+    if (!sc.isStruct())
+        return false;
+    for (auto& f : sc.as<Scope>().members()) {
+        if (f.kind != SymbolKind::Field)
+            continue;
+        auto& fc = f.as<FieldSymbol>().getType().getCanonicalType();
+        if (fc.kind == SymbolKind::PredefinedIntegerType ||
+            fc.kind == SymbolKind::EnumType || !fc.isFourState() || fc.isStruct())
+            return false;
+        const Type* el = &fc;
+        while (el->getCanonicalType().kind == SymbolKind::PackedArrayType)
+            el = &el->getCanonicalType().as<PackedArrayType>().elementType;
+        if (el->getCanonicalType().isStruct() ||
+            el->getCanonicalType().kind == SymbolKind::EnumType)
+            return false;
+    }
+    return true;
+}
+// The package typedef a `pkg::T` declaration names, through unpacked dims
+// only (`p::t x`, `p::t x [2][4]`); null otherwise.
+inline const TypeAliasType* pkgScopedAlias525(const Symbol& sym, bool* unpacked) {
+    auto* dt = sym.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType ||
+        tsyn->as<syntax::NamedTypeSyntax>().name->kind != syntax::SyntaxKind::ScopedName)
+        return nullptr;
+    const Type* t = &dt->getType();
+    bool up = false;
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+        up = true;
+    }
+    if (t->kind != SymbolKind::TypeAlias)
+        return nullptr;
+    auto& ta = t->as<TypeAliasType>();
+    auto* ps = ta.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::Package)
+        return nullptr;
+    if (unpacked)
+        *unpacked = up;
+    return &ta;
+}
+// § pkgStructAliasNoWire525: true when the tag must NOT be printed because
+// the named package typedef is written over another type name.
+inline bool pkgStructAliasNoWire525(const Symbol& sym) {
+    auto* ta = pkgScopedAlias525(sym, nullptr);
+    if (!ta || !ta->getCanonicalType().isStruct())
+        return false;
+    auto* tsy = ta->getSyntax();
+    if (!tsy || tsy->kind != syntax::SyntaxKind::TypedefDeclaration ||
+        tsy->as<syntax::TypedefDeclarationSyntax>().type->kind !=
+            syntax::SyntaxKind::NamedType ||
+        !lawOn(525, "R11U525_PKGALIASNOWIRE_OFF"))
+        return false;
+    lawTrace(525, "§ pkgStructAliasNoWire525", std::string(sym.name));
+    return true;
+}
+inline bool hasVarKeywordDecl(const Symbol& sym);
+// § pkgStructUnpackedWire525: true when an UNPACKED array of a flat package
+// struct carries the tag (the no-dimension signal is the older arms' job).
+// Verifier fence (v11u525, R11V525_PKGUNPVAR_OFF; cases
+// tests/probe/v11u525repro/cases/A a04, K k_var_unp2): a declaration spelled
+// `var p::t m [2];` takes compileDataDeclaration's `var` arm
+// (CompileHelper.cpp:2541-2550, the § defVarKwNoNetType525 road), so the
+// Signal never reaches bindStructInPackage's Struct test and golden prints no
+// net type on either the definition net or the element.
+inline bool pkgStructUnpackedWire525(const Symbol& sym) {
+    bool up = false;
+    auto* ta = pkgScopedAlias525(sym, &up);
+    if (!ta || !up || ta->getCanonicalType().kind != SymbolKind::PackedStructType ||
+        !pkgStructFlat525(ta->getCanonicalType()) || pkgStructAliasNoWire525(sym) ||
+        !lawOn(525, "R11U525_PKGUNPWIRE_OFF"))
+        return false;
+    if (hasVarKeywordDecl(sym) && lawFixOn(525, "R11V525_PKGUNPVAR_OFF")) {
+        lawTrace(525, "§ pkgStructUnpackedWire525 var fence", std::string(sym.name));
+        return false;
+    }
+    lawTrace(525, "§ pkgStructUnpackedWire525", std::string(sym.name));
+    return true;
+}
+
+// Verifier fix (v11u525, R11V525_PKGUNPKW_OFF; cases
+// tests/probe/v11u525repro/cases/A a01, a02, a19 and K) — the vpiNetType of
+// an unpacked array of a flat package struct declared with an explicit net
+// keyword other than `wire` (`tri p::t m [2];`).  bindStructInPackage
+// overwrites the SIGNAL's type with paNetType_Wire whatever the keyword, so
+// writeNets prints 1 on the definition net; elabSignal reads
+// `netKeyword ?: sig->getType()`, so the element struct_net keeps the
+// keyword's own type (tri 4, wand 2, wor 3, uwire 13, ...).  Returns that
+// keyword type (0 for `wire`, a variable or a port).
+inline int32_t pkgStructUnpackedKw525v(const Symbol& sym) {
+    if (sym.kind != SymbolKind::Net)
+        return 0;
+    auto* dsy = sym.getSyntax();
+    if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator || !dsy->parent ||
+        dsy->parent->kind != syntax::SyntaxKind::NetDeclaration)
+        return 0;
+    int32_t k = 0;
+    switch (sym.as<NetSymbol>().netType.netKind) {
+        case NetType::WAnd: k = vpiWand; break;
+        case NetType::WOr: k = vpiWor; break;
+        case NetType::Tri: k = vpiTri; break;
+        case NetType::TriAnd: k = vpiTriAnd; break;
+        case NetType::TriOr: k = vpiTriOr; break;
+        case NetType::Tri0: k = vpiTri0; break;
+        case NetType::Tri1: k = vpiTri1; break;
+        case NetType::TriReg: k = vpiTriReg; break;
+        case NetType::Supply0: k = vpiSupply0; break;
+        case NetType::Supply1: k = vpiSupply1; break;
+        case NetType::UWire: k = vpiUwire; break;
+        default: k = 0; break;
+    }
+    if (!k || !lawFixOn(525, "R11V525_PKGUNPKW_OFF"))
+        return 0;
+    return k;
+}
+
+// Verifier fix (v11u525, R11V525_LATERDECL_OFF; cases
+// tests/probe/v11u525repro/cases/K k_wire_multi, k_tri_multi, D d06) — only
+// the FIRST declarator of a net declaration carries the keyword into the
+// elaborated net (§ defOnlyNetLaterDeclNoType440v's rule): golden
+// `wire p::t m [2], n [2];` prints no vpiNetType on n's element struct_net,
+// and `wire t [2:0] w1, w2;` none on w2's elaborated struct_net.
+inline bool laterNetDeclarator525v(const Symbol& sym) {
+    auto* dsy = sym.getSyntax();
+    if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator || !dsy->parent ||
+        dsy->parent->kind != syntax::SyntaxKind::NetDeclaration)
+        return false;
+    auto& nd = dsy->parent->as<syntax::NetDeclarationSyntax>();
+    if (nd.declarators.empty() || nd.declarators[0] == dsy ||
+        !lawFixOn(525, "R11V525_LATERDECL_OFF"))
+        return false;
+    lawTrace(525, "§ v11u525 later declarator", std::string(sym.name));
+    return true;
+}
+
+// § genPkgStructWire525 (r11u525; cases tools/probe/r11u525repro/cases/G) —
+// the same Signal tag on a GENERATE-block local written `pkg::T`: the
+// generate scope's signals are bound by the same bindPortType_
+// (DesignElaboration.cpp:2884) and elaborated by the same elabSignal, so a
+// flat package struct local is a struct_net with vpiNetType 1 (uhdm2rtlil
+// comb_member_write_genscope_temp `p::user_t combined_user;`), where the
+// generate road printed none.
+inline bool genPkgStructWire525(const Symbol& sym) {
+    bool up = false;
+    auto* ta = pkgScopedAlias525(sym, &up);
+    if (!ta || up || ta->getCanonicalType().kind != SymbolKind::PackedStructType ||
+        !pkgStructFlat525(ta->getCanonicalType()) || pkgStructAliasNoWire525(sym) ||
+        !lawOn(525, "R11U525_GENPKGWIRE_OFF"))
+        return false;
+    lawTrace(525, "§ genPkgStructWire525", std::string(sym.name));
+    return true;
+}
+
+// § vecTdOverTypeParamNoWrap525 (r11u525, R11U525_TDTPWRAP_OFF; cases
+// tools/probe/r11u525repro/cases/T t08, t09) — true when the typedef @a t (a
+// TypeAliasType) reaches a TYPE PARAMETER through its chain of typedef names
+// (`typedef word_t [0:0] data_t;`, word_t a type parameter).  bindTypeDef_
+// binds such a typedef to the Parameter (ElaborationStep.cpp:829-856), not to
+// a SimpleType, so makeVar_'s vector-typedef arm (ElaborationStep.cpp:1809-1830,
+// the packed_array_var wrap of § genVecTypedefPackedVar523 and the module
+// road emitVectorTypedefArrayVar) does not run: golden `data_t [3:0] arr;` is a
+// logic_var over the typedef's typespec (uhdm2rtlil typaram_pav_dims).
+inline bool vecTdOverTypeParam525(const Type& t) {
+    const Type* a = &t;
+    for (int hop = 0; hop < 32 && a->kind == SymbolKind::TypeAlias; hop++) {
+        if (auto* syn = a->getSyntax();
+            syn && syn->kind == syntax::SyntaxKind::TypeAssignment)
+            return hop > 0 && lawOn(525, "R11U525_TDTPWRAP_OFF");
+        a = &a->as<TypeAliasType>().targetType.getType();
+        while (a->kind == SymbolKind::PackedArrayType)
+            a = &a->as<PackedArrayType>().elementType;
+    }
+    return false;
+}
+
 // Surelog re-lexes based literals compactly ("8'd 3" -> "8'd3"); spans that
 // contain them shrink by the whitespace between the base char and the digits.
 inline size_t basedLiteralSpaceCount(std::string_view text) {
@@ -2444,13 +2646,37 @@ inline AliasBind67 aliasBind67(const Symbol& internal) {
         if (aliasHomeNeverRebound67(*a))
             return AliasBind67::Dummy;
         if (auto* syn = t->getSyntax();
-            syn && syn->kind == syntax::SyntaxKind::TypeAssignment)
+            syn && syn->kind == syntax::SyntaxKind::TypeAssignment) {
+            // § tdChainTypeParamDummy525 (r11u525, R11U525_TDCHAINTP_OFF;
+            // cases tools/probe/r11u525repro/cases/T t01, t05) — a module
+            // typedef written over a TYPE PARAMETER (`typedef word_t [1:0]
+            // pair_t;`) is bound by bindTypeDef_ (ElaborationStep.cpp:829-856)
+            // to the parameter, not to a SIMPLE_TYPEDEF, so bindPortType_'s
+            // rewrite (:1540-1550) never sets a net keyword on a signal
+            // written with it or with a typedef over it: the bare name prints
+            // none (golden t05 `entry_t e`, uhdm2rtlil typaram_typedef_2d),
+            // exactly the Dummy answer.
+            if (lawOn(525, "R11U525_TDCHAINTP_OFF")) {
+                lawTrace(525, "§ tdChainTypeParamDummy525",
+                         std::string(internal.name));
+                return AliasBind67::Dummy;
+            }
             return AliasBind67::NotApplicable;
+        }
         // A is rebound to T's OWN DataType.
         const Type* tt =
             stripPacked67(&t->as<TypeAliasType>().targetType.getType());
-        if (tt->kind == SymbolKind::TypeAlias && aliasSameScope67(*a, *t))
-            return AliasBind67::Unknown;  // the bind ORDER decides
+        // § tdChainBaseFirst525 (r11u525, R11U525_TDCHAINORDER_OFF; cases
+        // tools/probe/r11u525repro/cases/T t03, t07) — Surelog v1.88 binds a
+        // same-scope chain BASE-FIRST (bindTypedefs_' dependency reorder,
+        // third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:158-194),
+        // so the bind order no longer depends on the names: A is rebound to
+        // T's DataType after T was rebound, and the walk goes on (golden t03
+        // `entry_t e` over `pair_t` over `logic [7:0] word_t` = 36, both name
+        // orders).
+        if (tt->kind == SymbolKind::TypeAlias && aliasSameScope67(*a, *t) &&
+            !lawOn(525, "R11U525_TDCHAINORDER_OFF"))
+            return AliasBind67::Unknown;  // the bind ORDER decides (v1.87)
         a = t;
     }
     return AliasBind67::Unknown;
@@ -2605,6 +2831,20 @@ inline int32_t unpackedAliasNetType65(const Symbol& internal) {
 }
 
 inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
+    // § defVarKwNoNetType525 (r11u525; cases
+    // tools/probe/r11u525repro/cases/V) — § caImportedPkgDefNetTypeVar80's
+    // rule at MODULE scope: compileDataDeclaration's `var` arm
+    // (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2541-2550)
+    // steps past Var_type, so `Child(data_type)` is one level too deep and the
+    // Signal carries slNoType; writeNets' getVpiNetType (UhdmWriter.cpp:897)
+    // answers 0 for `var logic [3:0] v;` (uhdm2rtlil lrm_var_keyword), where
+    // the LogicType arm below stamped 36.  Definition view only (the
+    // elaborated view lists a variable).
+    if (defView && internal.kind == SymbolKind::Variable &&
+        hasVarKeywordDecl(internal) && lawOn(525, "R11U525_DEFVARKW_OFF")) {
+        lawTrace(525, "§ defVarKwNoNetType525", std::string(internal.name));
+        return 0;
+    }
     // A `parameter type T`-typed port carries no net type (Surelog).
     if (portTypeParam(internal))
         return 0;
