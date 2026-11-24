@@ -21928,6 +21928,27 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     else if (auto tp9 = pkgTopTypedefTs.find(&tu9);
                              tp9 != pkgTopTypedefTs.end())
                         aliasTs9 = tp9->second;
+                    // § tdArrInstSigByDecl529 (r11u529, R11U529_TDARRINST_OFF;
+                    // u2r net_whole_assign_genscope_inst) — an instance body
+                    // other than the one whose typedefs were listed
+                    // (a parameterized or second instance: slang mints a TypeAlias
+                    // per body) found no listing object for its own alias and fell
+                    // to emitArrayVar's declarator wrapper (vpiSize, vpiRandType,
+                    // vpiArrayType, an element vpiReg over an anonymous
+                    // array_typespec).  Surelog compiles the module once, so every
+                    // instance's `mask_t Mask;` is the same bare array_var over the
+                    // typedef's copy (golden i_def.Mask, gen_h[1].i_m.Mask).  The
+                    // listing object is found by the typedef's DECLARATION.
+                    if (!aliasTs9 && tu9.getSyntax() &&
+                        lawOn(529, "R11U529_TDARRINST_OFF"))
+                        for (auto& [sy529, ts529] : typedefTs)
+                            if (sy529 && sy529->kind == SymbolKind::TypeAlias &&
+                                sy529->getSyntax() == tu9.getSyntax() && ts529 &&
+                                ts529->UhdmType() == UHDM::uhdmarray_typespec) {
+                                aliasTs9 = ts529;
+                                lawTrace(529, "tdArrInstSigByDecl529", fullName);
+                                break;
+                            }
                     if (aliasTs9 &&
                         aliasTs9->UhdmType() == UHDM::uhdmarray_typespec) {
                         auto* av9 = s.MakeArray_var();
@@ -48752,6 +48773,61 @@ std::optional<uint64_t> UhdmExporter::modParamBitOp520(const Expression& top) {
     return ev520(top, 0);
 }
 
+// § caUnsizedBasedLitLhsWidth529, verifier fix (v11u529,
+// R11V529_UNSZVALID_OFF; cases UA ua02, ua04 (tests/probe/v11u529repro),
+// ua13, ua18, ua19 (tools/probe/v11u529repro)) — adjustSize resizes the constant only when UHDM's
+// ExprEval::get_value reads a value off it (CompileHelper.cpp:4466-4469,
+// `if (!invalidValue)`), and get_value parses HEX / OCT / BIN digits with
+// NumUtils::strToInt (std::from_chars, UHDM templates/NumUtils.h:56-82):
+// a PREFIX of valid digits is a value (`'h8000000x` reads 0x8000000,
+// `'o7z` reads 7, golden size 40), no leading digit is no value (`'hx`,
+// `'bz1`, golden size -1; a binary literal with an x/z digit abstains),
+// and a prefix past 64 bits is out of range
+// (`'h1_0000_0000_0000_0000`, golden size -1).  `raw` is the literal's
+// source text from its quote; `one` reports a value of exactly 1.
+static bool unszLitHasValue529(std::string_view raw, bool* one = nullptr) {
+    size_t i = 0;
+    if (i < raw.size() && raw[i] == '\'') i++;
+    if (i < raw.size() && (raw[i] == 's' || raw[i] == 'S')) i++;
+    if (i >= raw.size())
+        return false;
+    const char b = (char)std::tolower((unsigned char)raw[i++]);
+    const unsigned radix = b == 'h' ? 16 : b == 'o' ? 8 : b == 'b' ? 2 : 0;
+    if (!radix)
+        return false;
+    while (i < raw.size() && std::isspace((unsigned char)raw[i]))
+        i++;
+    unsigned __int128 v = 0;
+    size_t n = 0;
+    for (; i < raw.size(); i++) {
+        const char c = raw[i];
+        if (c == '_')
+            continue;
+        int d = -1;
+        if (c >= '0' && c <= '9')
+            d = c - '0';
+        else if (c >= 'a' && c <= 'f')
+            d = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F')
+            d = c - 'A' + 10;
+        if (d < 0 || (unsigned)d >= radix) {
+            // a BINARY prefix before an x/z digit is read too, but the
+            // `'b1z` worth 1 takes the mask arm (golden UA ua18, ua19: a
+            // fresh UINT all-ones cell), not this resize: abstain
+            if (radix == 2)
+                return false;
+            break;
+        }
+        v = v * radix + (unsigned)d;
+        n++;
+        if (v > (unsigned __int128)UINT64_MAX)
+            return false;
+    }
+    if (one)
+        *one = v == 1;
+    return n > 0;
+}
+
 void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instance* m,
                                    const std::string& prefix, NetMap& netMap, bool topView,
                                    DefInfo* defInfo, bool shareWithDef,
@@ -49515,6 +49591,53 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
                 }
             }
+            // § ndaUnsizedBasedLitNetWidth529 (r11u529, R11U529_UNSZLHSW_OFF;
+            // grid UL u04, u14) — the net-declaration twin of
+            // § caUnsizedBasedLitLhsWidth529: `wire [39:0] n = 'h80000000;`,
+            // `wire signed [39:0] ww = 'sh80000000;` reach the same reduce leg
+            // and adjustSize (CompileHelper.cpp:4397-4399, :4609), so the
+            // constant keeps its own encoding (HEX, `'sh80000000`) at the net's
+            // width.  Ours kept size -1 and re-encoded a signed one as the
+            // 32-bit negative INT below (the plugin sign-extended it).  Only a
+            // TOP-view cell of a hex or octal literal with no x/z digit; a
+            // binary one keeps its rules.
+            bool unsz529 = false;
+            if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
+                ((UHDM::expr*)rhs)->VpiSize() == -1 &&
+                dt->getType().isIntegral()) {
+                auto& u529 = stripImplicitConv(*dt->getInitializer());
+                if (u529.kind == ExpressionKind::IntegerLiteral) {
+                    std::string r529 = rawText(u529.sourceRange);
+                    size_t b529 = 1;
+                    if (r529.size() > 1 && (r529[1] == 's' || r529[1] == 'S'))
+                        b529 = 2;
+                    const char k529 = r529.size() > b529
+                                          ? (char)std::tolower((unsigned char)r529[b529])
+                                          : 0;
+                    // verifier fix (R11V529_UNSZVALID_OFF): the value rule of
+                    // unszLitHasValue529 in place of slang's x/z test, and an
+                    // UNSIGNED binary literal worth other than 1 sized the same
+                    // way (golden UA ua13 `wire [39:0] ib = 'b1010` size 40,
+                    // ua19); a signed binary or one worth 1 keeps its rules.
+                    bool one529 = false;
+                    const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
+                    const bool kind529 =
+                        k529 == 'h' || k529 == 'o' ||
+                        (vfix529 && k529 == 'b' && b529 == 1 &&
+                         unszLitHasValue529(r529, &one529) && !one529);
+                    const bool has529 =
+                        vfix529 ? unszLitHasValue529(r529)
+                                : !u529.as<IntegerLiteral>().getValue().hasUnknown();
+                    if (!r529.empty() && r529[0] == '\'' && kind529 && has529 &&
+                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                        auto* c529 = (UHDM::constant*)rhs;
+                        c529->VpiSize((int32_t)dt->getType().getBitWidth());
+                        unsz529 = true;
+                        lawTrace(529, "ndaUnsizedBasedLitNetWidth529",
+                                 prefix + "." + std::string(it.sym->name) + " " + r529);
+                    }
+                }
+            }
             // A SIGNED based-literal RHS ('sb..) re-encodes as its signed
             // value (INT:<v>, decompile <v>, vpiIntConst).
             //
@@ -49526,7 +49649,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             //   reg [1:0] p1 = 1'sb1   -> INT:3 size 2   (k=1)
             //   reg [1:0] p2 = 2'sb10  -> INT:2 size 2   (k=0)
             // Other bases ('sh/'sd/'so) keep the plain signed re-encode.
-            if (rhs->UhdmType() == UHDM::uhdmconstant) {
+            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529) {
                 auto& lic = stripImplicitConv(*dt->getInitializer());
                 std::string lraw = lic.kind == ExpressionKind::IntegerLiteral
                                        ? rawText(lic.sourceRange)
@@ -54025,6 +54148,37 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // module-param read still folds.
         if (!rhs && topView && ifacePortParamHopRead(ae.right(), body))
             skipGeneralFold = true;
+        // § ovUnpackedArrActualTree529, verifier fix (v11u529,
+        // R11V529_OVTAGSEL_OFF; case tools/probe/v11u529repro/cases/HQ/hq01):
+        // an element select of an UNPACKED-array parameter whose instance
+        // override is a STRUCTURED pattern (`#(.P('{0: 5, 1: 6}))`,
+        // `'{default: 7}`) is not reduced by Surelog: the elaborated
+        // cont_assign stays the definition's shared bit_select (golden HQ
+        // hq01 o1, o2), the plugin reading the value off the param_assign's
+        // tagged-pattern tree the law now writes.  Folding it here (5, 6)
+        // turned the downstream verdict EQUIVALENT into DIVERGENT.  A
+        // positional override ('{1, 2}, hq06) folds as before.
+        if (!rhs && topView && lawOn(529, "R11U529_OVARRACT_OFF") &&
+            fixOn(529, "R11V529_OVTAGSEL_OFF")) {
+            const Expression* sb529 = &stripImplicitConv(ae.right());
+            bool sel529 = sb529->kind == ExpressionKind::ElementSelect;
+            while (sb529->kind == ExpressionKind::ElementSelect)
+                sb529 = &stripImplicitConv(sb529->as<ElementSelectExpression>().value());
+            if (sel529 && sb529->kind == ExpressionKind::NamedValue) {
+                auto& ps529 = sb529->as<NamedValueExpression>().symbol;
+                if (ps529.kind == SymbolKind::Parameter &&
+                    ps529.getType().getCanonicalType().kind ==
+                        SymbolKind::FixedSizeUnpackedArrayType &&
+                    ps529.as<ParameterSymbol>().isOverridden()) {
+                    auto* oi529 = ps529.as<ParameterSymbol>().getInitializer();
+                    if (oi529 && stripImplicitConv(*oi529).kind ==
+                                     ExpressionKind::StructuredAssignmentPattern) {
+                        skipGeneralFold = true;
+                        lawTrace(529, "ovUnpackedArrActualTree529 tagged sel", prefix);
+                    }
+                }
+            }
+        }
         if (!rhs && topView) {
             auto& rn = stripImplicitConv(ae.right());
             bool unaryPlusParam =
@@ -55051,8 +55205,63 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 rhs = c301;
                 lawTrace(301, "caDlyParamLitRhsFresh301", prefix);
             }
-            else if (!signExt9 && raw.find('\'') != std::string::npos)
+            else if (!signExt9 && raw.find('\'') != std::string::npos) {
                 rhs = (UHDM::any*)defInfo->contAssigns[myIdx]->Rhs();
+                // § caUnsizedBasedLitLhsWidth529 (r11u529,
+                // R11U529_UNSZLHSW_OFF; cases tools/probe/r11u529repro/cases/UL)
+                // — an UNSIZED based literal (`'h5`, `'h80000000`, `'b1010`,
+                // `'o17`, `'sh80000000`) as the whole Rhs of a module
+                // cont_assign onto a whole-name Lhs.  writeCont_assign's
+                // reduce leg (Surelog UhdmWriter.cpp:2262-2281) clones the
+                // cell, hands the reduced constant (the definition's own
+                // object) to adjustSize(tps, ..., uniquify=true), then
+                // `res->VpiParent(assign)`.  adjustSize (CompileHelper.cpp:
+                // 4376-4614) takes size = Bits(Lhs typespec) for every
+                // constant but a decimal one (:4397-4399), and for a HEX or
+                // OCT constant ends in its last arm `c->VpiSize(size)` (:4609)
+                // on the object itself, no clone; a BINARY one reaches the
+                // `orig_size == -1` tail (:4588-4607), the same size.  So the
+                // definition's constant reads the Lhs width in BOTH views
+                // and is parented at the last elaborated cell (golden u01
+                // `'h5` size 40, u02 `'h80000000`, u06 `'b1010`, u12
+                // `'sh80000000`; yosys_issue_6346 `assign z = 'h80000000`).
+                // Ours kept size -1 (the plugin then sign-extends bit 31).
+                // A decimal literal (u13), an unbased '0/'1, x/z digits
+                // (no value, adjustSize does nothing) and a binary worth 1
+                // (the clone arm above) abstain; so does a select Lhs (no
+                // typespec, adjustSize returns at once).
+                if (topView && rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                    stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                    ae.left().type && ae.left().type->isIntegral() &&
+                    lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                    auto* c529 = (UHDM::constant*)rhs;
+                    const int ct529 = c529->VpiConstType();
+                    std::string v529(c529->VpiValue());
+                    size_t q529 = raw.find('\'');
+                    size_t b529 = q529 + 1;
+                    if (b529 < raw.size() && (raw[b529] == 's' || raw[b529] == 'S'))
+                        b529++;
+                    const char base529 =
+                        b529 < raw.size() ? (char)std::tolower((unsigned char)raw[b529]) : 0;
+                    const bool xz529 =
+                        v529.find_first_of("xXzZ?", v529.find(':') + 1) != std::string::npos;
+                    // the verifier's validity rule replaces the x/z test
+                    // (unszLitHasValue529 above)
+                    const bool val529 = fixOn(529, "R11V529_UNSZVALID_OFF")
+                                            ? unszLitHasValue529(
+                                                  std::string_view(raw).substr(q529))
+                                            : !xz529;
+                    if (c529->VpiSize() == -1 && val529 &&
+                        (base529 == 'h' || base529 == 'b' || base529 == 'o') &&
+                        (ct529 == vpiHexConst || ct529 == vpiBinaryConst ||
+                         ct529 == vpiOctConst)) {
+                        c529->VpiSize((int32_t)ae.left().type->getBitWidth());
+                        c529->VpiParent(ca);
+                        lawTrace(529, "caUnsizedBasedLitLhsWidth529",
+                                 prefix + " " + raw);
+                    }
+                }
+            }
             // § selLhsBareDecRhsShared171 (r11u171, YosysBigSimEllip's
             // structural head) — a BARE DECIMAL onto a bit-select or
             // part-select Lhs of a packed vector keeps the definition's

@@ -3545,6 +3545,70 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (!vlogHiddenTy &&
                         bm.getDeclaredType()->getType().getCanonicalType().kind ==
                             SymbolKind::FixedSizeUnpackedArrayType) {
+                        // § tdArrLocalBareVar529, the BLOCK-ITEM site (law at
+                        // the subroutine-body site, TaskFuncEmit.cpp; grid TA
+                        // t08): `nib_t n;` in a begin block is compileVariable's
+                        // bare array_var over the typedef's array_typespec
+                        // (CompileType.cpp:226-250); the flag of
+                        // § blockDeclAutomaticIsWrittenKw80 is written on it.
+                        if (bm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+                            ts && ts->UhdmType() == UHDM::uhdmarray_typespec &&
+                            !pkgImportCloneEmit &&
+                            lawOn(529, "R11U529_TDARRBARE_OFF")) {
+                            auto* dsyn529 = bm.getSyntax();
+                            if (!dsyn529 || dsyn529->kind != syntax::SyntaxKind::Declarator ||
+                                dsyn529->as<syntax::DeclaratorSyntax>().dimensions.empty()) {
+                                // A named-typedef element: a ref_var over the
+                                // listing object (the subroutine-body site).
+                                // § tdArrLocalBareVar529, verifier fix (v11u529,
+                                // R11V529_TDALIAS_OFF; cases tools/probe/v11u529repro/cases/TB/tb09, tb16):
+                                // a typedef OF a typedef (`typedef a_t b_t;`) resolves to the shared
+                                // listing object too, and the local is the same ref_var (golden
+                                // `ref_var x` bound to array_typespec b_t).
+                                const bool aliasOfAlias529 =
+                                    bm.getDeclaredType()->getType().as<TypeAliasType>().targetType.getType().kind ==
+                                        SymbolKind::TypeAlias &&
+                                    fixOn(529, "R11V529_TDALIAS_OFF");
+                                if (aliasOfAlias529 || !unpackedArrayTypedefCopies(
+                                        bm.getDeclaredType()->getType().as<TypeAliasType>())) {
+                                    auto* rv529 = s.MakeRef_var();
+                                    rv529->VpiName(bm.name);
+                                    rv529->VpiFullName(bfull);
+                                    rv529->VpiParent(b);
+                                    setLoc(rv529, nameSpan(bm.location, bm.name));
+                                    auto* rr529 = s.MakeRef_typespec();
+                                    rr529->VpiFullName(bfull);
+                                    rr529->VpiParent(rv529);
+                                    rr529->Actual_typespec(ts);
+                                    rv529->Typespec(rr529);
+                                    if (auto80)
+                                        rv529->VpiAutomatic(true);
+                                    lawTrace(529, "tdArrLocalBareVar529 ref_var", bfull);
+                                    vars->push_back(rv529);
+                                    blockMap[&bm] = rv529;
+                                    continue;
+                                }
+                                auto* av529 = s.MakeArray_var();
+                                av529->VpiName(bm.name);
+                                av529->VpiFullName(bfull);
+                                av529->VpiParent(b);
+                                setLoc(av529, nameSpan(bm.location, bm.name));
+                                auto* rt529 = s.MakeRef_typespec();
+                                rt529->VpiFullName(bfull);
+                                rt529->VpiParent(av529);
+                                UHDM::typespec* cp529 = tdArrUseCopy529(bm, ts);
+                                rt529->Actual_typespec(cp529 ? cp529 : ts);
+                                av529->Typespec(rt529);
+                                if (auto80)
+                                    av529->VpiAutomatic(true);
+                                tdArrBareLocals529().insert(av529);
+                                lawTrace(529, "tdArrLocalBareVar529", bfull);
+                                arrayVarArrayTs[&bm] = cp529 ? cp529 : ts;
+                                vars->push_back(av529);
+                                blockMap[&bm] = av529;
+                                continue;
+                            }
+                        }
                         const Type* leaf0 =
                             &bm.getDeclaredType()->getType().getCanonicalType();
                         while (leaf0->getCanonicalType().kind ==

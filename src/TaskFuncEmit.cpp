@@ -1651,6 +1651,68 @@ static bool classHomedType4(const Type* t) {
     return false;
 }
 
+// § tdArrLocalBareVar529 — the written type is a scoped name (`pk::t`).
+bool tdArrScopedName529(const slang::ast::Symbol& v) {
+    auto* dt = v.getDeclaredType();
+    if (!dt)
+        return false;
+    const slang::syntax::DataTypeSyntax* ts = dt->getTypeSyntax();
+    if (!ts || ts->kind != slang::syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& n = ts->as<slang::syntax::NamedTypeSyntax>().name;
+    return n && n->kind == slang::syntax::SyntaxKind::ScopedName;
+}
+// § tdArrLocalBareVar529 — the per-reference copy a typedef-named local
+// binds (null: bind the listing object).
+UHDM::typespec* UhdmExporter::tdArrUseCopy529(const slang::ast::Symbol& v, UHDM::typespec* listing) {
+    if (!listing || listing->UhdmType() != UHDM::uhdmarray_typespec ||
+        listing->VpiName().empty() || tdArrScopedName529(v))
+        return nullptr;
+    // The copy is UHDM's clone_tree of the listing object (Surelog's
+    // compileTypespec of the typedef name), not copyArrayTypedefTs: that
+    // builder shares the range bound operation and drops the element's
+    // package vpiInstance (grid t05 read CMP_FAIL on it, EQUAL on this).
+    UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+    auto* cp = (UHDM::array_typespec*)UHDM::clone_tree(listing, &ctx);
+    if (!cp || cp == listing)
+        return nullptr;
+    std::string nm(listing->VpiName());
+    if (auto k = nm.rfind("::"); k != std::string::npos)
+        nm = nm.substr(k + 2);
+    cp->VpiName(nm);
+    cp->VpiParent(nullptr);
+    if (!cp->Instance() || cp->Instance()->UhdmType() != UHDM::uhdmpackage)
+        cp->Instance(nullptr);
+    auto* al = s.MakeRef_typespec();
+    al->VpiFullName(nm);
+    al->VpiParent(cp);
+    al->Actual_typespec(listing);
+    cp->Typedef_alias(al);
+    std::function<void(UHDM::any*, int)> rename = [&](UHDM::any* o, int d) {
+        if (!o || d > 16)
+            return;
+        if (o->UhdmType() == UHDM::uhdmref_obj) {
+            auto* r = (UHDM::ref_obj*)o;
+            r->VpiFullName(nm + "." + std::string(r->VpiName()));
+        }
+        else if (o->UhdmType() == UHDM::uhdmoperation) {
+            if (auto* os = ((UHDM::operation*)o)->Operands())
+                for (auto* x : *os)
+                    rename(x, d + 1);
+        }
+    };
+    if (auto* rs = cp->Ranges())
+        for (auto* r : *rs) {
+            r->VpiParent(cp);
+            rename((UHDM::any*)r->Left_expr(), 0);
+            rename((UHDM::any*)r->Right_expr(), 0);
+        }
+    if (auto* er = cp->Elem_typespec()) {
+        er->VpiFullName(nm);
+        er->VpiParent(cp);
+    }
+    return cp;
+}
 // § nameBasedArrayTdDeclIsRefVar166 — THE FACTORY.  One `ref_var`, bound to
 // the typedef's own typespec, in place of the whole array_var / element pair.
 //
@@ -7908,6 +7970,102 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     fmv.getDeclaredType()->getType().getCanonicalType().kind ==
                     SymbolKind::FixedSizeUnpackedArrayType) {
                     std::string afull = fullName + sep + std::string(fmv.name);
+                    // § tdArrLocalBareVar529 (r11u529, R11U529_TDARRBARE_OFF;
+                    // cases tools/probe/r11u529repro/cases/TA) — a local typed
+                    // by the NAME of an unpacked-array typedef with no
+                    // declarator dimension (`perm_t p;`, `typedef int
+                    // unsigned perm_t [W];`).  Surelog builds the array_var
+                    // wrapper (vpiArrayType, ranges, element) only when the
+                    // declarator carries unpacked dimensions
+                    // (CompileStmt.cpp:1203, `if (unpackedDimensions)`);
+                    // otherwise the local is compileVariable's result, the
+                    // typedef arm of getSimpleVarFromTypespec
+                    // (CompileType.cpp:226-235): a BARE array_var whose
+                    // ref_typespec binds the typedef's own array_typespec
+                    // (:244-250), no vpiArrayType, no vpiRange, no element
+                    // variable.  Ours wrapped it like a declarator array over
+                    // an anonymous array_typespec with an element var listed
+                    // twice (uhdm2rtlil func_local_typedef_unpacked_array,
+                    // net_whole_assign_genscope_inst: DIVERGENT).  The same
+                    // shape module scope already writes (HoistKind77::
+                    // ArrayTdEmpty, ElaborationStep.cpp:2022).  An importer's
+                    // copy and a class method abstain (not measured).
+                    if (fmv.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+                        !pkgImportCloneEmit && !importCopyTsInst &&
+                        body.asSymbol().kind != SymbolKind::ClassType &&
+                        lawOn(529, "R11U529_TDARRBARE_OFF")) {
+                        auto* dsyn529 = fmv.getSyntax();
+                        const bool noDims529 =
+                            !dsyn529 || dsyn529->kind != syntax::SyntaxKind::Declarator ||
+                            dsyn529->as<syntax::DeclaratorSyntax>().dimensions.empty();
+                        UHDM::typespec* ts529 = nullptr;
+                        if (noDims529) {
+                            bool sv529 = tfContext;
+                            tfContext = true;
+                            ts529 = makeTypespec(fmv);
+                            tfContext = sv529;
+                        }
+                        if (ts529 && ts529->UhdmType() == UHDM::uhdmarray_typespec) {
+                            // The reference binds Surelog's per-reference COPY
+                            // of the typedef (copyArrayTypedefTs, the rule
+                            // `unpackedArrayTypedefCopies` already gives a
+                            // module signal): bare name, the alias reference
+                            // back to the listing object, ranges and element
+                            // copied, vpiInstance kept for a package home only
+                            // (golden TA t01, t05).  A SCOPED written name
+                            // (`pk::nib_t n;`, t07) binds the listing object.
+                            // A NAMED-typedef element (`typedef b_t pair_t [2];`)
+                            // resolves to the shared listing object, and
+                            // compileVariable's typedef arm then hands back a
+                            // ref_var (golden TA t12; the element rule of
+                            // unpackedArrayTypedefCopies, EmitHelpers.h).
+                            // § tdArrLocalBareVar529, verifier fix (v11u529,
+                            // R11V529_TDALIAS_OFF; cases tools/probe/v11u529repro/cases/TB/tb09, tb16):
+                            // a typedef OF a typedef (`typedef a_t b_t;`) resolves to the shared
+                            // listing object too, and the local is the same ref_var (golden
+                            // `ref_var x` bound to array_typespec b_t).
+                            const bool aliasOfAlias529 =
+                                fmv.getDeclaredType()->getType().as<TypeAliasType>().targetType.getType().kind ==
+                                    SymbolKind::TypeAlias &&
+                                fixOn(529, "R11V529_TDALIAS_OFF");
+                            if (aliasOfAlias529 || !unpackedArrayTypedefCopies(
+                                    fmv.getDeclaredType()->getType().as<TypeAliasType>())) {
+                                auto* rv529 = s.MakeRef_var();
+                                rv529->VpiName(fmv.name);
+                                rv529->VpiFullName(afull);
+                                rv529->VpiParent(tf);
+                                setLoc(rv529, nameSpan(fmv.location, fmv.name));
+                                auto* rr529 = s.MakeRef_typespec();
+                                rr529->VpiFullName(afull);
+                                rr529->VpiParent(rv529);
+                                rr529->Actual_typespec(ts529);
+                                rv529->Typespec(rr529);
+                                lawTrace(529, "tdArrLocalBareVar529 ref_var", afull);
+                                funcMap[&fmv] = rv529;
+                                fvars->push_back(rv529);
+                                continue;
+                            }
+                            if (auto* cp529 = tdArrUseCopy529(fmv, ts529))
+                                ts529 = cp529;
+                            auto* av529 = s.MakeArray_var();
+                            av529->VpiName(fmv.name);
+                            av529->VpiFullName(afull);
+                            av529->VpiParent(tf);
+                            setLoc(av529, nameSpan(fmv.location, fmv.name));
+                            auto* rt529 = s.MakeRef_typespec();
+                            rt529->VpiFullName(afull);
+                            rt529->VpiParent(av529);
+                            rt529->Actual_typespec(ts529);
+                            av529->Typespec(rt529);
+                            tdArrBareLocals529().insert(av529);
+                            lawTrace(529, "tdArrLocalBareVar529", afull);
+                            funcMap[&fmv] = av529;
+                            arrayVarArrayTs[&fmv] = ts529;
+                            tfLocalArrayTs9[&fmv] = ts529;
+                            fvars->push_back(av529);
+                            continue;
+                        }
+                    }
                     const Type* leaf = &fmv.getDeclaredType()->getType().getCanonicalType();
                     while (leaf->getCanonicalType().kind ==
                            SymbolKind::FixedSizeUnpackedArrayType)
@@ -9177,7 +9335,12 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     }
                     else if (wl494 != WrittenLife139::None || !chain494)
                         continue;
-                    if (o494->UhdmType() == UHDM::uhdmarray_var) {
+                    // § tdArrLocalBareVar529: the bare array_var IS the
+                    // compileVariable result, so it takes the flag
+                    // (golden TA/t01 `perm_t p;` vpiAutomatic:1).
+                    if (tdArrBareLocals529().count(o494))
+                        static_cast<UHDM::array_var*>(o494)->VpiAutomatic(true);
+                    else if (o494->UhdmType() == UHDM::uhdmarray_var) {
                         if (auto* el494 = static_cast<UHDM::array_var*>(o494)->Variables())
                             for (auto* e494 : *el494)
                                 e494->VpiAutomatic(true);

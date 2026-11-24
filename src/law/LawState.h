@@ -967,4 +967,13 @@ inline std::map<std::string, const slang::ast::Symbol*>& unitBoundElabSyn527() {
     return v;
 }
 
+// Pass 529 (r11u529) — § tdArrLocalBareVar529's record: the BARE array_var
+// of a subroutine or block local typed by an unpacked-array typedef (no
+// declarator dimension).  It is Surelog's compileVariable result itself, so
+// the lifetime flag lands on it, not on an element (it has none).
+inline std::set<const UHDM::any*>& tdArrBareLocals529() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

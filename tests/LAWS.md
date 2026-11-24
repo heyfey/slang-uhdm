@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3626. Cases in the gate: 34807, tied to one law 33556, listed with `?`
+Laws: 3632. Cases in the gate: 34870, tied to one law 33619, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2960;
-laws with cases in the gate: 2644.
+laws with cases in the gate: 2650.
 
 ## 1. Laws
 
@@ -1352,7 +1352,7 @@ laws with cases in the gate: 2644.
 ### `blockDeclAutomaticIsWrittenKw80`
 - commits: c695e9729 7f31e6576
 - pass: r10uvm80repro
-- source: src/StmtEmit.cpp(7) src/TaskFuncEmit.cpp(1)
+- source: src/StmtEmit.cpp(8) src/TaskFuncEmit.cpp(1)
 - corpus tests: SVSwitch Scoreboard
 - cases in the gate (tests/probe/): r10uvm80repro/c2_autokinds r10uvm80repro/v5_edges80 r10uvm80repro/v7_forknoinit80
 - cases in the evidence (tools/probe/): r10uvm139repro/g139_c_shapes.sv r10uvm80repro/c1_autolife.sv r10uvm80repro/v1_scopes80.sv? r10uvm80repro/v2_kinds80.sv? r10uvm80repro/v3_lifetime80.sv? r10uvm80repro/v4_arraydims80.sv? r10uvm80repro/v6_vlogmode80.v? r10uvm80repro/v8_scopekinds80.sv? r10v139repro/v139_c_blocks.sv
@@ -2863,6 +2863,14 @@ laws with cases in the gate: 2644.
 - source: not in the source
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
+
+### `caUnsizedBasedLitLhsWidth529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u529repro/cases/UL/u01 r11u529repro/cases/UL/u02 r11u529repro/cases/UL/u03 r11u529repro/cases/UL/u05 r11u529repro/cases/UL/u06 r11u529repro/cases/UL/u07 r11u529repro/cases/UL/u08 r11u529repro/cases/UL/u09 r11u529repro/cases/UL/u12 r11u529repro/cases/UL/u13 r11u529repro/cases/UL/u17 r11u529repro/cases/UL/u18 r11u529repro/cases/UL/u22 v11u529repro/cases/UA/ua01 v11u529repro/cases/UA/ua02 v11u529repro/cases/UA/ua03 v11u529repro/cases/UA/ua04 v11u529repro/cases/UA/ua05 v11u529repro/cases/UA/ua06 v11u529repro/cases/UA/ua07 v11u529repro/cases/UA/ua14 v11u529repro/cases/UA/ua15 v11u529repro/cases/UA/ua16 v11u529repro/cases/UA/ua17
+- cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv? v11u529repro/cases/UA/ua13/dut.sv v11u529repro/cases/UA/ua18/dut.sv v11u529repro/cases/UA/ua19/dut.sv
 
 ### `caUnsizedRhsClonePerInst193`
 - commits: e516a74d3 676585243 7f95336fd e00d883a5 b8719ea92
@@ -9939,6 +9947,7 @@ laws with cases in the gate: 2644.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM hier_path
 - cases in the gate (tests/probe/): r11u287repro/cases/EV/l01_body_param_never r11u287repro/cases/EV/l02_pkg_sel_never r11u287repro/cases/EV/l03_body_param_formal_count r11u287repro/cases/EV/l04_body_param_local_count r11u287repro/cases/EV/l05_pkg_sel_runs r11u287repro/cases/EV/l06_cmp_sel_never r11u287repro/cases/EV/l07_cmp_sel_runs
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u529repro
 
 ### `evalFuncNestedRetTs519`
 - commits: a66e7b7e0
@@ -19218,6 +19227,14 @@ laws with cases in the gate: 2644.
 - cases in the evidence (tools/probe/): r11u212repro/cases/NS/n10/dut.sv r11u217verify/cases/NS/n04/dut.sv r11u217verify/cases/NS/n06/dut.sv r11u217verify/cases/X/x03/dut.sv r11u221verify/cases/NP/p08/dut.sv v11u212repro/cases/E/e15/dut.sv v11u212repro/cases/G/g12/dut.sv
 - also mentioned by: r11u216repro r11u217verify r11u221verify r11u423repro
 
+### `ndaUnsizedBasedLitNetWidth529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u529repro/cases/UL/u04 r11u529repro/cases/UL/u14
+- cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv? v11u529repro/cases/UA/ua13/dut.sv v11u529repro/cases/UA/ua18/dut.sv v11u529repro/cases/UA/ua19/dut.sv
+
 ### `ndaUnsizedRhsFreshLhs438`
 - commits: e516a74d3
 - pass: r11u438repro (verified by v11u438repro)
@@ -20312,6 +20329,14 @@ laws with cases in the gate: 2644.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): v11u427repro/cases/VD/vd02 v11u427repro/cases/VD/vd08 v11u427repro/cases/VD/vd12
 - cases in the evidence (tools/probe/): v11u427repro/cases/VD/vd04/dut.sv
+
+### `ovUnpackedArrActualTree529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
+- source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u529repro/cases/HP/h01 r11u529repro/cases/HP/h02 r11u529repro/cases/HP/h03 r11u529repro/cases/HP/h04 r11u529repro/cases/HP/h08 r11u529repro/cases/HP/h09 v11u529repro/cases/HQ/hq04 v11u529repro/cases/HQ/hq06
+- cases in the evidence (tools/probe/): r11u529repro/cases/HP/h05/dut.sv r11u529repro/cases/HP/h06/dut.sv r11u529repro/cases/HP/h07/dut.sv r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq01/dut.sv v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv?
 
 ### `ovUnsizedBasedActualForm491`
 - commits: 31dd539cb
@@ -26994,6 +27019,7 @@ laws with cases in the gate: 2644.
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u494repro/cases/FA/fa01_body_int r11u494repro/cases/FA/fa02_plainfunc_int r11u494repro/cases/FA/fa03_staticfunc_int r11u494repro/cases/FA/fa05_begin_local r11u494repro/cases/FA/fa06_named_begin r11u494repro/cases/FA/fa09_nested_begin r11u494repro/cases/FA/fa10_struct_logic_bit r11u494repro/cases/FA/fa12_task_auto r11u494repro/cases/FA/fa13_pkg_func r11u494repro/cases/FA/fa14_class_method r11u494repro/cases/FA/fa15_module_auto_hdr r11u494repro/cases/FA/fa16_module_initial r11u494repro/cases/FA/fa17_queue_class r11u494repro/cases/FA/fa18_fork_case r11u494repro/cases/FA/fa20_while_begin r11u494repro/cases/FB/fb02_loops_ctrl r11u494repro/cases/FB/fb03_fork_in_begin r11u494repro/cases/FB/fb04_labeled_begin r11u494repro/cases/FB/fb06_iface_prog_gen r11u494repro/cases/FB/fb07_unit_func r11u494repro/cases/FB/fb08_multi_inst r11u494repro/cases/FB/fb10_assert_evnest v11u494repro/cases/VA/va01_if_nested_begin v11u494repro/cases/VA/va03_fork_variants v11u494repro/cases/VA/va04_class_pkg_methods v11u494repro/cases/VA/va05_param_class v11u494repro/cases/VA/va06_static_func_auto_local v11u494repro/cases/VA/va09_assert_variants v11u494repro/cases/VA/va10_event_controls v11u494repro/cases/VA/va11_named_unnamed v11u494repro/cases/VA/va16_class_ctor v11u494repro/cases/VA/va19_ctrl_bodies v11u494repro/cases/VA/va21_ev_fork_begin v11u494repro/cases/VA/va22_shadow_names v11u494repro/cases/VA/va24_class_in_module v11u494repro/cases/VA/va25_module_automatic_hdr v11u494repro/cases/VA/va26_extern_method v11u494repro/cases/VA/va27_multidecl_begin v11u494repro/cases/VB/vb01_module_procs v11u494repro/cases/VB/vb03_assert_if_inside v11u494repro/cases/VB/vb04_static_arrays v11u494repro/cases/VB/vb06_class_struct_enum_arrays v11u494repro/cases/VB/vb07_task_static_body_begin v11u494repro/cases/VC/vc01_randcase v11u494repro/cases/VC/vc02_deep_chain v11u494repro/cases/VC/vc03_gen_iface_task v11u494repro/cases/VC/vc06_auto_kw_in_if v11u494repro/cases/VD/vd01_fork_in_loop v11u494repro/cases/VD/vd03_star_event v11u494repro/cases/VD/vd06_iface_gen_func
 - cases in the evidence (tools/probe/): r11u494repro/cases/FA/fa04_written_static/dut.sv r11u494repro/cases/FA/fa07_if_begin/dut.sv r11u494repro/cases/FA/fa08_for_begin/dut.sv r11u494repro/cases/FA/fa11_tfitem_form/dut.sv r11u494repro/cases/FA/fa19_init_decl/dut.sv r11u494repro/cases/FB/fb01_cls_noparen_named/dut.sv r11u494repro/cases/FB/fb05_cls_outofbody/dut.sv r11u494repro/cases/FB/fb09_task_noio_tfitem/dut.sv v11u494repro/cases/VA/va02_for_in_begin/dut.sv v11u494repro/cases/VA/va07_array_locals/dut.sv v11u494repro/cases/VA/va08_var_kinds/dut.sv v11u494repro/cases/VA/va12_dpi/dut.sv v11u494repro/cases/VA/va13_task_func_shapes/dut.sv v11u494repro/cases/VA/va14_generate_funcs/dut.sv v11u494repro/cases/VA/va15_iface_prog/dut.sv v11u494repro/cases/VA/va17_pkg_task_fork/dut.sv v11u494repro/cases/VA/va18_const_var_kw/dut.sv v11u494repro/cases/VA/va20_tfitem_begin/dut.sv v11u494repro/cases/VA/va23_unpacked_struct/dut.sv v11u494repro/cases/VB/vb02_virtual_methods/dut.sv v11u494repro/cases/VB/vb05_body_only_begin/dut.sv v11u494repro/cases/VC/vc04_class_static_task/dut.sv v11u494repro/cases/VC/vc05_program_automatic/dut.sv v11u494repro/cases/VD/vd02_init_const/dut.sv v11u494repro/cases/VD/vd04_tfitem_auto_kw/dut.sv v11u494repro/cases/VD/vd05_two_funcs_same_local/dut.sv v11u494repro/cases/VD/vd07_packed_arrays_locals/dut.sv v11u494repro/cases/VD/vd08_written_auto_arrays/dut.sv
+- also mentioned by: r11u529repro
 
 ### `superMemberHierPath413`
 - commits: 4f83b1988
@@ -27316,6 +27342,22 @@ laws with cases in the gate: 2644.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_path stamped_gen_param
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
+
+### `tdArrInstSigByDecl529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u529repro/cases/TA/t11 v11u529repro/cases/TB/tb12 v11u529repro/cases/TB/tb13
+- cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv?
+
+### `tdArrLocalBareVar529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
+- source: include/UhdmExporter.h(1) src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(5)
+- cases in the gate (tests/probe/): r11u529repro/cases/TA/t01 r11u529repro/cases/TA/t02 r11u529repro/cases/TA/t03 r11u529repro/cases/TA/t04 r11u529repro/cases/TA/t05 r11u529repro/cases/TA/t06 r11u529repro/cases/TA/t07 r11u529repro/cases/TA/t08 r11u529repro/cases/TA/t10 r11u529repro/cases/TA/t12 v11u529repro/cases/TB/tb01 v11u529repro/cases/TB/tb02 v11u529repro/cases/TB/tb03 v11u529repro/cases/TB/tb04 v11u529repro/cases/TB/tb06 v11u529repro/cases/TB/tb07 v11u529repro/cases/TB/tb08 v11u529repro/cases/TB/tb10 v11u529repro/cases/TB/tb11 v11u529repro/cases/TB/tb14 v11u529repro/cases/TB/tb15
+- cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb09/dut.sv v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv?
 
 ### `tdAtomKindGate43`
 - commits: none on this branch
@@ -31023,6 +31065,14 @@ laws with cases in the gate: 2644.
 - cases in the gate (tests/probe/): r11u425repro/cases/UP/up09 r11u425repro/cases/UP/up15 r11u425repro/cases/UP/up21 r11u425repro/cases/UP/up41 r11u425repro/cases/UP/up42 r11u425repro/cases/UP/up43 r11u425repro/cases/UP/up44 r11u425repro/cases/UP/up46 r11u425repro/cases/UP/up53 r11u425repro/cases/UP/up54 r11u425repro/cases/UP/up55 r11u425repro/cases/UP/up58 r11u425repro/cases/UP/up65 r11u425repro/cases/UP/up66 r11u425repro/cases/UP/up67 r11u425repro/cases/UP/up70 r11u425repro/evidence/residue_cases/ra01_caseeq_defgen? r11u425repro/evidence/residue_cases/ra02_class_int_array_init? r11u425repro/evidence/residue_cases/ra03_module_int_array_init? r11u425repro/evidence/residue_cases/ra04_upperB_multibit_elab? v11u425repro/cases/VN/vn01 v11u425repro/cases/VN/vn02 v11u425repro/cases/VN/vn08 v11u425repro/cases/VN/vn09 v11u425repro/cases/VN/vn11 v11u425repro/cases/VN/vn13 v11u425repro/cases/VN/vn14 v11u425repro/cases/VN/vn15 v11u425repro/cases/VN/vn16 v11u425repro/cases/VN/vn17 v11u425repro/cases/VN/vn18
 - cases in the evidence (tools/probe/): r11u425repro/cases/UP/up56/dut.sv r11u425repro/cases/UP/up68/dut.sv r11u425repro/evidence/residue_cases/ra05_bits_select_golden/dut.sv? v11u425repro/cases/VN/vn03/dut.sv v11u425repro/cases/VN/vn06/dut.sv v11u425repro/cases/VN/vn07/dut.sv v11u425repro/cases/VN/vn10/dut.sv v11u425repro/cases/VN/vn12/dut.sv
 
+### `unszSignedLitCmpZeroExt529`
+- commits: none on this branch
+- pass: r11u529repro (verified by v11u529repro)
+- switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u529repro/cases/UL/u10 r11u529repro/cases/UL/u11 r11u529repro/cases/UL/u19 r11u529repro/cases/UL/u20 v11u529repro/cases/UA/ua09
+- cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua10/dut.sv v11u529repro/cases/UA/ua11/dut.sv v11u529repro/cases/UA/ua12/dut.sv?
+
 ### `untypedDepUnboundedValue489`
 - commits: 8b8f04bc0
 - pass: r11u489repro (verified by v11u489repro)
@@ -32576,6 +32626,7 @@ lists it under the law).
 | r11u526repro |  | `arrayElemUdpFormConnWhole526` `enumCastInitReduced526` `ifaceArrSliceConnPartSel526` `ifacePathMultiSelVarSel526` `pkgElabCallFoldWide526` `unkBinCastWildcardImage526` | 12 | 26 |
 | r11u527repro |  | `ansiContPortPrevUnpacked527` `unitParamBoundElab527` `unitParamConnClone527` `unitXFileBoundResolves527` `unrefIfacePortedDefListed527` | 31 | 24 |
 | r11u528repro |  | `paramTableSelElemTs528` `pkgElemTsCloneInst528` | 11 | 7 |
+| r11u529repro |  | `caUnsizedBasedLitLhsWidth529` `ndaUnsizedBasedLitNetWidth529` `ovUnpackedArrActualTree529` `tdArrInstSigByDecl529` `tdArrLocalBareVar529` `unszSignedLitCmpZeroExt529` | 36 | 7 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
 | r11u52vrepro |  |  | 3 | 8 |
 | r11u53repro |  | `bitsTypeParamArgNeverFolds53` | 0 | 7 |
@@ -32975,6 +33026,7 @@ lists it under the law).
 | v11u526repro | r11u526repro | `arrayElemUdpFormConnWhole526` `enumCastInitReduced526` `ifaceArrSliceConnPartSel526` `ifacePathMultiSelVarSel526` `pkgElabCallFoldWide526` `unkBinCastWildcardImage526` | 17 | 34 |
 | v11u527repro | r11u527repro | `ansiContPortPrevUnpacked527` `unitParamBoundElab527` `unitParamConnClone527` `unitXFileBoundResolves527` `unrefIfacePortedDefListed527` | 28 | 52 |
 | v11u528repro | r11u528repro | `paramTableSelElemTs528` `pkgElemTsCloneInst528` | 17 | 28 |
+| v11u529repro | r11u529repro | `caUnsizedBasedLitLhsWidth529` `ndaUnsizedBasedLitNetWidth529` `ovUnpackedArrActualTree529` `tdArrInstSigByDecl529` `tdArrLocalBareVar529` `unszSignedLitCmpZeroExt529` | 27 | 18 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

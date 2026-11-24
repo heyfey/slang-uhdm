@@ -17069,6 +17069,83 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
                  cv.integer().toString(LiteralBase::Decimal, false));
         return nullptr;
     }
+    // § unszSignedLitCmpZeroExt529 (r11u529, R11U529_UNSZCMP_OFF; grid UL
+    // u10, u11; u2r yosys_issue_6346 y1, y2) — a comparison folded by
+    // writeCont_assign's reduceExpr reads each operand through ExprEval's
+    // get_value (UHDM templates/ExprEval.cpp, the vpiEqOp / vpiLtOp arms of
+    // reduceExpr compare the two int64_t values), and an UNSIZED signed
+    // based literal is a HEX/OCT/BIN constant of size -1 whose get_value is
+    // its digits read as an unsigned number (NumUtils parse, no sign
+    // extension): `'shFFFFFFFF` is 4294967295, so `('shFFFFFFFF == -1)` and
+    // `('shFFFFFFFF < 0)` fold to 0 where the LRM (and slang) read -1 and 1.
+    // Only a literal whose 32-bit value is negative changes; a sized or
+    // decimal literal, a parameter context and x/z values abstain.
+    if (!paramCtx && !cv.integer().hasUnknown() &&
+        stripImplicitConv(expr).kind == ExpressionKind::BinaryOp &&
+        lawOn(529, "R11U529_UNSZCMP_OFF")) {
+        auto& be529 = stripImplicitConv(expr).as<BinaryExpression>();
+        auto op529 = be529.op;
+        const bool cmp529 =
+            op529 == BinaryOperator::Equality || op529 == BinaryOperator::Inequality ||
+            op529 == BinaryOperator::LessThan || op529 == BinaryOperator::LessThanEqual ||
+            op529 == BinaryOperator::GreaterThan ||
+            op529 == BinaryOperator::GreaterThanEqual;
+        auto unszNeg529 = [&](const Expression& x) {
+            const Expression& l = stripImplicitConv(x);
+            if (l.kind != ExpressionKind::IntegerLiteral || !srlgUnsizedBasedLit85(l))
+                return false;
+            auto* sy = l.syntax;
+            if (!sy || sy->kind != syntax::SyntaxKind::IntegerVectorExpression)
+                return false;
+            std::string b(sy->as<syntax::IntegerVectorExpressionSyntax>().base.rawText());
+            if (b.find_first_of("dD") != std::string::npos)
+                return false;
+            slang::SVInt v = l.as<IntegerLiteral>().getValue();
+            return !v.hasUnknown() && v.isSigned() && v.isNegative();
+        };
+        auto val529 = [&](const Expression& x, int64_t& out) {
+            ConstantValue c = ctx.tryEval(x);
+            if (!c || !c.isInteger() || c.integer().hasUnknown() ||
+                c.integer().getBitWidth() > 64)
+                return false;
+            const Expression& l = stripImplicitConv(x);
+            if (unszNeg529(x)) {
+                slang::SVInt u = l.as<IntegerLiteral>().getValue();
+                u.setSigned(false);
+                out = (int64_t)u.as<uint64_t>().value_or(0);
+                return true;
+            }
+            auto& i = c.integer();
+            if (i.isSigned()) {
+                auto o = i.as<int64_t>();
+                if (!o)
+                    return false;
+                out = *o;
+            }
+            else {
+                auto o = i.as<uint64_t>();
+                if (!o)
+                    return false;
+                out = (int64_t)*o;
+            }
+            return true;
+        };
+        int64_t a529 = 0, b529 = 0;
+        if (cmp529 && (unszNeg529(be529.left()) || unszNeg529(be529.right())) &&
+            val529(be529.left(), a529) && val529(be529.right(), b529)) {
+            bool r529 = op529 == BinaryOperator::Equality      ? a529 == b529
+                        : op529 == BinaryOperator::Inequality  ? a529 != b529
+                        : op529 == BinaryOperator::LessThan    ? a529 < b529
+                        : op529 == BinaryOperator::LessThanEqual ? a529 <= b529
+                        : op529 == BinaryOperator::GreaterThan ? a529 > b529
+                                                               : a529 >= b529;
+            slang::SVInt n529(cv.integer().getBitWidth(), r529 ? 1 : 0, false);
+            lawTrace(529, "unszSignedLitCmpZeroExt529",
+                     cv.integer().toString(LiteralBase::Decimal, false) + " -> " +
+                         (r529 ? "1" : "0"));
+            cv = ConstantValue(n529);
+        }
+    }
     // § pkgBitsTypeEnumZero459 (EmitHelpers.h) — the fold reads Surelog's
     // zero-width base-less enum through $bits and the parameters it feeds.
     if (!cv.integer().hasUnknown() && srlgZeroEnumReaches459(expr) &&

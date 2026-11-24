@@ -18042,9 +18042,37 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             if (!pa->Rhs())
                 noDefOvRhsFallback.push_back({pa, &ps, prefix});
         }
+        // § ovUnpackedArrActualTree529 (r11u529, R11U529_OVARRACT_OFF; cases
+        // tools/probe/r11u529repro/cases/HP) — an UNPACKED-array parameter
+        // (`parameter int P[2] = '{0, 3}`) overridden by an assignment
+        // pattern (`#(.P('{11, 12}))`).  NetlistElaboration::elab_parameters_
+        // stamps the override's own compiled tree into the instance's
+        // param_assign (NetlistElaboration.cpp:429-448: the Value the
+        // instance holds, here not reducible to one constant, so the
+        // expression DesignElaboration bound from the instantiation,
+        // DesignElaboration.cpp:2176-2363): golden u2r hier_child_param_read
+        // `o.P` reads `'{11, 12}` at the instantiation (5:13-5:22), its
+        // operands at their digits.  No fold arm above takes an unpacked
+        // value, so the generic tail emitted the DECLARATION default
+        // `'{0, 3}` (the plugin read o.P[0] as 0: DIVERGENT).  Other override
+        // shapes (a parameter name, h05) and packed arrays abstain.
+        bool ovArrAct529 = false;
+        if (topView && overridden && !cliOv && !elabOvMiseval9 && boundInit &&
+            !inPackage && !funcScope &&
+            ps.getType().getCanonicalType().kind ==
+                SymbolKind::FixedSizeUnpackedArrayType) {
+            auto k529 = stripImplicitConv(*boundInit).kind;
+            if ((k529 == ExpressionKind::SimpleAssignmentPattern ||
+                 k529 == ExpressionKind::StructuredAssignmentPattern) &&
+                stripImplicitConv(*boundInit).syntax &&
+                lawOn(529, "R11U529_OVARRACT_OFF")) {
+                ovArrAct529 = true;
+                lawTrace(529, "ovUnpackedArrActualTree529", prefix + std::string(ps.name));
+            }
+        }
         // § elabOvMisevalNoFold — the tree the generic tail emits is the
         // ACTUAL's, not the declaration default's.
-        if (auto init0 = (elabOvMiseval9   ? boundInit
+        if (auto init0 = (elabOvMiseval9 || ovArrAct529 ? boundInit
                           : overridden     ? defaultInit
                           : spPat517       ? structOvPat
                           : (!hasDefault) ? nullptr
@@ -27443,7 +27471,18 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                    &rp9->getType().getCanonicalType() ==
                                        &ps.getType().getCanonicalType();
                         }(); const bool leak114 = leakCopyNoOpTs114On() && isImported && !inPackage && !structOp && leakOnlyOcc114(occ9, (const void*)&ps, paramImp9); // § leakCopyOpNoTs114 (EmitHelpers.h)
-                    if ((anyUnknown || packedArrayOp || (!leak114 && unpackedArrayTs9) ||
+                    // § ovUnpackedArrActualTree529: the override's tree is
+                    // compiled at the instantiation, untyped (golden HP h02
+                    // `[2]`, h09 `[0:1]`), except over a DESCENDING
+                    // dimension (`[1:0]`, h06, h07), where golden types it.
+                    const bool ovUntyped529 =
+                        ovArrAct529 && [&] {
+                            auto& c529 = ps.getType().getCanonicalType();
+                            auto& r529 = c529.as<FixedSizeUnpackedArrayType>().range;
+                            return r529.left <= r529.right;
+                        }();
+                    if ((anyUnknown || packedArrayOp ||
+                         (!leak114 && unpackedArrayTs9 && !ovUntyped529) ||
                          (!leak114 && importedConcatOp) || structOp || lazyTernary9 ||
                          structRefSubstOp9 || (!leak114 && mdimConcatOp9) ||
                          (!leak114 && unpArrConcatTs9)) &&

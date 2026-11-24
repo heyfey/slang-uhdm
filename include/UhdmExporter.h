@@ -1338,6 +1338,9 @@ private:
     UHDM::array_typespec* copyArrayTypedefTs(const UHDM::array_typespec* src,
                                              const std::string& bareName,
                                              bool keepInstance, bool withAlias);
+    // § tdArrLocalBareVar529 (TaskFuncEmit.cpp) — the copy a typedef-named
+    // subroutine or block local binds; null binds the listing object.
+    UHDM::typespec* tdArrUseCopy529(const slang::ast::Symbol& v, UHDM::typespec* listing);
     UHDM::enum_typespec* buildEnumTs(const slang::ast::EnumType& et,
                                      const slang::syntax::SyntaxNode* enumSyn,
                                      const std::string& refFullName,
