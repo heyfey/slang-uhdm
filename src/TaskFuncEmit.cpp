@@ -10108,6 +10108,32 @@ struct Emu497 {
     // a parameter's DEFINITION literal (§ srlgUnvaluedActualLitRetFold8's reader)
     std::function<bool(const slang::ast::Symbol&, uint64_t&)> defParam;
     std::set<const SubroutineSymbol*> active;
+    // § paramActInstVal521: the call being run at the top is reached from a
+    // PARAMETER initializer (its actuals read the instance's values)
+    bool paramRoot521 = false;
+    // § evalFuncEnumCond521: a condition, case expression or case item is
+    // being read (enum values hold their value)
+    bool enums521 = false;
+    static bool enumCondOn521() {
+        static const bool on = lawOn(521, "R11U521_ENUMCOND_OFF");
+        return on;
+    }
+    // § evalFuncRecurse521: the re-entries of a function already running
+    int recDepth521 = 0;
+    // verifier fix R11V521_RECBUDGET_OFF (v11u521) — the steps of a recursive
+    // re-entry are counted against a budget of their own, reset at every root
+    // call: one deep recursion (fib(24)) no longer spends the design-wide
+    // kMaxSteps that every later call's run needs (golden
+    // tools/probe/v11u521repro/cases/R q03: `t = 5` of the next function,
+    // stamped by the pristine binary, lost by the first patch)
+    long recSteps521 = 0;
+    static constexpr long kMaxRecSteps521 = 200000;
+    bool tick() {
+        static const bool fix = lawFixOn(521, "R11V521_RECBUDGET_OFF");
+        if (fix && recDepth521 > 0)
+            return ++recSteps521 > kMaxRecSteps521;
+        return ++steps > kMaxSteps;
+    }
     std::map<const SubroutineSymbol*, bool> pureBody;
     long steps = 0;
     static constexpr long kMaxSteps = 200000;
@@ -10136,7 +10162,8 @@ struct Emu497 {
             [&](auto& v, const slang::ast::NamedValueExpression& nv) {
                 if (!isLocalOf(nv.symbol, sub) &&
                     !(params && (nv.symbol.kind == SymbolKind::Parameter ||
-                                 nv.symbol.kind == SymbolKind::EnumValue)))
+                                 nv.symbol.kind == SymbolKind::EnumValue)) &&
+                    !(enums521 && nv.symbol.kind == SymbolKind::EnumValue))
                     ok = false;
                 v.visitDefault(nv);
             },
@@ -10156,7 +10183,10 @@ struct Emu497 {
         auto it = pureBody.find(&sub);
         if (it != pureBody.end())
             return it->second;
-        pureBody[&sub] = false;   // a recursion is not pure
+        // a recursion is not pure (§ evalFuncRecurse521: it is, slang's own
+        // evaluator runs it, when the rest of the body is)
+        static const bool rec521 = lawOn(521, "R11U521_RECURSE_OFF");
+        pureBody[&sub] = rec521;
         bool ok = sub.subroutineKind == slang::ast::SubroutineKind::Function;
         if (ok) {
             sub.getBody().visit(makeVisitor(
@@ -10269,6 +10299,12 @@ struct Emu497 {
             return std::nullopt;
         return cv;
     }
+    std::optional<slang::ConstantValue> evalCond521(Frame& f, const Expression& e) {
+        enums521 = enumCondOn521();
+        auto v = eval(f, e);
+        enums521 = false;
+        return v;
+    }
     static int64_t sval(const slang::ConstantValue& cv) {
         auto& iv = cv.integer();
         if (auto v = iv.as<int64_t>())
@@ -10373,6 +10409,43 @@ struct Emu497 {
                 // a select, member or concatenation Lhs: no stamp, the run
                 // goes on, and the written name is no longer read here
                 nestedCalls(f, ae.right());
+                // § evalFuncVarSelLhs521 (r11u521, R11U521_VARSELLHS_OFF) — A
+                // MULTI-INDEX SELECT Lhs STAMPS THE LITERAL WITH THE WHOLE
+                // LOCAL'S TYPE.  Surelog compiles `st[i][j] = 1'b1` with a
+                // var_select Lhs (VpiName = the local), which no arm of
+                // ExprEval::setValueInInstance handles
+                // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+                // indexed_part_select, part_select, bit_select :7609, hier_path
+                // :7802), so it takes the plain-name `else` (:7814) and the
+                // stamp (:7882-7896) attaches local_vars[name], the declared
+                // type of the whole local (an array_typespec for `reg [3:0]
+                // st[4]`).  A bit_select Lhs builds a fresh constant (packed)
+                // or an array_expr (unpacked) and stamps nothing.  Golden grid
+                // tools/probe/r11u521repro/cases/V v01 v04-v08 v10 v12; uhdm2rtlil
+                // func_local_array.  Abstains on a local of a nested begin
+                // block (v09 v11: golden leaves those bare).
+                if (!f.invalid && !ae.isCompound() && lawOn(521, "R11U521_VARSELLHS_OFF")) {
+                    const Expression* b = &stripImplicitConv(ae.left());
+                    int depth = 0;
+                    while (b->kind == ExpressionKind::ElementSelect) {
+                        b = &stripImplicitConv(b->as<slang::ast::ElementSelectExpression>().value());
+                        ++depth;
+                    }
+                    bool known = false;
+                    // a local of the subroutine's own scope: a begin-block
+                    // local stays bare (golden V v09 v11, r11u187 C c03,
+                    // v11u187 C c11 c12)
+                    if (depth >= 2 && b->kind == ExpressionKind::NamedValue &&
+                        b->as<slang::ast::NamedValueExpression>().symbol.getParentScope() ==
+                            (const slang::ast::Scope*)f.sub &&
+                        lit(ae.right(), known) && known) {
+                        auto* bs = &b->as<slang::ast::NamedValueExpression>().symbol;
+                        if (!shadowed(f, bs)) {
+                            stamp(stripImplicitConv(ae.right()), bs, 0);
+                            lawTrace(521, "§ evalFuncVarSelLhs521", std::string(bs->name));
+                        }
+                    }
+                }
                 ae.left().visit(makeVisitor(
                     [&](auto& v, const slang::ast::NamedValueExpression& nv) {
                         if (auto* p = f.ctx->findLocal(&nv.symbol.as<slang::ast::ValueSymbol>()))
@@ -10428,7 +10501,7 @@ struct Emu497 {
         using SK = slang::ast::StatementKind;
         if (f.invalid || f.ret || f.brk || f.cont)
             return;
-        if (++steps > kMaxSteps) {
+        if (tick()) {
             f.invalid = true;
             return;
         }
@@ -10478,7 +10551,7 @@ struct Emu497 {
             nestedCalls(f, *cs.conditions[0].expr);
             if (f.invalid)
                 return;
-            auto v = eval(f, *cs.conditions[0].expr);
+            auto v = evalCond521(f, *cs.conditions[0].expr);
             // a BARE parameter name reads the definition's own literal
             // (golden d02, d10: `if (PD)` takes PD's declared arm even under
             // an override); any operation over a parameter stops the run
@@ -10512,14 +10585,30 @@ struct Emu497 {
                 f.invalid = true;
                 return;
             }
-            auto v = eval(f, cs.expr);
+            // § evalFuncEnumCond521 (r11u521, R11U521_ENUMCOND_OFF) — AN ENUM
+            // VALUE IN A CONDITION OR CASE, A BARE PARAMETER AS A CASE ITEM,
+            // HOLD THEIR VALUES.  evalStmt's case arm reduces the condition
+            // and each item with reduceExpr (third_party/Surelog/third_party/
+            // UHDM/templates/ExprEval.cpp:8085-8108), which reads an enum
+            // constant and a parameter through getValue; an `if` condition is
+            // reduced the same way.  Golden tools/probe/r11u521repro/cases/F
+            // f01 f05-f07 (`B: return 2;` stamped with the return type), f02
+            // (package localparam items), f03 (`if (g == B)`), f04; Surelog
+            // FuncCase, uhdm2rtlil const_func_case_chain.  An operation over a
+            // parameter in an `if` still stops the run (r11u497 d01 d03).
+            auto v = evalCond521(f, cs.expr);
             if (!v) {
                 f.invalid = true;
                 return;
             }
             for (auto& item : cs.items) {
                 for (auto* ie : item.expressions) {
-                    auto iv = eval(f, *ie);
+                    auto& sie = stripImplicitConv(*ie);
+                    const bool bareParam =
+                        enumCondOn521() && sie.kind == ExpressionKind::NamedValue &&
+                        sie.as<slang::ast::NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter;
+                    auto iv = bareParam ? eval(f, *ie, true) : evalCond521(f, *ie);
                     if (!iv) {
                         f.invalid = true;
                         return;
@@ -10571,7 +10660,7 @@ struct Emu497 {
                     if (f.invalid)
                         return;
                 }
-                if (++steps > kMaxSteps) {
+                if (tick()) {
                     f.invalid = true;
                     return;
                 }
@@ -10607,7 +10696,7 @@ struct Emu497 {
                 }
                 if (f.ret)
                     return;
-                if (++steps > kMaxSteps) {
+                if (tick()) {
                     f.invalid = true;
                     return;
                 }
@@ -10626,7 +10715,7 @@ struct Emu497 {
                 if (f.invalid || f.ret)
                     return;
                 f.brk = f.cont = false;
-                if (++steps > kMaxSteps) {
+                if (tick()) {
                     f.invalid = true;
                     return;
                 }
@@ -10762,7 +10851,23 @@ struct Emu497 {
             sub.flags.has(slang::ast::MethodFlags::Virtual) ||
             sub.thisVar)
             return false;
-        if (active.count(&sub) || active.size() > 16)
+        // § evalFuncRecurse521 (r11u521, R11U521_RECURSE_OFF) — A RECURSIVE
+        // CALL IS RUN TOO.  ExprEval::evalFunc has no recursion guard
+        // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8363,
+        // evalStmt's nested func_call reaches evalFunc again through
+        // reduceExpr), so `pow = base * pow(base, exp - 1)` runs down to the
+        // arm its valued actual selects and stamps that literal (golden
+        // tools/probe/r11u521repro/cases/R r01-r03 r05 r06; uhdm2rtlil
+        // recursive_function_const_depth).  This replay stops at depth 64
+        // (fewer stamps, never more).
+        static const bool rec521 = lawOn(521, "R11U521_RECURSE_OFF");
+        // verifier fix R11V521_DEPTH_OFF (v11u521): Surelog has no limit, a
+        // re-entry depth of 1024 covers golden tools/probe/v11u521repro/cases/R
+        // q04 (100), q08 (70), q09 (1001); the step budget bounds the time
+        static const int maxDepth521 = lawFixOn(521, "R11V521_DEPTH_OFF") ? 1024 : 64;
+        if (active.count(&sub) && !(rec521 && recDepth521 < maxDepth521))
+            return false;
+        if (active.size() > 16)
             return false;
         // verifier fix R11V497_DOTCALL_OFF — a call through a hierarchical or
         // interface-port name (`b.f(a)`) is a method call to Surelog, never
@@ -10786,7 +10891,7 @@ struct Emu497 {
             std::optional<slang::ConstantValue> v;
             if (outer)
                 v = eval(*outer, *args[i]);
-            else if (inBody497(sub) && defParamActual497(*args[i], v)) {
+            else if (inBody497(sub) && !paramRoot521 && defParamActual497(*args[i], v)) {
                 // verifier fix R11V497_PARAMACT_OFF: v set (or left unvalued)
             }
             else {
@@ -10824,9 +10929,14 @@ struct Emu497 {
                             vals[i]->convertToInt((bitwidth_t)ft.getBitWidth(), ft.isSigned(),
                                                   ft.isFourState()));
         }
-        active.insert(&sub);
+        const bool reentry521 = !active.insert(&sub).second;
+        if (reentry521)
+            ++recDepth521;
         stmt(f, sub.getBody());
-        active.erase(&sub);
+        if (reentry521)
+            --recDepth521;
+        else
+            active.erase(&sub);
         const slang::ast::Symbol* ro = nullptr;
         if (!f.invalid && sub.returnValVar) {
             auto it = f.own.find(sub.returnValVar);
@@ -11140,9 +11250,53 @@ struct Trig497
     // whole initializer is a call (`localparam P = f(3);`)
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas;
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pasT519;
+    // § paramActInstVal521: the reduced roots that are a parameter's initializer
+    std::set<const Expression*> paramRoots;
+    // R11V521_IMPCLONE_OFF: the calls of a package subroutine's direct return
+    std::set<const CallExpression*> pkgRet521;
+    // verifier fix R11V521_DEFPARAM_OFF (v11u521) — a call whose actuals
+    // read, directly or through the body's other parameters, a parameter a
+    // DEFPARAM overrides abstains: Surelog runs it with that parameter's
+    // DEFINITION value (golden tools/probe/v11u521repro/cases/PA p01:
+    // `defparam u.P = 5` and the stamp is the P = 1 arm's `t = 8`; p18: a
+    // defparam on another parameter keeps the instance values), so the
+    // instance's values would stamp the other arm's literal
+    static bool readsDefparam521(const Expression& e, const slang::ast::Scope& sc,
+                                 int depth = 0) {
+        static const bool fix = lawFixOn(521, "R11V521_DEFPARAM_OFF");
+        if (!fix || depth > 32 || sc.asSymbol().kind != SymbolKind::InstanceBody)
+            return false;
+        auto* n = sc.asSymbol().as<slang::ast::InstanceBodySymbol>().hierarchyOverrideNode;
+        if (!n || n->paramOverrides.empty())
+            return false;
+        bool hit = false;
+        e.visit(makeVisitor([&](auto& v, const slang::ast::NamedValueExpression& nv) {
+            if (hit || nv.symbol.kind != SymbolKind::Parameter ||
+                nv.symbol.getParentScope() != &sc)
+                return;
+            auto& ps = nv.symbol.as<slang::ast::ParameterSymbol>();
+            if (auto* sx = ps.getSyntax()) {
+                auto it = n->paramOverrides.find(sx);
+                if (it != n->paramOverrides.end() && it->second.defparam) {
+                    hit = true;
+                    return;
+                }
+            }
+            if (auto* i = ps.getInitializer())
+                hit = readsDefparam521(*i, sc, depth + 1);
+            v.visitDefault(nv);
+        }));
+        return hit;
+    }
     void handle(const slang::ast::ParameterSymbol& p) {
         if (auto* i = p.getInitializer()) {
             gateRoot(*i);
+            // a module / interface / program parameter (a generate block's
+            // abstains: golden PA a16 types its stamp otherwise)
+            if (auto* psc = p.getParentScope();
+                psc && psc->asSymbol().kind == SymbolKind::InstanceBody &&
+                !readsDefparam521(*i, *psc))
+                paramRoots.insert(i);
             auto& r = stripImplicitConv(*i);
             const slang::syntax::DataTypeSyntax* ts =
                 p.getDeclaredType() ? p.getDeclaredType()->getTypeSyntax() : nullptr;
@@ -11205,13 +11359,18 @@ struct Trig497
         if (!ps || ps->asSymbol().kind != SymbolKind::Package ||
             sub.subroutineKind != slang::ast::SubroutineKind::Function)
             return;
+        takeReturns(sub);
+    }
+    void takeReturns(const SubroutineSymbol& sub) {
         auto take = [&](const slang::ast::Statement& st) {
             if (st.kind != slang::ast::StatementKind::Return)
                 return;
             if (auto* e = st.as<slang::ast::ReturnStatement>().expr)
                 e->visit(slang::ast::makeVisitor([&](auto& v, const CallExpression& ce) {
-                    if (!ce.isSystemCall())
+                    if (!ce.isSystemCall()) {
                         out.push_back(&ce);
+                        pkgRet521.insert(&ce);
+                    }
                     v.visitDefault(ce);
                 }));
         };
@@ -11234,7 +11393,47 @@ struct Trig497
     }
     void handle(const slang::ast::StatementBlockSymbol&) {}
     void handle(const slang::ast::ProceduralBlockSymbol&) {}
-    void handle(const slang::ast::ClassType&) {}
+    // § pkgOutOfBlockRet521 (r11u521, R11U521_OOBRET_OFF) — A CLASS METHOD
+    // DEFINED OUT OF BLOCK IN A PACKAGE (`function int c::m(..); return
+    // f(x); endfunction`) is compiled where it is written: a package-level
+    // paFunction_declaration (third_party/Surelog/src/DesignCompile/
+    // CompilePackage.cpp:213-218, the class_scope name resolved by
+    // CompileStmt.cpp:2869-2876, § pkgRetOobClassAndImportCloneTs127), so
+    // its direct `return` is compiled with the elaborated package's
+    // Reduce::Yes (CompileStmt.cpp:834-843) like any package function's
+    // (§ pkgRetTopCallArgFormalTs8), and reduceExpr evaluates the call: the
+    // callee's first statements are stamped (golden
+    // tools/probe/r11u521repro/cases/C c04: `t = 0` typed int; Surelog's UVM
+    // rows: uvm_printer::adjust_name's `return uvm_leaf_scope(..)` stamps
+    // `bmatches = 0`, uvm_misc.svh:450).  A method written inside the class
+    // body stays bare (c01-c03, c05-c08).  A parameterized class abstains.
+    void handle(const slang::ast::ClassType& ct) {
+        static const bool on = lawOn(521, "R11U521_OOBRET_OFF");
+        if (!on || ct.genericClass)
+            return;
+        auto* ps = ct.getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::Package)
+            return;
+        std::vector<const SubroutineSymbol*> subs;
+        for (auto& m : ct.membersOfType<SubroutineSymbol>())
+            subs.push_back(&m);
+        for (auto& mp : ct.membersOfType<slang::ast::MethodPrototypeSymbol>())
+            if (auto* ms = mp.getSubroutine(); ms && std::find(subs.begin(), subs.end(), ms) == subs.end())
+                subs.push_back(ms);
+        for (auto* mptr : subs) {
+            auto& m = *mptr;
+            if (m.subroutineKind != slang::ast::SubroutineKind::Function)
+                continue;
+            auto* sx = m.getSyntax();
+            if (!sx || sx->kind != slang::syntax::SyntaxKind::FunctionDeclaration)
+                continue;
+            auto& fd = sx->as<slang::syntax::FunctionDeclarationSyntax>();
+            if (!fd.prototype || fd.prototype->name->kind != slang::syntax::SyntaxKind::ScopedName)
+                continue;
+            lawTrace(521, "§ pkgOutOfBlockRet521", std::string(ct.name) + "::" + std::string(m.name));
+            takeReturns(m);
+        }
+    }
     void handle(const slang::ast::GenericClassDefSymbol&) {}
     void handle(const slang::ast::CovergroupType&) {}
     void handle(const CallExpression& ce) {
@@ -11261,6 +11460,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas515;
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pasT519;
     const bool law519t = lawOn(519, "R11U519_TYPEDPARAMTS_OFF");
+    std::set<const Expression*> paramRoots521;
+    std::set<const CallExpression*> pkgRet521;
+    bool pkgRun521 = false;
+    // § paramActInstVal521: the calls of a module's declared range or
+    // generate header (bound again below)
+    std::set<const CallExpression*> synCalls521;
     {
         Trig497 t(calls);
         comp.getRoot().visit(t);
@@ -11268,6 +11473,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         pas515 = std::move(t.pas);
         pasT519 = std::move(t.pasT519);
         rootOf = std::move(t.rootOf);
+        paramRoots521 = std::move(t.paramRoots);
+        pkgRet521 = std::move(t.pkgRet521);
         rootCalls = std::move(t.rootCalls);
         calls.erase(std::remove_if(calls.begin(), calls.end(),
                                    [&](const CallExpression* c) { return t.blocked.count(c); }),
@@ -11275,9 +11482,14 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         for (auto& [sx, sc] : t.syn) {
             slang::ast::ASTContext cx(*sc, slang::ast::LookupLocation::max);
             auto& e = slang::ast::Expression::bind(*sx, cx);
+            const bool inst521 = sc->asSymbol().kind == SymbolKind::InstanceBody &&
+                                 !Trig497::readsDefparam521(e, *sc);
             e.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
-                if (!ce.isSystemCall() && topReach497(e, ce))
+                if (!ce.isSystemCall() && topReach497(e, ce)) {
                     calls.push_back(&ce);
+                    if (inst521)
+                        synCalls521.insert(&ce);
+                }
                 v.visitDefault(ce);
             }));
         }
@@ -11308,6 +11520,15 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     };
     // the definitions whose evaluated function stored each literal
     std::map<Key, std::set<std::string>> keyDefs;
+    // R11V521_IMPCLONE_OFF: the keys a package-return run stamped
+    std::set<Key> keyPkgRun521;
+    // R11V521_IMPCLONE_OFF: package name -> the packages it wildcard-imports
+    std::map<std::string, std::set<std::string>> wildImports521;
+    for (auto* pk : comp.getPackages())
+        for (auto& m : pk->members())
+            if (m.kind == SymbolKind::WildcardImport)
+                if (auto* ip = m.as<slang::ast::WildcardImportSymbol>().getPackage())
+                    wildImports521[std::string(pk->name)].insert(std::string(ip->name));
     Emu497 emu;
     emu.defParam = [this](const slang::ast::Symbol& sym, uint64_t& out) {
         return srlgDefaultParamValue8(sym, out);
@@ -11321,6 +11542,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             return who;
         if (incl497)
             keyDefs[Key{f, k[0], k[1], k[2], k[3]}].insert(symDef(who));
+        if (pkgRun521)
+            keyPkgRun521.insert(Key{f, k[0], k[1], k[2], k[3]});
         return keys.emplace(Key{f, k[0], k[1], k[2], k[3]}, std::make_pair(ret, who))
             .first->second.second;
     };
@@ -11389,8 +11612,37 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             (Emu497::callFailOn() && rit != rootOf.end()) ? rit->second : nullptr;
         if (root && failedRoot.count(root))
             continue;
+        // § paramActInstVal521 (r11u521, R11U521_PARAMACT_OFF) — A CALL IN A
+        // PARAMETER'S INITIALIZER RUNS WITH THE INSTANCE'S VALUES.  Surelog
+        // reduces a parameter's value per instance (CompileHelper::EvalFunc,
+        // third_party/Surelog/src/DesignCompile/EvalFunc.cpp:48-85, whose
+        // getValue functor reads the instance, Reduce::Yes); evalFunc's "set
+        // args" loop reduces each actual in that instance
+        // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8427-8470),
+        // so a parameter actual declared by an expression (`R = A / B`,
+        // `R = P * 2`) or an operation over parameters (`f(A / B)`) holds its
+        // value, an override's included, and the body runs and is stamped
+        // (golden tools/probe/r11u521repro/cases/PA a01 a03 a04 a06 a09 a10
+        // a11 a15 a17; uhdm2rtlil asym_ram_sdp_*, Surelog
+        // BlockingAssignRewrite: `res = 0` of `log2(RATIO)`).  The same holds
+        // for a module's declared range and generate header (a12 a13).
+        // R11V497_PARAMACT_OFF's definition-literal rule stays for a
+        // continuous assignment (a02, v11u497 h09-h12 k24 k51); a generate
+        // block's parameter abstains (a16: golden types the stamp with
+        // another typespec).
+        {
+            static const bool on521 = lawOn(521, "R11U521_PARAMACT_OFF");
+            auto rp = rootOf.find(ce);
+            emu.paramRoot521 = on521 && ((rp != rootOf.end() && paramRoots521.count(rp->second)) ||
+                                         synCalls521.count(ce));
+            if (emu.paramRoot521)
+                lawTrace(521, "§ paramActInstVal521", std::string(ce->getSubroutineName()));
+        }
+        pkgRun521 = pkgRet521.count(ce) > 0;
+        emu.recSteps521 = 0;   // R11V521_RECBUDGET_OFF: a root call's own budget
         if (emu.runCall(*ce, nullptr) && root)
             failedRoot.insert(root);
+        pkgRun521 = false;
         if (law515)
             for (auto& [ps, c] : pas515)
                 if (c == ce) {
@@ -11558,6 +11810,9 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                  std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
                      std::to_string(c->VpiColumnNo()));
     };
+    // R11V521_IMPCLONE_OFF: a clone's stamp carries the clone function's
+    // full name (golden k09 k10: `q::f`)
+    std::string clone521;
     auto put = [&](UHDM::any* c0, const UHDM::typespec* ts) {
         auto* c = (UHDM::constant*)c0;
         if (lit497 && ts)
@@ -11567,6 +11822,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         auto* rt = s.MakeRef_typespec();
         rt->VpiParent(c);
         rt->Actual_typespec(const_cast<UHDM::typespec*>(ts));
+        if (!clone521.empty())
+            rt->VpiFullName(clone521);
         c->Typespec(rt);
         ++n497;
         lawTrace(497, "§ evalFuncLocalLitTs497",
@@ -11627,10 +11884,34 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         return "";
     };
     std::set<const UHDM::task_func*> done;
+    // R11V521_IMPCLONE_OFF: the definition-view walk of an importing package
+    // stamps only its clones of the imported functions
+    bool cloneOnly521 = false;
     auto stampTf = [&](UHDM::task_func* tf) {
         if (!tf || !done.insert(tf).second)
             return;
         const std::string tfd = incl497 ? tfDef(tf) : std::string();
+        // verifier fix R11V521_IMPCLONE_OFF (v11u521) — a package that
+        // wildcard-imports the run's package holds Surelog's clone of the
+        // imported function, and the clone carries the run's stamp too
+        // (golden tools/probe/v11u521repro/cases/C k09 k10: `q::f`'s `t = 0`
+        // typed int; Surelog MiniAmiq, SeqDriver: svaunit_pkg's clone of
+        // uvm_pkg's uvm_leaf_scope, `bmatches = 0`)
+        auto importsRun521 = [&](const Key& key, const std::set<std::string>& ds) {
+            static const bool fix = lawFixOn(521, "R11V521_IMPCLONE_OFF");
+            // only a run rooted in a package subroutine's return stamps the
+            // clones (golden k12: a module's continuous assignment's run
+            // leaves q's clone bare)
+            if (!fix || !keyPkgRun521.count(key))
+                return false;
+            auto it = wildImports521.find(tfd);
+            if (it == wildImports521.end())
+                return false;
+            for (auto& d : ds)
+                if (it->second.count(d))
+                    return true;
+            return false;
+        };
         W w;
         w.root = tf;
         auto byName = [&](const UHDM::any* o, std::string_view nm) -> const UHDM::typespec* {
@@ -11663,6 +11944,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             return false;
         };
         w.on = [&](const UHDM::any* o) {
+            clone521.clear();
             if (!inside(o))
                 return;
             if (o->UhdmType() == UHDM::uhdmassignment) {
@@ -11675,8 +11957,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     return;
                 if (incl497 && !tfd.empty()) {
                     auto& ds = keyDefs[it->first];
-                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count("") && !importsRun521(it->first, ds))
                         return;
+                    if (cloneOnly521 && (ds.empty() || ds.count(tfd) || !importsRun521(it->first, ds)))
+                        return;
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                        clone521 = std::string(tf->VpiFullName());
                 }
                 const UHDM::any* l = as->Lhs();
                 const UHDM::typespec* ts = nullptr;
@@ -11717,6 +12003,11 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     if (!ts && l->VpiName() == tf->VpiName())
                         ts = tsOfVar(tf->Return());
                 }
+                // § evalFuncVarSelLhs521 — a var_select Lhs: local_vars[name],
+                // the whole local's declared type
+                else if (l && l->UhdmType() == UHDM::uhdmvar_select &&
+                         lawOn(521, "R11U521_VARSELLHS_OFF"))
+                    ts = byName(as, l->VpiName());
                 else
                     ts = tsOfVar(l);
                 put(const_cast<UHDM::any*>(r), ts);
@@ -11731,8 +12022,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     return;
                 if (incl497 && !tfd.empty()) {
                     auto& ds = keyDefs[it->first];
-                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count("") && !importsRun521(it->first, ds))
                         return;
+                    if (cloneOnly521 && (ds.empty() || ds.count(tfd) || !importsRun521(it->first, ds)))
+                        return;
+                    if (!ds.empty() && !ds.count(tfd) && !ds.count(""))
+                        clone521 = std::string(tf->VpiFullName());
                 }
                 // § evalFuncRetFillReached516 — the run reached this return:
                 // the parked literal takes § retUnbasedSizing's fill.
@@ -11794,6 +12089,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             }
         };
         w.listenAny(tf);
+        clone521.clear();
     };
     auto listTfs = [&](UHDM::VectorOftask_func* v) {
         if (v)
@@ -11812,6 +12108,22 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     if (auto* v = d->TopPackages())
         for (auto* p : *v)
             listTfs(p->Task_funcs());
+    // verifier fix R11V521_IMPCLONE_OFF: the definition-view listing of a
+    // package that wildcard-imports another holds the clone too, and golden
+    // stamps it there as well (k09 k10; the imported package's own
+    // definition-view listing stays bare)
+    if (lawFixOn(521, "R11V521_IMPCLONE_OFF") && incl497)
+        if (auto* v = d->AllPackages()) {
+            cloneOnly521 = true;
+            for (auto* p : *v) {
+                std::string pn(!p->VpiDefName().empty() ? p->VpiDefName() : p->VpiName());
+                if (pn.rfind("work@", 0) == 0)
+                    pn.erase(0, 5);
+                if (wildImports521.count(pn))
+                    listTfs(p->Task_funcs());
+            }
+            cloneOnly521 = false;
+        }
     // the compilation unit's own subroutines (golden v11u425 VQ/vq32, r11u224
     // SP/sp23)
     listTfs(d->Task_funcs());
