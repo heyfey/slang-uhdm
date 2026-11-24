@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3598. Cases in the gate: 34538, tied to one law 33287, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2930;
+Laws with a commit on this branch: 2932;
 laws with cases in the gate: 2621.
 
 ## 1. Laws
@@ -20003,7 +20003,7 @@ laws with cases in the gate: 2621.
 - cases in the evidence (tools/probe/): v11u403repro/cases/VA/va01_int_attr_abstains/dut.sv v11u403repro/cases/VA/va04_param_fold/dut.sv
 
 ### `ordTypeParamBinds524`
-- commits: none on this branch
+- commits: 85e6b6fff
 - pass: r11u524repro (verified by v11u524repro)
 - switches: R11U524_OFF R11U524_ORDTP_OFF R11U524_TPMEMBER_OFF R11V524_MODPARAMS_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -28439,7 +28439,7 @@ laws with cases in the gate: 2621.
 - also mentioned by: r11u234dec r11u241repro
 
 ### `tpMemberBindsDefDefault524`
-- commits: none on this branch
+- commits: 85e6b6fff
 - pass: r11u524repro (verified by v11u524repro)
 - switches: R11U524_OFF R11U524_ORDTP_OFF R11U524_TPMEMBER_OFF
 - source: src/TypeEmit.cpp(4)
