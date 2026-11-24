@@ -21113,11 +21113,102 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     rt->VpiFullName(prefix);
                                     rt->VpiParent(c);
                                     c->Typespec(rt);
+                                    // § paramTableSelElemTs528 (r11u528,
+                                    // R11U528_PARAMTABLESELTS_OFF) — an ELEMENT
+                                    // select chain of a packed parameter TABLE
+                                    // (`int unsigned K = pkg::T2[1][0]`) is folded
+                                    // by reducePackedElemSelect (UHDM templates/
+                                    // ExprEval.cpp:2714-2806), whose constant is
+                                    // typed by the ELEMENT typespec: the table's
+                                    // declared logic_typespec cloned with
+                                    // clone_tree minus its outermost range, once
+                                    // per select (:2745-2749).  The clone keeps the
+                                    // declared typespec's location and vpiInstance
+                                    // (generated DeepClone `*clone = *this`), so a
+                                    // package table's element typespec names the
+                                    // package (§ pkgElemTsCloneInst528).  The
+                                    // continuous assignment sharing the constant
+                                    // keeps that typespec (golden tests/probe/
+                                    // r11u528repro/cases/TS, r11u522 T t01, t03,
+                                    // t06, t07; Surelog PackedTableFlatSelect,
+                                    // uhdm2rtlil pkg_table_flat_multi_index).  Only
+                                    // a parameter declared with an INTEGER ATOM
+                                    // type (`int unsigned K`): a declared packed
+                                    // range makes CompileHelper::setRange rewrite
+                                    // the value's typespec to the declared range
+                                    // (CompileHelper.cpp:6243-6254, 6260-6283), so `logic
+                                    // [15:0] K = T2[1][0]` keeps the bare [15:0]
+                                    // below (golden r11u522 T t05).  A part
+                                    // select, a table typed through an element
+                                    // typedef, and a one-bit result keep it too.
+                                    UHDM::typespec* ets528 = nullptr;
+                                    if (sinit.kind == ExpressionKind::ElementSelect &&
+                                        ps.getType().getCanonicalType().kind ==
+                                            SymbolKind::PredefinedIntegerType &&
+                                        lawOn(528, "R11U528_PARAMTABLESELTS_OFF")) {
+                                        std::vector<const Expression*> sels528;
+                                        const Expression* b528 = &sinit;
+                                        while (b528->kind == ExpressionKind::ElementSelect) {
+                                            sels528.push_back(b528);
+                                            b528 = &stripImplicitConv(
+                                                b528->as<ElementSelectExpression>().value());
+                                        }
+                                        const ParameterSymbol* tp528 = nullptr;
+                                        if (b528->kind == ExpressionKind::NamedValue &&
+                                            b528->as<NamedValueExpression>().symbol.kind ==
+                                                SymbolKind::Parameter)
+                                            tp528 = &b528->as<NamedValueExpression>()
+                                                         .symbol.as<ParameterSymbol>();
+                                        bool ok528 =
+                                            tp528 && tp528->getType().getCanonicalType().kind ==
+                                                         SymbolKind::PackedArrayType;
+                                        for (auto* e528 : sels528)
+                                            if (ok528 && (!e528->type || !e528->type->isIntegral() ||
+                                                          e528->type->getBitWidth() < 2))
+                                                ok528 = false;
+                                        if (ok528) {
+                                            bool tp2 = false;
+                                            if (auto d0 = tp528->getDeclaredType())
+                                                if (auto t0 = d0->getTypeSyntax())
+                                                    tp2 = t0->kind != syntax::SyntaxKind::ImplicitType;
+                                            UHDM::typespec* t528 = makeParamTs(*tp528, tp2);
+                                            auto* lt528 =
+                                                t528 && t528->UhdmType() == UHDM::uhdmlogic_typespec
+                                                    ? (UHDM::logic_typespec*)t528
+                                                    : nullptr;
+                                            if (lt528 && lt528->VpiName().empty() &&
+                                                !lt528->Elem_typespec() &&
+                                                lt528->Ranges() &&
+                                                lt528->Ranges()->size() > sels528.size()) {
+                                                for (size_t k = 0; k < sels528.size(); k++)
+                                                    lt528->Ranges()->erase(lt528->Ranges()->begin());
+                                                if (auto* psc528 = tp528->getParentScope();
+                                                    psc528 &&
+                                                    psc528->asSymbol().kind == SymbolKind::Package &&
+                                                    !lt528->Instance()) {
+                                                    const void* k528 = &psc528->asSymbol();
+                                                    if (auto it = pkgTopMap.find(k528);
+                                                        it != pkgTopMap.end())
+                                                        lt528->Instance((UHDM::instance*)it->second);
+                                                    else if (auto it2 = pkgDefMap.find(k528);
+                                                             it2 != pkgDefMap.end())
+                                                        lt528->Instance((UHDM::instance*)it2->second);
+                                                }
+                                                ets528 = lt528;
+                                            }
+                                        }
+                                    }
+                                    if (ets528) {
+                                        rt->Actual_typespec(ets528);
+                                        lawTrace(528, "§ paramTableSelElemTs528",
+                                                 std::string(ps.name));
+                                    } else {
                                     auto fr = ps.getType()
                                                   .getCanonicalType()
                                                   .getFixedRange();
                                     pendingPartSelFoldTs.push_back(
                                         {rt, fr.left, fr.right});
+                                    }
                                     partSelectFold = true;
                                 }
                             }

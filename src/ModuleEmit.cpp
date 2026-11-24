@@ -53130,13 +53130,13 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     ok516 = false;
             }
             UHDM::typespec* ets516 = nullptr;
+            bool fresh516 = true;  // only the minted typespec is trimmed
             if (ok516) {
                 bool tp2 = false;
                 if (auto d0 = tp516->getDeclaredType())
                     if (auto t0 = d0->getTypeSyntax())
                         tp2 = t0->kind != syntax::SyntaxKind::ImplicitType;
                 ets516 = makeParamTs(*tp516, tp2);
-                bool fresh516 = true;  // only the minted typespec is trimmed
                 // one dimension per select, outermost first
                 for (size_t k = 0; k < sels516.size() && ets516; k++) {
                     if (ets516->UhdmType() == UHDM::uhdmpacked_array_typespec) {
@@ -53159,6 +53159,32 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
                     else
                         ets516 = nullptr;
+                }
+            }
+            // § pkgElemTsCloneInst528 (r11u528, R11U528_PKGELEMTSINST_OFF) — the
+            // element typespec of a PACKAGE table carries the package as its
+            // vpiInstance.  reducePackedElemSelect makes it with clone_tree of the
+            // table's declared logic_typespec (UHDM templates/ExprEval.cpp:2745-2749),
+            // and the generated DeepClone copies the whole object first (`*clone =
+            // *this`, generated/src/logic_typespec.cpp:101-107), so the clone keeps
+            // the declared typespec's Instance: the package Surelog compiled the
+            // parameter's type in (golden: tests/probe/r11u528repro/cases/PE pe01-pe08,
+            // Surelog PkgParamElemSelect, uhdm2rtlil pkg_param_elem_select).  A
+            // module-local table's typespec has no Instance (r11u516 P p01), so
+            // nothing is copied there.  Only the typespec minted here (fresh516).
+            if (ok516 && ets516 && fresh516 && lawOn(528, "R11U528_PKGELEMTSINST_OFF")) {
+                if (auto* psc528 = tp516->getParentScope();
+                    psc528 && psc528->asSymbol().kind == SymbolKind::Package) {
+                    const void* k528 = &psc528->asSymbol();
+                    UHDM::package* p528 = nullptr;
+                    if (auto it = pkgTopMap.find(k528); it != pkgTopMap.end())
+                        p528 = it->second;
+                    else if (auto it2 = pkgDefMap.find(k528); it2 != pkgDefMap.end())
+                        p528 = it2->second;
+                    if (p528 && !ets516->Instance() && ets516->VpiName().empty()) {
+                        ets516->Instance((UHDM::instance*)p528);
+                        lawTrace(528, "§ pkgElemTsCloneInst528", prefix + " " + std::string(tp516->name));
+                    }
                 }
             }
             if (ok516 && ets516) {
