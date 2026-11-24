@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3632. Cases in the gate: 34870, tied to one law 33619, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2960;
+Laws with a commit on this branch: 2966;
 laws with cases in the gate: 2650.
 
 ## 1. Laws
@@ -2865,7 +2865,7 @@ laws with cases in the gate: 2650.
 - cases in the evidence (tools/probe/): none
 
 ### `caUnsizedBasedLitLhsWidth529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -19228,7 +19228,7 @@ laws with cases in the gate: 2650.
 - also mentioned by: r11u216repro r11u217verify r11u221verify r11u423repro
 
 ### `ndaUnsizedBasedLitNetWidth529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -20331,7 +20331,7 @@ laws with cases in the gate: 2650.
 - cases in the evidence (tools/probe/): v11u427repro/cases/VD/vd04/dut.sv
 
 ### `ovUnpackedArrActualTree529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(2)
@@ -27344,7 +27344,7 @@ laws with cases in the gate: 2650.
 - cases in the evidence (tools/probe/): none
 
 ### `tdArrInstSigByDecl529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -27352,7 +27352,7 @@ laws with cases in the gate: 2650.
 - cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv?
 
 ### `tdArrLocalBareVar529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF R11V529_OFF R11V529_OVTAGSEL_OFF R11V529_TDALIAS_OFF R11V529_UNSZVALID_OFF
 - source: include/UhdmExporter.h(1) src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(5)
@@ -31066,7 +31066,7 @@ laws with cases in the gate: 2650.
 - cases in the evidence (tools/probe/): r11u425repro/cases/UP/up56/dut.sv r11u425repro/cases/UP/up68/dut.sv r11u425repro/evidence/residue_cases/ra05_bits_select_golden/dut.sv? v11u425repro/cases/VN/vn03/dut.sv v11u425repro/cases/VN/vn06/dut.sv v11u425repro/cases/VN/vn07/dut.sv v11u425repro/cases/VN/vn10/dut.sv v11u425repro/cases/VN/vn12/dut.sv
 
 ### `unszSignedLitCmpZeroExt529`
-- commits: none on this branch
+- commits: f72abe131
 - pass: r11u529repro (verified by v11u529repro)
 - switches: R11U529_OFF R11U529_OVARRACT_OFF R11U529_TDARRBARE_OFF R11U529_TDARRINST_OFF R11U529_UNSZCMP_OFF R11U529_UNSZLHSW_OFF
 - source: src/ExprEmit.cpp(1)
