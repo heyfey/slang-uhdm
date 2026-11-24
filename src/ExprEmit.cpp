@@ -60781,6 +60781,49 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         bs1 = &bv1.as<NamedValueExpression>().symbol;
                     else if (bv1.kind == ExpressionKind::HierarchicalValue)
                         bs1 = &bv1.as<HierarchicalValueExpression>().symbol;
+                    // § patMemberPortListKeepsRef531 — RULE 1 is the
+                    // substitution of CompileExpression.cpp:4688-4699
+                    // (compileAssignmentPattern's tagged member value:
+                    // getValue replaces a bare ref_obj by the parameter's
+                    // value).  It is skipped when `ownParam` holds
+                    // (:4678-4686): the name is a parameter of THIS component
+                    // and the component's parameter map holds a parameter
+                    // whose isPortParam() is set.  CompileModule.cpp:756-785
+                    // passes ParameterPortListId as port_param for every BODY
+                    // parameter / localparam of a definition that HAS a
+                    // parameter port list (and the port-list items do not
+                    // reach getValue's fold either, :740-743): measured on grid
+                    // tools/probe/r11u531repro/cases/sp, golden keeps the bare
+                    // ref_obj (no actual, parented at the pattern operation)
+                    // in the definition view whenever the definition has a
+                    // `#(...)` list — port parameter (s01, s02, s05, s06, s11,
+                    // s13), body parameter (s10) or body localparam (s12) —
+                    // and substitutes without one (s08, s04).  Abstains for a
+                    // name declared outside the definition (a package
+                    // parameter: ownParam's getParameter fails).
+                    if (bs1 && bs1->kind == SymbolKind::Parameter &&
+                        lawOn(531, "R11U531_PATPORTLISTREF_OFF"))
+                        if (auto* ps531 = bs1->getParentScope();
+                            ps531 &&
+                            ps531->asSymbol().kind == SymbolKind::InstanceBody) {
+                            auto* syn531 = ps531->asSymbol()
+                                               .as<InstanceBodySymbol>()
+                                               .getDefinition()
+                                               .getSyntax();
+                            if (syn531 &&
+                                (syn531->kind ==
+                                     syntax::SyntaxKind::ModuleDeclaration ||
+                                 syn531->kind ==
+                                     syntax::SyntaxKind::InterfaceDeclaration ||
+                                 syn531->kind ==
+                                     syntax::SyntaxKind::ProgramDeclaration) &&
+                                syn531->as<syntax::ModuleDeclarationSyntax>()
+                                    .header->parameters) {
+                                lawTrace(531, "§ patMemberPortListKeepsRef531",
+                                         std::string(bs1->name));
+                                bs1 = nullptr;
+                            }
+                        }
                     if (bs1 && bs1->kind == SymbolKind::Parameter)
                         if (auto it1 = defParamRhsConst.find(bs1);
                             it1 != defParamRhsConst.end() && it1->second) {

@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3632. Cases in the gate: 34870, tied to one law 33619, listed with `?`
+Laws: 3637. Cases in the gate: 34937, tied to one law 33686, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2966;
-laws with cases in the gate: 2650.
+laws with cases in the gate: 2655.
 
 ## 1. Laws
 
@@ -7220,6 +7220,7 @@ laws with cases in the gate: 2650.
 - corpus tests: 1DUnpackedArray BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM TypeParam interface_array stamped_gen_param
 - cases in the gate (tests/probe/): r11u309repro/cases/TA/a15_gen_range_ctl r11u309repro/cases/TA/a20_gen_size_nested_iface_ctl v11u309repro/cases/VZ/vz01_localparam_size v11u309repro/cases/VZ/vz03_2d_size v11u309repro/cases/VZ/vz04_case_gen_size v11u309repro/cases/VZ/vz05_iface_arr_size_in_gen v11u309repro/cases/VZ/vz06_plain_mod_arr_gen v11u309repro/cases/VZ/vz07_nested_gen_size v11u309repro/cases/VZ/vz10_size_one v11u309repro/cases/VZ/vz13_macro_size
 - cases in the evidence (tools/probe/): r11u309repro/cases/TA/a14_gen_param_size/dut.sv r11u309repro/cases/TA/a16_gen_size_expr/dut.sv v11u309repro/cases/VZ/vz02_genvar_size/dut.sv v11u309repro/cases/VZ/vz08_pkg_param_size/dut.sv v11u309repro/cases/VZ/vz09_size_paren/dut.sv v11u309repro/cases/VZ/vz11_param_two_tops/dut.sv v11u309repro/cases/VZ/vz12_program_arr_gen/dut.sv
+- also mentioned by: r11u531repro
 
 ### `defGenModLeftAssoc319v`
 - commits: fceeb8230
@@ -17982,6 +17983,14 @@ laws with cases in the gate: 2650.
 - cases in the gate (tests/probe/): r11u430repro/cases/CA/ca06 r11u430repro/cases/CA/ca09 r11u430repro/cases/CA/ca13 r11u430repro/cases/CA/ca14 v11u430repro/cases/VM/vm01 v11u430repro/cases/VM/vm02 v11u430repro/cases/VM/vm03 v11u430repro/cases/VM/vm04 v11u430repro/cases/VM/vm05 v11u430repro/cases/VM/vm06 v11u430repro/cases/VM/vm07 v11u430repro/cases/VM/vm08 v11u430repro/cases/VM/vm09 v11u430repro/cases/VM/vm10 v11u430repro/cases/VM/vm11 v11u430repro/cases/VM/vm12 v11u430repro/cases/VM/vm13 v11u430repro/cases/VM/vm14 v11u430repro/cases/VM/vm16 v11u430repro/cases/VM/vm18 v11u430repro/cases/VM/vm19 v11u430repro/cases/VM/vm22 v11u430repro/cases/VM/vm23
 - cases in the evidence (tools/probe/): r11u430repro/cases/CA/ca10/dut.sv r11u430repro/cases/CA/ca11/dut.sv r11u430repro/cases/CA/ca12/dut.sv v11u430repro/cases/VM/vm15/dut.sv v11u430repro/cases/VM/vm17/dut.sv v11u430repro/cases/VM/vm20/dut.sv v11u430repro/cases/VM/vm21/dut.sv v11u430repro/cases/VM/vm24/dut.sv
 
+### `modArrEmptyConnPort531v`
+- commits: none on this branch
+- pass: - (verified by v11u531repro)
+- switches: R11V531_EMPTYPORT_OFF R11V531_SIGNSPAN_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u531repro/cases/vm/vm10_empty_port_conn v11u531repro/cases/vm/vm13_two_empty_ports v11u531repro/cases/vm/vm14_positional_empty v11u531repro/cases/vm/vm16_literal_empty_port_override
+- cases in the evidence (tools/probe/): v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
+
 ### `modArrPatBasedLitElemW460`
 - commits: 5d42effa5
 - pass: r11u460repro (verified by v11u460repro)
@@ -17991,14 +18000,22 @@ laws with cases in the gate: 2650.
 - cases in the gate (tests/probe/): r11u460repro/cases/UZ/uz06 v11u460repro/cases/VZ/vz01 v11u460repro/cases/VZ/vz02 v11u460repro/cases/VZ/vz10 v11u460repro/cases/VZ/vz13
 - cases in the evidence (tools/probe/): v11u460repro/cases/VZ/vz03/dut.sv v11u460repro/cases/VZ/vz06/dut.sv v11u460repro/cases/VZ/vz11/dut.sv v11u460repro/cases/VZ/vz15/dut.sv v11u460repro/cases/VZ/vz17/dut.sv v11u460repro/cases/VZ/vz18/dut.sv
 
+### `modArrSizeFormSymbolic531`
+- commits: none on this branch
+- pass: r11u531repro (verified by v11u531repro)
+- switches: R11U531_MODARRSIZESYM_OFF R11U531_OFF R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u531repro/cases/ma/m01_iface_arr_mul r11u531repro/cases/ma/m02_iface_arr_bare r11u531repro/cases/ma/m03_mod_arr_mul r11u531repro/cases/ma/m04_mod_arr_bare_param r11u531repro/cases/ma/m05_iface_arr_param_override r11u531repro/cases/ma/m06_iface_arr_literal r11u531repro/cases/ma/m07_mod_arr_sum_localparam v11u531repro/cases/vm/vm01_ranged_form v11u531repro/cases/vm/vm04_clog2_size v11u531repro/cases/vm/vm05_two_inst_override v11u531repro/cases/vm/vm07_paren_size v11u531repro/cases/vm/vm09_unit_param v11u531repro/cases/vm/vm11_named_sub v11u531repro/cases/vm/vm12_genfor_size
+- cases in the evidence (tools/probe/): r11u531repro/cases/fl/f08_pkg_param_size/dut.sv? r11u531repro/cases/fl/f12_genblk_func_local/dut.sv? r11u531repro/cases/gf/g01_mod_genif_formal/dut.sv? r11u531repro/cases/gf/g02_iface_genif_formal/dut.sv? r11u531repro/cases/gf/g03_mod_body_formal/dut.sv? r11u531repro/cases/gf/g04_mod_genif_nocall/dut.sv? r11u531repro/cases/gf/g05_mod_genif_call_inside/dut.sv? r11u531repro/cases/sp/s03_pat_params_noinst/dut.sv? r11u531repro/cases/sp/s04_pat_localparams/dut.sv? v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
+
 ### `modArrayBoundRefArrayPath146`
 - commits: 3e06cad25
 - pass: r11u146repro (verified by v11u146repro)
 - switches: R11U146_CASTKEYFILE_OFF R11U146_CLSTDPKG_OFF R11U146_ESCCOL_OFF R11U146_MODARRBOUND_OFF R11U146_OFF R11U146_PATHBASE_OFF R11U146_PORTEXPRDEF_OFF R11U146_PORTEXPRLOC_OFF R11U146_PORTINIT_OFF R11U146_TFARGTD_OFF R11U146_TPCALHS_OFF R11U146_TPSTRUCTKW_OFF R11U146_UCPIF_OFF R11U146_UCPLOC_OFF R11U148_E2_OFF R11U148_EP_OFF R11U148_EV_OFF R11U148_E_OFF R11U148_I_OFF
-- source: src/ModuleEmit.cpp(2)
+- source: src/ModuleEmit.cpp(3)
 - cases in the gate (tests/probe/): r11u146repro/grid/ma/a1_iface r11u146repro/grid/ma/a2_mod r11u146repro/grid/ma/a3_mod_nested r11u146repro/grid/ma/a7_localparam r11u153verify/cases/ma/n04_override_from_top r11u153verify/cases/ma/n06_localparam_body v11u146repro/cases/ma/m2_ascend v11u146repro/cases/ma/m5_child v11u146repro/cases/ma/m6_iface
 - cases in the evidence (tools/probe/): r11u146repro/grid/ma/a4_gen/dut.sv r11u146repro/grid/ma/a5_iface_size/dut.sv r11u146repro/grid/ma/a6_lohi/dut.sv r11u153verify/cases/ma/n01_pkg_bound/dut.sv r11u153verify/cases/ma/n02_two_param_bound/dut.sv r11u153verify/cases/ma/n03_size_form_module/dut.sv r11u153verify/cases/ma/n05_elab/dut.sv r11u153verify/cases/xg/x01_modarr_psb/dut.sv r11u153verify/cases/xg/x02_modarr_bound_ps/dut.sv v11u146repro/cases/ma/m1_clog/dut.sv v11u146repro/cases/ma/m3_pkg/dut.sv v11u146repro/cases/ma/m4_gen/dut.sv
-- also mentioned by: r11u153verify r11u303repro
+- also mentioned by: r11u153verify r11u303repro r11u531repro
 
 ### `modAssocMarkerFullName406`
 - commits: e748204cb
@@ -21290,6 +21307,14 @@ laws with cases in the gate: 2650.
 - cases in the gate (tests/probe/): r10earl_repro/cc? r10earl_repro/py20? r10earl_repro/qa28? r10earl_repro/qd25? r10earl_repro/rr? r10earl_repro/tl? r10earl_repro/wf?
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/kk.sv r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 - also mentioned by: r11u109repro r11u435repro r11u66repro r11u78repro
+
+### `patMemberPortListKeepsRef531`
+- commits: none on this branch
+- pass: r11u531repro (verified by v11u531repro)
+- switches: R11U531_PATPORTLISTREF_OFF R11U531_TFLOCALDIMSYM_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u531repro/cases/sp/s01_pat_params r11u531repro/cases/sp/s02_pat_params_lit r11u531repro/cases/sp/s05_pat_params_mixed r11u531repro/cases/sp/s06_pat_param_noassign r11u531repro/cases/sp/s07_pat_positional r11u531repro/cases/sp/s08_pat_body_param r11u531repro/cases/sp/s10_pat_body_param_with_ports r11u531repro/cases/sp/s11_pat_port_int r11u531repro/cases/sp/s12_pat_localparam_with_ports r11u531repro/cases/sp/s13_pat_in_port_list r11u531repro/cases/sp/s14_iface_pat_params r11u531repro/cases/sp/s15_pkg_param_portlist r11u531repro/cases/sp/s16_pat_in_port_list_body_lp r11u531repro/cases/sp/s17_empty_portlist r11u531repro/cases/sp/s18_program_pat r11u531repro/cases/sp/s19_cast_child_param v11u531repro/cases/vp/vp02_func_body_portlist v11u531repro/cases/vp/vp05_member_expr v11u531repro/cases/vp/vp06_default_key v11u531repro/cases/vp/vp08_two_instances_override v11u531repro/cases/vp/vp09_iface_portlist v11u531repro/cases/vp/vp10_noportlist_body_param v11u531repro/cases/vp/vp11_pkg_struct_portlist v11u531repro/cases/vp/vp13_top_noinst_portlist v11u531repro/cases/vp/vp14_int_member v11u531repro/cases/vp/vp15_always_assign v11u531repro/cases/vp/vp16_program_portlist v11u531repro/cases/vp/vp18_param_ref_param_default
+- cases in the evidence (tools/probe/): r11u531repro/cases/fl/f08_pkg_param_size/dut.sv? r11u531repro/cases/fl/f12_genblk_func_local/dut.sv? r11u531repro/cases/gf/g01_mod_genif_formal/dut.sv? r11u531repro/cases/gf/g02_iface_genif_formal/dut.sv? r11u531repro/cases/gf/g03_mod_body_formal/dut.sv? r11u531repro/cases/gf/g04_mod_genif_nocall/dut.sv? r11u531repro/cases/gf/g05_mod_genif_call_inside/dut.sv? r11u531repro/cases/sp/s03_pat_params_noinst/dut.sv? r11u531repro/cases/sp/s04_pat_localparams/dut.sv? v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
 
 ### `patMemberReadInPlaceTs498`
 - commits: 709c38045
@@ -28017,6 +28042,14 @@ laws with cases in the gate: 2650.
 - cases in the gate (tests/probe/): r11u275repro/cases/TA/ta02_task_range r11u275repro/cases/TA/ta04_two_dims r11u275repro/cases/TA/ta05_class_method r11u275repro/cases/TA/ta06_size_then_range v11u275repro/cases/VA/va03_range_then_size v11u275repro/cases/VA/va05_task_in_module v11u275repro/cases/VA/va06_iface_func v11u275repro/cases/VA/va09_class_static
 - cases in the evidence (tools/probe/): r11u275repro/cases/TA/ta01_func_range/dut.sv r11u275repro/cases/TA/ta03_size_ctl/dut.sv v11u275repro/cases/VA/va01_desc_range/dut.sv v11u275repro/cases/VA/va02_param_range/dut.sv v11u275repro/cases/VA/va04_two_declarators/dut.sv v11u275repro/cases/VA/va07_initializer/dut.sv v11u275repro/cases/VA/va08_macro_range/dut.sv v11u275repro/cases/VA/va10_spaces/dut.sv v11u275repro/cases/VA/va11_size_ctl/dut.sv v11u275repro/cases/VA/va12_crlf/dut.sv
 
+### `tfLocalArrSignedElemSpan531`
+- commits: none on this branch
+- pass: r11u531repro (verified by v11u531repro)
+- switches: R11U531_MODARRSIZESYM_OFF R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF R11U531_TFLOCALDIMSYM_OFF R11V531_EMPTYPORT_OFF R11V531_SIGNSPAN_OFF
+- source: src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u531repro/cases/fl/f01_port_param r11u531repro/cases/fl/f02_body_localparam_portlist r11u531repro/cases/fl/f03_body_param_noportlist r11u531repro/cases/fl/f04_expr_size r11u531repro/cases/fl/f06_literal_size r11u531repro/cases/fl/f07_task_local r11u531repro/cases/fl/f09_iface_func_local r11u531repro/cases/fl/f10_pkg_func_local r11u531repro/cases/fl/f13_two_dims v11u531repro/cases/vf/vf05_int_signed v11u531repro/cases/vf/vf06_byte_unsigned v11u531repro/cases/vf/vf07_shortint_unsigned_literal v11u531repro/cases/vf/vf08_longint_unsigned v11u531repro/cases/vf/vf09_integer_unsigned v11u531repro/cases/vf/vf23_int_unsigned_2d_literal
+- cases in the evidence (tools/probe/): r11u531repro/cases/fl/f08_pkg_param_size/dut.sv? r11u531repro/cases/fl/f12_genblk_func_local/dut.sv? r11u531repro/cases/gf/g01_mod_genif_formal/dut.sv? r11u531repro/cases/gf/g02_iface_genif_formal/dut.sv? r11u531repro/cases/gf/g03_mod_body_formal/dut.sv? r11u531repro/cases/gf/g04_mod_genif_nocall/dut.sv? r11u531repro/cases/gf/g05_mod_genif_call_inside/dut.sv? r11u531repro/cases/sp/s03_pat_params_noinst/dut.sv? r11u531repro/cases/sp/s04_pat_localparams/dut.sv? v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
+
 ### `tfLocalClassArrElemClassTs452`
 - commits: 7f271bbb6
 - pass: r11u452repro (verified by v11u452repro)
@@ -28025,6 +28058,14 @@ laws with cases in the gate: 2650.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u452repro/cases/CA/ca01 r11u452repro/cases/CA/ca02 r11u452repro/cases/CA/ca03 r11u452repro/cases/CA/ca04 r11u452repro/cases/CA/ca05 r11u452repro/cases/CA/ca06 r11u452repro/cases/CA/ca07 v11u452repro/cases/VC/vc01 v11u452repro/cases/VC/vc02 v11u452repro/cases/VC/vc08
 - cases in the evidence (tools/probe/): v11u452repro/cases/VC/vc03/dut.sv v11u452repro/cases/VC/vc04/dut.sv v11u452repro/cases/VC/vc05/dut.sv v11u452repro/cases/VC/vc06/dut.sv v11u452repro/cases/VC/vc07/dut.sv v11u452repro/cases/VC/vc09/dut.sv v11u452repro/cases/VC/vc10/dut.sv v11u452repro/cases/VC/vc11/dut.sv v11u452repro/cases/VC/vc12/dut.sv v11u452repro/cases/VC/vc13/dut.sv v11u452repro/cases/VC/vc14/dut.sv v11u452repro/cases/VC/vc15/dut.sv v11u452repro/cases/VC/vc16/dut.sv v11u452repro/cases/VC/vc17/dut.sv
+
+### `tfLocalDimSizeSymbolic531`
+- commits: none on this branch
+- pass: r11u531repro (verified by v11u531repro)
+- switches: R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF R11U531_TFLOCALDIMSYM_OFF
+- source: src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u531repro/cases/fl/f01_port_param r11u531repro/cases/fl/f02_body_localparam_portlist r11u531repro/cases/fl/f03_body_param_noportlist r11u531repro/cases/fl/f04_expr_size r11u531repro/cases/fl/f07_task_local r11u531repro/cases/fl/f09_iface_func_local r11u531repro/cases/fl/f13_two_dims v11u531repro/cases/vf/vf11_packed_local_param v11u531repro/cases/vf/vf15_static_func_initializer v11u531repro/cases/vf/vf17_mixed_dims v11u531repro/cases/vf/vf18_sum_div v11u531repro/cases/vf/vf19_override_two_inst v11u531repro/cases/vf/vf20_paren_size
+- cases in the evidence (tools/probe/): r11u531repro/cases/fl/f08_pkg_param_size/dut.sv? r11u531repro/cases/fl/f12_genblk_func_local/dut.sv? r11u531repro/cases/gf/g01_mod_genif_formal/dut.sv? r11u531repro/cases/gf/g02_iface_genif_formal/dut.sv? r11u531repro/cases/gf/g03_mod_body_formal/dut.sv? r11u531repro/cases/gf/g04_mod_genif_nocall/dut.sv? r11u531repro/cases/gf/g05_mod_genif_call_inside/dut.sv? r11u531repro/cases/sp/s03_pat_params_noinst/dut.sv? r11u531repro/cases/sp/s04_pat_localparams/dut.sv? v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
 
 ### `tfLvTrailIdxNamedBlkScope314`
 - commits: 35ef17dcc
@@ -32629,6 +32670,7 @@ lists it under the law).
 | r11u529repro |  | `caUnsizedBasedLitLhsWidth529` `ndaUnsizedBasedLitNetWidth529` `ovUnpackedArrActualTree529` `tdArrInstSigByDecl529` `tdArrLocalBareVar529` `unszSignedLitCmpZeroExt529` | 36 | 7 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
 | r11u52vrepro |  |  | 3 | 8 |
+| r11u531repro |  | `modArrSizeFormSymbolic531` `patMemberPortListKeepsRef531` `tfLocalArrSignedElemSpan531` `tfLocalDimSizeSymbolic531` | 32 | 9 |
 | r11u53repro |  | `bitsTypeParamArgNeverFolds53` | 0 | 7 |
 | r11u54repro |  | `pkgElabConcatTreeNoFold54` | 0 | 7 |
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
@@ -33027,6 +33069,7 @@ lists it under the law).
 | v11u527repro | r11u527repro | `ansiContPortPrevUnpacked527` `unitParamBoundElab527` `unitParamConnClone527` `unitXFileBoundResolves527` `unrefIfacePortedDefListed527` | 28 | 52 |
 | v11u528repro | r11u528repro | `paramTableSelElemTs528` `pkgElemTsCloneInst528` | 17 | 28 |
 | v11u529repro | r11u529repro | `caUnsizedBasedLitLhsWidth529` `ndaUnsizedBasedLitNetWidth529` `ovUnpackedArrActualTree529` `tdArrInstSigByDecl529` `tdArrLocalBareVar529` `unszSignedLitCmpZeroExt529` | 27 | 18 |
+| v11u531repro | r11u531repro | `modArrEmptyConnPort531v` `modArrSizeFormSymbolic531` `patMemberPortListKeepsRef531` `tfLocalArrSignedElemSpan531` `tfLocalDimSizeSymbolic531` | 35 | 22 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

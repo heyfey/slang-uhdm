@@ -12914,6 +12914,53 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             op9->VpiOpType(11);
             setLoc(op9, sizeSyn9->sourceRange());
             auto* ops9 = s.MakeAnyVec();
+            // § modArrSizeFormSymbolic531 — a NON-LITERAL size form
+            // (`I a1[CH*2]()`, `child c1[2*CH](..)`, `I a7[CH]()`) keeps the
+            // compiled size expression under the `- 1`: compileRanges' size
+            // arm (CompileExpression.cpp:4941-4980) builds the range from
+            // compileExpression of the size node itself, and the
+            // definition's module_array is compiled with Reduce::No, so the
+            // definition view holds the written tree with its references
+            // named through the array (`work@dut.a1.CH`, the
+            // § modArrayBoundRefArrayPath146 naming of an explicit bound);
+            // the elaborated module array (NetlistElaboration.cpp:1172,
+            // Reduce::Yes) keeps the tree and substitutes each parameter
+            // read by its value (the foldOps walk below, which the explicit
+            // bounds already take).  Measured on Surelog's InstArraySizeExpr
+            // and grid tools/probe/r11u531repro/cases/ma.  A literal size
+            // (`[4]`) keeps the folded constant it always had (equal).
+            // Abstains for an array declared in a generate block (only the
+            // elaborated view holds it; tests/probe r11u311repro GI/g24,
+            // v11u309repro VZ/vz01 and vz13, v11u311repro VG/vg04 read EQUAL
+            // with the fold).
+            UHDM::expr* se531 = nullptr;
+            if (sizeSyn9->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                arr.getParentScope() &&
+                arr.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+                lawOn(531, "R11U531_MODARRSIZESYM_OFF")) {
+                std::string sp531 = syntaxRefPrefix;
+                syntaxRefPrefix = prefix;
+                if (!modElems && lawOn(146, "R11U146_MODARRBOUND_OFF"))
+                    syntaxRefPrefix = prefix + "." + std::string(arr.name);
+                if (auto* e531 = emitSyntaxExpr(*sizeSyn9, op9))
+                    se531 = (UHDM::expr*)e531;
+                syntaxRefPrefix = sp531;
+                if (se531)
+                    lawTrace(531, "§ modArrSizeFormSymbolic531",
+                             prefix + "." + std::string(arr.name));
+            }
+            if (se531) {
+                ops9->push_back(se531);
+                auto* one531 = s.MakeConstant();
+                one531->VpiSize(64);
+                one531->VpiValue("INT:1");
+                one531->VpiConstType(vpiIntConst);
+                ops9->push_back(one531);
+                op9->Operands(ops9);
+                rng->Right_expr(op9);
+                rvec->push_back(rng);
+                continue;
+            }
             auto* sc9 = s.MakeConstant();
             sc9->VpiDecompile(std::to_string(darr.range.width()));
             sc9->VpiSize(64);
@@ -13217,6 +13264,27 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
     }
     for (auto conn : ordConnsA) {
         auto* ax = connectionExpr(*conn);
+        // § modArrEmptyConnPort531v — a NAMED EMPTY connection `.y()` of a
+        // MODULE array keeps a broadcast port: nameless, spanning the
+        // written `.y()`, with no HighConn (golden, Surelog's
+        // InstArraySizeExpr `child c1[2*CH](.a(a), .y())` and
+        // tools/probe/v11u531repro/cases/vm/vm10_empty_port_conn: `\_port: ,
+        // line:4:25, endln:4:29` after port a).  Ours dropped it with the
+        // missing actual.  Module arrays only (interface arrays not
+        // measured).  Switch R11V531_EMPTYPORT_OFF (R11U531_OFF and
+        // R11V531_OFF drop it too).
+        if (!ax && !ifaceArr && !hasOrderedConns(*rep))
+            if (auto* npc531 = findConnSyntax(*rep, conn->port.name);
+                npc531 && !npc531->expr && npc531->openParen.valid() &&
+                lawFixOn(531, "R11V531_EMPTYPORT_OFF")) {
+                auto* p531 = s.MakePort();
+                p531->VpiParent(ma);
+                setLoc(p531, npc531->sourceRange());
+                mports->push_back(p531);
+                lawTrace(531, "§ modArrEmptyConnPort531v",
+                         std::string(conn->port.name));
+                continue;
+            }
         if (!ax)
             continue;
         const Symbol* rsym = nullptr;

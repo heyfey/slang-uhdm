@@ -33477,6 +33477,82 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                         continue;
                     }
                 }
+                // § tfLocalDimSizeSymbolic531 — a MODULE / INTERFACE /
+                // PROGRAM task or function's LOCAL fixed-size array keeps a
+                // non-literal size `[R]` / `[R*2]` symbolic: Surelog compiles
+                // a subroutine's item declarations with Reduce::No and no
+                // instance (CompileStmt.cpp:1774-1776 ->
+                // compileDataDeclaration's compileRanges, :1195-1197), so the
+                // size arm of compileRanges (CompileExpression.cpp:4941-4980)
+                // keeps the compiled expression: one bare ref_obj per read
+                // (name only, no fullname, no actual) under the `- 1`
+                // operation.  Measured on grid tools/probe/r11u531repro/cases/fl
+                // (f01 port parameter, f02 / f03 body localparam with and
+                // without a parameter port list, f04 `R*2`, f07 a task); the
+                // fold we wrote before (decompile `R`, UINT:<value>) is golden's
+                // shape nowhere.  Abstains when a read resolves to a PACKAGE
+                // or $unit parameter (f08: golden folds that one, decompile
+                // the value, size the parameter's width) or to anything but a
+                // parameter of the definition, and in a package function (the
+                // arm below).
+                if (!curPkgEmitSym && defDimRefPrefix.empty() &&
+                    dimFoldOwner.empty() &&
+                    parent->UhdmType() == UHDM::uhdmarray_typespec &&
+                    sizeSyn->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                    sym.getParentScope() &&
+                    sym.getParentScope()->asSymbol().kind == SymbolKind::Subroutine &&
+                    sym.getParentScope()->asSymbol().getParentScope() &&
+                    sym.getParentScope()->asSymbol().getParentScope()->asSymbol().kind ==
+                        SymbolKind::InstanceBody &&
+                    lawOn(531, "R11U531_TFLOCALDIMSYM_OFF")) {
+                    bool ok531 = true;
+                    int nref531 = 0;
+                    std::function<void(const syntax::SyntaxNode&)> chk531 =
+                        [&](const syntax::SyntaxNode& n) {
+                            if (!ok531)
+                                return;
+                            if (n.kind == syntax::SyntaxKind::ScopedName ||
+                                n.kind == syntax::SyntaxKind::InvocationExpression ||
+                                n.kind == syntax::SyntaxKind::MemberAccessExpression ||
+                                n.kind == syntax::SyntaxKind::ElementSelectExpression) {
+                                ok531 = false;
+                                return;
+                            }
+                            if (n.kind == syntax::SyntaxKind::IdentifierName) {
+                                nref531++;
+                                auto* y531 = Lookup::unqualified(
+                                    *sym.getParentScope(),
+                                    n.as<syntax::IdentifierNameSyntax>()
+                                        .identifier.valueText());
+                                if (!y531 || y531->kind != SymbolKind::Parameter ||
+                                    !y531->getParentScope() ||
+                                    y531->getParentScope()->asSymbol().kind !=
+                                        SymbolKind::InstanceBody)
+                                    ok531 = false;
+                                return;
+                            }
+                            for (uint32_t i = 0; i < n.getChildCount(); i++)
+                                if (auto* c531 = n.childNode(i))
+                                    chk531(*c531);
+                        };
+                    chk531(*sizeSyn);
+                    if (ok531 && nref531 > 0)
+                        if (auto* e531 = emitSyntaxExpr(*sizeSyn, op)) {
+                            lawTrace(531, "§ tfLocalDimSizeSymbolic531",
+                                     std::string(sym.name));
+                            ops->push_back(e531);
+                            auto* one531 = s.MakeConstant();
+                            one531->VpiSize(64);
+                            one531->VpiValue("INT:1");
+                            one531->VpiConstType(vpiIntConst);
+                            ops->push_back(one531);
+                            op->Operands(ops);
+                            r->Right_expr(op);
+                            ranges->push_back(r);
+                            dt = &ua.elementType;
+                            continue;
+                        }
+                }
                 // DEF-view port array_typespec: a PARAM-sized dim ([N]) keeps
                 // the size symbolic — a bare ref_obj <prefix>.N (no actual).
                 // § ifaceDefArrNetDimSym436 (R11U436_IFCDEFDIM_OFF; cases

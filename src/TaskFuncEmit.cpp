@@ -8226,6 +8226,48 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         // keyword token itself, which is the node Surelog's
                         // populateCoreMembers spans these typespecs over.
                         setLoc(kwTs126, tsynK126->getFirstToken().range());
+                        // § tfLocalArrSignedElemSpan531 — a WRITTEN signing
+                        // keyword (`int unsigned p [R];`) is part of the
+                        // element int_typespec's span: golden 3:5-3:17 where
+                        // ours stopped after `int` (grid
+                        // tools/probe/r11u531repro/cases/fl, every
+                        // `int unsigned` cell: module, interface, task and
+                        // package subroutines alike).
+                        // Surelog: CompileType.cpp:1183-1216
+                        // compileBuiltinTypespec spans every integer atom
+                        // `populateCoreMembers(type, isSigned ? type : sign)`:
+                        // the span runs through the signing keyword only when
+                        // it is `unsigned`; a written `signed` leaves the
+                        // keyword's own span, and `time` (:1218-1222) never
+                        // takes the sign.  v11u531 (fixOn R11V531_SIGNSPAN_OFF,
+                        // tools/probe/v11u531repro/cases/vf): the implementer's
+                        // arm took any written signing on `int` only; golden
+                        // spans `int signed` 3:5-3:8 (vf05) and `byte` /
+                        // `shortint` / `longint` / `integer unsigned` through
+                        // `unsigned` (vf06-vf09).
+                        bool fix531 = fixOn(531, "R11V531_SIGNSPAN_OFF");
+                        auto sgnK531 = [&]() -> bool {
+                            auto k = tsynK126->kind;
+                            if (!fix531)
+                                return k == syntax::SyntaxKind::IntType &&
+                                       tsynK126->as<syntax::IntegerTypeSyntax>()
+                                           .signing.valid();
+                            if (k != syntax::SyntaxKind::IntType &&
+                                k != syntax::SyntaxKind::IntegerType &&
+                                k != syntax::SyntaxKind::ByteType &&
+                                k != syntax::SyntaxKind::ShortIntType &&
+                                k != syntax::SyntaxKind::LongIntType)
+                                return false;
+                            return tsynK126->as<syntax::IntegerTypeSyntax>()
+                                       .signing.kind ==
+                                   parsing::TokenKind::UnsignedKeyword;
+                        };
+                        if (sgnK531() &&
+                            lawOn(531, "R11U531_TFARRSIGNSPAN_OFF")) {
+                            setLoc(kwTs126, tsynK126->sourceRange());
+                            lawTrace(531, "§ tfLocalArrSignedElemSpan531",
+                                     std::string(fmv.name));
+                        }
                         elemTs = kwTs126;
                     }
                     else if (leaf->getCanonicalType().kind ==
