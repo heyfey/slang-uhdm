@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3621. Cases in the gate: 34748, tied to one law 33497, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2953;
+Laws with a commit on this branch: 2955;
 laws with cases in the gate: 2641.
 
 ## 1. Laws
@@ -20745,7 +20745,7 @@ laws with cases in the gate: 2641.
 - also mentioned by: r11u509repro
 
 ### `paramTableSelElemTs528`
-- commits: none on this branch
+- commits: 42e844aa7
 - pass: r11u528repro (verified by v11u528repro)
 - switches: R11U528_OFF R11U528_PARAMTABLESELTS_OFF R11U528_PKGELEMTSINST_OFF
 - source: src/ParamEmit.cpp(2)
@@ -21886,7 +21886,7 @@ laws with cases in the gate: 2641.
 - also mentioned by: r11u159verify
 
 ### `pkgElemTsCloneInst528`
-- commits: none on this branch
+- commits: 42e844aa7
 - pass: r11u528repro (verified by v11u528repro)
 - switches: R11U528_OFF R11U528_PARAMTABLESELTS_OFF R11U528_PKGELEMTSINST_OFF
 - source: src/ModuleEmit.cpp(2) src/ParamEmit.cpp(1)
