@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3619. Cases in the gate: 34720, tied to one law 33469, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2943;
+Laws with a commit on this branch: 2953;
 laws with cases in the gate: 2639.
 
 ## 1. Laws
@@ -7690,7 +7690,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `defVarKwNoNetType525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF R11V525_GENINSTBIND_OFF R11V525_LATERDECL_OFF R11V525_OFF R11V525_PKGUNPKW_OFF R11V525_PKGUNPVAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -12637,7 +12637,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): r11u255repro/cases/E/e09/dut.sv v11u255repro/cases/E/ve01_nested_idx/dut.sv v11u255repro/cases/E/ve02_space_before_bracket/dut.sv v11u255repro/cases/E/ve04_multiline_idx/dut.sv v11u255repro/cases/E/ve05_two_expr/dut.sv v11u255repro/cases/E/ve07_paramidx/dut.sv v11u255repro/cases/E/ve08_partsel_tail/dut.sv v11u255repro/cases/E/ve09_inner_space/dut.sv v11u255repro/cases/E/ve11_iface_lhs/dut.sv v11u255repro/cases/E/ve16_2d_middle/dut.sv
 
 ### `genPkgStructWire525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -12965,7 +12965,7 @@ laws with cases in the gate: 2639.
 - also mentioned by: r11u206repro
 
 ### `genStructNetOwnRefUnbound525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF R11V525_GENINSTBIND_OFF R11V525_LATERDECL_OFF R11V525_OFF R11V525_PKGUNPKW_OFF R11V525_PKGUNPVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -18598,7 +18598,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): v11u517repro/cases/atk/a01_union_dim/dut.sv? v11u517repro/cases/atk/a02_logic_vec_named/dut.sv? v11u517repro/cases/atk/a03_anon_enum_dim/dut.sv? v11u517repro/cases/atk/a09_pkg_param_bound/dut.sv? v11u517repro/cases/atk/a10_gen_scope/dut.sv? v11u517repro/cases/atk/a12_chain_of_arr/dut.sv? v11u517repro/cases/atk/a13_iface_named/dut.sv? v11u517repro/cases/atk/a15_unused_typedef/dut.sv? v11u517repro/cases/atk/a16_mixed_lit_sym/dut.sv? v11u517repro/cases/atk/a17_port_of_type/dut.sv? v11u517repro/cases/atk/a22_unpacked_too/dut.sv? v11u517repro/cases/atk/a24_three_inst_same/dut.sv? v11u517repro/cases/atk/a25_param_of_type/dut.sv? v11u517repro/cases/atk/a27_unpacked_struct_body/dut.sv? v11u517repro/cases/sp/v01_nodef_pos_lit/dut.sv? v11u517repro/cases/sp/v08_nodef_gen/dut.sv? v11u517repro/cases/sp/v09_nodef_relay/dut.sv? v11u517repro/cases/sp/v10_nodef_union/dut.sv? v11u517repro/cases/sp/v12_nodef_localmod_struct/dut.sv? v11u517repro/cases/tdel/f03_mod_vec_unp_2inst/dut.sv? v11u517repro/cases/tdel/f04_mod_bit_unp/dut.sv? v11u517repro/cases/tdel/i12_int_range/dut.sv?
 
 ### `modTdElemRefParentName525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/TypeEmit.cpp(1) uhdm_main.cpp(2)
@@ -18606,7 +18606,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `modTdNamedElemWraps510`
-- commits: 42bc1f742
+- commits: c4f2bd827 42bc1f742
 - pass: r11u510repro (verified by v11u510repro)
 - switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
 - source: src/TypeEmit.cpp(3)
@@ -19549,7 +19549,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): v11u402repro/cases/VN/vn01_iface_tri/dut.sv v11u402repro/cases/VN/vn05_genblk/dut.sv v11u402repro/cases/VN/vn09_integer_net/dut.sv
 
 ### `netKwPaStructDimsDropped525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R10E88_OFF R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF R11V525_GENINSTBIND_OFF R11V525_LATERDECL_OFF R11V525_OFF R11V525_PKGUNPKW_OFF R11V525_PKGUNPVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -23245,7 +23245,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `pkgStructAliasNoWire525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -23293,7 +23293,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): v11u404repro/cases/VP/vp01/dut.sv v11u404repro/cases/VP/vp02/dut.sv
 
 ### `pkgStructUnpackedWire525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF R11V525_GENINSTBIND_OFF R11V525_LATERDECL_OFF R11V525_OFF R11V525_PKGUNPKW_OFF R11V525_PKGUNPVAR_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(1)
@@ -27323,7 +27323,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): v11u463repro/cases/VG/vg10/dut.sv
 
 ### `tdChainBaseFirst525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -27339,7 +27339,7 @@ laws with cases in the gate: 2639.
 - also mentioned by: r10sd9repro r10uvm44repro
 
 ### `tdChainTypeParamDummy525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -31151,7 +31151,7 @@ laws with cases in the gate: 2639.
 - cases in the evidence (tools/probe/): none
 
 ### `vecTdOverTypeParamNoWrap525`
-- commits: none on this branch
+- commits: c4f2bd827
 - pass: r11u525repro (verified by v11u525repro)
 - switches: R11U525_DEFVARKW_OFF R11U525_GENPKGWIRE_OFF R11U525_GENSTRUCTUNBOUND_OFF R11U525_NETKWPA_OFF R11U525_OFF R11U525_PKGALIASNOWIRE_OFF R11U525_PKGUNPWIRE_OFF R11U525_TDCHAINORDER_OFF R11U525_TDCHAINTP_OFF R11U525_TDREFNAME_OFF R11U525_TDTPWRAP_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
