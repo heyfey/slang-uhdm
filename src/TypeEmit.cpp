@@ -21240,7 +21240,52 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         structMemberAliasTs =
             fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias;
+        // § tpMemberBindsDefDefault524 (r11u524) — A STRUCT/UNION MEMBER
+        // WRITTEN AS A MODULE (OR INTERFACE) TYPE PARAMETER, WITH NO
+        // DIMENSIONS, BINDS THE DEFINITION'S DEFAULT OBJECT.  Surelog's
+        // compileTypespec (CompileType.cpp:2194-2206) finds no data type of
+        // that name and falls back to the component's parameter list, where
+        // the type_parameter's Typespec()->Actual_typespec() is the object
+        // its default compiled to; the struct typedef is compiled once and
+        // read by both views, so an OVERRIDDEN instance's member reads the
+        // default too (golden typeparam_struct_sibling_member_offset member
+        // `ar` -> logic_typespec 10:27-10:32 in every view, under
+        // `.meta_t(ar_t)`; dyn_elem_field_ff_override `sbe` ->
+        // struct_typespec sbp::sbe_t 8:11-13:4).  Ours minted a fresh
+        // logic_typespec at the member's type token (19:5-19:11, a
+        // logic_typespec even over a struct default).  uhdm2rtlil maps the
+        // default object back to the instance's binding; a fresh one reads
+        // 1 bit.  The shared object keeps its own parent.  Cases
+        // tests/probe/r11u524repro/cases/M (struct, union, anonymous struct,
+        // vector / struct defaults, named overrides, two instances, a port
+        // actual); a member written with dimensions (`T [1:0] a`) or through
+        // a module typedef of the parameter abstains (residues m05, m10 in
+        // tools/probe/r11u524repro/cases/M).  Switch R11U524_TPMEMBER_OFF.
+        UHDM::typespec* tpShared524 = nullptr;
         if (fm.getDeclaredType() &&
+            fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+            memberTypeSyn && memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
+            memberTypeSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                syntax::SyntaxKind::IdentifierName &&
+            lawOn(524, "R11U524_TPMEMBER_OFF"))
+            if (auto* tp524 = typeParamOfAlias(
+                    fm.getDeclaredType()->getType().as<TypeAliasType>()))
+                if (auto* ps524 = tp524->getParentScope();
+                    ps524 && ps524->asSymbol().kind == SymbolKind::InstanceBody)
+                    if (auto d524 = typeParamDefaultTs.find(
+                            {(const void*)&ps524->asSymbol()
+                                 .as<InstanceBodySymbol>()
+                                 .getDefinition(),
+                             std::string(tp524->name)});
+                        d524 != typeParamDefaultTs.end() && d524->second) {
+                        tpShared524 = d524->second;
+                        lawTrace(524, "§ tpMemberBindsDefDefault524",
+                                 std::string(tp524->name) + "." + std::string(fm.name));
+                    }
+        if (tpShared524) {
+            fts = tpShared524;
+        }
+        else if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().getCanonicalType().kind ==
                 SymbolKind::FixedSizeUnpackedArrayType) {
             // Unpacked-array member (foo_t f [7]): a LOC-LESS array_typespec.
@@ -22406,7 +22451,7 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         // Fresh member typespecs parent at the member; shared typedef
         // typespecs (named) keep their own parent. Elab param CLONES parent
         // them at the member's REF instead (Surelog clone form).
-        if (fts->VpiName().empty() && !ats9MainFree)
+        if (fts->VpiName().empty() && !ats9MainFree && !tpShared524)
             fts->VpiParent(tm);
         // § structMemberWrittenQueueArrayTs149 — a member WRITTEN with a queue
         // dimension hands the member's ref an array_typespec whose element is
@@ -22426,9 +22471,10 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         tm->Typespec(rt);
         // § anonMemberRefChainName134 (helper above buildStructTs).
         anonMemberRefPrefix134(fts, tm, std::string(rt->VpiFullName()));
-        if (((structCloneMemberRefParent || ats9CloneRefParent) &&
-             fts->VpiName().empty()) ||
-            memberEnumClone)
+        if (!tpShared524 &&
+            (((structCloneMemberRefParent || ats9CloneRefParent) &&
+              fts->VpiName().empty()) ||
+             memberEnumClone))
             fts->VpiParent(rt);
         // Ref* fields point at the member's type syntax.
         if (memberTypeSyn) {
@@ -22602,7 +22648,53 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         structMemberAliasTs =
             fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias;
+        // § tpMemberBindsDefDefault524 (r11u524), the UNION builder: the law
+        // and decode at buildStructTs.  A STRUCT/UNION MEMBER
+        // WRITTEN AS A MODULE (OR INTERFACE) TYPE PARAMETER, WITH NO
+        // DIMENSIONS, BINDS THE DEFINITION'S DEFAULT OBJECT.  Surelog's
+        // compileTypespec (CompileType.cpp:2194-2206) finds no data type of
+        // that name and falls back to the component's parameter list, where
+        // the type_parameter's Typespec()->Actual_typespec() is the object
+        // its default compiled to; the struct typedef is compiled once and
+        // read by both views, so an OVERRIDDEN instance's member reads the
+        // default too (golden typeparam_struct_sibling_member_offset member
+        // `ar` -> logic_typespec 10:27-10:32 in every view, under
+        // `.meta_t(ar_t)`; dyn_elem_field_ff_override `sbe` ->
+        // struct_typespec sbp::sbe_t 8:11-13:4).  Ours minted a fresh
+        // logic_typespec at the member's type token (19:5-19:11, a
+        // logic_typespec even over a struct default).  uhdm2rtlil maps the
+        // default object back to the instance's binding; a fresh one reads
+        // 1 bit.  The shared object keeps its own parent.  Cases
+        // tests/probe/r11u524repro/cases/M (struct, union, anonymous struct,
+        // vector / struct defaults, named overrides, two instances, a port
+        // actual); a member written with dimensions (`T [1:0] a`) or through
+        // a module typedef of the parameter abstains (residues m05, m10 in
+        // tools/probe/r11u524repro/cases/M).  Switch R11U524_TPMEMBER_OFF.
+        UHDM::typespec* tpShared524 = nullptr;
         if (fm.getDeclaredType() &&
+            fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+            memberTypeSyn && memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
+            memberTypeSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                syntax::SyntaxKind::IdentifierName &&
+            lawOn(524, "R11U524_TPMEMBER_OFF"))
+            if (auto* tp524 = typeParamOfAlias(
+                    fm.getDeclaredType()->getType().as<TypeAliasType>()))
+                if (auto* ps524 = tp524->getParentScope();
+                    ps524 && ps524->asSymbol().kind == SymbolKind::InstanceBody)
+                    if (auto d524 = typeParamDefaultTs.find(
+                            {(const void*)&ps524->asSymbol()
+                                 .as<InstanceBodySymbol>()
+                                 .getDefinition(),
+                             std::string(tp524->name)});
+                        d524 != typeParamDefaultTs.end() && d524->second) {
+                        tpShared524 = d524->second;
+                        lawTrace(524, "§ tpMemberBindsDefDefault524",
+                                 std::string(tp524->name) + "." + std::string(fm.name));
+                    }
+        if (tpShared524) {
+            fts = tpShared524;
+        }
+        else if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().getCanonicalType().kind ==
                 SymbolKind::FixedSizeUnpackedArrayType) {
             // Unpacked-array member (foo_t f [7]): a LOC-LESS array_typespec.
@@ -23456,7 +23548,7 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
             void402 = true;
             lawTrace(402, "taggedVoidMemberTs402", std::string(fm.name));
         }
-        if (fts->VpiName().empty() && !ats9MainFree)
+        if (fts->VpiName().empty() && !ats9MainFree && !tpShared524)
             fts->VpiParent(tm);
         // § structMemberWrittenQueueArrayTs149, the UNION half (an untagged
         // union may not carry a queue member, so this arm fires only for a

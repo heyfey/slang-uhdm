@@ -13182,7 +13182,7 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
         // vpiLocalParam off the WRITTEN keyword (paLocal_parameter_declaration).
         if (auto* dn0 = declNodeOf(ps))
             if (auto* pd0 = dn0->as_if<syntax::ParameterDeclarationBaseSyntax>();
-                pd0 && pd0->keyword.kind == parsing::TokenKind::LocalParamKeyword)
+                pd0 && pd0->keyword.kind == slang::parsing::TokenKind::LocalParamKeyword)
                 pv->VpiLocalParam(true);
         params->push_back(pv);
         // RHS from syntax (Surelog does not reduce class parameters).
@@ -13212,8 +13212,8 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
                     pv->Typespec(rt);
                     if (auto* dn408 = declNodeOf(ps))
                         if (auto* pd408 = dn408->as_if<syntax::ParameterDeclarationBaseSyntax>();
-                            pd408 && (pd408->keyword.kind == parsing::TokenKind::ParameterKeyword ||
-                                      pd408->keyword.kind == parsing::TokenKind::LocalParamKeyword))
+                            pd408 && (pd408->keyword.kind == slang::parsing::TokenKind::ParameterKeyword ||
+                                      pd408->keyword.kind == slang::parsing::TokenKind::LocalParamKeyword))
                             pv->VpiSigned(true);
                 }
             auto* pa = s.MakeParam_assign();
@@ -13316,8 +13316,8 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
                 bool kwd424 = false;
                 if (auto* dn424 = declNodeOf(ps))
                     if (auto* pd424 = dn424->as_if<syntax::ParameterDeclarationBaseSyntax>())
-                        kwd424 = pd424->keyword.kind == parsing::TokenKind::ParameterKeyword ||
-                                 pd424->keyword.kind == parsing::TokenKind::LocalParamKeyword;
+                        kwd424 = pd424->keyword.kind == slang::parsing::TokenKind::ParameterKeyword ||
+                                 pd424->keyword.kind == slang::parsing::TokenKind::LocalParamKeyword;
                 if (kwd424)
                     pv->VpiSigned(true);
             }
@@ -13410,9 +13410,9 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
                             if (auto* pd202 = dn202->as_if<
                                     syntax::ParameterDeclarationBaseSyntax>())
                                 kw202 = pd202->keyword.kind ==
-                                            parsing::TokenKind::ParameterKeyword ||
+                                            slang::parsing::TokenKind::ParameterKeyword ||
                                         pd202->keyword.kind ==
-                                            parsing::TokenKind::LocalParamKeyword;
+                                            slang::parsing::TokenKind::LocalParamKeyword;
                         if (sgn202 && kw202)
                             pv->VpiSigned(true);
                         lawTrace(202, "classValueParamIntSigned202",
@@ -13491,8 +13491,8 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
             bool k412 = false;
             if (auto* dn412 = declNodeOf(mem))
                 if (auto* pd412 = dn412->as_if<syntax::ParameterDeclarationBaseSyntax>())
-                    k412 = pd412->keyword.kind == parsing::TokenKind::ParameterKeyword ||
-                           pd412->keyword.kind == parsing::TokenKind::LocalParamKeyword;
+                    k412 = pd412->keyword.kind == slang::parsing::TokenKind::ParameterKeyword ||
+                           pd412->keyword.kind == slang::parsing::TokenKind::LocalParamKeyword;
             kw412[std::string(mem.name)] = k412;
         }
         auto isKw412 = [&](std::string_view nm) {
@@ -22851,8 +22851,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                 continue;
             for (auto* pd412 : pl412->declarations) {
                 if (pd412->kind != syntax::SyntaxKind::TypeParameterDeclaration ||
-                    pd412->keyword.kind == parsing::TokenKind::ParameterKeyword ||
-                    pd412->keyword.kind == parsing::TokenKind::LocalParamKeyword)
+                    pd412->keyword.kind == slang::parsing::TokenKind::ParameterKeyword ||
+                    pd412->keyword.kind == slang::parsing::TokenKind::LocalParamKeyword)
                     continue;
                 for (auto* ta412 : pd412->as<syntax::TypeParameterDeclarationSyntax>().declarators)
                     drop412["work@" + std::string(def412.name)].insert(
@@ -25371,6 +25371,147 @@ UHDM::design* UhdmExporter::exportDesign() {
                                                 .insert(std::string(nm110));
                                     }
                                 }
+                        // § ordTypeParamBinds524 (r11u524) — Surelog v1.88
+                        // registers a POSITIONAL data-type actual of a type
+                        // parameter exactly as the named form: the ordered
+                        // arm of DesignElaboration::elaborateInstance_
+                        // (third_party/Surelog/src/DesignCompile/
+                        // DesignElaboration.cpp:2346-2366, commit 54bd7feb10,
+                        // #4247) pushes a type Parameter on
+                        // `instance->getTypeParams()` when the parameter at
+                        // that position (`moduleParams`, the definition's
+                        // parameter declarators in source order, :2085-2093)
+                        // is a type parameter AND the actual parses as a
+                        // `data_type` (:2346-2347).  An actual that parses as
+                        // an expression (a bare or scoped type name: p02,
+                        // p03, p14) still takes the value path and binds
+                        // nothing, as in v1.87 (golden lists the
+                        // definition's object; residues
+                        // tools/probe/r11u524repro/cases/P).  Cases
+                        // tests/probe/r11u524repro/cases/P (vector, int,
+                        // bit, value-then-type and type-then-value
+                        // positions, two type parameters, mixed with a
+                        // named and a default instance; p12 the value-only
+                        // control).  So every reader of this
+                        // census (§ tpElemRebindElabPort110, § 107, § 160,
+                        // § 206, § 281, § instTypeParamSharesDef120) treats
+                        // the instance as overridden: golden
+                        // positional_type_param `work@dut.i1.T` bound to
+                        // `logic [31:0]` (14:11-14:23).  Switch
+                        // R11U524_ORDTP_OFF.
+                        if (lawOn(524, "R11U524_ORDTP_OFF"))
+                            if (auto* pva524 =
+                                    p110->as<syntax::HierarchyInstantiationSyntax>()
+                                        .parameters) {
+                                std::vector<std::string_view> names524;
+                                if (auto* ds524 = child.getDefinition().getSyntax();
+                                    ds524 && syntax::ModuleDeclarationSyntax::isKind(ds524->kind))
+                                    if (auto* pl524 = ds524->as<syntax::ModuleDeclarationSyntax>()
+                                                          .header->parameters)
+                                        for (auto* pd524 : pl524->declarations) {
+                                            if (pd524->kind ==
+                                                syntax::SyntaxKind::TypeParameterDeclaration)
+                                                for (auto* ta524 :
+                                                     pd524->as<syntax::TypeParameterDeclarationSyntax>()
+                                                         .declarators)
+                                                    names524.push_back(ta524->name.valueText());
+                                            else if (pd524->kind ==
+                                                     syntax::SyntaxKind::ParameterDeclaration)
+                                                for (auto* dc524 :
+                                                     pd524->as<syntax::ParameterDeclarationSyntax>()
+                                                         .declarators)
+                                                    names524.push_back(dc524->name.valueText());
+                                        }
+                                // v11u524 (verifier) — Surelog's `moduleParams`
+                                // (DesignElaboration.cpp:2085-2093) is every
+                                // paParam_assignment of the definition in source
+                                // order: the header items written with a
+                                // `parameter` / `localparam` keyword or a data type
+                                // (a keywordless `type T = ...` header item is a
+                                // list_of_type_assignments, SV3_1aParser.g4:323,
+                                // and is NOT one), then the body's parameter and
+                                // localparam declarators.  The positional actual at
+                                // index i binds `moduleParams[i]`, which need not
+                                // be the parameter slang assigns at that position:
+                                // golden att/B b01 (`#(type T = logic)`) binds
+                                // nothing, b06 (the same with a body localparam X)
+                                // marks X overridden; golden b07 (no header list,
+                                // body `parameter type T`) binds `work@dut.u_in.T`.
+                                // So the census registers position i only where
+                                // Surelog's name and slang's positional parameter
+                                // agree, and takes the body parameters of a
+                                // definition with no header list.  Cases
+                                // tests/probe/v11u524repro/cases/B.  Switch
+                                // R11V524_MODPARAMS_OFF (the implementer's header
+                                // list).
+                                std::vector<std::string_view> slOrd524;
+                                const bool mp524 = fixOn(524, "R11V524_MODPARAMS_OFF");
+                                if (mp524) {
+                                    names524.clear();
+                                    auto* ds524 = child.getDefinition().getSyntax();
+                                    const syntax::ModuleDeclarationSyntax* md524 =
+                                        ds524 && syntax::ModuleDeclarationSyntax::isKind(ds524->kind)
+                                            ? &ds524->as<syntax::ModuleDeclarationSyntax>()
+                                            : nullptr;
+                                    auto take524 = [&](const syntax::ParameterDeclarationBaseSyntax& pb,
+                                                       bool header) {
+                                        const bool kw =
+                                            pb.keyword.kind == slang::parsing::TokenKind::ParameterKeyword ||
+                                            pb.keyword.kind == slang::parsing::TokenKind::LocalParamKeyword;
+                                        const bool local =
+                                            pb.keyword.kind == slang::parsing::TokenKind::LocalParamKeyword;
+                                        std::vector<std::string_view> nm;
+                                        if (pb.kind == syntax::SyntaxKind::TypeParameterDeclaration) {
+                                            for (auto* ta : pb.as<syntax::TypeParameterDeclarationSyntax>()
+                                                                .declarators)
+                                                nm.push_back(ta->name.valueText());
+                                            if (kw || !header)
+                                                names524.insert(names524.end(), nm.begin(), nm.end());
+                                        }
+                                        else if (pb.kind == syntax::SyntaxKind::ParameterDeclaration) {
+                                            for (auto* dc : pb.as<syntax::ParameterDeclarationSyntax>()
+                                                                .declarators)
+                                                nm.push_back(dc->name.valueText());
+                                            names524.insert(names524.end(), nm.begin(), nm.end());
+                                        }
+                                        if (!local && (header || !md524->header->parameters))
+                                            slOrd524.insert(slOrd524.end(), nm.begin(), nm.end());
+                                    };
+                                    if (md524) {
+                                        if (auto* pl524 = md524->header->parameters)
+                                            for (auto* pd524 : pl524->declarations)
+                                                take524(*pd524, true);
+                                        for (auto* mb524 : md524->members)
+                                            if (mb524->kind == syntax::SyntaxKind::ParameterDeclarationStatement)
+                                                take524(*mb524->as<syntax::ParameterDeclarationStatementSyntax>()
+                                                             .parameter,
+                                                        false);
+                                    }
+                                }
+                                size_t i524 = 0;
+                                for (auto* pa524 : pva524->parameters) {
+                                    if (pa524->kind != syntax::SyntaxKind::OrderedParamAssignment)
+                                        break;
+                                    const syntax::ExpressionSyntax* ex524 =
+                                        pa524->as<syntax::OrderedParamAssignmentSyntax>().expr;
+                                    if (i524 < names524.size() && ex524 &&
+                                        (!mp524 || (i524 < slOrd524.size() &&
+                                                    slOrd524[i524] == names524[i524])) &&
+                                        syntax::DataTypeSyntax::isKind(ex524->kind) &&
+                                        ex524->kind != syntax::SyntaxKind::NamedType &&
+                                        ex524->kind != syntax::SyntaxKind::TypeReference) {
+                                        auto* ps524 = child.body.find(names524[i524]);
+                                        if (ps524 && ps524->kind == SymbolKind::TypeParameter) {
+                                            lawTrace(524, "§ ordTypeParamBinds524",
+                                                     child.getHierarchicalPath() + " " +
+                                                         std::string(names524[i524]));
+                                            ovr110["work@" + child.getHierarchicalPath()]
+                                                .insert(std::string(names524[i524]));
+                                        }
+                                    }
+                                    ++i524;
+                                }
+                            }
                         break;
                     }
                 for (auto& gm : child.body.members())
