@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3609. Cases in the gate: 34639, tied to one law 33388, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2937;
+Laws with a commit on this branch: 2943;
 laws with cases in the gate: 2630.
 
 ## 1. Laws
@@ -531,7 +531,7 @@ laws with cases in the gate: 2630.
 - also mentioned by: r10sd9repro r10uvm19repro r10uvm42repro
 
 ### `arrayElemUdpFormConnWhole526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -9486,7 +9486,7 @@ laws with cases in the gate: 2630.
 - also mentioned by: r11u526repro
 
 ### `enumCastInitReduced526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/TypeEmit.cpp(4)
@@ -14142,7 +14142,7 @@ laws with cases in the gate: 2630.
 - also mentioned by: r11u186repro r11u194verify
 
 ### `ifaceArrSliceConnPartSel526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -14609,7 +14609,7 @@ laws with cases in the gate: 2630.
 - also mentioned by: r10uvm226repro r10v223repro r10v225repro
 
 ### `ifacePathMultiSelVarSel526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/ExprEmit.cpp(2)
@@ -21792,7 +21792,7 @@ laws with cases in the gate: 2630.
 - cases in the evidence (tools/probe/): r11u451repro/cases/DI/di02/dut.sv r11u451repro/cases/DI/di05/dut.sv r11u451repro/cases/DN/dn01/dut.sv r11u451repro/cases/DN/dn02/dut.sv r11u451repro/evidence/residue/IR/ir01/dut.sv? v11u451repro/cases/VL/vl05/dut.sv v11u451repro/cases/VL/vl08/dut.sv
 
 ### `pkgElabCallFoldWide526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/ParamEmit.cpp(7)
@@ -30516,7 +30516,7 @@ laws with cases in the gate: 2630.
 - cases in the evidence (tools/probe/): r11u512repro/cases/EN/e06_xz_typedef/dut.sv? r11u512repro/cases/IFF/c03_param/dut.sv? r11u512repro/cases/IFF/c05_paramimply/dut.sv? r11u512repro/cases/IK/k04_param/dut.sv? r11u512repro/cases/IK/k07_struct/dut.sv? r11u512repro/cases/PR/p01_implicit_range/dut.sv? r11u512repro/cases/SS/s05_param/dut.sv? r11u512repro/cases/UX/u02_logic8_z1/dut.sv? r11u512repro/cases/UX/u06_localparam_read/dut.sv?
 
 ### `unkBinCastWildcardImage526`
-- commits: none on this branch
+- commits: a9fe029b4
 - pass: r11u526repro (verified by v11u526repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11U526_ENUMCASTRED_OFF R11U526_IFPATHVARSEL_OFF R11U526_IFSLICEPS_OFF R11U526_OFF R11U526_PKGCALLWIDE_OFF R11U526_UNKCASTIMG_OFF R11V526_CALLSELF_OFF R11V526_ECAST_OFF R11V526_OFF
 - source: src/ParamEmit.cpp(5)
