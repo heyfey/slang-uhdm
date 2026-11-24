@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3590. Cases in the gate: 34449, tied to one law 33198, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2916;
+Laws with a commit on this branch: 2924;
 laws with cases in the gate: 2614.
 
 ## 1. Laws
@@ -2529,7 +2529,7 @@ laws with cases in the gate: 2614.
 - also mentioned by: r11u512repro
 
 ### `caReuseOrigNarrow522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -3181,7 +3181,7 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): none
 
 ### `castLogicArm522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ExprEmit.cpp(1)
@@ -16364,7 +16364,7 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `keywordCastArms522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF R11V522_BITTYPEDEF_OFF R11V522_NOARMCAST_OFF R11V522_OFF R11V522_STRUCTCAST_OFF
 - source: src/ExprEmit.cpp(3)
@@ -20092,7 +20092,7 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): v11u491repro/cases/VP/vp27/dut.sv v11u491repro/cases/VP/vp33/dut.sv v11u491repro/cases/VP/vp36/dut.sv
 
 ### `ovRefWideBin522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ParamEmit.cpp(2)
@@ -21221,7 +21221,7 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): r11u72repro/grid/t4_pred72.sv
 
 ### `patWideBin522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ParamEmit.cpp(4)
@@ -25940,7 +25940,7 @@ laws with cases in the gate: 2614.
 - also mentioned by: r11u170verify
 
 ### `sizeCastXzFill522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ExprEmit.cpp(2)
@@ -26671,7 +26671,7 @@ laws with cases in the gate: 2614.
 - also mentioned by: r11u55repro r11v55repro
 
 ### `structPatParamCastFolds522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -28093,7 +28093,7 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): r11u231repro/cases/TI/t02/dut.sv r11u231repro/cases/TI/t09/dut.sv r11u231repro/cases/TI/t14/dut.sv r11u231repro/cases/TI/t16/dut.sv r11u231repro/cases/TI/t18/dut.sv r11u231repro/cases/TI/t18/pk.sv?
 
 ### `topTypeCastFolds522`
-- commits: none on this branch
+- commits: 2d4c9c27b
 - pass: r11u522repro (verified by v11u522repro)
 - switches: R11U522_CASTLOGICARM_OFF R11U522_KWCASTARM_OFF R11U522_OFF R11U522_OVREFWIDEBIN_OFF R11U522_PATWIDEBIN_OFF R11U522_REUSEORIG_OFF R11U522_SIZECASTXZ_OFF R11U522_STRUCTPATCAST_OFF R11U522_TOPCAST_OFF
 - source: src/ExprEmit.cpp(4)
