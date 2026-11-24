@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3637. Cases in the gate: 34937, tied to one law 33686, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2966;
+Laws with a commit on this branch: 2971;
 laws with cases in the gate: 2655.
 
 ## 1. Laws
@@ -17984,7 +17984,7 @@ laws with cases in the gate: 2655.
 - cases in the evidence (tools/probe/): r11u430repro/cases/CA/ca10/dut.sv r11u430repro/cases/CA/ca11/dut.sv r11u430repro/cases/CA/ca12/dut.sv v11u430repro/cases/VM/vm15/dut.sv v11u430repro/cases/VM/vm17/dut.sv v11u430repro/cases/VM/vm20/dut.sv v11u430repro/cases/VM/vm21/dut.sv v11u430repro/cases/VM/vm24/dut.sv
 
 ### `modArrEmptyConnPort531v`
-- commits: none on this branch
+- commits: 064481c72
 - pass: - (verified by v11u531repro)
 - switches: R11V531_EMPTYPORT_OFF R11V531_SIGNSPAN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -18001,7 +18001,7 @@ laws with cases in the gate: 2655.
 - cases in the evidence (tools/probe/): v11u460repro/cases/VZ/vz03/dut.sv v11u460repro/cases/VZ/vz06/dut.sv v11u460repro/cases/VZ/vz11/dut.sv v11u460repro/cases/VZ/vz15/dut.sv v11u460repro/cases/VZ/vz17/dut.sv v11u460repro/cases/VZ/vz18/dut.sv
 
 ### `modArrSizeFormSymbolic531`
-- commits: none on this branch
+- commits: 064481c72
 - pass: r11u531repro (verified by v11u531repro)
 - switches: R11U531_MODARRSIZESYM_OFF R11U531_OFF R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -18009,7 +18009,7 @@ laws with cases in the gate: 2655.
 - cases in the evidence (tools/probe/): r11u531repro/cases/fl/f08_pkg_param_size/dut.sv? r11u531repro/cases/fl/f12_genblk_func_local/dut.sv? r11u531repro/cases/gf/g01_mod_genif_formal/dut.sv? r11u531repro/cases/gf/g02_iface_genif_formal/dut.sv? r11u531repro/cases/gf/g03_mod_body_formal/dut.sv? r11u531repro/cases/gf/g04_mod_genif_nocall/dut.sv? r11u531repro/cases/gf/g05_mod_genif_call_inside/dut.sv? r11u531repro/cases/sp/s03_pat_params_noinst/dut.sv? r11u531repro/cases/sp/s04_pat_localparams/dut.sv? v11u531repro/cases/vf/vf01_program_func/dut.sv? v11u531repro/cases/vf/vf02_class_method_modparam/dut.sv? v11u531repro/cases/vf/vf03_pkg_class_method/dut.sv? v11u531repro/cases/vf/vf04_bits_size/dut.sv? v11u531repro/cases/vf/vf10_logic_signed_packed/dut.sv? v11u531repro/cases/vf/vf12_range_form/dut.sv? v11u531repro/cases/vf/vf13_nested_block/dut.sv? v11u531repro/cases/vf/vf14_func_localparam/dut.sv? v11u531repro/cases/vf/vf16_typedef_elem/dut.sv? v11u531repro/cases/vf/vf21_genblk_func/dut.sv? v11u531repro/cases/vf/vf22_unit_param/dut.sv? v11u531repro/cases/vm/vm02_genblk_size_expr/dut.sv? v11u531repro/cases/vm/vm03_pkg_param_size/dut.sv? v11u531repro/cases/vm/vm06_iface_inst_in_iface/dut.sv? v11u531repro/cases/vm/vm08_two_dims/dut.sv? v11u531repro/cases/vm/vm15_genblk_empty_port/dut.sv? v11u531repro/cases/vp/vp01_assign_cast_portlist/dut.sv? v11u531repro/cases/vp/vp03_genblk_localparam/dut.sv? v11u531repro/cases/vp/vp04_nested_pattern/dut.sv? v11u531repro/cases/vp/vp07_typeparam_pattern/dut.sv? v11u531repro/cases/vp/vp12_array_of_struct_param/dut.sv? v11u531repro/cases/vp/vp17_unpacked_struct/dut.sv?
 
 ### `modArrayBoundRefArrayPath146`
-- commits: 3e06cad25
+- commits: 064481c72 3e06cad25
 - pass: r11u146repro (verified by v11u146repro)
 - switches: R11U146_CASTKEYFILE_OFF R11U146_CLSTDPKG_OFF R11U146_ESCCOL_OFF R11U146_MODARRBOUND_OFF R11U146_OFF R11U146_PATHBASE_OFF R11U146_PORTEXPRDEF_OFF R11U146_PORTEXPRLOC_OFF R11U146_PORTINIT_OFF R11U146_TFARGTD_OFF R11U146_TPCALHS_OFF R11U146_TPSTRUCTKW_OFF R11U146_UCPIF_OFF R11U146_UCPLOC_OFF R11U148_E2_OFF R11U148_EP_OFF R11U148_EV_OFF R11U148_E_OFF R11U148_I_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -21309,7 +21309,7 @@ laws with cases in the gate: 2655.
 - also mentioned by: r11u109repro r11u435repro r11u66repro r11u78repro
 
 ### `patMemberPortListKeepsRef531`
-- commits: none on this branch
+- commits: 064481c72
 - pass: r11u531repro (verified by v11u531repro)
 - switches: R11U531_PATPORTLISTREF_OFF R11U531_TFLOCALDIMSYM_OFF
 - source: src/ExprEmit.cpp(2)
@@ -28043,7 +28043,7 @@ laws with cases in the gate: 2655.
 - cases in the evidence (tools/probe/): r11u275repro/cases/TA/ta01_func_range/dut.sv r11u275repro/cases/TA/ta03_size_ctl/dut.sv v11u275repro/cases/VA/va01_desc_range/dut.sv v11u275repro/cases/VA/va02_param_range/dut.sv v11u275repro/cases/VA/va04_two_declarators/dut.sv v11u275repro/cases/VA/va07_initializer/dut.sv v11u275repro/cases/VA/va08_macro_range/dut.sv v11u275repro/cases/VA/va10_spaces/dut.sv v11u275repro/cases/VA/va11_size_ctl/dut.sv v11u275repro/cases/VA/va12_crlf/dut.sv
 
 ### `tfLocalArrSignedElemSpan531`
-- commits: none on this branch
+- commits: 064481c72
 - pass: r11u531repro (verified by v11u531repro)
 - switches: R11U531_MODARRSIZESYM_OFF R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF R11U531_TFLOCALDIMSYM_OFF R11V531_EMPTYPORT_OFF R11V531_SIGNSPAN_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -28060,7 +28060,7 @@ laws with cases in the gate: 2655.
 - cases in the evidence (tools/probe/): v11u452repro/cases/VC/vc03/dut.sv v11u452repro/cases/VC/vc04/dut.sv v11u452repro/cases/VC/vc05/dut.sv v11u452repro/cases/VC/vc06/dut.sv v11u452repro/cases/VC/vc07/dut.sv v11u452repro/cases/VC/vc09/dut.sv v11u452repro/cases/VC/vc10/dut.sv v11u452repro/cases/VC/vc11/dut.sv v11u452repro/cases/VC/vc12/dut.sv v11u452repro/cases/VC/vc13/dut.sv v11u452repro/cases/VC/vc14/dut.sv v11u452repro/cases/VC/vc15/dut.sv v11u452repro/cases/VC/vc16/dut.sv v11u452repro/cases/VC/vc17/dut.sv
 
 ### `tfLocalDimSizeSymbolic531`
-- commits: none on this branch
+- commits: 064481c72
 - pass: r11u531repro (verified by v11u531repro)
 - switches: R11U531_PATPORTLISTREF_OFF R11U531_TFARRSIGNSPAN_OFF R11U531_TFLOCALDIMSYM_OFF
 - source: src/TypeEmit.cpp(2)
