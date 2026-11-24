@@ -1037,6 +1037,67 @@ inline bool hasVarKeywordDecl(const Symbol& sym) {
     return false;
 }
 
+// § arrElemPackedAggWrap523 verifier fences (v11u523; cases
+// tests/probe/v11u523repro/cases).  Surelog's makeVar_ wrap
+// (ElaborationStep.cpp:2206-2217) runs only on the bare body declaration whose
+// typedef var is an enum_var / struct_var:
+//  - a body declaration spelled with `var` (`var s_t [1:0] r [2];`,
+//    `var nib_t [1:0] w;` in a generate block, `var e_t [1:0] x;` in an
+//    interface) takes the typespec road instead: golden's element is a
+//    packed_array_var over a packed_array_typespec with no ranges (aggregate
+//    leaf) or a logic_var over a logic_typespec (vector typedef), so the
+//    pass-523 rewrites abstain (R11V523_VARKW_OFF);
+//  - a typedef that itself holds packed dims under further written dims
+//    (`typedef e_t [1:0] ea_t; ea_t [2:0] a [2];`) builds a packed_array_var
+//    already, which makeVar_ does not wrap: golden is a bare
+//    packed_array_var on the typedef's typespec (R11V523_TDDIMS_OFF);
+//  - a body NET declaration (`wire e_t [1:0] w [2];`) stays an array_net of
+//    enum_nets, where a port (`input wire e_t [1:0] i [2]`) is the array_var
+//    (R11V523_NETENUM_OFF).
+inline bool varKwFence523(const Symbol& sym) {
+    if (!hasVarKeywordDecl(sym) || !fixOn(523, "R11V523_VARKW_OFF"))
+        return false;
+    lawTrace(523, "v523 varKwFence", std::string(sym.name));
+    return true;
+}
+inline bool tdDimsFence523(const Type& t) {
+    const Type* e = &t;
+    while (e->kind == SymbolKind::PackedArrayType)
+        e = &e->as<PackedArrayType>().elementType;
+    if (e->kind != SymbolKind::TypeAlias ||
+        e->getCanonicalType().kind != SymbolKind::PackedArrayType)
+        return false;
+    // A VECTOR typedef (`typedef logic [3:0] nib_t`, `logic [1:0][3:0]`) is a
+    // packed array of scalars: the logic_var road, not this fence.
+    const Type* l = &e->getCanonicalType();
+    while (l->getCanonicalType().kind == SymbolKind::PackedArrayType)
+        l = &l->getCanonicalType().as<PackedArrayType>().elementType;
+    if (l->getCanonicalType().kind == SymbolKind::ScalarType ||
+        !fixOn(523, "R11V523_TDDIMS_OFF"))
+        return false;
+    lawTrace(523, "v523 tdDimsFence", std::string(e->name));
+    return true;
+}
+inline bool bodyNetFence523(const Symbol& sym) {
+    if (sym.kind != SymbolKind::Net)
+        return false;
+    bool bodyNet = false;
+    for (auto p = sym.getSyntax(); p; p = p->parent) {
+        if (p->kind == syntax::SyntaxKind::NetDeclaration) {
+            bodyNet = true;
+            break;
+        }
+        if (p->kind == syntax::SyntaxKind::DataDeclaration ||
+            p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+            p->kind == syntax::SyntaxKind::PortDeclaration)
+            break;
+    }
+    if (!bodyNet || !fixOn(523, "R11V523_NETENUM_OFF"))
+        return false;
+    lawTrace(523, "v523 bodyNetFence", std::string(sym.name));
+    return true;
+}
+
 // True when a declaration's type is written with a `::` SCOPE qualifier
 // (`pkg::Struct x;`). Surelog's elaborated signal shape keys on the written
 // spelling, not on where the typedef actually lives: probe-verified that

@@ -54,6 +54,40 @@ int& ifaceDefArrNet436();  // § ifaceDefArrNetDimSym436 (TypeEmit.cpp)
 // probe r10earl54repro/v3_v54, v11u110repro/brk/v3/a36_escaped_inst_name).
 // A location inside a macro expansion keeps the hand-written span (nameSpan's
 // macro branch is not this law's).  Switch R11U295_ESCNAMESPAN_OFF.
+// § genCaConstVarIntKind523 (r11u523, R11U523_GENCAVARKIND_OFF; cases
+// tools/probe/r11u523repro/cases/GC) — the generate-scope cont_assign fold of
+// a NEVER-WRITTEN const-initialised variable read ("A gen CA RHS mixing
+// params with NEVER-WRITTEN const-init module vars") substitutes a variable's
+// initializer only for the variable kinds Surelog's value lookup substitutes:
+// CompileHelper::getValue walks the netlist variables and returns a
+// variable's Expr() only for int_var, integer_var, real_var, short_int_var
+// and long_int_var (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:1276-1289),
+// the same predefined-integer gate the module-level twin (constVarRhs) reads.
+// A `reg q_reg = 1'b0` / `logic [3:0] r = '0` is a logic_var: golden keeps the
+// reference (uhdm2rtlil genscope_two_procs_same_reg, genscope_memory_byte_enable_write:
+// golden `ref_obj q_reg`, ours the folded `BIN:0`, and the plugin then never
+// saw the register's driver).  Returns true when the law refuses the fold.
+static bool genCaConstVarNotIntKind523(const Symbol& v, const std::string& scope) {
+    auto dt = v.getDeclaredType();
+    if (!dt)
+        return false;
+    auto& ct = dt->getType().getCanonicalType();
+    bool intKind = false;
+    if (ct.kind == SymbolKind::PredefinedIntegerType) {
+        auto k = ct.as<PredefinedIntegerType>().integerKind;
+        intKind = k == PredefinedIntegerType::Int ||
+                  k == PredefinedIntegerType::Integer ||
+                  k == PredefinedIntegerType::ShortInt ||
+                  k == PredefinedIntegerType::LongInt;
+    }
+    else if (ct.kind == SymbolKind::FloatingType)
+        intKind = ct.as<FloatingType>().floatKind == FloatingType::Real;
+    if (intKind || !lawOn(523, "R11U523_GENCAVARKIND_OFF"))
+        return false;
+    lawTrace(523, "§ genCaConstVarIntKind523", scope + " " + std::string(v.name));
+    return true;
+}
+
 static bool escNameSpanOn295() {
     static const bool on = lawOn(295, "R11U295_ESCNAMESPAN_OFF");
     return on;
@@ -36038,6 +36072,30 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     gvars->push_back(pavP);
                     continue;
                 }
+                // § genVecTypedefPackedVar523 (r11u523,
+                // R11U523_GENVECTD_OFF; cases tools/probe/r11u523repro/cases/GG)
+                // — a packed array WRITTEN over a VECTOR typedef
+                // (`be_t [WAYS-1:0] be;`, be_t = logic [7:0]) in a generate
+                // block is the module body's packed_array_var too: the
+                // typedef's per-var named clone as its typespec, one vpiRange
+                // per written dim and a logic_var element (makeVar_'s typedef
+                // arm, ElaborationStep.cpp:1809-1830 then :2206-2217 for the
+                // dims; the module road is emitVectorTypedefArrayVar).  The
+                // generate road knew only the struct/enum leaf and fell to a
+                // logic_var over a flat logic_typespec, which uhdm2rtlil read
+                // without its element geometry (genscope_packed_be: `'1`
+                // filled one bit per element).
+                // § genVecTypedefPackedVar523 fence (v11u523,
+                // R11V523_VARKW_OFF): `var nib_t [1:0] w;` stays a logic_var.
+                if (lawOn(523, "R11U523_GENVECTD_OFF") && !varKwFence523(gm))
+                    if (auto* vavG = emitVectorTypedefArrayVar(
+                            gm, std::string(gm.name), vfullP,
+                            (UHDM::instance*)(UHDM::BaseClass*)gs)) {
+                        lawTrace(523, "§ genVecTypedefPackedVar523", vfullP);
+                        netMap[&gm] = vavG;
+                        gvars->push_back(vavG);
+                        continue;
+                    }
             }
             // Unpacked-array locals: the standard elab array_var (folded
             // ranges, bare array_typespec ref), parented at the gen_scope.
@@ -37709,7 +37767,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     [&](auto& v9, const NamedValueExpression& nv9) {
                         if (nv9.symbol.kind == SymbolKind::Parameter) {
                         }
-                        else if (nv9.symbol.kind == SymbolKind::Variable) {
+                        else if (nv9.symbol.kind == SymbolKind::Variable &&
+                                 !genCaConstVarNotIntKind523(nv9.symbol,
+                                                             fullName)) {
                             auto dt9 = nv9.symbol.getDeclaredType();
                             const Expression* ini9 =
                                 dt9 ? dt9->getInitializer() : nullptr;
@@ -63124,6 +63184,33 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             lawOn(450, "R11U450_IFCPORTNET_OFF")) {
             pb450 = true;
         }
+        // § ifcVarPackedAggWrap523 (r11u523, R11U523_IFCPKAGG_OFF; cases
+        // tools/probe/r11u523repro/cases/GI) — an interface variable whose
+        // type is a packed array WRITTEN over an enum or packed-struct typedef
+        // (`flit_t [CH-1:0] flit;`) is, in the interface's elaborated HOME
+        // view, the same packed_array_var the module body lists: makeVar_
+        // wraps the typedef's struct_var / enum_var in a packed_array_var
+        // carrying the written dims (ElaborationStep.cpp:2206-2217), and
+        // the interface instance reaches makeVar_ through the same netlist
+        // elaboration.  The interface road asked makeVar and wrote a struct_var
+        // over a packed_array_typespec, which uhdm2rtlil read as one struct
+        // (iface_array_elem_struct_member_elem_field: `wire \f[1].flit`
+        // 1 bit where golden's is 32).  Port views and header ports keep the
+        // old road.
+        if (!portView && !it.port && it.sym->kind == SymbolKind::Variable &&
+            it.sym->getDeclaredType() &&
+            it.sym->getDeclaredType()->getType().kind == SymbolKind::PackedArrayType &&
+            // § ifcVarPackedAggWrap523 fences (v11u523, R11V523_VARKW_OFF,
+            // R11V523_TDDIMS_OFF): `var s_t [1:0] y;` and `ea_t [1:0] x;`
+            // (ea_t holding dims) keep the old road.
+            lawOn(523, "R11U523_IFCPKAGG_OFF") && !varKwFence523(*it.sym) &&
+            !tdDimsFence523(it.sym->getDeclaredType()->getType()))
+            if (auto* pav523 = emitPackedStructArrayVar(*it.sym, name, fullName, iface)) {
+                lawTrace(523, "§ ifcVarPackedAggWrap523", fullName);
+                netMap[it.sym] = pav523;
+                vars->push_back(pav523);
+                continue;
+            }
         auto* v = makeVar(*it.sym, /*portBacked=*/pb450);
         if (pb450 && !v)
             lawTrace(450, "ifcAnsiLogicPortNet450", fullName);

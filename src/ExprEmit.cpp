@@ -27321,6 +27321,105 @@ static const Expression* foldedCastChain493(Compilation& comp,
 }
 } // namespace
 
+// § pkgPatParamSubst523 (r11u523, R11U523_PKGPATSUBST_OFF; cases
+// tools/probe/r11u523repro/cases/GT) — the VALUE of a keyed assignment-pattern
+// item (`'{default: p::D}`, `'{key: p::D}`) that names a PACKAGE parameter is
+// replaced by the parameter's value: CompileHelper's tagged-pattern compile
+// hands a ref_obj value to getValue(name, Reduce::Yes)
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4677-4697;
+// the component's OWN parameter is spared only when the component takes
+// port parameters), and getValue's `pkg::name` arm returns the package's
+// complex value, attaches the declaring parameter's typespec and flattens
+// the pattern (CompileExpression.cpp:1067-1114).  For a packed-struct
+// parameter whose initializer is a member-keyed pattern of literals that is
+// an assignment-pattern operation (vpiOpType 75) at the initializer's span,
+// parented at the package param_assign, typed by a ref_typespec named after
+// the package onto the struct typedef's typespec, whose operands are the
+// member literals in declaration order.  Golden array_default_struct_pattern
+// / array2d_row_default_elem_write (ours a ref_obj `p::D`, which uhdm2rtlil
+// filled bitwise with 1s).  Abstains on any other initializer shape (a
+// default: key, a nested pattern, a non-literal member value), on a non-struct
+// parameter and on a name that is not written package-scoped.
+UHDM::operation* UhdmExporter::pkgPatParamSubst523(const Expression& v,
+                                                   const std::string& prefix,
+                                                   NetMap& netMap) {
+    auto& sv = stripImplicitConv(v);
+    if (sv.kind != ExpressionKind::NamedValue || !sv.syntax ||
+        sv.syntax->kind != syntax::SyntaxKind::ScopedName)
+        return nullptr;
+    auto& sym = sv.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return nullptr;
+    auto* sc = sym.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::Package)
+        return nullptr;
+    auto& ps = sym.as<ParameterSymbol>();
+    auto& dty = ps.getType();
+    if (dty.kind != SymbolKind::TypeAlias ||
+        dty.getCanonicalType().kind != SymbolKind::PackedStructType)
+        return nullptr;
+    auto* init = ps.getInitializer();
+    if (!init)
+        return nullptr;
+    auto& ic = stripImplicitConv(*init);
+    if (ic.kind != ExpressionKind::StructuredAssignmentPattern)
+        return nullptr;
+    auto& sap = ic.as<StructuredAssignmentPatternExpression>();
+    if (sap.defaultSetter || !sap.typeSetters.empty() || !sap.indexSetters.empty())
+        return nullptr;
+    auto& st = dty.getCanonicalType().as<PackedStructType>();
+    std::vector<const Expression*> vals;
+    for (auto& fld : st.membersOfType<FieldSymbol>()) {
+        const Expression* fv = nullptr;
+        for (auto& ms : sap.memberSetters)
+            if (ms.member == &fld)
+                fv = ms.expr;
+        if (!fv)
+            return nullptr;
+        auto& lf = stripImplicitConv(*fv);
+        if (lf.kind != ExpressionKind::IntegerLiteral)
+            return nullptr;
+        vals.push_back(&lf);
+    }
+    if (vals.empty() || vals.size() != sap.memberSetters.size())
+        return nullptr;
+    // The struct typespec of the package's DEFINITION listing (golden spans
+    // the `struct packed {...}` text, not the elaborated typedef's).
+    UHDM::typespec* ts = nullptr;
+    if (auto it2 = typedefTs.find(&dty); it2 != typedefTs.end())
+        ts = it2->second;
+    else if (auto it = pkgTopTypedefTs.find((const void*)&dty); it != pkgTopTypedefTs.end())
+        ts = it->second;
+    if (!ts || ts->UhdmType() != UHDM::uhdmstruct_typespec)
+        return nullptr;
+    if (!lawOn(523, "R11U523_PKGPATSUBST_OFF"))
+        return nullptr;
+    auto* op = s.MakeOperation();
+    op->VpiOpType(vpiAssignmentPatternOp);
+    setLoc(op, init->sourceRange);
+    if (auto pit = pkgValuePa38.find(&sym); pit != pkgValuePa38.end() && pit->second)
+        op->VpiParent(pit->second);
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiParent(op);
+    rt->VpiFullName(std::string(sc->asSymbol().name));
+    rt->Actual_typespec(ts);
+    op->Typespec(rt);
+    auto* ops = s.MakeAnyVec();
+    bool sF = forceConstParent, sS = suppressConstParent;
+    forceConstParent = true;
+    suppressConstParent = false;
+    for (auto* lf : vals)
+        if (auto* e = emitExpr(*lf, op, prefix, netMap)) {
+            e->VpiParent(op);
+            ops->push_back(e);
+        }
+    forceConstParent = sF;
+    suppressConstParent = sS;
+    op->Operands(ops);
+    lawTrace(523, "§ pkgPatParamSubst523", prefix + " " + std::string(sym.name));
+    return op;
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -61082,7 +61181,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     bool sup0 = suppressConstParent, fcp0 = forceConstParent;
                     suppressConstParent = true;
                     forceConstParent = false;
-                    if (auto* e = emitExpr(*ap.defaultSetter, op, prefix, netMap)) {
+                    UHDM::any* subst523 = pkgPatParamSubst523(*ap.defaultSetter, prefix, netMap);
+                    if (auto* e = subst523 ? subst523
+                                           : emitExpr(*ap.defaultSetter, op, prefix, netMap)) {
                         if (dvSyn147)
                             nestedDefaultTsLoc147(
                                 (UHDM::any*)e, dvSyn147,

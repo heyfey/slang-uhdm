@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3590. Cases in the gate: 34449, tied to one law 33198, listed with `?`
+Laws: 3596. Cases in the gate: 34489, tied to one law 33238, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 2924;
-laws with cases in the gate: 2614.
+laws with cases in the gate: 2619.
 
 ## 1. Laws
 
@@ -367,6 +367,22 @@ laws with cases in the gate: 2614.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10earl33repro/b3_text.sv r10earl33repro/v4_more.sv
 - also mentioned by: r10earl44repro r10vearl71repro
+
+### `arrElemPackedAggWrap523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_ARRELEMPKAGG_OFF R11U523_ARRELEMPKVEC_OFF R11U523_ARRPKENUMVAR_OFF R11U523_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
+- source: src/TypeEmit.cpp(8)
+- cases in the gate (tests/probe/): r11u523repro/cases/GA/ga03_enum_unp_nodims v11u523repro/cases/VA/va05_logic_vec_control
+- cases in the evidence (tools/probe/): r11u523repro/cases/GA/ga01_pkg_enum_pk_unp/dut.sv r11u523repro/cases/GA/ga02_local_struct_pk_unp/dut.sv r11u523repro/cases/GA/ga04_vector_typedef_pk_unp/dut.sv r11u523repro/cases/GA/ga05_typedef_holds_dims/dut.sv r11u523repro/cases/GA/ga06_child_port_pk_unp/dut.sv r11u523repro/cases/GA/ga07_pkg_struct_pk_unp_var/dut.sv v11u523repro/cases/VA/va01_enum_pk_unp2d/dut.sv v11u523repro/cases/VA/va02_struct_pk2_unp/dut.sv v11u523repro/cases/VA/va03_union_pk_unp/dut.sv v11u523repro/cases/VA/va04_alias_of_struct/dut.sv v11u523repro/cases/VA/va06_struct_pk_unp_init/dut.sv v11u523repro/cases/VA/va07_class_prop/dut.sv v11u523repro/cases/VA/va08_pkg_var/dut.sv v11u523repro/cases/VA/va09_block_local/dut.sv v11u523repro/cases/VA/va10_input_struct_port/dut.sv v11u523repro/cases/VA/va13_pkg_vec_td/dut.sv v11u523repro/cases/VA/va14_bit_vec_td/dut.sv v11u523repro/cases/VA/va15_enum_pk_dyn_control/dut.sv v11u523repro/cases/VA/va16_td_dims_plus_dims/dut.sv v11u523repro/cases/VA/va17_signed_struct/dut.sv v11u523repro/cases/VA/va18_genif_struct_pk_unp/dut.sv v11u523repro/cases/VA/va19_genfor_enum_pk_unp/dut.sv v11u523repro/cases/VA/va20_iface_arr_var/dut.sv v11u523repro/cases/VA/va21_typeparam_elem/dut.sv v11u523repro/cases/VA/va22_ff_member_write/dut.sv v11u523repro/cases/VA/va23_enum_pk_unp_range_asc/dut.sv v11u523repro/cases/VA/va24_struct_pkg_enum_member/dut.sv v11u523repro/cases/VA/va25_param_dims/dut.sv v11u523repro/cases/VA/va26_var_kw_struct/dut.sv v11u523repro/cases/VA/va27_var_kw_enum/dut.sv v11u523repro/cases/VA/va28_wire_struct/dut.sv v11u523repro/cases/VA/va31_vec2d_td_unp/dut.sv v11u523repro/cases/VA/va32_struct_td_dims_plus_dims/dut.sv v11u523repro/cases/VA/va33_inout_port_struct/dut.sv v11u523repro/cases/VA/va34_output_vec_td_port/dut.sv v11u523repro/cases/VG/vg13_gen_var_kw_vec_td/dut.sv
+
+### `arrElemPackedEnumIsVar523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_ARRELEMPKAGG_OFF R11U523_ARRELEMPKVEC_OFF R11U523_ARRPKENUMVAR_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
+- source: src/TypeEmit.cpp(3)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): r11u523repro/cases/GA/ga06_child_port_pk_unp/dut.sv v11u523repro/cases/VA/va11_enum_ports_in_out/dut.sv v11u523repro/cases/VA/va12_wire_enum_net/dut.sv v11u523repro/cases/VA/va29_input_wire_enum_port/dut.sv v11u523repro/cases/VA/va30_output_var_enum_port/dut.sv
 
 ### `arrElemVarKind406`
 - commits: e748204cb
@@ -11258,6 +11274,14 @@ laws with cases in the gate: 2614.
 - cases in the evidence (tools/probe/): r11u433repro/cases/GC/gc03/dut.sv r11u433repro/cases/GC/gc05/dut.sv r11u433repro/cases/GC/gc06/dut.sv r11u433repro/cases/GL/gl15/dut.sv r11u433repro/cases/GV/gv01/dut.sv r11u433repro/cases/GV/gv02/dut.sv r11u433repro/cases/GV/gv04/dut.sv v11u433repro/cases/VD/vd01/dut.sv v11u433repro/cases/VD/vd02/dut.sv v11u433repro/cases/VD/vd03/dut.sv v11u433repro/cases/VD/vd04/dut.sv v11u433repro/cases/VD/vd05/dut.sv v11u433repro/cases/VD/vd06/dut.sv v11u433repro/cases/VW/vw15/dut.sv v11u433repro/cases/VW/vw17/dut.sv v11u433repro/cases/VW/vw19/dut.sv v11u433repro/cases/VW/vw31/dut.sv v11u433repro/cases/VW/vw33/dut.sv v11u433repro/cases/VW/vw34/dut.sv v11u433repro/cases/VW/vw45/dut.sv
 - also mentioned by: r11u435repro r11u503repro
 
+### `genCaConstVarIntKind523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11U523_PKGPATSUBST_OFF R11V523_NETENUM_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u523repro/cases/GC/gc03_module_reg_init r11u523repro/cases/GC/gc04_genfor_reg_init r11u523repro/cases/GC/gc06_genif_reg_init_unwritten r11u523repro/cases/GC/gc07_module_var_written_in_gen r11u523repro/cases/GC/gc08_genif_reg_init_mixed_expr r11u523repro/cases/GC/gc09_genif_logic_var_plain_ref r11u523repro/cases/GC/gc10_genif_wire_plain_ref v11u523repro/cases/VC/vc01_bit_modvar v11u523repro/cases/VC/vc02_bit__3_0_genlocal v11u523repro/cases/VC/vc02_bit__3_0_modvar v11u523repro/cases/VC/vc03_byte_genlocal v11u523repro/cases/VC/vc03_byte_modvar v11u523repro/cases/VC/vc10_reg__3_0_genlocal v11u523repro/cases/VC/vc10_reg__3_0_modvar v11u523repro/cases/VC/vc11_logic_signed__3_0_genlocal v11u523repro/cases/VC/vc11_logic_signed__3_0_modvar v11u523repro/cases/VC/vc12_e_t_modvar v11u523repro/cases/VC/vc15_nib_t_genlocal v11u523repro/cases/VC/vc15_nib_t_modvar v11u523repro/cases/VC/vc16_shortreal_modvar v11u523repro/cases/VC/vc17_real_modvar v11u523repro/cases/VC/vc18_realtime_modvar v11u523repro/cases/VC/vc19_byte_unsigned_genlocal v11u523repro/cases/VC/vc19_byte_unsigned_modvar v11u523repro/cases/VC/vc92_gencase_reg_init_concat v11u523repro/cases/VC/vc94_genfor_mixed_param_var
+- cases in the evidence (tools/probe/): r11u523repro/cases/GC/gc01_genif_reg_init/dut.sv r11u523repro/cases/GC/gc02_genif_reg_noinit/dut.sv r11u523repro/cases/GC/gc05_genblk_wide_init_expr/dut.sv r11u523repro/cases/GC/gc11_genif_int_var_init_unwritten/dut.sv v11u523repro/cases/VC/vc01_bit_genlocal/dut.sv v11u523repro/cases/VC/vc04_shortint_genlocal/dut.sv v11u523repro/cases/VC/vc04_shortint_modvar/dut.sv v11u523repro/cases/VC/vc05_int_genlocal/dut.sv v11u523repro/cases/VC/vc05_int_modvar/dut.sv v11u523repro/cases/VC/vc06_int_unsigned_genlocal/dut.sv v11u523repro/cases/VC/vc06_int_unsigned_modvar/dut.sv v11u523repro/cases/VC/vc07_longint_genlocal/dut.sv v11u523repro/cases/VC/vc07_longint_modvar/dut.sv v11u523repro/cases/VC/vc08_integer_genlocal/dut.sv v11u523repro/cases/VC/vc08_integer_modvar/dut.sv v11u523repro/cases/VC/vc09_time_genlocal/dut.sv v11u523repro/cases/VC/vc09_time_modvar/dut.sv v11u523repro/cases/VC/vc12_e_t_genlocal/dut.sv v11u523repro/cases/VC/vc13_s_t_genlocal/dut.sv v11u523repro/cases/VC/vc13_s_t_modvar/dut.sv v11u523repro/cases/VC/vc14_myint_t_genlocal/dut.sv v11u523repro/cases/VC/vc14_myint_t_modvar/dut.sv v11u523repro/cases/VC/vc16_shortreal_genlocal/dut.sv v11u523repro/cases/VC/vc17_real_genlocal/dut.sv v11u523repro/cases/VC/vc18_realtime_genlocal/dut.sv v11u523repro/cases/VC/vc20_integer_unsigned_genlocal/dut.sv v11u523repro/cases/VC/vc20_integer_unsigned_modvar/dut.sv v11u523repro/cases/VC/vc90_genfor_reg_read_written_proc/dut.sv v11u523repro/cases/VC/vc91_genif_const_var/dut.sv v11u523repro/cases/VC/vc93_genif_struct_var_init_read/dut.sv
+
 ### `genCaDirectRefBindsGenLocal`
 - commits: none on this branch
 - pass: r10earl_repro
@@ -12946,6 +12970,14 @@ laws with cases in the gate: 2614.
 - cases in the gate (tests/probe/): r11u202repro/cases/GI/g01 r11u202repro/cases/GI/g03 r11u202repro/cases/GI/g06 r11u208verify/cases/GI/g01 r11u208verify/cases/GI/g04 v11u202repro/cases/GV/g02
 - cases in the evidence (tools/probe/): r11u202repro/cases/GI/g05/dut.sv r11u208verify/cases/GI/g02/dut.sv r11u208verify/cases/GI/g03/dut.sv r11u208verify/cases/X/x07/dut.sv v11u202repro/cases/GV/g01/dut.sv
 - also mentioned by: r11u206repro r11u208verify
+
+### `genVecTypedefPackedVar523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_ARRPKENUMVAR_OFF R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u523repro/cases/GG/gg04_genif_vec_typedef_pkg v11u523repro/cases/VG/vg02_genfor_nested v11u523repro/cases/VG/vg08_genif_wire_vec_td
+- cases in the evidence (tools/probe/): r11u523repro/cases/GG/gg01_genif_vec_typedef_pk/dut.sv r11u523repro/cases/GG/gg02_genfor_vec_typedef_pk/dut.sv r11u523repro/cases/GG/gg03_genif_struct_pk_control/dut.sv v11u523repro/cases/VG/vg01_gencase_vec_td/dut.sv v11u523repro/cases/VG/vg03_genif_vec_td_2d/dut.sv v11u523repro/cases/VG/vg04_genif_vec_td_init/dut.sv v11u523repro/cases/VG/vg05_genif_bit_td/dut.sv v11u523repro/cases/VG/vg06_genif_vec_td_unp/dut.sv v11u523repro/cases/VG/vg07_genif_local_td/dut.sv v11u523repro/cases/VG/vg09_genif_td_of_td/dut.sv v11u523repro/cases/VG/vg10_genfor_param_dim/dut.sv v11u523repro/cases/VG/vg11_genif_signed_vec_td/dut.sv v11u523repro/cases/VG/vg12_genif_ff_elem_write/dut.sv v11u523repro/cases/VG/vg13_gen_var_kw_vec_td/dut.sv v11u523repro/cases/VG/vg14_gen_vec2d_td/dut.sv v11u523repro/cases/VG/vg15_gen_enum_pk/dut.sv v11u523repro/cases/VG/vg16_gen_pkg_vec_td_unp_init/dut.sv
 
 ### `genericAfterTypedIface`
 - commits: none on this branch
@@ -14940,6 +14972,14 @@ laws with cases in the gate: 2614.
 - cases in the gate (tests/probe/): r11u424repro/cases/DV/dv01? r11u424repro/cases/ND/nd01? r11u424repro/cases/ND/nd02? r11u424repro/cases/TR/tr01? r11u424repro/cases/TR/tr02? r11u424repro/cases/TR/tr03? r11u424repro/cases/TR/tr05? r11u424repro/cases/UI/ui01 r11u424repro/cases/UI/ui02 r11u424repro/cases/UI/ui04 r11u424repro/cases/UI/ui06 r11u424repro/cases/UI/ui07 r11u424repro/cases/UI/ui08 r11u424repro/cases/UI/ui09 r11u424repro/cases/UI/ui10 r11u424repro/cases/UI/ui11 r11u424repro/cases/UI/ui12 v11u424repro/cases/VU/vu01 v11u424repro/cases/VU/vu03 v11u424repro/cases/VU/vu04 v11u424repro/cases/VU/vu05 v11u424repro/cases/VU/vu06 v11u424repro/cases/VU/vu07 v11u424repro/cases/VU/vu09 v11u424repro/cases/VU/vu11 v11u424repro/cases/VU/vu12
 - cases in the evidence (tools/probe/): r11u424repro/cases/ND/nd03/dut.sv? r11u424repro/cases/TR/tr04/dut.sv? r11u424repro/cases/UI/ui03/dut.sv r11u424repro/cases/UI/ui05/dut.sv v11u424repro/cases/VU/vu02/dut.sv v11u424repro/cases/VU/vu08/dut.sv v11u424repro/cases/VU/vu10/dut.sv
 - also mentioned by: r11u466repro
+
+### `ifcVarPackedAggWrap523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_ARRPKENUMVAR_OFF R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11U523_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u523repro/cases/GI/gi01_iface_local_struct_pk r11u523repro/cases/GI/gi02_iface_pkg_enum_pk r11u523repro/cases/GI/gi03_iface_array_struct_pk r11u523repro/cases/GI/gi04_iface_vector_pk_control v11u523repro/cases/VI/vi01_iface_enum_pk_init v11u523repro/cases/VI/vi04_iface_inst_array v11u523repro/cases/VI/vi05_iface_param_dims v11u523repro/cases/VI/vi06_iface_logic_pk_control
+- cases in the evidence (tools/probe/): v11u523repro/cases/VG/vg13_gen_var_kw_vec_td/dut.sv v11u523repro/cases/VI/vi02_iface_union_pk/dut.sv v11u523repro/cases/VI/vi03_iface_modport_port/dut.sv v11u523repro/cases/VI/vi07_iface_vec_td/dut.sv v11u523repro/cases/VI/vi08_iface_gen_struct_pk/dut.sv v11u523repro/cases/VI/vi09_iface_wire_struct_pk/dut.sv v11u523repro/cases/VI/vi10_iface_struct_pk2d/dut.sv v11u523repro/cases/VI/vi11_iface_port_struct_pk/dut.sv v11u523repro/cases/VI/vi12_iface_pkg_struct_pk_ff/dut.sv v11u523repro/cases/VI/vi13_iface_var_kw_enum/dut.sv v11u523repro/cases/VI/vi14_iface_td_dims_plus_dims/dut.sv v11u523repro/cases/VI/vi15_iface_struct_pk_init/dut.sv v11u523repro/cases/VI/vi16_iface_struct_pk_unp/dut.sv v11u523repro/cases/VI/vi17_iface_two_instances/dut.sv
 
 ### `impArithFoldSigned`
 - commits: none on this branch
@@ -22465,6 +22505,14 @@ laws with cases in the gate: 2614.
 - corpus tests: Earlgrey Scr1SvTests StructParamPatternInitCast
 - cases in the gate (tests/probe/): r11u195repro/cases/P/p01 r11u195repro/cases/P/p02 r11u195repro/cases/P/p04 r11u195repro/cases/P/p07 r11u195repro/cases/P/p09
 - cases in the evidence (tools/probe/): r11u195repro/cases/P/p03/dut.sv r11u195repro/cases/P/p05/dut.sv r11u195repro/cases/P/p06/dut.sv r11u195repro/cases/P/p08/dut.sv r11u195repro/cases/P/p10/dut.sv r11u195repro/cases/P/p11/dut.sv r11u195repro/cases/P/p12/dut.sv r11u195repro/cases/P/p13/a.sv r11u195repro/cases/P/p13/dut.sv v11u195repro/cases/P/p01/dut.sv v11u195repro/cases/P/p02/dut.sv v11u195repro/cases/P/p03/dut.sv v11u195repro/cases/P/p04/dut.sv v11u195repro/cases/P/p05/dut.sv v11u195repro/cases/P/p06/dut.sv v11u195repro/cases/P/p07/dut.sv v11u195repro/cases/P/p08/dut.sv v11u195repro/cases/P/p09/dut.sv
+
+### `pkgPatParamSubst523`
+- commits: none on this branch
+- pass: r11u523repro (verified by v11u523repro)
+- switches: R11U523_GENCAVARKIND_OFF R11U523_OFF R11U523_PKGPATSUBST_OFF
+- source: include/UhdmExporter.h(1) src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u523repro/cases/GT/gt04_pkg_int_default
+- cases in the evidence (tools/probe/): r11u523repro/cases/GT/gt01_pkg_struct_default_always/dut.sv r11u523repro/cases/GT/gt02_pkg_struct_default_begin/dut.sv r11u523repro/cases/GT/gt03_module_struct_default/dut.sv r11u523repro/cases/GT/gt05_pkg_struct_rhs_plain/dut.sv r11u523repro/cases/GT/gt06_pkg_struct_default_contassign/dut.sv v11u523repro/cases/VT/vt01_param_order_shuffled/dut.sv v11u523repro/cases/VT/vt02_member_is_param/dut.sv v11u523repro/cases/VT/vt03_param_default_key/dut.sv v11u523repro/cases/VT/vt04_unscoped_import/dut.sv v11u523repro/cases/VT/vt05_var_initializer/dut.sv v11u523repro/cases/VT/vt06_initial_block/dut.sv v11u523repro/cases/VT/vt07_ff_reset/dut.sv v11u523repro/cases/VT/vt08_function_return/dut.sv v11u523repro/cases/VT/vt09_other_pkg_typedef/dut.sv v11u523repro/cases/VT/vt10_localparam_array/dut.sv v11u523repro/cases/VT/vt11_unsized_literals/dut.sv v11u523repro/cases/VT/vt12_two_uses/dut.sv v11u523repro/cases/VT/vt13_packed_array_target/dut.sv v11u523repro/cases/VT/vt14_index_key_plus_default/dut.sv v11u523repro/cases/VT/vt15_nested_struct_param/dut.sv v11u523repro/cases/VT/vt16_2d_array/dut.sv v11u523repro/cases/VT/vt17_nested_pattern_default/dut.sv v11u523repro/cases/VT/vt18_param_in_module_param/dut.sv v11u523repro/cases/VT/vt19_contassign/dut.sv v11u523repro/cases/VT/vt20_struct_member_key/dut.sv v11u523repro/cases/VT/vt21_gen_scope_use/dut.sv v11u523repro/cases/VT/vt22_param_hex_literal/dut.sv v11u523repro/cases/VT/vt23_class_pkg_default/dut.sv v11u523repro/cases/VT/vt24_param_used_in_task/dut.sv
 
 ### `pkgPatReadTsBindsTopTypedef192`
 - commits: b63444005
@@ -32271,6 +32319,7 @@ lists it under the law).
 | r11u51repro |  |  | 4 | 19 |
 | r11u520repro |  | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 31 | 8 |
 | r11u522repro |  | `caReuseOrigNarrow522` `castLogicArm522` `keywordCastArms522` `ovRefWideBin522` `patWideBin522` `sizeCastXzFill522` `structPatParamCastFolds522` `topTypeCastFolds522` | 24 | 12 |
+| r11u523repro |  | `arrElemPackedAggWrap523` `arrElemPackedEnumIsVar523` `genCaConstVarIntKind523` `genVecTypedefPackedVar523` `ifcVarPackedAggWrap523` `pkgPatParamSubst523` | 14 | 18 |
 | r11u52repro |  | `bodyTypedefElemBoundSymbolic52` | 0 | 7 |
 | r11u52vrepro |  |  | 3 | 8 |
 | r11u53repro |  | `bitsTypeParamArgNeverFolds53` | 0 | 7 |
@@ -32663,6 +32712,7 @@ lists it under the law).
 | v11u519repro | r11u519repro | `blockAttrSkipsToBegin519` `evalFuncNestedRetTs519` `evalFuncRetNameTs519` `forInitDeclListSpan519` `tfItemSignedDimSpan519` `typedParamFoldTs519` | 63 | 27 |
 | v11u520repro | r11u520repro | `modParamBitOpFold520` `modParamSelFold520` `unitMemberDimRange520` `unitParamBoundKeepsTs520` | 50 | 28 |
 | v11u522repro | r11u522repro | `bitTypedefCastArm522` `caReuseOrigNarrow522` `castLogicArm522` `keywordCastArms522` `noArmCastOperand522` `ovRefWideBin522` `patWideBin522` `sizeCastXzFill522` `structCastKeeps522` `structPatParamCastFolds522` `topTypeCastFolds522` | 100 | 56 |
+| v11u523repro | r11u523repro | `arrElemPackedAggWrap523` `arrElemPackedEnumIsVar523` `genCaConstVarIntKind523` `genVecTypedefPackedVar523` `ifcVarPackedAggWrap523` `pkgPatParamSubst523` | 26 | 110 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

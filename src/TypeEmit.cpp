@@ -35032,7 +35032,63 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
         classElem414 = true;
         lawTrace(414, "classArrElemVar414", fullName);
     }
-    if (kind406) {
+    // § arrElemPackedAggWrap523 (r11u523, R11U523_ARRELEMPKAGG_OFF; cases
+    // tools/probe/r11u523repro/cases/GA) — an unpacked array whose element is
+    // a packed array WRITTEN at the declaration over an enum or packed-struct
+    // typedef (`sp2v_e [7:0] we_o [2]`, `s_t [1:0] a [2]`) has a
+    // packed_array_var element reg: makeVar_ builds the typedef's enum_var /
+    // struct_var and, the signal having packed dimensions and the var being
+    // neither a logic_var, a bit_var nor a packed_array_var, wraps it in a
+    // packed_array_var whose vpiRange are the written packed dims and whose
+    // vpiElement is that var, then hands it to the array_var
+    // (third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:2206-2217,
+    // :2219 on).  Golden: no name, no visibility, no typespec on the wrapper;
+    // its ranges are parented at the array_var; the element names nothing and
+    // refers to the shared typedef typespec.  Ours was a logic_var over a
+    // logic_typespec, which uhdm2rtlil measured as ONE bit per element
+    // (enum_array_unpacked_elem_write, unpacked_array_typedef_packed_elem).
+    // The same builder as the scalar module-scope signal
+    // (emitPackedStructArrayVar) reads the element type; a typedef that
+    // itself holds the dims (`typedef e_t [1:0] ea_t; ea_t a[2]`) and a
+    // vector typedef element abstain.
+    UHDM::packed_array_var* wrap523 = nullptr;
+    if (!kind406 && !tpPaReg110 && !aggElemTs &&
+        declared->getType().kind == SymbolKind::FixedSizeUnpackedArrayType &&
+        leaf->getCanonicalType().kind == SymbolKind::PackedArrayType) {
+        const Type* ld523 = &declared->getType();
+        while (ld523->kind == SymbolKind::FixedSizeUnpackedArrayType)
+            ld523 = &ld523->as<FixedSizeUnpackedArrayType>().elementType;
+        // § arrElemPackedAggWrap523 fences (v11u523, src/EmitHelpers.h): a
+        // `var`-keyword body declaration (R11V523_VARKW_OFF) and a typedef that
+        // holds packed dims of an aggregate (R11V523_TDDIMS_OFF) abstain.
+        const bool fence523 = ld523->kind == SymbolKind::PackedArrayType &&
+                              lawOn(523, "R11U523_ARRELEMPKAGG_OFF") &&
+                              (varKwFence523(sym) || tdDimsFence523(*ld523));
+        if (ld523->kind == SymbolKind::PackedArrayType && !fence523 &&
+            lawOn(523, "R11U523_ARRELEMPKAGG_OFF"))
+            wrap523 = emitPackedStructArrayVar(sym, name, fullName,
+                                               (UHDM::instance*)m, ld523);
+        // ...and the VECTOR-typedef element (`w_t [1:0] a [2]`, w_t = logic
+        // [3:0]): golden's wrapper carries the typedef's per-var clone as its
+        // typespec and a logic_var element (cases GA ga04), the module body's
+        // emitVectorTypedefArrayVar shape.  R11U523_ARRELEMPKVEC_OFF.
+        if (!wrap523 && ld523->kind == SymbolKind::PackedArrayType && !fence523 &&
+            lawOn(523, "R11U523_ARRELEMPKAGG_OFF") &&
+            lawOn(523, "R11U523_ARRELEMPKVEC_OFF"))
+            wrap523 = emitVectorTypedefArrayVar(sym, name, fullName,
+                                                (UHDM::instance*)m, ld523);
+        if (wrap523) {
+            wrap523->VpiParent(av);
+            if (auto* wr523 = wrap523->Ranges())
+                for (auto* r523 : *wr523)
+                    r523->VpiParent(av);
+            lawTrace(523, "§ arrElemPackedAggWrap523", fullName);
+        }
+    }
+    if (wrap523) {
+        reg = wrap523;
+    }
+    else if (kind406) {
         reg = kind406;
     }
     else if (tpPaReg110) {
@@ -35064,21 +35120,24 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     }
     reg->VpiParent(av);
     setLoc(reg, nameSpan(sym.location, sym.name));
-    auto* regRt = s.MakeRef_typespec();
-    regRt->VpiFullName(fullName);
-    regRt->VpiParent(reg);
-    if (aggElemTs) {
-        // The shared aggregate clone keeps its module parent; only the ref
-        // links to it.
-        regRt->Actual_typespec(aggElemTs);
+    // § arrElemPackedAggWrap523: the wrapper carries no typespec.
+    if (!wrap523) {
+        auto* regRt = s.MakeRef_typespec();
+        regRt->VpiFullName(fullName);
+        regRt->VpiParent(reg);
+        if (aggElemTs) {
+            // The shared aggregate clone keeps its module parent; only the ref
+            // links to it.
+            regRt->Actual_typespec(aggElemTs);
+        }
+        else {
+            regRt->Actual_typespec(elemTs);
+            // § modTdElemElabCopy517: golden's elabTypespec clone has no parent.
+            if (!classElem414 && !tdElemElabCopies517().count(elemTs))
+                elemTs->VpiParent(reg);
+        }
+        reg->Typespec(regRt);
     }
-    else {
-        regRt->Actual_typespec(elemTs);
-        // § modTdElemElabCopy517: golden's elabTypespec clone has no parent.
-        if (!classElem414 && !tdElemElabCopies517().count(elemTs))
-            elemTs->VpiParent(reg);
-    }
-    reg->Typespec(regRt);
     auto* rvars = s.MakeVariablesVec();
     rvars->push_back(reg);
     av->Variables(rvars);
@@ -35900,6 +35959,33 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
     // net — array_var (Surelog).
     if (lct.isIntegral() && !lct.isFourState())
         return false;
+    // § arrElemPackedEnumIsVar523 (r11u523, R11U523_ARRPKENUMVAR_OFF; cases
+    // tools/probe/r11u523repro/cases/GA ga06) — a packed array WRITTEN over an
+    // ENUM typedef as the element (`output p::e_t [1:0] o [2]`) is a variable
+    // like the bare enum element above: the element var makeVar_ builds is
+    // the typedef's enum_var wrapped in a packed_array_var
+    // (ElaborationStep.cpp:2206-2217), and golden lists the port as an
+    // array_var with that wrapper as its vpiReg (§ arrElemPackedAggWrap523),
+    // where we wrote an array_net of logic_nets (uhdm2rtlil
+    // unpacked_array_typedef_packed_elem: the child port resized to 2 bits).
+    if (lct.kind == SymbolKind::PackedArrayType &&
+        declared->getType().kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        const Type* ld523 = &declared->getType();
+        while (ld523->kind == SymbolKind::FixedSizeUnpackedArrayType)
+            ld523 = &ld523->as<FixedSizeUnpackedArrayType>().elementType;
+        const Type* el523 = ld523;
+        while (el523->kind == SymbolKind::PackedArrayType)
+            el523 = &el523->as<PackedArrayType>().elementType;
+        if (ld523->kind == SymbolKind::PackedArrayType &&
+            el523->kind == SymbolKind::TypeAlias &&
+            el523->getCanonicalType().kind == SymbolKind::EnumType &&
+            // § arrElemPackedEnumIsVar523 fence (v11u523, R11V523_NETENUM_OFF):
+            // a BODY net declaration (`wire e_t [1:0] w [2]`) stays a net.
+            lawOn(523, "R11U523_ARRPKENUMVAR_OFF") && !bodyNetFence523(sym)) {
+            lawTrace(523, "§ arrElemPackedEnumIsVar523", std::string(sym.name));
+            return false;
+        }
+    }
     // A 4-state logic/reg leaf mirrors makeVar's scalar carve-out: a non-port
     // `logic` VARIABLE is a var (array_var); a `reg`, or a plain ANSI port,
     // stays a net (array_net).
@@ -36092,11 +36178,14 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
 
 UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
     const Symbol& sym, const std::string& name, const std::string& fullName,
-    UHDM::instance* m) {
+    UHDM::instance* m, const Type* pkElem523) {
     auto declared = sym.getDeclaredType();
     if (!declared)
         return nullptr;
-    auto& dt = declared->getType();
+    // § arrElemPackedAggWrap523: `pkElem523` is an unpacked array's ELEMENT
+    // type (the array_var's vpiReg): no name, no visibility, no second
+    // whole-signal typespec.
+    auto& dt = pkElem523 ? *pkElem523 : declared->getType();
     if (dt.kind != SymbolKind::PackedArrayType)
         return nullptr;
     // Collect the ARRAY dims down to the typedef-alias element.
@@ -36113,11 +36202,13 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
         tit->second->UhdmType() != UHDM::uhdmlogic_typespec)
         return nullptr;
     auto* pav = s.MakePacked_array_var();
-    pav->VpiName(name);
+    if (!pkElem523)
+        pav->VpiName(name);
     pav->VpiFullName(fullName);
     pav->VpiParent(m);
     setLoc(pav, nameSpan(sym.location, sym.name));
-    pav->VpiVisibility(1);
+    if (!pkElem523)
+        pav->VpiVisibility(1);
     // The var ts binds a PLAIN named clone (name + ranges, NO alias, NO
     // Instance — Surelog's per-var bare clone), created here. The elab pass
     // ALSO creates an enriched anonymous array ts and a NAMED alias clone
@@ -36141,7 +36232,8 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
             hs0 && hs0->asSymbol().kind == SymbolKind::Package)
             plainCl->Instance(tit->second->Instance());
     }
-    (void)makeTypespec(sym);
+    if (!pkElem523)
+        (void)makeTypespec(sym);
     auto& elAl = t2->as<TypeAliasType>();
     const syntax::SyntaxNode* tgtSyn = nullptr;
     if (auto asyn = elAl.getSyntax())
@@ -36638,15 +36730,22 @@ bool UhdmExporter::tpDefaultStructIsNet41(const Symbol& sym,
 UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym,
                                                                const std::string& name,
                                                                const std::string& fullName,
-                                                               UHDM::instance* m) {
+                                                               UHDM::instance* m,
+                                                               const Type* pkElem523) {
     auto declared = sym.getDeclaredType();
-    if (!declared || !declared->getType().isPackedArray())
+    if (!declared)
+        return nullptr;
+    // § arrElemPackedAggWrap523: `pkElem523` is the ELEMENT type of an
+    // unpacked array (the array_var's vpiReg); every read of the declared
+    // type below reads it instead.
+    const Type& dty523 = pkElem523 ? *pkElem523 : declared->getType();
+    if (!dty523.isPackedArray())
         return nullptr;
     // A signal declared straight from a PACKAGE packed-array typedef
     // (pkg::b c): bare packed_array_var referencing the SHARED named pkg
     // typespec — no inline ranges/elements (Surelog).
-    if (declared->getType().kind == SymbolKind::TypeAlias) {
-        auto& ta9 = declared->getType();
+    if (dty523.kind == SymbolKind::TypeAlias) {
+        auto& ta9 = dty523;
         if (auto ps9 = ta9.as<TypeAliasType>().getParentScope();
             ps9 && ps9->asSymbol().kind == SymbolKind::Package) {
             UHDM::typespec* sh9 = nullptr;
@@ -36677,7 +36776,7 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // Descend the packed dims to the leaf; it must be a shared struct or
     // enum typedef.
     int arrDims = 0;
-    const Type* leaf = &declared->getType().getCanonicalType();
+    const Type* leaf = &dty523.getCanonicalType();
     while (leaf->getCanonicalType().kind == SymbolKind::PackedArrayType) {
         arrDims++;
         leaf = &leaf->getCanonicalType().as<PackedArrayType>().elementType;
@@ -36690,7 +36789,7 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // resolves to lc_tx_t's clone, not the canonical enum's —
     // VarPassedTo2Submodules).
     {
-        const Type* deE = &declared->getType();
+        const Type* deE = &dty523;
         while (deE->kind != SymbolKind::TypeAlias &&
                deE->getCanonicalType().kind == SymbolKind::PackedArrayType)
             deE = &deE->getCanonicalType().as<PackedArrayType>().elementType;
@@ -36731,7 +36830,7 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // matches its own syntax and hands back the packed_array_typespec as the
     // ELEMENT ts.
     if (!elemTs) {
-        const Type* dsE = &declared->getType();
+        const Type* dsE = &dty523;
         while (dsE->kind != SymbolKind::TypeAlias &&
                dsE->getCanonicalType().kind == SymbolKind::PackedArrayType)
             dsE = &dsE->getCanonicalType().as<PackedArrayType>().elementType;
@@ -36757,22 +36856,26 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // The packed ARRAY dims (outermost-first), collected from the type walk.
     std::vector<ConstantRange> arrRanges;
     {
-        const Type* t2 = &declared->getType().getCanonicalType();
+        const Type* t2 = &dty523.getCanonicalType();
         for (int i = 0; i < arrDims; i++) {
             arrRanges.push_back(t2->getCanonicalType().as<PackedArrayType>().range);
             t2 = &t2->getCanonicalType().as<PackedArrayType>().elementType;
         }
     }
     auto* pav = s.MakePacked_array_var();
-    pav->VpiName(name);
+    // § arrElemPackedAggWrap523: the element reg carries no name and no
+    // visibility (makeVar_ names only the array_var).
+    if (!pkElem523)
+        pav->VpiName(name);
     pav->VpiFullName(fullName);
     pav->VpiParent(m);
     // Initialized vars span declarator..init; bare ones the name token.
-    if (auto dsyn = sym.getSyntax(); dsyn && declared->getInitializer())
+    if (auto dsyn = sym.getSyntax(); dsyn && declared->getInitializer() && !pkElem523)
         setLoc(pav, dsyn->sourceRange());
     else
         setLoc(pav, nameSpan(sym.location, sym.name));
-    pav->VpiVisibility(1);
+    if (!pkElem523)
+        pav->VpiVisibility(1);
 
     // One vpiRange per packed dim: UINT bounds located at the source dim
     // brackets (scanned between the type name and the declarator — named
@@ -36880,7 +36983,7 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // name-less element.
     bool aliasOfAlias = false;
     {
-        const Type* de = &declared->getType();
+        const Type* de = &dty523;
         while (de->kind == SymbolKind::PackedArrayType)
             de = &de->as<PackedArrayType>().elementType;
         if (de->kind == SymbolKind::TypeAlias)
@@ -36930,7 +37033,8 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // `Instance` present on our side and null on golden's.  The map
     // `typeParamElabTs` holds that object; the def view has no entry and keeps
     // the typedef object, which is what golden's def view carries there.
-    const TypeParameterSymbol* tpSym41 = tpAggregateLeafAlias41(sym);
+    const TypeParameterSymbol* tpSym41 =
+        pkElem523 ? nullptr : tpAggregateLeafAlias41(sym);
     const bool tpLeaf41 = tpSym41 != nullptr;
     if (tpLeaf41) {
         aliasOfAlias = false;
@@ -36967,7 +37071,7 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     // A pattern initializer becomes the var's vpiExpr: the operation is
     // parented at the ELEMENT struct_var (Surelog quirk), its literal
     // operands unparented.
-    if (auto init = declared->getInitializer()) {
+    if (auto init = pkElem523 ? nullptr : declared->getInitializer()) {
         bool savedS = suppressConstParent, savedF = forceConstParent;
         suppressConstParent = true;
         forceConstParent = false;

@@ -1622,6 +1622,10 @@ private:
                                           const std::string* stmtRefPrefix = nullptr);
     UHDM::any* emitExpr(const slang::ast::Expression& expr, UHDM::BaseClass* parent,
                         const std::string& prefix, NetMap& netMap);
+    // § pkgPatParamSubst523 — a keyed-pattern value naming a package
+    // struct parameter, substituted by its pattern value (ExprEmit.cpp).
+    UHDM::operation* pkgPatParamSubst523(const slang::ast::Expression& v,
+                                         const std::string& prefix, NetMap& netMap);
     // b.a[0].x / a[0].min_v -> hier_path threading bit_select elements through
     // selected members. Returns null (caller notes unsupported) if the chain
     // has a shape this doesn't handle yet (e.g. multi-select on one member).
@@ -2860,7 +2864,8 @@ private:
     // to the SHARED named typedef logic_typespec (Surelog).
     UHDM::packed_array_var* emitVectorTypedefArrayVar(
         const slang::ast::Symbol& sym, const std::string& name,
-        const std::string& fullName, UHDM::instance* m);
+        const std::string& fullName, UHDM::instance* m,
+        const slang::ast::Type* pkElem523 = nullptr);
     // § namedTypePackedDimElabVar32 — packed array over a TYPE PARAMETER
     // (`data_t [N-1:0] d_i`): the elaborated view is a packed_array_var with
     // the written dims as Ranges, a bare element var, and a ts ref to the ONE
@@ -2880,7 +2885,8 @@ private:
     UHDM::packed_array_var* emitPackedStructArrayVar(const slang::ast::Symbol& sym,
                                                      const std::string& name,
                                                      const std::string& fullName,
-                                                     UHDM::instance* m);
+                                                     UHDM::instance* m,
+                                                     const slang::ast::Type* pkElem523 = nullptr);
     UHDM::packed_array_net* emitPackedStructArrayNet(const slang::ast::Symbol& sym,
                                                      const std::string& name,
                                                      const std::string& fullName,
