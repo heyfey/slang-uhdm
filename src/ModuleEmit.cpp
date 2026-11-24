@@ -72024,6 +72024,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         return;
     // instance full name -> (parameter name -> field indices read)
     std::map<std::string, std::map<std::string, std::set<std::pair<int, std::string>>>> want;
+    // § patMemberReadValueTs530: instance full name -> (parameter whose
+    // initializer is exactly `P.m` -> (P, member index, member name))
+    std::map<std::string, std::map<std::string, std::tuple<std::string, int, std::string>>> want530;
     auto patValued = [](const ParameterSymbol& ps) { return patValued498(ps); };
     // `N.m` written with a bare name `N`: 1; any other member read (nested,
     // package-qualified, off a call or a select): 2; not a member read: 0.
@@ -72059,6 +72062,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         // the scope a read's bare name resolves from (the v11u498 fix below);
         // nullptr: the instance body, as the definition scan reads it
         const Scope* at498 = nullptr;
+        // § patMemberReadDimTs530: true while a parameter's own declared
+        // packed dimensions are scanned (a VariableDimension is entered)
+        bool dims530 = false;
         auto scan = [&](auto&& self, const syntax::SyntaxNode& n, bool inPar) -> void {
             switch (n.kind) {
                 case syntax::SyntaxKind::ParameterDeclaration:
@@ -72082,7 +72088,24 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                 // a declared dimension (`logic [CFG.DAT-1:0] w`, a port's
                 // range) stays bare at module level (grid IP ip02 ip03)
                 case syntax::SyntaxKind::VariableDimension:
-                    return;
+                    if (!dims530)
+                        return;
+                    break;
+                // § patMemberReadDimTs530, verifier fix (v11u530): `$bits`
+                // of a member read in a parameter's packed dimension sizes
+                // the member's type and never reduces its value, so the
+                // operand stays bare (grid v11u530 PD d_bits_dim
+                // d_bits_width_dim; `$clog2` d_clog2_dim and `$size`
+                // d_size_dim are reduced).  Switch R11V530_DIMBITS_OFF.
+                case syntax::SyntaxKind::InvocationExpression:
+                    if (dims530 && fixOn(530, "R11V530_DIMBITS_OFF")) {
+                        auto& ie = n.as<syntax::InvocationExpressionSyntax>();
+                        if (ie.left->kind == syntax::SyntaxKind::SystemName &&
+                            ie.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() ==
+                                "$bits")
+                            return;
+                    }
+                    break;
                 default:
                     break;
             }
@@ -72132,9 +72155,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                 return x.kind == ExpressionKind::IntegerLiteral ||
                        x.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral;
             };
-            auto walk = [&](auto&& self, const Scope& sc) -> void {
+            auto walk = [&](auto&& self, const Scope& sc, bool pars) -> void {
                 for (auto& m : sc.members()) {
-                    if (m.kind == SymbolKind::Parameter) {
+                    if (m.kind == SymbolKind::Parameter && pars) {
                         auto& ps = m.as<ParameterSymbol>();
                         auto* ds = ps.getSyntax();
                         if (ps.isOverridden() || !ds ||
@@ -72145,32 +72168,208 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             continue;
                         at498 = &sc;
                         scan(scan, *dcl.initializer->expr, true);
+                        // § patMemberReadValueTs530 (r11u530) — a parameter
+                        // whose initializer is exactly a member read `P.m`
+                        // takes the reduced member value: hierarchicalSelector
+                        // hands back the pattern's operand constant it has
+                        // just typed (ExprEval.cpp:4021-4033), so the
+                        // instance's param_assign Rhs constant carries the
+                        // MEMBER's typespec, untyped, `int` or localparam
+                        // alike (grid PV pv01-pv05, NoReducTypespec's DEBUG),
+                        // and so does a continuous assignment's constant
+                        // folded from that parameter (pv01 pv04: golden typed;
+                        // pv02 `parameter int D`: the member's typespec, not
+                        // the declared int).  Abstains: an overridden
+                        // parameter (isOverridden above), a select of the
+                        // member (`P.m[k]`), a nested read, a constant that
+                        // already has a typespec on the param_assign.
+                        // Switch R11U530_VALMEMBERTS_OFF.
+                        if (dcl.initializer->expr->kind == syntax::SyntaxKind::ScopedName &&
+                            lawOn(530, "R11U530_VALMEMBERTS_OFF")) {
+                            auto& sn = dcl.initializer->expr->as<syntax::ScopedNameSyntax>();
+                            if (sn.separator.kind == parsing::TokenKind::Dot &&
+                                sn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                                sn.right->kind == syntax::SyntaxKind::IdentifierName) {
+                                auto nm = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                                auto mem = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                                const Symbol* sym = sc.lookupName(nm);
+                                // § patMemberReadValueTs530, verifier fix
+                                // (v11u530): the member value keeps its own
+                                // typespec only under a declared type that
+                                // does not resize it: untyped, or a keyword
+                                // integer type without packed dimensions
+                                // (pv02 `int`, v11u530 PV v_integer v_bit1
+                                // v_int_narrow).  A declared packed range
+                                // or a typedef'd type (v_vec32
+                                // v_bits_nonmember_dim v_typedef_decl,
+                                // PD d_dim_and_value) gives golden's
+                                // constant a fresh declared logic_typespec,
+                                // and a member of struct type (v_nested_member)
+                                // stays bare: the law abstains on both.
+                                // Switch R11V530_VALDECL_OFF.
+                                bool declOk530 = true;
+                                if (fixOn(530, "R11V530_VALDECL_OFF"))
+                                    for (const syntax::SyntaxNode* q = ds->parent; q; q = q->parent)
+                                        if (q->kind == syntax::SyntaxKind::ParameterDeclaration) {
+                                            auto* ty = q->as<syntax::ParameterDeclarationSyntax>().type.get();
+                                            if (!ty)
+                                                break;
+                                            if (ty->kind == syntax::SyntaxKind::ImplicitType)
+                                                declOk530 = ty->as<syntax::ImplicitTypeSyntax>().dimensions.empty();
+                                            else if (syntax::IntegerTypeSyntax::isKind(ty->kind))
+                                                declOk530 = ty->as<syntax::IntegerTypeSyntax>().dimensions.empty();
+                                            else
+                                                declOk530 = false;
+                                            break;
+                                        }
+                                if (declOk530 && sym && sym->getParentScope() == &is.body &&
+                                    sym->kind == SymbolKind::Parameter) {
+                                    auto& bp = sym->as<ParameterSymbol>();
+                                    auto& ct = bp.getType().getCanonicalType();
+                                    if ((ct.kind == SymbolKind::PackedStructType ||
+                                         ct.kind == SymbolKind::UnpackedStructType) &&
+                                        patValued(bp)) {
+                                        int idx = 0, at = -1;
+                                        for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
+                                            if (f.name == mem) {
+                                                at = idx;
+                                                auto& fk = f.getType().getCanonicalType();
+                                                if (fixOn(530, "R11V530_VALDECL_OFF") &&
+                                                    (!fk.isIntegral() ||
+                                                     fk.kind == SymbolKind::PackedStructType ||
+                                                     fk.kind == SymbolKind::PackedUnionType))
+                                                    at = -2;
+                                            }
+                                            ++idx;
+                                        }
+                                        if (at >= 0)
+                                            want530[full][std::string(ps.name)] = {
+                                                std::string(nm), at, std::string(mem)};
+                                    }
+                                }
+                            }
+                        }
+                        // § patMemberReadDimTs530 (r11u530) — the parameter's
+                        // own declared PACKED dimensions are reduced against
+                        // the instance too: NetlistElaboration elaborates the
+                        // parameter's typespec per instance and its range
+                        // bounds `Cfg.B-1` go through
+                        // CompileHelper::reduceExpr -> hierarchicalSelector
+                        // (UHDM templates/ExprEval.cpp:4021-4033), which types
+                        // the instance's positional operand in place.  Grid
+                        // tools/probe/r11u530repro/cases/PD: pd01 (default),
+                        // pd02 (struct overridden), pd03 (two dimensions,
+                        // NoReducTypespec), pd04 (localparam), pd06 (module
+                        // localparam struct) typed; pd05 (the dimensioned
+                        // parameter itself overridden) bare, abstains through
+                        // isOverridden above; an UNPACKED dimension (pd07:
+                        // golden keeps the hier_path) is not scanned.
+                        // Switch R11U530_DIMMEMBERTS_OFF.
+                        if (lawOn(530, "R11U530_DIMMEMBERTS_OFF"))
+                            for (const syntax::SyntaxNode* q = ds->parent; q; q = q->parent)
+                                if (q->kind == syntax::SyntaxKind::ParameterDeclaration) {
+                                    if (auto* ty = q->as<syntax::ParameterDeclarationSyntax>().type.get()) {
+                                        dims530 = true;
+                                        scan(scan, *ty, true);
+                                        dims530 = false;
+                                        lawTrace(530, "§ patMemberReadDimTs530",
+                                                 full + " " + std::string(ps.name));
+                                    }
+                                    break;
+                                }
                         at498 = nullptr;
                     } else if (m.kind == SymbolKind::GenerateBlock) {
                         auto& gb = m.as<GenerateBlockSymbol>();
                         auto* ce = gb.getConditionExpression();
-                        if (gb.isUninstantiated ||
-                            (gb.branchKind != GenerateBranchKind::IfTrue &&
-                             gb.branchKind != GenerateBranchKind::IfFalse) ||
-                            !ce || !lit(*ce))
+                        // § patMemberReadGenCondTs530 (r11u530) — the
+                        // condition of a generate-if NESTED in a generate
+                        // block (`else begin if (pt.Y) ...`, a taken true
+                        // block, a case item's block, named or unnamed) is
+                        // reduced with the instance (DesignElaboration.cpp:
+                        // 1338-1404 evaluates the nested condition through
+                        // CompileHelper::getValue; the block's own
+                        // elaboration reduces it against the parent
+                        // instance), so the instance's positional operand
+                        // for the member is typed in place (grid GI gi01
+                        // gi04 gi05 gi06 gi08; GenerateElseBlockNestedIf's
+                        // pt.BTB_BTAG_FOLD).  A condition at the module's
+                        // own level, an else-if chain's included (gi02 gi03,
+                        // r11u137 hb04), stays bare: the syntax between the
+                        // `if` and the module holds no begin/end block.
+                        // Decoded by the verifier (v11u530): both
+                        // conditions go through getValue(.., parent)
+                        // (DesignElaboration.cpp:1200), and the operand
+                        // hierarchicalSelector types is whatever
+                        // ModuleInstance::getComplexValue returns
+                        // (Design/ModuleInstance.cpp:74-114): it reads the
+                        // CALLING instance's own complex-value map first
+                        // (line 77 queries `this`, not the walked
+                        // instance), then the walked netlists'
+                        // param_assigns.  At module level `parent` is the
+                        // module instance, whose map holds the per-instance
+                        // clone (DesignElaboration.cpp:2063-2067), so the
+                        // clone is typed and the database's param_assign
+                        // stays bare; inside a generate block `parent` is
+                        // the block's scope, whose map is empty, so the walk
+                        // reaches the module netlist's param_assign Rhs, the
+                        // database object, and types it in place.
+                        // The instantiated branch carries the scan (one
+                        // scan per construct).  Switch R11U530_GENCONDMEMBERTS_OFF.
+                        if (ce && !gb.isUninstantiated &&
+                            (gb.branchKind == GenerateBranchKind::IfTrue ||
+                             gb.branchKind == GenerateBranchKind::IfFalse) &&
+                            lawOn(530, "R11U530_GENCONDMEMBERTS_OFF")) {
+                            const syntax::SyntaxNode* ifs = gb.getSyntax();
+                            while (ifs && ifs->kind != syntax::SyntaxKind::IfGenerate)
+                                ifs = ifs->parent;
+                            bool nested = false;
+                            for (const syntax::SyntaxNode* q = ifs ? (const syntax::SyntaxNode*)ifs->parent : nullptr; q; q = q->parent) {
+                                if (q->kind == syntax::SyntaxKind::GenerateBlock) {
+                                    nested = true;
+                                    break;
+                                }
+                                if (q->kind == syntax::SyntaxKind::ModuleDeclaration ||
+                                    q->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                                    q->kind == syntax::SyntaxKind::ProgramDeclaration ||
+                                    q->kind == syntax::SyntaxKind::LoopGenerate)
+                                    break;
+                            }
+                            if (nested && ifs) {
+                                at498 = &sc;
+                                scan(scan, *ifs->as<syntax::IfGenerateSyntax>().condition, true);
+                                at498 = nullptr;
+                                lawTrace(530, "§ patMemberReadGenCondTs530", full);
+                            }
+                        }
+                        if (gb.isUninstantiated)
                             continue;
-                        self(self, gb);
+                        if ((gb.branchKind != GenerateBranchKind::IfTrue &&
+                             gb.branchKind != GenerateBranchKind::IfFalse) ||
+                            !ce || !lit(*ce)) {
+                            // § patMemberReadGenCondTs530: a nested condition
+                            // is reached through any instantiated block; its
+                            // parameters stay unscanned (v11u498 b34)
+                            if (lawOn(530, "R11U530_GENCONDMEMBERTS_OFF"))
+                                self(self, gb, false);
+                            continue;
+                        }
+                        self(self, gb, pars);
                     } else if (m.kind == SymbolKind::GenerateBlockArray) {
                         auto& ga = m.as<GenerateBlockArraySymbol>();
                         if (!ga.valid)
                             continue;
                         for (auto* e : ga.entries)
                             if (e && !e->isUninstantiated)
-                                self(self, *e);
+                                self(self, *e, pars);
                     }
                 }
             };
-            walk(walk, is.body);
+            walk(walk, is.body, true);
         } else if (sx)
             scan(scan, *sx, false);
         v.visitDefault(is);
     }));
-    if (want.empty())
+    if (want.empty() && want530.empty())
         return;
     struct LI final : public UHDM::UhdmListener {
         std::function<void(const UHDM::any*)> on;
@@ -72228,6 +72427,97 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         }
     }
     lawTrace(498, "§ patMemberReadInPlaceTs498", "stamped " + std::to_string(n));
+    // § patMemberReadValueTs530 — the stamp (see the walk above)
+    int n530 = 0;
+    for (auto* sc : insts) {
+        auto wi = want530.find(std::string(sc->VpiFullName()));
+        if (wi == want530.end() || !sc->Param_assigns())
+            continue;
+        auto lname = [](const UHDM::param_assign* pa) {
+            std::string ln(pa->Lhs()->VpiName());
+            if (auto c = ln.rfind('.'); c != std::string::npos)
+                ln = ln.substr(c + 1);
+            return ln;
+        };
+        for (auto* pa : *sc->Param_assigns()) {
+            if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            auto pi = wi->second.find(lname(pa));
+            if (pi == wi->second.end())
+                continue;
+            auto& [bname, at, mname] = pi->second;
+            // the struct parameter's elaborated pattern: its member typespec
+            const UHDM::typespec* mts = nullptr;
+            for (auto* pb : *sc->Param_assigns()) {
+                if (!pb->Lhs() || !pb->Rhs() || pb->Rhs()->UhdmType() != UHDM::uhdmoperation ||
+                    lname(pb) != bname)
+                    continue;
+                auto* op = (const UHDM::operation*)pb->Rhs();
+                if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Typespec() ||
+                    !op->Typespec()->Actual_typespec())
+                    continue;
+                auto* st = any_cast<const UHDM::struct_typespec*>(op->Typespec()->Actual_typespec());
+                if (!st || !st->Members() || at >= (int)st->Members()->size())
+                    continue;
+                auto* mem = (*st->Members())[at];
+                if (mem->VpiName() == mname && mem->Typespec())
+                    mts = mem->Typespec()->Actual_typespec();
+            }
+            auto* c = (UHDM::constant*)pa->Rhs();
+            if (!mts || c->Typespec())
+                continue;
+            const UHDM::typespec* decl = nullptr;
+            if (pa->Lhs()->UhdmType() == UHDM::uhdmparameter) {
+                auto* lp = (const UHDM::parameter*)pa->Lhs();
+                if (lp->Typespec())
+                    decl = lp->Typespec()->Actual_typespec();
+            }
+            auto stamp = [&](UHDM::constant* k) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(k);
+                rt->VpiFullName(sc->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(mts));
+                k->Typespec(rt);
+            };
+            stamp(c);
+            ++n530;
+            lawTrace(530, "§ patMemberReadValueTs530",
+                     std::string(sc->VpiFullName()) + " " + lname(pa));
+            // the instance's continuous assignments folded from it (same span
+            // and value): untyped -> typed; typed by the declared type -> the
+            // member's
+            UHDM::VectorOfcont_assign* cas = nullptr;
+            if (sc->UhdmType() == UHDM::uhdmmodule_inst)
+                cas = ((const UHDM::module_inst*)sc)->Cont_assigns();
+            else if (sc->UhdmType() == UHDM::uhdminterface_inst)
+                cas = ((const UHDM::interface_inst*)sc)->Cont_assigns();
+            if (cas)
+                for (auto* ca : *cas) {
+                    auto* r = ca->Rhs();
+                    if (!r || r == c || r->UhdmType() != UHDM::uhdmconstant ||
+                        r->VpiLineNo() != c->VpiLineNo() || r->VpiColumnNo() != c->VpiColumnNo() ||
+                        r->VpiEndLineNo() != c->VpiEndLineNo() ||
+                        r->VpiEndColumnNo() != c->VpiEndColumnNo() || r->VpiFile() != c->VpiFile() ||
+                        ((const UHDM::constant*)r)->VpiValue() != c->VpiValue())
+                        continue;
+                    auto* k = (UHDM::constant*)r;
+                    if (!k->Typespec())
+                        stamp(k);
+                    else if (auto* ka = k->Typespec()->Actual_typespec();
+                             decl && ka &&
+                             (ka == decl ||
+                              (ka->UhdmType() == decl->UhdmType() &&
+                               ka->VpiLineNo() == decl->VpiLineNo() &&
+                               ka->VpiColumnNo() == decl->VpiColumnNo() &&
+                               ka->VpiFile() == decl->VpiFile())))
+                        k->Typespec()->Actual_typespec(const_cast<UHDM::typespec*>(mts));
+                    else
+                        continue;
+                    lawTrace(530, "§ patMemberReadValueTs530", "cont_assign " + lname(pa));
+                }
+        }
+    }
+    lawTrace(530, "§ patMemberReadValueTs530", "stamped " + std::to_string(n530));
 }
 
 // § patMemberReadTs498 (r11u498) — the v1.88 typespec on the constant a

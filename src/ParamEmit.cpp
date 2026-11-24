@@ -11790,6 +11790,114 @@ static const slang::syntax::SyntaxNode* findParamSizeCastParen405(
     return nullptr;
 }
 
+// § importBailPatTs530 / § importNestedPatTs530 (r11u530): the import copy
+// is typed only in a scope whose own source READS the parameter
+// (CompileHelper::getValue runs on the read; grid IM im06: golden types
+// `top`'s copy of H, read there as a port actual, and leaves the copy in
+// `foo`, which imports the package and never names H, bare).  A word
+// match over the body's definition syntax, the package excluded.
+// § importBailPatTs530 / § importNestedPatTs530, verifier fix (v11u530):
+// the references the two laws mint, kept out of the elaborated listing's
+// later re-minting of an imported pattern copy's reference (the
+// pkgPatInit131 walk below hands every such copy a fresh UNPARENTED, unnamed
+// reference — the v1.87 flatten's).  Surelog v1.88's attachDeclParamTypespec
+// reference is the one the copy keeps: parented at the operation and named by
+// the importing scope (golden `ref_typespec (work@top)` with vpiParent, grid
+// IM im01 im03 im05 im06 im08).  Switch R11V530_KEEPREF_OFF.
+static std::set<const UHDM::ref_typespec*>& refs530() {
+    static std::set<const UHDM::ref_typespec*> s;
+    return s;
+}
+
+static bool readInBody530(const slang::ast::Scope& body, std::string_view name) {
+    auto* sx = body.asSymbol().getSyntax();
+    if (!sx)
+        return false;
+    static std::map<std::pair<const slang::syntax::SyntaxNode*, std::string>, bool> memo;
+    auto key = std::make_pair(sx, std::string(name));
+    if (auto it = memo.find(key); it != memo.end())
+        return it->second;
+    bool hit = false;
+    const bool fix530 = fixOn(530, "R11V530_BODYREAD_OFF");
+    auto walk = [&](auto&& self, const slang::syntax::SyntaxNode& n) -> void {
+        if (hit)
+            return;
+        if (n.kind == slang::syntax::SyntaxKind::IdentifierName &&
+            n.as<slang::syntax::IdentifierNameSyntax>().identifier.valueText() == name) {
+            hit = true;
+            return;
+        }
+        if (n.kind == slang::syntax::SyntaxKind::IdentifierSelectName &&
+            n.as<slang::syntax::IdentifierSelectNameSyntax>().identifier.valueText() == name) {
+            hit = true;
+            return;
+        }
+        // an override actual (`#(.R(NEST))`) is not such a read: the
+        // child's parameter takes the complex value through
+        // NetlistElaboration::elab_parameters_ without getValue (probe
+        // r10vearl108repro/m_nest108: golden keeps the copy bare)
+        // ... and neither is a parameter's initializer (`parameter
+        // target_cfg_t TargetCfg = DefaultTargetCfg`: substituteAssignedValue
+        // hands the referenced value over; Surelog suite HierPathOverride
+        // golden bare)
+        if (n.kind == slang::syntax::SyntaxKind::ParameterValueAssignment ||
+            n.kind == slang::syntax::SyntaxKind::ParameterDeclaration ||
+            n.kind == slang::syntax::SyntaxKind::TypeParameterDeclaration)
+            return;
+        // verifier fix (v11u530, switch R11V530_BODYREAD_OFF): only a read
+        // Surelog REDUCES at elaboration calls getValue on the name (a
+        // continuous or net-declaration assignment, a port actual or
+        // dimension, a generate item).  A read in a procedural block, a
+        // function or task body, a call's argument list or a variable
+        // declaration's initializer is kept as an expression, and the member
+        // name of a `x.NAME` select is not the parameter: golden keeps the
+        // copy bare (grid tools/probe/v11u530repro/cases/IM a_read_in_always,
+        // a_read_in_case_label, a_read_in_function, a_read_in_initial,
+        // a_read_in_task, a_always_in_genblock, a_func_arg_in_assign,
+        // a_var_init, a_member_name_collision, a_member_of_other_struct_param;
+        // a_always_and_assign, a_net_decl_assign and
+        // a_member_collision_and_read stay typed).
+        if (fix530) {
+            switch (n.kind) {
+                case slang::syntax::SyntaxKind::AlwaysBlock:
+                case slang::syntax::SyntaxKind::AlwaysCombBlock:
+                case slang::syntax::SyntaxKind::AlwaysFFBlock:
+                case slang::syntax::SyntaxKind::AlwaysLatchBlock:
+                case slang::syntax::SyntaxKind::InitialBlock:
+                case slang::syntax::SyntaxKind::FinalBlock:
+                case slang::syntax::SyntaxKind::FunctionDeclaration:
+                case slang::syntax::SyntaxKind::TaskDeclaration:
+                case slang::syntax::SyntaxKind::ArgumentList:
+                    return;
+                case slang::syntax::SyntaxKind::DataDeclaration: {
+                    auto& dd = n.as<slang::syntax::DataDeclarationSyntax>();
+                    self(self, *dd.type);
+                    for (auto* dc : dd.declarators)
+                        for (auto* dim : dc->dimensions)
+                            self(self, *dim);
+                    return;
+                }
+                case slang::syntax::SyntaxKind::ScopedName: {
+                    auto& sn = n.as<slang::syntax::ScopedNameSyntax>();
+                    if (sn.separator.kind == slang::parsing::TokenKind::Dot) {
+                        self(self, *sn.left);
+                        return;
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+        for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+            if (auto* ch = n.childNode(i))
+                self(self, *ch);
+    };
+    walk(walk, *sx);
+    memo[key] = hit;
+    return hit;
+}
+
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
                                   NetMap& netMap, bool topView, DefInfo* di, bool inPackage,
                                   bool topShareTs, bool funcScope) {
@@ -22602,6 +22710,32 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rhsRt = rt; // -> elab param clone (patchParamTypespecs)
                         if (structOvRefParam)
                             paramOpTsSrcParam[rt] = structOvRefParam;
+                    } else if (impNestedPat9 &&
+                               !(noParamSubst && isImported && paramSubstRefused(ps)) &&
+                               lawOn(530, "R11U530_NESTPATTS_OFF") &&
+                               readInBody530(body, ps.name)) {
+                        // § importNestedPatTs530 (r11u530) — v1.88 types
+                        // the NESTED import copy as well (the v1.87 rule
+                        // above no longer holds): its head is the
+                        // parameter's complex value, and
+                        // CompileHelper::getValue's attachDeclParamTypespec
+                        // (Surelog src/DesignCompile/CompileExpression.cpp:
+                        // 1040-1052, called at :1201 and :1269) gives it the
+                        // declaring parameter's struct typespec, parented at
+                        // the operation, named by the importing scope.  Grid
+                        // tools/probe/r11u530repro/cases/IM im06 (golden
+                        // `ref_typespec (work@top)`);
+                        // AssignmentPatternInAssignmentPattern,
+                        // GenForIfaceLocalparamNestedGen.  Switch
+                        // R11U530_NESTPATTS_OFF.
+                        auto* rt = s.MakeRef_typespec();
+                        rt->VpiParent(op2);
+                        if (m)
+                            rt->VpiFullName(m->VpiFullName());
+                        op2->Typespec(rt);
+                        rhsRt = rt;
+                        refs530().insert(rt);
+                        lawTrace(530, "§ importNestedPatTs530", std::string(ps.name) + " " + std::string(prefix));
                     }
                     auto* opnds = s.MakeAnyVec();
                     ASTContext ectx(comp.getRoot(), LookupLocation::max);
@@ -25164,6 +25298,41 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 auto* rtW = s.MakeRef_typespec();
                                 opW->Typespec(rtW);
                                 rhsRt = rtW;
+                            } else if (lawOn(530, "R11U530_BAILPATTS_OFF") &&
+                                       readInBody530(body, ps.name)) {
+                                // § importBailPatTs530 (r11u530) — Surelog
+                                // v1.88 types the BAILED walk too: the
+                                // import copy's reduced pattern carries a
+                                // ref_typespec to the struct, parented at
+                                // the operation and named by the importing
+                                // scope (`ref_typespec (work@top)`), where
+                                // v1.87 left it bare (the matrix above).
+                                // CompileHelper::getValue hands back the
+                                // >64-bit (bailed) parameter's complex
+                                // value, a pattern operation without a
+                                // typespec, and attachDeclParamTypespec
+                                // now gives it the declaring parameter's
+                                // typespec, parented at the operation
+                                // (Surelog src/DesignCompile/
+                                // CompileExpression.cpp:1040-1052, called at
+                                // :1201 and :1269).
+                                // Grid tools/probe/r11u530repro/cases/IM:
+                                // im01 im03 im05 (a 96-bit cast member),
+                                // im02 (a 96-bit constant member), im06 (a
+                                // nested pattern member) golden typed; the
+                                // complete walk (im07) keeps its bare ref.
+                                // ImportedDoubleCastedParameter,
+                                // AssignmentPatternInAssignmentPattern.
+                                // Switch R11U530_BAILPATTS_OFF.
+                                std::string tsP530(m ? m->VpiFullName() : std::string_view());
+                                auto* rtW = s.MakeRef_typespec();
+                                rtW->VpiParent(opW);
+                                rtW->VpiFullName(tsP530);
+                                opW->Typespec(rtW);
+                                rhsRt = rtW;
+                                refs530().insert(rtW);
+                                lawTrace(530, "§ importBailPatTs530",
+                                         tsP530 + " " + std::string(ps.name));
                             }
                             rhs = opW;
                         }
@@ -44653,6 +44822,12 @@ void UhdmExporter::drainShareDefParamTs() {
                         continue;
                     auto* rt = ((UHDM::operation*)r)->Typespec();
                     auto* at = rt ? rt->Actual_typespec() : nullptr;
+                    // § importBailPatTs530 / § importNestedPatTs530 (the
+                    // verifier fix at refs530): the law's reference stays
+                    if (rt && refs530().count(rt) && fixOn(530, "R11V530_KEEPREF_OFF")) {
+                        lawTrace(530, "§ importBailPatTs530", "keep ref " + std::string(l->VpiName()));
+                        continue;
+                    }
                     // Packed targets only: the flatten runs on a packed
                     // struct / vector (an UNPACKED struct's copy keeps its
                     // parent, iface_zero_width_field `B`).
