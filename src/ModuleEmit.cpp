@@ -27481,6 +27481,21 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                     std::string(src9->VpiDecompile()));
                                 c9->VpiConstType(src9->VpiConstType());
                                 setLoc(c9, hcP9.sourceRange);
+                                // § unitParamConnClone527 (ExprEmit.cpp), the
+                                // whole-name actual: the v1.88 clone of a
+                                // $unit parameter's Rhs keeps its ref_typespec
+                                // onto the parameter's typespec (golden UP p04
+                                // `.b(K)`: ref_typespec (work@top.u.b) -> the
+                                // int_typespec of `localparam K = 6`).
+                                if (unitParamMap.count(&psym9) &&
+                                    lawOn(527, "R11U527_UNITCONN_OFF")) {
+                                    auto* rt527 = s.MakeRef_typespec();
+                                    rt527->VpiParent(c9);
+                                    c9->Typespec(rt527);
+                                    pendingUnitSubstTs.push_back({rt527, &psym9});
+                                    lawTrace(527, "unitParamConnClone527",
+                                             "whole " + std::string(psym9.name));
+                                }
                                 h = c9;
                             }
                         }

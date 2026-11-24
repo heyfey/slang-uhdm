@@ -7963,10 +7963,29 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         auto* sy = declSymbol.getParentScope()
                                                        ->find(std::string(rawText(
                                                            sn.sourceRange())));
+                                        // § unitXFileBoundResolves527 (r11u527,
+                                        // R11U527_UNITXFILE_OFF; tools/probe/r11u527repro/cases/XF) — Surelog v1.88
+                                        // resolves the cross-file name: a
+                                        // Reduce::Yes lookup that found nothing
+                                        // ends with every file's param_assigns
+                                        // and clones the Rhs (CompileExpression.cpp:
+                                        // 3774-3806, commit 6db44ea204, #4213),
+                                        // so the bound folds like a same-file one
+                                        // (sv-tests scr1 scr1_tdu.svh:36
+                                        // `parameter bit [SCR1_CSR_ADDR_WIDTH-1:0]
+                                        // SCR1_CSR_ADDR_TDU_TSELECT`: golden INT:11
+                                        // size 64 at the left operand 36:16-36:35,
+                                        // where v1.87 kept the vpiSubOp).
                                         if (sy &&
                                             sy->kind == SymbolKind::Parameter &&
-                                            rootFilePath(sy->location) != ownRoot)
-                                            unitParamTs = false;
+                                            rootFilePath(sy->location) != ownRoot) {
+                                            if (lawOn(527, "R11U527_UNITXFILE_OFF"))
+                                                lawTrace(527, "unitXFileBoundResolves527",
+                                                         std::string(declSymbol.name) + " " +
+                                                             std::string(sy->name));
+                                            else
+                                                unitParamTs = false;
+                                        }
                                     }
                                     for (size_t ci = 0; ci < sn.getChildCount();
                                          ci++)
@@ -8010,8 +8029,14 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                             if (nv.symbol.kind ==
                                                     SymbolKind::Parameter &&
                                                 unitParamMap.count(&nv.symbol) &&
-                                                (rootFilePath(nv.symbol.location) !=
-                                                     ownRoot2 ||
+                                                ((rootFilePath(nv.symbol.location) !=
+                                                      ownRoot2 &&
+                                                  // § unitXFileBoundResolves527:
+                                                  // v1.88 folds the cross-file
+                                                  // bound of a module net/var
+                                                  // too (XF x03 `logic [W-1:0]
+                                                  // n`: golden INT:1 size 64).
+                                                  !lawOn(527, "R11U527_UNITXFILE_OFF")) ||
                                                  // § elabUnitMisevalNoFold —
                                                  // the cross-file test is a
                                                  // PROXY for "Surelog had no
@@ -10656,6 +10681,39 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     };
                     r->Left_expr(emitBound(lsyn, dims[i].left));
                     r->Right_expr(emitBound(rsyn, dims[i].right));
+                    // § unitParamBoundElab527 (v11u527, R11V527_UBSYNTAX_OFF):
+                    // the post-pass keys on the bound's SYNTAX, recorded here:
+                    // an elaborated bound constant written as a bare name that
+                    // slang's lookup from the declaration resolves to a `$unit`
+                    // parameter (an import, an enum member, a module or
+                    // generate parameter of that name resolve elsewhere).  The
+                    // physical-line text it read before is shifted by a macro
+                    // earlier on the line (sv-tests scr1 scr1_pipe_csr.sv:162,
+                    // tools/probe/v11u527repro UB b05).
+                    if (elabInstanceTs && declSymbol.getParentScope() &&
+                        lawOn(527, "R11U527_UNITBOUNDELAB_OFF") &&
+                        fixOn(527, "R11V527_UBSYNTAX_OFF"))
+                        for (auto [bx527, bs527] :
+                             {std::make_pair(r->Left_expr(), lsyn),
+                              std::make_pair(r->Right_expr(), rsyn)}) {
+                            const syntax::ExpressionSyntax* in527 = bs527;
+                            while (in527 && in527->kind ==
+                                                syntax::SyntaxKind::ParenthesizedExpression)
+                                in527 = in527->as<syntax::ParenthesizedExpressionSyntax>()
+                                            .expression;
+                            if (!bx527 || bx527->UhdmType() != UHDM::uhdmconstant || !in527 ||
+                                in527->kind != syntax::SyntaxKind::IdentifierName)
+                                continue;
+                            const Symbol* sy527 = Lookup::unqualified(
+                                *declSymbol.getParentScope(),
+                                in527->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                            if (sy527 && unitParamMap.count(sy527)) {
+                                unitBoundElabSyn527()[unitBoundKey527(bx527)] = sy527;
+                                lawTrace(527, "unitParamBoundElab527",
+                                         "bound " + std::string(declSymbol.name) + " " +
+                                             std::string(sy527->name));
+                            }
+                        }
                     ranges->push_back(r);
                 }
                 // § anonPackedAggDimTs107 — the ranges move to the wrapper.

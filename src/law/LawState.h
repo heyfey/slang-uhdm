@@ -944,4 +944,27 @@ inline std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>& genStructU
     return v;
 }
 
+// Pass 527 (r11u527) — § unrefIfacePortedDefListed527's record: the
+// definition names of the unreferenced interface-ported modules whose def
+// view the law listed (their port low_conns rebind to the def's own net).
+inline std::set<std::string>& unrefIfaceDefs527() {
+    static std::set<std::string> v;
+    return v;
+}
+
+// § unitParamBoundElab527 (v11u527): the elaborated packed-bound constants
+// whose syntax is a bare name resolving to a `$unit` parameter, and that
+// parameter (recorded by makeTypespec, read by the post-pass).  Keyed by the
+// constant's span: a later law may rebuild the range on a macro line, and the
+// post-pass then reads another object at the same span.
+inline std::string unitBoundKey527(const UHDM::any* c) {
+    return std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
+           std::to_string(c->VpiColumnNo()) + ":" + std::to_string(c->VpiEndLineNo()) + ":" +
+           std::to_string(c->VpiEndColumnNo());
+}
+inline std::map<std::string, const slang::ast::Symbol*>& unitBoundElabSyn527() {
+    static std::map<std::string, const slang::ast::Symbol*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

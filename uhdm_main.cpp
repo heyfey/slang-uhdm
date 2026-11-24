@@ -1055,6 +1055,148 @@ static int realMain(int argc, char** argv) {
             }
     }
 
+    // § ansiContPortPrevUnpacked527 (r11u527, R11U527_CONTDIMS_OFF;
+    // tests/probe/r11u527repro/cases/CU) — A CONTINUATION ANSI PORT HAS THE
+    // UNPACKED DIMENSIONS OF THE PORT BEFORE IT, NEVER ITS OWN.  Surelog v1.88
+    // compileAnsiPortDeclaration (CompileHelper.cpp:2246-2262, the last
+    // branch: no direction, no data type) builds the port from
+    // `component->getPorts().back()`: its type, packed dimension, typespec id
+    // AND `last->getUnpackedDimension()`; the declarator's own
+    // `[20:0]` (sibling of the identifier) is never read there.  So
+    // `input logic [7:0] a, b [3:0]` gives `b` a logic_net typed by the
+    // header (CU c01, c03, c06, c13; sv-tests hdlconvertor p489 `in_array
+    // [20:0]`), and `input logic [7:0] a [1:0], b, c [5:0]` gives `b` and `c`
+    // a's `[1:0]`, located at a's dimension (CU c05, c15, c16, c18).  The
+    // rule is applied to the parse tree before slang elaborates it: each
+    // continuation declarator takes the dimension list of the port before it
+    // (already rewritten, so a chain carries the head's).  Abstains when the
+    // owning header names a type (an interface, a typedef: slang's
+    // interface-port reading would change) or the previous port is not an
+    // implicit ANSI port.
+    if (slang_uhdm::lawOn(527, "R11U527_CONTDIMS_OFF")) {
+        using syntax::SyntaxKind;
+        std::vector<std::pair<syntax::DeclaratorSyntax*,
+                              syntax::SyntaxList<syntax::VariableDimensionSyntax>>>
+            undo527;
+        auto inherited527 = [](const syntax::PortHeaderSyntax& hd) {
+            if (hd.kind != SyntaxKind::VariablePortHeader)
+                return false;
+            auto& h = hd.as<syntax::VariablePortHeaderSyntax>();
+            if (h.direction.valid() || h.varKeyword.valid() || h.constKeyword.valid())
+                return false;
+            if (h.dataType->kind != SyntaxKind::ImplicitType)
+                return false;
+            auto& it = h.dataType->as<syntax::ImplicitTypeSyntax>();
+            return !it.signing.valid() && it.dimensions.empty();
+        };
+        auto builtin527 = [](const syntax::DataTypeSyntax& dt) {
+            switch (dt.kind) {
+                case SyntaxKind::ImplicitType:
+                case SyntaxKind::LogicType:
+                case SyntaxKind::RegType:
+                case SyntaxKind::BitType:
+                case SyntaxKind::IntType:
+                case SyntaxKind::IntegerType:
+                case SyntaxKind::ShortIntType:
+                case SyntaxKind::LongIntType:
+                case SyntaxKind::ByteType:
+                    return true;
+                default:
+                    return false;
+            }
+        };
+        std::function<void(syntax::SyntaxNode&)> walk527 = [&](syntax::SyntaxNode& n) {
+            if (n.kind == SyntaxKind::ModuleDeclaration ||
+                n.kind == SyntaxKind::InterfaceDeclaration ||
+                n.kind == SyntaxKind::ProgramDeclaration) {
+                auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                if (md.header && md.header->ports &&
+                    md.header->ports->kind == SyntaxKind::AnsiPortList) {
+                    syntax::ImplicitAnsiPortSyntax* prev = nullptr;
+                    bool ownerOk = false;
+                    for (auto* pm : md.header->ports->as<syntax::AnsiPortListSyntax>().ports) {
+                        if (!pm || pm->kind != SyntaxKind::ImplicitAnsiPort) {
+                            prev = nullptr;
+                            ownerOk = false;
+                            continue;
+                        }
+                        auto& ip = pm->as<syntax::ImplicitAnsiPortSyntax>();
+                        if (!inherited527(*ip.header)) {
+                            const syntax::DataTypeSyntax* dt = nullptr;
+                            if (ip.header->kind == SyntaxKind::VariablePortHeader)
+                                dt = ip.header->as<syntax::VariablePortHeaderSyntax>().dataType;
+                            else if (ip.header->kind == SyntaxKind::NetPortHeader)
+                                dt = ip.header->as<syntax::NetPortHeaderSyntax>().dataType;
+                            ownerOk = dt && builtin527(*dt);
+                            prev = &ip;
+                            continue;
+                        }
+                        if (prev && ownerOk) {
+                            auto& d = *ip.declarator;
+                            auto& pd = *prev->declarator;
+                            if (!d.dimensions.empty() || !pd.dimensions.empty()) {
+                                undo527.push_back({&d, d.dimensions});
+                                d.dimensions = pd.dimensions;
+                                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                                     std::string(d.name.valueText()));
+                            }
+                        }
+                        prev = &ip;
+                    }
+                }
+            }
+            for (size_t k = 0; k < n.getChildCount(); k++)
+                if (auto* cn = n.childNode(k))
+                    walk527(*cn);
+        };
+        for (auto& tree : driver.syntaxTrees)
+            walk527(tree->root());
+        // The rewrite must not turn an accepted design into a rejected one
+        // (`b[1][0]` on a port that lost its dimension, an unpacked actual
+        // bound to it: CU c08, c12): a trial elaboration with any error puts
+        // every declarator back.
+        auto hasErr527 = [&]() {
+            auto trial527 = driver.createCompilation();
+            for (auto& dg : trial527->getAllDiagnostics())
+                if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                    DiagnosticSeverity::Error)
+                    return true;
+            return false;
+        };
+        // (v11u527, R11V527_PRIERR_OFF) Nor may it turn a rejected design
+        // into an accepted one: slang rejects `input logic [7:0] a, b [3:0]`
+        // bound to a scalar actual (`.b(z)`: value of type 'logic[7:0]'
+        // cannot be assigned to type 'logic[7:0]$[3:0]'), and without the
+        // dimension it would compile; slang-uhdm accepts what slang accepts
+        // (tools/probe/v11u527repro CA a03, a13, a14, a17, a18, a23).  The
+        // design as written is compiled first; with any error every
+        // declarator keeps its own dimensions and the rejection stands.
+        bool priErr527 = false;
+        if (!undo527.empty() && slang_uhdm::fixOn(527, "R11V527_PRIERR_OFF")) {
+            std::vector<syntax::SyntaxList<syntax::VariableDimensionSyntax>> redo527;
+            for (auto& [d, dims] : undo527) {
+                redo527.push_back(d->dimensions);
+                d->dimensions = dims;
+            }
+            priErr527 = hasErr527();
+            if (priErr527)
+                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                     "abstain-prierror");
+            else
+                for (size_t k = 0; k < undo527.size(); k++)
+                    undo527[k].first->dimensions = redo527[k];
+        }
+        if (!undo527.empty() && !priErr527) {
+            bool err527 = hasErr527();
+            if (err527) {
+                for (auto& [d, dims] : undo527)
+                    d->dimensions = dims;
+                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                     "abstain-error");
+            }
+        }
+    }
+
     auto compilation = driver.createCompilation();
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);

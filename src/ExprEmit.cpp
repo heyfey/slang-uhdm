@@ -27835,6 +27835,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             lawTrace(433, law433, "abstain-qual " + std::string(sym433.name));
             return nullptr;
         }
+        // § unitParamConnClone527 (r11u527, R11U527_UNITCONN_OFF;
+        // tests/probe/r11u527repro/cases/UP) — Surelog v1.88 RETIRES the
+        // value form above for a parameter whose Rhs is a constant: the
+        // Reduce::Yes plain-name lookup of high_conn_'s compile now ends with
+        // every file's param_assigns (CompileExpression.cpp:3774-3806, commit
+        // 6db44ea204, #4213) and hands back clone_tree of the Rhs
+        // (:3796-3799) located at the read, the same clone § unitParamBoundKeepsTs520
+        // writes for a packed bound: the Rhs's size (32 for `K = 6`), a
+        // ref_typespec onto the parameter's typespec (unnamed here: the dump
+        // reads it through the connection's port, golden UP p01
+        // `ref_typespec (work@top.u.b)`).  sv-tests fx68k, fx68kAlu.sv:172
+        // `.bAdd((oper != OP_SBCD))`.  A Rhs that is not a constant keeps
+        // the value form.
+        if (lawOn(527, "R11U527_UNITCONN_OFF") && unitParamMap.count(&sym433)) {
+            auto rit527 = unitParamRhs.find(&sym433);
+            if (rit527 != unitParamRhs.end() && rit527->second &&
+                rit527->second->UhdmType() == UHDM::uhdmconstant)
+                if (auto* cl527 = cloneUnitParamRhs(rit527->second, par433)) {
+                    setLoc(cl527, core433.sourceRange);
+                    auto* rt527 = s.MakeRef_typespec();
+                    rt527->VpiParent(cl527);
+                    cl527->Typespec(rt527);
+                    pendingUnitSubstTs.push_back({rt527, &sym433});
+                    lawTrace(527, "unitParamConnClone527",
+                             std::string(law433) + " " + std::string(sym433.name));
+                    return (UHDM::constant*)cl527;
+                }
+        }
         auto& ps433 = sym433.as<ParameterSymbol>();
         auto abst433 = [&](const char* why) -> UHDM::constant* {
             lawTrace(433, law433,

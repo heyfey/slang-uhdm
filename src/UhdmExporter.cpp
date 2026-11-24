@@ -1,3 +1,4 @@
+#include <fstream>
 #include <filesystem>
 #include <unistd.h>
 //------------------------------------------------------------------------------
@@ -17435,8 +17436,55 @@ UHDM::design* UhdmExporter::exportDesign() {
                 ifacePorted = true;
                 break;
             }
-        if (ifacePorted)
+        // § unrefIfacePortedDefListed527 (r11u527, R11U527_UNREFIFACEDEF_OFF;
+        // tools/probe/r11u527repro/cases/TM, sv-tests generated/rggen) — an
+        // UNREFERENCED module with an interface port still gets its def view.
+        // Surelog's UhdmWriter (UhdmWriter.cpp:5181-5221) writes EVERY parsed
+        // module into allModules (only unused library cells are skipped); the
+        // `--top-module` choice reaches elaboration only.  slang reports such
+        // a module unreferenced only under an explicit --top (without one it
+        // is an auto-top and rejects the unconnected interface port), so the
+        // law reaches --top designs only: rggen_avalon_adapter,
+        // rggen_avalon_bridge and rggen_native_adapter (golden allModules 20,
+        // ours 17).  The listing of an interface port reads its declared
+        // interface / modport, never a connection (golden TM t02: port
+        // vpiDirection 3, interface_typespec at the port's type).
+        if (ifacePorted && !lawOn(527, "R11U527_UNREFIFACEDEF_OFF"))
             return;
+        if (ifacePorted) {
+            // Abstains when the body reads through an unconnected interface
+            // port (`p.v`: slang binds an Invalid expression, golden a
+            // hier_path of unbound ref_objs that the writers do not build;
+            // TM t03, rggen_avalon_adapter): the definition stays unlisted.
+            const_cast<InstanceSymbol&>(uinst).setParent(comp.getRoot());
+            struct Inv527 : public ASTVisitor<Inv527, VisitFlags::Symbols |
+                                                          VisitFlags::Statements |
+                                                          VisitFlags::Expressions |
+                                                          VisitFlags::Bad> {
+                bool bad = false;
+                void handle(const InvalidExpression&) { bad = true; }
+                void handle(const InvalidStatement&) { bad = true; }
+            };
+            Inv527 v527;
+            uinst.body.visit(v527);
+            if (v527.bad) {
+                lawTrace(527, "unrefIfacePortedDefListed527",
+                         "abstain-invalid " + std::string(udef.name));
+                return;
+            }
+        }
+        if (ifacePorted) {
+            // The default instance has no parent scope; a child connection
+            // that reads one of its interface ports (`a u(.p(p))`) resolves
+            // the default instance's own connections, which asserts a parent
+            // (InstanceSymbol::resolvePortConnections).  Parented at the root
+            // it has no instance syntax, so every interface port reads
+            // unconnected (TM t03, t04).
+            if (!uinst.getParentScope())
+                const_cast<InstanceSymbol&>(uinst).setParent(comp.getRoot());
+            unrefIfaceDefs527().insert("work@" + std::string(udef.name));
+            lawTrace(527, "unrefIfacePortedDefListed527", std::string(udef.name));
+        }
         if (ovr404)
             lawTrace(404, "undefaultedDefInvalidInst404", std::string(udef.name));
         if (defs.emplace(std::string(udef.name), &uinst).second) {
@@ -18814,8 +18862,21 @@ UHDM::design* UhdmExporter::exportDesign() {
                         auto* sym9 = scope9->lookupName(nm9);
                         if (!sym9 || !unitParamMap.count(sym9))
                             return false;
-                        if (rootFilePath(sym9->location) != psRoot9)
-                            return true;
+                        // § unitXFileBoundResolves527 (TypeEmit.cpp) at the
+                        // $unit param_assign: v1.88's Reduce::Yes lookup
+                        // finds the other root file's param_assign
+                        // (CompileExpression.cpp:3774-3806), so a cross-file
+                        // read no longer leaves the init unfolded (sv-tests
+                        // scr1 scr1_tdu.svh:18 `SCR1_TDU_MTRIG_NUM =
+                        // SCR1_TDU_TRIG_NUM`: golden UINT:2 size 32 typed by
+                        // the parameter's int_typespec; XF x06).
+                        if (rootFilePath(sym9->location) != psRoot9) {
+                            if (!lawOn(527, "R11U527_UNITXFILE_OFF"))
+                                return true;
+                            lawTrace(527, "unitXFileBoundResolves527",
+                                     "init " + std::string(ps.name) + " " +
+                                         std::string(sym9->name));
+                        }
                         auto it9 = unitEnc.find(sym9);
                         return it9 != unitEnc.end() && !it9->second.ok;
                     }
@@ -31170,6 +31231,220 @@ UHDM::design* UhdmExporter::exportDesign() {
         // `+`, fa06 `~`) and the elaborated view (fa05) carry none in golden
         // either and are left alone, and so does a concatenation of
         // constants only (fa14, fa20; fa21 one constant operand stamps).
+        // § unitParamBoundElab527 (r11u527, R11U527_UNITBOUNDELAB_OFF; tests/probe/r11u527repro/cases
+        // /UE) — the ELABORATED packed bound that is a bare `$unit` parameter
+        // name is the v1.88 clone of the parameter's Rhs (CompileExpression.cpp:
+        // 3765-3800, commit 6db44ea204, the same lookup as § unitParamBoundKeepsTs520):
+        // an earlier law already writes its value and size; the clone also
+        // keeps a ref_typespec onto the parameter's typespec, named by the
+        // elaborated declaration (golden UE u01 `ref_typespec (work@top.u.v)`
+        // -> the int_typespec of `parameter int unsigned Z`; sv-tests scr1
+        // scr1_pipe_csr.sv:162 `logic [`SCR1_XLEN-1:SCR1_CSR_MTVEC_BASE_ZERO_BITS]
+        // csr_mtvec_base`).  Post-pass over the elaborated variables and nets:
+        // a range bound constant with no typespec whose source text is the
+        // bare name of a `$unit` parameter (declared once, not shadowed by a
+        // parameter of the instance or generate scope) and whose value and
+        // size are that parameter's Rhs.  The definition view keeps its
+        // bound ref_obj (golden u01) and is not walked.
+        if (d420 && d420->TopModules() && !unitParamMap.empty() &&
+            lawOn(527, "R11U527_UNITBOUNDELAB_OFF")) {
+            // `$unit` parameters by name (a name declared twice abstains).
+            std::map<std::string, std::pair<UHDM::parameter*, const UHDM::expr*>> unitByName527;
+            std::set<std::string> dup527;
+            for (auto& [sy, up] : unitParamMap) {
+                std::string nm(sy->name);
+                auto rit = unitParamRhs.find(sy);
+                if (!unitByName527.emplace(nm, std::make_pair(up, rit != unitParamRhs.end()
+                                                                       ? rit->second
+                                                                       : nullptr))
+                         .second)
+                    dup527.insert(nm);
+            }
+            for (auto& d : dup527)
+                unitByName527.erase(d);
+            std::set<std::string> modParams527;
+            std::map<std::string, std::vector<std::string>> lines527;
+            auto srcText527 = [&](const std::string& f, int ln, int c0, int c1) -> std::string {
+                auto it = lines527.find(f);
+                if (it == lines527.end()) {
+                    std::vector<std::string> v;
+                    std::ifstream in(f);
+                    std::string l;
+                    while (std::getline(in, l))
+                        v.push_back(l);
+                    it = lines527.emplace(f, std::move(v)).first;
+                }
+                if (ln < 1 || (size_t)ln > it->second.size() || c0 < 1 || c1 <= c0)
+                    return std::string();
+                auto& l = it->second[ln - 1];
+                if ((size_t)(c1 - 1) > l.size())
+                    return std::string();
+                std::string t = l.substr(c0 - 1, c1 - c0);
+                for (char ch : t)
+                    if (!(isalnum((unsigned char)ch) || ch == '_'))
+                        return std::string();
+                return t;
+            };
+            auto name527 = [&](std::string fn, const UHDM::ref_typespec* rt) {
+                if (!rt || !rt->Actual_typespec())
+                    return;
+                auto* ts = rt->Actual_typespec();
+                const UHDM::VectorOfrange* rs = nullptr;
+                if (ts->UhdmType() == UHDM::uhdmlogic_typespec)
+                    rs = ((const UHDM::logic_typespec*)ts)->Ranges();
+                else if (ts->UhdmType() == UHDM::uhdmbit_typespec)
+                    rs = ((const UHDM::bit_typespec*)ts)->Ranges();
+                if (!rs)
+                    return;
+                if (fn.empty())
+                    return;
+                // (v11u527, R11V527_UBTYPEDEF_OFF) A typedef'd type is not the
+                // declaration's own range: golden keeps the typedef's bound
+                // constant without a ref_typespec (`typedef logic [15:Z] t_t;
+                // t_t v;` in two instances, tools/probe/v11u527repro UB b11),
+                // and the typespec is shared by every declaration of the type.
+                if (!ts->VpiName().empty() && fixOn(527, "R11V527_UBTYPEDEF_OFF")) {
+                    lawTrace(527, "unitParamBoundElab527", "abstain-typedef " + fn);
+                    return;
+                }
+                for (auto* rg : *rs)
+                    for (auto* b : {rg->Left_expr(), rg->Right_expr()})
+                        if (b && b->UhdmType() == UHDM::uhdmconstant) {
+                            auto* bc = (UHDM::constant*)b;
+                            if (bc->Typespec() || bc->VpiLineNo() == 0 ||
+                                bc->VpiLineNo() != bc->VpiEndLineNo())
+                                continue;
+                            // The elaborated bound that an earlier law already
+                            // wrote as the parameter's Rhs value: the text at
+                            // its span is a `$unit` parameter's bare name.
+                            UHDM::parameter* up527 = nullptr;
+                            const UHDM::expr* rhs = nullptr;
+                            std::string txt;
+                            if (fixOn(527, "R11V527_UBSYNTAX_OFF")) {
+                                // (v11u527) the bound's syntax, recorded at the
+                                // emitter (TypeEmit.cpp), names the parameter.
+                                auto sit = unitBoundElabSyn527().find(unitBoundKey527(bc));
+                                if (sit == unitBoundElabSyn527().end())
+                                    continue;
+                                auto mit = unitParamMap.find(sit->second);
+                                if (mit == unitParamMap.end() || !mit->second)
+                                    continue;
+                                up527 = mit->second;
+                                auto rit = unitParamRhs.find(sit->second);
+                                rhs = rit != unitParamRhs.end() ? rit->second : nullptr;
+                                txt = std::string(sit->second->name);
+                            } else {
+                                txt = srcText527(std::string(bc->VpiFile()), bc->VpiLineNo(),
+                                                 bc->VpiColumnNo(), bc->VpiEndColumnNo());
+                                auto uit = unitByName527.find(txt);
+                                if (txt.empty() || uit == unitByName527.end() ||
+                                    !uit->second.first || modParams527.count(txt))
+                                    continue;
+                                up527 = uit->second.first;
+                                rhs = uit->second.second;
+                            }
+                            if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant ||
+                                ((const UHDM::constant*)rhs)->VpiSize() != bc->VpiSize() ||
+                                ((const UHDM::constant*)rhs)->VpiValue() != bc->VpiValue())
+                                continue;
+                            auto* pts = up527->Typespec();
+                            if (!pts || !pts->Actual_typespec())
+                                continue;
+                            auto* nrt = s.MakeRef_typespec();
+                            nrt->VpiParent(bc);
+                            nrt->VpiFullName(fn);
+                            nrt->Actual_typespec(pts->Actual_typespec());
+                            bc->Typespec(nrt);
+                            lawTrace(527, "unitParamBoundElab527", "typed " + fn + " " + txt);
+                        }
+            };
+            std::function<void(const UHDM::any*)> walk527 = [&](const UHDM::any* sc) {
+                if (!sc)
+                    return;
+                if (sc->UhdmType() == UHDM::uhdmmodule_inst) {
+                    auto* m = (const UHDM::module_inst*)sc;
+                    std::set<std::string> own527;
+                    if (m->Parameters())
+                        for (auto* pp : *m->Parameters())
+                            own527.insert(std::string(pp->VpiName()));
+                    modParams527 = own527;
+                    if (m->Variables())
+                        for (auto* v : *m->Variables())
+                            name527(std::string(((const UHDM::variables*)v)->VpiFullName()),
+                                    ((const UHDM::variables*)v)->Typespec());
+                    if (m->Nets())
+                        for (auto* n : *m->Nets())
+                            name527(std::string(n->VpiFullName()), n->Typespec());
+                    if (m->Modules())
+                        for (auto* k : *m->Modules())
+                            walk527(k);
+                    modParams527 = own527;
+                    if (m->Gen_scope_arrays())
+                        for (auto* ga : *m->Gen_scope_arrays())
+                            walk527(ga);
+                }
+                else if (sc->UhdmType() == UHDM::uhdmgen_scope_array) {
+                    auto* ga = (const UHDM::gen_scope_array*)sc;
+                    if (ga->Gen_scopes())
+                        for (auto* g : *ga->Gen_scopes())
+                            walk527(g);
+                }
+                else if (sc->UhdmType() == UHDM::uhdmgen_scope) {
+                    auto* g = (const UHDM::gen_scope*)sc;
+                    // a generate scope's own parameters shadow too
+                    auto save527 = modParams527;
+                    if (g->Parameters())
+                        for (auto* pp : *g->Parameters())
+                            modParams527.insert(std::string(pp->VpiName()));
+                    if (g->Variables())
+                        for (auto* v : *g->Variables())
+                            name527(std::string(((const UHDM::variables*)v)->VpiFullName()),
+                                    ((const UHDM::variables*)v)->Typespec());
+                    if (g->Nets())
+                        for (auto* n : *g->Nets())
+                            name527(std::string(n->VpiFullName()), n->Typespec());
+                    if (g->Modules())
+                        for (auto* k : *g->Modules())
+                            walk527(k);
+                    if (g->Gen_scope_arrays())
+                        for (auto* ga : *g->Gen_scope_arrays())
+                            walk527(ga);
+                    modParams527 = save527;
+                }
+            };
+            for (auto* t : *d420->TopModules())
+                walk527(t);
+        }
+        // § unrefIfacePortedDefListed527, the low_conn half: an interface
+        // port of a module NO instance reaches has no connection, so
+        // Surelog's def-view ref_obj keeps the binding the compile gave it,
+        // the module's own logic_net of the port's name (golden TM t02
+        // `vpiActual: logic_net (work@a.p)`); an instantiated module's def
+        // view reads the modport the elaboration bound (t05).
+        if (d420 && d420->AllModules() && !unrefIfaceDefs527().empty())
+            for (auto* m527 : *d420->AllModules()) {
+                if (!unrefIfaceDefs527().count(std::string(m527->VpiDefName())) ||
+                    !m527->Ports() || !m527->Nets())
+                    continue;
+                for (auto* p527 : *m527->Ports()) {
+                    auto* lc527 = p527->Low_conn();
+                    if (!lc527 || lc527->UhdmType() != UHDM::uhdmref_obj)
+                        continue;
+                    auto* r527 = (UHDM::ref_obj*)lc527;
+                    auto* a527 = r527->Actual_group();
+                    if (!a527 || (a527->UhdmType() != UHDM::uhdmmodport &&
+                                  a527->UhdmType() != UHDM::uhdminterface_inst))
+                        continue;
+                    for (auto* n527 : *m527->Nets())
+                        if (n527->VpiName() == p527->VpiName()) {
+                            r527->Actual_group(n527);
+                            lawTrace(527, "unrefIfacePortedDefListed527",
+                                     "lowconn " + std::string(m527->VpiDefName()) + "." +
+                                         std::string(p527->VpiName()));
+                            break;
+                        }
+                }
+            }
         if (d420 && d420->AllModules() && lawOn(432, "R11U432_CACONCATARG_OFF")) {
             std::function<void(UHDM::any*, const std::string&)> walk;
             walk = [&](UHDM::any* e, const std::string& mfull) {
