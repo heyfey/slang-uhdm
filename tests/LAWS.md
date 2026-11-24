@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3596. Cases in the gate: 34489, tied to one law 33238, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2924;
+Laws with a commit on this branch: 2930;
 laws with cases in the gate: 2619.
 
 ## 1. Laws
@@ -369,7 +369,7 @@ laws with cases in the gate: 2619.
 - also mentioned by: r10earl44repro r10vearl71repro
 
 ### `arrElemPackedAggWrap523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_ARRELEMPKAGG_OFF R11U523_ARRELEMPKVEC_OFF R11U523_ARRPKENUMVAR_OFF R11U523_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
 - source: src/TypeEmit.cpp(8)
@@ -377,7 +377,7 @@ laws with cases in the gate: 2619.
 - cases in the evidence (tools/probe/): r11u523repro/cases/GA/ga01_pkg_enum_pk_unp/dut.sv r11u523repro/cases/GA/ga02_local_struct_pk_unp/dut.sv r11u523repro/cases/GA/ga04_vector_typedef_pk_unp/dut.sv r11u523repro/cases/GA/ga05_typedef_holds_dims/dut.sv r11u523repro/cases/GA/ga06_child_port_pk_unp/dut.sv r11u523repro/cases/GA/ga07_pkg_struct_pk_unp_var/dut.sv v11u523repro/cases/VA/va01_enum_pk_unp2d/dut.sv v11u523repro/cases/VA/va02_struct_pk2_unp/dut.sv v11u523repro/cases/VA/va03_union_pk_unp/dut.sv v11u523repro/cases/VA/va04_alias_of_struct/dut.sv v11u523repro/cases/VA/va06_struct_pk_unp_init/dut.sv v11u523repro/cases/VA/va07_class_prop/dut.sv v11u523repro/cases/VA/va08_pkg_var/dut.sv v11u523repro/cases/VA/va09_block_local/dut.sv v11u523repro/cases/VA/va10_input_struct_port/dut.sv v11u523repro/cases/VA/va13_pkg_vec_td/dut.sv v11u523repro/cases/VA/va14_bit_vec_td/dut.sv v11u523repro/cases/VA/va15_enum_pk_dyn_control/dut.sv v11u523repro/cases/VA/va16_td_dims_plus_dims/dut.sv v11u523repro/cases/VA/va17_signed_struct/dut.sv v11u523repro/cases/VA/va18_genif_struct_pk_unp/dut.sv v11u523repro/cases/VA/va19_genfor_enum_pk_unp/dut.sv v11u523repro/cases/VA/va20_iface_arr_var/dut.sv v11u523repro/cases/VA/va21_typeparam_elem/dut.sv v11u523repro/cases/VA/va22_ff_member_write/dut.sv v11u523repro/cases/VA/va23_enum_pk_unp_range_asc/dut.sv v11u523repro/cases/VA/va24_struct_pkg_enum_member/dut.sv v11u523repro/cases/VA/va25_param_dims/dut.sv v11u523repro/cases/VA/va26_var_kw_struct/dut.sv v11u523repro/cases/VA/va27_var_kw_enum/dut.sv v11u523repro/cases/VA/va28_wire_struct/dut.sv v11u523repro/cases/VA/va31_vec2d_td_unp/dut.sv v11u523repro/cases/VA/va32_struct_td_dims_plus_dims/dut.sv v11u523repro/cases/VA/va33_inout_port_struct/dut.sv v11u523repro/cases/VA/va34_output_vec_td_port/dut.sv v11u523repro/cases/VG/vg13_gen_var_kw_vec_td/dut.sv
 
 ### `arrElemPackedEnumIsVar523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_ARRELEMPKAGG_OFF R11U523_ARRELEMPKVEC_OFF R11U523_ARRPKENUMVAR_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
 - source: src/TypeEmit.cpp(3)
@@ -11275,7 +11275,7 @@ laws with cases in the gate: 2619.
 - also mentioned by: r11u435repro r11u503repro
 
 ### `genCaConstVarIntKind523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11U523_PKGPATSUBST_OFF R11V523_NETENUM_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -12972,7 +12972,7 @@ laws with cases in the gate: 2619.
 - also mentioned by: r11u206repro r11u208verify
 
 ### `genVecTypedefPackedVar523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_ARRPKENUMVAR_OFF R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -14974,7 +14974,7 @@ laws with cases in the gate: 2619.
 - also mentioned by: r11u466repro
 
 ### `ifcVarPackedAggWrap523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_ARRPKENUMVAR_OFF R11U523_GENCAVARKIND_OFF R11U523_GENVECTD_OFF R11U523_IFCPKAGG_OFF R11U523_OFF R11V523_NETENUM_OFF R11V523_OFF R11V523_TDDIMS_OFF R11V523_VARKW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -22507,7 +22507,7 @@ laws with cases in the gate: 2619.
 - cases in the evidence (tools/probe/): r11u195repro/cases/P/p03/dut.sv r11u195repro/cases/P/p05/dut.sv r11u195repro/cases/P/p06/dut.sv r11u195repro/cases/P/p08/dut.sv r11u195repro/cases/P/p10/dut.sv r11u195repro/cases/P/p11/dut.sv r11u195repro/cases/P/p12/dut.sv r11u195repro/cases/P/p13/a.sv r11u195repro/cases/P/p13/dut.sv v11u195repro/cases/P/p01/dut.sv v11u195repro/cases/P/p02/dut.sv v11u195repro/cases/P/p03/dut.sv v11u195repro/cases/P/p04/dut.sv v11u195repro/cases/P/p05/dut.sv v11u195repro/cases/P/p06/dut.sv v11u195repro/cases/P/p07/dut.sv v11u195repro/cases/P/p08/dut.sv v11u195repro/cases/P/p09/dut.sv
 
 ### `pkgPatParamSubst523`
-- commits: none on this branch
+- commits: 40f9b2009
 - pass: r11u523repro (verified by v11u523repro)
 - switches: R11U523_GENCAVARKIND_OFF R11U523_OFF R11U523_PKGPATSUBST_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(2)
