@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3626. Cases in the gate: 34807, tied to one law 33556, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2955;
+Laws with a commit on this branch: 2960;
 laws with cases in the gate: 2644.
 
 ## 1. Laws
@@ -318,7 +318,7 @@ laws with cases in the gate: 2644.
 - cases in the evidence (tools/probe/): v11u402repro/cases/VS/vs03_genblk/dut.sv
 
 ### `ansiContPortPrevUnpacked527`
-- commits: none on this branch
+- commits: d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: uhdm_main.cpp(1)
@@ -6418,7 +6418,7 @@ laws with cases in the gate: 2644.
 - also mentioned by: r10earl90repro r10uvm147repro r11u431repro
 
 ### `connIdxUnitParamFold433`
-- commits: 676585243
+- commits: d2ae8d9f3 676585243
 - pass: r11u433repro (verified by v11u433repro)
 - switches: R11U433_CLSRETFILL_OFF R11U433_GENCAWHOLE_OFF R11U433_OFF R11U433_UNITIDXFOLD_OFF R11U433_UNITOPFOLD_OFF R11V433_GENBITSSEL_OFF R11V433_OFF R11V433_UNITEVAL_OFF
 - source: src/ExprEmit.cpp(2)
@@ -6490,7 +6490,7 @@ laws with cases in the gate: 2644.
 - also mentioned by: r11u433repro
 
 ### `connOpUnitParamFold433`
-- commits: 676585243
+- commits: d2ae8d9f3 676585243
 - pass: r11u433repro (verified by v11u433repro)
 - switches: R11U433_CLSRETFILL_OFF R11U433_GENCAWHOLE_OFF R11U433_OFF R11U433_UNITIDXFOLD_OFF R11U433_UNITOPFOLD_OFF R11V433_GENBITSMEMBER_OFF R11V433_GENBITSSEL_OFF R11V433_OFF R11V433_UNITEVAL_OFF R11V433_UNITLIT_OFF R11V433_UNITORPHAN_OFF
 - source: src/ExprEmit.cpp(2)
@@ -30338,7 +30338,7 @@ laws with cases in the gate: 2644.
 - cases in the evidence (tools/probe/): v11u412repro/cases/VL/vl03/dut.sv v11u412repro/cases/VL/vl04/dut.sv
 
 ### `unitParamBoundElab527`
-- commits: none on this branch
+- commits: d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R10E24_BNDDBG R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/TypeEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -30354,7 +30354,7 @@ laws with cases in the gate: 2644.
 - cases in the evidence (tools/probe/): r11u520repro/cases/PB/b18_genscope/dut.sv? r11u520repro/cases/PB/b19_xor_whole_lhs/dut.sv? r11u520repro/cases/UA/c06_pkg_qual_bound/dut.sv? r11u520repro/cases/UA/u03_cstyle/dut.sv? r11u520repro/cases/UA/u04_module_home/dut.sv? r11u520repro/cases/UA/u05_packed_member/dut.sv? r11u520repro/cases/UA/u08_package/dut.sv? r11u520repro/cases/UA/u10_expr_bound/dut.sv? v11u520repro/cases/O/o01_not/dut.sv? v11u520repro/cases/O/o04_not_tree/dut.sv? v11u520repro/cases/O/o07_literal_opnd/dut.sv? v11u520repro/cases/O/o11_iface/dut.sv? v11u520repro/cases/O/o12_genscope/dut.sv? v11u520repro/cases/O/o14_sum/dut.sv? v11u520repro/cases/S/s01_signed/dut.sv? v11u520repro/cases/S/s03_struct/dut.sv? v11u520repro/cases/S/s07_genloop/dut.sv? v11u520repro/cases/S/s08_iface/dut.sv? v11u520repro/cases/S/s10_packed_arr/dut.sv? v11u520repro/cases/S/s10b_packed_arr_ov/dut.sv? v11u520repro/cases/S/s10c_packed_arr_expr/dut.sv? v11u520repro/cases/S/s10d_packed_arr_bit/dut.sv? v11u520repro/cases/S/s12_indexed/dut.sv? v11u520repro/cases/S/s13_exprinit/dut.sv? v11u520repro/cases/S/s14_defparam/dut.sv? v11u520repro/cases/S/s15_xval/dut.sv? v11u520repro/cases/S/s25_netdecl/dut.sv? v11u520repro/cases/S/s27_genif/dut.sv? v11u520repro/cases/S/s30_concat_rhs/dut.sv? v11u520repro/cases/S/s31_class_param_name/dut.sv? v11u520repro/cases/S/s34_enum/dut.sv? v11u520repro/cases/U/u03_member_packed/dut.sv? v11u520repro/cases/U/u09_child/dut.sv? v11u520repro/cases/U/u14_iface/dut.sv? v11u520repro/cases/U/u17_scoped/dut.sv? v11u520repro/cases/U/u25_sized_val/dut.sv?
 
 ### `unitParamConnClone527`
-- commits: none on this branch
+- commits: d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/ExprEmit.cpp(1) src/ModuleEmit.cpp(1)
@@ -30627,7 +30627,7 @@ laws with cases in the gate: 2644.
 - cases in the evidence (tools/probe/): v11u404repro/cases/VX/vx01/dut.sv v11u404repro/cases/VX/vx05/dut.sv
 
 ### `unitXFileBoundResolves527`
-- commits: none on this branch
+- commits: d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/TypeEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -30907,7 +30907,7 @@ laws with cases in the gate: 2644.
 - also mentioned by: r11u32repro r11u41repro
 
 ### `unrefIfacePortedDefListed527`
-- commits: none on this branch
+- commits: d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/UhdmExporter.cpp(2)
