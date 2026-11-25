@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3653. Cases in the gate: 35136, tied to one law 33885, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2981;
+Laws with a commit on this branch: 2987;
 laws with cases in the gate: 2667.
 
 ## 1. Laws
@@ -3310,7 +3310,7 @@ laws with cases in the gate: 2667.
 - also mentioned by: r10uvm218repro
 
 ### `castOvCastWidthMask532v`
-- commits: none on this branch
+- commits: df30efffe
 - pass: - (verified by v11u532repro)
 - switches: R11V532_CASTMASK_OFF
 - source: src/ParamEmit.cpp(2)
@@ -3318,7 +3318,7 @@ laws with cases in the gate: 2667.
 - cases in the evidence (tools/probe/): v11u532repro/cases/CA/c03_signed_neg/dut.sv? v11u532repro/cases/CA/c08_x_lit/dut.sv? v11u532repro/cases/CA/c09_wide70/dut.sv? v11u532repro/cases/CA/c10_neg_int_dec0/dut.sv? v11u532repro/cases/CA/c11_expr_default/dut.sv? v11u532repro/cases/CA/c12_shifts/dut.sv? v11u532repro/cases/CA/c16_byte_cast/dut.sv? v11u532repro/cases/CA/c17_real_param/dut.sv? v11u532repro/cases/CA/c24_z_lit/dut.sv? v11u532repro/cases/CA/c28_signed_int_neg/dut.sv? v11u532repro/cases/CA/c29_wide_operand/dut.sv? v11u532repro/cases/CA/c30_dec_based_default/dut.sv? v11u532repro/cases/CA/c31_signed_ty_default/dut.sv? v11u532repro/cases/CA/c33_typed_logic8/dut.sv? v11u532repro/cases/CA/c34_two_inst/dut.sv? v11u532repro/cases/CA/c42_int_neg_w64/dut.sv? v11u532repro/cases/TA/a01_nested_modport/dut.sv? v11u532repro/cases/TA/a02_nested_generic/dut.sv? v11u532repro/cases/TA/a03_nested_second_port/dut.sv? v11u532repro/cases/TA/a04_nested_later_decl/dut.sv? v11u532repro/cases/TA/a05_two_ports_second_nested/dut.sv? v11u532repro/cases/TA/a06_nested_array_port/dut.sv? v11u532repro/cases/TA/a07_inner_instance_conn/dut.sv? v11u532repro/cases/TA/a08_param_nodefault/dut.sv? v11u532repro/cases/TA/a09_type_param_iface/dut.sv? v11u532repro/cases/TA/a10_param_port_iface/dut.sv? v11u532repro/cases/TA/a11_generic_and_named/dut.sv? v11u532repro/cases/TA/a12_2d_array_modport/dut.sv? v11u532repro/cases/TA/a13_iface_param_read/dut.sv? v11u532repro/cases/TA/a14_func_call/dut.sv? v11u532repro/cases/TA/a15_pkg_types_iface/dut.sv? v11u532repro/cases/TA/a16_virtual_iface/dut.sv? v11u532repro/cases/TA/a17_modport_expr/dut.sv? v11u532repro/cases/TA/a18_generate_in_iface/dut.sv? v11u532repro/cases/TA/a19_two_unref_chain/dut.sv? v11u532repro/cases/TA/a20_unref_and_used/dut.sv? v11u532repro/cases/TA/a21_nonansi_iface_ports/dut.sv? v11u532repro/cases/TA/a22_clocking/dut.sv? v11u532repro/cases/TA/a23_nested_via_typename_param/dut.sv? v11u532repro/cases/TA/a24_iface_array_param/dut.sv? v11u532repro/cases/UA/u02_wrap4/dut.sv? v11u532repro/cases/UA/u03_signed_sized/dut.sv? v11u532repro/cases/UA/u04_based_unsized/dut.sv? v11u532repro/cases/UA/u05_bin3/dut.sv? v11u532repro/cases/UA/u11_port/dut.sv? v11u532repro/cases/UA/u16_ternary/dut.sv? v11u532repro/cases/XA/x01_clog2/a.sv v11u532repro/cases/XA/x01_clog2/b.sv? v11u532repro/cases/XA/x02_repl/a.sv v11u532repro/cases/XA/x02_repl/b.sv? v11u532repro/cases/XA/x03_bits_concat/a.sv v11u532repro/cases/XA/x03_bits_concat/b.sv? v11u532repro/cases/XA/x04_cast/a.sv v11u532repro/cases/XA/x04_cast/b.sv? v11u532repro/cases/XA/x05_tern_concat/a.sv v11u532repro/cases/XA/x05_tern_concat/b.sv? v11u532repro/cases/XA/x06_lp_chain/a.sv v11u532repro/cases/XA/x06_lp_chain/b.sv? v11u532repro/cases/XA/x07_case_gen/a.sv v11u532repro/cases/XA/x07_case_gen/b.sv? v11u532repro/cases/XA/x08_for_gen/a.sv v11u532repro/cases/XA/x08_for_gen/b.sv? v11u532repro/cases/XA/x09_port_default/a.sv v11u532repro/cases/XA/x09_port_default/b.sv? v11u532repro/cases/XA/x10_hex_typed/a.sv v11u532repro/cases/XA/x10_hex_typed/b.sv? v11u532repro/cases/XA/x11_string/a.sv v11u532repro/cases/XA/x11_string/b.sv? v11u532repro/cases/XA/x12_reverse/a.sv v11u532repro/cases/XA/x12_reverse/b.sv? v11u532repro/cases/XA/x13_untyped/a.sv v11u532repro/cases/XA/x13_untyped/b.sv? v11u532repro/cases/XA/x14_expr_ref/a.sv v11u532repro/cases/XA/x14_expr_ref/b.sv? v11u532repro/cases/XA/x15_child_param/a.sv v11u532repro/cases/XA/x15_child_param/b.sv? v11u532repro/cases/XA/x16_unpacked_pat/a.sv v11u532repro/cases/XA/x16_unpacked_pat/b.sv?
 
 ### `castOvSimpleValue532`
-- commits: none on this branch
+- commits: df30efffe
 - pass: r11u532repro (verified by v11u532repro)
 - switches: R11U532_CASTOV_OFF R11U532_IFACEDEFCONN_OFF R11U532_OFF R11U532_UBRHSFORM_OFF R11U532_UNREFIFARR_OFF R11U532_XFILEMISEVAL_OFF R11V532_CASTMASK_OFF
 - source: src/ParamEmit.cpp(3)
@@ -30518,7 +30518,7 @@ laws with cases in the gate: 2667.
 - cases in the evidence (tools/probe/): v11u412repro/cases/VL/vl03/dut.sv v11u412repro/cases/VL/vl04/dut.sv
 
 ### `unitParamBoundElab527`
-- commits: d2ae8d9f3
+- commits: df30efffe d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R10E24_BNDDBG R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/TypeEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -30527,7 +30527,7 @@ laws with cases in the gate: 2667.
 - also mentioned by: r11u532repro
 
 ### `unitParamBoundElabRhsForm532`
-- commits: none on this branch
+- commits: df30efffe
 - pass: r11u532repro (verified by v11u532repro)
 - switches: R11U532_CASTOV_OFF R11U532_IFACEDEFCONN_OFF R11U532_OFF R11U532_UBRHSFORM_OFF R11U532_UNREFIFARR_OFF R11U532_XFILEMISEVAL_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -30816,7 +30816,7 @@ laws with cases in the gate: 2667.
 - cases in the evidence (tools/probe/): v11u404repro/cases/VX/vx01/dut.sv v11u404repro/cases/VX/vx05/dut.sv
 
 ### `unitXFileBoundResolves527`
-- commits: d2ae8d9f3
+- commits: df30efffe d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/ParamEmit.cpp(1) src/TypeEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -30825,7 +30825,7 @@ laws with cases in the gate: 2667.
 - also mentioned by: r11u532repro
 
 ### `unitXFileMisevalRetired532`
-- commits: none on this branch
+- commits: df30efffe
 - pass: r11u532repro (verified by v11u532repro)
 - switches: R11U532_CASTOV_OFF R11U532_IFACEDEFCONN_OFF R11U532_OFF R11U532_UBRHSFORM_OFF R11U532_UNREFIFARR_OFF R11U532_XFILEMISEVAL_OFF
 - source: src/ParamEmit.cpp(1)
@@ -31105,7 +31105,7 @@ laws with cases in the gate: 2667.
 - also mentioned by: r11u32repro r11u41repro
 
 ### `unrefIfaceArrPortNoIfaceArray532`
-- commits: none on this branch
+- commits: df30efffe
 - pass: r11u532repro (verified by v11u532repro)
 - switches: R11U532_CASTOV_OFF R11U532_IFACEDEFCONN_OFF R11U532_OFF R11U532_UBRHSFORM_OFF R11U532_UNREFIFARR_OFF R11U532_XFILEMISEVAL_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -31113,7 +31113,7 @@ laws with cases in the gate: 2667.
 - cases in the evidence (tools/probe/): r11u532repro/cases/TI/i01_read_modport/dut.sv? r11u532repro/cases/TI/i02_write_comb/dut.sv? r11u532repro/cases/TI/i03_generic_read/dut.sv? r11u532repro/cases/TI/i04_array_port_only/dut.sv? r11u532repro/cases/TI/i05_array_and_read/dut.sv? r11u532repro/cases/TI/i06_param_iface_read/dut.sv? r11u532repro/cases/TI/i07_child_conn_read/dut.sv? r11u532repro/cases/TI/i08_task_import/dut.sv? r11u532repro/cases/TI/i09_cond_read/dut.sv? r11u532repro/cases/TI/i10_used_beside/dut.sv? r11u532repro/cases/TI/i11_bus_local_iface/dut.sv? r11u532repro/cases/TI/i12_plain_control/dut.sv? r11u532repro/cases/TI/i13_nested_iface_type/dut.sv? r11u532repro/cases/XG/g01_eq/a.sv r11u532repro/cases/XG/g01_eq/b.sv? r11u532repro/cases/XG/g02_expr_rhs/a.sv r11u532repro/cases/XG/g02_expr_rhs/b.sv? r11u532repro/cases/XG/g03_chain_like_scr1/a.sv r11u532repro/cases/XG/g03_chain_like_scr1/b.sv? r11u532repro/cases/XG/g04_concat_rhs/a.sv r11u532repro/cases/XG/g04_concat_rhs/b.sv? r11u532repro/cases/XG/g05_child/a.sv r11u532repro/cases/XG/g05_child/b.sv? r11u532repro/cases/XG/g06_ne/a.sv r11u532repro/cases/XG/g06_ne/b.sv? r11u532repro/cases/XG/g07_localparam_chain/a.sv r11u532repro/cases/XG/g07_localparam_chain/b.sv? r11u532repro/cases/XG/g08_noelse/a.sv r11u532repro/cases/XG/g08_noelse/b.sv? r11u532repro/cases/XG/g09_param_value/a.sv r11u532repro/cases/XG/g09_param_value/b.sv? r11u532repro/cases/XG/g10_same_file_control/a.sv r11u532repro/cases/XG/g10_same_file_control/b.sv? v11u532repro/cases/CA/c03_signed_neg/dut.sv? v11u532repro/cases/CA/c08_x_lit/dut.sv? v11u532repro/cases/CA/c09_wide70/dut.sv? v11u532repro/cases/CA/c10_neg_int_dec0/dut.sv? v11u532repro/cases/CA/c11_expr_default/dut.sv? v11u532repro/cases/CA/c12_shifts/dut.sv? v11u532repro/cases/CA/c16_byte_cast/dut.sv? v11u532repro/cases/CA/c17_real_param/dut.sv? v11u532repro/cases/CA/c24_z_lit/dut.sv? v11u532repro/cases/CA/c28_signed_int_neg/dut.sv? v11u532repro/cases/CA/c29_wide_operand/dut.sv? v11u532repro/cases/CA/c30_dec_based_default/dut.sv? v11u532repro/cases/CA/c31_signed_ty_default/dut.sv? v11u532repro/cases/CA/c33_typed_logic8/dut.sv? v11u532repro/cases/CA/c34_two_inst/dut.sv? v11u532repro/cases/CA/c42_int_neg_w64/dut.sv? v11u532repro/cases/TA/a01_nested_modport/dut.sv? v11u532repro/cases/TA/a02_nested_generic/dut.sv? v11u532repro/cases/TA/a03_nested_second_port/dut.sv? v11u532repro/cases/TA/a04_nested_later_decl/dut.sv? v11u532repro/cases/TA/a05_two_ports_second_nested/dut.sv? v11u532repro/cases/TA/a06_nested_array_port/dut.sv? v11u532repro/cases/TA/a07_inner_instance_conn/dut.sv? v11u532repro/cases/TA/a08_param_nodefault/dut.sv? v11u532repro/cases/TA/a09_type_param_iface/dut.sv? v11u532repro/cases/TA/a10_param_port_iface/dut.sv? v11u532repro/cases/TA/a11_generic_and_named/dut.sv? v11u532repro/cases/TA/a12_2d_array_modport/dut.sv? v11u532repro/cases/TA/a13_iface_param_read/dut.sv? v11u532repro/cases/TA/a14_func_call/dut.sv? v11u532repro/cases/TA/a15_pkg_types_iface/dut.sv? v11u532repro/cases/TA/a16_virtual_iface/dut.sv? v11u532repro/cases/TA/a17_modport_expr/dut.sv? v11u532repro/cases/TA/a18_generate_in_iface/dut.sv? v11u532repro/cases/TA/a19_two_unref_chain/dut.sv? v11u532repro/cases/TA/a20_unref_and_used/dut.sv? v11u532repro/cases/TA/a21_nonansi_iface_ports/dut.sv? v11u532repro/cases/TA/a22_clocking/dut.sv? v11u532repro/cases/TA/a23_nested_via_typename_param/dut.sv? v11u532repro/cases/TA/a24_iface_array_param/dut.sv? v11u532repro/cases/UA/u02_wrap4/dut.sv? v11u532repro/cases/UA/u03_signed_sized/dut.sv? v11u532repro/cases/UA/u04_based_unsized/dut.sv? v11u532repro/cases/UA/u05_bin3/dut.sv? v11u532repro/cases/UA/u11_port/dut.sv? v11u532repro/cases/UA/u16_ternary/dut.sv? v11u532repro/cases/XA/x01_clog2/b.sv? v11u532repro/cases/XA/x02_repl/b.sv? v11u532repro/cases/XA/x03_bits_concat/b.sv? v11u532repro/cases/XA/x04_cast/b.sv? v11u532repro/cases/XA/x05_tern_concat/b.sv? v11u532repro/cases/XA/x06_lp_chain/b.sv? v11u532repro/cases/XA/x07_case_gen/b.sv? v11u532repro/cases/XA/x08_for_gen/b.sv? v11u532repro/cases/XA/x09_port_default/b.sv? v11u532repro/cases/XA/x10_hex_typed/b.sv? v11u532repro/cases/XA/x11_string/b.sv? v11u532repro/cases/XA/x12_reverse/b.sv? v11u532repro/cases/XA/x13_untyped/b.sv? v11u532repro/cases/XA/x14_expr_ref/b.sv? v11u532repro/cases/XA/x15_child_param/b.sv? v11u532repro/cases/XA/x16_unpacked_pat/b.sv?
 
 ### `unrefIfaceDefaultConn532`
-- commits: none on this branch
+- commits: df30efffe
 - pass: r11u532repro (verified by v11u532repro)
 - switches: R11U532_CASTOV_OFF R11U532_IFACEDEFCONN_OFF R11U532_OFF R11U532_UBRHSFORM_OFF R11U532_UNREFIFARR_OFF R11U532_XFILEMISEVAL_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -31121,7 +31121,7 @@ laws with cases in the gate: 2667.
 - cases in the evidence (tools/probe/): r11u532repro/cases/TI/i01_read_modport/dut.sv? r11u532repro/cases/TI/i02_write_comb/dut.sv? r11u532repro/cases/TI/i03_generic_read/dut.sv? r11u532repro/cases/TI/i04_array_port_only/dut.sv? r11u532repro/cases/TI/i05_array_and_read/dut.sv? r11u532repro/cases/TI/i06_param_iface_read/dut.sv? r11u532repro/cases/TI/i07_child_conn_read/dut.sv? r11u532repro/cases/TI/i08_task_import/dut.sv? r11u532repro/cases/TI/i09_cond_read/dut.sv? r11u532repro/cases/TI/i10_used_beside/dut.sv? r11u532repro/cases/TI/i11_bus_local_iface/dut.sv? r11u532repro/cases/TI/i12_plain_control/dut.sv? r11u532repro/cases/TI/i13_nested_iface_type/dut.sv? r11u532repro/cases/XG/g01_eq/a.sv r11u532repro/cases/XG/g01_eq/b.sv? r11u532repro/cases/XG/g02_expr_rhs/a.sv r11u532repro/cases/XG/g02_expr_rhs/b.sv? r11u532repro/cases/XG/g03_chain_like_scr1/a.sv r11u532repro/cases/XG/g03_chain_like_scr1/b.sv? r11u532repro/cases/XG/g04_concat_rhs/a.sv r11u532repro/cases/XG/g04_concat_rhs/b.sv? r11u532repro/cases/XG/g05_child/a.sv r11u532repro/cases/XG/g05_child/b.sv? r11u532repro/cases/XG/g06_ne/a.sv r11u532repro/cases/XG/g06_ne/b.sv? r11u532repro/cases/XG/g07_localparam_chain/a.sv r11u532repro/cases/XG/g07_localparam_chain/b.sv? r11u532repro/cases/XG/g08_noelse/a.sv r11u532repro/cases/XG/g08_noelse/b.sv? r11u532repro/cases/XG/g09_param_value/a.sv r11u532repro/cases/XG/g09_param_value/b.sv? r11u532repro/cases/XG/g10_same_file_control/a.sv r11u532repro/cases/XG/g10_same_file_control/b.sv? v11u532repro/cases/CA/c03_signed_neg/dut.sv? v11u532repro/cases/CA/c08_x_lit/dut.sv? v11u532repro/cases/CA/c09_wide70/dut.sv? v11u532repro/cases/CA/c10_neg_int_dec0/dut.sv? v11u532repro/cases/CA/c11_expr_default/dut.sv? v11u532repro/cases/CA/c12_shifts/dut.sv? v11u532repro/cases/CA/c16_byte_cast/dut.sv? v11u532repro/cases/CA/c17_real_param/dut.sv? v11u532repro/cases/CA/c24_z_lit/dut.sv? v11u532repro/cases/CA/c28_signed_int_neg/dut.sv? v11u532repro/cases/CA/c29_wide_operand/dut.sv? v11u532repro/cases/CA/c30_dec_based_default/dut.sv? v11u532repro/cases/CA/c31_signed_ty_default/dut.sv? v11u532repro/cases/CA/c33_typed_logic8/dut.sv? v11u532repro/cases/CA/c34_two_inst/dut.sv? v11u532repro/cases/CA/c42_int_neg_w64/dut.sv? v11u532repro/cases/TA/a01_nested_modport/dut.sv? v11u532repro/cases/TA/a02_nested_generic/dut.sv? v11u532repro/cases/TA/a03_nested_second_port/dut.sv? v11u532repro/cases/TA/a04_nested_later_decl/dut.sv? v11u532repro/cases/TA/a05_two_ports_second_nested/dut.sv? v11u532repro/cases/TA/a06_nested_array_port/dut.sv? v11u532repro/cases/TA/a07_inner_instance_conn/dut.sv? v11u532repro/cases/TA/a08_param_nodefault/dut.sv? v11u532repro/cases/TA/a09_type_param_iface/dut.sv? v11u532repro/cases/TA/a10_param_port_iface/dut.sv? v11u532repro/cases/TA/a11_generic_and_named/dut.sv? v11u532repro/cases/TA/a12_2d_array_modport/dut.sv? v11u532repro/cases/TA/a13_iface_param_read/dut.sv? v11u532repro/cases/TA/a14_func_call/dut.sv? v11u532repro/cases/TA/a15_pkg_types_iface/dut.sv? v11u532repro/cases/TA/a16_virtual_iface/dut.sv? v11u532repro/cases/TA/a17_modport_expr/dut.sv? v11u532repro/cases/TA/a18_generate_in_iface/dut.sv? v11u532repro/cases/TA/a19_two_unref_chain/dut.sv? v11u532repro/cases/TA/a20_unref_and_used/dut.sv? v11u532repro/cases/TA/a21_nonansi_iface_ports/dut.sv? v11u532repro/cases/TA/a22_clocking/dut.sv? v11u532repro/cases/TA/a23_nested_via_typename_param/dut.sv? v11u532repro/cases/TA/a24_iface_array_param/dut.sv? v11u532repro/cases/UA/u02_wrap4/dut.sv? v11u532repro/cases/UA/u03_signed_sized/dut.sv? v11u532repro/cases/UA/u04_based_unsized/dut.sv? v11u532repro/cases/UA/u05_bin3/dut.sv? v11u532repro/cases/UA/u11_port/dut.sv? v11u532repro/cases/UA/u16_ternary/dut.sv? v11u532repro/cases/XA/x01_clog2/b.sv? v11u532repro/cases/XA/x02_repl/b.sv? v11u532repro/cases/XA/x03_bits_concat/b.sv? v11u532repro/cases/XA/x04_cast/b.sv? v11u532repro/cases/XA/x05_tern_concat/b.sv? v11u532repro/cases/XA/x06_lp_chain/b.sv? v11u532repro/cases/XA/x07_case_gen/b.sv? v11u532repro/cases/XA/x08_for_gen/b.sv? v11u532repro/cases/XA/x09_port_default/b.sv? v11u532repro/cases/XA/x10_hex_typed/b.sv? v11u532repro/cases/XA/x11_string/b.sv? v11u532repro/cases/XA/x12_reverse/b.sv? v11u532repro/cases/XA/x13_untyped/b.sv? v11u532repro/cases/XA/x14_expr_ref/b.sv? v11u532repro/cases/XA/x15_child_param/b.sv? v11u532repro/cases/XA/x16_unpacked_pat/b.sv?
 
 ### `unrefIfacePortedDefListed527`
-- commits: d2ae8d9f3
+- commits: df30efffe d2ae8d9f3
 - pass: r11u527repro (verified by v11u527repro)
 - switches: R11U527_CONTDIMS_OFF R11U527_OFF R11U527_UNITBOUNDELAB_OFF R11U527_UNITCONN_OFF R11U527_UNITXFILE_OFF R11U527_UNREFIFACEDEF_OFF R11V527_PRIERR_OFF R11V527_UBSYNTAX_OFF R11V527_UBTYPEDEF_OFF
 - source: src/UhdmExporter.cpp(2)
