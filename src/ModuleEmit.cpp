@@ -52643,8 +52643,58 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § caBitsTypeParamShares540 (r11u540) — an `assign w = $bits(T);`
+        // whose whole right side queries a TYPE PARAMETER of the module
+        // stays the definition's cell in every instance: the elaborated
+        // half of § bitsTypeParamArgNeverFolds53 (ExprEmit.cpp), whose
+        // compileBits decode keeps the call unfolded in both views.
+        // UhdmWriter::writeCont_assign (third_party/Surelog/src/DesignCompile/
+        // UhdmWriter.cpp:2251-2280) clones a cell whose Rhs is no operation
+        // only when reduceExpr hands back a constant, and the reduce of a
+        // `$bits` whose argument is the type parameter's name does not (the
+        // same refusal § caTernTypeParamQueryNoFold301 measured under a
+        // ternary): golden lists the definition's sys_func_call under
+        // work@dut.i1 / i2 (`ref_obj work@inner.T`, `work@inner.w`) for a
+        // positional, a named and a defaulted override, a localparam type
+        // and two instances (grid TB b01-b03, b06, b08, b10; Surelog
+        // PositionalTypeParam, uhdm2rtlil positional_type_param), where ours
+        // copied it per instance.  `$bits(d)` of a port (b05) and `$bits` of
+        // a typedef (b11) fold and abstain; an operation over the query
+        // (b04, b09) is the operation leg's.  Switch R11U540_BITSTPSHARE_OFF.
+        bool bitsTpShare540 = false;
+        if (topView && shareWithDef && plainLhs && defInfo &&
+            myIdx < defInfo->contAssigns.size() && defInfo->contAssigns[myIdx] &&
+            defInfo->contAssigns[myIdx]->Rhs() &&
+            defInfo->contAssigns[myIdx]->Rhs()->UhdmType() == UHDM::uhdmsys_func_call &&
+            !defInfo->contAssigns[myIdx]->Delay()) {
+            auto& r540 = stripImplicitConv(ae.right());
+            if (r540.kind == ExpressionKind::Call &&
+                r540.as<CallExpression>().isSystemCall() &&
+                r540.as<CallExpression>().getSubroutineName() == "$bits") {
+                auto as540 = r540.as<CallExpression>().arguments();
+                const syntax::SyntaxNode* sx540 =
+                    as540.size() == 1 && as540[0] ? as540[0]->syntax : nullptr;
+                std::string_view id540;
+                if (sx540 && sx540->kind == syntax::SyntaxKind::NamedType &&
+                    sx540->as<syntax::NamedTypeSyntax>().name->kind ==
+                        syntax::SyntaxKind::IdentifierName)
+                    id540 = sx540->as<syntax::NamedTypeSyntax>()
+                                .name->as<syntax::IdentifierNameSyntax>()
+                                .identifier.valueText();
+                else if (sx540 && sx540->kind == syntax::SyntaxKind::IdentifierName)
+                    id540 = sx540->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                if (!id540.empty())
+                    if (auto* f540 = body.find(id540);
+                        f540 && f540->kind == SymbolKind::TypeParameter &&
+                        lawOn(540, "R11U540_BITSTPSHARE_OFF")) {
+                        bitsTpShare540 = true;
+                        lawTrace(540, "§ caBitsTypeParamShares540",
+                                 prefix + " " + std::string(id540));
+                    }
+            }
+        }
         const bool shareCell301 =
-            shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
+            bitsTpShare540 || (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
@@ -52654,7 +52704,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
               !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
-              !paramPartSelRhs && !structParamSetter));
+              !paramPartSelRhs && !structParamSetter)));
         // § caInsideRhsClonesCell301 — the cell this branch would share is
         // cloned instead (the law at insideRhs301).
         const bool insideClone301 = shareCell301 && insideRhs301;

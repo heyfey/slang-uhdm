@@ -7587,6 +7587,101 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else if (k443 == SymbolKind::AssociativeArrayType)
                             progAssoc443 = true;
                     }
+                // § dotForeachMemberTsVar540 (r11u540) — a DOTTED loop list
+                // (`foreach (o.f[i])`, arrMember9) is fed to decodeHierPath as
+                // written (UhdmWriter::swapForSpecifiedVar,
+                // third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2515-2537),
+                // which answers the MEMBER's own typespec, and the loop variable
+                // is getSimpleVarFromTypespec of that object
+                // (third_party/Surelog/src/DesignCompile/CompileType.cpp:79-248)
+                // with no drill of its own beyond an array_typespec's
+                // Index_typespec.  Two member kinds differ from our element
+                // drill: (a) a packed array over a struct, union or enum typedef
+                // (`e_t [3:0] f`) compiles to a packed_array_typespec, which that
+                // switch does not map, so swapVar is null and the paFOREACH
+                // placeholder stays: a ref_var over an unsupported_typespec named
+                // for the loop variable at its token (golden FE a01, a04-a06,
+                // a08, a09, uhdm2rtlil foreach_struct_member_array,
+                // foreach_member_update_range; ours int_var); a vector typedef
+                // element (`v_t [3:0]`, a03) and `logic [3:0][1:0]` (a02) are
+                // logic_typespec and keep the logic_var; (b) an UNPACKED array
+                // member (`e_t f [4]` in an unpacked struct, a10) is an
+                // array_typespec with no index: array_var over a fresh unnamed
+                // array_typespec (CompileType.cpp:220-234; ours drilled to the
+                // struct_var).  Switch R11U540_DOTFEVAR_OFF.
+                // § dotForeachPathStructOnly540v (v11u540, R11V540_DOTFEPATH_OFF;
+                // refines § dotForeachMemberTsVar540) — decodeHierPath answers
+                // the member's typespec only when it walks from a plain name
+                // through STRUCT members: a union anywhere on the path
+                // (`o.f[i]` with o a packed union, `o.s.f[i]` through one), a
+                // package-scoped base (`p::gv.f[i]`) and an interface-port
+                // base (`b.v.f[i]`) leave golden's int_var (golden
+                // tools/probe/v11u540repro/cases F r12, r24, r17, r27; the
+                // law had them ref_var).
+                bool path540v = true;
+                if (fixOn(540, "R11V540_DOTFEPATH_OFF")) {
+                    const Expression* e540v = arrRef134;
+                    while (true) {
+                        if (e540v->kind == ExpressionKind::MemberAccess) {
+                            auto& v540v = e540v->as<MemberAccessExpression>().value();
+                            auto k540v = v540v.type->getCanonicalType().kind;
+                            if (k540v != SymbolKind::PackedStructType &&
+                                k540v != SymbolKind::UnpackedStructType) {
+                                path540v = false;
+                                break;
+                            }
+                            e540v = &v540v;
+                        }
+                        else if (e540v->kind == ExpressionKind::ElementSelect)
+                            e540v = &e540v->as<ElementSelectExpression>().value();
+                        else
+                            break;
+                    }
+                    if (path540v && (e540v->kind != ExpressionKind::NamedValue ||
+                                     dotBase137.find("::") != std::string::npos))
+                        path540v = false;
+                    // the written list `p::gv.f`: a `::` separator anywhere
+                    // in the name chain is a package-scoped base.
+                    for (const syntax::SyntaxNode* n540v = arrBase;
+                         path540v && n540v && n540v->kind == syntax::SyntaxKind::ScopedName;) {
+                        auto& sn540v = n540v->as<syntax::ScopedNameSyntax>();
+                        if (sn540v.separator.kind == parsing::TokenKind::DoubleColon)
+                            path540v = false;
+                        n540v = &*sn540v.left;
+                    }
+                    if (!path540v)
+                        lawTrace(540, "§ dotForeachPathStructOnly540v",
+                                 std::string(arrSym ? arrSym->name : ""));
+                }
+                if (!lv && arrMember9 && arrSym && arrSym->kind == SymbolKind::Field &&
+                    path540v && lawOn(540, "R11U540_DOTFEVAR_OFF")) {
+                    const Type& ft540 = arrSym->as<FieldSymbol>().getType();
+                    const Type& fc540 = ft540.getCanonicalType();
+                    if (fc540.kind == SymbolKind::PackedArrayType) {
+                        const Type* el540 = &fc540;
+                        while (el540->kind == SymbolKind::PackedArrayType)
+                            el540 = &el540->as<PackedArrayType>().elementType.getCanonicalType();
+                        if (el540->kind == SymbolKind::PackedStructType ||
+                            el540->kind == SymbolKind::PackedUnionType ||
+                            el540->kind == SymbolKind::EnumType) {
+                            auto* rv540 = s.MakeRef_var();
+                            auto* ut540 = s.MakeUnsupported_typespec();
+                            ut540->VpiName(name);
+                            setLoc(ut540, span);
+                            ut540->VpiParent(rv540);
+                            lv = rv540;
+                            lts = ut540;
+                            lawTrace(540, "§ dotForeachMemberTsVar540",
+                                     "unres " + std::string(arrSym->name));
+                        }
+                    }
+                    else if (fc540.kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                        lv = s.MakeArray_var();
+                        lts = s.MakeArray_typespec();
+                        lawTrace(540, "§ dotForeachMemberTsVar540",
+                                 "array " + std::string(arrSym->name));
+                    }
+                }
                 if (!lv)
                     lts = (arrSym && !foreachUnres9) ? makeTypespec(*arrSym)
                                                      : nullptr;

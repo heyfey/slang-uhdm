@@ -49636,7 +49636,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 // remembered per DECLARATION so every elab
                                 // instance but the first can inherit it (see
                                 // the note on defParamTsRebound).
+                                // § caParamRebindReducedOnly540 (r11u540) —
+                                // ...and only where the elaborated reduce
+                                // reaches the call.  The write-through is
+                                // ExprEval::evalFunc's argument binding
+                                // (third_party/Surelog/third_party/UHDM/
+                                // templates/ExprEval.cpp:8462-8520), which runs
+                                // when UhdmWriter::writeCont_assign's reduceExpr
+                                // evaluates the call; an operator beside a
+                                // port, net or variable (`f(P) ^ d`, `f(P) & d`,
+                                // `d ^ f(P)`) fails reduceExpr's
+                                // constantOperands pre-check (ExprEval.cpp:
+                                // 4341-4364) first, so the definition
+                                // parameter keeps its own declaration typespec
+                                // (golden FT c01, c03, c04, c06-c10; uhdm2rtlil
+                                // func_longint_lcg_eval, func_pow_64bit_eval:
+                                // `Seed` -> int_typespec 8:13, ours the formal's
+                                // 15:45).  `f(P)` alone and `f(P) + 1` reduce
+                                // and rebind (c02, c05).  The path test is
+                                // § caOpConstArgBare516's elaborated-view one.
+                                // Switch R11U540_PARAMREBIND_OFF.
+                                bool unred540 = false;
                                 if (contAssignView == 1 && isFunc && !currentTf &&
+                                    sk == SymbolKind::Parameter &&
+                                    lawOn(540, "R11U540_PARAMREBIND_OFF") &&
+                                    caOpConstArgBare516(expr, 2)) {
+                                    unred540 = true;
+                                    lawTrace(540, "§ caParamRebindReducedOnly540",
+                                             std::string(baseArg.as<NamedValueExpression>()
+                                                             .symbol.name));
+                                }
+                                if (!unred540 &&
+                                    contAssignView == 1 && isFunc && !currentTf &&
                                     sk == SymbolKind::Parameter &&
                                     argIdx < si.argTs.size() &&
                                     si.argTs[argIdx].first) {
