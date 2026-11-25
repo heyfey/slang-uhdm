@@ -18003,6 +18003,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // `oh_bin2gray #(.N(AW+1))` -> golden UINT:6 size 32, not
                     // the unsized INT a based actual leaves behind).
                     bool bareDecOv8 = false;
+                    bool castOv532 = false;
                     if (overridden && boundInit) {
                         auto& bo8 = stripImplicitConv(*boundInit);
                         if (bo8.kind == ExpressionKind::IntegerLiteral)
@@ -18014,6 +18015,22 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             bareDecOv8 =
                                 rawText(bo8.sourceRange).find('\'') ==
                                 std::string_view::npos;
+                        // § castOvSimpleValue532 (r11u532, R11U532_CASTOV_OFF;
+                        // tests/probe/r11u532repro/cases/CO, sv-tests scr1
+                        // scr1_top_axi.sv:367 `.SCR1_TCM_SIZE(`SCR1_DMEM_AWIDTH'(
+                        // ~SCR1_TCM_ADDR_MASK + 1'b1))` over the default
+                        // `32'h00010000`, golden UINT:65536 size 32) — an
+                        // explicit width cast actual reduces to the same simple
+                        // unsigned Value an arithmetic actual does, so it takes
+                        // the same adjustSize path to the default's width.
+                        else if (bo8.kind == ExpressionKind::Conversion &&
+                                 bo8.as<ConversionExpression>().conversionKind ==
+                                     ConversionKind::Explicit &&
+                                 lawOn(532, "R11U532_CASTOV_OFF")) {
+                            bareDecOv8 = true;
+                            castOv532 = true;
+                            lawTrace(532, "castOvSimpleValue532", std::string(ps.name));
+                        }
                     }
                     int32_t dw8 = -1;
                     if (bareDecOv8 && !decBasedInit && defaultInit) {
@@ -18025,7 +18042,128 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             dw8 = (int32_t)dl8.type->getBitWidth();
                     }
                     if (dw8 > 0) {
-                        slang::SVInt mv8 = iv.resize((slang::bitwidth_t)dw8);
+                        slang::SVInt sv532 = iv;
+                        // § castOvSimpleValue532, the value: the cast operand
+                        // as UHDM's ExprEval reduces it (below); a shape it
+                        // does not model keeps slang's value.
+                        if (castOv532 && boundInit) {
+                            auto& bo532 = stripImplicitConv(*boundInit);
+                            std::function<std::optional<uint64_t>(const Expression&)> ev532 =
+                                [&](const Expression& e0) -> std::optional<uint64_t> {
+                                auto& e = stripImplicitConv(e0);
+                                auto selfW = [](const Expression& x) -> uint32_t {
+                                    auto& sx = stripImplicitConv(x);
+                                    return sx.type && sx.type->isIntegral()
+                                               ? (uint32_t)sx.type->getBitWidth()
+                                               : 0u;
+                                };
+                                auto lit = [&](const slang::SVInt& v, bool sgn,
+                                               uint32_t w) -> std::optional<uint64_t> {
+                                    if (v.hasUnknown() || w == 0 || w > 64)
+                                        return std::nullopt;
+                                    slang::SVInt x = v;
+                                    x.setSigned(sgn);
+                                    x = x.extend(64, sgn);
+                                    return x.as<uint64_t>();
+                                };
+                                switch (e.kind) {
+                                    case ExpressionKind::IntegerLiteral: {
+                                        auto& il = e.as<IntegerLiteral>();
+                                        auto v = il.getValue();
+                                        return lit(v, e.type->isSigned(), v.getBitWidth());
+                                    }
+                                    case ExpressionKind::NamedValue: {
+                                        auto& sym = e.as<NamedValueExpression>().symbol;
+                                        if (sym.kind != SymbolKind::Parameter)
+                                            return std::nullopt;
+                                        auto& cv = sym.as<ParameterSymbol>().getValue();
+                                        if (!cv.isInteger())
+                                            return std::nullopt;
+                                        return lit(cv.integer(), cv.integer().isSigned(),
+                                                   cv.integer().getBitWidth());
+                                    }
+                                    case ExpressionKind::UnaryOp: {
+                                        auto& u = e.as<UnaryExpression>();
+                                        auto v = ev532(u.operand());
+                                        if (!v)
+                                            return std::nullopt;
+                                        switch (u.op) {
+                                            case UnaryOperator::Plus:
+                                                return *v;
+                                            case UnaryOperator::Minus:
+                                                return (uint64_t)(-(int64_t)*v);
+                                            case UnaryOperator::BitwiseNot: {
+                                                uint32_t w = selfW(u.operand());
+                                                if (w == 0 || w > 64)
+                                                    return std::nullopt;
+                                                if (w == 1)
+                                                    return *v ? 0 : 1;
+                                                uint64_t m = w == 64 ? ~0ull : ((1ull << w) - 1);
+                                                return (~*v) & m;
+                                            }
+                                            default:
+                                                return std::nullopt;
+                                        }
+                                    }
+                                    case ExpressionKind::BinaryOp: {
+                                        auto& bx = e.as<BinaryExpression>();
+                                        auto l = ev532(bx.left());
+                                        auto r = ev532(bx.right());
+                                        if (!l || !r)
+                                            return std::nullopt;
+                                        switch (bx.op) {
+                                            case BinaryOperator::Add: return *l + *r;
+                                            case BinaryOperator::Subtract: return *l - *r;
+                                            case BinaryOperator::Multiply: return *l * *r;
+                                            case BinaryOperator::BinaryAnd: return *l & *r;
+                                            case BinaryOperator::BinaryOr: return *l | *r;
+                                            case BinaryOperator::BinaryXor: return *l ^ *r;
+                                            case BinaryOperator::LogicalShiftLeft:
+                                                return *r < 64 ? *l << *r : 0;
+                                            case BinaryOperator::LogicalShiftRight:
+                                                return *r < 64 ? *l >> *r : 0;
+                                            default:
+                                                return std::nullopt;
+                                        }
+                                    }
+                                    default:
+                                        return std::nullopt;
+                                }
+                            };
+                            // UHDM's ExprEval reduces the cast operand on 64-bit
+                            // values; only `~` keeps its operand's own width
+                            // (templates/ExprEval.cpp:4802-4826, the mask of the
+                            // operand constant's size, `!` at size 1) (CO o01 UINT:16, o08 `A + 8'h01`
+                            // UINT:256, o09 `-A` UINT:4294967293).
+                            if (bo532.kind == ExpressionKind::Conversion)
+                                if (auto v532 = ev532(bo532.as<ConversionExpression>().operand())) {
+                                    // § castOvCastWidthMask532v (v11u532, refines
+                                    // § castOvSimpleValue532; R11V532_CASTMASK_OFF;
+                                    // tests/probe/v11u532repro/cases/CM):
+                                    // a size or type cast masks the reduced operand to the
+                                    // cast's own width (golden `8'(300)` UINT:44,
+                                    // `16'(16'hffff + 16'h3)` UINT:2, `t4'(18)` UINT:2,
+                                    // `8'(-1)` UINT:255, `4'(~8'h01)` UINT:14); a signedness
+                                    // cast (`unsigned'(-1)` over a 64-bit default: golden
+                                    // 18446744073709551615) keeps the 64-bit value.
+                                    auto* cs532 = bo532.syntax;
+                                    uint32_t cw532 = bo532.type && bo532.type->isIntegral()
+                                                         ? (uint32_t)bo532.type->getBitWidth()
+                                                         : 0u;
+                                    if (cs532 && cs532->kind == syntax::SyntaxKind::CastExpression &&
+                                        cw532 > 0 && cw532 < 64 &&
+                                        fixOn(532, "R11V532_CASTMASK_OFF")) {
+                                        *v532 &= ((1ull << cw532) - 1);
+                                        lawTrace(532, "§ castOvCastWidthMask532v",
+                                                 std::string(ps.name) + " " + std::to_string(cw532));
+                                    }
+                                    sv532 = slang::SVInt(64, *v532, false);
+                                    lawTrace(532, "castOvSimpleValue532",
+                                             "eval64 " + std::string(ps.name) + " " +
+                                                 std::to_string(*v532));
+                                }
+                        }
+                        slang::SVInt mv8 = sv532.resize((slang::bitwidth_t)dw8);
                         mv8.setSigned(false);
                         std::string md8 =
                             mv8.toString(LiteralBase::Decimal, false);
@@ -37348,8 +37486,54 @@ bool UhdmExporter::srlgMisevalSyntax(const syntax::SyntaxNode* n0,
                 if (unitParamMap.count(sy9)) {
                     // A $unit parameter Surelog DID value still dangles when it
                     // was materialised in a different command-line file.
-                    if (!root9.empty() && rootFilePath(sy9->location) != root9)
-                        hit = true;
+                    if (!root9.empty() && rootFilePath(sy9->location) != root9) {
+                        // § unitXFileMisevalRetired532 (r11u532, R11U532_XFILEMISEVAL_OFF;
+                        // extends § unitXFileBoundResolves527; tools/probe/r11u532repro/cases/XG; sv-tests generated/scr1
+                        // scr1_pipe_csr.sv:692 `SCR1_MTVEC_BASE_WR_BITS ==
+                        // SCR1_CSR_MTVEC_BASE_VAL_BITS`, golden v1.88 elaborates
+                        // mtvec_base_rw) — Surelog v1.88's Reduce::Yes lookup
+                        // (CompileExpression.cpp:3765-3797) ends with every OTHER
+                        // file's param_assigns and returns the clone of the Rhs, so
+                        // a $unit parameter of another root file no longer dangles:
+                        // the condition and the parameter value are computed.  It
+                        // still dangles when substituteAssignedValue refuses the Rhs
+                        // (CompileExpression.cpp:84-106: a concatenation or an
+                        // assignment pattern under parameter substitution off).
+                        bool keep532 = !lawOn(532, "R11U532_XFILEMISEVAL_OFF");
+                        if (!keep532) {
+                            const syntax::SyntaxNode* rhs532 = nullptr;
+                            if (auto ds532 = sy9->getSyntax();
+                                ds532 && ds532->kind == syntax::SyntaxKind::Declarator)
+                                if (auto* iv532 =
+                                        ds532->as<syntax::DeclaratorSyntax>().initializer)
+                                    rhs532 = iv532->expr;
+                            std::function<bool(const syntax::SyntaxNode*)> refuse532 =
+                                [&](const syntax::SyntaxNode* r) -> bool {
+                                if (!r)
+                                    return false;
+                                switch (r->kind) {
+                                    case syntax::SyntaxKind::ConcatenationExpression:
+                                    case syntax::SyntaxKind::MultipleConcatenationExpression:
+                                    case syntax::SyntaxKind::AssignmentPatternExpression:
+                                        return true;
+                                    case syntax::SyntaxKind::InvocationExpression:
+                                        return false;
+                                    default:
+                                        break;
+                                }
+                                for (size_t i532 = 0; i532 < r->getChildCount(); i532++)
+                                    if (refuse532(r->childNode(i532)))
+                                        return true;
+                                return false;
+                            };
+                            keep532 = !rhs532 || refuse532(rhs532);
+                            lawTrace(532, "unitXFileMisevalRetired532",
+                                     std::string(keep532 ? "keep " : "resolve ") +
+                                         std::string(nm9));
+                        }
+                        if (keep532)
+                            hit = true;
+                    }
                     return;
                 }
                 if (sy9->kind != SymbolKind::Parameter)

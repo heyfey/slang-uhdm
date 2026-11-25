@@ -1,0 +1,3 @@
+localparam logic [3:0] A = 4'h1; localparam logic [3:0] B = 4'h2;
+module c #(parameter P = 32'h0) (); endmodule
+module top; c #(.P(32'(A - B))) u(); endmodule

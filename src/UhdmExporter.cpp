@@ -17457,6 +17457,76 @@ UHDM::design* UhdmExporter::exportDesign() {
             // hier_path of unbound ref_objs that the writers do not build;
             // TM t03, rggen_avalon_adapter): the definition stays unlisted.
             const_cast<InstanceSymbol&>(uinst).setParent(comp.getRoot());
+            // § unrefIfaceDefaultConn532 (r11u532, R11U532_IFACEDEFCONN_OFF;
+            // tools/probe/r11u532repro/cases/TI, sv-tests generated/rggen) —
+            // the default instance of an unreferenced interface-ported
+            // module is connected the way slang connects a top-level one
+            // under --allow-toplevel-iface-ports
+            // (InstanceSymbol::connectDefaultIfacePorts): each interface port
+            // reads a default instance of its declared interface, so a body
+            // read through the port (`p.v`, rggen's `avalon_if.read`) binds
+            // its member instead of an Invalid expression.  The flag is on
+            // only while the connections resolve (they are cached by the
+            // instance); the design itself is compiled and judged without it.
+            // Abstains when a port's interface has an interface port of its
+            // own (Tnoc's `tnoc_flit_if(tnoc_types types)`): slang resolves
+            // that nested port's connection from the default interface
+            // instance before it is parented (connectDefaultIfacePorts ->
+            // getModport -> resolvePortConnections, a null scope).
+            auto nestedIf532 = [&]() {
+                for (auto pb : uinst.body.getPortList()) {
+                    if (pb->kind != SymbolKind::InterfacePort)
+                        continue;
+                    auto* idef = pb->as<InterfacePortSymbol>().interfaceDef;
+                    if (!idef)
+                        continue;
+                    auto* isyn = idef->getSyntax();
+                    if (!isyn || !syntax::ModuleDeclarationSyntax::isKind(isyn->kind))
+                        return true;
+                    auto* ports = isyn->as<syntax::ModuleDeclarationSyntax>().header->ports;
+                    if (!ports)
+                        continue;
+                    if (ports->kind != syntax::SyntaxKind::AnsiPortList)
+                        return true;
+                    for (auto* ap : ports->as<syntax::AnsiPortListSyntax>().ports) {
+                        if (ap->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                            return true;
+                        auto hd = ap->as<syntax::ImplicitAnsiPortSyntax>().header;
+                        if (hd->kind == syntax::SyntaxKind::InterfacePortHeader)
+                            return true;
+                        const syntax::DataTypeSyntax* dt = nullptr;
+                        if (hd->kind == syntax::SyntaxKind::VariablePortHeader)
+                            dt = hd->as<syntax::VariablePortHeaderSyntax>().dataType;
+                        if (dt && dt->kind == syntax::SyntaxKind::NamedType) {
+                            auto nm = dt->as<syntax::NamedTypeSyntax>().name;
+                            if (nm->kind == syntax::SyntaxKind::IdentifierName) {
+                                auto lk = comp.tryGetDefinition(
+                                    nm->as<syntax::IdentifierNameSyntax>().identifier.valueText(),
+                                    comp.getRoot());
+                                if (lk.definition &&
+                                    lk.definition->kind == SymbolKind::Definition &&
+                                    lk.definition->as<DefinitionSymbol>().definitionKind ==
+                                        DefinitionKind::Interface)
+                                    return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            };
+            bool nested532 = nestedIf532();
+            if (nested532)
+                lawTrace(532, "unrefIfaceDefaultConn532", "abstain-nested " + std::string(udef.name));
+            if (!nested532 && lawOn(532, "R11U532_IFACEDEFCONN_OFF")) {
+                auto& opts532 = const_cast<CompilationOptions&>(comp.getOptions());
+                bool had532 = opts532.flags.has(CompilationFlags::AllowTopLevelIfacePorts);
+                opts532.flags |= CompilationFlags::AllowTopLevelIfacePorts;
+                (void)uinst.getPortConnections();
+                if (!had532)
+                    opts532.flags &= ~bitmask<CompilationFlags>(
+                        CompilationFlags::AllowTopLevelIfacePorts);
+                lawTrace(532, "unrefIfaceDefaultConn532", std::string(udef.name));
+            }
             struct Inv527 : public ASTVisitor<Inv527, VisitFlags::Symbols |
                                                           VisitFlags::Statements |
                                                           VisitFlags::Expressions |
@@ -31356,10 +31426,65 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 up527 = uit->second.first;
                                 rhs = uit->second.second;
                             }
-                            if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant ||
-                                ((const UHDM::constant*)rhs)->VpiSize() != bc->VpiSize() ||
-                                ((const UHDM::constant*)rhs)->VpiValue() != bc->VpiValue())
+                            if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant)
                                 continue;
+                            auto* rc532 = (const UHDM::constant*)rhs;
+                            if (rc532->VpiSize() != bc->VpiSize() ||
+                                rc532->VpiValue() != bc->VpiValue()) {
+                                // § unitParamBoundElabRhsForm532 (r11u532,
+                                // R11U532_UBRHSFORM_OFF; tests/probe/r11u532repro/cases/UR,
+                                // tools/probe/r11u527repro/cases/UE/u03; sv-tests scr1 scr1_dm.sv:270
+                                // `logic [SCR1_DBG_COMMAND_TYPE_WDTH:0] abs_cmd_type`
+                                // with the untyped `parameter SCR1_DBG_COMMAND_TYPE_WDTH
+                                // = 5'd31 - 5'd24`) — the clone is of the Rhs AS
+                                // WRITTEN to the $unit param_assign
+                                // (CompileExpression.cpp:3792 clone_tree of
+                                // param_ass->Rhs()): golden INT:7 size 32 const type 7
+                                // with the Rhs's int_typespec, where the earlier fold
+                                // law wrote UINT:7 size 64.  The bound takes the
+                                // Rhs's value, size and const type when the two
+                                // denote the same integer; any other value abstains.
+                                auto num532 = [](std::string_view v, int64_t& out) {
+                                    size_t c = v.find(':');
+                                    if (c == std::string_view::npos)
+                                        return false;
+                                    auto pre = v.substr(0, c);
+                                    if (pre != "INT" && pre != "UINT" && pre != "DEC")
+                                        return false;
+                                    try {
+                                        out = std::stoll(std::string(v.substr(c + 1)));
+                                    } catch (...) {
+                                        return false;
+                                    }
+                                    return true;
+                                };
+                                int64_t a532 = 0, b532 = 0;
+                                if (!lawOn(532, "R11U532_UBRHSFORM_OFF") ||
+                                    !num532(rc532->VpiValue(), a532) ||
+                                    !num532(bc->VpiValue(), b532) || a532 != b532 ||
+                                    !rc532->Typespec())
+                                    continue;
+                                bc->VpiValue(std::string(rc532->VpiValue()));
+                                bc->VpiSize(rc532->VpiSize());
+                                bc->VpiConstType(rc532->VpiConstType());
+                                // a sized literal Rhs keeps its spelling (golden
+                                // UR r03 `3'd7`: DEC:7 size 3, decompile 3'd7)
+                                bc->VpiDecompile(std::string(rc532->VpiDecompile()));
+                                // an untyped parameter's sized literal Rhs carries
+                                // a ref_typespec with no actual (r03): so does
+                                // the clone
+                                if (!rc532->Typespec()->Actual_typespec()) {
+                                    auto* nrt = s.MakeRef_typespec();
+                                    nrt->VpiParent(bc);
+                                    nrt->VpiFullName(fn);
+                                    bc->Typespec(nrt);
+                                    lawTrace(532, "unitParamBoundElabRhsForm532",
+                                             fn + " " + txt + " untyped");
+                                    continue;
+                                }
+                                lawTrace(532, "unitParamBoundElabRhsForm532",
+                                         fn + " " + txt + " " + std::string(rc532->VpiValue()));
+                            }
                             auto* pts = up527->Typespec();
                             if (!pts || !pts->Actual_typespec())
                                 continue;
@@ -31439,6 +31564,35 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (!unrefIfaceDefs527().count(std::string(m527->VpiDefName())) ||
                     !m527->Ports() || !m527->Nets())
                     continue;
+                // § unrefIfaceArrPortNoIfaceArray532 (r11u532,
+                // R11U532_UNREFIFARR_OFF; TM t03, sv-tests rggen's
+                // `rggen_register_if.host register_if[REGISTERS]`) — the
+                // module's interface_array of an array interface port is
+                // minted by the NETLIST elaboration of an instance
+                // (NetlistElaboration.cpp:3003-3020, handed to the module by
+                // UhdmWriter.cpp:4548-4556); a module no instance reaches
+                // has no netlist, so its def view lists none.  The port's
+                // array_typespec (the compile's) stays.
+                if (m527->Interface_arrays() && !m527->Interface_arrays()->empty() &&
+                    lawOn(532, "R11U532_UNREFIFARR_OFF")) {
+                    std::set<std::string> pn532;
+                    for (auto* p532 : *m527->Ports())
+                        pn532.insert(std::string(p532->VpiName()));
+                    auto* ia532 = m527->Interface_arrays();
+                    auto keep532 = ia532->begin();
+                    for (auto* a532 : *ia532) {
+                        if (pn532.count(std::string(a532->VpiName()))) {
+                            lawTrace(532, "unrefIfaceArrPortNoIfaceArray532",
+                                     std::string(m527->VpiDefName()) + "." +
+                                         std::string(a532->VpiName()));
+                            continue;
+                        }
+                        *keep532++ = a532;
+                    }
+                    ia532->erase(keep532, ia532->end());
+                    if (ia532->empty())
+                        m527->Interface_arrays(nullptr);
+                }
                 for (auto* p527 : *m527->Ports()) {
                     auto* lc527 = p527->Low_conn();
                     if (!lc527 || lc527->UhdmType() != UHDM::uhdmref_obj)
