@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3669. Cases in the gate: 35492, tied to one law 34241, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2996;
+Laws with a commit on this branch: 3002;
 laws with cases in the gate: 2682.
 
 ## 1. Laws
@@ -9299,7 +9299,7 @@ laws with cases in the gate: 2682.
 - cases in the evidence (tools/probe/): v11u412repro/cases/VI/vi01/dut.sv v11u412repro/cases/VI/vi02/dut.sv v11u412repro/cases/VI/vi04/dut.sv
 
 ### `elabVarUnpackedBoundIntParamTs537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_DEFENUMOV_OFF R11U537_OFF R11U537_PATELEM_OFF R11U537_TOPPORTBOUND_OFF R11U537_VARUNPACKBOUND_OFF
 - source: src/TypeEmit.cpp(2)
@@ -10062,7 +10062,7 @@ laws with cases in the gate: 2682.
 - also mentioned by: v11u515repro
 
 ### `evalFuncPatElemTs537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_MODMEMBERTS_OFF R11U537_OFF R11U537_PATELEM_OFF R11U537_TERNARMCALLS_OFF
 - source: src/TaskFuncEmit.cpp(12)
@@ -10122,7 +10122,7 @@ laws with cases in the gate: 2682.
 - also mentioned by: r11u146repro r11u153verify r11u187repro r11u188repro r11u196repro r11u232repro r11u236repro r11u237repro r11u287repro v11u146repro v11u187repro v11u232repro
 
 ### `evalFuncTernArmCallsTs537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_DEFENUMOV_OFF R11U537_MODMEMBERTS_OFF R11U537_OFF R11U537_PATELEM_OFF R11U537_TERNARMCALLS_OFF R11U537_TOPPORTBOUND_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -21448,7 +21448,7 @@ laws with cases in the gate: 2682.
 - also mentioned by: r11u530repro v11u530repro
 
 ### `patMemberReadModTs537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_DEFENUMOV_OFF R11U537_MODMEMBERTS_OFF R11U537_OFF R11U537_PATELEM_OFF R11U537_TERNARMCALLS_OFF R11U537_TOPPORTBOUND_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -22130,7 +22130,7 @@ laws with cases in the gate: 2682.
 - also mentioned by: r11u537repro
 
 ### `pkgEnumParamDefRhsOv537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_DEFENUMOV_OFF R11U537_MODMEMBERTS_OFF R11U537_PATELEM_OFF R11U537_TERNARMCALLS_OFF R11U537_TOPPORTBOUND_OFF R11U537_VARUNPACKBOUND_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27779,7 +27779,7 @@ laws with cases in the gate: 2682.
 - also mentioned by: r10sd9repro
 
 ### `ternArmEncKeeps533`
-- commits: 4efc8240c
+- commits: 84537fb89 4efc8240c
 - pass: r11u533repro (verified by v11u533repro)
 - switches: R11U533_PATZEROBIN_OFF R11U533_TERNARMENC_OFF R11U533_UNSZBINXZ_OFF R11U533_UNSZPARAMREUSE_OFF R11V533_REUSEUNTYPED_OFF R11V533_SIZEDARM_OFF R11V533_UNSZOCT_OFF
 - source: src/ParamEmit.cpp(2) src/TaskFuncEmit.cpp(5)
@@ -28617,7 +28617,7 @@ laws with cases in the gate: 2682.
 - cases in the evidence (tools/probe/): r11u231repro/cases/TI/t02/dut.sv r11u231repro/cases/TI/t09/dut.sv r11u231repro/cases/TI/t14/dut.sv r11u231repro/cases/TI/t16/dut.sv r11u231repro/cases/TI/t18/dut.sv r11u231repro/cases/TI/t18/pk.sv?
 
 ### `topPortBoundIntParamTs537`
-- commits: none on this branch
+- commits: 84537fb89
 - pass: r11u537repro (verified by v11u537repro)
 - switches: R11U537_DEFENUMOV_OFF R11U537_MODMEMBERTS_OFF R11U537_OFF R11U537_PATELEM_OFF R11U537_TERNARMCALLS_OFF R11U537_TOPPORTBOUND_OFF R11U537_VARUNPACKBOUND_OFF
 - source: src/ModuleEmit.cpp(2)
