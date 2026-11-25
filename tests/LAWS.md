@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3678. Cases in the gate: 35728, tied to one law 34477, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3007;
+Laws with a commit on this branch: 3012;
 laws with cases in the gate: 2691.
 
 ## 1. Laws
@@ -1286,7 +1286,7 @@ laws with cases in the gate: 2691.
 - cases in the evidence (tools/probe/): none
 
 ### `bitsTypeParamArgNeverFolds53`
-- commits: none on this branch
+- commits: 82482be1c
 - pass: r11u53repro (verified by r11v53repro)
 - source: src/ExprEmit.cpp(2) src/ModuleEmit.cpp(1) src/ParamEmit.cpp(2)
 - cases in the gate (tests/probe/): r11v53repro/grid/x10_iface_import_shadow r11v53repro/grid/x11_realistic_cva6 r11v53repro/grid/x15_import_chain r11v53repro/grid/x1_import_shadow_same r11v53repro/grid/x9_unit_import_shadow
@@ -1690,7 +1690,7 @@ laws with cases in the gate: 2691.
 - also mentioned by: r10rggen9repro
 
 ### `caBitsTypeParamShares540`
-- commits: none on this branch
+- commits: 82482be1c
 - pass: r11u540repro (verified by v11u540repro)
 - switches: R11U540_BITSTPSHARE_OFF R11U540_DOTFEVAR_OFF R11U540_OFF R11U540_PARAMREBIND_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -2377,7 +2377,7 @@ laws with cases in the gate: 2691.
 - cases in the evidence (tools/probe/): r11u236repro/cases/N/n12/dut.sv r11u236repro/cases/N/n14/dut.sv v11u236repro/cases/B/b02/dut.sv v11u236repro/cases/B/b03/dut.sv v11u236repro/cases/B/b04/dut.sv v11u236repro/cases/B/b10/dut.sv
 
 ### `caOpConstArgBare516`
-- commits: d46347c8e
+- commits: 82482be1c d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(1)
@@ -2413,7 +2413,7 @@ laws with cases in the gate: 2691.
 - also mentioned by: r10earl104repro r10earl50repro r10rgg1repro r11u276repro
 
 ### `caParamRebindReducedOnly540`
-- commits: none on this branch
+- commits: 82482be1c
 - pass: r11u540repro (verified by v11u540repro)
 - switches: R11U540_BITSTPSHARE_OFF R11U540_DOTFEVAR_OFF R11U540_OFF R11U540_PARAMREBIND_OFF
 - source: src/ExprEmit.cpp(2)
@@ -8189,7 +8189,7 @@ laws with cases in the gate: 2691.
 - cases in the evidence (tools/probe/): r10buvm6repro/v3_parentpolicy.sv
 
 ### `dotForeachMemberTsVar540`
-- commits: none on this branch
+- commits: 82482be1c
 - pass: r11u540repro (verified by v11u540repro)
 - switches: R11U540_BITSTPSHARE_OFF R11U540_DOTFEVAR_OFF R11U540_OFF R11U540_PARAMREBIND_OFF R11V540_DOTFEPATH_OFF
 - source: src/StmtEmit.cpp(4)
@@ -8197,7 +8197,7 @@ laws with cases in the gate: 2691.
 - cases in the evidence (tools/probe/): r11u540repro/cases/FE/a02_port_logic_2d/dut.sv? r11u540repro/cases/FE/a03_port_vec_typedef_arr/dut.sv? r11u540repro/cases/FE/a07_struct_elem_single/dut.sv? r11u540repro/cases/TB/b04_plus_one/dut.sv? r11u540repro/cases/TB/b05_bits_of_port/dut.sv? r11u540repro/cases/TB/b07_typedef_actual/dut.sv? r11u540repro/cases/TB/b09_clog2_bits/dut.sv? r11u540repro/cases/TB/b11_bits_typedef/dut.sv? r11u540repro/cases/TB/b12_enum_actual/dut.sv? v11u540repro/cases/B/q02_netdecl/dut.sv? v11u540repro/cases/B/q03_genblk/dut.sv? v11u540repro/cases/B/q08_struct_override/dut.sv? v11u540repro/cases/B/q11_concat_lhs/dut.sv? v11u540repro/cases/F/r01_union_elem/dut.sv? v11u540repro/cases/F/r06_iface_member/dut.sv? v11u540repro/cases/F/r08_unpacked_2d/dut.sv? v11u540repro/cases/F/r14_dyn_member/dut.sv? v11u540repro/cases/F/r16_queue_member/dut.sv? v11u540repro/cases/F/r17_pkg_var_base/dut.sv? v11u540repro/cases/F/r19_packed_typedef_arr/dut.sv? v11u540repro/cases/F/r20_unpacked_member_in_task/dut.sv? v11u540repro/cases/F/r21_unpacked_of_packed_arr/dut.sv? v11u540repro/cases/F/r23_class_member/dut.sv? v11u540repro/cases/F/r27_iface_port_struct/dut.sv? v11u540repro/cases/P/p08_nested/dut.sv? v11u540repro/cases/P/p11_param_init/dut.sv?
 
 ### `dotForeachPathStructOnly540v`
-- commits: none on this branch
+- commits: 82482be1c
 - pass: - (verified by v11u540repro)
 - switches: R11V540_DOTFEPATH_OFF
 - source: src/StmtEmit.cpp(2)
