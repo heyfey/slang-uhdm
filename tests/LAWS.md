@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3674. Cases in the gate: 35649, tied to one law 34398, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3005;
+Laws with a commit on this branch: 3007;
 laws with cases in the gate: 2687.
 
 ## 1. Laws
@@ -3008,7 +3008,7 @@ laws with cases in the gate: 2687.
 - also mentioned by: r11u204verify
 
 ### `callFoldDecLitUint539`
-- commits: none on this branch
+- commits: 1ac2475d8
 - pass: r11u539repro (verified by v11u539repro)
 - switches: R11U539_DECLITUINT_OFF R11U539_OFF R11U539_STATEUNKNOWN_OFF R11V539_SAMEVALUE_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -3025,7 +3025,7 @@ laws with cases in the gate: 2687.
 - also mentioned by: r11u149verify
 
 ### `callFoldStateUnknown539`
-- commits: none on this branch
+- commits: 1ac2475d8
 - pass: r11u539repro (verified by v11u539repro)
 - switches: R11U539_DECLITUINT_OFF R11U539_OFF R11U539_STATEUNKNOWN_OFF R11V539_SAMEVALUE_OFF
 - source: src/ModuleEmit.cpp(7)
