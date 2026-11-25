@@ -181,6 +181,10 @@ $equiv cells" and the row reads EQUIVALENT. Read an EQUIVALENT row whose
 netlists differ as open until its database is equal; the check lives in the
 pinned uhdm2rtlil submodule and is not changed here.
 
+**The stage catches breaks; it is not a target.** No pass aims at a
+downstream verdict on a row whose database is not equal; the database is
+fixed first and the netlist follows (GOLDEN_EQUIVALENCE.md §2.8).
+
 It needs the downstream toolchain built once inside the submodule:
 
     cd third_party/uhdm2rtlil && git submodule update --init --recursive

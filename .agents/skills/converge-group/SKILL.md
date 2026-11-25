@@ -36,6 +36,10 @@ over `STRICT_NOTEQUAL` (names, spans, decompile text), and a cluster over a
 singleton. Re-census after every few landings: fixes cascade and the ranking
 changes.
 
+Census and rank database rows only. A downstream verdict (uhdm2rtlil's
+synthesis) is never a target: a row whose database is not equal is fixed in
+the database, and its netlist follows (GOLDEN_EQUIVALENCE.md §2.8).
+
 ## 3. Find the distinguisher
 
 Inside the cluster, pair a row that is equal with one that is not and shares

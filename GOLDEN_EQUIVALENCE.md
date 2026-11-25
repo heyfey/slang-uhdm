@@ -203,6 +203,22 @@ minute of golden-generation time each. Cost of the guard overall is a one-time
 regeneration of 21 goldens (~15 min of a sweep, dominated by the `uhdm-dump`
 that computes each golden's `DUMP_MATCH` hash on an 11 MB database).
 
+### 2.8 The database is the target; downstream synthesis only proves it
+
+slang-uhdm's product is a `.uhdm` database equal to Surelog's. The
+downstream stage (uhdm2rtlil's Yosys flow on both databases) is a consumer
+that shows the claim holds; it is not a second target. A pass is selected
+from, and claims, database rows only (probe, Surelog suite, uhdm2rtlil,
+sv-tests). No law is written whose only effect is a downstream verdict
+(DIVERGENT, STATUS_DIFF or EQUIVALENT to IDENTICAL) on a row whose database
+is not equal: a not-equal database makes a netlist comparison meaningless,
+and an EQUIVALENT verdict can pass two different designs (tests/README.md,
+the `foreach_comb` example). The downstream stage stays in the gate to catch
+breaks: a verdict that moves away from the baseline fails it, a verdict that
+moves toward IDENTICAL is reported as a side effect. A harness
+normalization that relabels byte-identical netlists as IDENTICAL is not
+adopted.
+
 ## 3. Status
 
 ### 3.1 Landed
