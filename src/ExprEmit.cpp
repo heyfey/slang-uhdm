@@ -30481,6 +30481,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     setLoc(ec9, expr.sourceRange);
                     if (parent && parent->UhdmType() == UHDM::uhdmoperation)
                         ec9->VpiParent(parent);
+                    // § pkgSubEnumSubstStoredValue542 (r11u542, cases
+                    // tests/probe/r11u542repro/cases/P) -- the substituted
+                    // constant is the enum constant's STORED value, not a
+                    // re-encoded decimal: Surelog's getValue hands back the
+                    // enum_const's own value object (CompileType.cpp:1440-1470
+                    // writes it from the written literal: `3'b000` BIN size 3,
+                    // an implicit member INT size = the enum width, an unsized
+                    // `1` UINT size 64 -- the FuncStructVal cells this arm was
+                    // measured on), cloned at the reference's span and
+                    // parented at the consumer, a case_item included (golden
+                    // pkg_func_case_return_by_name `sp::L128` 3'b000 under
+                    // its case_item; P p1, p2, p5).  The value is read off the
+                    // emitted enum_const; an enum constant not yet emitted
+                    // abstains.  Switch R11U542_PKGENUMVAL_OFF.
+                    if (lawTraceOn(542))
+                        lawTrace(542, "pkgSubEnumSubstStoredValue542 reach",
+                                 std::string(nv.symbol.name) +
+                                     (enumConstMap.count(&nv.symbol) ? " mapped" : " unmapped"));
+                    if (auto ei542 = enumConstMap.find(&nv.symbol);
+                        ei542 != enumConstMap.end() && ei542->second &&
+                        ei542->second->UhdmType() == UHDM::uhdmenum_const &&
+                        lawOn(542, "R11U542_PKGENUMVAL_OFF")) {
+                        auto* en542 = (UHDM::enum_const*)ei542->second;
+                        std::string v542(en542->VpiValue());
+                        int ct542 = 0;
+                        if (v542.rfind("BIN:", 0) == 0) ct542 = vpiBinaryConst;
+                        else if (v542.rfind("UINT:", 0) == 0) ct542 = vpiUIntConst;
+                        else if (v542.rfind("INT:", 0) == 0) ct542 = vpiIntConst;
+                        else if (v542.rfind("HEX:", 0) == 0) ct542 = vpiHexConst;
+                        else if (v542.rfind("OCT:", 0) == 0) ct542 = vpiOctConst;
+                        else if (v542.rfind("DEC:", 0) == 0) ct542 = vpiDecConst;
+                        if (ct542 && en542->VpiSize() != 0) {
+                            lawTrace(542, "§ pkgSubEnumSubstStoredValue542",
+                                     std::string(nv.symbol.name) + " " + v542);
+                            ec9->VpiValue(v542);
+                            // VERIFIER FIX (v11u542) § pkgEnumSubstDecompileIsValue542v
+                            // (R11V542_PKGENUMDEC_OFF): the substituted constant's
+                            // decompile is the VALUE's (Value::decompiledValue: the
+                            // digits of an INT / UINT value, Value.cpp:925-950), not
+                            // the enum_const's pretty-printed initializer: golden
+                            // `A = 4'd8` reads decompile `8` (v11u542 P q02, q05,
+                            // q11); a BIN / HEX / OCT value keeps its size'base form
+                            // (Value.cpp:1881-1899), the enum_const's own text.
+                            const bool num542 = ct542 == vpiIntConst || ct542 == vpiUIntConst;
+                            if (num542 && fixOn(542, "R11V542_PKGENUMDEC_OFF"))
+                                ec9->VpiDecompile(v542.substr(v542.find(':') + 1));
+                            else
+                                ec9->VpiDecompile(std::string(en542->VpiDecompile()));
+                            ec9->VpiSize(en542->VpiSize());
+                            ec9->VpiConstType(ct542);
+                            // VERIFIER FIX (v11u542) § pkgEnumSubstStmtOperandNoParent542v
+                            // (R11V542_PKGENUMPAR_OFF): an assignment's or a return's
+                            // operand stays parentless as before (golden q02 / q08 /
+                            // q17 `f = sp::B`, p9 `return sp::C`); a case_item, an
+                            // operation and a call argument take the consumer.
+                            if (parent &&
+                                !(fixOn(542, "R11V542_PKGENUMPAR_OFF") &&
+                                  (parent->UhdmType() == UHDM::uhdmassignment ||
+                                   parent->UhdmType() == UHDM::uhdmreturn_stmt)))
+                                ec9->VpiParent(parent);
+                        }
+                    }
                     return ec9;
                 }
             }
@@ -31096,6 +31158,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ref->VpiFullName(joinRef(prefix, nv.symbol.name));
                         ref->VpiParent(parent);
                         setLoc(ref, expr.sourceRange);
+                        // § pkgInitCallArgBindsOwnRhs542 (r11u542, cases
+                        // tests/probe/r11u542repro/cases/A) -- inside a
+                        // PACKAGE parameter's own definition-view initializer
+                        // (`localparam cfg_t DefaultCfg = default_cfg(32, 32,
+                        // 1, MinimalOpt);`) a bare argument naming a SAME-package
+                        // parameter the call does not fold (a struct-pattern
+                        // value, paramDefRhsIsOp) is the ref_obj whose actual
+                        // is that parameter's def Rhs node, as for any other
+                        // same-package read of a package init (the reference
+                        // reaches UhdmWriter::lateBinding, whose package arm
+                        // binds `ref->Actual_group(p->Rhs())`, UhdmWriter.cpp
+                        // :3894-3902): golden
+                        // pkg_struct_param_const_function `cfg_pkg::MinimalOpt`
+                        // -> operation 17:33.  A module-side argument (vi.sv
+                        // row A, unbound) is not reached.  Switch
+                        // R11U542_PKGINITARGBIND_OFF.
+                        if (paramInitPkg && paramInitDef &&
+                            prefix.substr(0, prefix.find("::")) ==
+                                std::string(scope->asSymbol().name) &&
+                            lawOn(542, "R11U542_PKGINITARGBIND_OFF"))
+                            if (auto rit542 = pkgParamDefRhs.find(&nv.symbol);
+                                rit542 != pkgParamDefRhs.end() && rit542->second) {
+                                lawTrace(542, "§ pkgInitCallArgBindsOwnRhs542",
+                                         std::string(nv.symbol.name));
+                                ref->Actual_group(rit542->second);
+                            }
                         return ref;
                     }
                     std::string pn = std::string(scope->asSymbol().name) + "::" +
@@ -37466,10 +37554,64 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     (methodWindowDepth161v > 0 ||
                      condMethodWindowDepth164 > 0) &&
                     castOperandDepth161v > 0;
+                // § unitSubCondWindowBinds542 (r11u542, cases
+                // tests/probe/r11u542repro/cases/F) -- a `$unit`-scope
+                // function or task binds nothing late (its body is on no
+                // component's late-binding list, UhdmWriter::lateBinding
+                // UhdmWriter.cpp:3374 runs for packages and modules), but
+                // the EAGER walk still reaches it: compileConditionalStmt
+                // compiles an `if` condition with pexpr = the statement's
+                // own parent (CompileStmt.cpp:1336-1338), and
+                // CompileHelper::bindVariable climbs that chain to the
+                // function's Io_decls()/Variables() (CompileExpression.cpp
+                // :3800-3808).  So the condition of an if / case at the body's
+                // top level binds, under operations included (golden Det's
+                // `if (!range)` -> io_decl range), while an else-if, a loop
+                // body, an assignment operand and a return operand stay bare
+                // (their pexpr has no parent yet).  The window is the class
+                // method one (condBindDepth5 at ctrlBodyDepth28 == 0); a cast
+                // operand (null pexpr) stays bare.  Switch
+                // R11U542_UNITCONDBIND_OFF.
+                // VERIFIER FIX (v11u542) -- two abstentions the walk owes.
+                // § unitCondSymIsSubLocal542v (R11V542_UNITCONDSYM_OFF): the
+                // walk reads Io_decls / Variables off a uhdmfunction / uhdmtask
+                // and Variables off an UNNAMED begin only (bindVariable,
+                // CompileStmt.cpp:3275-3336; a named block is a named_begin,
+                // no case of that switch), and a `$unit` subroutine's parent
+                // is no module_inst, so only a formal, a subroutine local or an
+                // unnamed-block local binds: a `$unit` parameter (v11u542 F
+                // g21) and a named-block local (h05) stay bare, the
+                // evCtrlBindSym108 set.  § unitCondConcatOperandBare542v
+                // (R11V542_UNITCONDCAT_OFF): a plain concatenation compiles its
+                // operands with the operation as pexpr BEFORE it sets the
+                // operation's own VpiParent (CompileExpression.cpp:4002-4010),
+                // so the walk stops at the parentless operation and every
+                // reference under `{a, b}` stays bare (h01, h04, h07, h09, h14,
+                // h15, h17, g18); a replication `{2{a}}` parents first (:4035)
+                // and binds (h02).
+                auto unitCondUnderConcat542v = [&]() {
+                    for (const syntax::SyntaxNode* n = expr.syntax; n; n = n->parent) {
+                        if (syntax::StatementSyntax::isKind(n->kind))
+                            return false;
+                        if (n->kind == syntax::SyntaxKind::ConcatenationExpression &&
+                            !(n->parent &&
+                              n->parent->kind ==
+                                  syntax::SyntaxKind::MultipleConcatenationExpression))
+                            return true;
+                    }
+                    return false;
+                };
+                bool unitCondWindow542 =
+                    unitSubNoBind9 && condBindDepth5 > 0 && ctrlBodyDepth28 == 0 &&
+                    castOperandDepth161v == 0 && lawOn(542, "R11U542_UNITCONDBIND_OFF") &&
+                    (!fixOn(542, "R11V542_UNITCONDSYM_OFF") || evCtrlBindSym108(nv.symbol)) &&
+                    (!fixOn(542, "R11V542_UNITCONDCAT_OFF") || !unitCondUnderConcat542v());
+                if (unitCondWindow542)
+                    lawTrace(542, "§ unitSubCondWindowBinds542", std::string(nv.symbol.name));
                 if (((((classMethodNoBind && classArgBindDepth12 == 0) ||
                        ctrlBodyNoBind28) &&
                       !evCtrlOperandBind108) ||
-                     unitSubNoBind9 ||
+                     (unitSubNoBind9 && !unitCondWindow542) ||
                      recvCallArgNoBind52 || collArgNamedBlkNoBind15 ||
                      ctorSubLocalNoBind144 || namedBlkLocalNoBind144v ||
                      castOperandNoBind161v ||

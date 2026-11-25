@@ -10636,6 +10636,30 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             else {
                                 c->VpiConstType(intEnc ? vpiIntConst : vpiUIntConst);
                                 c->VpiValue((intEnc ? "INT:" : "UINT:") + digits);
+                                // § boundNegLitIsInt542 (r11u542, cases
+                                // tests/probe/r11u542repro/cases/N) -- a bound
+                                // written as a NEGATED unsized decimal literal
+                                // (`logic [3:-2] r`) is reduceExpr's unary-minus
+                                // arm (UHDM ExprEval.cpp, vpiMinusOp: INT, the
+                                // operand's size, vpiIntConst), minted with no
+                                // location and stamped at the operator token by
+                                // compileExpression's tail
+                                // (CompileExpression.cpp:4526-4528): golden
+                                // `INT:-2` size 64 ct 7 at the `-`, where this
+                                // arm wrote `UINT:-2` ct 9.  A negated name
+                                // (`-P`) and a sized or based literal abstain.
+                                // Switch R11U542_BOUNDNEGINT_OFF.
+                                if (!intEnc && bop->kind == syntax::SyntaxKind::UnaryMinusExpression) {
+                                    const syntax::ExpressionSyntax* op542 =
+                                        bop->as<syntax::PrefixUnaryExpressionSyntax>().operand;
+                                    if (op542 &&
+                                        op542->kind == syntax::SyntaxKind::IntegerLiteralExpression &&
+                                        lawOn(542, "R11U542_BOUNDNEGINT_OFF")) {
+                                        lawTrace(542, "§ boundNegLitIsInt542", digits);
+                                        c->VpiConstType(vpiIntConst);
+                                        c->VpiValue("INT:" + digits);
+                                    }
+                                }
                             }
                             // R10E24_BNDDBG=1 prints one line per PACKED range
                             // bound fold: the declaring symbol, the bound text,
@@ -10675,7 +10699,34 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         elabModPar ? (int)litBoundOwnPar9() : -1,
                                         (int)c->VpiSize());
                             }
-                            setLoc(c, bsyn->getFirstToken().range());
+                            // § boundSysCallFoldSpan542 (r11u542, cases
+                            // tests/probe/r11u542repro/cases/E) -- a range bound
+                            // that is a folded SYSTEM CALL (`[$clog2(Depth):0]`,
+                            // `[$bits(P):0]`, `[7:$clog2(D)]`, a macro or a
+                            // parenthesis around it) spans the WHOLE call, not
+                            // its first token (the `$clog2` name).  Surelog's
+                            // compileClog2 / compileBits (CompileExpression.cpp
+                            // :2906-2926, :6646-6651) mint the constant with no
+                            // location, and compileExpression's tail
+                            // (CompileExpression.cpp:4526-4528) stamps it with
+                            // `child`, the expression's first child: the whole
+                            // subroutine call, inside any parentheses (golden
+                            // `[($clog2(Depth)):0]` 2:18-2:31).  An operation
+                            // bound (`$clog2(D)-1`) takes the left-operand
+                            // anchor above and is not reached.  Switch
+                            // R11U542_BOUNDSYSSPAN_OFF.
+                            const syntax::ExpressionSyntax* sc542 = bop;
+                            if (sc542->kind == syntax::SyntaxKind::InvocationExpression &&
+                                sc542->as<syntax::InvocationExpressionSyntax>().left &&
+                                sc542->as<syntax::InvocationExpressionSyntax>().left->kind ==
+                                    syntax::SyntaxKind::SystemName &&
+                                lawOn(542, "R11U542_BOUNDSYSSPAN_OFF")) {
+                                lawTrace(542, "§ boundSysCallFoldSpan542",
+                                         std::string(rawText(sc542->sourceRange())));
+                                setLoc(c, sc542->sourceRange());
+                            }
+                            else
+                                setLoc(c, bsyn->getFirstToken().range());
                         }
                         return c;
                     };
