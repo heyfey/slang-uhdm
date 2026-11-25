@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3682. Cases in the gate: 35785, tied to one law 34534, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3012;
+Laws with a commit on this branch: 3016;
 laws with cases in the gate: 2695.
 
 ## 1. Laws
@@ -7885,7 +7885,7 @@ laws with cases in the gate: 2695.
 - cases in the evidence (tools/probe/): r10v90repro/v1_minus90.sv r10v90repro/v2_over90.sv r10v90repro/v3_types90.sv r10v90repro/v4_homes90.sv
 
 ### `defparamNegValueKind538`
-- commits: none on this branch
+- commits: ae97454e0
 - pass: r11u538repro (verified by v11u538repro)
 - switches: R11U538_DPNEGVAL_OFF R11U538_OFF R11U538_OVPARENTCLONE_OFF R11U538_PKGARRREF_OFF R11U538_STRUCTOVFLAT_OFF R11V538_DPLEFTKIND_OFF R11V538_DPMASK_OFF R11V538_GENSPAN_OFF R11V538_OVPARTS_OFF
 - source: src/ParamEmit.cpp(4)
@@ -21832,7 +21832,7 @@ laws with cases in the gate: 2695.
 - cases in the evidence (tools/probe/): r11u284repro/cases/A/a02_logic_port/dut.sv r11u284repro/cases/A/a03_enum_var/dut.sv r11u284repro/cases/A/a03_struct_var/dut.sv r11u284repro/cases/A/a04_enum_param/dut.sv r11u284repro/cases/A/a06_enum_typeovr/dut.sv r11u284repro/cases/A/a07_enum_pkgvar/dut.sv r11u284repro/cases/A/a07_logic_pkgvar/dut.sv r11u284repro/cases/A/a07_struct_pkgvar/dut.sv r11u284repro/cases/A/a08_enum_pkgparam/dut.sv r11u284repro/cases/A/a08_logic_pkgparam/dut.sv r11u284repro/cases/A/a08_struct_pkgparam/dut.sv r11u284repro/cases/A/b06_net/dut.sv r11u284repro/cases/A/b16_pkgfunc_arg/dut.sv v11u284repro/cases/VA/va04_net_init/dut.sv v11u284repro/cases/VA/va09_alias_chain_written/dut.sv v11u284repro/cases/VA/va11_pkg_importer_only/dut.sv v11u284repro/cases/VA/va20_struct_member_lhs/dut.sv v11u284repro/cases/VA/va24_iface_net_init/dut.sv v11u284repro/cases/VA/va25_gen_net_init/dut.sv v11u284repro/cases/VA/va33_genfor_net_init/dut.sv
 
 ### `pkgArrParamRefValue538`
-- commits: none on this branch
+- commits: ae97454e0
 - pass: r11u538repro (verified by v11u538repro)
 - switches: R11U538_DPNEGVAL_OFF R11U538_OFF R11U538_OVPARENTCLONE_OFF R11U538_PKGARRREF_OFF R11U538_STRUCTOVFLAT_OFF
 - source: src/ParamEmit.cpp(3) src/UhdmExporter.cpp(3)
@@ -27155,7 +27155,7 @@ laws with cases in the gate: 2695.
 - cases in the evidence (tools/probe/): v11u517repro/cases/atk/a01_union_dim/dut.sv? v11u517repro/cases/atk/a02_logic_vec_named/dut.sv? v11u517repro/cases/atk/a03_anon_enum_dim/dut.sv? v11u517repro/cases/atk/a09_pkg_param_bound/dut.sv? v11u517repro/cases/atk/a10_gen_scope/dut.sv? v11u517repro/cases/atk/a12_chain_of_arr/dut.sv? v11u517repro/cases/atk/a13_iface_named/dut.sv? v11u517repro/cases/atk/a15_unused_typedef/dut.sv? v11u517repro/cases/atk/a16_mixed_lit_sym/dut.sv? v11u517repro/cases/atk/a17_port_of_type/dut.sv? v11u517repro/cases/atk/a22_unpacked_too/dut.sv? v11u517repro/cases/atk/a24_three_inst_same/dut.sv? v11u517repro/cases/atk/a25_param_of_type/dut.sv? v11u517repro/cases/atk/a27_unpacked_struct_body/dut.sv? v11u517repro/cases/sp/v01_nodef_pos_lit/dut.sv? v11u517repro/cases/sp/v08_nodef_gen/dut.sv? v11u517repro/cases/sp/v09_nodef_relay/dut.sv? v11u517repro/cases/sp/v10_nodef_union/dut.sv? v11u517repro/cases/sp/v12_nodef_localmod_struct/dut.sv? v11u517repro/cases/tdel/f03_mod_vec_unp_2inst/dut.sv? v11u517repro/cases/tdel/f04_mod_bit_unp/dut.sv? v11u517repro/cases/tdel/i12_int_range/dut.sv?
 
 ### `structOvParentFlat538`
-- commits: none on this branch
+- commits: ae97454e0
 - pass: r11u538repro (verified by v11u538repro)
 - switches: R11U538_DPNEGVAL_OFF R11U538_OFF R11U538_OVPARENTCLONE_OFF R11U538_PKGARRREF_OFF R11U538_STRUCTOVFLAT_OFF R11V538_DPLEFTKIND_OFF R11V538_DPMASK_OFF R11V538_GENSPAN_OFF R11V538_OVPARTS_OFF
 - source: src/ParamEmit.cpp(3) src/UhdmExporter.cpp(2)
@@ -31179,7 +31179,7 @@ laws with cases in the gate: 2695.
 - cases in the evidence (tools/probe/): none
 
 ### `unpArrOvParentClone538`
-- commits: none on this branch
+- commits: ae97454e0
 - pass: r11u538repro (verified by v11u538repro)
 - switches: R11U538_DPNEGVAL_OFF R11U538_OFF R11U538_OVPARENTCLONE_OFF R11U538_PKGARRREF_OFF R11U538_STRUCTOVFLAT_OFF R11V538_DPLEFTKIND_OFF R11V538_DPMASK_OFF R11V538_GENSPAN_OFF R11V538_OVPARTS_OFF
 - source: src/ParamEmit.cpp(3) src/UhdmExporter.cpp(1)
