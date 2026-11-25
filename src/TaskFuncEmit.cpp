@@ -1496,8 +1496,46 @@ bool UhdmExporter::isTaskScopeParam9(const Symbol& sym) {
     if (!ps)
         return false;
     auto& owner = ps->asSymbol();
-    return owner.kind == SymbolKind::Subroutine &&
-           owner.as<SubroutineSymbol>().subroutineKind == SubroutineKind::Task;
+    if (owner.kind != SymbolKind::Subroutine)
+        return false;
+    auto& sub = owner.as<SubroutineSymbol>();
+    return sub.subroutineKind == SubroutineKind::Task || ansiFnBodyParams536(sub);
+}
+
+// § ansiFnBodyParamIsStatement536 (r11u536, R11U536_FNBODYPARAM_OFF;
+// tools/probe/r11u536repro/cases/FL, sv-tests generated/rggen
+// rggen_bit_field_counter.sv:76-77) — a FUNCTION written with a port-list
+// paren compiles its body items as statements: CompileHelper::compileFunction
+// takes the `paTf_port_list` arm (third_party/Surelog/src/DesignCompile/
+// CompileStmt.cpp:2594-2597) and never walks tf_item declarations, so a body
+// `localparam` reaches compileStmt's paLocal_parameter_declaration case
+// (:611-660): a param_assign located at the whole `NAME = expr`, its Lhs a
+// parameter at the same span with vpiLocalParam and the declared typespec, no
+// value, no signedness, the Rhs left unparented.  compileFunction lists that
+// param_assign on the function (vpiParamAssign, :2671-2678) and parents it at
+// the body `begin` built for two or more items (:2655-2702, the begin located
+// at the SECOND item), never in the begin's statements; no vpiParameter
+// listing exists.  The name is not in the body's scope: a read of it binds the
+// implicit module wire, as a task-scope parameter's does.  The paren-less
+// (tf-item) function keeps the function-level model (:2598-2640, golden FL
+// f03).  Measured on module and package functions; a class method abstains
+// (unmeasured: compileClassFunction).
+bool UhdmExporter::ansiFnBodyParams536(const SubroutineSymbol& sub) {
+    if (sub.subroutineKind != SubroutineKind::Function)
+        return false;
+    if (auto* ps536 = sub.getParentScope();
+        !ps536 || ps536->asSymbol().kind == SymbolKind::ClassType)
+        return false;
+    auto fsyn = sub.getSyntax();
+    if (!fsyn)
+        return false;
+    auto* fd = fsyn->as_if<syntax::FunctionDeclarationSyntax>();
+    if (!fd || !fd->prototype || !fd->prototype->portList)
+        return false;
+    for (auto* it : fd->items)
+        if (it->kind == syntax::SyntaxKind::PortDeclaration)
+            return false;
+    return lawOn(536, "R11U536_FNBODYPARAM_OFF");
 }
 
 // § emptyFnBodyEndLabelBegin65 — a subroutine with a SYNTACTICALLY EMPTY body
@@ -7848,7 +7886,19 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // param_assign byte-identically today.
         std::vector<UHDM::param_assign*> taskBodyPa9;
         std::vector<SourceRange> taskBodyPaAnchor9;
-        if (sub.subroutineKind == SubroutineKind::Task && tf->Param_assigns()) {
+        const bool fnBodyPa536 = ansiFnBodyParams536(sub);
+        // ...and a TASK declares its body parameter the same way, with or
+        // without a port-list paren: compileTask's statement walk reaches the
+        // same compileStmt case (CompileStmt.cpp:611-660), so the Lhs keeps
+        // its declared typespec and no signedness (golden FL f07, f17, f18;
+        // the rest of the task model is unchanged).
+        const bool taskParenPa536 = sub.subroutineKind == SubroutineKind::Task &&
+                                    lawOn(536, "R11U536_TASKPARAMTS_OFF");
+        const bool typedPa536 = fnBodyPa536 || taskParenPa536;
+        if ((sub.subroutineKind == SubroutineKind::Task || fnBodyPa536) &&
+            tf->Param_assigns()) {
+            if (fnBodyPa536)
+                lawTrace(536, "ansiFnBodyParamIsStatement536", fullName);
             for (auto* pa9 : *tf->Param_assigns()) {
                 taskBodyPa9.push_back(pa9);
                 if (auto* lhs9 = pa9->Lhs();
@@ -7859,7 +7909,159 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     pv9->VpiEndLineNo(pa9->VpiEndLineNo());
                     pv9->VpiEndColumnNo(pa9->VpiEndColumnNo());
                     pv9->VpiLocalParam(true);
-                    pv9->Typespec(nullptr);
+                    // A function's keeps its declared typespec and loses its
+                    // signedness (§ ansiFnBodyParamIsStatement536).
+                    // An untyped declaration (`localparam A = 3`) has none:
+                    // compileTypespec of an empty data_type_or_implicit
+                    // returns null (CompileStmt.cpp:613-616, golden FL f05).
+                    bool implicit536 = false;
+                    if (typedPa536)
+                        for (auto& pm536 : sub.members())
+                            if (pm536.kind == SymbolKind::Parameter &&
+                                pm536.name == pv9->VpiName()) {
+                                auto* ps536 = pm536.getSyntax();
+                                while (ps536 &&
+                                       ps536->kind != syntax::SyntaxKind::ParameterDeclaration)
+                                    ps536 = ps536->parent;
+                                if (ps536) {
+                                    auto& pd536 =
+                                        ps536->as<syntax::ParameterDeclarationSyntax>();
+                                    if (pd536.type &&
+                                        pd536.type->kind == syntax::SyntaxKind::ImplicitType) {
+                                        auto& it536 =
+                                            pd536.type->as<syntax::ImplicitTypeSyntax>();
+                                        implicit536 = !it536.signing &&
+                                                      it536.dimensions.empty();
+                                    }
+                                }
+                                break;
+                            }
+                    if (fnBodyPa536) {
+                        pv9->VpiSigned(false);
+                        // Named like every other member of the subroutine
+                        // (`p::f::A` in a package, golden FL f09).
+                        std::string fn536 = fullName + sep + std::string(pv9->VpiName());
+                        pv9->VpiFullName(fn536);
+                        if (auto* rt536 = pv9->Typespec()) {
+                            rt536->VpiFullName(fn536);
+                            // In a package its typespec is the package's
+                            // (vpiInstance, golden FL f09).
+                            if (m->UhdmType() == UHDM::uhdmpackage)
+                                if (auto* at536 = (UHDM::typespec*)rt536->Actual_typespec();
+                                    at536 && !at536->Instance())
+                                    at536->Instance((UHDM::instance*)m);
+                        }
+                    }
+                    if (taskParenPa536)
+                        pv9->VpiSigned(false);
+                    if (!typedPa536 || implicit536)
+                        pv9->Typespec(nullptr);
+                    // v11u536 (R11V536_TSNOPARENT_OFF): every kept typespec
+                    // of a body parameter has no parent, not only a ranged
+                    // one (golden FL f01/f07/f09/f12/f20 and v11u536 VF v02
+                    // `int A` in an interface, v21 a two-dimension logic,
+                    // v35/v37 `int K` beside a ranged localparam: no
+                    // vpiParent; ours had the parameter on the last four).
+                    if (typedPa536 && !implicit536 &&
+                        fixOn(536, "R11V536_TSNOPARENT_OFF"))
+                        if (auto* rt536 = pv9->Typespec())
+                            if (auto* at536 = (UHDM::typespec*)rt536->Actual_typespec();
+                                at536 && at536->VpiParent() == pv9)
+                                at536->VpiParent(nullptr);
+                    // The declared typespec is compiled with Reduce::Yes and
+                    // no parent (CompileStmt.cpp:613-616): a computed packed
+                    // bound folds to a 64-bit constant at its first operand's
+                    // span, INT when a signed operand (an `int` parameter, an
+                    // INT literal) reaches it, else UINT (reduceExpr's
+                    // encoder), and the typespec has no vpiParent (golden
+                    // rggen_bit_field_counter.sv:105 `bit [WIDTH-1:0]`
+                    // -> INT:7 at `WIDTH`; FL f21).
+                    if (typedPa536 && !implicit536 &&
+                        lawOn(536, "R11U536_STMTPARAMRANGE_OFF"))
+                        if (auto* rt536 = pv9->Typespec())
+                            if (auto* at536 = (UHDM::typespec*)rt536->Actual_typespec()) {
+                                const Symbol* ps536 = nullptr;
+                                for (auto& pm536 : sub.members())
+                                    if (pm536.kind == SymbolKind::Parameter &&
+                                        pm536.name == pv9->VpiName())
+                                        ps536 = &pm536;
+                                UHDM::VectorOfrange* rg536 = nullptr;
+                                if (at536->UhdmType() == UHDM::uhdmlogic_typespec)
+                                    rg536 = ((UHDM::logic_typespec*)at536)->Ranges();
+                                else if (at536->UhdmType() == UHDM::uhdmbit_typespec)
+                                    rg536 = ((UHDM::bit_typespec*)at536)->Ranges();
+                                const Type* ty536 =
+                                    ps536 ? &ps536->as<ParameterSymbol>().getType().getCanonicalType()
+                                          : nullptr;
+                                if (rg536 && rg536->size() == 1 && ty536 &&
+                                    ty536->kind == SymbolKind::PackedArrayType) {
+                                    auto fr536 = ty536->as<PackedArrayType>().range;
+                                    auto* r536 = (*rg536)[0];
+                                    bool any536 = false;
+                                    auto fold536 = [&](const UHDM::expr* e, int32_t v)
+                                        -> UHDM::expr* {
+                                        if (!e || e->UhdmType() == UHDM::uhdmconstant)
+                                            return nullptr;
+                                        bool sgn = false;
+                                        const UHDM::any* first = e;
+                                        std::function<void(const UHDM::any*)> scan =
+                                            [&](const UHDM::any* n) {
+                                                if (!n)
+                                                    return;
+                                                if (n->UhdmType() == UHDM::uhdmoperation) {
+                                                    if (auto* os = ((const UHDM::operation*)n)->Operands())
+                                                        for (auto* o : *os)
+                                                            scan(o);
+                                                } else if (n->UhdmType() == UHDM::uhdmconstant) {
+                                                    auto ct = ((const UHDM::constant*)n)->VpiConstType();
+                                                    if (ct == vpiIntConst || ct == vpiDecConst)
+                                                        sgn = true;
+                                                } else if (n->UhdmType() == UHDM::uhdmref_obj) {
+                                                    auto* sy = Lookup::unqualified(
+                                                        sub, ((const UHDM::ref_obj*)n)->VpiName());
+                                                    if (sy && sy->kind == SymbolKind::Parameter &&
+                                                        sy->as<ParameterSymbol>().getType().isSigned())
+                                                        sgn = true;
+                                                }
+                                            };
+                                        scan(e);
+                                        // v11u536 (R11V536_RANGEINT_OFF): an
+                                        // operation folds to INT whatever its
+                                        // operands' signedness (v11u536 VF
+                                        // v38 r1 `N-1`, r3, r5, r6 `N+N`, r7
+                                        // `N-8'd1` with N logic [7:0] or int
+                                        // unsigned: golden INT every time).
+                                        if (e->UhdmType() == UHDM::uhdmoperation &&
+                                            fixOn(536, "R11V536_RANGEINT_OFF"))
+                                            sgn = true;
+                                        if (e->UhdmType() == UHDM::uhdmoperation)
+                                            if (auto* os = ((const UHDM::operation*)e)->Operands();
+                                                os && !os->empty())
+                                                first = (*os)[0];
+                                        auto* c = s.MakeConstant();
+                                        c->VpiValue((sgn ? "INT:" : "UINT:") + std::to_string(v));
+                                        c->VpiDecompile(std::to_string(v));
+                                        c->VpiSize(64);
+                                        c->VpiConstType(sgn ? vpiIntConst : vpiUIntConst);
+                                        c->VpiParent(r536);
+                                        c->VpiFile(std::string(first->VpiFile()));
+                                        c->VpiLineNo(first->VpiLineNo());
+                                        c->VpiColumnNo(first->VpiColumnNo());
+                                        c->VpiEndLineNo(first->VpiEndLineNo());
+                                        c->VpiEndColumnNo(first->VpiEndColumnNo());
+                                        any536 = true;
+                                        return c;
+                                    };
+                                    if (auto* l536 = fold536(r536->Left_expr(), fr536.left))
+                                        r536->Left_expr(l536);
+                                    if (auto* q536 = fold536(r536->Right_expr(), fr536.right))
+                                        r536->Right_expr(q536);
+                                    if (any536)
+                                        lawTrace(536, "ansiFnBodyParamIsStatement536",
+                                                 "range " + std::string(pv9->VpiName()));
+                                    at536->VpiParent(nullptr);
+                                }
+                            }
                     pv9->VpiValue(std::string());
                 }
                 if (auto* rhs9 = pa9->Rhs();
@@ -7888,6 +8090,12 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                        psyn9->kind !=
                            syntax::SyntaxKind::ParameterDeclarationStatement)
                     psyn9 = psyn9->parent;
+                // One declaration with several declarators is ONE body item
+                // (golden FL f04: the begin at the item after it).
+                if (psyn9 && fnBodyPa536 &&
+                    std::find(taskBodyPaAnchor9.begin(), taskBodyPaAnchor9.end(),
+                              psyn9->sourceRange()) != taskBodyPaAnchor9.end())
+                    continue;
                 if (psyn9)
                     taskBodyPaAnchor9.push_back(psyn9->sourceRange());
             }
@@ -10042,7 +10250,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             auto* bstmts9 = s.MakeAnyVec();
             for (auto* pa9 : taskBodyPa9) {
                 pa9->VpiParent(ub9);
-                bstmts9->push_back(pa9);
+                if (!fnBodyPa536)
+                    bstmts9->push_back(pa9);
             }
             body->VpiParent(ub9);
             bstmts9->push_back(body);

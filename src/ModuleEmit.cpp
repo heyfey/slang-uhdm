@@ -28301,6 +28301,119 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             lawTrace(171, "UDPSWALLOW", prefix + "." + std::string(ps.name));
                         }
                     }
+                    // § connClog2ArgParamClone536 (r11u536,
+                    // R11U536_CLOG2ARGPARAM_OFF; tools/probe/r11u536repro/
+                    // cases/PC, sv-tests generated/scr1 scr1_tcm.sv:107) — a
+                    // `$clog2` call inside an elaborated port actual keeps the
+                    // call, and its argument naming a parameter of the
+                    // instantiating instance is that instance's elaborated
+                    // param_assign Rhs, deep-cloned.  NetlistElaboration
+                    // compiles the actual with Reduce::Yes and the parent
+                    // instance (NetlistElaboration.cpp:1529-1531); the
+                    // identifier arm of CompileHelper::getValue finds the
+                    // parameter in the instance's netlist param_assigns and
+                    // returns `clone_tree(param->Rhs())`
+                    // (CompileExpression.cpp:1235-1269): the Rhs's own value,
+                    // decompile, size and typespec, still parented at the
+                    // param_assign, at the reference's span.  compileClog2
+                    // (:6617-6660) keeps the call (golden PC p01-p05: 32'h
+                    // default HEX:00010000, cast override UINT:65536).
+                    // Only inside a select's range or index: a WHOLE `$clog2`
+                    // actual folds to a 64-bit UINT (golden PC p07, a residue
+                    // of this law); an operation argument (`$clog2(SZ+0)`,
+                    // p08) and other calls (`$bits`, `$signed`: p09, p11)
+                    // abstain, as does a non-constant Rhs.
+                    if (h && lawOn(536, "R11U536_CLOG2ARGPARAM_OFF")) {
+                        const Scope* ps536 = inst.getParentScope();
+                        // v11u536 (R11V536_GENSCOPE_OFF): an instance inside a
+                        // generate block abstains: its instantiating scope is
+                        // the gen scope, whose netlist has no param_assign of
+                        // the module's parameter, so golden keeps the ref_obj
+                        // (tests/probe/v11u424repro/cases/VS/vs03
+                        // `if (1) begin : g m u(.d(di[$clog2(W):0])); end`).
+                        if (ps536 && ps536->asSymbol().kind != SymbolKind::InstanceBody &&
+                            fixOn(536, "R11V536_GENSCOPE_OFF")) {
+                            lawTrace(536, "connClog2ArgParamClone536", "abstain-genscope");
+                            ps536 = nullptr;
+                        }
+                        std::function<void(UHDM::any*, bool)> w536 = [&](UHDM::any* n536, bool sel536) {
+                            if (!n536 || !ps536)
+                                return;
+                            switch (n536->UhdmType()) {
+                                case UHDM::uhdmoperation:
+                                    if (auto* o536 = ((UHDM::operation*)n536)->Operands())
+                                        for (auto* e536 : *o536)
+                                            w536(e536, sel536);
+                                    return;
+                                case UHDM::uhdmpart_select:
+                                    w536((UHDM::any*)((UHDM::part_select*)n536)->Left_range(), true);
+                                    w536((UHDM::any*)((UHDM::part_select*)n536)->Right_range(), true);
+                                    return;
+                                case UHDM::uhdmbit_select:
+                                    // v11u536 (R11V536_BITSELIDX_OFF): a bit
+                                    // select's index folds whole in golden
+                                    // (v11u536 VC c02 `x[$clog2(SZ)]` UINT:4,
+                                    // c20 `x[$clog2(SZ)+1]` UINT:5, c14, c23,
+                                    // all 64-bit): the law abstains there.
+                                    if (fixOn(536, "R11V536_BITSELIDX_OFF")) {
+                                        lawTrace(536, "connClog2ArgParamClone536", "abstain-bitsel");
+                                        return;
+                                    }
+                                    w536((UHDM::any*)((UHDM::bit_select*)n536)->VpiIndex(), true);
+                                    return;
+                                case UHDM::uhdmsys_func_call: {
+                                    auto* sc536 = (UHDM::sys_func_call*)n536;
+                                    auto* a536 = sc536->Tf_call_args();
+                                    if (!a536)
+                                        return;
+                                    if (sc536->VpiName() != "$clog2" || !sel536)
+                                        return;
+                                    for (auto& e536 : *a536) {
+                                        if (!e536 || e536->UhdmType() != UHDM::uhdmref_obj)
+                                            continue;
+                                        auto* r536 = (UHDM::ref_obj*)e536;
+                                        std::string nm536(r536->VpiName());
+                                        if (nm536.empty() || nm536.find("::") != std::string::npos)
+                                            continue;
+                                        auto* sy536 = Lookup::unqualified(*ps536, nm536);
+                                        if (!sy536 || sy536->kind != SymbolKind::Parameter)
+                                            continue;
+                                        auto pit536 = elabParamPa.find(sy536);
+                                        if (pit536 == elabParamPa.end() || !pit536->second)
+                                            continue;
+                                        auto* rhs536 = pit536->second->Rhs();
+                                        if (!rhs536 || rhs536->UhdmType() != UHDM::uhdmconstant)
+                                            continue;
+                                        UHDM::ElaboratorContext ctx536(&s, false, true);
+                                        auto* c536 = (UHDM::any*)UHDM::clone_tree(rhs536, &ctx536);
+                                        if (!c536)
+                                            continue;
+                                        // The typespec's actual is cloned with
+                                        // it at design-final (golden: a second
+                                        // int_typespec at the declaration,
+                                        // parented at the copy's ref_typespec).
+                                        if (c536->UhdmType() == UHDM::uhdmconstant)
+                                            clog2ArgClone536().push_back(
+                                                {(UHDM::constant*)c536,
+                                                 (const UHDM::constant*)rhs536});
+                                        c536->VpiParent(pit536->second);
+                                        c536->VpiFile(std::string(r536->VpiFile()));
+                                        c536->VpiLineNo(r536->VpiLineNo());
+                                        c536->VpiColumnNo(r536->VpiColumnNo());
+                                        c536->VpiEndLineNo(r536->VpiEndLineNo());
+                                        c536->VpiEndColumnNo(r536->VpiEndColumnNo());
+                                        lawTrace(536, "connClog2ArgParamClone536",
+                                                 prefix + "." + nm536);
+                                        e536 = c536;
+                                    }
+                                    return;
+                                }
+                                default:
+                                    return;
+                            }
+                        };
+                        w536(h, false);
+                    }
                     // A CONCAT HighConn's direct ref operands scope through
                     // the child instance + formal too (Surelog).
                     if (h && h->UhdmType() == UHDM::uhdmoperation &&
@@ -61295,6 +61408,45 @@ static bool pvFold115(const InstanceSymbol* portView, const Scope* declScope,
 // (unconnected) instance of it cannot be elaborated: slang resolves the type
 // through the unconnected port and dereferences a null connection.  Read from
 // the syntax alone (asking the body for its ports elaborates it).
+// The interface-port names of an interface definition's ANSI header, read
+// from the syntax alone (an `interface` header, or a named type that names an
+// interface definition).
+static std::set<std::string_view> ifacePortNames402(const Compilation& comp,
+                                                    const DefinitionSymbol& d9) {
+    std::set<std::string_view> ifPorts402;
+    const syntax::ModuleDeclarationSyntax* md402 = nullptr;
+    if (auto* ds402 = d9.getSyntax())
+        md402 = ds402->as_if<syntax::ModuleDeclarationSyntax>();
+    if (!md402 || !md402->header || !md402->header->ports || !d9.getParentScope())
+        return ifPorts402;
+    if (auto* ap402 = md402->header->ports->as_if<syntax::AnsiPortListSyntax>())
+        for (auto* p402 : ap402->ports) {
+            auto* ip402 = p402->as_if<syntax::ImplicitAnsiPortSyntax>();
+            if (!ip402 || !ip402->declarator)
+                continue;
+            bool isIf402 = ip402->header->kind == syntax::SyntaxKind::InterfacePortHeader;
+            if (auto* vh402 = ip402->header->as_if<syntax::VariablePortHeaderSyntax>();
+                vh402 && vh402->dataType &&
+                vh402->dataType->kind == syntax::SyntaxKind::NamedType)
+                if (auto* nm402 = vh402->dataType->as<syntax::NamedTypeSyntax>()
+                                      .name->as_if<syntax::IdentifierNameSyntax>())
+                    if (auto dl402 = comp.tryGetDefinition(nm402->identifier.valueText(),
+                                                           *d9.getParentScope());
+                        dl402.definition && dl402.definition->kind == SymbolKind::Definition &&
+                        dl402.definition->as<DefinitionSymbol>().definitionKind ==
+                            DefinitionKind::Interface)
+                        isIf402 = true;
+            if (isIf402)
+                ifPorts402.insert(ip402->declarator->name.valueText());
+        }
+    return ifPorts402;
+}
+
+// § uninstIfacePortedRootParent536 — the shape (UhdmExporter.cpp).
+bool ifaceHasIfacePort536(const Compilation& comp, const DefinitionSymbol& d9) {
+    return !ifacePortNames402(comp, d9).empty();
+}
+
 bool ifaceTdThroughPort402(const Compilation& comp, const DefinitionSymbol& d9) {
     std::set<std::string_view> ifPorts402;
     const syntax::ModuleDeclarationSyntax* md402 = nullptr;

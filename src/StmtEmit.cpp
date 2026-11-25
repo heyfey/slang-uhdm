@@ -11056,9 +11056,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // Task-scope param_assigns LEAD the block and re-parent to it
             // (they stay listed under the task as vpiParamAssign too).
             if (bodyParams9) {
+                // § ansiFnBodyParamIsStatement536: a function's stay out of
+                // the statements (listed on the function only).
+                bool fn536 = currentSubSym &&
+                             currentSubSym->subroutineKind == SubroutineKind::Function;
                 for (auto* pa9 : tfBodyPa9) {
                     pa9->VpiParent(ub);
-                    stmts->push_back(pa9);
+                    if (!fn536)
+                        stmts->push_back(pa9);
                 }
                 tfBodyPaUsed9 = true;
             }

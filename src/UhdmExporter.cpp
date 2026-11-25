@@ -61,6 +61,8 @@ extern const slang::ast::Symbol* g_unitOobEmit402;
 // § uninstIfaceTdThroughPortSkip402 — the interface shape (ModuleEmit.cpp).
 bool ifaceTdThroughPort402(const slang::ast::Compilation& comp,
                            const slang::ast::DefinitionSymbol& d9);
+bool ifaceHasIfacePort536(const slang::ast::Compilation& comp,
+                          const slang::ast::DefinitionSymbol& d9);
 
 // § unitAssocTdMultiDim406 (TypeEmit.cpp) — an elaborated variable's copy of
 // a $unit multi-dimension array listing folds every size-form range: each
@@ -17718,6 +17720,33 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
         auto& di9 = InstanceSymbol::createDefault(comp, d9);
+        // § uninstIfacePortedRootParent536 (r11u536, crash fix, no switch:
+        // tools/probe/r11u536repro/cases/CR) — a default instance of an
+        // uninstantiated interface that has an interface port is parented
+        // at the root.  createDefault leaves it out of every scope, and a
+        // body read through the interface port (`assign d = t.q`) resolves
+        // the instance's port connections, which reads getParentScope()
+        // (InstanceSymbol::resolvePortConnections, SLANG_ASSERT(scope)
+        // compiled out in Release): a null dereference, rc 139 under
+        // --top.  Parented at the root with no instance syntax, every
+        // interface port reads unconnected, the shape pass 527 gives an
+        // unreferenced interface-ported module
+        // (§ unrefIfacePortedDefListed527).
+        // A NON-ANSI header (`interface fi(t); ty t;`) declares its ports in
+        // the body, so there the port list is asked (port elaboration reads
+        // no connection).
+        bool ported536 = ifaceHasIfacePort536(comp, d9);
+        if (!ported536 && d9.getSyntax())
+            if (auto* md536 = d9.getSyntax()->as_if<syntax::ModuleDeclarationSyntax>();
+                md536 && md536->header && md536->header->ports &&
+                md536->header->ports->kind == syntax::SyntaxKind::NonAnsiPortList)
+                for (auto pb536 : di9.body.getPortList())
+                    if (pb536->kind == SymbolKind::InterfacePort)
+                        ported536 = true;
+        if (!di9.getParentScope() && ported536) {
+            const_cast<InstanceSymbol&>(di9).setParent(comp.getRoot());
+            lawTrace(536, "uninstIfacePortedRootParent536", std::string(d9.name));
+        }
         defs.emplace(std::string(d9.name), &di9);
     }
 
@@ -29209,6 +29238,31 @@ UHDM::design* UhdmExporter::exportDesign() {
         k534.pa->Rhs(ro534);
     }
     mdimRefKeep534().clear();
+    // § connClog2ArgParamClone536 — each cloned `$clog2` argument takes a
+    // clone of its source Rhs's typespec actual (law at ModuleEmit.cpp's
+    // elaborated port-connection loop).
+    for (auto& k536 : clog2ArgClone536()) {
+        auto* ort536 = k536.src->Typespec();
+        auto* nrt536 = k536.copy->Typespec();
+        if (!ort536 || !ort536->Actual_typespec())
+            continue;
+        if (!nrt536) {
+            nrt536 = s.MakeRef_typespec();
+            nrt536->VpiParent(k536.copy);
+            nrt536->VpiFullName(std::string(ort536->VpiFullName()));
+            k536.copy->Typespec(nrt536);
+        }
+        if (nrt536->Actual_typespec())
+            continue;
+        UHDM::ElaboratorContext ctx536(&s, false, true);
+        auto* nat536 = (UHDM::typespec*)UHDM::clone_tree(
+            (UHDM::any*)ort536->Actual_typespec(), &ctx536);
+        if (!nat536)
+            continue;
+        nat536->VpiParent(nrt536);
+        nrt536->Actual_typespec(nat536);
+    }
+    clog2ArgClone536().clear();
     // § aliasTdMembTsInstAtAlias484 (r11u484, R11U484_ALIASMEMBINST_OFF;
     // cases tools/probe/r11u484repro/cases/RV) -- a package typedef whose
     // written base is another typedef (`typedef op_t op2_t;`) is Surelog's

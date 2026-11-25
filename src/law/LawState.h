@@ -1001,4 +1001,18 @@ inline std::set<const UHDM::constant*>& unszParamReuse533() {
     return v;
 }
 
+// Pass 536 (r11u536) — § connClog2ArgParamClone536's record: the cloned
+// `$clog2` argument constants of elaborated port actuals and the param_assign
+// Rhs each was cloned from.  The Rhs's typespec actual is attached after the
+// listing is written (the deferred typespec patches), so the design-final
+// drain clones that actual onto the copy's ref_typespec.
+struct Clog2ArgClone536 {
+    UHDM::constant* copy;
+    const UHDM::constant* src;
+};
+inline std::vector<Clog2ArgClone536>& clog2ArgClone536() {
+    static std::vector<Clog2ArgClone536> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -22507,6 +22507,18 @@ UHDM::any* UhdmExporter::fnLocalParamRangeActual(std::string_view nm,
         implicitNetModule->Nets(nets9);
     }
     nets9->push_back(inet);
+    // § ansiFnBodyParamIsStatement536 (R11U536_RANGENETSHARE_OFF) — the wire
+    // is the one Surelog keys by NAME in the module (§ implicitNetOnePerName405):
+    // a later body read of the same parameter (`t = x[A-1:0]` after
+    // `logic [A-1:0] t;`, rggen_bit_field_counter.sv:79/82) binds it instead
+    // of minting a second (golden FL f01: one work@top.A at the range).
+    if (lawOn(536, "R11U536_RANGENETSHARE_OFF")) {
+        auto& in536 = implicitNetMap[lsym];
+        if (!in536) {
+            in536 = inet;
+            lawTrace(536, "ansiFnBodyParamIsStatement536", "range-net " + std::string(nm));
+        }
+    }
     return inet;
 }
 
@@ -43202,6 +43214,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // tlul_socket_m1's `NWD'(…)`.
                             !inGenScopeCaRhs)
                             litWidthParam9 = castTgtDefaultIsLiteral(wp9);
+                    }
+                    // § ansiFnBodyParamIsStatement536 (R11U536_STMTPARAMCAST_OFF)
+                    // — a width that names a subroutine-BODY parameter (a
+                    // body statement for Surelog, in no component's parameter
+                    // map) is the unsupported_typespec named as written at the
+                    // name (golden rggen_bit_field_counter.sv:82
+                    // `UP_VALUE_WIDTH'(0)`: unsupported_typespec
+                    // (UP_VALUE_WIDTH) 82:17-82:31; the paCast arm,
+                    // CompileExpression.cpp:3254-3326, finds no parameter).
+                    if (!cts && seCore.kind == ExpressionKind::NamedValue &&
+                        isTaskScopeParam9(seCore.as<NamedValueExpression>().symbol) &&
+                        cesyn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                        lawOn(536, "R11U536_STMTPARAMCAST_OFF")) {
+                        auto* u536 = s.MakeUnsupported_typespec();
+                        u536->VpiName(seCore.as<NamedValueExpression>().symbol.name);
+                        setLoc(u536, cesyn.left->sourceRange());
+                        lawTrace(536, "ansiFnBodyParamIsStatement536",
+                                 "cast " + std::string(u536->VpiName()));
+                        cts = u536;
                     }
                     if (!cts && litWidthParam9 &&
                         seCore.kind == ExpressionKind::NamedValue &&

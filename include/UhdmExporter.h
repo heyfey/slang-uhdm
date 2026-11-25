@@ -7035,6 +7035,8 @@ private:
     // A parameter declared in a TASK body: Surelog models it as a body
     // statement, so it is invisible to the body's own name resolution.
     static bool isTaskScopeParam9(const slang::ast::Symbol& sym);
+    // § ansiFnBodyParamIsStatement536 (TaskFuncEmit.cpp).
+    static bool ansiFnBodyParams536(const slang::ast::SubroutineSymbol& sub);
     bool implicitNetFromPatternKey(const slang::ast::Symbol* sym,
                                    const slang::ast::InstanceBodySymbol& body);
     std::vector<PendingFuncRet> pendingFuncRet;
