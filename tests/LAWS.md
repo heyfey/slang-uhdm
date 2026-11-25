@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3647. Cases in the gate: 35077, tied to one law 33826, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2977;
+Laws with a commit on this branch: 2981;
 laws with cases in the gate: 2664.
 
 ## 1. Laws
@@ -6605,7 +6605,7 @@ laws with cases in the gate: 2664.
 - also mentioned by: r11u143verify r11u509repro v11u509repro
 
 ### `constCastIsCastOp534`
-- commits: none on this branch
+- commits: 1fb4c2ff3
 - pass: r11u534repro (verified by v11u534repro)
 - switches: R11U534_ARRVARATTR_OFF R11U534_CONSTCAST_OFF R11U534_MDIMREFKEEP_OFF R11U534_OFF R11U534_STROVVAL_OFF R11V534_CONSTSYN_OFF R11V534_MDIMCHAIN_OFF R11V534_OFF R11V534_STRRAW_OFF
 - source: src/ExprEmit.cpp(4) src/TypeEmit.cpp(2)
@@ -8411,7 +8411,7 @@ laws with cases in the gate: 2664.
 - cases in the evidence (tools/probe/): none
 
 ### `elabArrayVarAttrs534`
-- commits: none on this branch
+- commits: 1fb4c2ff3
 - pass: r11u534repro (verified by v11u534repro)
 - switches: R11U534_ARRVARATTR_OFF R11U534_CONSTCAST_OFF R11U534_MDIMREFKEEP_OFF R11U534_OFF R11U534_STROVVAL_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -17482,7 +17482,7 @@ laws with cases in the gate: 2664.
 - also mentioned by: r11u149verify
 
 ### `mdimRefConcatKeepsRef534`
-- commits: none on this branch
+- commits: 1fb4c2ff3
 - pass: r11u534repro (verified by v11u534repro)
 - switches: R11U534_ARRVARATTR_OFF R11U534_CONSTCAST_OFF R11U534_MDIMREFKEEP_OFF R11U534_OFF R11U534_STROVVAL_OFF R11V534_CONSTSYN_OFF R11V534_MDIMCHAIN_OFF R11V534_OFF R11V534_STRRAW_OFF
 - source: src/ParamEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -26814,7 +26814,7 @@ laws with cases in the gate: 2664.
 - cases in the evidence (tools/probe/): none
 
 ### `strParamOvValue534`
-- commits: none on this branch
+- commits: 1fb4c2ff3
 - pass: r11u534repro (verified by v11u534repro)
 - switches: R11U534_ARRVARATTR_OFF R11U534_CONSTCAST_OFF R11U534_MDIMREFKEEP_OFF R11U534_OFF R11U534_STROVVAL_OFF R11V534_CONSTSYN_OFF R11V534_MDIMCHAIN_OFF R11V534_OFF R11V534_STRRAW_OFF
 - source: src/ParamEmit.cpp(3)
