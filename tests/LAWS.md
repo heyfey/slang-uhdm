@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3662. Cases in the gate: 35391, tied to one law 34140, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2991;
+Laws with a commit on this branch: 2996;
 laws with cases in the gate: 2676.
 
 ## 1. Laws
@@ -3600,7 +3600,7 @@ laws with cases in the gate: 2676.
 - also mentioned by: r11u294repro r11u298repro
 
 ### `castTypeParamRefName535`
-- commits: none on this branch
+- commits: 03e609fab
 - pass: r11u535repro (verified by v11u535repro)
 - switches: R11U535_CASTTPNAME_OFF R11U535_OFF R11U535_SGNIMPLOV_OFF R11U535_SGNIMPLTS_OFF R11U535_TPFORMALWRAP_OFF R11U535_TPRETDFLT_OFF R11V535_CASTSCOPE_OFF R11V535_GENFORMAL_OFF
 - source: src/ExprEmit.cpp(4)
@@ -26255,7 +26255,7 @@ laws with cases in the gate: 2676.
 - cases in the evidence (tools/probe/): r11u46repro/grid/grid3.sv r11v46repro/grid/grid4.sv r11v46repro/grid/grid5.sv r11v46repro/grid/grid6.sv
 
 ### `signedImplicitOvIntTs535`
-- commits: none on this branch
+- commits: 03e609fab
 - pass: r11u535repro (verified by v11u535repro)
 - switches: R11U535_CASTTPNAME_OFF R11U535_OFF R11U535_SGNIMPLOV_OFF R11U535_SGNIMPLTS_OFF R11U535_TPFORMALWRAP_OFF R11U535_TPRETDFLT_OFF
 - source: src/ParamEmit.cpp(2)
@@ -26263,7 +26263,7 @@ laws with cases in the gate: 2676.
 - cases in the evidence (tools/probe/): r11u535repro/cases/sgn/g15_signed_pkg/dut.sv? r11u535repro/cases/sgn/g17_signed_sized_lit_override/dut.sv? r11u535repro/cases/tpc/c06_iface_contassign/dut.sv? r11u535repro/cases/tpc/c10_class_control/dut.sv? r11u535repro/cases/tpc/c11_gen_func_cast/dut.sv? r11u535repro/cases/tpf/f03_iface_formal_plain/dut.sv? r11u535repro/cases/tpf/f04_mod_formal_plain/dut.sv? r11u535repro/cases/uar/u01_pkg_ref_default/dut.sv? r11u535repro/cases/uar/u02_child_relay/dut.sv? r11u535repro/cases/uar/u03_child_default_only/dut.sv? r11u535repro/cases/uar/u04_struct_elem/dut.sv? r11u535repro/cases/uar/u05_ibex_shape/dut.sv? v11u535repro/cases/sgn/a01_big_int_default/dut.sv? v11u535repro/cases/sgn/a02_unsized_hex_all_ones/dut.sv? v11u535repro/cases/sgn/a10_defparam/dut.sv? v11u535repro/cases/sgn/a15_iface/dut.sv? v11u535repro/cases/sgn/a16_class/dut.sv? v11u535repro/cases/sgn/a19_gen_localparam/dut.sv? v11u535repro/cases/sgn/a23_one_bit_lit/dut.sv? v11u535repro/cases/sgn/a25_unsigned_big_default/dut.sv? v11u535repro/cases/tpc/b02_struct_default/dut.sv? v11u535repro/cases/tpc/b04_typedef_default_two_insts/dut.sv? v11u535repro/cases/tpc/b06_localparam_type/dut.sv? v11u535repro/cases/tpc/b08_gen_for_cast/dut.sv? v11u535repro/cases/tpc/b10_typedef_of_tp/dut.sv? v11u535repro/cases/tpc/b12_task_cast/dut.sv? v11u535repro/cases/tpc/b15_cast_in_param/dut.sv? v11u535repro/cases/tpc/b16_iface_modport_func/dut.sv? v11u535repro/cases/tpf/f13_bit_default/dut.sv? v11u535repro/cases/tpf/f14_typedef_default/dut.sv? v11u535repro/cases/tpf/f15_task_output/dut.sv? v11u535repro/cases/tpf/f17_class_formal/dut.sv? v11u535repro/cases/tpf/f20_unpacked_too/dut.sv? v11u535repro/cases/tpr/r03_typedef_ret/dut.sv? v11u535repro/cases/tpr/r05_overrides/dut.sv? v11u535repro/cases/tpr/r09_gen_func_ret/dut.sv? v11u535repro/cases/tpr/r10_class_ret/dut.sv? v11u535repro/cases/tpr/r11_dim_ret/dut.sv?
 
 ### `signedImplicitRhsIntTs535`
-- commits: none on this branch
+- commits: 03e609fab
 - pass: r11u535repro (verified by v11u535repro)
 - switches: R11U535_CASTTPNAME_OFF R11U535_OFF R11U535_SGNIMPLOV_OFF R11U535_SGNIMPLTS_OFF R11U535_TPFORMALWRAP_OFF R11U535_TPRETDFLT_OFF
 - source: src/ParamEmit.cpp(2)
@@ -28759,7 +28759,7 @@ laws with cases in the gate: 2676.
 - also mentioned by: r11u510repro
 
 ### `tpDimVecWraps510`
-- commits: 42bc1f742
+- commits: 03e609fab 42bc1f742
 - pass: r11u510repro (verified by v11u510repro)
 - switches: R11U510_MODTDWRAP_OFF R11U510_OFF R11U510_TPDIMWRAP_OFF R11V510_AGGDFLT_OFF R11V510_AGGOVR_OFF R11V510_FELOOPVAR_OFF R11V510_MODTDFOLD_OFF R11V510_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(8) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(1)
@@ -28938,7 +28938,7 @@ laws with cases in the gate: 2676.
 - cases in the evidence (tools/probe/): r11u110repro/grid/e1/e08_ovr_struct/dut.sv? r11u110repro/grid/e1/e09_ovr_enum/dut.sv? r11u110repro/grid/e1/e11_def_struct/dut.sv? r11u110repro/grid/e1/e21_pkg_td_ovr/dut.sv? r11u110repro/grid/e1/e31_ordered_ovr/dut.sv? r11u110repro/grid/e1/e32_typedef_elem_default/dut.sv? r11u110repro/grid/e1/e33_gen_ordered/dut.sv? r11u110repro/grid/e1/e34_array_ordered/dut.sv? r11u110repro/grid/e1/e35_ordered_then_named/dut.sv? r11u110repro/grid/e1/e36_parent_same_name_ovr/dut.sv? r11u110repro/grid/e1/e37_parent_ovr_child_def/dut.sv? r11u110repro/grid/e1/e41_iface_port_ctl/dut.sv? r11u110repro/grid/e1/e42_three_level_outermost/dut.sv? r11u110repro/grid/e1/e43_parent_ovr_gen_child/dut.sv? r11u110repro/grid/e1/e46_pkg_bitvec_ovr/dut.sv? r11u110repro/grid/e1/e48_pkg_import_logic_ovr/dut.sv? r11u110repro/grid/e1/e50_unit_typedef_ovr/dut.sv? r11u110repro/grid/e1/e51_pkg_int_ovr/dut.sv? r11u110repro/grid/e1/e52_pkg_logic_scalar_ovr/dut.sv? r11u110repro/grid/f2/i04_iface_ovr/dut.sv? r11u110repro/grid/f2/i07_unpacked_port/dut.sv? r11u110repro/grid/f2/i10_attr_ranged_ctl/dut.sv? r11u110repro/grid/f2/i12_init_enum_elem/dut.sv? r11u110repro/grid/f2/i13_init_struct_elem/dut.sv? r11u110repro/grid/f2/i14_gen_init/dut.sv? r11u110repro/grid/f2/i15_func_local/dut.sv? r11u110repro/grid/f2/i19_iface_init/dut.sv? r11u110repro/grid/f2/i20_port_default_child/dut.sv? r11u110repro/grid/f2/i22_init_expr/dut.sv? r11u110repro/grid/m2/n01_multi2/dut.sv? r11u110repro/grid/m2/n02_multi3/dut.sv? r11u110repro/grid/m2/n03_multi_builtin_ctl/dut.sv? r11u110repro/grid/m2/n04_multi_enum_leaf_ctl/dut.sv? r11u110repro/grid/m2/n05_multi_module_struct_ctl/dut.sv? r11u110repro/grid/m2/n06_multi_scoped_other_pkg/dut.sv? r11u110repro/grid/m2/n07_multi_import_other_pkg/dut.sv? r11u110repro/grid/m2/n08_multi_var_of_struct/dut.sv? r11u110repro/grid/m2/n09_multi_2state_leaf_ctl/dut.sv? r11u110repro/grid/m2/u01_union_in_struct/dut.sv? r11u110repro/grid/m2/u02_union_direct/dut.sv? r11u110repro/grid/m2/u03_union_builtin_ctl/dut.sv? r11u110repro/grid/m2/u04_union_multi/dut.sv? r11u110repro/grid/m2/u05_union_import_ctl/dut.sv? r11u110repro/grid/m2/u06_union_scoped/dut.sv? r11u110repro/grid/m2/u07_union_enum_leaf_ctl/dut.sv? r11u110repro/grid/m2/u08_union_var/dut.sv? v11u110repro/brk/v1/a05_two_mids_two_ovr/dut.sv? v11u110repro/brk/v1/a09_ovr_multidim/dut.sv? v11u110repro/brk/v1/a18_mid_ordered_outer_named/dut.sv? v11u110repro/brk/v1/a29_same_mid_def_diff_outer/dut.sv? v11u110repro/brk/v1/a32_elem_named_typedef_outer_ovr/dut.sv? v11u110repro/brk/v1/b04_block_local_init/dut.sv? v11u110repro/brk/v1/b07_neg_init/dut.sv? v11u110repro/brk/v1/b09_static_initial_local/dut.sv? v11u110repro/brk/v1/b10_gen_body_init/dut.sv? v11u110repro/brk/v1/c02_unpacked_init/dut.sv? v11u110repro/brk/v1/d04_attr_wdims_unpacked/dut.sv? v11u110repro/brk/v1/e01_multi_nested_anon_struct/dut.sv? v11u110repro/brk/v1/e02_multi_td_chain3/dut.sv? v11u110repro/brk/v1/e03_multi_scalar_leaf/dut.sv? v11u110repro/brk/v1/e04_multi_signed_leaf/dut.sv? v11u110repro/brk/v1/e05_multi_two_members/dut.sv? v11u110repro/brk/v1/e06_multi_param_used/dut.sv? v11u110repro/brk/v1/e07_multi_unpackedfirst_dim_var/dut.sv? v11u110repro/brk/v1/e08_single_td_chain3_ctl/dut.sv? v11u110repro/brk/v1/e09_multi_td_chain2_ctl/dut.sv? v11u110repro/brk/v3/a35_pkg_struct_packed_ovr/dut.sv? v11u110repro/brk/v3/a37_two_level_same_name_diff_modules/dut.sv? v11u110repro/brk/v4/q01_local_struct_dims/dut.sv? v11u110repro/brk/v4/q02_pkg_vec_dims/dut.sv? v11u110repro/brk/v4/q03_local_vec_dims/dut.sv? v11u110repro/brk/v4/q05_unit_td_dims/dut.sv? v11u110repro/brk/v5/k01_type_of_expr/dut.sv? v11u110repro/brk/v5/k08_pkg_td_of_td/dut.sv? v11u110repro/brk/v5/k12_unit_struct/dut.sv? v11u110repro/brk/v5/k15_unit_vec_td/dut.sv? v11u110repro/brk/v5/k16_type_of_type/dut.sv?
 
 ### `tpPackedFormalWrap535`
-- commits: none on this branch
+- commits: 03e609fab
 - pass: r11u535repro (verified by v11u535repro)
 - switches: R11U535_CASTTPNAME_OFF R11U535_OFF R11U535_SGNIMPLOV_OFF R11U535_SGNIMPLTS_OFF R11U535_TPFORMALWRAP_OFF R11U535_TPRETDFLT_OFF R11V535_CASTSCOPE_OFF R11V535_GENFORMAL_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -28991,7 +28991,7 @@ laws with cases in the gate: 2676.
 - cases in the evidence (tools/probe/): r11u281repro/cases/TR/r06_typedef_override/dut.sv r11u281repro/cases/TR/r12_interface_port/dut.sv r11u281repro/cases/TR/r13_type_ref_ctl/dut.sv v11u281repro/cases/VR/vr02_named_same_then_ordered_diff/dut.sv v11u281repro/cases/VR/vr03_ordered_diff_then_named_same/dut.sv v11u281repro/cases/VR/vr04_pkg_typedef_same/dut.sv
 
 ### `tpRetBindsDefault535`
-- commits: none on this branch
+- commits: 03e609fab
 - pass: r11u535repro (verified by v11u535repro)
 - switches: R11U535_CASTTPNAME_OFF R11U535_OFF R11U535_SGNIMPLOV_OFF R11U535_SGNIMPLTS_OFF R11U535_TPFORMALWRAP_OFF R11U535_TPRETDFLT_OFF R11V535_CASTSCOPE_OFF R11V535_GENFORMAL_OFF
 - source: src/TaskFuncEmit.cpp(4)
