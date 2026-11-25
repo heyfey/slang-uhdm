@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3672. Cases in the gate: 35556, tied to one law 34305, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3002;
+Laws with a commit on this branch: 3005;
 laws with cases in the gate: 2685.
 
 ## 1. Laws
@@ -326,7 +326,7 @@ laws with cases in the gate: 2685.
 - cases in the evidence (tools/probe/): r11u527repro/cases/CU/c08/dut.sv r11u527repro/cases/CU/c12/dut.sv r11u527repro/cases/CU/c16/dut.sv? r11u527repro/cases/TM/t01/dut.sv? r11u527repro/cases/TM/t04/dut.sv? r11u527repro/cases/TM/t05/dut.sv? r11u527repro/cases/UE/u03/dut.sv? r11u527repro/cases/UP/p12/dut.sv? r11u527repro/cases/XF/x01/a.sv r11u527repro/cases/XF/x01/b.sv r11u527repro/cases/XF/x02/a.sv r11u527repro/cases/XF/x02/b.sv r11u527repro/cases/XF/x03/a.sv r11u527repro/cases/XF/x03/b.sv r11u527repro/cases/XF/x04/a.sv r11u527repro/cases/XF/x04/b.sv r11u527repro/cases/XF/x05/a.sv r11u527repro/cases/XF/x05/b.sv r11u527repro/cases/XF/x06/a.sv r11u527repro/cases/XF/x06/b.sv r11u527repro/cases/XF/x07/a.sv r11u527repro/cases/XF/x07/b.sv v11u527repro/cases/CA/a03_iface_ports/dut.sv? v11u527repro/cases/CA/a05_function/dut.sv? v11u527repro/cases/CA/a08_implicit_packed/dut.sv? v11u527repro/cases/CA/a09_wire_head/dut.sv? v11u527repro/cases/CA/a10_real/dut.sv? v11u527repro/cases/CA/a11_typedef/dut.sv? v11u527repro/cases/CA/a13_inst_scalar/dut.sv? v11u527repro/cases/CA/a14_inst_array_head/dut.sv? v11u527repro/cases/CA/a17_param_module/dut.sv? v11u527repro/cases/CA/a18_nested_module/dut.sv? v11u527repro/cases/CA/a20_explicit_prev/dut.sv? v11u527repro/cases/CA/a21_iface_prev/dut.sv? v11u527repro/cases/CA/a23_err_free_fix/dut.sv? v11u527repro/cases/CA/a25_struct_type/dut.sv? v11u527repro/cases/CA/a26_interconnect/dut.sv? v11u527repro/cases/CA/a27_ref_port/dut.sv? v11u527repro/cases/CA/a28_default_val/dut.sv? v11u527repro/cases/CA/a29_gen_use/dut.sv? v11u527repro/cases/CA/a31_two_lists/dut.sv? v11u527repro/cases/CA/a33_include_hdr/dut.sv? v11u527repro/cases/TA/t01_generic_port/dut.sv? v11u527repro/cases/TA/t02_mixed_ports/dut.sv? v11u527repro/cases/TA/t03_iface_array/dut.sv? v11u527repro/cases/TA/t04_params_gen/dut.sv? v11u527repro/cases/TA/t05_child_reads/dut.sv? v11u527repro/cases/TA/t06_always_body/dut.sv? v11u527repro/cases/TA/t07_iface_with_iface_port/dut.sv? v11u527repro/cases/TA/t08_top_uses_iface/dut.sv? v11u527repro/cases/TA/t09_two_unref/dut.sv? v11u527repro/cases/TA/t10_modport_task/dut.sv? v11u527repro/cases/TA/t11_param_iface/dut.sv? v11u527repro/cases/TA/t12_inner_iface_child/dut.sv? v11u527repro/cases/TA/t13_unref_plain_too/dut.sv? v11u527repro/cases/TA/t14_modport_expr_child/dut.sv? v11u527repro/cases/UB/b03_enum_member/dut.sv? v11u527repro/cases/UB/b07_gen_scope/dut.sv? v11u527repro/cases/UB/b11_typedef_two/dut.sv? v11u527repro/cases/UB/b12_enum_same_val/dut.sv? v11u527repro/cases/UB/b13_port_net/dut.sv? v11u527repro/cases/UB/b16_unpacked_bound/dut.sv? v11u527repro/cases/UB/b17_struct_member/dut.sv? v11u527repro/cases/UP/q01_select/dut.sv? v11u527repro/cases/UP/q03_chain_rhs/dut.sv? v11u527repro/cases/UP/q04_typed_param/dut.sv? v11u527repro/cases/UP/q05_iface_conn/dut.sv? v11u527repro/cases/UP/q06_inst_array/dut.sv? v11u527repro/cases/UP/q07_gen_loop/dut.sv? v11u527repro/cases/UP/q08_string/dut.sv? v11u527repro/cases/XF/y01_reverse/a.sv v11u527repro/cases/XF/y01_reverse/b.sv v11u527repro/cases/XF/y02_bound_init_typed/a.sv v11u527repro/cases/XF/y02_bound_init_typed/b.sv
 
 ### `ansiFnBodyParamIsStatement536`
-- commits: none on this branch
+- commits: 7188faf03
 - pass: r11u536repro (verified by v11u536repro)
 - switches: R11U536_CLOG2ARGPARAM_OFF R11U536_FNBODYPARAM_OFF R11U536_OFF R11U536_RANGENETSHARE_OFF R11U536_STMTPARAMCAST_OFF R11U536_STMTPARAMRANGE_OFF R11U536_TASKPARAMTS_OFF R11V536_BITSELIDX_OFF R11V536_GENSCOPE_OFF R11V536_OFF R11V536_RANGEINT_OFF R11V536_TSNOPARENT_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(2) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -6442,7 +6442,7 @@ laws with cases in the gate: 2685.
 - also mentioned by: r11u199verify r11u315repro
 
 ### `connClog2ArgParamClone536`
-- commits: none on this branch
+- commits: 7188faf03
 - pass: r11u536repro (verified by v11u536repro)
 - switches: R11U536_CLOG2ARGPARAM_OFF R11U536_FNBODYPARAM_OFF R11U536_OFF R11U536_RANGENETSHARE_OFF R11U536_STMTPARAMCAST_OFF R11U536_STMTPARAMRANGE_OFF R11U536_TASKPARAMTS_OFF R11V536_BITSELIDX_OFF R11V536_GENSCOPE_OFF R11V536_OFF R11V536_RANGEINT_OFF R11V536_TSNOPARENT_OFF
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -30063,7 +30063,7 @@ laws with cases in the gate: 2685.
 - cases in the evidence (tools/probe/): none
 
 ### `uninstIfacePortedRootParent536`
-- commits: none on this branch
+- commits: 7188faf03
 - pass: r11u536repro (verified by v11u536repro)
 - switches: R11U536_CLOG2ARGPARAM_OFF R11U536_FNBODYPARAM_OFF R11U536_OFF R11U536_RANGENETSHARE_OFF R11U536_STMTPARAMCAST_OFF R11U536_STMTPARAMRANGE_OFF R11U536_TASKPARAMTS_OFF
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
