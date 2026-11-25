@@ -4985,6 +4985,94 @@ static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm)
         *arm = hit;
     return hit != nullptr;
 }
+// § callFoldDecLitUint539 (r11u539, R11U539_DECLITUINT_OFF) — a SIZED
+// DECIMAL literal (`8'd9`, `8'sd3`) handed back as the value of a function
+// whose return type is a logic vector is re-encoded by ExprEval::evalFunc's
+// return path: the stored constant is cloned and, not being vpiBinaryConst,
+// rewritten to `UINT:<v & mask>`, decompile `<v>`, vpiUIntConst, size = the
+// return width (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+// 8653-8684).  The clone keeps the literal's span.  Grid
+// r11u539repro/cases/FL s01, s02, s07, s08, s11, l15, w03 (golden `9` /
+// UINT:9 where ours kept `8'd9` / DEC:9).  A bit, int, integer, enum or
+// struct return type abstains (no logic_typespec, no rewrite: s06, s09); a
+// hex literal abstains (s05).  Called at the module and the generate-scope
+// cont_assign folds of constCallFold.
+static bool decLitUint539(UHDM::constant* c, const slang::ast::Expression& lit,
+                          const std::string& raw, const slang::ast::Expression& rhsE) {
+    using namespace slang::ast;
+    if (lit.kind != ExpressionKind::IntegerLiteral || c->VpiConstType() != vpiDecConst ||
+        !lawOn(539, "R11U539_DECLITUINT_OFF"))
+        return false;
+    auto q = raw.find('\'');
+    if (q == std::string::npos)
+        return false;
+    size_t b = q + 1;
+    if (b < raw.size() && (raw[b] == 's' || raw[b] == 'S'))
+        ++b;
+    if (b >= raw.size() || (raw[b] != 'd' && raw[b] != 'D'))
+        return false;
+    const Expression* rc = &stripImplicitConv(rhsE);
+    if (rc->kind != ExpressionKind::Call)
+        return false;
+    auto sp = std::get_if<const SubroutineSymbol*>(&rc->as<CallExpression>().subroutine);
+    if (!sp)
+        return false;
+    auto& rt = (*sp)->getReturnType().getCanonicalType();
+    const slang::ast::Type* el = &rt;
+    while (el->kind == SymbolKind::PackedArrayType)
+        el = &el->as<PackedArrayType>().elementType.getCanonicalType();
+    if (el->kind != SymbolKind::ScalarType || el->as<ScalarType>().scalarKind == ScalarType::Bit)
+        return false;
+    auto w = rt.getBitWidth();
+    slang::SVInt lv = lit.as<IntegerLiteral>().getValue();
+    if (w == 0 || w > 64 || lv.hasUnknown() || lv.getActiveBits() > 64)
+        return false;
+    // v11u539 — `as<uint64_t>()` is DISENGAGED for a signed literal of 64
+    // active bits (`65'sd18446744073709551615`: 65 represented bits), and the
+    // unchecked `*` wrote a different UINT on every run (cell
+    // v11u539repro/cases/A d10).  Abstain, as for any literal over 64 bits.
+    // The literal's stored value is its unsigned digits (`8'sd200` is
+    // DEC:200, not -56), so read it unsigned.
+    lv.setSigned(false);
+    auto ov = lv.as<uint64_t>();
+    if (!ov)
+        return false;
+    uint64_t v = *ov;
+    // v11u539 fix (R11V539_INT64_OFF) — the rewrite reads the value through
+    // `int64_t v = get_value(invalidValue, c)` (ExprEval.cpp:8677), which
+    // fails above INT64_MAX: golden drops the elaborated cont_assign (cell
+    // v11u539repro/cases/A d08, `64'd18446744073709551615`), and the law's
+    // `UINT:18446744073709551615` turned the downstream verdict from
+    // IDENTICAL to STATUS_DIFF.  Abstain there.
+    if (v > (uint64_t)INT64_MAX && fixOn(539, "R11V539_INT64_OFF"))
+        return false;
+    if (w < 64)
+        v &= ((uint64_t)1 << w) - 1;
+    lawTrace(539, "§ callFoldDecLitUint539", raw);
+    c->VpiValue("UINT:" + std::to_string(v));
+    c->VpiDecompile(std::to_string(v));
+    c->VpiConstType(vpiUIntConst);
+    c->VpiSize((int32_t)w);
+    return true;
+}
+// § callFoldDecLitUint539, v11u539 fix (R11V539_LHSSIZE_OFF) — the size is
+// the ASSIGNMENT TARGET's, not the return type's: writeCont_assign runs
+// adjustSize on the reduced constant with the LHS variable's typespec, so a
+// `logic [7:0]` fold onto `output [31:0] y` reads vpiSize 32 and onto
+// `output [3:0] y` reads 4 (cells v11u539repro/cases/A d02, d03, d04, d12,
+// d14, d15, d24, d27, d29, d31, d32, d33: golden LHS width, the law the
+// return width).  Only for a plain named target; any other keeps the
+// return width.
+static void decLitUintLhsSize539(UHDM::constant* c, const slang::ast::Expression& lhs) {
+    using namespace slang::ast;
+    auto& l = stripImplicitConv(lhs);
+    if (l.kind != ExpressionKind::NamedValue || !l.type ||
+        !fixOn(539, "R11V539_LHSSIZE_OFF"))
+        return;
+    auto w = l.type->getBitWidth();
+    if (w > 0)
+        c->VpiSize((int32_t)w);
+}
 static bool r287EvalKeeps(const slang::ast::Expression& rhs, const char* site,
                           const std::string& scope) {
     if (!lawOn(287, "R11U287_EVALKEEP_OFF"))
@@ -38209,6 +38297,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
                     rawText(cfr2.lit->sourceRange).find('\'') == std::string::npos)
                     ((UHDM::constant*)rhs)->VpiSize((int32_t)ae.left().type->getBitWidth());
+                // § callFoldDecLitUint539, the generate-scope site.
+                if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                    decLitUint539((UHDM::constant*)rhs, *cfr2.lit,
+                                  rawText(cfr2.lit->sourceRange), ae.right()))
+                    decLitUintLhsSize539((UHDM::constant*)rhs, ae.left());
                 // § fnRetLitRhsSharesDefConst273, the generate-scope site.
                 if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
                     lawOn(273, "R11U273_RETLITSHARE_OFF"))
@@ -53938,6 +54031,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     c8->VpiConstType(vpiBinaryConst);
                 }
             }
+            // § callFoldDecLitUint539 (the law's statement is at decLitUint539).
+            if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                decLitUint539((UHDM::constant*)rhs, *constFnRet,
+                              rawText(constFnRet->sourceRange), ae.right()))
+                decLitUintLhsSize539((UHDM::constant*)rhs, ae.left());
             // Bare-decimal folds size at the LHS type width.
             if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
                 rawText(constFnRet->sourceRange).find('\'') == std::string::npos)
@@ -57548,6 +57646,86 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
             }));
         return w;
     };
+    // § callFoldStateUnknown539 (r11u539, R11U539_STATEUNKNOWN_OFF) — a
+    // statement the straight-line replay does not model still RUNS in
+    // Surelog: ExprEval::evalStmt iterates a for_stmt to its condition
+    // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8195-8262),
+    // a while_stmt likewise (:8277), and every assignment it executes stores
+    // through setValueInInstance (:8155-8165).  So in the all-constant replay
+    // a for loop without a return that writes the return variable poisons
+    // (exactly as writesRetVar already poisons a while loop), and every other
+    // name such a statement writes becomes UNKNOWN, so a later read of it
+    // (`return r;`) poisons instead of folding the stale pre-loop literal.
+    // The poisoned call takes the slang tryEval fold, Surelog's computed
+    // value (grid r11u539repro/cases/FL: golden 216172782113783809, 16, 10,
+    // 21, 6, 12, 10 where the replay folded 0, 16'h0001, 16'd0, 0, 0, 0, 0).
+    // A loop that never runs (FL l04) loses the stored literal's span: a
+    // strict residue, the value is right.
+    // v11u539 (R11V539_SAMEVALUE_OFF): `off539` replays the body with the
+    // law off, `fired539` records that the law acted (see the rescue below).
+    bool off539 = false, fired539 = false;
+    // v11u539 fix (R11V539_UNSUPPORTED_OFF) — a body holding a statement
+    // ExprEval::evalStmt has NO arm for (`forever`, `foreach`: its default
+    // arm sets invalidValue, ExprEval.cpp:8351-8358) is never reduced by
+    // Surelog; golden drops the elaborated cont_assign.  The law's tryEval
+    // value is then a new value downstream (cell v11u539repro/cases/A f07:
+    // pristine IDENTICAL, the law DIVERGENT), so the law abstains there and
+    // the replay keeps its pre-law shape.
+    if (!unvaluedFormals8 && fixOn(539, "R11V539_UNSUPPORTED_OFF")) {
+        bool unsupp539 = false;
+        (*subp)->getBody().visit(makeVisitor(
+            [&](auto& vis, const ForeverLoopStatement& s9) {
+                unsupp539 = true;
+                vis.visitDefault(s9);
+            },
+            [&](auto& vis, const ForeachLoopStatement& s9) {
+                unsupp539 = true;
+                vis.visitDefault(s9);
+            },
+            // v11u539 fix (same switch) — Surelog's case_stmt arm
+            // (ExprEval.cpp:8085-8109) runs only items that carry
+            // expressions, compared by int64 equality: a `default` item
+            // NEVER runs, and a wildcard or `inside` case matches exactly.
+            // Where slang's tryEval takes the default arm (or a wildcard
+            // match) the law's value is not Surelog's, while the pre-law
+            // stale literal is (gate cases r11u497repro/cases/C/c02_case_default
+            // and v11u521repro/cases/R/q11_deep_nested_body: pristine EQUAL,
+            // the law NOT_EQUAL).  Abstain on a case whose default arm
+            // assigns, on a non-plain case, and on a pattern case.
+            [&](auto& vis, const CaseStatement& s9) {
+                bool dflAssigns = false;
+                if (s9.defaultCase)
+                    s9.defaultCase->visit(makeVisitor(
+                        [&](auto&, const AssignmentExpression&) { dflAssigns = true; }));
+                if (dflAssigns || s9.condition != CaseStatementCondition::Normal)
+                    unsupp539 = true;
+                vis.visitDefault(s9);
+            },
+            [&](auto& vis, const PatternCaseStatement& s9) {
+                unsupp539 = true;
+                vis.visitDefault(s9);
+            }));
+        off539 = unsupp539;
+    }
+    auto forgetWrites539 = [&](const Statement& st) {
+        if (off539 || !lawOn(539, "R11U539_STATEUNKNOWN_OFF"))
+            return;
+        st.visit(makeVisitor([&](auto& vis, const AssignmentExpression& ax) {
+            std::set<const Symbol*> ls;
+            collectLhsSyms(ax.left(), ls);
+            if (!ls.empty())
+                fired539 = true;
+            for (auto* sy : ls) {
+                if (sy == (const Symbol*)(*subp)->returnValVar) {
+                    lawTrace(539, "§ callFoldStateUnknown539", "loop ret");
+                    poisoned = true;
+                }
+                else
+                    env[sy] = CallFold{};
+            }
+            vis.visitDefault(ax);
+        }));
+    };
     std::function<CallFold(const Statement&)> findFold =
         [&](const Statement& st) -> CallFold {
         if (st.kind == StatementKind::Return) {
@@ -57566,8 +57744,29 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
                 if (lc.kind == ExpressionKind::NamedValue) {
                     auto& sym = lc.as<NamedValueExpression>().symbol;
                     CallFold val = resolve(ae2.right());
-                    if (&sym == (*subp)->returnValVar)
+                    // § callFoldStateUnknown539 — a COMPOUND assignment reads
+                    // its target first (`f += k`): its value is not the
+                    // operand's, so the target becomes unknown.
+                    if (!unvaluedFormals8 && ae2.isCompound() && !off539 &&
+                        lawOn(539, "R11U539_STATEUNKNOWN_OFF")) {
+                        val = CallFold{};
+                        fired539 = true;
+                    }
+                    if (&sym == (*subp)->returnValVar) {
+                        // § callFoldStateUnknown539 — the return variable
+                        // set to a value the replay cannot read
+                        // (`f = f + 8'd1`) is not the earlier literal:
+                        // ExprEval::evalStmt reduces and stores it
+                        // (ExprEval.cpp:8155-8165), so poison and leave the
+                        // call to the slang tryEval fold.
+                        if (!val && !unvaluedFormals8 && !off539 &&
+                            lawOn(539, "R11U539_STATEUNKNOWN_OFF")) {
+                            lawTrace(539, "§ callFoldStateUnknown539", "ret");
+                            poisoned = true;
+                            fired539 = true;
+                        }
                         return val; // funcname= sets the value; not terminal
+                    }
                     env[&sym] = val; // empty poisons
                     return CallFold{};
                 }
@@ -57692,13 +57891,73 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
             // measured behaviour untouched.
             if (unvaluedFormals8)
                 poisoned = true;
+            else
+                forgetWrites539(fl.body);
             return CallFold{};
         }
         if (writesRetVar(st))
             poisoned = true;
+        else if (!unvaluedFormals8)
+            forgetWrites539(st);
         return CallFold{};
     };
+    const auto env0539 = env;
     CallFold r = findFold((*subp)->getBody());
+    // § callFoldStateUnknown539, v11u539 fix (R11V539_SAMEVALUE_OFF) — THE
+    // STALE LITERAL THAT IS STILL THE VALUE.  Surelog's evalFunc hands back
+    // the clone of the constant last stored in the return variable (or the
+    // returned local), and that clone keeps the literal's span.  When the
+    // unmodelled statement leaves that constant standing — a loop whose
+    // condition is false on entry, an `if` whose arm is not taken, a while
+    // that never runs — the pre-law replay's literal IS Surelog's object, and
+    // poisoning it to the unlocated tryEval constant was a strict break
+    // (cells v11u539repro/cases/A a03, a19, a24, a25: pristine EQUAL, the law
+    // STRICT_NOTEQUAL `file`).  So when the law acted, the body is replayed
+    // with the law off, and that replay's literal is kept whenever slang's
+    // constant evaluation of the call gives the same value at the return
+    // width; otherwise the law's outcome stands.
+    if (fired539 && !unvaluedFormals8 && fixOn(539, "R11V539_SAMEVALUE_OFF")) {
+        const bool pLaw = poisoned;
+        const CallFold rLaw = r;
+        env = env0539;
+        poisoned = false;
+        off539 = true;
+        CallFold r0 = findFold((*subp)->getBody());
+        off539 = false;
+        bool keep0 = false;
+        auto w0 = (*subp)->getReturnType().getBitWidth();
+        if (!poisoned && r0 && r0.lit && !r0.param &&
+            r0.lit->kind == ExpressionKind::IntegerLiteral &&
+            (pLaw || !rLaw || rLaw.lit != r0.lit) && w0 > 0 && w0 <= 64) {
+            ASTContext ctx0(comp.getRoot(), LookupLocation::max);
+            ConstantValue cv0 = ctx0.tryEval(expr);
+            if (cv0.isInteger()) {
+                auto val64 = [&](slang::SVInt v) -> std::optional<uint64_t> {
+                    if (v.hasUnknown())
+                        return std::nullopt;
+                    if (v.getBitWidth() > w0)
+                        v = v.trunc(w0);
+                    v.setSigned(false);
+                    auto u = v.as<uint64_t>();
+                    if (!u)
+                        return std::nullopt;
+                    return w0 < 64 ? (*u & (((uint64_t)1 << w0) - 1)) : *u;
+                };
+                auto a0 = val64(cv0.integer());
+                auto b0 = val64(r0.lit->as<IntegerLiteral>().getValue());
+                keep0 = a0 && b0 && *a0 == *b0;
+            }
+        }
+        if (keep0) {
+            lawTrace(539, "§ callFoldStateUnknown539", "same value: stale literal kept");
+            r = r0;
+            poisoned = false;
+        }
+        else {
+            r = rLaw;
+            poisoned = pLaw;
+        }
+    }
     if (poisoned)
         return none;
     // § srlgUnvaluedActualLitRetFold8 — THE TERMINAL-RETURN REQUIREMENT.
