@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3657. Cases in the gate: 35328, tied to one law 34077, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 2987;
+Laws with a commit on this branch: 2991;
 laws with cases in the gate: 2671.
 
 ## 1. Laws
@@ -2874,7 +2874,7 @@ laws with cases in the gate: 2671.
 - cases in the evidence (tools/probe/): r11u529repro/cases/TA/t09/dut.sv? r11u529repro/cases/UL/u15/dut.sv? r11u529repro/cases/UL/u16/dut.sv? r11u529repro/cases/UL/u21/dut.sv? v11u529repro/cases/HQ/hq02/dut.sv? v11u529repro/cases/HQ/hq03/dut.sv? v11u529repro/cases/HQ/hq05/dut.sv? v11u529repro/cases/HQ/hq07/dut.sv? v11u529repro/cases/HQ/hq08/dut.sv? v11u529repro/cases/HQ/hq09/dut.sv? v11u529repro/cases/HQ/hq10/dut.sv? v11u529repro/cases/TB/tb05/dut.sv? v11u529repro/cases/TB/tb16/dut.sv? v11u529repro/cases/UA/ua08/dut.sv? v11u529repro/cases/UA/ua12/dut.sv? v11u529repro/cases/UA/ua13/dut.sv v11u529repro/cases/UA/ua18/dut.sv v11u529repro/cases/UA/ua19/dut.sv
 
 ### `caUnsizedParamReuseResize533`
-- commits: none on this branch
+- commits: 4efc8240c
 - pass: r11u533repro (verified by v11u533repro)
 - switches: R11U533_OFF R11U533_PATZEROBIN_OFF R11U533_UNSZBINXZ_OFF R11U533_UNSZPARAMREUSE_OFF R11V533_OFF R11V533_REUSEUNTYPED_OFF R11V533_SIZEDARM_OFF R11V533_UNSZOCT_OFF
 - source: src/ModuleEmit.cpp(2) src/ParamEmit.cpp(2)
@@ -21450,7 +21450,7 @@ laws with cases in the gate: 2671.
 - cases in the evidence (tools/probe/): r11u435repro/cases/PD/pd04/dut.sv r11u435repro/cases/PD/pd08/dut.sv r11u435repro/cases/PD/pd09/dut.sv r11u435repro/cases/PD/pd10/dut.sv r11u435repro/cases/PM/pm12/dut.sv r11u435repro/cases/PM/pm14/dut.sv r11u435repro/cases/PM/pm22/dut.sv r11u435repro/cases/PM/pm23/dut.sv r11u435repro/cases/PM/pm24/dut.sv r11u435repro/cases/PM/pm25/dut.sv v11u435repro/cases/VD/vd03/dut.sv v11u435repro/cases/VD/vd04/dut.sv v11u435repro/cases/VD/vd05/dut.sv v11u435repro/cases/VM/vm09/dut.sv v11u435repro/cases/VM/vm11/dut.sv v11u435repro/cases/VM/vm12/dut.sv v11u435repro/cases/VM/vm13/dut.sv v11u435repro/cases/VM/vm19/dut.sv
 
 ### `patMemberUnbasedZeroParamBin533`
-- commits: none on this branch
+- commits: 4efc8240c
 - pass: r11u533repro (verified by v11u533repro)
 - switches: R11U533_PATZEROBIN_OFF R11U533_TERNARMENC_OFF R11U533_UNSZBINXZ_OFF R11U533_UNSZPARAMREUSE_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27704,7 +27704,7 @@ laws with cases in the gate: 2671.
 - also mentioned by: r10sd9repro
 
 ### `ternArmEncKeeps533`
-- commits: none on this branch
+- commits: 4efc8240c
 - pass: r11u533repro (verified by v11u533repro)
 - switches: R11U533_PATZEROBIN_OFF R11U533_TERNARMENC_OFF R11U533_UNSZBINXZ_OFF R11U533_UNSZPARAMREUSE_OFF R11V533_REUSEUNTYPED_OFF R11V533_SIZEDARM_OFF R11V533_UNSZOCT_OFF
 - source: src/ParamEmit.cpp(2) src/TaskFuncEmit.cpp(3)
@@ -31174,7 +31174,7 @@ laws with cases in the gate: 2671.
 - also mentioned by: r11u143verify
 
 ### `unsizedBasedParamRhsSize106`
-- commits: 70dd1c0c6
+- commits: 4efc8240c 70dd1c0c6
 - pass: r10uvm106repro (verified by r10v106repro)
 - switches: R10E85_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(2) src/ModuleEmit.cpp(1) src/ParamEmit.cpp(3) src/UhdmExporter.cpp(1)
@@ -31238,7 +31238,7 @@ laws with cases in the gate: 2671.
 - cases in the evidence (tools/probe/): r11u425repro/cases/UP/up68/dut.sv r11u425repro/evidence/residue_cases/ra05_bits_select_golden/dut.sv?
 
 ### `unszBinXzPrefixMask533`
-- commits: none on this branch
+- commits: 4efc8240c
 - pass: r11u533repro (verified by v11u533repro)
 - switches: R11U533_OFF R11U533_UNSZBINXZ_OFF R11V533_OFF
 - source: src/ModuleEmit.cpp(3)
