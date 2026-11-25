@@ -35088,6 +35088,39 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                             c->VpiValue((ect33 == vpiIntConst ? "INT:" : "UINT:") +
                                         digits);
                         }
+                        // § elabVarUnpackedBoundIntParamTs537 (r11u537,
+                        // R11U537_VARUNPACKBOUND_OFF) — AN ELABORATED
+                        // array_var's UNPACKED range bound written as a bare
+                        // `int` parameter of its own instance body carries a
+                        // ref named after the variable, bound to a span-less
+                        // signed int_typespec: the same payload § elabPortBound
+                        // IntParamTs109 writes on a port's packed bound, and the
+                        // same admitted shape (a signed `int` keyword, not
+                        // overridden, not a based literal).  Golden grid
+                        // tools/probe/r11u537repro/cases/U; uhdm2rtlil
+                        // unpacked_2d_row_port_actual `logic [Width-1:0]
+                        // storage_datapath [RoundsPerClock:0][0:0]`.  The
+                        // definition view keeps no folded bound (golden).
+                        if (parent && parent->UhdmType() == UHDM::uhdmarray_var &&
+                            es->kind == syntax::SyntaxKind::IdentifierName &&
+                            !c->Typespec() && lawOn(537, "R11U537_VARUNPACKBOUND_OFF")) {
+                            auto* sv537 = elabPortBoundScope109;
+                            elabPortBoundScope109 = sym.getParentScope();
+                            const ParameterSymbol* p537 = elabPortIntBoundParam109(es);
+                            elabPortBoundScope109 = sv537;
+                            if (p537) {
+                                auto* rt537 = s.MakeRef_typespec();
+                                rt537->VpiParent(c);
+                                rt537->VpiFullName(
+                                    std::string(((UHDM::array_var*)parent)->VpiFullName()));
+                                auto* its537 = s.MakeInt_typespec();
+                                its537->VpiSigned(true);
+                                rt537->Actual_typespec(its537);
+                                c->Typespec(rt537);
+                                lawTrace(537, "§ elabVarUnpackedBoundIntParamTs537",
+                                         std::string(sym.name));
+                            }
+                        }
                         if (syntax::BinaryExpressionSyntax::isKind(es->kind))
                             setLoc(c, es->as<syntax::BinaryExpressionSyntax>().left->sourceRange());
                         else

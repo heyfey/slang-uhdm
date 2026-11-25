@@ -10534,6 +10534,9 @@ struct Emu497 {
         // (golden v11u497 h13 h14 h15, k62 k63: `t = 5` in g, called by an f
         // that stored its own `t` first, stays bare).
         std::set<std::string_view> shadow;
+        // § evalFuncPatElemTs537: the assignment pattern a fixed-size unpacked
+        // local (or formal) holds as its value
+        std::map<const slang::ast::Symbol*, const Expression*> pat537;
     };
     static bool shadowOn() {
         static const bool on = fixOn(497, "R11V497_SHADOW_OFF");
@@ -10646,11 +10649,108 @@ struct Emu497 {
             f.invalid = true;
     }
 
+    // § evalFuncPatElemTs537 (r11u537, R11U537_PATELEM_OFF) — A SELECT OF A
+    // LOCAL THAT HOLDS AN ASSIGNMENT PATTERN HANDS BACK THE PATTERN'S OWN
+    // OPERAND.  ExprEval::setValueInInstance stores the reduced right-hand
+    // side of `int a [2] = '{0, 1}` (an assignment-pattern operation) under
+    // `a`, and evalFunc's set-args loop does the same for a pattern actual of
+    // a formal; reduceExpr's bit_select arm of a name whose value is a
+    // vpiAssignmentPatternOp returns the operand at the index itself (no
+    // copy), so `return a[1]` stores that very literal under the function's
+    // name and the stamp (ExprEval.cpp:7882-7896) types it with the return
+    // typespec.  Golden grid tools/probe/r11u537repro/cases/D; Surelog
+    // ArrayVarName, uhdm2rtlil PatternInFunction, PatternAsFunctionArgument.
+    // Only a fixed-size unpacked local declared `[N]` (or `[0:N-1]`), a
+    // constant index, an operand that is a literal.
+    static bool patElemOn537() {
+        static const bool on = lawOn(537, "R11U537_PATELEM_OFF");
+        return on;
+    }
+    // § evalFuncTernArmCallsTs537 (r11u537, R11U537_TERNARMCALLS_OFF) — A
+    // `?:` WHOSE CONDITION REDUCES RUNS ONLY ITS TAKEN ARM'S CALLS.
+    // reduceExpr's vpiConditionOp arm (third_party/Surelog/third_party/UHDM/
+    // templates/ExprEval.cpp:5150-5165) reduces the condition and then only
+    // the selected operand, so the calls of that arm are evaluated (and a
+    // recursion `g = i == 0 ? 1 : Y * g(i - 1)` runs down to the literal arm,
+    // which § ternArmEncKeeps533 stamps), while the reachability walk of §
+    // evalFuncOpReduceGate195 never enters a `?:` arm.  Golden grid
+    // tools/probe/r11u537repro/cases/T t01; uhdm2rtlil package_task_func.  A
+    // condition with a call, or one this replay cannot read, abstains.
+    static bool ternArmOn537() {
+        static const bool on = lawOn(537, "R11U537_TERNARMCALLS_OFF");
+        return on;
+    }
+    // set while a § evalFuncPatElemTs537 stamp is written (the stamp lambda
+    // records its key: the literal is a pattern operand, not an Rhs)
+    bool mark537 = false;
+    const Expression* pick537(Frame& f, const Expression& rhs0) {
+        auto& rhs = stripImplicitConv(rhs0);
+        if (rhs.kind == ExpressionKind::ElementSelect && patElemOn537()) {
+            auto& es = rhs.as<slang::ast::ElementSelectExpression>();
+            auto& b = stripImplicitConv(es.value());
+            if (b.kind != ExpressionKind::NamedValue)
+                return nullptr;
+            auto& bs = b.as<slang::ast::NamedValueExpression>().symbol;
+            auto it = f.pat537.find(&bs);
+            if (it == f.pat537.end())
+                return nullptr;
+            auto& ct = bs.as<slang::ast::ValueSymbol>().getType().getCanonicalType();
+            if (ct.kind != SymbolKind::FixedSizeUnpackedArrayType)
+                return nullptr;
+            auto r = ct.as<slang::ast::FixedSizeUnpackedArrayType>().range;
+            if (r.left != 0 || r.right < r.left)
+                return nullptr;
+            auto iv = eval(f, es.selector());
+            if (!iv)
+                return nullptr;
+            int64_t ix = sval(*iv);
+            auto els = it->second->as<slang::ast::SimpleAssignmentPatternExpression>().elements();
+            if (ix < 0 || (size_t)ix >= els.size() || (int64_t)els.size() != (int64_t)r.width())
+                return nullptr;
+            return els[(size_t)ix];
+        }
+        return nullptr;
+    }
+
     void assign(Frame& f, const slang::ast::Symbol* lhsSym, const Expression& rhs,
                 const slang::ast::AssignmentExpression* ae) {
-        nestedCalls(f, rhs, ae && !ae->isCompound() ? (const Expression*)ae : nullptr);
+        // § evalFuncTernArmCallsTs537: a `?:` whose call-free condition reads
+        // reduces only its taken arm, and that arm's calls are run (a
+        // recursion `Y * g(i - 1)` runs down to its literal arm)
+        const Expression* tarm537 = nullptr;
+        if (lhsSym && ternArmOn537() && !(ae && ae->isCompound())) {
+            auto& sr = stripImplicitConv(rhs);
+            if (sr.kind == ExpressionKind::ConditionalOp) {
+                auto& ce = sr.as<slang::ast::ConditionalExpression>();
+                if (ce.conditions.size() == 1 && !ce.conditions[0].pattern) {
+                    bool call = false;
+                    ce.conditions[0].expr->visit(makeVisitor(
+                        [&](auto& v, const CallExpression& c) {
+                            call = true;
+                            v.visitDefault(c);
+                        }));
+                    if (!call)
+                        if (auto cv = evalCond521(f, *ce.conditions[0].expr))
+                            tarm537 = sval(*cv) != 0 ? &ce.left() : &ce.right();
+                }
+            }
+        }
+        if (tarm537)
+            nestedCalls(f, *tarm537, tarm537);
+        else
+            nestedCalls(f, rhs, ae && !ae->isCompound() ? (const Expression*)ae : nullptr);
         if (f.invalid)
             return;
+        // § evalFuncPatElemTs537: the pattern a fixed-size unpacked local now holds
+        if (lhsSym && patElemOn537()) {
+            auto& sr = stripImplicitConv(rhs);
+            auto& lt = lhsSym->as<slang::ast::ValueSymbol>().getType().getCanonicalType();
+            if (sr.kind == ExpressionKind::SimpleAssignmentPattern && !(ae && ae->isCompound()) &&
+                lt.kind == SymbolKind::FixedSizeUnpackedArrayType)
+                f.pat537[lhsSym] = &sr;
+            else
+                f.pat537.erase(lhsSym);
+        }
         bool known = false;
         bool arith = ae && ae->isCompound() &&
                      (*ae->op == slang::ast::BinaryOperator::Add ||
@@ -10708,12 +10808,27 @@ struct Emu497 {
                 }
             }
         }
+        const Expression* pk537 = lhsSym && !arith ? pick537(f, *rsel) : nullptr;
+        // § evalFuncTernArmCallsTs537: an arm literal stored by an ASSIGNMENT
+        // (`g = c ? 1 : ...`; § ternArmEncKeeps533 applies a `return`'s) is
+        // applied where it stands
+        mark537 = rsel != &rhs && ternArmOn537();
         if (lhsSym && lit(*rsel, known) && known && !arith)
             owner = shd ? stamped(stripImplicitConv(*rsel))
                         : stamp(stripImplicitConv(*rsel), lhsSym,
                                 lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
+        // § evalFuncPatElemTs537: the pattern operand handed back is a
+        // literal, stamped where it stands
+        else if (pk537 && lit(*pk537, known) && known) {
+            mark537 = true;
+            owner = shd ? stamped(stripImplicitConv(*pk537))
+                        : stamp(stripImplicitConv(*pk537), lhsSym,
+                                lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
+            mark537 = false;
+        }
         else if (!arith)
             owner = rhsOwner(f, *rsel);
+        mark537 = false;
         if (!lhsSym)
             return;
         // a shadowed name stores the constant untyped: the next store of it
@@ -11281,6 +11396,15 @@ struct Emu497 {
                             vals[i]->convertToInt((bitwidth_t)ft.getBitWidth(), ft.isSigned(),
                                                   ft.isFourState()));
         }
+        // § evalFuncPatElemTs537: a pattern actual is the formal's value
+        if (patElemOn537())
+            for (size_t i = 0; i < formals.size() && i < args.size(); i++) {
+                auto& a = stripImplicitConv(*args[i]);
+                if (a.kind == ExpressionKind::SimpleAssignmentPattern &&
+                    formals[i]->getType().getCanonicalType().kind ==
+                        SymbolKind::FixedSizeUnpackedArrayType)
+                    f.pat537[formals[i]] = &a;
+            }
         const bool reentry521 = !active.insert(&sub).second;
         if (reentry521)
             ++recDepth521;
@@ -11882,6 +12006,9 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (auto* ip = m.as<slang::ast::WildcardImportSymbol>().getPackage())
                     wildImports521[std::string(pk->name)].insert(std::string(ip->name));
     Emu497 emu;
+    // § evalFuncPatElemTs537: the keys whose literal is a pattern operand
+    // (applied wherever the literal stands)
+    std::set<Key> keys537;
     emu.defParam = [this](const slang::ast::Symbol& sym, uint64_t& out) {
         return srlgDefaultParamValue8(sym, out);
     };
@@ -11896,6 +12023,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             keyDefs[Key{f, k[0], k[1], k[2], k[3]}].insert(symDef(who));
         if (pkgRun521)
             keyPkgRun521.insert(Key{f, k[0], k[1], k[2], k[3]});
+        if (emu.mark537)
+            keys537.insert(Key{f, k[0], k[1], k[2], k[3]});
         return keys.emplace(Key{f, k[0], k[1], k[2], k[3]}, std::make_pair(ret, who))
             .first->second.second;
     };
@@ -12055,6 +12184,14 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             return io->Typespec() ? io->Typespec()->Actual_typespec() : nullptr;
         }
         return nullptr;
+    };
+    // § evalFuncPatElemTs537: the name of the subroutine a stamp's owner lives in
+    auto sub537 = [](const slang::ast::Symbol* who) -> std::string_view {
+        for (auto* sc = who ? who->getParentScope() : nullptr; sc;
+             sc = sc->asSymbol().getParentScope())
+            if (sc->asSymbol().kind == SymbolKind::Subroutine)
+                return sc->asSymbol().name;
+        return {};
     };
     int n497 = 0;
     // § evalFuncUnsizedFill516 (r11u516, R11U516_UNSIZEDFILL_OFF) — THE
@@ -12459,7 +12596,42 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 }();
             }
         };
+        // § evalFuncPatElemTs537 — the stamped pattern operand where it stands
+        std::function<void(const UHDM::any*, const UHDM::any*)> one537;
+        if (!keys537.empty())
+            w.any = [&](const UHDM::any* o0) {
+                // a pattern's operands can be unparented: reached through the
+                // operation that lists them
+                if (o0->UhdmType() == UHDM::uhdmoperation) {
+                    if (auto* ops = ((const UHDM::operation*)o0)->Operands())
+                        for (auto* op : *ops)
+                            if (op && op->VpiParent() != o0)
+                                one537(op, o0);
+                    return;
+                }
+                one537(o0, o0);
+            };
+        one537 = [&](const UHDM::any* o, const UHDM::any* from) {
+                if (o->UhdmType() != UHDM::uhdmconstant || ((const UHDM::constant*)o)->Typespec())
+                    return;
+                auto k = keyOf(o);
+                if (!keys537.count(k))
+                    return;
+                auto it = keys.find(k);
+                if (it == keys.end() || !it->second.second)
+                    return;
+                const UHDM::typespec* ts = it->second.first
+                                               ? (sub537(it->second.second) == tf->VpiName()
+                                                      ? tsOfVar(tf->Return())
+                                                      : nullptr)
+                                               : byName(from, it->second.second->name);
+                if (!ts)
+                    return;
+                put(const_cast<UHDM::any*>(o), ts);
+                lawTrace(537, "§ evalFuncPatElemTs537", "body " + std::string(tf->VpiName()));
+            };
         w.listenAny(tf);
+        w.any = nullptr;
         clone521.clear();
     };
     auto listTfs = [&](UHDM::VectorOftask_func* v) {
@@ -12498,6 +12670,41 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // the compilation unit's own subroutines (golden v11u425 VQ/vq32, r11u224
     // SP/sp23)
     listTfs(d->Task_funcs());
+    // § evalFuncPatElemTs537 — a pattern ACTUAL of a module's continuous
+    // assignment: the definition listing's func_call argument (golden D d02
+    // d11; uhdm2rtlil PatternAsFunctionArgument), typed by the callee's
+    // return typespec or the local that stored it
+    if (!keys537.empty() && d->AllModules()) {
+        struct C537 final : public UHDM::UhdmListener {
+            std::function<void(const UHDM::constant*)> on;
+            void enterConstant(const UHDM::constant* const o) override { on(o); }
+        };
+        for (auto* m : *d->AllModules()) {
+            if (!m->Cont_assigns() || !m->Task_funcs())
+                continue;
+            C537 l;
+            l.on = [&](const UHDM::constant* c) {
+                if (c->Typespec())
+                    return;
+                auto k = keyOf(c);
+                if (!keys537.count(k))
+                    return;
+                auto it = keys.find(k);
+                if (it == keys.end() || !it->second.second || !it->second.first)
+                    return;
+                for (auto* tf : *m->Task_funcs())
+                    if (tf->VpiName() == sub537(it->second.second)) {
+                        if (auto* ts = tsOfVar(tf->Return())) {
+                            put(const_cast<UHDM::constant*>(c), ts);
+                            lawTrace(537, "§ evalFuncPatElemTs537", "actual " + std::string(tf->VpiName()));
+                        }
+                        break;
+                    }
+            };
+            for (auto* ca : *m->Cont_assigns())
+                l.listenAny(ca);
+        }
+    }
     // the elaborated tree: every instance and generate scope, its own
     // subroutine listing and its continuous assignments
     std::vector<std::pair<UHDM::cont_assign*, const UHDM::any*>> elabCas;

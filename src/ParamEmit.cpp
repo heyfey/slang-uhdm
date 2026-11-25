@@ -30702,13 +30702,49 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             const Expression* iE9 = boundInit ? boundInit : ps.getInitializer();
             const Expression* sE9 =
                 iE9 ? &stripImplicitConv(*iE9) : (const Expression*)nullptr;
-            if (hsE9 && hsE9->asSymbol().kind == SymbolKind::Package && sE9 &&
-                sE9->kind == ExpressionKind::NamedValue &&
-                sE9->as<NamedValueExpression>().symbol.kind ==
-                    SymbolKind::EnumValue) {
+            const Symbol* evE9 =
+                sE9 && sE9->kind == ExpressionKind::NamedValue &&
+                        sE9->as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue
+                    ? &sE9->as<NamedValueExpression>().symbol
+                    : nullptr;
+            // § pkgEnumParamDefRhsOv537 (r11u537, R11U537_DEFENUMOV_OFF) — AN
+            // OVERRIDDEN parameter's definition view keeps its DECLARED default
+            // (`parameter ibex_pkg::rv32b_e RV32B = ibex_pkg::RV32BNone` under
+            // `#(.RV32B(RV32B))`): Surelog compiles the definition's
+            // param_assign from the declaration, so its folded Rhs carries the
+            // enum typespec exactly as an un-overridden one does (golden grid
+            // tools/probe/r11u537repro/cases/B; uhdm2rtlil ibex_ex_block
+            // ibex_alu / ibex_multdiv_fast, ibex_if_stage
+            // ibex_compressed_decoder, typaram_sig_header_localparam leaf).
+            // slang's initializer of an overridden parameter is the override
+            // actual, so the enum member is read off the declaration's own
+            // default syntax: a bare or package-qualified name of a member of
+            // the parameter's enum type.
+            if (!evE9 && isOverriddenParam(ps) && lawOn(537, "R11U537_DEFENUMOV_OFF"))
+                if (auto* dsE9 = ps.getSyntax();
+                    dsE9 && dsE9->kind == syntax::SyntaxKind::Declarator)
+                    if (auto* inE9 = dsE9->as<syntax::DeclaratorSyntax>().initializer) {
+                        const syntax::ExpressionSyntax* xE9 = inE9->expr;
+                        std::string_view nmE9;
+                        if (xE9->kind == syntax::SyntaxKind::IdentifierName)
+                            nmE9 = xE9->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                        else if (xE9->kind == syntax::SyntaxKind::ScopedName &&
+                                 xE9->as<syntax::ScopedNameSyntax>().right->kind ==
+                                     syntax::SyntaxKind::IdentifierName)
+                            nmE9 = xE9->as<syntax::ScopedNameSyntax>()
+                                       .right->as<syntax::IdentifierNameSyntax>()
+                                       .identifier.valueText();
+                        if (!nmE9.empty())
+                            for (auto& evx : ps.getType().getCanonicalType().as<EnumType>().values())
+                                if (evx.name == nmE9) {
+                                    evE9 = &evx;
+                                    lawTrace(537, "§ pkgEnumParamDefRhsOv537", std::string(ps.name));
+                                    break;
+                                }
+                    }
+            if (hsE9 && hsE9->asSymbol().kind == SymbolKind::Package && evE9) {
                 auto* cE9 = (UHDM::constant*)paRhs9;
-                if (auto eE9 = enumConstMap.find(
-                        &sE9->as<NamedValueExpression>().symbol);
+                if (auto eE9 = enumConstMap.find(evE9);
                     eE9 != enumConstMap.end() && eE9->second &&
                     eE9->second->UhdmType() == UHDM::uhdmenum_const) {
                     std::string_view vE9 =

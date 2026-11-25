@@ -44211,6 +44211,61 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             else
                 topActual = defActual;
         }
+        // § topPortBoundIntParamTs537 (r11u537, R11U537_TOPPORTBOUND_OFF) — THE
+        // TOP MODULE'S ELABORATED PORT COPY of a bare `int`-parameter bound
+        // carries the same bare ref to a span-less signed int_typespec that §
+        // elabPortBoundIntParamTs109 gives a child instance's port copy (golden
+        // grid tools/probe/r11u537repro/cases/C c01 c02; uhdm2rtlil
+        // foreach_index_signed_shift `input logic [Log2Width:0] fill_i` over
+        // `localparam int Log2Width = $clog2(Width)`).  The top port takes the
+        // definition-phase object (topActual), which folded the bound without
+        // the ref; the admitted shape is § elabPortBoundIntParamTs109's,
+        // resolved in the port's own scope.  Abstains on an object the
+        // definition port keeps.
+        if (topActual && topActual != defPts && internal &&
+            topActual->UhdmType() == UHDM::uhdmlogic_typespec &&
+            lawOn(537, "R11U537_TOPPORTBOUND_OFF")) {
+            auto* lt537 = (UHDM::logic_typespec*)topActual;
+            const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims537 = nullptr;
+            if (auto dt537 = internal->getDeclaredType())
+                if (auto* ts537 = dt537->getTypeSyntax()) {
+                    if (ts537->kind == syntax::SyntaxKind::ImplicitType)
+                        dims537 = &ts537->as<syntax::ImplicitTypeSyntax>().dimensions;
+                    else if (syntax::IntegerTypeSyntax::isKind(ts537->kind))
+                        dims537 = &ts537->as<syntax::IntegerTypeSyntax>().dimensions;
+                }
+            if (dims537 && lt537->Ranges() && lt537->Ranges()->size() == dims537->size()) {
+                auto* sv537 = elabPortBoundScope109;
+                elabPortBoundScope109 = internal->getParentScope();
+                for (size_t i537 = 0; i537 < dims537->size(); ++i537) {
+                    auto* sp537 = (*dims537)[i537]->specifier;
+                    if (!sp537 || sp537->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                        continue;
+                    const syntax::SelectorSyntax* sel537 = sp537->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                    if (!sel537 || sel537->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                        continue;
+                    auto& rs537 = sel537->as<syntax::RangeSelectSyntax>();
+                    auto* rg537 = (*lt537->Ranges())[i537];
+                    std::pair<UHDM::expr*, const syntax::ExpressionSyntax*> b537[2] = {
+                        {rg537->Left_expr(), rs537.left.get()}, {rg537->Right_expr(), rs537.right.get()}};
+                    for (auto& [ex537, syn537] : b537) {
+                        if (!ex537 || ex537->UhdmType() != UHDM::uhdmconstant ||
+                            ((UHDM::constant*)ex537)->Typespec() ||
+                            !elabPortIntBoundParam109(syn537))
+                            continue;
+                        auto* c537 = (UHDM::constant*)ex537;
+                        auto* rt537 = s.MakeRef_typespec();
+                        rt537->VpiParent(c537);
+                        auto* its537 = s.MakeInt_typespec();
+                        its537->VpiSigned(true);
+                        rt537->Actual_typespec(its537);
+                        c537->Typespec(rt537);
+                        lawTrace(537, "§ topPortBoundIntParamTs537", std::string(ps.name));
+                    }
+                }
+                elabPortBoundScope109 = sv537;
+            }
+        }
         auto* rt = s.MakeRef_typespec();
         rt->VpiFullName(tp.prefix + "." + std::string(ps.name));
         rt->VpiParent(p);
@@ -72783,6 +72838,31 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
     if (d->TopPackages())
         for (auto* p : *d->TopPackages())
             l.listenAny(p);
+    // § patMemberReadModTs537 (r11u537, R11U537_MODMEMBERTS_OFF) — THE MEMBER
+    // TYPESPEC OF A STRUCT TYPEDEF DECLARED IN A MODULE OR IN $unit.
+    // hierarchicalSelector types the member's value with the typespec_member's
+    // own typespec wherever the struct was declared (ExprEval.cpp:3947-3971,
+    // :4021-4033): the package-only lookup above left a module-local or
+    // $unit typedef's read bare.  The elaborated instance's copy is read first
+    // (the walked pattern's struct typespec is the instance's), then the
+    // design's $unit typespecs, then the definitions.  Golden grid
+    // tools/probe/r11u537repro/cases/E; uhdm2rtlil StructLocalParam,
+    // StructParameter, struct_param_field_wide (testflags).
+    if (lawOn(537, "R11U537_MODMEMBERTS_OFF")) {
+        L lm;
+        lm.on = [&](const UHDM::any* o) {
+            if (o->UhdmType() == UHDM::uhdmtypespec_member)
+                l.on(o);
+        };
+        for (auto* m : *d->TopModules())
+            lm.listenAny(m);
+        if (d->Typespecs())
+            for (auto* t : *d->Typespecs())
+                lm.listenAny(t);
+        if (d->AllModules())
+            for (auto* m : *d->AllModules())
+                lm.listenAny(m);
+    }
     L lc;
     lc.on = [&](const UHDM::any* o) {
         if (o->UhdmType() == UHDM::uhdmcont_assign)
