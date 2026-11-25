@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3692. Cases in the gate: 35924, tied to one law 34673, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3016;
+Laws with a commit on this branch: 3023;
 laws with cases in the gate: 2704.
 
 ## 1. Laws
@@ -1508,7 +1508,7 @@ laws with cases in the gate: 2704.
 - also mentioned by: r11u171repro r11u174repro r11u182verify r11v174repro v11u171repro
 
 ### `boundNegLitIsInt542`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: r11u542repro (verified by v11u542repro)
 - switches: R10E24_BNDDBG R11U542_BOUNDNEGINT_OFF R11U542_BOUNDSYSSPAN_OFF R11U542_OFF R11U542_PKGENUMVAL_OFF R11U542_PKGINITARGBIND_OFF R11U542_UNITCONDBIND_OFF
 - source: src/TypeEmit.cpp(2)
@@ -1535,7 +1535,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): r11u424repro/cases/BV/bv06/dut.sv r11u424repro/cases/ND/nd03/dut.sv? r11u424repro/cases/TR/tr04/dut.sv? v11u424repro/cases/VK/vk02/dut.sv
 
 ### `boundSysCallFoldSpan542`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: r11u542repro (verified by v11u542repro)
 - switches: R10E24_BNDDBG R11U542_BOUNDNEGINT_OFF R11U542_BOUNDSYSSPAN_OFF R11U542_OFF R11U542_PKGENUMVAL_OFF R11U542_PKGINITARGBIND_OFF R11U542_UNITCONDBIND_OFF
 - source: src/TypeEmit.cpp(2)
@@ -22534,7 +22534,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): r11u461repro/cases/UN/un13/dut.sv r11u461repro/evidence/decode/PB/pb01/dut.sv? r11u461repro/evidence/decode/PB/pb04/dut.sv? v11u461repro/cases/VC/vc01/dut.sv v11u461repro/cases/VC/vc03/dut.sv v11u461repro/cases/VC/vc14/dut.sv v11u461repro/cases/VC/vc15/dut.sv v11u461repro/cases/VC/vc16/dut.sv
 
 ### `pkgInitCallArgBindsOwnRhs542`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: r11u542repro (verified by v11u542repro)
 - switches: R11U542_BOUNDNEGINT_OFF R11U542_BOUNDSYSSPAN_OFF R11U542_OFF R11U542_PKGENUMVAL_OFF R11U542_PKGINITARGBIND_OFF R11U542_UNITCONDBIND_OFF
 - source: src/ExprEmit.cpp(2)
@@ -23683,7 +23683,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): none
 
 ### `pkgSubEnumSubstStoredValue542`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: r11u542repro (verified by v11u542repro)
 - switches: R11U542_BOUNDNEGINT_OFF R11U542_BOUNDSYSSPAN_OFF R11U542_OFF R11U542_PKGENUMVAL_OFF R11U542_PKGINITARGBIND_OFF R11U542_UNITCONDBIND_OFF R11V542_OFF R11V542_PKGENUMDEC_OFF R11V542_PKGENUMPAR_OFF R11V542_UNITCONDCAT_OFF R11V542_UNITCONDSYM_OFF
 - source: src/ExprEmit.cpp(2)
@@ -30445,7 +30445,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): v11u464repro/cases/VB/vb08/dut.sv
 
 ### `unitCondConcatOperandBare542v`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: - (verified by v11u542repro)
 - switches: R11V542_OFF R11V542_PKGENUMDEC_OFF R11V542_PKGENUMPAR_OFF R11V542_UNITCONDCAT_OFF R11V542_UNITCONDSYM_OFF
 - source: src/ExprEmit.cpp(1)
@@ -30453,7 +30453,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): v11u542repro/cases/A/b02_fn_init_param/dut.sv? v11u542repro/cases/A/b04_imported/dut.sv? v11u542repro/cases/A/b05_unpacked_arr/dut.sv? v11u542repro/cases/A/b06_nested_call/dut.sv? v11u542repro/cases/A/b07_call_in_op/dut.sv? v11u542repro/cases/A/b10_unit_param/dut.sv? v11u542repro/cases/A/b11_module_param/dut.sv? v11u542repro/cases/A/b13_struct_ret/dut.sv? v11u542repro/cases/E/x01_size_arr/dut.sv? v11u542repro/cases/E/x02_high_var/dut.sv? v11u542repro/cases/E/x03_low_var/dut.sv? v11u542repro/cases/E/x04_left_param/dut.sv? v11u542repro/cases/E/x05_right_param/dut.sv? v11u542repro/cases/E/x06_countones/dut.sv? v11u542repro/cases/E/x07_nested/dut.sv? v11u542repro/cases/E/x11_signed/dut.sv? v11u542repro/cases/E/x12_unsigned/dut.sv? v11u542repro/cases/E/x13_param_typed/dut.sv? v11u542repro/cases/E/x21_userfn/dut.sv? v11u542repro/cases/E/x23_bits_var/dut.sv? v11u542repro/cases/E/x25_high_param/dut.sv? v11u542repro/cases/E/x26_pkgfn/dut.sv? v11u542repro/cases/E/x30_size_param_arr/dut.sv? v11u542repro/cases/F/g07_task_always/dut.sv? v11u542repro/cases/F/g19_task_output_cond/dut.sv? v11u542repro/cases/F/g28_unit_task_nested/dut.sv? v11u542repro/cases/F/h12_concat_in_call/dut.sv? v11u542repro/cases/F/h15_assert_concat/dut.sv? v11u542repro/cases/N/m04_unpacked/dut.sv? v11u542repro/cases/N/m06_sized_neg/dut.sv? v11u542repro/cases/N/m07_paren_neg/dut.sv? v11u542repro/cases/N/m08_neg_paren_lit/dut.sv? v11u542repro/cases/N/m11_param_typed/dut.sv? v11u542repro/cases/N/m20_pkg_var/dut.sv? v11u542repro/cases/P/q01_class_method/dut.sv? v11u542repro/cases/P/q04_param_val/dut.sv? v11u542repro/cases/P/q06_callarg/dut.sv? v11u542repro/cases/P/q07_concat/dut.sv? v11u542repro/cases/P/q16_unit_fn/dut.sv? v11u542repro/cases/P/q21_sized_hex_oct/dut.sv?
 
 ### `unitCondSymIsSubLocal542v`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: - (verified by v11u542repro)
 - switches: R11V542_OFF R11V542_PKGENUMDEC_OFF R11V542_PKGENUMPAR_OFF R11V542_UNITCONDCAT_OFF R11V542_UNITCONDSYM_OFF
 - source: src/ExprEmit.cpp(1)
@@ -30987,7 +30987,7 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): none
 
 ### `unitSubCondWindowBinds542`
-- commits: none on this branch
+- commits: 800ed76fa
 - pass: r11u542repro (verified by v11u542repro)
 - switches: R11U542_BOUNDNEGINT_OFF R11U542_BOUNDSYSSPAN_OFF R11U542_OFF R11U542_PKGENUMVAL_OFF R11U542_PKGINITARGBIND_OFF R11U542_UNITCONDBIND_OFF R11V542_OFF R11V542_PKGENUMDEC_OFF R11V542_PKGENUMPAR_OFF R11V542_UNITCONDCAT_OFF R11V542_UNITCONDSYM_OFF
 - source: src/ExprEmit.cpp(2)
