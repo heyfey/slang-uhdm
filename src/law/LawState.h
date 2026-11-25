@@ -992,4 +992,13 @@ inline std::vector<MdimRefKeep534>& mdimRefKeep534() {
     return v;
 }
 
+// Pass 533 (r11u533) — § caUnsizedParamReuseResize533's record: the
+// parameter value constants an elaborated cont_assign reuse resized to its
+// Lhs width.  The post-pass that restores the size -1 of an unsized based
+// literal (§ unsizedBasedParamRhsSize106, ParamEmit) leaves them alone.
+inline std::set<const UHDM::constant*>& unszParamReuse533() {
+    static std::set<const UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

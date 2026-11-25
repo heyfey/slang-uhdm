@@ -1,0 +1,20 @@
+module top(output wire [0:0] o1, o2, o3, o4, o5, o6, o7, o8, o9);
+  localparam R1 = 'h80000000;
+  localparam R2 = 'o17;
+  localparam R3 = 'b101;
+  localparam R4 = 'b1;
+  localparam R5 = 'b1z;
+  localparam R6 = 'hx;
+  localparam R7 = 'd5;
+  localparam R8 = 'sh7f;
+  parameter  R9 = 'h3;
+  assign o1 = R1;
+  assign o2 = R2;
+  assign o3 = R3;
+  assign o4 = R4;
+  assign o5 = R5;
+  assign o6 = R6;
+  assign o7 = R7;
+  assign o8 = R8;
+  assign o9 = R9;
+endmodule

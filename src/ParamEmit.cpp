@@ -9744,6 +9744,62 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
     ConstCallEnc enc = ConstCallEnc::Uint;
     if (selWidth)
         *selWidth = 0;
+    // § ternArmEncKeeps533 (r11u533, R11U533_TERNARMENC_OFF; grid
+    // tools/probe/r11u533repro/cases/TE) — UHDM v1.88's vpiConditionOp arm
+    // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:5150-5200)
+    // hands the SELECTED arm back verbatim whenever it reduced to a constant
+    // with a size (`the_val_is_sized_const`) or to an unsized fill; the v1.87
+    // `INT:<val>` size-64 re-wrap is left only for an arm that reduced to
+    // something else.  A literal arm (`1`, UINT size 64), a `$clog2` (UINT
+    // size 64, ExprEval.cpp:6330-6371) and every other reduce arm are sized
+    // constants, so a ternary body folds in the ARM's own encoding (golden
+    // EvalFunc `vbits`: `(value == 1) ? 1 : $clog2(value)` UINT:5, ours
+    // INT:5).  The arm the call selects is not known here: when both arms
+    // classify alike that is the answer; arms that differ keep the v1.87 Int.
+    std::function<ConstCallEnc(const Expression&)> ternArmEnc533;
+    std::function<void(const Expression&)> classifyRef;
+    ternArmEnc533 = [&](const Expression& te) -> ConstCallEnc {
+        static const bool on533 = lawOn(533, "R11U533_TERNARMENC_OFF");
+        if (!on533 || te.kind != ExpressionKind::ConditionalOp)
+            return ConstCallEnc::Int;
+        auto& co = te.as<ConditionalExpression>();
+        // only a literal or a call arm is a measured sized constant (te01,
+        // te02, te04); an enum member, a parameter or a variable read keeps
+        // the v1.87 Int (golden v11u515 A a08 `x == 3 ? C : A` INT:2)
+        // verifier fix R11V533_SIZEDARM_OFF (v11u533) — a SIZED literal arm
+        // (`4'd7`, `64'd5`) keeps the v1.87 Int: golden v11u533 TEA
+        // b4_sized, li_lit, hex_sized `(v > 3) ? 'h10 : 4'd3` read INT:3 /
+        // constType 7 at the folded call; only an unsized literal or a call
+        // arm reads the arm's own encoding
+        static const bool sized533 = fixOn(533, "R11V533_SIZEDARM_OFF");
+        auto armOk = [](const Expression& a) {
+            auto& sa = stripImplicitConv(a);
+            auto k = sa.kind;
+            if (k == ExpressionKind::IntegerLiteral && sized533 &&
+                !sa.as<IntegerLiteral>().isDeclaredUnsized)
+                return false;
+            return k == ExpressionKind::IntegerLiteral || k == ExpressionKind::Call;
+        };
+        if (!armOk(co.left()) || !armOk(co.right()))
+            return ConstCallEnc::Int;
+        const ConstCallEnc save = enc;
+        const int32_t saveW = selWidth ? *selWidth : 0;
+        classifyRef(co.left());
+        const ConstCallEnc e1 = enc;
+        const int32_t w1 = selWidth ? *selWidth : 0;
+        classifyRef(co.right());
+        const ConstCallEnc e2 = enc;
+        const int32_t w2 = selWidth ? *selWidth : 0;
+        enc = save;
+        if (selWidth)
+            *selWidth = saveW;
+        if (e1 != e2 || (e1 == ConstCallEnc::SelBin && w1 != w2))
+            return ConstCallEnc::Int;
+        if (e1 == ConstCallEnc::SelBin && selWidth)
+            *selWidth = w1;
+        lawTrace(533, "§ ternArmEncKeeps533", std::to_string((int)e1));
+        return e1;
+    };
     auto classify = [&](const Expression& rhs) {
         auto& se = stripImplicitConv(rhs);
         // A REPLICATION is a concat in ExprEval's eyes (vpiConcatOp /
@@ -9760,7 +9816,7 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
         // 64 with vpiIntConst (UHDM ExprEval.cpp, reduceExpr vpiConditionOp)
         // — EvalFunc's vbits vs its loop-bodied log2/log2_2 siblings.
         else if (se.kind == ExpressionKind::ConditionalOp)
-            enc = ConstCallEnc::Int;
+            enc = ternArmEnc533(se);
         else if (se.kind == ExpressionKind::BinaryOp) {
             auto bop = se.as<BinaryExpression>().op;
             if (OpInfo::isComparison(bop) || bop == BinaryOperator::LogicalAnd ||
@@ -9807,6 +9863,7 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
         else
             enc = ConstCallEnc::Uint;
     };
+    classifyRef = classify;
     sub.getBody().visit(makeVisitor([&](auto& v, const AssignmentExpression& a) {
         auto& lhs = a.left();
         if (sub.returnValVar && lhs.kind == ExpressionKind::NamedValue &&
@@ -9822,7 +9879,7 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
         if (r.expr) {
             auto& re = stripImplicitConv(*r.expr);
             if (re.kind == ExpressionKind::ConditionalOp)
-                enc = ConstCallEnc::Int;
+                enc = ternArmEnc533(re);
             // § selCallBin — `return <select>;` carries no assignment to the
             // return var either, so classify it here (only this shape; the
             // other kinds keep the assignment-driven classification).
@@ -23592,6 +23649,75 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // VpiDecompile), re-sized to the member width:
                             // `bit XFVEC = 1'b0` read by `EnableVectors: XFVEC`
                             // is BIN:0 / "1'b0" at size 1, not UINT:0.
+                            // § patMemberUnbasedZeroParamBin533 (r11u533,
+                            // R11U533_PATZEROBIN_OFF; grid
+                            // tools/probe/r11u533repro/cases/TZ) — RULE 2's
+                            // literal walk (srlgLitFormSrc) stops at an
+                            // IntegerLiteral, so a member read of a TYPED
+                            // module parameter written `'0` fell to the UINT
+                            // fold.  Surelog's substitution hands back the
+                            // parameter's ELABORATED value object, which the
+                            // typed unbased-fill fold has already rewritten
+                            // to BIN:0 with decompile `<w>'b0` (CompileHelper
+                            // adjustSize sizes the `'0` in place,
+                            // CompileHelper.cpp:4588-4607; the decompile is the
+                            // elaborated param_assign's, ParamEmit's
+                            // typed-param unbased arm), and the flatten only
+                            // re-sizes it (adjustOpSize): golden r11u531 sp
+                            // s03/s04 `'{a: A, b: B}` with `logic [7:0] A =
+                            // '0` reads BIN:0 / `8'b0` / constType 3 at the
+                            // member, ours UINT:0 / `0`.  `'1` already matches
+                            // (the fold is the all-ones UINT, tz03); 'x / 'z,
+                            // an untyped, a package and a multi-dimensional
+                            // packed parameter (raw `'0` kept) abstain.
+                            else if (const ParameterSymbol* zp533 =
+                                         [&]() -> const ParameterSymbol* {
+                                             static const bool on533 = lawOn(
+                                                 533, "R11U533_PATZEROBIN_OFF");
+                                             if (!on533 || inPackage || isImported)
+                                                 return nullptr;
+                                             auto* p = bareParamRef(*se);
+                                             if (!p || !p->getInitializer() ||
+                                                 isOverriddenParam(*p))
+                                                 return nullptr;
+                                             auto& in = stripImplicitConv(
+                                                 *p->getInitializer());
+                                             if (in.kind != ExpressionKind::
+                                                                UnbasedUnsizedIntegerLiteral)
+                                                 return nullptr;
+                                             auto b = in.as<UnbasedUnsizedIntegerLiteral>()
+                                                          .getLiteralValue();
+                                             if (b.isUnknown() || b.value != 0)
+                                                 return nullptr;
+                                             auto* sc = p->getParentScope();
+                                             if (!sc || sc->asSymbol().kind !=
+                                                            SymbolKind::InstanceBody)
+                                                 return nullptr;
+                                             auto dt = p->getDeclaredType();
+                                             auto* ts = dt ? dt->getTypeSyntax() : nullptr;
+                                             if (!ts || ts->kind == syntax::SyntaxKind::ImplicitType)
+                                                 return nullptr;
+                                             const Type& ct = p->getType().getCanonicalType();
+                                             const bool vec =
+                                                 ct.kind == SymbolKind::PackedArrayType &&
+                                                 ct.as<PackedArrayType>()
+                                                         .elementType.getCanonicalType()
+                                                         .kind == SymbolKind::ScalarType &&
+                                                 p->getType().kind != SymbolKind::TypeAlias;
+                                             if (!vec || ct.getBitWidth() == 0)
+                                                 return nullptr;
+                                             return p;
+                                         }()) {
+                                const int32_t pw533 =
+                                    (int32_t)zp533->getType().getBitWidth();
+                                c2->VpiValue("BIN:0");
+                                c2->VpiDecompile(std::to_string(pw533) + "'b0");
+                                c2->VpiSize((int32_t)fld.getType().getBitWidth());
+                                c2->VpiConstType(vpiBinaryConst);
+                                lawTrace(533, "§ patMemberUnbasedZeroParamBin533",
+                                         std::string(ps.name) + "." +
+                                             std::string(zp533->name));
+                            }
                             else if (const Expression* lf2 =
                                          bareParamRef(*se)
                                              ? srlgLitFormSrc(comp, *se)
@@ -45884,7 +46010,13 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
             continue;
         if (c->VpiSize() == 0)  // the 'b0 / 'b1 grammar tokens
             continue;
-        c->VpiSize(-1);
+        // § caUnsizedParamReuseResize533: a cont_assign's adjustSize resized
+        // this very object (ModuleEmit, the reuse consumer)
+        // (the size only; the typespec handling below stands)
+        if (unszParamReuse533().count(c) && lawOn(533, "R11U533_UNSZPARAMREUSE_OFF"))
+            lawTrace(533, "§ caUnsizedParamReuseResize533", "kept " + std::string(dec));
+        else
+            c->VpiSize(-1);
         if (r.dropTs) {
             c->Typespec(nullptr);
             continue;

@@ -48913,7 +48913,14 @@ static bool unszLitHasValue529(std::string_view raw, bool* one = nullptr) {
             // a BINARY prefix before an x/z digit is read too, but the
             // `'b1z` worth 1 takes the mask arm (golden UA ua18, ua19: a
             // fresh UINT all-ones cell), not this resize: abstain
-            if (radix == 2)
+            // § unszBinXzPrefixMask533 (r11u533, R11U533_UNSZBINXZ_OFF):
+            // that abstention is the binary half of the same prefix rule —
+            // get_value reads `'b10z` as 2 and `'b0z` as 0, so adjustSize
+            // resizes them in place (golden r11u533 UB ub01 a3 a5, ub02 n3:
+            // size 40), and a prefix worth 1 is the mask arm
+            // (EmitHelpers slAdjustBinConst; `one` reports it)
+            static const bool bin533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
+            if (radix == 2 && !bin533)
                 return false;
             break;
         }
@@ -49720,14 +49727,61 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     // ua19); a signed binary or one worth 1 keeps its rules.
                     bool one529 = false;
                     const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
+                    // § unszBinXzPrefixMask533 (r11u533,
+                    // R11U533_UNSZBINXZ_OFF), the net-declaration half: a
+                    // SIGNED unsized binary literal reaches the same
+                    // adjustSize tail (its own int_typespec governs, the
+                    // `msb` test reads bit `orig_size - 1` of a size -1
+                    // literal and is not taken for a non-negative value,
+                    // CompileHelper.cpp:4520-4530), so it resizes in place
+                    // too (golden UA ua19 `wire [39:0] n3 = 'sb1010` size 40);
+                    // an unsigned binary whose leading [01] prefix is worth 1
+                    // with an x/z digit after it (`'b1z`, `'b01x`) is the
+                    // mask arm's fresh UINT cell (golden ua19 n4, UB ub02 n1
+                    // n2: UINT:1099511627775 size 40 at the literal).
+                    static const bool nda533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
+                    const bool sgnBin533 =
+                        nda533 && vfix529 && k529 == 'b' && b529 == 2 &&
+                        !u529.as<IntegerLiteral>().getValue().isNegative() &&
+                        unszLitHasValue529(r529, &one529) && !one529;
+                    bool mask533 = false;
+                    if (nda533 && vfix529 && k529 == 'b' && b529 == 1 &&
+                        r529.find_first_of("xXzZ?") != std::string::npos) {
+                        bool o533 = false;
+                        mask533 = unszLitHasValue529(r529, &o533) && o533;
+                    }
                     const bool kind529 =
-                        k529 == 'h' || k529 == 'o' ||
+                        k529 == 'h' || k529 == 'o' || sgnBin533 ||
                         (vfix529 && k529 == 'b' && b529 == 1 &&
                          unszLitHasValue529(r529, &one529) && !one529);
+                    const int32_t w533 = (int32_t)dt->getType().getBitWidth();
+                    if (mask533 && w533 > 0 && !r529.empty() && r529[0] == '\'' &&
+                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                        auto* c533 = s.MakeConstant();
+                        if (w533 <= 64) {
+                            const uint64_t m533 = w533 == 64 ? ~(uint64_t)0
+                                                             : (((uint64_t)1 << w533) - 1);
+                            c533->VpiValue("UINT:" + std::to_string(m533));
+                            c533->VpiDecompile(std::to_string(m533));
+                            c533->VpiConstType(vpiUIntConst);
+                        } else {
+                            const std::string o533((size_t)w533, '1');
+                            c533->VpiValue("BIN:" + o533);
+                            c533->VpiDecompile(o533);
+                            c533->VpiConstType(vpiBinaryConst);
+                        }
+                        c533->VpiSize(w533);
+                        c533->VpiParent(((UHDM::expr*)rhs)->VpiParent());
+                        setLoc(c533, u529.sourceRange);
+                        rhs = c533;
+                        unsz529 = true;
+                        lawTrace(533, "§ unszBinXzPrefixMask533",
+                                 "nda " + prefix + "." + std::string(it.sym->name) + " " + r529);
+                    }
                     const bool has529 =
                         vfix529 ? unszLitHasValue529(r529)
                                 : !u529.as<IntegerLiteral>().getValue().hasUnknown();
-                    if (!r529.empty() && r529[0] == '\'' && kind529 && has529 &&
+                    if (!unsz529 && !r529.empty() && r529[0] == '\'' && kind529 && has529 &&
                         lawOn(529, "R11U529_UNSZLHSW_OFF")) {
                         auto* c529 = (UHDM::constant*)rhs;
                         c529->VpiSize((int32_t)dt->getType().getBitWidth());
@@ -52958,7 +53012,75 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                  std::to_string(oR9));
                     oR9 = pcR9->VpiSize();
                 }
-                if (ctR9 == vpiBinaryConst) {
+                // § caUnsizedParamReuseResize533 (r11u533,
+                // R11U533_UNSZPARAMREUSE_OFF; grid
+                // tools/probe/r11u533repro/cases/UP, v11u529 UA ua08) — the
+                // parameter's value is an UNSIZED based literal
+                // (`localparam R = 'h80000000;`).  adjustSize runs on that
+                // very object with orig_size -1: a HEX or OCTAL constant ends
+                // in the last arm's in-place `c->VpiSize(size)`
+                // (CompileHelper.cpp:4609), a BINARY one in the `orig_size ==
+                // -1` tail's `c->VpiSize(size)` (:4588-4607, cloned only when
+                // worth 1).  So the shared constant reads the Lhs width, at the
+                // param_assign too (golden ua08 R and up02 R: size 40), where
+                // the post-pass of § unsizedBasedParamRhsSize106 restored -1.
+                // get_value's rule decides (unszLitHasValue529): no valid
+                // leading digit, or a binary worth 1, abstains.
+                bool unsz533 = false;
+                // verifier fix R11V533_REUSEUNTYPED_OFF (v11u533) — only an
+                // UNTYPED parameter read by a whole-net Lhs: a select Lhs keeps
+                // the parameter's own size (golden v11u301 VS vs01 `v[3:0] =
+                // Z`, Z = 'hF: size 32) and a typed parameter overridden by an
+                // unsized actual keeps its typed form (golden v11u491 VA va19
+                // `bit [3:0] A`, `#(.A('b11111))`); the patch resized both to
+                // the net width (EQUAL -> NOT_EQUAL)
+                bool scope533 = true;
+                if (fixOn(533, "R11V533_REUSEUNTYPED_OFF")) {
+                    if (lbR9 != &stripImplicitConv(ae.left()))
+                        scope533 = false;
+                    auto& rc533 = stripImplicitConv(ae.right());
+                    if (rc533.kind != ExpressionKind::NamedValue ||
+                        rc533.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                        scope533 = false;
+                    else {
+                        auto& ps533 = rc533.as<NamedValueExpression>()
+                                          .symbol.as<ParameterSymbol>();
+                        auto dt533 = ps533.getDeclaredType();
+                        auto* ts533 = dt533 ? dt533->getTypeSyntax() : nullptr;
+                        if (ts533 && ts533->kind != syntax::SyntaxKind::ImplicitType)
+                            scope533 = false;
+                        if (ts533 && ts533->kind == syntax::SyntaxKind::ImplicitType &&
+                            !ts533->as<syntax::ImplicitTypeSyntax>().dimensions.empty())
+                            scope533 = false;
+                    }
+                }
+                if (scope533 && lawOn(533, "R11U533_UNSZPARAMREUSE_OFF")) {
+                    std::string d533(pcR9->VpiDecompile());
+                    size_t b533 = 1;
+                    if (d533.size() > 1 && (d533[1] == 's' || d533[1] == 'S'))
+                        b533 = 2;
+                    const char k533 = d533.size() > b533
+                                          ? (char)std::tolower((unsigned char)d533[b533])
+                                          : 0;
+                    bool one533 = false;
+                    // verifier fix R11V533_UNSZOCT_OFF (v11u533) — an OCTAL
+                    // value is not resized in place: golden v11u533 UPA v2
+                    // (`localparam R = 'o17`), v7, UP signedlhs (`'o777`), at
+                    // Lhs widths 1 to 65, rewrite the param_assign Rhs to a
+                    // UINT of size -1 and give the cont_assign a fresh UINT
+                    // at the Lhs width (residue); abstain to the earlier form
+                    static const bool oct533 = fixOn(533, "R11V533_UNSZOCT_OFF");
+                    if (!d533.empty() && d533[0] == '\'' &&
+                        (k533 == 'h' || (k533 == 'o' && !oct533) || k533 == 'b') &&
+                        unszLitHasValue529(d533, &one533) && !(k533 == 'b' && one533)) {
+                        unsz533 = true;
+                        pcR9->VpiSize(wR9);
+                        unszParamReuse533().insert(pcR9);
+                        lawTrace(533, "§ caUnsizedParamReuseResize533",
+                                 prefix + " " + d533 + " -> " + std::to_string(wR9));
+                    }
+                }
+                if (!unsz533 && ctR9 == vpiBinaryConst) {
                     // § replParamConstClampsToDeclWidth (r10oth5) — DIRECTION:
                     // REPLACE.  A REPLICATION-valued parameter's constant still
                     // carries its NATURAL width here (21 for

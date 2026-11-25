@@ -815,6 +815,42 @@ inline bool slAdjustBinConst(std::string_view digits, int32_t origSize,
         out.size = size;
         return true;
     }
+    // § unszBinXzPrefixMask533 (r11u533, R11U533_UNSZBINXZ_OFF; grid
+    // tools/probe/r11u533repro/cases/UB) — an UNSIZED binary literal with an
+    // x/z digit (`'b1z`, `'b01x`) is NOT value-less to adjustSize
+    // (CompileHelper.cpp:4455): UHDM's ExprEval::get_value reads a
+    // vpiBinaryConst through NumUtils::parseBinary = std::from_chars
+    // (templates/ExprEval.cpp:2162-2173, templates/NumUtils.h:56-82), which
+    // parses the leading [01] prefix and fails (invalidValue, `strict`
+    // defaults to true, ExprEval.h:104) only when there is none.  A prefix
+    // worth exactly 1 therefore takes adjustSize's `orig_size == -1` mask arm
+    // (CompileHelper.cpp:4588-4607): a fresh UINT all-ones cell at the target
+    // width (golden ua18 `assign a1 = 'b1z` UINT:1099511627775 size 40).
+    // Any other prefix value stays with the callers (no clone).
+    if (origSize == -1 && size > 0 && !digits.empty() &&
+        digits.find_first_not_of("01xXzZ?") == std::string_view::npos &&
+        digits.find_first_not_of("01") != std::string_view::npos &&
+        lawOn(533, "R11U533_UNSZBINXZ_OFF")) {
+        std::string_view pre = digits.substr(0, digits.find_first_not_of("01"));
+        while (!pre.empty() && pre.front() == '0')
+            pre.remove_prefix(1);
+        if (pre != "1")
+            return false;
+        lawTrace(533, "§ unszBinXzPrefixMask533", std::string(digits));
+        if (size <= 64) {
+            uint64_t mask = size == 64 ? ~(uint64_t)0
+                                       : (((uint64_t)1 << size) - 1);
+            out.digits = std::to_string(mask);
+            out.prefix = "UINT:";
+            out.constType = vpiUIntConst;
+        } else {
+            out.digits = std::string((size_t)size, '1');
+            out.prefix = "BIN:";
+            out.constType = vpiBinaryConst;
+        }
+        out.size = size;
+        return true;
+    }
     if (digits.empty() || digits.find_first_not_of("01") != std::string_view::npos)
         return false;  // x/z: get_value fails, adjustSize does nothing
     if (size <= 0)

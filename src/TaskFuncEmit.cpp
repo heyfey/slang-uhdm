@@ -10561,12 +10561,56 @@ struct Emu497 {
         // (uhdm2rtlil nested_func_loopvar_collision: the inner loop's `k = 0`
         // is stamped although the outer loop stored `k` first)
         const bool shd = ae && shadowed(f, lhsSym);
-        if (lhsSym && lit(rhs, known) && known && !arith)
-            owner = shd ? stamped(stripImplicitConv(rhs))
-                        : stamp(stripImplicitConv(rhs), lhsSym,
+        // § ternArmEncKeeps533 (r11u533, R11U533_TERNARMENC_OFF), the stamp
+        // half — v1.88's vpiConditionOp arm hands the SELECTED arm's constant
+        // back verbatim (UHDM templates/ExprEval.cpp:5150-5200), so the
+        // stored object is that arm's literal and setValueInInstance stamps
+        // it like a bare `return <literal>` (golden r11u533 TE te01
+        // `(value == 1) ? 1 : $clog2(value)` run with 1: the `1` carries
+        // `ref_typespec (work@top.vbits)`; te02 both arms, one per call).
+        // A condition the replay cannot read leaves the ternary whole.
+        const Expression* rsel = &rhs;
+        {
+            static const bool on533 = lawOn(533, "R11U533_TERNARMENC_OFF");
+            auto& tc = stripImplicitConv(rhs);
+            if (on533 && !arith && tc.kind == ExpressionKind::ConditionalOp) {
+                auto& co = tc.as<slang::ast::ConditionalExpression>();
+                // a condition over names, literals and operators only: a
+                // select, member, call or concatenation operand is what
+                // Surelog's reduce may not resolve (golden r11u287 EV k05
+                // `(a3[1] != 0) ? 1 : 0` keeps its arm unstamped)
+                std::function<bool(const Expression&)> plain533 =
+                    [&](const Expression& x0) -> bool {
+                    auto& x = stripImplicitConv(x0);
+                    switch (x.kind) {
+                    case ExpressionKind::IntegerLiteral:
+                    case ExpressionKind::NamedValue:
+                        return true;
+                    case ExpressionKind::UnaryOp:
+                        return plain533(x.as<slang::ast::UnaryExpression>().operand());
+                    case ExpressionKind::BinaryOp:
+                        return plain533(x.as<slang::ast::BinaryExpression>().left()) &&
+                               plain533(x.as<slang::ast::BinaryExpression>().right());
+                    default:
+                        return false;
+                    }
+                };
+                if (co.conditions.size() == 1 && !co.conditions[0].pattern &&
+                    plain533(*co.conditions[0].expr)) {
+                    auto cv = evalCond521(f, *co.conditions[0].expr);
+                    if (cv) {
+                        rsel = sval(*cv) > 0 ? &co.left() : &co.right();
+                        lawTrace(533, "§ ternArmEncKeeps533", "stamp arm");
+                    }
+                }
+            }
+        }
+        if (lhsSym && lit(*rsel, known) && known && !arith)
+            owner = shd ? stamped(stripImplicitConv(*rsel))
+                        : stamp(stripImplicitConv(*rsel), lhsSym,
                                 lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
         else if (!arith)
-            owner = rhsOwner(f, rhs);
+            owner = rhsOwner(f, *rsel);
         if (!lhsSym)
             return;
         // a shadowed name stores the constant untyped: the next store of it
@@ -12219,9 +12263,27 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             }
             else {
                 auto* rs = (const UHDM::return_stmt*)o;
-                auto* r = rs->VpiCondition();
-                if (!r || r->UhdmType() != UHDM::uhdmconstant)
-                    return;
+                // § ternArmEncKeeps533 (r11u533, R11U533_TERNARMENC_OFF) —
+                // the arm a run returned through a ternary is the stored
+                // literal (Emu497::assign stamps it): its constant is an
+                // operand of the return's vpiConditionOp, not the condition
+                // itself (golden r11u533 TE te01 te02).
+                std::vector<const UHDM::any*> cands533;
+                if (const UHDM::any* r0 = rs->VpiCondition()) {
+                    static const bool tern533 = lawOn(533, "R11U533_TERNARMENC_OFF");
+                    if (r0->UhdmType() == UHDM::uhdmconstant)
+                        cands533.push_back(r0);
+                    else if (tern533 && r0->UhdmType() == UHDM::uhdmoperation &&
+                             ((const UHDM::operation*)r0)->VpiOpType() == vpiConditionOp &&
+                             ((const UHDM::operation*)r0)->Operands() &&
+                             ((const UHDM::operation*)r0)->Operands()->size() == 3)
+                        for (size_t i533 = 1; i533 < 3; i533++) {
+                            auto* a533 = (*((const UHDM::operation*)r0)->Operands())[i533];
+                            if (a533 && a533->UhdmType() == UHDM::uhdmconstant)
+                                cands533.push_back(a533);
+                        }
+                }
+                for (const UHDM::any* r : cands533) [&] {
                 auto it = keys.find(keyOf(r));
                 if (it == keys.end() || !it->second.first)
                     return;
@@ -12291,6 +12353,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                             }
                 }
                 put(const_cast<UHDM::any*>((const UHDM::any*)r), rts);
+                }();
             }
         };
         w.listenAny(tf);
