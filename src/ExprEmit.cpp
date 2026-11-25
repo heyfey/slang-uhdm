@@ -43852,6 +43852,103 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 rt->VpiFullName(tsp);
             }
             rt->VpiParent(op);
+            // § castTypeParamRefName535 — a cast whose casting type is the
+            // BARE name of a TYPE PARAMETER (`T'(x)` with `parameter type T`)
+            // names its ref_typespec after the parameter: Surelog
+            // CompileExpression.cpp:3432-3447 sets
+            // `operation->Typespec()->VpiName(tpname)` when
+            // isTypeParameterName (CompileType.cpp:728-743: the component's
+            // parameter map, then the instance chain's type parameters)
+            // answers, so the elaborated instance's ExprEval can rebind the
+            // type bound on the instance.  uhdm2rtlil reads that name to size
+            // the cast per instance (iface_method_call_type_param_inst: 32 /
+            // 1 bit).  A typedef cast, a size cast (`N'(x)`) and a scoped
+            // name abstain.  Grid tools/probe/r11u535repro/cases/tpc.
+            if (effCastSyn &&
+                effCastSyn->kind == syntax::SyntaxKind::CastExpression &&
+                effCastSyn->as<syntax::CastExpressionSyntax>().left->kind ==
+                    syntax::SyntaxKind::IdentifierName &&
+                expr.type && expr.type->kind == SymbolKind::TypeAlias) {
+                const TypeParameterSymbol* tp535 =
+                    typeParamOfAlias(expr.type->as<TypeAliasType>());
+                auto nm535 = effCastSyn->as<syntax::CastExpressionSyntax>()
+                                 .left->as<syntax::IdentifierNameSyntax>()
+                                 .identifier.valueText();
+                // A cast inside a GENERATE block abstains: Surelog compiles
+                // it with the generate scope as its component, whose
+                // parameter map does not hold the type parameter (golden
+                // cases/tpc c07: a bare ref over an unsupported_typespec).
+                bool gen535 = false;
+                for (const syntax::SyntaxNode* u535 = effCastSyn; u535; u535 = u535->parent)
+                    if (u535->kind == syntax::SyntaxKind::GenerateBlock ||
+                        u535->kind == syntax::SyntaxKind::IfGenerate ||
+                        u535->kind == syntax::SyntaxKind::LoopGenerate ||
+                        u535->kind == syntax::SyntaxKind::CaseGenerate) {
+                        gen535 = true;
+                        break;
+                    }
+                // The cast must sit in the DECLARATION that declares the
+                // type parameter (v11u535, R11V535_CASTSCOPE_OFF): a cast in
+                // a nested module, a derived class, a nested class or an
+                // out-of-block method body is compiled with another
+                // component whose parameter map does not hold T, and golden
+                // leaves the ref bare there (pass 298's cases
+                // tests/probe/r11u298repro/cases/NC, CP and
+                // v11u298repro/cases/VN, VP, all EQUAL before this law).
+                auto declOf535 = [](const syntax::SyntaxNode* n) -> const syntax::SyntaxNode* {
+                    for (; n; n = n->parent)
+                        switch (n->kind) {
+                            case syntax::SyntaxKind::ModuleDeclaration:
+                            case syntax::SyntaxKind::InterfaceDeclaration:
+                            case syntax::SyntaxKind::ProgramDeclaration:
+                            case syntax::SyntaxKind::PackageDeclaration:
+                            case syntax::SyntaxKind::ClassDeclaration:
+                            case syntax::SyntaxKind::FunctionDeclaration:
+                            case syntax::SyntaxKind::TaskDeclaration:
+                                if ((n->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                     n->kind == syntax::SyntaxKind::TaskDeclaration) &&
+                                    n->as<syntax::FunctionDeclarationSyntax>().prototype->name->kind !=
+                                        syntax::SyntaxKind::ScopedName)
+                                    continue;  // only an out-of-block body stops the walk
+                                return n;
+                            default:
+                                break;
+                        }
+                    return nullptr;
+                };
+                bool scope535 = false;
+                if (tp535 && tp535->name == nm535 && !gen535 &&
+                    fixOn(535, "R11V535_CASTSCOPE_OFF")) {
+                    // The declaring scope's own syntax (an instance body's
+                    // module declaration, a class's declaration): the type
+                    // parameter's declarator is not used, since an
+                    // overridden instance's parameter need not carry it.
+                    const syntax::SyntaxNode* tpS535 =
+                        tp535->getParentScope()
+                            ? tp535->getParentScope()->asSymbol().getSyntax()
+                            : nullptr;
+                    scope535 = !tpS535 || tpS535 != declOf535(effCastSyn);
+                    if (scope535)
+                        lawTrace(535, "§ castTypeParamRefName535",
+                                 "abstain scope " + std::string(nm535));
+                }
+                if (tp535 && tp535->name == nm535 && !gen535 && !scope535 &&
+                    lawOn(535, "R11U535_CASTTPNAME_OFF")) {
+                    lawTrace(535, "§ castTypeParamRefName535", std::string(nm535));
+                    rt->VpiName(std::string(nm535));
+                    // The full name joins with `::` under a class scope
+                    // (golden cases/tpc c10 `work@C::f::T`).
+                    std::string fn535(rt->VpiFullName());
+                    if (!fn535.empty())
+                        rt->VpiFullName(fn535 +
+                                        (fn535.find("::") != std::string::npos ? "::"
+                                                                               : ".") +
+                                        std::string(nm535));
+                }
+                else if (tp535 && tp535->name == nm535)
+                    lawTrace(535, "§ castTypeParamRefName535", "abstain gen " +
+                                                                 std::string(nm535));
+            }
             // § castStructInstCopy260 — law at castAggInstCopy260().
             if (cts && cts->UhdmType() == UHDM::uhdmstruct_typespec &&
                 reemitting && !defGenProcessEmit && !currentSubSym &&

@@ -5606,6 +5606,45 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             rt->VpiFullName(fullName);
             rt->VpiParent(rv);
             rt->Actual_typespec(ts);
+            // § tpRetBindsDefault535 — a function RETURN type written as the
+            // bare name of a module / interface TYPE PARAMETER binds the type
+            // parameter's DEFAULT object itself: compileTypespec resolves the
+            // name to the parameter and hands back its typespec
+            // (CompileType.cpp:2108-2133 with no ranges written), so golden's
+            // return variable reads `logic [W-1:0]` at the default's span
+            // (cases/tpf f02 1:33-1:44, cases/tpc c05), where ours minted a
+            // range-less logic_typespec at the return-type token — a 1-bit
+            // function result to uhdm2rtlil (iface_method_call_type_param_inst).
+            // The shared object is not re-stamped.  A class type parameter
+            // (§ 183/§ 298's objects) and a generate-scope function abstain.
+            bool tpRet535 = false;
+            UHDM::typespec* tsLoc535 = ts;  // the return variable keeps the token's span
+            if (!protoOf && ts && sub.getReturnType().kind == SymbolKind::TypeAlias &&
+                (ts->UhdmType() == UHDM::uhdmlogic_typespec ||
+                 ts->UhdmType() == UHDM::uhdmbit_typespec))
+                if (auto* rs535 = retTypeSyn175(sub);
+                    rs535 && rs535->kind == syntax::SyntaxKind::NamedType &&
+                    rs535->as<syntax::NamedTypeSyntax>().name->kind ==
+                        syntax::SyntaxKind::IdentifierName)
+                    if (auto* tp535 =
+                            typeParamOfAlias(sub.getReturnType().as<TypeAliasType>());
+                        tp535 && tp535->getParentScope() &&
+                        tp535->getParentScope()->asSymbol().kind ==
+                            SymbolKind::InstanceBody &&
+                        sub.getParentScope() == tp535->getParentScope())
+                        if (auto it535 = typeParamDefaultTs.find(
+                                {(const void*)&tp535->getParentScope()
+                                     ->asSymbol()
+                                     .as<InstanceBodySymbol>()
+                                     .getDefinition(),
+                                 std::string(tp535->name)});
+                            it535 != typeParamDefaultTs.end() && it535->second &&
+                            lawOn(535, "R11U535_TPRETDFLT_OFF")) {
+                            ts = it535->second;
+                            rt->Actual_typespec(ts);
+                            tpRet535 = true;
+                            lawTrace(535, "§ tpRetBindsDefault535", fullName);
+                        }
             // § retPkgQualTdNoAlias196 (r11u196, R11U196_RETQUALTD_OFF;
             // func_typename_ret's `name(2)`) — a return type WRITTEN
             // package-qualified (`function automatic P::S func2;`) keeps the
@@ -5643,6 +5682,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // typespecs uninstanced, as the io_decl path already does) — the
             // bare typedef clone is the exception (§ retCloneInst9).
             UHDM::instance* useInst9 = tsInst ? tsInst : retCloneInst9;
+            if (tpRet535)
+                useInst9 = nullptr;  // § tpRetBindsDefault535: the shared default object
             // An ANONYMOUS class_typespec — the class-HANDLE return minted at
             // the return-type token — never carries a vpiInstance, in any
             // listing and either view (SeqDriver golden: 855 of them, all
@@ -5765,7 +5806,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 }
             }
             else {
-                copyLoc(rv, ts);
+                copyLoc(rv, tpRet535 ? tsLoc535 : ts);
                 // § tpRetOobRefVar424 — the class_var keeps the whole name.
                 if (oobTpUt424 && ts == oobTpUt424)
                     setLoc(rv, oobTpRange424);
@@ -7626,6 +7667,68 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                                           sn414.right->sourceRange().start()));
                         rt->Actual_typespec(u414);
                         lawTrace(414, "ifaceClsScopedArgUnsup414", std::string(arg->name));
+                    }
+                }
+            // § tpPackedFormalWrap535 — a subroutine FORMAL written as a
+            // module / interface TYPE PARAMETER with packed dimensions
+            // (`T [N-1:0] d` under `parameter type T = logic [7:0]`) is
+            // Surelog's v1.88 wrap (CompileType.cpp:2108-2183, the
+            // § tpDimVecWraps510 producer): a logic_typespec whose
+            // Elem_typespec is a bare ref to the type parameter's DEFAULT
+            // object and whose Ranges are the written dimensions, unreduced
+            // in the definition.  The formal's copy sits at the type NAME
+            // only (golden cases/tpf f02 3:46-3:47; compileTfPortList
+            // populates the io_decl typespec from the name node).  Ours wrote
+            // a bare range-less logic_typespec over type..dims, which
+            // uhdm2rtlil read as a 1-bit formal (iface_method_call_type_param_inst
+            // `data`).  A class type parameter, a typedef element and a
+            // generate-scope function abstain.  Grid
+            // tools/probe/r11u535repro/cases/tpf.
+            if (auto* cur535 = rt->Actual_typespec();
+                cur535 && cur535->UhdmType() == UHDM::uhdmlogic_typespec &&
+                !((UHDM::logic_typespec*)cur535)->Elem_typespec() &&
+                !((UHDM::logic_typespec*)cur535)->Ranges() && argTsyn &&
+                argTsyn->kind == syntax::SyntaxKind::NamedType &&
+                argTsyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::IdentifierSelectName)
+                if (auto adt535 = arg->getDeclaredType();
+                    adt535 && adt535->getType().kind == SymbolKind::PackedArrayType) {
+                    const Type* lf535 = &adt535->getType();
+                    while (lf535->kind == SymbolKind::PackedArrayType)
+                        lf535 = &lf535->as<PackedArrayType>().elementType;
+                    const TypeParameterSymbol* tp535 =
+                        lf535->kind == SymbolKind::TypeAlias
+                            ? typeParamOfAlias(lf535->as<TypeAliasType>())
+                            : nullptr;
+                    const Scope* tsc535 = tp535 ? tp535->getParentScope() : nullptr;
+                    UHDM::typespec* d535 = nullptr;
+                    if (tsc535 && tsc535->asSymbol().kind == SymbolKind::InstanceBody)
+                        if (auto it535 = typeParamDefaultTs.find(
+                                {(const void*)&tsc535->asSymbol()
+                                     .as<InstanceBodySymbol>()
+                                     .getDefinition(),
+                                 std::string(tp535->name)});
+                            it535 != typeParamDefaultTs.end())
+                            d535 = it535->second;
+                    // A formal of a function declared in a GENERATE block
+                    // abstains (v11u535, R11V535_GENFORMAL_OFF): golden lists
+                    // the definition's formal typespec as an
+                    // unsupported_typespec `T` at the type name and binds the
+                    // elaborated io_decl to T's default object with no
+                    // written dims (tools/probe/v11u535repro/cases/tpf
+                    // f18_gen_formal); the wrap read 26 dump lines further
+                    // from it.  The same boundary as § tpRetBindsDefault535.
+                    bool genF535 = tsc535 && sub.getParentScope() != tsc535 &&
+                                   fixOn(535, "R11V535_GENFORMAL_OFF");
+                    if (genF535)
+                        lawTrace(535, "§ tpPackedFormalWrap535",
+                                 "abstain gen " + std::string(arg->name));
+                    if (d535 && !genF535 && lawOn(535, "R11U535_TPFORMALWRAP_OFF") &&
+                        tpDimVecWrap510(*arg, d535, false, "R11U510_TPDIMWRAP_OFF", cur535)) {
+                        auto& isn535 = argTsyn->as<syntax::NamedTypeSyntax>()
+                                           .name->as<syntax::IdentifierSelectNameSyntax>();
+                        setLoc(cur535, isn535.identifier.range());
+                        lawTrace(535, "§ tpPackedFormalWrap535", std::string(arg->name));
                     }
                 }
             io->Typespec(rt);

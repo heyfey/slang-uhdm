@@ -15300,6 +15300,25 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     w8 = (int32_t)p8.getType().getBitWidth();
                     return;
                 }
+                // § signedImplicitOvIntTs535 — a signing keyword with no
+                // range is an int_typespec (CompileType.cpp:1513-1534), so
+                // the override actual is adjusted at a 32-bit int whatever
+                // the default: `.K(-7)` over `parameter signed K = -2` is
+                // golden INT:-7 size 32 (ours UINT:0 ct 9), `.K(7)` UINT:7
+                // size 32 (ours 64).  Grid cases/sgn g06 g12 g16.
+                if (auto d535 = p8.getDeclaredType())
+                    if (auto ty535 = d535->getTypeSyntax();
+                        ty535 && ty535->kind == syntax::SyntaxKind::ImplicitType &&
+                        ty535->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                        ty535->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                        lawOn(535, "R11U535_SGNIMPLOV_OFF")) {
+                        k8 = SrlgTsK::Int;
+                        w8 = 32;
+                        sg8 = ty535->as<syntax::ImplicitTypeSyntax>().signing.kind ==
+                              parsing::TokenKind::SignedKeyword;
+                        lawTrace(535, "§ signedImplicitOvIntTs535", std::string(p8.name));
+                        return;
+                    }
                 const Expression* di8 = dflt8;
                 if (!di8)
                     return;
@@ -30857,6 +30876,50 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     }
                 }
             }
+        }
+        // § signedImplicitRhsIntTs535 — an implicitly typed parameter written
+        // with a SIGNING keyword and no range (`parameter signed K = -2`,
+        // `parameter unsigned K = 3 - 5`) has an int_typespec: Surelog
+        // CompileType.cpp:1513-1534 compiles the bare `signed` of a
+        // parameter's Data_type_or_implicit into a signed int_typespec (no
+        // range), and the unsigned keyword the same way.  The elaborated
+        // default therefore runs adjustSize against a 32-bit int and the
+        // constant carries the parameter's typespec through its own ref, for
+        // a COMPUTED default (unary minus, arithmetic, a signed sized literal)
+        // exactly as for a plain literal one (which already read golden):
+        // golden INT:-2 size 32 + ref_typespec -> the int_typespec, ours size
+        // 64 with none (uhdm2rtlil lrm_parameter_signed `parameter \K`
+        // 32'... / 64'...).  Grid tools/probe/r11u535repro/cases/sgn.  A
+        // ranged `signed [7:0]`, an explicit type and an untyped parameter
+        // abstain; a UINT folds masked to 32 bits.
+        if (!rhsRt && implicitSigning102 && !typedParam &&
+            !isRangedUntypedParam(ps) && prt && paRhs9 &&
+            paRhs9->UhdmType() == UHDM::uhdmconstant &&
+            !((UHDM::constant*)paRhs9)->Typespec() &&
+            (((UHDM::constant*)paRhs9)->VpiSize() == 64 ||
+             ((UHDM::constant*)paRhs9)->VpiSize() == 32) &&
+            (((UHDM::constant*)paRhs9)->VpiConstType() == vpiIntConst ||
+             ((UHDM::constant*)paRhs9)->VpiConstType() == vpiUIntConst) &&
+            lawOn(535, "R11U535_SGNIMPLTS_OFF")) {
+            auto* cs535 = (UHDM::constant*)paRhs9;
+            if (cs535->VpiConstType() == vpiUIntConst) {
+                std::string sv535(cs535->VpiValue());
+                uint64_t uv535 = std::strtoull(sv535.substr(5).c_str(), nullptr, 10) &
+                                 0xffffffffULL;
+                cs535->VpiValue("UINT:" + std::to_string(uv535));
+                cs535->VpiDecompile(std::to_string(uv535));
+            }
+            cs535->VpiSize(32);
+            auto* rt535 = s.MakeRef_typespec();
+            std::string pfx535 = prefix;
+            if (pfx535.size() >= 2 &&
+                pfx535.compare(pfx535.size() - 2, 2, "::") == 0)
+                pfx535.resize(pfx535.size() - 2);
+            rt535->VpiFullName(pfx535);
+            rt535->VpiParent(cs535);
+            cs535->Typespec(rt535);
+            rhsRt = rt535;
+            lawTrace(535, "§ signedImplicitRhsIntTs535", joinPath(prefix, ps.name));
         }
         passigns->push_back(pa);
         // § unsizedBasedParamRhsSize106 — record this Rhs for the design-final
