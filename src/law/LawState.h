@@ -1015,4 +1015,30 @@ inline std::vector<Clog2ArgClone536>& clog2ArgClone536() {
     return v;
 }
 
+// Pass 538 (r11u538) — § pkgArrParamRefValue538's records: the param_assigns
+// of an unpacked-array module parameter whose value is a package
+// parameter's assignment pattern read through `p::NAME` (kind 0 definition
+// default, 1 elaborated default, 3 elaborated override actual `p::NAME`), or
+// the parent instance's parameter named by a bare override actual (kind 2,
+// § unpArrOvParentClone538).  The design-final drain replaces each Rhs with
+// a clone of the source tree.  `elabUarPa538()` maps an elaborated
+// parameter's full name to its param_assign (kind 2's source).
+struct UarPkgRef538 {
+    UHDM::param_assign* pa;
+    const slang::ast::Symbol* src;  // the package parameter (kinds 0, 1, 3)
+    int kind;
+    std::string name;               // the clone's ref_typespec name
+    slang::SourceRange range;       // the top operation's span (kinds 0-2)
+    std::vector<std::string> keys;  // kind 2: candidate parent full names
+    uint32_t elemWidth;             // kind 1: the element's bit width
+};
+inline std::vector<UarPkgRef538>& uarPkgRef538() {
+    static std::vector<UarPkgRef538> v;
+    return v;
+}
+inline std::map<std::string, UHDM::param_assign*>& elabUarPa538() {
+    static std::map<std::string, UHDM::param_assign*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

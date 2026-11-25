@@ -29263,6 +29263,223 @@ UHDM::design* UhdmExporter::exportDesign() {
         nrt536->Actual_typespec(nat536);
     }
     clog2ArgClone536().clear();
+    // § pkgArrParamRefValue538 / § unpArrOvParentClone538 — the recorded
+    // unpacked-array param_assigns take a clone of their source tree (laws at
+    // the recording site, ParamEmit.cpp emitParameters), in recording order,
+    // so a parent's default is replaced before a child clones it.
+    {
+        std::function<UHDM::any*(const UHDM::any*, UHDM::any*, const std::string&, bool&)>
+            clone538 = [&](const UHDM::any* x, UHDM::any* par, const std::string& nm,
+                           bool& ok) -> UHDM::any* {
+            if (!x || !ok)
+                return nullptr;
+            auto rt538 = [&](const UHDM::ref_typespec* rt, UHDM::any* p) -> UHDM::ref_typespec* {
+                if (!rt)
+                    return nullptr;
+                auto* n = s.MakeRef_typespec();
+                uint32_t id = n->UhdmId();
+                *n = *rt;
+                n->UhdmId(id);
+                n->VpiParent(p);
+                n->VpiFullName(nm);
+                return n;
+            };
+            switch (x->UhdmType()) {
+            case UHDM::uhdmoperation: {
+                auto* o = (const UHDM::operation*)x;
+                auto* n = s.MakeOperation();
+                uint32_t id = n->UhdmId();
+                *n = *o;
+                n->UhdmId(id);
+                n->VpiParent(par);
+                n->Typespec(rt538(o->Typespec(), n));
+                if (auto* ops = o->Operands()) {
+                    auto* v = s.MakeAnyVec();
+                    for (auto* e : *ops)
+                        v->push_back(clone538(e, n, nm, ok));
+                    n->Operands(v);
+                }
+                return n;
+            }
+            case UHDM::uhdmtagged_pattern: {
+                auto* t = (const UHDM::tagged_pattern*)x;
+                auto* n = s.MakeTagged_pattern();
+                uint32_t id = n->UhdmId();
+                *n = *t;
+                n->UhdmId(id);
+                n->VpiParent(par);
+                n->Typespec(rt538(t->Typespec(), n));
+                n->Pattern(clone538(t->Pattern(), n, nm, ok));
+                return n;
+            }
+            case UHDM::uhdmconstant: {
+                auto* c = (const UHDM::constant*)x;
+                auto* n = s.MakeConstant();
+                uint32_t id = n->UhdmId();
+                *n = *c;
+                n->UhdmId(id);
+                n->VpiParent(par);
+                n->Typespec(rt538(c->Typespec(), n));
+                return n;
+            }
+            case UHDM::uhdmref_obj: {
+                auto* r = (const UHDM::ref_obj*)x;
+                auto* n = s.MakeRef_obj();
+                uint32_t id = n->UhdmId();
+                *n = *r;
+                n->UhdmId(id);
+                n->VpiParent(par);
+                n->Typespec(rt538(r->Typespec(), n));
+                return n;
+            }
+            default:
+                ok = false;
+                return nullptr;
+            }
+        };
+        auto actualOf538 = [](const UHDM::any* lhs) -> const UHDM::typespec* {
+            if (lhs && lhs->UhdmType() == UHDM::uhdmparameter)
+                if (auto* rt = ((const UHDM::parameter*)lhs)->Typespec())
+                    return rt->Actual_typespec();
+            return nullptr;
+        };
+        std::set<const UHDM::any*> flat538;
+        for (auto& r538 : uarPkgRef538()) {
+            const UHDM::any* src = nullptr;
+            const UHDM::typespec* ts = nullptr;
+            // r11v538: the parent found past a generate scope (key index >
+            // 0) keeps the parent Rhs's span (R11V538_GENSPAN_OFF; cases
+            // tools/probe/v11u538repro/cases/pk a14, a21), and the parent's
+            // parameter typespec types a clone whose source has none
+            // (R11V538_OVPARTS_OFF; case a17).
+            bool genSpan538 = false;
+            const UHDM::param_assign* parPa538 = nullptr;
+            if (r538.kind == 2 || r538.kind == 4) {
+                for (size_t ki = 0; ki < r538.keys.size(); ki++)
+                    if (auto it = elabUarPa538().find(r538.keys[ki]); it != elabUarPa538().end()) {
+                        src = it->second->Rhs();
+                        parPa538 = it->second;
+                        genSpan538 = ki > 0 && fixOn(538, "R11V538_GENSPAN_OFF");
+                        break;
+                    }
+            }
+            else if (auto it = pkgValuePa38.find(r538.src);
+                     it != pkgValuePa38.end() && it->second) {
+                src = it->second->Rhs();
+                if (r538.kind == 1)
+                    ts = actualOf538(r538.pa->Lhs());
+                else if (r538.kind == 3)
+                    ts = actualOf538(it->second->Lhs());
+            }
+            if (!src || src->UhdmType() != UHDM::uhdmoperation ||
+                ((const UHDM::operation*)src)->VpiOpType() != vpiAssignmentPatternOp) {
+                lawTrace(538, "§ pkgArrParamRefValue538", "abstain " + r538.name);
+                continue;
+            }
+            bool ok = true;
+            if (r538.kind == 4) {
+                // Flattened: the parent's tagged patterns give their values.
+                auto* so = (const UHDM::operation*)src;
+                if (!so->Operands() || so->Operands()->empty())
+                    continue;
+                auto leaf4 = [](const UHDM::any* e) -> const UHDM::any* {
+                    if (e && e->UhdmType() == UHDM::uhdmtagged_pattern)
+                        e = ((const UHDM::tagged_pattern*)e)->Pattern();
+                    return e && e->UhdmType() == UHDM::uhdmconstant ? e : nullptr;
+                };
+                for (auto* e : *so->Operands())
+                    if (!leaf4(e))
+                        ok = false;
+                if (!ok) {
+                    lawTrace(538, "§ structOvParentFlat538", "abstain " + r538.name);
+                    continue;
+                }
+                auto* n4 = s.MakeOperation();
+                n4->VpiOpType(vpiAssignmentPatternOp);
+                n4->VpiParent(r538.pa);
+                if (genSpan538) {
+                    n4->VpiFile(so->VpiFile());
+                    n4->VpiLineNo(so->VpiLineNo());
+                    n4->VpiColumnNo(so->VpiColumnNo());
+                    n4->VpiEndLineNo(so->VpiEndLineNo());
+                    n4->VpiEndColumnNo(so->VpiEndColumnNo());
+                }
+                else
+                    setLoc(n4, r538.range);
+                auto* v4 = s.MakeAnyVec();
+                for (auto* e : *so->Operands())
+                    v4->push_back(clone538(leaf4(e), n4, r538.name, ok));
+                n4->Operands(v4);
+                if (auto* ts4 = actualOf538(r538.pa->Lhs())) {
+                    auto* rt = s.MakeRef_typespec();
+                    rt->VpiParent(n4);
+                    rt->VpiFullName(r538.name);
+                    rt->Actual_typespec((UHDM::typespec*)ts4);
+                    n4->Typespec(rt);
+                }
+                r538.pa->Rhs(n4);
+                lawTrace(538, "§ structOvParentFlat538", r538.name);
+                continue;
+            }
+            auto* n = (UHDM::operation*)clone538(src, r538.pa, r538.name, ok);
+            if (!ok || !n) {
+                lawTrace(538, "§ pkgArrParamRefValue538", "abstain-clone " + r538.name);
+                continue;
+            }
+            if (r538.kind != 3 && !genSpan538)
+                setLoc(n, r538.range);
+            if (r538.kind == 2 && !n->Typespec() && parPa538 &&
+                fixOn(538, "R11V538_OVPARTS_OFF"))
+                if (auto* pts538 = actualOf538(parPa538->Lhs())) {
+                    auto* rt = s.MakeRef_typespec();
+                    rt->VpiParent(n);
+                    rt->VpiFullName(r538.name);
+                    rt->Actual_typespec((UHDM::typespec*)pts538);
+                    n->Typespec(rt);
+                }
+            if (r538.kind == 0)
+                n->Typespec(nullptr);
+            else if (r538.kind == 1 || r538.kind == 3) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(n);
+                rt->VpiFullName(r538.name);
+                rt->Actual_typespec((UHDM::typespec*)ts);
+                n->Typespec(ts ? rt : nullptr);
+            }
+            if (r538.kind == 1 && n->Operands() && !n->Operands()->empty() &&
+                (*n->Operands())[0] && (*n->Operands())[0]->UhdmType() == UHDM::uhdmoperation &&
+                r538.elemWidth)
+                ((UHDM::operation*)(*n->Operands())[0])->VpiSize((int32_t)r538.elemWidth);
+            r538.pa->Rhs(n);
+            if (r538.kind != 2)
+                flat538.insert(src);
+        }
+        // The package listing's flattened pattern: its leaves unparented.
+        std::function<void(const UHDM::any*)> unpar538 = [&](const UHDM::any* x) {
+            if (!x)
+                return;
+            if (x->UhdmType() == UHDM::uhdmoperation) {
+                if (auto* ops = ((const UHDM::operation*)x)->Operands())
+                    for (auto* e : *ops) {
+                        if (e && e->UhdmType() == UHDM::uhdmconstant)
+                            ((UHDM::any*)e)->VpiParent(nullptr);
+                        else
+                            unpar538(e);
+                    }
+            }
+            else if (x->UhdmType() == UHDM::uhdmtagged_pattern) {
+                auto* pt = ((const UHDM::tagged_pattern*)x)->Pattern();
+                if (pt && pt->UhdmType() == UHDM::uhdmconstant)
+                    ((UHDM::any*)pt)->VpiParent(nullptr);
+                else
+                    unpar538(pt);
+            }
+        };
+        for (auto* f : flat538)
+            unpar538(f);
+    }
+    uarPkgRef538().clear();
+    elabUarPa538().clear();
     // § aliasTdMembTsInstAtAlias484 (r11u484, R11U484_ALIASMEMBINST_OFF;
     // cases tools/probe/r11u484repro/cases/RV) -- a package typedef whose
     // written base is another typedef (`typedef op_t op2_t;`) is Surelog's

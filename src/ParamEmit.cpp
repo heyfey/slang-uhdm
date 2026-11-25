@@ -82,6 +82,35 @@ static int64_t lhsWidth487(const UHDM::any* lhs) {
         }
     return w;
 }
+// § defparamNegValueKind538 — the written value of the defparam that sets
+// `ps` in this instance (the setter of its DefParamAssignment), or nullptr.
+static const slang::syntax::ExpressionSyntax*
+dpSetter538(const slang::ast::Scope& body, const slang::ast::ParameterSymbol& ps) {
+    using namespace slang;
+    using namespace slang::ast;
+    if (body.asSymbol().kind != SymbolKind::InstanceBody || !ps.getSyntax())
+        return nullptr;
+    auto* on = body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode;
+    if (!on)
+        return nullptr;
+    auto it = on->paramOverrides.find(ps.getSyntax());
+    if (it == on->paramOverrides.end() || !it->second.defparam)
+        return nullptr;
+    auto* dp = it->second.defparam;
+    auto setterOf = [](const syntax::DefParamAssignmentSyntax& a)
+        -> const syntax::ExpressionSyntax* {
+        if (!a.setter) return nullptr; return a.setter->expr.get();
+    };
+    if (dp->kind == syntax::SyntaxKind::DefParamAssignment)
+        return setterOf(dp->as<syntax::DefParamAssignmentSyntax>());
+    if (dp->kind == syntax::SyntaxKind::DefParam) {
+        auto& d = dp->as<syntax::DefParamSyntax>();
+        if (d.assignments.size() == 1)
+            return setterOf(*d.assignments[0]);
+    }
+    return nullptr;
+}
+
 // The written actual of an INSTANTIATION override of `ps` (`#(.A(5))`,
 // `#(5)`), read from the instantiation syntax since slang's bound initializer
 // is the defparam's when one also applies; nullptr when the instantiation
@@ -12614,6 +12643,80 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // Surelog's cmdline path is a DIFFERENT one that neither stamps
         // vpiOverriden nor keeps the parameter's typespec. See cliParams.
         bool cliOv = cliOverridden(ps);
+        // § unpArrOvParentClone538 / § structOvParentFlat538 — the record of
+        // an elaborated override by the bare name of a parent parameter (laws
+        // at the generic recording site below); also called from the integer
+        // fold arm a packed-struct override takes.
+        auto ovParent538 = [&](UHDM::param_assign* pa538, bool pst) {
+            if (topView && pa538 && !inPackage && !funcScope && !isImported)
+                elabUarPa538()[joinPath(prefix, ps.name)] = pa538;
+            if (!topView || !overridden || cliOv || !boundInit || inPackage || funcScope ||
+                isImported || !pa538)
+                return;
+            auto& b538 = stripImplicitConv(*boundInit);
+            if (b538.kind != ExpressionKind::NamedValue || !b538.syntax ||
+                b538.syntax->kind != syntax::SyntaxKind::IdentifierName)
+                return;
+            auto& q538 = b538.as<NamedValueExpression>().symbol;
+            if (q538.kind != SymbolKind::Parameter || !q538.getParentScope() ||
+                q538.getParentScope()->asSymbol().kind != SymbolKind::InstanceBody)
+                return;
+            if (!lawOn(538, "R11U538_OVPARENTCLONE_OFF") ||
+                (pst && !lawOn(538, "R11U538_STRUCTOVFLAT_OFF")))
+                return;
+            // § structOvParentFlat538 (R11U538_STRUCTOVFLAT_OFF) — a
+            // PACKED-STRUCT parameter overridden the same way (ibex
+            // `.PMPRstMsecCfg(PMPRstMsecCfg)`) whose parent parameter is
+            // defaulted to a package parameter read as `p::NAME` takes that
+            // package pattern FLATTENED: getValue's flattenPatternAssignments
+            // (CompileExpression.cpp:1108-1112) leaves the member values as
+            // the operation's operands, no tagged_pattern, at the actual's
+            // span, typed by the child parameter's typespec (grid uar u14;
+            // ours folded the value into a UINT constant).  A parent with a
+            // literal pattern default keeps the folded constant (u15).
+            if (pst) {
+                // Through a chain of relays (ibex_top -> ibex_core ->
+                // cs_registers_i): slang hands an overridden parent's
+                // override actual back as its initializer.
+                const Expression* qe538 = q538.as<ParameterSymbol>().getInitializer();
+                for (int h538 = 0; qe538 && h538 < 8; h538++) {
+                    auto& z538 = stripImplicitConv(*qe538);
+                    if (z538.kind != ExpressionKind::NamedValue || !z538.syntax ||
+                        z538.syntax->kind != syntax::SyntaxKind::IdentifierName ||
+                        z538.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                        break;
+                    qe538 = z538.as<NamedValueExpression>()
+                                .symbol.as<ParameterSymbol>()
+                                .getInitializer();
+                }
+                if (!qe538)
+                    return;
+                auto& qx538 = stripImplicitConv(*qe538);
+                if (qx538.kind != ExpressionKind::NamedValue || !qx538.syntax ||
+                    qx538.syntax->kind != syntax::SyntaxKind::ScopedName ||
+                    qx538.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter ||
+                    !qx538.as<NamedValueExpression>().symbol.getParentScope() ||
+                    qx538.as<NamedValueExpression>()
+                            .symbol.getParentScope()
+                            ->asSymbol()
+                            .kind != SymbolKind::Package)
+                    return;
+            }
+            std::string nm538 = prefix;
+            if (nm538.size() >= 2 && nm538.compare(nm538.size() - 2, 2, "::") == 0)
+                nm538.resize(nm538.size() - 2);
+            // The parent's full name: the child's path with its trailing
+            // components dropped one at a time (a generate scope between).
+            std::vector<std::string> k538;
+            std::string c538 = nm538;
+            for (auto dot = c538.rfind('.'); dot != std::string::npos; dot = c538.rfind('.')) {
+                c538.resize(dot);
+                k538.push_back(c538 + "." + std::string(q538.name));
+            }
+            uarPkgRef538().push_back({pa538, nullptr, pst ? 4 : 2, nm538, b538.sourceRange, k538, 0});
+            lawTrace(538, pst ? "§ structOvParentFlat538" : "§ unpArrOvParentClone538",
+                     prefix + " " + std::string(ps.name));
+        };
         // A required (override-only) param has NO declaration default; Surelog
         // leaves it valueless/typespec-less in the def view.
         bool hasDefault = defaultSyn != nullptr;
@@ -18283,6 +18386,9 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 pa->Rhs(c);
                 if (topView)
                     elabParamConst[&ps] = c;
+                if (ps.getType().getCanonicalType().kind == SymbolKind::PackedStructType &&
+                    pa->Lhs() && lawOn(538, "R11U538_OFF"))
+                    ovParent538(pa, true);
                 passigns->push_back(pa);
                 if (prt) {
                     if (!inPackage) {
@@ -30506,6 +30612,84 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         auto* rc9 = (UHDM::constant*)rhs;
                         rc9->VpiDecompile(cd9);
                         rc9->VpiValue("UINT:" + cd9);
+                        // § defparamNegValueKind538 (r11u538,
+                        // R11U538_DPNEGVAL_OFF; cases
+                        // tools/probe/r11u538repro/cases/dfp) — a NEGATIVE
+                        // defparam value is written with the kind Surelog's
+                        // evaluator gives the defparam expression
+                        // (DesignElaboration.cpp:2522 evalExpr, stamped by
+                        // NetlistElaboration.cpp:523-560 `uhdmValue()` /
+                        // `vpiValType()`): a unary minus is an Integer Value
+                        // (ExprBuilder.cpp:160-165, LValue::u_minus
+                        // Value.cpp:1245-1251) — `INT:-5` const type 7; any
+                        // other expression over unsized literals is computed
+                        // Unsigned (ExprBuilder.cpp:528-533 `set(uint64_t)`)
+                        // and wraps at 64 bits — `2 - 6` is
+                        // `UINT:18446744073709551612` const type 9, which
+                        // adjustSize then masks to the parameter's width.
+                        // Ours wrote `UINT:-5` (the plugin failed on it).
+                        if (cvd9.integer().isSigned() && cvd9.integer().isNegative() &&
+                            cvd9.integer().getBitWidth() <= 64 &&
+                            lawOn(538, "R11U538_DPNEGVAL_OFF")) {
+                            const syntax::ExpressionSyntax* dx538 = dpSetter538(body, ps);
+                            while (dx538 &&
+                                   dx538->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                dx538 = dx538->as<syntax::ParenthesizedExpressionSyntax>()
+                                            .expression;
+                            if (dx538) {
+                                auto sv538 = cvd9.integer().as<int64_t>();
+                                // r11v538 § defparamNegValueKind538
+                                // (R11V538_DPLEFTKIND_OFF; cases
+                                // tools/probe/v11u538repro/cases/dp e17,
+                                // e32) — Surelog's binary arithmetic
+                                // (LValue::plus/minus/mult/div/mod,
+                                // Value.cpp:1403-1580) takes the type of
+                                // its LEFT operand: `-5 * 2` and `-2 - 3`
+                                // are Integer (golden INT:-10 / INT:-5).
+                                bool int538 = dx538->kind == syntax::SyntaxKind::UnaryMinusExpression;
+                                if (!int538 && fixOn(538, "R11V538_DPLEFTKIND_OFF")) {
+                                    const syntax::ExpressionSyntax* lx538 = dx538;
+                                    for (int g538 = 0; lx538 && g538 < 64; g538++) {
+                                        auto k538 = lx538->kind;
+                                        if (k538 == syntax::SyntaxKind::ParenthesizedExpression)
+                                            lx538 = lx538->as<syntax::ParenthesizedExpressionSyntax>()
+                                                        .expression;
+                                        else if (k538 == syntax::SyntaxKind::AddExpression ||
+                                                 k538 == syntax::SyntaxKind::SubtractExpression ||
+                                                 k538 == syntax::SyntaxKind::MultiplyExpression ||
+                                                 k538 == syntax::SyntaxKind::DivideExpression ||
+                                                 k538 == syntax::SyntaxKind::ModExpression)
+                                            lx538 = lx538->as<syntax::BinaryExpressionSyntax>().left;
+                                        else {
+                                            int538 = k538 == syntax::SyntaxKind::UnaryMinusExpression;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (int538 && sv538) {
+                                    rc9->VpiValue("INT:" + std::to_string(*sv538));
+                                    rc9->VpiConstType(vpiIntConst);
+                                }
+                                else if (sv538) {
+                                    uint64_t uv538 = (uint64_t)*sv538;
+                                    // r11v538 (R11V538_DPMASK_OFF; case e16)
+                                    // — adjustSize masks the wrapped value
+                                    // to a typed parameter's width too
+                                    // (`int P`, `0 - 5`: golden
+                                    // UINT:4294967291).
+                                    uint32_t bw538 = ps.getType().getBitWidth();
+                                    if (bw538 && bw538 < 64 && fixOn(538, "R11V538_DPMASK_OFF"))
+                                        uv538 &= (uint64_t(1) << bw538) - 1;
+                                    std::string u538 = std::to_string(uv538);
+                                    rc9->VpiValue("UINT:" + u538);
+                                    rc9->VpiDecompile(u538);
+                                    rc9->VpiConstType(vpiUIntConst);
+                                }
+                                lawTrace(538, "§ defparamNegValueKind538",
+                                         joinPath(prefix, ps.name) + " " +
+                                             std::string(rc9->VpiValue()));
+                            }
+                        }
                     }
                     up->VpiValue("UINT:" + dd9);
                 }
@@ -30956,6 +31140,93 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             cs535->Typespec(rt535);
             rhsRt = rt535;
             lawTrace(535, "§ signedImplicitRhsIntTs535", joinPath(prefix, ps.name));
+        }
+        // § pkgArrParamRefValue538 (r11u538, R11U538_PKGARRREF_OFF; cases
+        // tools/probe/r11u538repro/cases/uar) — an UNPACKED-array module
+        // parameter whose value is a package parameter read as `p::NAME`
+        // (ibex `PMPRstAddr[16] = ibex_pkg::PmpAddrRst`) is the package's
+        // pattern tree, not a reference.  CompileHelper::getValue's
+        // `pkg::name` arm returns the package's complex value with the
+        // declaring parameter's typespec attached and flattens its pattern
+        // in place (third_party/Surelog/src/DesignCompile/
+        // CompileExpression.cpp:1067-1114, attachDeclParamTypespec :1040);
+        // the module listing gets a clone of it.  Measured on golden (grid
+        // uar u01-u07, u10, u12, u13): the definition listing's Rhs is an
+        // op75 at the `p::` prefix (the reference's start to its name's
+        // start), with no typespec, its operands copies of the package
+        // pattern's (at the package literals' spans, parented at the
+        // copy); every ref_typespec inside carries the module's name.  The
+        // elaborated default adds a ref_typespec named after the instance
+        // onto the parameter's own typespec, and a struct element's first
+        // operation carries the element width.  An override actual written
+        // `p::NAME` (u13) keeps the package tree's spans, typed by the
+        // package parameter's typespec.  The package's elaborated listing
+        // loses the parents of its pattern leaves (the in-place flatten
+        // installs fresh unparented constants).  Abstains on a bare
+        // imported name (u08: no `::`, the arm does not run), a package
+        // value that is not an operation, and any tree the clone does not
+        // know (only operation, constant, tagged_pattern, ref_obj).
+        // § unpArrOvParentClone538 (R11U538_OVPARENTCLONE_OFF) — the
+        // elaborated override of an unpacked-array parameter by the bare
+        // name of a parent parameter (`.P(Q)`, ibex
+        // `.PMPRstAddr(PMPRstAddr)`) is a clone of the parent's elaborated
+        // Rhs (ModuleInstance::getComplexValue, NetlistElaboration.cpp:
+        // 593-612 stamps the complex value bound by DesignElaboration), at
+        // the actual's span, every ref_typespec renamed to the child
+        // instance (u02, u04-u07, u10, u11).  Ours emitted the child's own
+        // declaration default.
+        const bool pst538 =
+            ps.getType().getCanonicalType().kind == SymbolKind::PackedStructType;
+        if (!inPackage && !funcScope && !isImported && pa && pa->Lhs() &&
+            (pst538 || ps.getType().getCanonicalType().kind ==
+                           SymbolKind::FixedSizeUnpackedArrayType) &&
+            lawOn(538, "R11U538_OFF")) {
+            std::string nm538 = prefix;
+            if (nm538.size() >= 2 && nm538.compare(nm538.size() - 2, 2, "::") == 0)
+                nm538.resize(nm538.size() - 2);
+            if (topView)
+                elabUarPa538()[joinPath(prefix, ps.name)] = pa;
+            auto pkgRef538 = [](const Expression* e) -> const ParameterSymbol* {
+                if (!e)
+                    return nullptr;
+                auto& x = stripImplicitConv(*e);
+                if (x.kind != ExpressionKind::NamedValue || !x.syntax ||
+                    x.syntax->kind != syntax::SyntaxKind::ScopedName)
+                    return nullptr;
+                auto& sy = x.as<NamedValueExpression>().symbol;
+                if (sy.kind != SymbolKind::Parameter || !sy.getParentScope() ||
+                    sy.getParentScope()->asSymbol().kind != SymbolKind::Package)
+                    return nullptr;
+                auto& sp = sy.as<ParameterSymbol>();
+                if (sp.getType().getCanonicalType().kind !=
+                    SymbolKind::FixedSizeUnpackedArrayType)
+                    return nullptr;
+                return &sp;
+            };
+            // The definition listing of an overridden body reads the declaration
+            // default (u02: `sub` instantiated only as `.P(Q)`).
+            const Expression* dflt538 =
+                topView ? (overridden ? nullptr : ps.getInitializer()) : defaultInit;
+            if (auto* sp538 = pst538 ? nullptr : pkgRef538(dflt538);
+                sp538 && lawOn(538, "R11U538_PKGARRREF_OFF")) {
+                auto& sn538 = stripImplicitConv(*dflt538).syntax->as<syntax::ScopedNameSyntax>();
+                SourceRange r538(sn538.sourceRange().start(), sn538.right->sourceRange().start());
+                uint32_t w538 = (uint32_t)ps.getType()
+                                    .getCanonicalType()
+                                    .as<FixedSizeUnpackedArrayType>()
+                                    .elementType.getBitWidth();
+                uarPkgRef538().push_back({pa, sp538, topView ? 1 : 0, nm538, r538, {}, w538});
+                lawTrace(538, "§ pkgArrParamRefValue538", prefix + " " + std::string(ps.name));
+            }
+            else if (topView && overridden && !cliOv && boundInit) {
+                if (auto* so538 = pst538 ? nullptr : pkgRef538(boundInit);
+                    so538 && lawOn(538, "R11U538_PKGARRREF_OFF")) {
+                    uarPkgRef538().push_back({pa, so538, 3, nm538, {}, {}, 0});
+                    lawTrace(538, "§ pkgArrParamRefValue538 ov", prefix + " " + std::string(ps.name));
+                }
+                else
+                    ovParent538(pa, pst538);
+            }
         }
         passigns->push_back(pa);
         // § unsizedBasedParamRhsSize106 — record this Rhs for the design-final
