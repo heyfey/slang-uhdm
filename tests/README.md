@@ -169,6 +169,18 @@ since the downstream command line (`-DSYNTHESIS`) can reach a rejection the
 corpus stages never see, and so does a baseline test the run did not produce
 (within `--filter`).
 
+**EQUIVALENT is not proof of the same design.** uhdm2rtlil's equivalence
+script (`equiv_make`, `equiv_simple`, `equiv_induct`, `equiv_status -assert`)
+can pass two netlists that differ in function. Example: the test
+`foreach_comb` writes `q_o[i] <= 1'b1` under `if (set_i[i])` in a `foreach`
+inside `always_ff`. Surelog's lane synthesizes three `$_DFFE_PN0P_`
+flip-flops `q_o_reg[0..2]`; the slang lane (v1.88 matrix, HEAD 1254ec2e8,
+database CMP_NOTEQUAL) synthesizes `assign q_o = 3'h0`, because the plugin
+drops the loop body. The check still reports "Proved 4 previously unproven
+$equiv cells" and the row reads EQUIVALENT. Read an EQUIVALENT row whose
+netlists differ as open until its database is equal; the check lives in the
+pinned uhdm2rtlil submodule and is not changed here.
+
 It needs the downstream toolchain built once inside the submodule:
 
     cd third_party/uhdm2rtlil && git submodule update --init --recursive
