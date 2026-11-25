@@ -18136,6 +18136,87 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
                 continue;
             }
+            // § strParamOvValue534 (r11u534, R11U534_STROVVAL_OFF) — a
+            // STRING-valued parameter override (`#(.msg("a message with
+            // spaces"))` on `parameter string msg = "none"`) is stamped from
+            // the instance's simple Value: NetlistElaboration::elab_parameters_
+            // (NetlistElaboration.cpp:535-573, the overridden arm) mints a
+            // constant with `value->uhdmValue()` / `decompiledValue()` /
+            // `getSize()` (STRING:<text>, the bare text, 8 bits per
+            // character), populated at the declaration's assign
+            // (populateCoreMembers(assign->getAssignId())) and typed by the
+            // parameter's own typespec.  No arm above takes a string value,
+            // so the generic tail below wrote the DECLARATION default
+            // (golden uhdm2rtlil string_param_with_space `u.msg`).  Grid
+            // tools/probe/r11u534repro/cases/strov.
+            else if (cvo.isString() && overridden && defaultInit &&
+                     lawOn(534, "R11U534_STROVVAL_OFF")) {
+                std::string sv534 = cvo.str();
+                // § strParamOvValue534, verifier fix (v11u534,
+                // R11V534_STRRAW_OFF) — Surelog's string Value holds the RAW
+                // characters of the literal, escapes unexpanded, and sizes
+                // them 8 bits each (`"a\tb"` -> STRING:a\tb size 32; grid
+                // tools/probe/v11u534repro/cases/strov t02); the same rule as
+                // ExprEmit's StringLiteral arm.  The actual (or the parameter
+                // chain it names) is read back to its literal.
+                if (boundInit && fixOn(534, "R11V534_STRRAW_OFF")) {
+                    const Expression* o534 = &stripImplicitConv(*boundInit);
+                    for (int h534 = 0;
+                         h534 < 8 && o534->kind == ExpressionKind::NamedValue; h534++) {
+                        auto& y534 = o534->as<NamedValueExpression>().symbol;
+                        if (y534.kind != SymbolKind::Parameter ||
+                            !y534.as<ParameterSymbol>().getInitializer())
+                            break;
+                        o534 = &stripImplicitConv(*y534.as<ParameterSymbol>().getInitializer());
+                    }
+                    if (o534->kind == ExpressionKind::StringLiteral) {
+                        std::string r534(o534->as<StringLiteral>().getRawValue());
+                        if (r534.size() >= 2 && r534.front() == '"' && r534.back() == '"')
+                            r534 = r534.substr(1, r534.size() - 2);
+                        sv534 = r534;
+                    }
+                }
+                lawTrace(534, "§ strParamOvValue534", std::string(ps.name) + " " + sv534);
+                auto* c = s.MakeConstant();
+                c->VpiDecompile(sv534);
+                c->VpiSize((int32_t)(sv534.size() * 8));
+                c->VpiValue("STRING:" + sv534);
+                c->VpiConstType(vpiStringConst);
+                c->VpiParent(pa);
+                setLoc(c, stripImplicitConv(*defaultInit).sourceRange);
+                if (wantTs) {
+                    auto* rt = s.MakeRef_typespec();
+                    std::string tsPrefix = prefix;
+                    if (tsPrefix.size() >= 2 &&
+                        tsPrefix.compare(tsPrefix.size() - 2, 2, "::") == 0)
+                        tsPrefix.resize(tsPrefix.size() - 2);
+                    rt->VpiFullName(tsPrefix);
+                    rt->VpiParent(c);
+                    c->Typespec(rt);
+                    rhsRt = rt;
+                }
+                pa->Rhs(c);
+                if (topView)
+                    elabParamConst[&ps] = c;
+                passigns->push_back(pa);
+                if (prt) {
+                    if (!inPackage) {
+                        pendingParamTs.push_back(
+                            {&ps, up, prt, rhsRt, typedParam});
+                    }
+                    else {
+                        auto* its = makeParamTs(ps, typedParam);
+                        if (typedParam)
+                            stampPkgTsInst(its);
+                        if (rhsRt)
+                            rhsRt->Actual_typespec(its);
+                        prt->Actual_typespec(its);
+                        if (typedParam || isRangedUntypedParam(ps))
+                            its->VpiParent(up);
+                    }
+                }
+                continue;
+            }
         }
         // A NO-DEFAULT param carries no direct Rhs (the bound initializer is
         // the override expression); the ELAB param_assign later SHARES the
@@ -30431,6 +30512,87 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             rtD9->VpiParent(paRhs9);
             ((UHDM::constant*)paRhs9)->Typespec(rtD9);
             rhsRt = rtD9;
+        }
+        // § mdimRefConcatKeepsRef534 (r11u534, R11U534_MDIMREFKEEP_OFF) — the
+        // elaborated default of a MULTI-DIMENSIONAL packed parameter that is
+        // the bare name of another multi-dimensional packed parameter whose
+        // initializer is a concatenation (`parameter lfsr_perm_t
+        // RndCnstLfsrPerm = RndCnstLfsrPermDefault`, `lfsr_perm_t = logic
+        // [31:0][4:0]`, the default `{160'h...}`) stays the `ref_obj` of that
+        // name.  NetlistElaboration::elab_parameters_ compiles the default
+        // with `isMultidimensional ? Reduce::No : Reduce::Yes`
+        // (NetlistElaboration.cpp:672-679, CompileHelper::isMultidimensional, CompileHelper.cpp:3359,
+        // reading the parameter's typespec ranges), and the referenced
+        // parameter's value is no simple constant to substitute: a multi-
+        // dimensional concatenation is kept as an operation (§
+        // multiDimPackedParamNoFold).  A referenced plain literal (grid
+        // wideref w22, w24) is substituted, a one-dimensional target folds
+        // (w11, w34), a scoped `p::D` abstains (w31).  Ours folded the
+        // 160-bit value into a UINT constant the plugin reads as `1'x`
+        // (uhdm2rtlil ibex_dummy_instr .. ibex_top_tracing).  Grid
+        // tools/probe/r11u534repro/cases/wideref w21, w23, w25, w29, w30,
+        // w32, w33, w35.
+        if (topView && !inPackage && !isImported && !overridden && pa->Rhs() &&
+            pa->Rhs()->UhdmType() == UHDM::uhdmconstant && ps.getInitializer() &&
+            lawOn(534, "R11U534_MDIMREFKEEP_OFF")) {
+            auto mdim534 = [](const ParameterSymbol& q) {
+                const DeclaredType* dt = q.getDeclaredType();
+                if (!dt || !dt->getTypeSyntax() ||
+                    dt->getTypeSyntax()->kind == syntax::SyntaxKind::ImplicitType)
+                    return 0;
+                const Type* t = &q.getType();
+                if (t->kind == SymbolKind::TypeAlias)
+                    t = &t->as<TypeAliasType>().targetType.getType();
+                int n = 0;
+                while (t->kind == SymbolKind::PackedArrayType) {
+                    n++;
+                    t = &t->as<PackedArrayType>().elementType;
+                }
+                return n;
+            };
+            auto& r534 = stripImplicitConv(*ps.getInitializer());
+            if (mdim534(ps) >= 2 && r534.kind == ExpressionKind::NamedValue &&
+                r534.syntax && r534.syntax->kind == syntax::SyntaxKind::IdentifierName) {
+                auto& sy534 = r534.as<NamedValueExpression>().symbol;
+                if (sy534.kind == SymbolKind::Parameter) {
+                    auto& rp534 = sy534.as<ParameterSymbol>();
+                    // Verifier fix (v11u534, R11V534_MDIMCHAIN_OFF): a
+                    // chain `C = B`, `B = A`, A a concatenation keeps C's
+                    // reference too (golden ref_obj B at C; grid
+                    // tools/probe/v11u534repro/cases/mdim m03): the walk
+                    // follows bare multi-dimensional parameter names to the
+                    // concatenation.
+                    const Expression* e534 =
+                        rp534.getInitializer() ? &stripImplicitConv(*rp534.getInitializer())
+                                               : nullptr;
+                    for (int h534 = 0; e534 && h534 < 8 &&
+                                       e534->kind == ExpressionKind::NamedValue &&
+                                       fixOn(534, "R11V534_MDIMCHAIN_OFF");
+                         h534++) {
+                        if (!e534->syntax ||
+                            e534->syntax->kind != syntax::SyntaxKind::IdentifierName)
+                            break;
+                        auto& q534 = e534->as<NamedValueExpression>().symbol;
+                        if (q534.kind != SymbolKind::Parameter ||
+                            mdim534(q534.as<ParameterSymbol>()) < 2 ||
+                            !q534.as<ParameterSymbol>().getInitializer())
+                            break;
+                        e534 = &stripImplicitConv(*q534.as<ParameterSymbol>().getInitializer());
+                    }
+                    if (mdim534(rp534) >= 2 && e534 &&
+                        e534->kind == ExpressionKind::Concatenation) {
+                        // Swapped in by the design-final drain: every
+                        // reader of this listing (an override actual
+                        // `.StatePerm(RndCnstLfsrPerm)` folds through it,
+                        // golden BIN at the formal) still sees the value.
+                        mdimRefKeep534().push_back(
+                            {pa, std::string(rp534.name), joinPath(prefix, rp534.name),
+                             r534.sourceRange});
+                        lawTrace(534, "§ mdimRefConcatKeepsRef534",
+                                 prefix + std::string(ps.name));
+                    }
+                }
+            }
         }
         passigns->push_back(pa);
         // § unsizedBasedParamRhsSize106 — record this Rhs for the design-final

@@ -976,4 +976,20 @@ inline std::set<const UHDM::any*>& tdArrBareLocals529() {
     return v;
 }
 
+// Pass 534 (r11u534) — § mdimRefConcatKeepsRef534's record: the elaborated
+// param_assigns of a multi-dimensional packed parameter defaulted to the bare
+// name of a multi-dimensional concatenation-valued parameter, and that
+// reference (name, full name, span).  The design-final drain makes the Rhs the
+// reference's `ref_obj`.
+struct MdimRefKeep534 {
+    UHDM::param_assign* pa;
+    std::string name;
+    std::string full;
+    slang::SourceRange range;
+};
+inline std::vector<MdimRefKeep534>& mdimRefKeep534() {
+    static std::vector<MdimRefKeep534> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

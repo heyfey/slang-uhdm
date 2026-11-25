@@ -41116,6 +41116,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     r0->kind != syntax::SyntaxKind::SignedCastExpression)
                     return e0;
                 auto& scs0 = r0->as<syntax::SignedCastExpressionSyntax>();
+                // § constCastIsCastOp534 — an inner `const'(x)` under a size
+                // cast (`4'(const'(a))`, grid ccast c06) is the vpiCastOp
+                // operation as well, spanned over its own text.
+                if (scs0.signing.kind == parsing::TokenKind::ConstKeyword &&
+                    lawOn(534, "R11U534_CONSTCAST_OFF")) {
+                    auto* co0 = s.MakeOperation();
+                    co0->VpiOpType(vpiCastOp);
+                    co0->VpiParent(op);
+                    setLoc(co0, r0->sourceRange());
+                    UHDM::any* a0 = e0;
+                    if (e0->UhdmType() == UHDM::uhdmoperation &&
+                        ((UHDM::operation*)e0)->VpiOpType() == vpiCastOp &&
+                        !((UHDM::operation*)e0)->Typespec() &&
+                        ((UHDM::operation*)e0)->Operands() &&
+                        ((UHDM::operation*)e0)->Operands()->size() == 1)
+                        a0 = (*((UHDM::operation*)e0)->Operands())[0];
+                    auto* ov0 = s.MakeAnyVec();
+                    a0->VpiParent(co0);
+                    ov0->push_back(a0);
+                    co0->Operands(ov0);
+                    lawTrace(534, "§ constCastIsCastOp534", "inner");
+                    return (UHDM::any*)co0;
+                }
                 auto* sc0 = s.MakeSys_func_call();
                 sc0->VpiName("$" + std::string(scs0.signing.valueText()));
                 sc0->VpiParent(op);
@@ -41146,6 +41169,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // signed'(x)/unsigned'(x) -> a $signed/$unsigned
                 // sys_func_call wrapping the operand (static_cast_simple).
                 auto& scs9 = effCastSyn->as<syntax::SignedCastExpressionSyntax>();
+                // § constCastIsCastOp534 (r11u534, R11U534_CONSTCAST_OFF) — a
+                // `const'(x)` cast is NOT a sign cast to Surelog: paCast
+                // (CompileExpression.cpp:3224-3236) mints the `$signed` /
+                // `$unsigned` sys_func_call only for a Signing_Signed /
+                // Signing_Unsigned casting type; every other casting type,
+                // Const_type included, is the vpiCastOp operation of
+                // :3238-3250, spanned over the whole cast
+                // (populateCoreMembers(parent, parent)), its operand the
+                // compiled expression; the Const_type yields no typespec
+                // (golden lrm_const_cast).  Ours wrote a `$const`
+                // sys_func_call.  Grid tools/probe/r11u534repro/cases/ccast.
+                if (scs9.signing.kind == parsing::TokenKind::ConstKeyword &&
+                    lawOn(534, "R11U534_CONSTCAST_OFF")) {
+                    lawTrace(534, "§ constCastIsCastOp534", std::string(rawText(effCastSyn->sourceRange())));
+                    auto* cop = s.MakeOperation();
+                    cop->VpiOpType(vpiCastOp);
+                    cop->VpiParent(parent);
+                    setLoc(cop, effCastSyn->sourceRange());
+                    const Expression* inner534 = &conv.operand();
+                    while (inner534->kind == ExpressionKind::Conversion &&
+                           (inner534->as<ConversionExpression>().isImplicit() ||
+                            !inner534->syntax || inner534->syntax == effCastSyn))
+                        inner534 = &inner534->as<ConversionExpression>().operand();
+                    auto* ops534 = s.MakeAnyVec();
+                    if (auto* a534 = [&] {
+                            CastOperand161v co534(castOperandDepth161v);
+                            return emitExpr(*inner534, cop, prefix, netMap);
+                        }())
+                        ops534->push_back(a534);
+                    cop->Operands(ops534);
+                    return cop;
+                }
                 auto* sc9 = s.MakeSys_func_call();
                 std::string kw9(scs9.signing.valueText());
                 sc9->VpiName("$" + kw9);

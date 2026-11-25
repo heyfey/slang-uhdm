@@ -30143,6 +30143,27 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
         // they were, because neither reaches emitSyntaxExpr.
         case syntax::SyntaxKind::SignedCastExpression: {
             auto& sce = syn.as<syntax::SignedCastExpressionSyntax>();
+            // § constCastIsCastOp534, verifier fix (v11u534,
+            // R11V534_CONSTSYN_OFF) — the syntax view's `const'(x)` (a
+            // generate-block continuous assign, grid
+            // tools/probe/v11u534repro/cases/ccast k06) is the vpiCastOp
+            // operation over its operand as well, not a `$const` call
+            // (CompileExpression.cpp:3238-3250).
+            if (sce.signing.kind == parsing::TokenKind::ConstKeyword &&
+                lawFixOn(534, "R11U534_CONSTCAST_OFF") &&
+                fixOn(534, "R11V534_CONSTSYN_OFF")) {
+                auto* co534 = s.MakeOperation();
+                co534->VpiOpType(vpiCastOp);
+                co534->VpiParent(parent);
+                setLoc(co534, syn.sourceRange());
+                if (auto* a534 = emitSyntaxExpr(*sce.inner, co534)) {
+                    auto* ov534 = s.MakeAnyVec();
+                    ov534->push_back(a534);
+                    co534->Operands(ov534);
+                }
+                lawTrace(534, "§ constCastIsCastOp534", "syntax");
+                return co534;
+            }
             auto* sfc = s.MakeSys_func_call();
             sfc->VpiName("$" + std::string(sce.signing.valueText()));
             sfc->VpiParent(parent);

@@ -29126,6 +29126,19 @@ UHDM::design* UhdmExporter::exportDesign() {
     };
     // r11u287's design-final steps, after every drain above.
     auto final287 = [&](UHDM::design* d287) -> UHDM::design* {
+    // § mdimRefConcatKeepsRef534 — the recorded elaborated defaults become
+    // the `ref_obj` of the referenced name (law at the recording site,
+    // ParamEmit.cpp emitParameters), after every reader of the listing ran;
+    // here, at the head of the final pass, every return path reaches it.
+    for (auto& k534 : mdimRefKeep534()) {
+        auto* ro534 = s.MakeRef_obj();
+        ro534->VpiName(k534.name);
+        ro534->VpiFullName(k534.full);
+        ro534->VpiParent(k534.pa);
+        setLoc(ro534, k534.range);
+        k534.pa->Rhs(ro534);
+    }
+    mdimRefKeep534().clear();
     // § aliasTdMembTsInstAtAlias484 (r11u484, R11U484_ALIASMEMBINST_OFF;
     // cases tools/probe/r11u484repro/cases/RV) -- a package typedef whose
     // written base is another typedef (`typedef op_t op2_t;`) is Surelog's

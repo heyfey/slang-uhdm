@@ -22025,6 +22025,19 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         av9->VpiParent(m);
                         setLoc(av9, nameSpan(it.sym->location, it.sym->name));
                         av9->VpiVisibility(1);
+                        // § elabArrayVarAttrs534 — the bare array_var of an
+                        // unpacked-array typedef (`(* keep *) mem_t m;`) is
+                        // makeVar_'s object too (ElaborationStep.cpp:2451):
+                        // it carries the declaration's attributes (grid attr
+                        // a10).
+                        if (!it.port && lawOn(534, "R11U534_ARRVARATTR_OFF"))
+                            if (auto* at534 = findAttrs(it.sym); at534 && !at534->empty()) {
+                                auto* v534 = s.MakeAttributeVec();
+                                for (auto* ua : *at534)
+                                    v534->push_back(ua);
+                                av9->Attributes(v534);
+                                lawTrace(534, "§ elabArrayVarAttrs534", fullName);
+                            }
                         // An assignment-pattern initializer rides the elab
                         // array_var as vpiExpr (the def view keeps the
                         // net-decl-assign); leaf constants stay unparented
@@ -22481,6 +22494,24 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         if (auto* av = (implicitNet || realVar)
                            ? nullptr
                            : emitArrayVar(*it.sym, name, fullName, m, ts)) {
+            // § elabArrayVarAttrs534 (r11u534, R11U534_ARRVARATTR_OFF) — the
+            // elaborated array_var of an attributed body declaration
+            // (`(* ram_style = "block" *) logic [7:0] mem [0:15];`) carries
+            // the declaration's attributes: Surelog makeVar_ ends with
+            // `obj->Attributes(sig->attributes())` on the array_var it built
+            // (ElaborationStep.cpp:2451; the array_var of :2220), the inner
+            // vpiReg none.  The def-view attribute objects are shared, as the
+            // array_net arm above does.  Ours wrote none (uhdm2rtlil
+            // mem_decl_attrs lost no_rw_check / ram_style).  Grid
+            // tools/probe/r11u534repro/cases/attr.
+            if (!av->Attributes() && lawOn(534, "R11U534_ARRVARATTR_OFF"))
+                if (auto* attrs534 = findAttrs(it.sym); attrs534 && !attrs534->empty()) {
+                    auto* av534 = s.MakeAttributeVec();
+                    for (auto* ua : *attrs534)
+                        av534->push_back(ua);
+                    av->Attributes(av534);
+                    lawTrace(534, "§ elabArrayVarAttrs534", fullName);
+                }
             topNets[it.sym] = av;
             sigOrder.emplace_back(it.sym, av);
             // § regTdArrElabIsNet251 (predicate above).
