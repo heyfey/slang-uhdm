@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3701. Cases in the gate: 36036, tied to one law 34785, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3027;
+Laws with a commit on this branch: 3032;
 laws with cases in the gate: 2713.
 
 ## 1. Laws
@@ -22679,7 +22679,7 @@ laws with cases in the gate: 2713.
 - cases in the evidence (tools/probe/): none
 
 ### `pkgLocalTdBeatsImport541`
-- commits: none on this branch
+- commits: 1f3873a0c
 - pass: r11u541repro (verified by v11u541repro)
 - switches: R11U541_OFF R11U541_PKGLOCALTD_OFF R11U541_SCOPEDCAST_OFF R11U541_TPAGGOVRDEF_OFF R11U541_UNPPKAGG_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(2) src/ParamEmit.cpp(6)
@@ -26041,7 +26041,7 @@ laws with cases in the gate: 2713.
 - cases in the evidence (tools/probe/): none
 
 ### `scopedPkgTdCastListing541`
-- commits: none on this branch
+- commits: 1f3873a0c
 - pass: r11u541repro (verified by v11u541repro)
 - switches: R11U541_OFF R11U541_PKGLOCALTD_OFF R11U541_SCOPEDCAST_OFF R11U541_TPAGGDFLT_OFF R11U541_TPAGGOVRDEF_OFF
 - source: src/ExprEmit.cpp(2)
@@ -28833,7 +28833,7 @@ laws with cases in the gate: 2713.
 - cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t01_pkg_ca/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t03_mod_table/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t05_logic_param/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? r11u522repro/cases/T/t07_narrow_lhs/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `tpAggDefaultBindsAtParam541`
-- commits: none on this branch
+- commits: 1f3873a0c
 - pass: r11u541repro (verified by v11u541repro)
 - switches: R11U541_OFF R11U541_PKGLOCALTD_OFF R11U541_SCOPEDCAST_OFF R11U541_TPAGGDFLT_OFF R11U541_TPAGGOVRDEF_OFF
 - source: src/TypeEmit.cpp(2)
@@ -28841,7 +28841,7 @@ laws with cases in the gate: 2713.
 - cases in the evidence (tools/probe/): r11u541repro/cases/EA/e05_vec_td_pk_unp/dut.sv? r11u541repro/cases/NM/n01_pkgfunc_local/dut.sv? r11u541repro/cases/NM/n02_modfunc_local/dut.sv? r11u541repro/cases/NM/n03_modfunc_pkgtd_import/dut.sv? r11u541repro/cases/NM/n04_modfunc_pkgtd_scoped/dut.sv? r11u541repro/cases/NM/n05_pkgfunc_packed_ret/dut.sv? r11u541repro/cases/NM/n06_pkgfunc_no_literal/dut.sv? r11u541repro/cases/NM/n13_param_cast_modtd/dut.sv? r11u541repro/cases/SM/s01_tp_default_struct_member_tp/dut.sv? r11u541repro/cases/SM/s04_tp_default_struct_member_tp_param/dut.sv? r11u541repro/cases/TP/t08_output_port/dut.sv? v11u541repro/cases/EA/ea02_union/dut.sv? v11u541repro/cases/EA/ea05_unpacked_struct_member/dut.sv? v11u541repro/cases/EA/ea06_pkg_var/dut.sv? v11u541repro/cases/EA/ea07_func_local/dut.sv? v11u541repro/cases/EA/ea08_dynamic/dut.sv? v11u541repro/cases/EA/ea09_packed_td_elem/dut.sv? v11u541repro/cases/EA/ea10_wire/dut.sv? v11u541repro/cases/EA/ea11_genscope/dut.sv? v11u541repro/cases/EA/ea13_param_dims/dut.sv? v11u541repro/cases/EA/ea14_struct_scoped_pkg/dut.sv? v11u541repro/cases/EA/ea15_unp_of_unp/dut.sv? v11u541repro/cases/PL/pl04_uses_port_param_cast_func/dut.sv? v11u541repro/cases/PL/pl05_chain3_c_shadows_a/dut.sv? v11u541repro/cases/PL/pl06_chain_mid_shadows/dut.sv? v11u541repro/cases/PL/pl11_local_dep_on_import/dut.sv? v11u541repro/cases/PL/pl13_both_imported_mod/dut.sv? v11u541repro/cases/PLX/px19_two_pkgs_same_name_noshadow/dut.sv? v11u541repro/cases/PLX/px20_chain3_noshadow/dut.sv? v11u541repro/cases/PLX/px21_chain_mid_noshadow/dut.sv? v11u541repro/cases/PLX/px22_local_dep_noshadow/dut.sv? v11u541repro/cases/PLX/px23_func_noshadow/dut.sv? v11u541repro/cases/SC/sc03_pkg_func/dut.sv? v11u541repro/cases/SC/sc04_genblock/dut.sv? v11u541repro/cases/SC/sc07_mixed_bare_scoped/dut.sv? v11u541repro/cases/SC/sc08_pkg_localparam/dut.sv? v11u541repro/cases/SC/sc09_interface/dut.sv? v11u541repro/cases/SC/sc11_unit_localparam/dut.sv? v11u541repro/cases/SM/sm03_union_default/dut.sv? v11u541repro/cases/SM/sm05_body_param/dut.sv? v11u541repro/cases/TP/tp01_union_ovr/dut.sv? v11u541repro/cases/TP/tp06_unpacked_dim/dut.sv? v11u541repro/cases/TP/tp08_int_default/dut.sv? v11u541repro/cases/TP/tp09_inout_wire/dut.sv? v11u541repro/cases/TP/tp13_struct_default_ovr/dut.sv?
 
 ### `tpAggOvrDefPortDefault541`
-- commits: none on this branch
+- commits: 1f3873a0c
 - pass: r11u541repro (verified by v11u541repro)
 - switches: R11U541_OFF R11U541_TPAGGOVRDEF_OFF R11U541_UNPPKAGG_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -31335,7 +31335,7 @@ laws with cases in the gate: 2713.
 - cases in the evidence (tools/probe/): r11u538repro/cases/uar/u04_struct_elem/dut.sv? r11u538repro/cases/uar/u05_ibex_shape/dut.sv? r11u538repro/cases/uar/u07_default_key/dut.sv? r11u538repro/cases/uar/u08_import_bare/dut.sv? r11u538repro/cases/uar/u10_two_level/dut.sv? v11u538repro/cases/dp/e10_neg_int_unsigned/dut.sv? v11u538repro/cases/dp/e11_neg_logic8/dut.sv? v11u538repro/cases/dp/e22_neg_width/dut.sv? v11u538repro/cases/dp/e24_neg_unsigned_sized/dut.sv? v11u538repro/cases/dp/e29_neg_big/dut.sv? v11u538repro/cases/dp/e30_neg_untyped_big/dut.sv? v11u538repro/cases/dp/e31_double_neg/dut.sv? v11u538repro/cases/dp/e33_neg_hex/dut.sv? v11u538repro/cases/dp/e36_dp_and_ov/dut.sv? v11u538repro/cases/dp/e39_neg_top_param/dut.sv? v11u538repro/cases/pk/a02_arr_struct_named/dut.sv? v11u538repro/cases/pk/a04_packed_elem/dut.sv? v11u538repro/cases/pk/a05_unp2d/dut.sv? v11u538repro/cases/pk/a06_index_keys/dut.sv? v11u538repro/cases/pk/a07_int_elems/dut.sv? v11u538repro/cases/pk/a11_pkg_alias/dut.sv? v11u538repro/cases/pk/a12_pkg_expr_elems/dut.sv? v11u538repro/cases/pk/a18_struct_nested/dut.sv? v11u538repro/cases/pk/a23_enum_arr/dut.sv? v11u538repro/cases/pk/a24_two_modules/dut.sv? v11u538repro/cases/pk/a25_direct_and_param/dut.sv? v11u538repro/cases/pk/a28_unsized_elems/dut.sv? v11u538repro/cases/pk/a29_ov_pkgref_arr_struct/dut.sv? v11u538repro/cases/pk/a30_iface_param/dut.sv? v11u538repro/cases/pk/a32_gen_shadow/dut.sv? v11u538repro/cases/pk/a35_struct_gen_lit/dut.sv?
 
 ### `unpArrPkAggElemTs541`
-- commits: none on this branch
+- commits: 1f3873a0c
 - pass: r11u541repro (verified by v11u541repro)
 - switches: R11U541_OFF R11U541_PKGLOCALTD_OFF R11U541_TPAGGOVRDEF_OFF R11U541_UNPPKAGG_OFF
 - source: src/TypeEmit.cpp(2)
