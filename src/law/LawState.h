@@ -1090,4 +1090,15 @@ inline std::vector<std::pair<UHDM::any*, const UHDM::any*>>& phantomLead547() {
     return v;
 }
 
+// v11u548 fix ELABVIEW: true while srlgBitsFoldArg answers for the
+// ELABORATED listing (its elabView argument).  § dimDottedBaseResolves548
+// and § dimTypeNameFullySpec548 describe the DEFINITION compile only; the
+// elaborated listing folds those `$bits` (golden v11u548 DB/d11, d14, BF
+// f02, f04, f07: no sys_func_call under uhdmtopModules), so there the two
+// laws keep the answer they replaced.
+inline bool& bitsFoldElab548() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -12477,13 +12477,30 @@ static void appendTokenText(const slang::syntax::SyntaxNode& n,
 // that read them, so `logic [pack::W-1:0]` carries a literal bound.  A
 // parameter of the enclosing MODULE, or a genvar, does not.  A `$bits(t)` in
 // a bound folds at the same compile, so a TYPE name is resolved too.
+static bool r9TypeFullySpec548(const slang::ast::Type& type, int depth,
+                               bool unitResolves, bool bodyResolves);
 static bool r9DimNamesResolved(const slang::syntax::SyntaxNode& n,
                                const slang::ast::Scope* scope,
                                bool unitResolves, bool bodyResolves = false) {
     using SK = slang::syntax::SyntaxKind;
     using namespace slang::ast;
-    if (n.kind == SK::ScopedName)
+    // § dimDottedBaseResolves548 (r11u548, R11U548_DIMDOTNAME_OFF) — slang
+    // spells a struct-parameter MEMBER read (`K.tagWidth`) as a ScopedName with
+    // a `.` separator; only the `::` form is a package name.  Surelog's bound
+    // reads the base `K` (a module parameter: a ref_obj in the definition's
+    // typespec, CompileExpression's hier_path arm), so the dotted name is
+    // resolved exactly when its base is: golden bits_cfg_struct keeps
+    // `$bits(entry_t)` (entry_t's `tag_t` is `logic [K.tagWidth-1:0]`) in the
+    // definition listing.  Grid tools/probe/r11u548repro/cases/BF.
+    if (n.kind == SK::ScopedName) {
+        auto& sn548 = n.as<slang::syntax::ScopedNameSyntax>();
+        if (sn548.separator.kind == slang::parsing::TokenKind::Dot &&
+            lawOn(548, "R11U548_DIMDOTNAME_OFF") &&
+            !(bitsFoldElab548() && fixOn(548, "R11V548_ELABVIEW_OFF")))
+            return r9DimNamesResolved(*sn548.left, scope, unitResolves,
+                                      bodyResolves);
         return true; // pkg::W — package-resolved by construction
+    }
     if (n.kind == SK::IdentifierName || n.kind == SK::IdentifierSelectName) {
         if (!scope)
             return false;
@@ -12498,6 +12515,19 @@ static bool r9DimNamesResolved(const slang::syntax::SyntaxNode& n,
             return false;
         if (sym->kind == SymbolKind::Genvar)
             return false;
+        // § dimTypeNameFullySpec548 (r11u548, R11U548_DIMTYPENAME_OFF) — a
+        // TYPEDEF name inside a bound (`logic [$bits(fl_t)-1:0] mask`) leaves
+        // the inner `$bits` a sys_func_call over a ref_obj unless that
+        // typedef is itself fully specified (compileBits, the same
+        // isFullySpecified test), so the bound is resolved exactly when the
+        // named type is: golden typedef_bits_child_port_actual keeps
+        // `$bits(ex_t)` in mid's definition (fl_t's `res_addr_t` is `logic
+        // [AW-LSB-1:0]`).  Grid tools/probe/r11u548repro/cases/BF.
+        if (sym->kind == SymbolKind::TypeAlias &&
+            lawOn(548, "R11U548_DIMTYPENAME_OFF") &&
+            !(bitsFoldElab548() && fixOn(548, "R11V548_ELABVIEW_OFF")))
+            return r9TypeFullySpec548(sym->as<TypeAliasType>(), 0, unitResolves,
+                                      bodyResolves);
         if (sym->kind != SymbolKind::Parameter &&
             sym->kind != SymbolKind::TypeParameter &&
             sym->kind != SymbolKind::Specparam)
@@ -12552,6 +12582,45 @@ static bool r9DimsLiteral(const slang::syntax::SyntaxNode& n,
         if (auto* c = n.childNode(i))
             if (!r9DimsLiteral(*c, scope, unitResolves, bodyResolves))
                 return false;
+    return true;
+}
+
+// § dimTypeNameFullySpec548 — srlgFullySpecType's walk with the caller's
+// view flags (a typedef named inside a bound).
+static bool r9TypeFullySpec548(const slang::ast::Type& type, int depth,
+                               bool unitResolves, bool bodyResolves) {
+    using namespace slang::ast;
+    if (depth > 8)
+        return false;
+    const Type* cur = &type;
+    while (cur->kind == SymbolKind::TypeAlias) {
+        auto& ta = cur->as<TypeAliasType>();
+        if (auto* sy = ta.getSyntax())
+            if (!r9DimsLiteral(*sy, ta.getParentScope(), unitResolves, bodyResolves))
+                return false;
+        cur = &ta.targetType.getType();
+    }
+    auto& c = cur->getCanonicalType();
+    if (c.kind == SymbolKind::PackedStructType) {
+        for (auto& f : c.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+            const DeclaredType* dt = f.getDeclaredType();
+            const Scope* fsc = f.getParentScope();
+            if (auto* ts = dt->getTypeSyntax())
+                if (!r9DimsLiteral(*ts, fsc, unitResolves, bodyResolves))
+                    return false;
+            if (auto* ds = dt->getDimensionSyntax())
+                for (auto d : *ds)
+                    if (!r9DimsLiteral(*d, fsc, unitResolves, bodyResolves))
+                        return false;
+            if (!r9TypeFullySpec548(f.getType(), depth + 1, unitResolves,
+                                    bodyResolves))
+                return false;
+        }
+        return true;
+    }
+    if (c.isUnpackedArray() || c.isPackedArray())
+        return r9TypeFullySpec548(*c.getArrayElementType(), depth + 1,
+                                  unitResolves, bodyResolves);
     return true;
 }
 
@@ -12852,6 +12921,13 @@ static int packedDimCountE(const Type& t) {
 bool UhdmExporter::srlgBitsFoldArg(const slang::ast::Expression& arg0,
                                    bool elabView) {
     using namespace slang::ast;
+    // v11u548 fix ELABVIEW — the view reaches r9DimNamesResolved's two
+    // pass-548 arms (LawState.h bitsFoldElab548); restored on every return.
+    struct ElabView548 {
+        bool saved = bitsFoldElab548();
+        explicit ElabView548(bool v) { bitsFoldElab548() = v; }
+        ~ElabView548() { bitsFoldElab548() = saved; }
+    } elabView548(elabView);
     auto& arg = stripImplicitConv(arg0);
     // A TYPE argument always resolves; only full specification is in doubt —
     // EXCEPT when the name is a type parameter's, which `getTypespec` cannot
@@ -51544,8 +51620,21 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (as131.kind != ExpressionKind::DataType || !as131.type)
                         continue;
                     auto k131 = as131.type->kind;
+                    // § sysCallKwVecTypeArg548 (r11u548,
+                    // R11U548_KWVECARG_OFF) — a keyword vector type written
+                    // inline (`$bits(logic [15:0])`, `bit [1:0][2:0]`) is the
+                    // same keyword node to Surelog (compileBits' paIntVec_*
+                    // arm, CompileExpression.cpp:5961-5970, takes the
+                    // keyword as the typespec node): the call and its fold
+                    // span the NAME alone (golden BitsOfPackedType
+                    // `$bits(logic [31:0])` 7:23-7:28).  Grid
+                    // tools/probe/r11u548repro/cases/BK.
+                    const bool kwVec548 =
+                        k131 == SymbolKind::PackedArrayType && as131.syntax &&
+                        syntax::IntegerTypeSyntax::isKind(as131.syntax->kind) &&
+                        lawOn(548, "R11U548_KWVECARG_OFF");
                     if (k131 == SymbolKind::PredefinedIntegerType ||
-                        k131 == SymbolKind::ScalarType) {
+                        k131 == SymbolKind::ScalarType || kwVec548) {
                         kwSpan131 = SourceRange(expr.sourceRange.start(),
                                                 expr.sourceRange.start() +
                                                     name.size());

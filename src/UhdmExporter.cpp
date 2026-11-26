@@ -19667,7 +19667,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (sub.flags.has(MethodFlags::DPIImport))
                 return;
             for (auto* a155 : sub.getArguments()) {
-                if (&a155->getType().getCanonicalType() != ct155)
+                if (&tfArgWriterCanon548(*a155) != ct155)
                     continue;
                 auto* dt155 = static_cast<const Symbol*>(a155)->getDeclaredType();
                 auto* ts155 = dt155 ? dt155->getTypeSyntax() : nullptr;
@@ -19742,7 +19742,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                     else
                         continue;
                     for (auto* a : args) {
-                        if (&a->getType().getCanonicalType() != ct155)
+                        if (&tfArgWriterCanon548(*a) != ct155)
                             continue;
                         auto* dt = static_cast<const Symbol*>(a)->getDeclaredType();
                         auto* tsy = dt ? dt->getTypeSyntax() : nullptr;
@@ -19780,7 +19780,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                             if (cm155.kind == SymbolKind::Subroutine)
                                 for (auto* a155 :
                                      cm155.as<SubroutineSymbol>().getArguments())
-                                    if (&a155->getType().getCanonicalType() == ct155)
+                                    if (&tfArgWriterCanon548(*a155) == ct155)
                                         poison155 = true;
                     }
                 }
@@ -21525,6 +21525,26 @@ UHDM::design* UhdmExporter::exportDesign() {
                             continue;
                     }
                     auto e9 = dsyn9->sourceRange().end();
+                    // § pkgTdStretchFirstDim548 (r11u548,
+                    // R11U548_STRETCHDIM_OFF) — the end-only move is
+                    // UhdmWriter's writeNets `populateCoreMembers(
+                    // InvalidNodeId, dimensions, ts)`: `dimensions` is the
+                    // declarator's FIRST unpacked dimension node, so a
+                    // `pkg::t m [2][4]` ends after `[2]` (golden
+                    // array2d_row_default_elem_write `p::t` 40:13, ours
+                    // 40:16; the module twin structTypedefUseEnd already reads
+                    // dimensions[0]).  A declarator with an initializer keeps
+                    // the whole-declarator end it had.  Grid
+                    // tools/probe/r11u548repro/cases/SD.
+                    if (dsyn9->kind == syntax::SyntaxKind::Declarator &&
+                        lawOn(548, "R11U548_STRETCHDIM_OFF")) {
+                        auto& dd548 = dsyn9->as<syntax::DeclaratorSyntax>();
+                        if (dd548.dimensions.size() > 1 && !dd548.initializer) {
+                            e9 = dd548.dimensions[0]->sourceRange().end();
+                            lawTrace(548, "§ pkgTdStretchFirstDim548",
+                                     std::string(member.name));
+                        }
+                    }
                     if (e9 != SourceLocation::NoLocation) {
                         tsP->VpiEndLineNo((uint32_t)sm->getLineNumber(e9));
                         tsP->VpiEndColumnNo(

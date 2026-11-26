@@ -17837,4 +17837,47 @@ inline bool lifetimeChainAutomatic494(const UHDM::any* p) {
     return false;
 }
 
+// § tfArgUnpackedFormalWrites548 (r11u548, R11U548_UNPKFORMAL_OFF) — a
+// subroutine formal written `<typedef> name [dims]` relocates the typedef's
+// shared object like a plain `<typedef> name`: Surelog's
+// CompileHelper::compileTfPortList (CompileStmt.cpp:1958-1973) compiles the
+// unpacked dimensions onto the io_decl and then runs `compileTypespec` on the
+// data-type node and `populateCoreMembers(type, type, ts)` on the result, the
+// dimensions never reaching the typespec.  The writer scans compare the
+// formal's canonical type with the typedef's; this answers the element type
+// under any unpacked dimension (fixed, dynamic, associative, queue), or the
+// type itself when the law is off.  Golden tf_formal_array_elem_select
+// `opnd_t` 10:43 (the second function's `input opnd_t arr [2]`), where ours
+// kept the declaration's 6:9.  Grid tools/probe/r11u548repro/cases/UA.
+// v11u548 fix TASKFORMAL: the formal of a TASK does not — golden v11u548
+// UF/u01 (`output o_t arr [2]`) and u14 (`input o_t arr [2]`) keep `o_t` at
+// its declaration 1:9 — so the dimension strip applies to function formals
+// only (a task's plain formal keeps the answer it had).
+inline const Type& tfArgWriterCanon548(const slang::ast::FormalArgumentSymbol& a) {
+    const Type& t0 = a.getType();
+    const Type* t = &t0.getCanonicalType();
+    if (!lawOn(548, "R11U548_UNPKFORMAL_OFF"))
+        return *t;
+    if (fixOn(548, "R11V548_TASKFORMAL_OFF"))
+        if (auto* ps = a.getParentScope()) {
+            auto& pk = ps->asSymbol();
+            using slang::ast::SymbolKind;
+            using slang::ast::SubroutineKind;
+            if ((pk.kind == SymbolKind::Subroutine &&
+                 pk.as<slang::ast::SubroutineSymbol>().subroutineKind ==
+                     SubroutineKind::Task) ||
+                (pk.kind == SymbolKind::MethodPrototype &&
+                 pk.as<slang::ast::MethodPrototypeSymbol>().subroutineKind ==
+                     SubroutineKind::Task))
+                return *t;
+        }
+    while (t->isUnpackedArray()) {
+        const Type* e = t->getArrayElementType();
+        if (!e)
+            break;
+        t = &e->getCanonicalType();
+    }
+    return *t;
+}
+
 } // namespace slang_uhdm

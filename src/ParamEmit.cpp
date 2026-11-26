@@ -35238,6 +35238,97 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             lawTrace(514, "constFuncFoldReturnTs514",
                      prefix + "." + std::string(ps514.name) + " w=" + std::to_string(w514));
         }
+    // § bareTypePortParamFirst548 (r11u548, R11U548_BARETYPEFIRST_OFF) — a
+    // parameter port item written WITHOUT its own `parameter` keyword (`type
+    // T = ...` or `int B = 2` continuing `#(parameter int W = 0, ...)`) is
+    // compiled by CompileModule's paParameter_port_list loop
+    // (CompileModule.cpp:719-745, the List_of_type_assignments re-route)
+    // while every keyword-led item is compiled later, when the walk reaches
+    // its paParameter_declaration node (:747); compileParameterDeclaration
+    // appends in compile order (CompileHelper.cpp:3750), so those type
+    // parameters lead the module's vpiParameter list in both views (golden
+    // ParamPortBareType `addr_t` before `W`).  Grid
+    // tools/probe/r11u548repro/cases/PB.
+    if (params->size() > 1 && !inPackage && !funcScope &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(548, "R11U548_BARETYPEFIRST_OFF")) {
+        std::set<std::string> bare548;
+        std::map<std::string, size_t> rank548; // source rank of a bare item
+        auto* msyn548 = body.asSymbol()
+                            .as<InstanceBodySymbol>()
+                            .getDefinition()
+                            .getSyntax();
+        if (auto* mds548 = msyn548 ? msyn548->as_if<syntax::ModuleDeclarationSyntax>()
+                                   : nullptr)
+            if (auto* ppl548 = mds548->header->parameters)
+                for (auto* decl548 : ppl548->declarations) {
+                    if (decl548->keyword.kind == parsing::TokenKind::ParameterKeyword ||
+                        decl548->keyword.kind == parsing::TokenKind::LocalParamKeyword)
+                        continue;
+                    if (auto* tpd548 =
+                            decl548->as_if<syntax::TypeParameterDeclarationSyntax>())
+                        for (auto* d548 : tpd548->declarators) {
+                            bare548.insert(std::string(d548->name.valueText()));
+                            rank548.emplace(std::string(d548->name.valueText()),
+                                            rank548.size());
+                        }
+                    else if (auto* vpd548 =
+                                 decl548->as_if<syntax::ParameterDeclarationSyntax>())
+                        for (auto* d548 : vpd548->declarators) {
+                            bare548.insert(std::string(d548->name.valueText()));
+                            rank548.emplace(std::string(d548->name.valueText()),
+                                            rank548.size());
+                        }
+                }
+        if (!bare548.empty()) {
+            auto isBare548 = [&](UHDM::any* p) {
+                return p && (p->UhdmType() == UHDM::uhdmtype_parameter ||
+                             p->UhdmType() == UHDM::uhdmparameter) &&
+                       bare548.count(std::string(p->VpiName()));
+            };
+            // v11u548 fix IMPORTSTAY: the materialized imports keep their
+            // place ahead of the module's own parameters (§
+            // implicitPortParamListedFirst419's order: imports, keyword-less
+            // port entries, the rest); only the module's own entries are
+            // partitioned.  Golden r11u459repro UD/ud01 (`import p::*;`
+            // with `#(A=8)`: p's D first) and r11u419repro UO/uo16.
+            auto imported548 = [](UHDM::any* p) {
+                if (p && p->UhdmType() == UHDM::uhdmparameter)
+                    return !((UHDM::parameter*)p)->VpiImported().empty();
+                if (p && p->UhdmType() == UHDM::uhdmtype_parameter)
+                    return !((UHDM::type_parameter*)p)->VpiImported().empty();
+                return false;
+            };
+            auto first548 = params->begin();
+            if (fixOn(548, "R11V548_IMPORTSTAY_OFF"))
+                while (first548 != params->end() && imported548(*first548))
+                    ++first548;
+            if (!std::is_partitioned(first548, params->end(), isBare548)) {
+                std::stable_partition(first548, params->end(), isBare548);
+                lawTrace(548, "§ bareTypePortParamFirst548", prefix);
+            }
+            // v11u548 fix BARESRCORDER: the bare entries keep their SOURCE
+            // order — § implicitPortParamListedFirst419 has already pulled
+            // the bare VALUE entries ahead of a bare TYPE entry written
+            // before them (golden v11u548 PP/p22 `#(parameter int W, type T
+            // = .., int K = 1)`: T before K).
+            if (fixOn(548, "R11V548_BARESRCORDER_OFF")) {
+                auto mid548 = std::stable_partition(first548, params->end(), isBare548);
+                auto rk548 = [&](UHDM::any* p) {
+                    auto it = rank548.find(std::string(p->VpiName()));
+                    return it == rank548.end() ? rank548.size() : it->second;
+                };
+                if (!std::is_sorted(first548, mid548, [&](UHDM::any* a, UHDM::any* b) {
+                        return rk548(a) < rk548(b);
+                    })) {
+                    std::stable_sort(first548, mid548, [&](UHDM::any* a, UHDM::any* b) {
+                        return rk548(a) < rk548(b);
+                    });
+                    lawTrace(548, "§ bareTypePortParamFirst548", prefix + " source order");
+                }
+            }
+        }
+    }
     if (!params->empty())
         m->Parameters(params);
     if (!passigns->empty())

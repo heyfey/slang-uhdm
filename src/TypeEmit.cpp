@@ -26006,7 +26006,7 @@ static slang::SourceRange modTfArgLastTok155(const InstanceBodySymbol& body,
             for (auto& cm : mb.as<ClassType>().members())
                 if (cm.kind == SymbolKind::Subroutine)
                     for (auto* a : cm.as<SubroutineSymbol>().getArguments())
-                        if (&a->getType().getCanonicalType() == ct)
+                        if (&tfArgWriterCanon548(*a) == ct)
                             return slang::SourceRange::NoLocation;
             continue;
         }
@@ -26016,7 +26016,7 @@ static slang::SourceRange modTfArgLastTok155(const InstanceBodySymbol& body,
         if (sub.flags.has(MethodFlags::DPIImport))
             continue;
         for (auto* a : sub.getArguments()) {
-            if (&a->getType().getCanonicalType() != ct)
+            if (&tfArgWriterCanon548(*a) != ct)
                 continue;
             auto* dt = static_cast<const Symbol*>(a)->getDeclaredType();
             auto* ts = dt ? dt->getTypeSyntax() : nullptr;
@@ -29371,6 +29371,70 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 const bool signName172 =
                     (sysName == "$signed" || sysName == "$unsigned") &&
                     lawOn(172, "R11U172_SPAN_OFF");
+                // § sysCallKwVecTypeArg548 (r11u548, R11U548_KWVECARG_OFF)
+                // — the definition-view call over an inline keyword vector
+                // type (`$bits(logic [15:0])` in a port range).  Surelog's
+                // compileTfCallArguments compiles the argument's CHILDREN:
+                // the keyword and each packed dimension's range, none of
+                // which compileExpression knows, so each becomes an
+                // `unsupported_expr` carrying `STRING:<the source line>`
+                // (CompileExpression.cpp:4494-4511), spanned at the keyword
+                // token and at the range between the brackets; the call keeps
+                // the NAME-token span (golden BitsOfPackedType `$bits` 4:17-
+                // 4:22 over 4:23-4:28 and 4:30-4:34).  Grid
+                // tools/probe/r11u548repro/cases/BK.
+                const syntax::IntegerTypeSyntax* kwVec548 = nullptr;
+                if (inv.arguments && inv.arguments->parameters.size() == 1 &&
+                    lawOn(548, "R11U548_KWVECARG_OFF")) {
+                    auto* a548 = inv.arguments->parameters[0];
+                    if (a548->kind == syntax::SyntaxKind::OrderedArgument) {
+                        const syntax::SyntaxNode* e548 =
+                            a548->as<syntax::OrderedArgumentSyntax>().expr.get();
+                        if (e548->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                            e548 = e548->as<syntax::SimplePropertyExprSyntax>().expr.get();
+                        if (e548->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                            e548 = e548->as<syntax::SimpleSequenceExprSyntax>().expr.get();
+                        if (e548 && syntax::IntegerTypeSyntax::isKind(e548->kind)) {
+                            auto& it548 = e548->as<syntax::IntegerTypeSyntax>();
+                            if (!it548.dimensions.empty() && !it548.signing &&
+                                (it548.keyword.kind == parsing::TokenKind::LogicKeyword ||
+                                 it548.keyword.kind == parsing::TokenKind::BitKeyword ||
+                                 it548.keyword.kind == parsing::TokenKind::RegKeyword))
+                                kwVec548 = &it548;
+                        }
+                    }
+                }
+                if (kwVec548) {
+                    setLoc(sfc, SourceRange(syn.sourceRange().start(),
+                                            syn.sourceRange().start() +
+                                                sysName.size()));
+                    auto lineOf548 = [&](SourceLocation at) {
+                        auto text = sm->getSourceText(at.buffer());
+                        size_t ls = at.offset(), le = at.offset();
+                        while (ls > 0 && text[ls - 1] != '\n')
+                            ls--;
+                        while (le < text.size() && text[le] != '\n' &&
+                               text[le] != '\r')
+                            le++;
+                        return std::string(text.substr(ls, le - ls));
+                    };
+                    auto* args548 = s.MakeAnyVec();
+                    auto mk548 = [&](SourceRange r) {
+                        auto* ux = s.MakeUnsupported_expr();
+                        ux->VpiParent(sfc);
+                        setLoc(ux, r);
+                        ux->VpiValue("STRING:" + lineOf548(r.start()));
+                        args548->push_back(ux);
+                    };
+                    mk548(kwVec548->keyword.range());
+                    for (auto* d548 : kwVec548->dimensions)
+                        if (d548->specifier)
+                            mk548(d548->specifier->sourceRange());
+                    sfc->Tf_call_args(args548);
+                    lawTrace(548, "§ sysCallKwVecTypeArg548",
+                             std::string(rawText(syn.sourceRange())));
+                    return sfc;
+                }
                 if (inCastSize || signName172)
                     setLoc(sfc, SourceRange(syn.sourceRange().start(),
                                             syn.sourceRange().start() +
