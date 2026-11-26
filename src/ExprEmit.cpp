@@ -27812,6 +27812,78 @@ UHDM::operation* UhdmExporter::pkgPatParamSubst523(const Expression& v,
     return op;
 }
 
+// § ownPatParamSubst545 (r11u545, R11U545_OWNPATSUBST_OFF; grid
+// tests/probe/r11u545repro/cases/D; residues tools/probe/r11u545repro/cases/D)
+// — the VALUE of a keyed assignment-pattern
+// item (`'{default: D}`, `'{a: D}`) outside a parameter initializer that is a
+// BARE reference to a parameter of the enclosing module is replaced by that
+// parameter's value.  CompileHelper's tagged-pattern compile hands a ref_obj
+// value to getValue(name, Reduce::Yes) unless `ownParam` holds
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4677-4699);
+// getValue answers a component parameter with
+// `clone_tree(param->Rhs())`, re-parented at its param_assign
+// (CompileExpression.cpp:1144-1150 for the package arm, the netlist arm
+// below it the same), so the object keeps the Rhs's span, encoding and
+// typespec.  Grid D: an always_comb / cont_assign `'{default: D}` (d1, d2,
+// d4, d5, d10, d11, d14) and a member key (d8) substitute; a definition with
+// a `#(...)` list keeps the ref (d9, ownParam: every body parameter is a port
+// parameter there, CompileModule.cpp:756-785, § patMemberPortListKeepsRef531's
+// decode); a wildcard-imported package parameter (d12) and an expression
+// value (d13) keep theirs.  The copy is built as RULE 1 (r9psc) builds its
+// own: every field of the def-view Rhs constant, a fresh ref_typespec onto
+// the same actual.  Abstains when the parameter has no recorded def-view
+// constant Rhs (a pattern-valued parameter, d6).
+UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
+    if (inParamInit)
+        return nullptr;
+    auto& sv = stripImplicitConv(v);
+    if (sv.kind != ExpressionKind::NamedValue)
+        return nullptr;
+    auto& sym = sv.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return nullptr;
+    auto* sc = sym.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    auto* syn = sc->asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax();
+    if (!syn || (syn->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                 syn->kind != syntax::SyntaxKind::InterfaceDeclaration &&
+                 syn->kind != syntax::SyntaxKind::ProgramDeclaration))
+        return nullptr;
+    if (syn->as<syntax::ModuleDeclarationSyntax>().header->parameters)
+        return nullptr;
+    auto it = defParamRhsConst.find(&sym);
+    if (it == defParamRhsConst.end() || !it->second)
+        return nullptr;
+    if (!lawOn(545, "R11U545_OWNPATSUBST_OFF"))
+        return nullptr;
+    auto* sc1 = it->second;
+    auto* cc = s.MakeConstant();
+    cc->VpiValue(std::string(sc1->VpiValue()));
+    cc->VpiDecompile(std::string(sc1->VpiDecompile()));
+    cc->VpiSize(sc1->VpiSize());
+    cc->VpiConstType(sc1->VpiConstType());
+    cc->VpiParent(sc1->VpiParent());
+    cc->VpiFile(sc1->VpiFile());
+    cc->VpiLineNo(sc1->VpiLineNo());
+    cc->VpiColumnNo(sc1->VpiColumnNo());
+    cc->VpiEndLineNo(sc1->VpiEndLineNo());
+    cc->VpiEndColumnNo(sc1->VpiEndColumnNo());
+    if (auto* srt = sc1->Typespec()) {
+        auto* nrt = s.MakeRef_typespec();
+        nrt->VpiFullName(std::string(srt->VpiFullName()));
+        nrt->VpiParent(cc);
+        nrt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
+        cc->Typespec(nrt);
+        // a struct parameter's typespec is bound by the deferred pass (d1,
+        // d4, d5): the write-time drain copies it then
+        if (!srt->Actual_typespec())
+            noSubstRefTs.emplace_back(nrt, srt);
+    }
+    lawTrace(545, "§ ownPatParamSubst545", std::string(sym.name));
+    return cc;
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -61778,6 +61850,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     preE = pkgEnumFold6;
                 if (!preE && enumFold6)
                     preE = enumFold6;
+                // § ownPatParamSubst545 — a member key outside a parameter
+                // initializer (the law is at its definition)
+                if (!preE)
+                    if (auto* o545 = ownPatParamSubst545(*setter.expr))
+                        preE = o545;
                 // RULE 1 (r9psc, ParamSubstituteComplex): in the module DEF
                 // view a member setter that is a BARE parameter reference is
                 // replaced by the referenced parameter's own Rhs constant
@@ -62425,6 +62502,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     suppressConstParent = true;
                     forceConstParent = false;
                     UHDM::any* subst523 = pkgPatParamSubst523(*ap.defaultSetter, prefix, netMap);
+                    if (!subst523)
+                        subst523 = ownPatParamSubst545(*ap.defaultSetter);
                     if (auto* e = subst523 ? subst523
                                            : emitExpr(*ap.defaultSetter, op, prefix, netMap)) {
                         if (dvSyn147)

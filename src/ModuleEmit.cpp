@@ -30658,6 +30658,175 @@ static bool genBlkIsLoopBody(const GenerateBlockSymbol& blk) {
 
 // Generate blocks: one gen_scope_array + gen_scope per unrolled iteration
 // (instance view only). The genvar becomes an unlocated localparam.
+// § uarSelLeafLitForm545 (r11u545, R11U545_UARLEAFLIT_OFF; grid
+// tests/probe/r11u545repro/cases/T; residues tools/probe/r11u545repro/cases/T)
+// — the constant an element select of an
+// UNPACKED-ARRAY parameter folds to is the pattern LEAF itself: UHDM's
+// ExprEval::reduceBitSelect, vpiAssignmentPatternOp arm, returns
+// `ops->at(index_val)` (third_party/Surelog/third_party/UHDM/templates/
+// ExprEval.cpp:6802-6805), the operand compiled from the written literal, so
+// the fold keeps that literal's encoding: `32'h3300_0033` -> decompile
+// `32'h33000033`, HEX:33000033, vpiHexConst; `4'b0110` BIN ct 3; `8'd5` DEC
+// ct 1; `'h10` HEX (grid T t1-t3, t5, t6, t8-t11; the size stays the element
+// width, t5 `8'hff` in a 32-bit table reads size 32).  An unbased leaf (`11`,
+// t4) keeps the decimal UINT the callers already write; a negated or
+// computed leaf (t12 `-8'sd3`) is not an IntegerLiteral and abstains.
+// Returns true when it re-encoded `c`.
+static bool uarSelLeafLitForm545(const std::string& raw, UHDM::constant* c) {
+    if (!c || raw.empty() || raw.find_first_of(" \t\n`") != std::string::npos)
+        return false;
+    auto tick = raw.find('\'');
+    if (tick == std::string::npos)
+        return false;
+    size_t bp = tick + 1;
+    if (bp < raw.size() && (raw[bp] == 's' || raw[bp] == 'S'))
+        bp++;
+    if (bp >= raw.size())
+        return false;
+    char base = (char)tolower(raw[bp]);
+    if (base != 'b' && base != 'o' && base != 'h' && base != 'd')
+        return false;
+    std::string dec;
+    for (char ch : raw)
+        if (ch != '_')
+            dec += ch;
+    std::string digits;
+    for (char ch : raw.substr(bp + 1))
+        if (ch != '_')
+            digits += ch;
+    if (digits.empty())
+        return false;
+    c->VpiDecompile(dec);
+    c->VpiValue(std::string(base == 'b'   ? "BIN:"
+                            : base == 'o' ? "OCT:"
+                            : base == 'h' ? "HEX:"
+                                          : "DEC:") +
+                digits);
+    c->VpiConstType(base == 'b'   ? vpiBinaryConst
+                    : base == 'o' ? vpiOctConst
+                    : base == 'h' ? vpiHexConst
+                                  : vpiDecConst);
+    return true;
+}
+
+// v11u545 fix (R11V545_ADJSIZE_OFF; grid tests/probe/v11u545repro/cases/G, H;
+// residues tools/probe/v11u545repro/cases) — the constant both
+// § caTernLitArmKept545 (whole-signal Lhs) and § uarSelLeafLitForm545 install
+// is passed by writeCont_assign through CompileHelper::adjustSize against the
+// Lhs typespec (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2160-2163,
+// CompileHelper.cpp:4376-4614), which does NOT simply size it to the Lhs:
+//   - no Lhs typespec (an implicit net): unchanged (:4384-4386);
+//   - a BIN literal with x/z digits onto a WIDER Lhs: x/z-extended to its own
+//     width, then zero- (signed: sign-) extended, `<W>'b<bits>`, a clone with
+//     no parent (:4421-4451; grid G g03 `4'bx` -> `8'b0000xxxx`);
+//   - a HEX/OCT/DEC literal with x/z digits: get_value is invalid, unchanged;
+//   - UINT (unsized decimal): masked to the Lhs width, size W (:4458-4470;
+//     G g18 `17` onto 4 bits -> UINT:1);
+//   - BIN onto a logic Lhs narrower than the literal: the low W digits,
+//     decompile the bare digits, size W (:4500-4510; G g02 `8'b1010_0101`
+//     onto 4 bits -> `0101`); onto an int Lhs: size min(o, W); onto any
+//     other typespec (bit, struct, ...) or a wider Lhs: unchanged (G g08,
+//     g09, g17; H h07, h12);
+//   - DEC: its own size kept (size = orig for vpiDecConst, :4397-4400; G g01,
+//     g06, g12); HEX/OCT: size W (H h09, h10).
+// A signed BIN literal (int typespec two's-complement rewrite) and a literal
+// wider than 64 bits keep the law's size W (residues).  Returns the constant
+// to install (c, or the clone).
+static UHDM::constant* adjSize545(UHDM::Serializer& s, UHDM::constant* c,
+                                  const Expression& lhsE) {
+    auto& lhs = stripImplicitConv(lhsE);
+    if (!c || !lhs.type)
+        return c;
+    if (lhs.kind == ExpressionKind::NamedValue) {
+        auto& ls = lhs.as<NamedValueExpression>().symbol;
+        if (ls.kind == SymbolKind::Net && ls.as<NetSymbol>().isImplicit)
+            return c;
+    }
+    const int32_t W = (int32_t)lhs.type->getBitWidth();
+    if (W <= 0)
+        return c;
+    const Type* et = &lhs.type->getCanonicalType();
+    while (et->kind == SymbolKind::PackedArrayType)
+        et = &et->as<PackedArrayType>().elementType.getCanonicalType();
+    enum { LK_OTHER, LK_LOGIC, LK_INT } lk = LK_OTHER;
+    if (et->kind == SymbolKind::ScalarType) {
+        auto sk = et->as<ScalarType>().scalarKind;
+        if (sk == ScalarType::Logic || sk == ScalarType::Reg)
+            lk = LK_LOGIC;
+    }
+    else if (et->kind == SymbolKind::PredefinedIntegerType &&
+             et->as<PredefinedIntegerType>().integerKind == PredefinedIntegerType::Int)
+        lk = LK_INT;
+    const int32_t o = c->VpiSize();
+    const int ct = c->VpiConstType();
+    std::string val(c->VpiValue());
+    std::string dec(c->VpiDecompile());
+    auto colon = val.find(':');
+    std::string v = colon == std::string::npos ? std::string() : val.substr(colon + 1);
+    bool xz = v.find_first_of("xXzZ?") != std::string::npos;
+    auto q = dec.find('\'');
+    bool litSigned = q != std::string::npos && q + 1 < dec.size() &&
+                     (dec[q + 1] == 's' || dec[q + 1] == 'S');
+    if (o > 64)
+        return c;
+    if (ct == vpiBinaryConst && xz && o > 0 && W > o) {
+        if (v.empty() || v.size() > (size_t)W)
+            return c;
+        const char msd = v[0];
+        const bool mx = msd == 'x' || msd == 'X' || msd == 'z' || msd == 'Z' || msd == '?';
+        while ((int32_t)v.size() < o)
+            v.insert(v.begin(), mx ? msd : '0');
+        while ((int32_t)v.size() < W)
+            v.insert(v.begin(), litSigned ? v[0] : '0');
+        auto* nc = s.MakeConstant();
+        nc->VpiFile(std::string(c->VpiFile()));
+        nc->VpiLineNo(c->VpiLineNo());
+        nc->VpiColumnNo(c->VpiColumnNo());
+        nc->VpiEndLineNo(c->VpiEndLineNo());
+        nc->VpiEndColumnNo(c->VpiEndColumnNo());
+        nc->VpiValue("BIN:" + v);
+        nc->VpiDecompile(std::to_string(W) + "'b" + v);
+        nc->VpiConstType(vpiBinaryConst);
+        nc->VpiSize(W);
+        return nc;
+    }
+    if (xz && ct != vpiBinaryConst)
+        return c;
+    if (ct == vpiUIntConst) {
+        uint64_t u = 0;
+        try {
+            u = std::stoull(v);
+        } catch (...) {
+            return c;
+        }
+        if (W < 64)
+            u &= ((uint64_t)1 << W) - 1;
+        c->VpiValue("UINT:" + std::to_string(u));
+        c->VpiDecompile(std::to_string(u));
+        c->VpiSize(W);
+        return c;
+    }
+    if (ct == vpiBinaryConst) {
+        if (litSigned) {
+            c->VpiSize(W);
+            return c;
+        }
+        if (lk == LK_LOGIC && o > W) {
+            if (v.size() > (size_t)(o - W))
+                v = v.substr(o - W);
+            c->VpiValue("BIN:" + v);
+            c->VpiDecompile(v);
+            c->VpiSize(W);
+        }
+        else if (lk == LK_INT)
+            c->VpiSize(o < W ? o : W);
+        return c;
+    }
+    if (ct != vpiDecConst)
+        c->VpiSize(W);
+    return c;
+}
+
 // Surelog folds an UNPACKED-ARRAY param element-select (P[i][j][k]) to the
 // leaf value, anchored at the SOURCE pattern-leaf element's span and parented
 // at the cont_assign (claiming the pattern's own leaf). Walk the param's elab
@@ -38634,6 +38803,20 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             if (auto* lf = unpackedParamPatternLeaf(usel)) {
                                 setLoc(fc, lf->sourceRange);
                                 fc->VpiParent(ca);
+                                // § uarSelLeafLitForm545 — the gen-scope twin
+                                if (lf->kind == ExpressionKind::IntegerLiteral &&
+                                    lawOn(545, "R11U545_UARLEAFLIT_OFF") &&
+                                    uarSelLeafLitForm545(rawTextLit(*lf),
+                                                         (UHDM::constant*)fc)) {
+                                    lawTrace(545, "§ uarSelLeafLitForm545",
+                                             "genscope " + rawTextLit(*lf));
+                                    if (fixOn(545, "R11V545_ADJSIZE_OFF")) {
+                                        ((UHDM::constant*)fc)
+                                            ->VpiSize((int32_t)usel.type->getBitWidth());
+                                        rhs = adjSize545(s, (UHDM::constant*)fc,
+                                                         ae.left());
+                                    }
+                                }
                             }
                     }
             }
@@ -52606,6 +52789,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // mints for a `ref_obj` operand.
         const Expression* ternArm9 = nullptr;
         bool ternFillArm193 = false;  // § caTernFillArmKept193
+        UHDM::any* ternLitArm545 = nullptr;  // § caTernLitArmKept545
         bool ternReal301 = false;     // § caTernRealArmKept301
         if (topView && shareWithDef && defInfo &&
             myIdx < defInfo->contAssigns.size() && !unbasedShareRhs &&
@@ -52826,6 +53010,48 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 ternFillArm193 = true;
                 lawTrace(193, "caTernFillArmKept193", prefix);
             }
+            // § caTernLitArmKept545 (r11u545, R11U545_TERNLITARM_OFF; grid
+            // tests/probe/r11u545repro/cases/E; residues tools/probe/r11u545repro/cases/E)
+            // — UHDM v1.88's reduceExpr
+            // vpiConditionOp arm hands a SIZED constant taken arm back
+            // unchanged, as it does a fill (`the_val_is_sized_const`,
+            // third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+            // 5174-5200: only a constant of size 0 or a non-constant reduce
+            // is re-made as `INT:<get_value>` size 64), and every literal
+            // Surelog compiles carries a size (an unsized decimal is 64).  This
+            // is the SELECT-Lhs half (a member / concatenation Lhs; the
+            // whole-signal half is at § elabCaTernaryFoldIntConst22 below):
+            // the reduce installs the definition's own arm object, so a
+            // `1'b0` arm reads `1'b0` BIN at its span (e22, e26), where
+            // § srlgCondOpInstValueTernFold9 minted a loc-less INT.  The
+            // object is found by walking the definition cont_assign's Rhs
+            // down the same taken operands; abstains when that walk does not
+            // end on a constant.
+            else if (ok9 && sawTern9 && sel9->kind == ExpressionKind::IntegerLiteral &&
+                     lawOn(545, "R11U545_TERNLITARM_OFF") &&
+                     [&] {
+                         auto* dca = defInfo->contAssigns[myIdx];
+                         const UHDM::any* node = dca ? dca->Rhs() : nullptr;
+                         const Expression* q = &stripImplicitConv(ae.right());
+                         while (q->kind == ExpressionKind::ConditionalOp) {
+                             auto& cq = q->as<ConditionalExpression>();
+                             auto pv = leafValue9(*cq.conditions[0].expr);
+                             if (!pv || !node || node->UhdmType() != UHDM::uhdmoperation ||
+                                 ((const UHDM::operation*)node)->VpiOpType() != vpiConditionOp)
+                                 return false;
+                             auto* ops = ((const UHDM::operation*)node)->Operands();
+                             if (!ops || ops->size() != 3)
+                                 return false;
+                             node = (*ops)[*pv ? 1 : 2];
+                             q = &stripImplicitConv(*pv ? cq.left() : cq.right());
+                         }
+                         if (!node || node->UhdmType() != UHDM::uhdmconstant)
+                             return false;
+                         ternLitArm545 = (UHDM::any*)node;
+                         return true;
+                     }()) {
+                lawTrace(545, "§ caTernLitArmKept545", prefix);
+            }
             else if (ok9 && sawTern9 && sel9->kind != ExpressionKind::ConditionalOp) {
                 ternFold9 = leafValue9(*sel9);
                 // § caTernRealArmKept301 (r11u301, probe
@@ -52894,7 +53120,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 UHDM::uhdmconstant &&
             !defInfo->contAssigns[myIdx]->Delay() &&
             !plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs &&
-            !selLitLhs && !callFold && !ternFold9 && !ternArm9 &&
+            !selLitLhs && !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 && lawOn(225, "R11U225_IFARRELEMCA_OFF")) {
             auto& l225 = stripImplicitConv(ae.left());
@@ -53071,7 +53297,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
-              !callFold && !ternFold9 && !ternArm9 && !selOpFold269 &&
+              !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
               !modParamSel520 && !modParamOp520) ||
              (plainLhs &&
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !enumRhs && !cfr &&
@@ -53358,7 +53584,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // vpiConstType vpiIntConst, and NO LOCATION (`s.MakeConstant()` in
         // ExprEval's vpiConditionOp arm never gets one, and the `tps`-null
         // `adjustSize` on writeCont's next line leaves the 64 alone).
-        if (ternFold9) {
+        if (ternLitArm545) {
+            rhs = ternLitArm545;
+        }
+        else if (ternFold9) {
             std::string dg9 = std::to_string(*ternFold9);
             auto* c9t = s.MakeConstant();
             c9t->VpiDecompile(dg9);
@@ -55279,7 +55508,104 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             if (sawTernary &&
                 sel->kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
                 sawTernary = false;
-            if (sawTernary && sel->kind != ExpressionKind::ConditionalOp) {
+            // § caTernLitArmKept545 (r11u545, R11U545_TERNLITARM_OFF; grid
+            // tests/probe/r11u545repro/cases/E; residues tools/probe/r11u545repro/cases/E)
+            // — UHDM v1.88's reduceExpr
+            // vpiConditionOp arm hands a SIZED constant taken arm back
+            // unchanged, as it does a fill (`the_val_is_sized_const`,
+            // third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+            // 5174-5200); only a constant of size 0 or a non-constant reduce
+            // is re-made as `INT:<get_value>`.  Every literal Surelog compiles
+            // carries a size (an unsized decimal is 64), so a LITERAL taken
+            // arm reaches writeCont_assign's whole-signal arm (UhdmWriter.cpp
+            // writeCont_assign: the cont_assign is cloned, the clone's Rhs
+            // reduced and installed) as the literal itself: `1'b0` BIN size
+            // 1, `8'd7` DEC, `8'hA5` HEX, `5` UINT:5 size 64, at the literal's
+            // span, parented at the clone's ternary, which no list holds (the
+            // dump's weaklyReferenced tail).  Grid E e2, e8, e13-e15, e17,
+            // e18, e21 (golden v1.88; the INT mint below is the v1.87 reducer
+            // § elabCaTernaryFoldIntConst22 transcribed, golden {ct=7 sz=1}
+            // on ibex_alu then, `1'b0` now).  We emit the ternary afresh under
+            // this cont_assign and install its taken literal.  A computed arm
+            // (`P + 3`, e20) reduces to a constant of its own and still takes
+            // the mint (residue).
+            // An UNSIZED decimal arm (`5`, e17) is not reached through the
+            // clone: golden holds a constant at the literal's span, UINT:5,
+            // sized to the Lhs by writeCont_assign's adjustSize, unparented,
+            // with no clone in the tail.
+            bool unsized545 = false;
+            if (sawTernary && sel->kind == ExpressionKind::IntegerLiteral)
+                unsized545 = rawText(sel->sourceRange).find('\'') == std::string::npos;
+            if (unsized545 && lawOn(545, "R11U545_TERNLITARM_OFF")) {
+                ASTContext uctx545(comp.getRoot(), LookupLocation::max);
+                ConstantValue ucv = uctx545.tryEval(*sel);
+                if (ucv && ucv.isInteger() && !ucv.integer().hasUnknown() && ae.left().type) {
+                    auto uiv = ucv.integer();
+                    uiv.setSigned(false);
+                    std::string ud = uiv.toString(LiteralBase::Decimal, false);
+                    // v11u545 fix (R11V545_ADJSIZE_OFF): Surelog reads an
+                    // unsized decimal as 64 bits where slang truncates it to 32
+                    // (G f28 `4294967297`); take the written digits
+                    bool fx545 = fixOn(545, "R11V545_ADJSIZE_OFF");
+                    if (fx545) {
+                        std::string rd;
+                        for (char ch : rawText(sel->sourceRange))
+                            if (ch != '_')
+                                rd += ch;
+                        try {
+                            size_t used = 0;
+                            uint64_t rv = std::stoull(rd, &used, 10);
+                            if (used == rd.size())
+                                ud = std::to_string(rv);
+                        } catch (...) {
+                        }
+                    }
+                    auto* uc = s.MakeConstant();
+                    setLoc(uc, sel->sourceRange);
+                    uc->VpiDecompile(ud);
+                    uc->VpiSize((int32_t)ae.left().type->getBitWidth());
+                    uc->VpiValue("UINT:" + ud);
+                    uc->VpiConstType(vpiUIntConst);
+                    if (fx545)
+                        uc = adjSize545(s, uc, ae.left());
+                    rhs = uc;
+                    lawTrace(545, "§ caTernLitArmKept545", "unsized " + prefix);
+                }
+            }
+            else if (sawTernary && sel->kind == ExpressionKind::IntegerLiteral &&
+                lawOn(545, "R11U545_TERNLITARM_OFF")) {
+                const Expression* q545 = &stripImplicitConv(ae.right());
+                UHDM::any* node545 = emitExpr(*q545, ca, prefix, netMap);
+                ASTContext qctx545(comp.getRoot(), LookupLocation::max);
+                while (node545 && q545->kind == ExpressionKind::ConditionalOp) {
+                    auto& cq = q545->as<ConditionalExpression>();
+                    ConstantValue pv545 = qctx545.tryEval(*cq.conditions[0].expr);
+                    if (!pv545 || node545->UhdmType() != UHDM::uhdmoperation ||
+                        ((UHDM::operation*)node545)->VpiOpType() != vpiConditionOp ||
+                        !((UHDM::operation*)node545)->Operands() ||
+                        ((UHDM::operation*)node545)->Operands()->size() != 3) {
+                        node545 = nullptr;
+                        break;
+                    }
+                    node545 = (*((UHDM::operation*)node545)->Operands())[pv545.isTrue() ? 1 : 2];
+                    q545 = &stripImplicitConv(pv545.isTrue() ? cq.left() : cq.right());
+                }
+                if (node545 && node545->UhdmType() == UHDM::uhdmconstant) {
+                    // writeCont_assign's adjustSize sizes it to the Lhs
+                    // (UhdmWriter.cpp:2162; e24 `4'h5` onto 8 bits reads
+                    // size 8, decompile kept)
+                    if (fixOn(545, "R11V545_ADJSIZE_OFF"))
+                        node545 = adjSize545(s, (UHDM::constant*)node545, ae.left());
+                    else if (ae.left().type)
+                        ((UHDM::constant*)node545)
+                            ->VpiSize((int32_t)ae.left().type->getBitWidth());
+                    rhs = node545;
+                    lawTrace(545, "§ caTernLitArmKept545", prefix);
+                }
+                else
+                    lawTrace(545, "§ caTernLitArmKept545", "abstain " + prefix);
+            }
+            if (!rhs && sawTernary && sel->kind != ExpressionKind::ConditionalOp) {
                 ASTContext sctx(comp.getRoot(), LookupLocation::max);
                 ConstantValue scv = sctx.tryEval(*sel);
                 if (scv && scv.isInteger() && !scv.integer().hasUnknown()) {
@@ -55812,6 +56138,20 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         unpackedParamPatternLeaf(stripImplicitConv(ae.right()))) {
                     setLoc(rhs, lf->sourceRange);
                     rhs->VpiParent(ca);
+                    // § uarSelLeafLitForm545 — the leaf's written encoding
+                    if (lf->kind == ExpressionKind::IntegerLiteral &&
+                        lawOn(545, "R11U545_UARLEAFLIT_OFF") &&
+                        uarSelLeafLitForm545(rawTextLit(*lf), (UHDM::constant*)rhs)) {
+                        lawTrace(545, "§ uarSelLeafLitForm545", "module " + rawTextLit(*lf));
+                        if (fixOn(545, "R11V545_ADJSIZE_OFF")) {
+                            // the element's width first (a leaf with x/z
+                            // digits skips the re-derive above; H h14)
+                            ((UHDM::constant*)rhs)
+                                ->VpiSize((int32_t)stripImplicitConv(ae.right())
+                                              .type->getBitWidth());
+                            rhs = adjSize545(s, (UHDM::constant*)rhs, ae.left());
+                        }
+                    }
                 }
             }
             // Same truncation trap for the implicit-net computed fold: an

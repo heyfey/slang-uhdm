@@ -1630,6 +1630,9 @@ private:
     // struct parameter, substituted by its pattern value (ExprEmit.cpp).
     UHDM::operation* pkgPatParamSubst523(const slang::ast::Expression& v,
                                          const std::string& prefix, NetMap& netMap);
+    // § ownPatParamSubst545 — a keyed-pattern value naming the module's own
+    // parameter, substituted by a copy of its def-view Rhs (ExprEmit.cpp).
+    UHDM::constant* ownPatParamSubst545(const slang::ast::Expression& v);
     // b.a[0].x / a[0].min_v -> hier_path threading bit_select elements through
     // selected members. Returns null (caller notes unsupported) if the chain
     // has a shape this doesn't handle yet (e.g. multi-select on one member).
