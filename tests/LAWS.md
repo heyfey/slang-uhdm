@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3722. Cases in the gate: 36556, tied to one law 35305, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3045;
+Laws with a commit on this branch: 3053;
 laws with cases in the gate: 2734.
 
 ## 1. Laws
@@ -20751,7 +20751,7 @@ laws with cases in the gate: 2734.
 - also mentioned by: r10uvm185repro r11u484repro
 
 ### `ownParamDropsImportCopy547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF
 - source: src/ParamEmit.cpp(2)
@@ -20759,7 +20759,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): r11u547repro/cases/FR/fr01_pkg_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr02_pkg_fn_logic/dut.sv? r11u547repro/cases/FR/fr03_mod_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr04_pkg_fn_enum_arr/dut.sv? r11u547repro/cases/FR/fr05_pkg_fn_logic_arr2/dut.sv? r11u547repro/cases/PS/ps01_ca_bitsel/dut.sv? r11u547repro/cases/PS/ps02_operand/dut.sv? r11u547repro/cases/PS/ps03_always/dut.sv? r11u547repro/cases/PS/ps04_idx_expr/dut.sv? r11u547repro/cases/PS/ps05_imported_ctl/dut.sv? r11u547repro/cases/PS/ps06_ips/dut.sv? r11u547repro/cases/PS/ps07_const_ctl/dut.sv? r11u547repro/cases/SH/sh05_unit_import/dut.sv r11u547repro/cases/SH/sh07_pkg_reimport/dut.sv v11u547repro/cases/PQ/f07_function/dut.sv? v11u547repro/cases/PQ/f09_port_actual/dut.sv? v11u547repro/cases/PQ/f11_single_level/dut.sv? v11u547repro/cases/PQ/f13_bit_select_ctl/dut.sv? v11u547repro/cases/PQ/f14_genblock/dut.sv? v11u547repro/cases/PQ/g02_unary/dut.sv? v11u547repro/cases/PQ/g03_replication/dut.sv? v11u547repro/cases/PQ/g06_const_binop/dut.sv? v11u547repro/cases/PQ/g10_localparam_rhs/dut.sv? v11u547repro/cases/PQ/g13_function_assign/dut.sv? v11u547repro/cases/PQ/g15_genblock_concat/dut.sv? v11u547repro/cases/PQ/g16_genif_lone/dut.sv? v11u547repro/cases/SH/a06_type_param/dut.sv? v11u547repro/cases/SH/a08_qualified_read/dut.sv? v11u547repro/cases/SH/a14_pkg_shadow_pkg/dut.sv? v11u547repro/cases/SH/a18_genblock_local/dut.sv? v11u547repro/cases/SH/h02_hdr_int_vs_vec/dut.sv? v11u547repro/cases/SH/h03_two_pkgs_body_lp/dut.sv? v11u547repro/cases/TA/d01_union/dut.sv? v11u547repro/cases/TA/d02_enum_logic/dut.sv? v11u547repro/cases/TA/d03_enum_int/dut.sv? v11u547repro/cases/TA/d04_bit_vec/dut.sv? v11u547repro/cases/TA/d06_wire_net/dut.sv? v11u547repro/cases/TA/d14_input_wire_port/dut.sv? v11u547repro/cases/TA/d15_output_port_vec_default_ctl/dut.sv? v11u547repro/cases/TA/d16_interface_typeparam/dut.sv? v11u547repro/cases/TR/r8_relay_parent_default_vec/dut.sv? v11u547repro/cases/UF/e03_port_unpacked/dut.sv?
 
 ### `ownParamNoImportFold547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF
 - source: src/TypeEmit.cpp(2)
@@ -20767,7 +20767,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): r11u547repro/cases/FR/fr01_pkg_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr02_pkg_fn_logic/dut.sv? r11u547repro/cases/FR/fr03_mod_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr04_pkg_fn_enum_arr/dut.sv? r11u547repro/cases/FR/fr05_pkg_fn_logic_arr2/dut.sv? r11u547repro/cases/PS/ps01_ca_bitsel/dut.sv? r11u547repro/cases/PS/ps02_operand/dut.sv? r11u547repro/cases/PS/ps03_always/dut.sv? r11u547repro/cases/PS/ps04_idx_expr/dut.sv? r11u547repro/cases/PS/ps05_imported_ctl/dut.sv? r11u547repro/cases/PS/ps06_ips/dut.sv? r11u547repro/cases/PS/ps07_const_ctl/dut.sv? v11u547repro/cases/PQ/f07_function/dut.sv? v11u547repro/cases/PQ/f09_port_actual/dut.sv? v11u547repro/cases/PQ/f11_single_level/dut.sv? v11u547repro/cases/PQ/f13_bit_select_ctl/dut.sv? v11u547repro/cases/PQ/f14_genblock/dut.sv? v11u547repro/cases/PQ/g02_unary/dut.sv? v11u547repro/cases/PQ/g03_replication/dut.sv? v11u547repro/cases/PQ/g06_const_binop/dut.sv? v11u547repro/cases/PQ/g10_localparam_rhs/dut.sv? v11u547repro/cases/PQ/g13_function_assign/dut.sv? v11u547repro/cases/PQ/g15_genblock_concat/dut.sv? v11u547repro/cases/PQ/g16_genif_lone/dut.sv? v11u547repro/cases/SH/a06_type_param/dut.sv? v11u547repro/cases/SH/a08_qualified_read/dut.sv? v11u547repro/cases/SH/a14_pkg_shadow_pkg/dut.sv? v11u547repro/cases/SH/a18_genblock_local/dut.sv? v11u547repro/cases/SH/h02_hdr_int_vs_vec/dut.sv? v11u547repro/cases/SH/h03_two_pkgs_body_lp/dut.sv? v11u547repro/cases/TA/d01_union/dut.sv? v11u547repro/cases/TA/d02_enum_logic/dut.sv? v11u547repro/cases/TA/d03_enum_int/dut.sv? v11u547repro/cases/TA/d04_bit_vec/dut.sv? v11u547repro/cases/TA/d06_wire_net/dut.sv? v11u547repro/cases/TA/d14_input_wire_port/dut.sv? v11u547repro/cases/TA/d15_output_port_vec_default_ctl/dut.sv? v11u547repro/cases/TA/d16_interface_typeparam/dut.sv? v11u547repro/cases/TR/r8_relay_parent_default_vec/dut.sv? v11u547repro/cases/UF/e03_port_unpacked/dut.sv?
 
 ### `ownParamPhantomElabPa547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF R11V547_IPSGEN_OFF R11V547_IPSPARENT_OFF R11V547_MULTIPHANTOM_OFF R11V547_PHSIZE_OFF R11V547_TPARRNET_OFF R11V547_TPDEFSTRUCT_OFF
 - source: src/ParamEmit.cpp(11)
@@ -23474,7 +23474,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): r11u121repro/grid/q/q01_direct/dut.sv? r11u121repro/grid/q/q03_selbound/dut.sv? r11u121repro/grid/q/q04_selbound_bare/dut.sv? r11u121repro/grid/r/m07_plain_vecsel/dut.sv? r11u121repro/grid/r/p13_pkgbound/dut.sv? r11u121repro/grid/r/p17_pkgvar/dut.sv? r11u121repro/grid/r/p22_pkgbound_op/dut.sv? r11u121repro/grid/r/p28_structmember/dut.sv? r11u121repro/grid/s/s01_q_ps_tern/dut.sv? r11u121repro/grid/s/s02_q_ps_direct/dut.sv? r11u121repro/grid/s/s03_q_bs_direct/dut.sv? r11u121repro/grid/s/s05_q_ps_g/dut.sv? r11u121repro/grid/s/s06_q_ips/dut.sv? r11u121repro/grid/s/s07_q_ps_comb/dut.sv? r11u121repro/grid/s/s09_loc_ps/dut.sv? r11u121repro/grid/s/s10_q_ps_op/dut.sv? r11u121repro/grid/s/s11_q_ps_gen/dut.sv? r11u121repro/grid/s/s12_q_bs_var/dut.sv? r11u121repro/grid/s/s13_q_2d_member/dut.sv? r11u121repro/grid/s/s14_q_unpacked/dut.sv? r11u121repro/grid/s/s15_q_nested/dut.sv? r11u121repro/grid/t/t12_for_combtern/dut.sv? r11u121repro/grid/t/t40_tddefault_for_tern/dut.sv? r11u121repro/grid/t/t42_bodylp_mod_direct/dut.sv? r11u121repro/grid/t/t45_arb/dut.sv? v11u121repro/arms/A/a3_ifif_comb_case/dut.sv? v11u121repro/arms/A/a6_shadow_ctl/dut.sv? v11u121repro/arms/A/a7_nested_child_gen/dut.sv? v11u121repro/arms/A/a8_func_in_gen/dut.sv? v11u121repro/arms/B/b1_localparam_init/dut.sv? v11u121repro/arms/B/b2_ff_cond/dut.sv? v11u121repro/arms/B/b3_portconn/dut.sv? v11u121repro/arms/B/b4_case_concat/dut.sv? v11u121repro/arms/B/b5_nested_member/dut.sv? v11u121repro/arms/B/b6_parameter_kw/dut.sv? v11u121repro/arms/B/b7_as_index/dut.sv? v11u121repro/arms/B/b8_nosel_ctl/dut.sv? v11u121repro/arms/B/b9_cmp_add/dut.sv? v11u121repro/arms/C/c2_struct_member/dut.sv? v11u121repro/arms/C/c3_portconn_concat/dut.sv? v11u121repro/arms/C/c4_funcarg/dut.sv? v11u121repro/arms/D/d2_spaced_member_elem/dut.sv? v11u121repro/arms/E/b10_param_default/dut.sv? v11u121repro/arms/E/b11_override/dut.sv? v11u121repro/arms/E/b12_range_bound/dut.sv? v11u121repro/arms/E/b13_gen_cond/dut.sv? v11u121repro/arms/E/b14_genblk_localparam/dut.sv? v11u121repro/arms/E/b15_pkg_localparam/dut.sv? v11u121repro/arms/E/b16_lp_op_bit/dut.sv? v11u121repro/arms/E/b17_lp_and_ca/dut.sv? v11u121repro/arms/F/a11_leaf_nonconst/dut.sv? v11u121repro/arms/F/a13_t13_single_loop/dut.sv? v11u121repro/arms/F/a9_leaf_top/dut.sv? v11u121repro/arms/G/a14_else_single/dut.sv? v11u121repro/arms/G/a16_for_tern_k1/dut.sv?
 
 ### `pkgQualVsIpsColons547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF R11V547_IPSGEN_OFF R11V547_IPSPARENT_OFF R11V547_MULTIPHANTOM_OFF R11V547_PHSIZE_OFF R11V547_TPARRNET_OFF R11V547_TPDEFSTRUCT_OFF
 - source: src/ExprEmit.cpp(3)
@@ -29680,7 +29680,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): r11u32repro/grid.sv? r11v32repro/h01_fnlocal_tp_pk.sv? r11v32repro/vgrid.sv?
 
 ### `typeParamArrLeafIsVar547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF R11V547_IPSGEN_OFF R11V547_IPSPARENT_OFF R11V547_MULTIPHANTOM_OFF R11V547_PHSIZE_OFF R11V547_TPARRNET_OFF R11V547_TPDEFSTRUCT_OFF
 - source: src/TypeEmit.cpp(5)
@@ -30001,7 +30001,7 @@ laws with cases in the gate: 2734.
 - also mentioned by: r11u153verify
 
 ### `udpAnsiNoIoDecl547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -31040,7 +31040,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): v11u412repro/cases/VL/vl03/dut.sv v11u412repro/cases/VL/vl04/dut.sv
 
 ### `unitParamBoundCloneUseFile547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF
 - source: src/TypeEmit.cpp(2)
@@ -31969,7 +31969,7 @@ laws with cases in the gate: 2734.
 - cases in the evidence (tools/probe/): r11u414repro/cases/VM/vm07/dut.sv v11u414repro/cases/VV/vv06/dut.sv v11u414repro/cases/VV/vv07/dut.sv v11u414repro/cases/VV/vv16/dut.sv v11u414repro/cases/VV/vv21/dut.sv
 
 ### `varPortUnpackedIsArrayVar547`
-- commits: none on this branch
+- commits: 8f9470c74
 - pass: r11u547repro (verified by v11u547repro)
 - switches: R11U547_OFF R11U547_OWNDROPSIMP_OFF R11U547_PHANTOMPA_OFF R11U547_SHADOWNOFOLD_OFF R11U547_TPARRVAR_OFF R11U547_UDPANSINOIO_OFF R11U547_UNITCLONEFILE_OFF R11U547_VARPORTARR_OFF R11U547_VSIPSCOL_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
