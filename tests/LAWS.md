@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3714. Cases in the gate: 36439, tied to one law 35188, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3042;
+Laws with a commit on this branch: 3045;
 laws with cases in the gate: 2726.
 
 ## 1. Laws
@@ -2816,7 +2816,7 @@ laws with cases in the gate: 2726.
 - also mentioned by: r11u199verify r11u301repro r11u303repro r11u309repro
 
 ### `caTernLitArmKept545`
-- commits: none on this branch
+- commits: dde2e2ae6
 - pass: r11u545repro (verified by v11u545repro)
 - switches: R11U545_OFF R11U545_OWNPATSUBST_OFF R11U545_TERNLITARM_OFF R11U545_UARLEAFLIT_OFF
 - source: src/ModuleEmit.cpp(8)
@@ -20751,7 +20751,7 @@ laws with cases in the gate: 2726.
 - also mentioned by: r10uvm185repro r11u484repro
 
 ### `ownPatParamSubst545`
-- commits: none on this branch
+- commits: dde2e2ae6
 - pass: r11u545repro (verified by v11u545repro)
 - switches: R11U545_OFF R11U545_OWNPATSUBST_OFF R11U545_TERNLITARM_OFF R11U545_UARLEAFLIT_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(3)
@@ -29916,7 +29916,7 @@ laws with cases in the gate: 2726.
 - cases in the evidence (tools/probe/): none
 
 ### `uarSelLeafLitForm545`
-- commits: none on this branch
+- commits: dde2e2ae6
 - pass: r11u545repro (verified by v11u545repro)
 - switches: R11U545_OFF R11U545_OWNPATSUBST_OFF R11U545_TERNLITARM_OFF R11U545_UARLEAFLIT_OFF
 - source: src/ModuleEmit.cpp(6)
