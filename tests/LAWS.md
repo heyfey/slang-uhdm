@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3705. Cases in the gate: 36119, tied to one law 34868, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3032;
+Laws with a commit on this branch: 3036;
 laws with cases in the gate: 2717.
 
 ## 1. Laws
@@ -7135,7 +7135,7 @@ laws with cases in the gate: 2717.
 - cases in the evidence (tools/probe/): r11u283repro/cases/C/c04_delay/dut.sv r11u283repro/cases/C/c05_strength/dut.sv v11u283repro/cases/VC/vc01_concat_lhs/dut.sv
 
 ### `defGenCallKeepsArgs544`
-- commits: none on this branch
+- commits: 5a9b142bf
 - pass: r11u544repro (verified by v11u544repro)
 - switches: R11U544_CONNCASTFOLD_OFF R11U544_DEFGENCALLARGS_OFF R11U544_OFF R11U544_PATSIZERUN_OFF R11U544_PATUNPELEMW_OFF
 - source: src/ExprEmit.cpp(2)
@@ -8728,7 +8728,7 @@ laws with cases in the gate: 2717.
 - cases in the evidence (tools/probe/): r11u308repro/cases/EC/ec39_iface/dut.sv r11u308repro/cases/EC/ec49_super/dut.sv v11u308repro/cases/VC/vc01_propinit/dut.sv v11u308repro/cases/VC/vc20_super/dut.sv v11u308repro/cases/VC/vc23_randwith/dut.sv v11u308repro/cases/VC/vc28_nested2/dut.sv v11u308repro/cases/VC/vc33_static2/dut.sv v11u308repro/cases/VK/vk03_size/dut.sv v11u308repro/cases/VS/vs10_pkgvar/dut.sv v11u308repro/cases/VX/vx03_clsspec_bound/dut.sv v11u308repro/cases/VX/vx04_thispath/dut.sv v11u308repro/cases/VX/vx18_genforcls/dut.sv
 
 ### `elabConnCastFoldReduced544`
-- commits: none on this branch
+- commits: 5a9b142bf
 - pass: r11u544repro (verified by v11u544repro)
 - switches: R11U544_CONNCASTFOLD_OFF R11U544_DEFGENCALLARGS_OFF R11U544_OFF R11U544_PATSIZERUN_OFF R11U544_PATUNPELEMW_OFF R11V544_OFF
 - source: src/ExprEmit.cpp(2)
@@ -8772,7 +8772,7 @@ laws with cases in the gate: 2717.
 - also mentioned by: r10earl31repro r10earl65repro r10earl81repro r10earl_repro v11u405repro
 
 ### `elabConnWrittenCastFold83`
-- commits: e6156a8ea 0f323877b
+- commits: 5a9b142bf e6156a8ea 0f323877b
 - pass: r10earl83repro (verified by r10v83repro)
 - source: src/ExprEmit.cpp(4)
 - corpus tests: Earlgrey
@@ -21673,7 +21673,7 @@ laws with cases in the gate: 2717.
 - cases in the evidence (tools/probe/): r11u28repro/a3/dut.sv
 
 ### `patOpSizeRun544`
-- commits: none on this branch
+- commits: 5a9b142bf
 - pass: r11u544repro (verified by v11u544repro)
 - switches: R10E90_CELLDBG R11U544_CONNCASTFOLD_OFF R11U544_DEFGENCALLARGS_OFF R11U544_OFF R11U544_PATSIZERUN_OFF R11U544_PATUNPELEMW_OFF R11V544_ALIASCHAIN_OFF R11V544_OFF R11V544_STRUCTPARAM_OFF R11V544_WIDEOP_OFF
 - source: src/ExprEmit.cpp(5)
@@ -21681,7 +21681,7 @@ laws with cases in the gate: 2717.
 - cases in the evidence (tools/probe/): r11u544repro/cases/g14/e_param_xor/dut.sv? r11u544repro/cases/g14/i_trunc/dut.sv? r11u544repro/cases/g14/k_signed_cast/dut.sv? r11u544repro/cases/g14/q_typeparam_neg/dut.sv? r11u544repro/cases/g14c/a_concat_allparam/dut.sv? r11u544repro/cases/g14c/b_concat_with_sig/dut.sv? r11u544repro/cases/g14c/c_concat_params_only/dut.sv? r11u544repro/cases/g14c/d_concat_redops/dut.sv? r11u544repro/cases/g14c/e_concat_sized_lits/dut.sv? r11u544repro/cases/g14c/f_concat_cmp/dut.sv? r11u544repro/cases/g21/a_genif_td_ret/dut.sv? r11u544repro/cases/g21/d_genif_td_ret_contassign/dut.sv? r11u544repro/cases/g21/e_genif_td_ret_unnamed_always/dut.sv? r11u544repro/cases/g21/f_genif_td_ret_multirange/dut.sv? r11u544repro/cases/g21/g_genif_td_ret_formal_td/dut.sv? r11u544repro/cases/g27/o_td2_rows_of_td/dut.sv? r11u544repro/cases/g28/a_pkg_enum_arr_lp/dut.sv? r11u544repro/cases/g28/b_pkg_enum_arr_litrange/dut.sv? r11u544repro/cases/g28/c_pkg_enum_arr_port/dut.sv? r11u544repro/cases/g28/d_mod_enum_arr/dut.sv? r11u544repro/cases/g28/e_pkg_logic_td_arr/dut.sv? r11u544repro/cases/g28/f_pkg_enum_arr_unused/dut.sv? r11u544repro/cases/g28/g_pkg_enum_arr_import/dut.sv? r11u544repro/cases/g28/h_pkg_struct_arr/dut.sv? r11u544repro/cases/g31/a_default_in_always/dut.sv? r11u544repro/cases/g31/b_plain_read/dut.sv? r11u544repro/cases/g31/c_default_in_contassign/dut.sv? r11u544repro/cases/g31/d_unused/dut.sv? r11u544repro/cases/g31/e_positional_in_always/dut.sv? r11u544repro/cases/g31/f_proc_plain_read/dut.sv? r11u544repro/cases/g31/g_enum_member_default/dut.sv? r11u544repro/cases/g31/h_member_read/dut.sv? r11u544repro/cases/g31/i_param_not_local/dut.sv? v11u544repro/cases/A/a03_wide_packed/dut.sv? v11u544repro/cases/A/a04_w64_packed/dut.sv? v11u544repro/cases/A/a05_loop_func/dut.sv? v11u544repro/cases/A/a06_pkg_func/dut.sv? v11u544repro/cases/A/a07_struct_param/dut.sv? v11u544repro/cases/A/a08_big_param/dut.sv? v11u544repro/cases/A/a11_ternary/dut.sv? v11u544repro/cases/A/a12_port_actual/dut.sv? v11u544repro/cases/A/a13_repl_default/dut.sv? v11u544repro/cases/A/a14_td_of_td_2d/dut.sv? v11u544repro/cases/A/a18_genvar/dut.sv? v11u544repro/cases/A/a21_var_init/dut.sv? v11u544repro/cases/A/a22_unbased_mid/dut.sv? v11u544repro/cases/A/a26_unp_enum/dut.sv? v11u544repro/cases/A/a27_real_param/dut.sv? v11u544repro/cases/A/a29_unp_td_of_unp_td/dut.sv? v11u544repro/cases/A/a30_pkg_unp_td/dut.sv? v11u544repro/cases/A/a31_signed_param_mid/dut.sv? v11u544repro/cases/A/a34_unp_struct_target/dut.sv? v11u544repro/cases/A/a37_wide_struct_target/dut.sv? v11u544repro/cases/A/a39_td_chain3/dut.sv? v11u544repro/cases/A/a40_td_of_td_1d_rows/dut.sv? v11u544repro/cases/A/a41_struct_param_first_packed/dut.sv? v11u544repro/cases/A/a42_union_param/dut.sv? v11u544repro/cases/B/b05_enum/dut.sv? v11u544repro/cases/B/b06_struct/dut.sv? v11u544repro/cases/B/b07_unsigned_kw/dut.sv? v11u544repro/cases/B/b08_signed_kw/dut.sv? v11u544repro/cases/B/b09_byte/dut.sv? v11u544repro/cases/B/b10_integer/dut.sv? v11u544repro/cases/B/b11_shortint/dut.sv? v11u544repro/cases/B/b12_longint/dut.sv? v11u544repro/cases/B/b13_w70/dut.sv? v11u544repro/cases/B/b18_neg/dut.sv? v11u544repro/cases/B/b19_neg_result/dut.sv? v11u544repro/cases/B/b22_ternary/dut.sv? v11u544repro/cases/B/b23_bit_td/dut.sv? v11u544repro/cases/B/b24_tp_int/dut.sv? v11u544repro/cases/B/b25_func/dut.sv? v11u544repro/cases/B/b26_func_plus/dut.sv? v11u544repro/cases/B/b30_implicit_param/dut.sv? v11u544repro/cases/B/b33_trunc/dut.sv? v11u544repro/cases/B/b35_td100/dut.sv? v11u544repro/cases/B/b36_pkg_td/dut.sv? v11u544repro/cases/B/b39_tp_struct/dut.sv? v11u544repro/cases/C/c04_named/dut.sv? v11u544repro/cases/C/c10_task/dut.sv? v11u544repro/cases/C/c15_two_instances/dut.sv?
 
 ### `patOpUnpackedElemWidth544`
-- commits: none on this branch
+- commits: 5a9b142bf
 - pass: r11u544repro (verified by v11u544repro)
 - switches: R10E91_OFF R11U544_CONNCASTFOLD_OFF R11U544_DEFGENCALLARGS_OFF R11U544_OFF R11U544_PATSIZERUN_OFF R11U544_PATUNPELEMW_OFF R11V544_ALIASCHAIN_OFF R11V544_OFF R11V544_STRUCTPARAM_OFF R11V544_WIDEOP_OFF
 - source: src/ExprEmit.cpp(2)
