@@ -885,6 +885,52 @@ static const char* hpVsJoin220(const std::string& prefix) {
 // scope keeps `.` (joinRef's own rule); a qualified parameter base
 // (§ pkgQualParamVarSelFull118) is left alone.  Grid
 // tests/probe/r11u453repro/cases/VS.  Switch R11U453_VSCOLJOIN_OFF.
+// § pkgQualVsIpsColons547: false when the select sits in an elaborated
+// continuous assignment whose Rhs is an operation (the re-built copy).
+static bool pkgQualConstRoot547(const slang::syntax::SyntaxNode* syn, bool elabCa) {
+    namespace sx = slang::syntax;
+    if (!syn)
+        return false;
+    const sx::SyntaxNode* root = syn;
+    for (int g = 0; root->parent && g < 64; g++) {
+        auto k = root->parent->kind;
+        if (k == sx::SyntaxKind::AssignmentExpression ||
+            k == sx::SyntaxKind::NonblockingAssignmentExpression ||
+            k == sx::SyntaxKind::ContinuousAssign)
+            break;
+        if (!sx::ExpressionSyntax::isKind(k) && k != sx::SyntaxKind::ElementSelect &&
+            k != sx::SyntaxKind::BitSelect && k != sx::SyntaxKind::SimpleRangeSelect &&
+            k != sx::SyntaxKind::AscendingRangeSelect &&
+            k != sx::SyntaxKind::DescendingRangeSelect &&
+            k != sx::SyntaxKind::IdentifierSelectName && k != sx::SyntaxKind::ScopedName)
+            break;
+        root = root->parent;
+    }
+    bool ok = true;
+    // the elaborated instance re-builds a continuous assignment whose Rhs is
+    // an OPERATION (UhdmWriter's clone + reduce, § castRhsClonePerInst176), and
+    // the clone is named on its new parents: golden PackedTableRangeTail's
+    // elaborated `{ptv_pkg::RC[3][8 +: 4], ...}` reads the dotted name; a lone
+    // select keeps the definition's object (PQ pq01)
+    if (ok && elabCa && root->kind != sx::SyntaxKind::ScopedName)
+        ok = false;
+    // v11u547: only a select that IS an assignment's Rhs or a concatenation
+    // operand (parentheses skipped) takes the colon name; an operand of a
+    // binary or conditional operation, or an index of another select, keeps
+    // the dotted name (golden PQ f04 `+`, f05 `?:`, g01 `^` inside a concat,
+    // g08 an index, g09 `&`: `work@dut.tp::RC.tp::RC`; g04, g05, g07, g11,
+    // g12 the colon name).  Grid tools/probe/v11u547repro/cases/PQ.
+    if (ok && fixOn(547, "R11V547_IPSPARENT_OFF")) {
+        const sx::SyntaxNode* up = syn->parent;
+        while (up && up->kind == sx::SyntaxKind::ParenthesizedExpression)
+            up = up->parent;
+        if (!up || (up->kind != sx::SyntaxKind::AssignmentExpression &&
+                    up->kind != sx::SyntaxKind::NonblockingAssignmentExpression &&
+                    up->kind != sx::SyntaxKind::ConcatenationExpression))
+            ok = false;
+    }
+    return ok;
+}
 static std::string vsTrailRangeName453(const std::string& baseFull,
                                        const std::string& name, bool qual118) {
     static const bool on = lawOn(453, "R11U453_VSCOLJOIN_OFF");
@@ -56343,6 +56389,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ips->VpiDefName(bnm41);
                         ips->VpiFullName(vsTrailRangeName453(
                             baseFull, bnm41, vsq118));  // § vsTrailRangeColonJoin453
+                        // § pkgQualVsIpsColons547 — the trailing INDEXED part
+                        // select of a package-qualified parameter's var_select
+                        // (`ptv_pkg::RC[3][8 +: 4]`) is named on the qualified
+                        // base alone, written three times whatever the select
+                        // depth (PQ pq01 two levels, pq02 three) and joined with
+                        // `::`; an elaborated continuous assignment whose Rhs is
+                        // an operation keeps the dotted name of its re-built copy
+                        // (pq03, pq05) (golden PackedTableRangeTail
+                        // `ptv_pkg::RC::ptv_pkg::RC::ptv_pkg::RC`, uhdm2rtlil
+                        // pkg_param_table_varselect_partsel), the form
+                        // § pkgSelIdxRefColons254 measured on a reference under
+                        // such a chain: UHDM's ComputeFullName over a parent
+                        // chain that reaches the package (`::` for the whole
+                        // chain).  The plain part select keeps its name (golden
+                        // `ptv_pkg::RC[2][15:0]`).  Grid
+                        // tools/probe/r11u547repro/cases/PQ.
+                        if (vsq118 && lawOn(547, "R11U547_VSIPSCOL_OFF") &&
+                            pkgQualConstRoot547(expr.syntax, elabCaEmit) &&
+                            // v11u547: an ELABORATED gen-scope continuous
+                            // assignment is Surelog's clone, named on the
+                            // gen scope (golden PQ f14 `work@dut.gb[0].tp::RC
+                            // .tp::RC`).  Switch R11V547_IPSGEN_OFF.
+                            !(inGenScopeCa67 && fixOn(547, "R11V547_IPSGEN_OFF"))) {
+                            std::string fn547 = bnm41 + "::" + bnm41 + "::" + bnm41;
+                            lawTrace(547, "§ pkgQualVsIpsColons547", fn547);
+                            ips->VpiFullName(fn547);
+                        }
                         ips->VpiParent(vs);
                         setLoc(ips, selRange);
                         ips->VpiIndexedPartSelectType(

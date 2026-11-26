@@ -1666,6 +1666,30 @@ const ParameterSymbol* UhdmExporter::wildcardPkgParamNamed9(
     const Scope* sc, std::string_view nm) const {
     if (!sc || nm.empty())
         return nullptr;
+    // § ownParamNoImportFold547 — the pinned Surelog (v1.88) no longer lets
+    // the import win: DesignComponent::insertParameter
+    // (third_party/Surelog/src/Design/DesignComponent.cpp:230-239) REPLACES
+    // the imported clone in the parameter map when the scope declares the
+    // name itself, so getValue/getParameter read the scope's own parameter
+    // and a def-view read of it stays the plain ref_obj an unshadowed
+    // module parameter is (grid tools/probe/r11u547repro/cases/SH sh01-sh14:
+    // a cont-assign Rhs, an indexed part-select width, a for bound, a
+    // declaration dimension and an equal value all keep `ref_obj
+    // work@dut.N`; tests/probe r11u260repro S, r11u267repro O).  Only a
+    // declaration of the instance body or package itself abstains here.
+    static const bool on547 = lawOn(547, "R11U547_SHADOWNOFOLD_OFF");
+    for (const Scope* cur = sc; on547 && cur; cur = cur->asSymbol().getParentScope()) {
+        auto k547 = cur->asSymbol().kind;
+        if (k547 == SymbolKind::InstanceBody || k547 == SymbolKind::Package) {
+            if (auto* own = cur->find(nm);
+                own && (own->kind == SymbolKind::Parameter ||
+                        own->kind == SymbolKind::TypeParameter)) {
+                lawTrace(547, "§ ownParamNoImportFold547", std::string(nm));
+                return nullptr;
+            }
+            break;
+        }
+    }
     for (const Scope* cur = sc; cur; cur = cur->asSymbol().getParentScope()) {
         if (auto* wd = cur->getWildcardImportData())
             for (auto* wi : wd->wildcardImports) {
@@ -11810,6 +11834,22 @@ UHDM::expr* UhdmExporter::unitParamBoundClone520(const syntax::SyntaxNode* n,
     auto* cl = cloneUnitParamRhs(rit->second, parent);
     if (!cl)
         return nullptr;
+    // § unitParamBoundCloneUseFile547 — the clone is located at the USE in
+    // every field, the file included: the v1.88 lookup clones the Rhs and
+    // calls `fC->populateCoreMembers(child, child, result)` with the USING
+    // file's FileContent (third_party/Surelog/src/DesignCompile/
+    // CompileExpression.cpp:3790-3794), so a `$unit` parameter declared in
+    // another source file reads the using file (uhdm2rtlil
+    // genfor_unit_param_bound `logic o [FETCH_WIDTH]` in dut.sv with
+    // FETCH_WIDTH in unit_params.sv: golden dut.sv, ours kept the Rhs's
+    // unit_params.sv under setLoc's keep-a-set-file rule).
+    if (n->sourceRange().start() != SourceLocation::NoLocation &&
+        lawOn(547, "R11U547_UNITCLONEFILE_OFF")) {
+        std::string f547 = fullFilePath(n->sourceRange().start());
+        if (f547 != cl->VpiFile())
+            lawTrace(547, "§ unitParamBoundCloneUseFile547", nm + " " + f547);
+        cl->VpiFile(f547);
+    }
     setLoc(cl, n->sourceRange());
     auto* rt = s.MakeRef_typespec();
     rt->VpiParent(cl);
@@ -35569,6 +35609,51 @@ int32_t UhdmExporter::sizeFormFold495(const Symbol& sym,
     return (int32_t)size495;
 }
 
+// v11u547 (§ typeParamArrLeafIsVar547): true when the type parameter's
+// DEFAULT type is a packed struct.  Surelog's elabSignal member scan reads the
+// typespec compiled for the NAME in the definition, which is the default
+// type: a default all-logic struct keeps the net whatever the override binds
+// (uhdm2rtlil type_param_unpacked_port, golden array_net for `.resp_t(resp_t)`
+// over a `pk::resp_t` default; TR r2 an explicit override with the default's
+// own struct).  Switch R11V547_TPDEFSTRUCT_OFF.
+static bool tpDefaultIsPackedStruct547(const TypeParameterSymbol& tp) {
+    if (!fixOn(547, "R11V547_TPDEFSTRUCT_OFF"))
+        return false;
+    // an overridden instance parameter carries no syntax: read the default
+    // off the definition's declaration (the § tpVarInitSizedByDefault424 walk)
+    auto* sc = tp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto& ib = sc->asSymbol().as<InstanceBodySymbol>();
+    auto* mds = ib.getDefinition().getSyntax();
+    if (!mds || (mds->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                 mds->kind != syntax::SyntaxKind::InterfaceDeclaration &&
+                 mds->kind != syntax::SyntaxKind::ProgramDeclaration))
+        return false;
+    auto& md = mds->as<syntax::ModuleDeclarationSyntax>();
+    const syntax::DataTypeSyntax* ds = nullptr;
+    auto scan = [&](const syntax::SyntaxNode* d) {
+        if (auto* tpd = d->as_if<syntax::TypeParameterDeclarationSyntax>())
+            for (auto* dd : tpd->declarators)
+                if (dd->name.valueText() == tp.name && dd->assignment)
+                    ds = dd->assignment->type;
+    };
+    if (md.header->parameters)
+        for (auto* d : md.header->parameters->declarations)
+            scan(d);
+    for (auto* m : md.members)
+        if (m->kind == syntax::SyntaxKind::ParameterDeclarationStatement)
+            scan(m->as<syntax::ParameterDeclarationStatementSyntax>().parameter);
+    if (!ds)
+        return false;
+    ASTContext ac(ib, LookupLocation::max);
+    const Type& dt = ib.getCompilation().getType(*ds, ac);
+    if (dt.getCanonicalType().kind != SymbolKind::PackedStructType)
+        return false;
+    lawTrace(547, "§ typeParamArrLeafIsVar547", "default struct " + std::string(tp.name));
+    return true;
+}
+
 UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string& name,
                                             const std::string& fullName, UHDM::BaseClass* m,
                                             UHDM::typespec* elemTs) {
@@ -35649,6 +35734,17 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
                     structElem = !enumElem;
                 }
             }
+            // § typeParamArrLeafIsVar547 — the element of an array written
+            // over a `parameter type` name bound to a packed struct is a
+            // struct_var (golden ta01/ta02: `vpiReg struct_var` over the
+            // bound struct_typespec), the kind makeVar_ takes from the
+            // resolved typespec; the type parameter's own alias is in
+            // neither typedef registry.
+            if (!aggElemTs && lck == SymbolKind::PackedStructType &&
+                portTypeParam(sym) && portTypeParam(sym)->isOverridden() &&
+        !tpDefaultIsPackedStruct547(*portTypeParam(sym)) &&
+                lawOn(547, "R11U547_TPARRVAR_OFF"))
+                structElem = true;
         }
     }
 
@@ -36645,6 +36741,49 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
     // (wave-24 0f31689) — is an array_var because `ibex_pkg::pmp_cfg_t` has an
     // enum member, which the member scan already decides.  The driver gate was
     // wrong for the all-logic driven form and cost UnpackPort.
+    // § typeParamArrLeafIsVar547 — an unpacked array whose element is a
+    // `parameter type` name is a VARIABLE whatever the bound struct holds.
+    // NetlistElaboration::elabSignal
+    // (third_party/Surelog/src/DesignCompile/NetlistElaboration.cpp:2177-2195)
+    // starts a named type (subnettype slStringConst) as a var, and the
+    // struct member scan that turns it back into a net (:2245-2257) runs on
+    // the typespec compileTypespec hands back for the NAME, which for a type
+    // parameter is not the bound struct_typespec; golden lists `mem_resp_t
+    // arb[1:0]` and the port `output resp_arr_t resp_o[1:0]` as array_var of
+    // struct_var (uhdm2rtlil typaram_struct_array_elem_read,
+    // typaram_struct_array_pattern_write; grid
+    // tools/probe/r11u547repro/cases/TA), as makeVar's scalar typeParamPort;
+    // a type parameter bound to a 4-state vector likewise (TA ta05, the port
+    // `output T o [1:0]` with T = logic [7:0]).  Only an OVERRIDDEN type
+    // parameter: one that keeps its default compiles to the default type's
+    // typespec and stays a net (tests/probe r11u107repro/grid u01, u02, u05,
+    // r11u149verify n07, r11u206repro e17: top modules on the default).
+    if ((lct.kind == SymbolKind::PackedStructType ||
+         (lct.isIntegral() && lct.isFourState())) &&
+        portTypeParam(sym) && portTypeParam(sym)->isOverridden() &&
+        !tpDefaultIsPackedStruct547(*portTypeParam(sym)) &&
+        lawOn(547, "R11U547_TPARRVAR_OFF") &&
+        // v11u547: a net keyword keeps the net (NetlistElaboration.cpp:2206
+        // `netKeyword != slNoType` -> isNet; golden TA d06 `wire T w [1:0]`
+        // array_net).  Switch R11V547_TPARRNET_OFF.
+        !(sym.kind == SymbolKind::Net && fixOn(547, "R11V547_TPARRNET_OFF") && [&] {
+            for (auto* n547 = sym.getSyntax(); n547; n547 = n547->parent) {
+                if (n547->kind == syntax::SyntaxKind::NetDeclaration)
+                    return true;
+                if (n547->kind == syntax::SyntaxKind::ImplicitAnsiPort)
+                    return n547->as<syntax::ImplicitAnsiPortSyntax>().header->kind ==
+                           syntax::SyntaxKind::NetPortHeader;
+                if (n547->kind == syntax::SyntaxKind::PortDeclaration)
+                    return n547->as<syntax::PortDeclarationSyntax>().header->kind ==
+                           syntax::SyntaxKind::NetPortHeader;
+                if (n547->kind == syntax::SyntaxKind::ModuleDeclaration)
+                    break;
+            }
+            return false;
+        }())) {
+        lawTrace(547, "§ typeParamArrLeafIsVar547", std::string(sym.name));
+        return false;
+    }
     if (lct.kind == SymbolKind::PackedStructType) {
         // NOTE: no 2-state gate here. Surelog decides on the ONE-LEVEL member
         // typespec scan alone, so a struct whose members are all STRUCTS is a
@@ -36717,6 +36856,37 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
             regDecl = tsyn->kind == syntax::SyntaxKind::RegType;
         bool isVar = (!portBacked || hasBodyDecl(sym)) && !regDecl &&
                      sym.kind == SymbolKind::Variable;
+        // § varPortUnpackedIsArrayVar547 — a port spelled with the `var`
+        // keyword (`output var logic [W-1:0] o [N-1:0]`, ANSI or a non-ANSI
+        // port declaration) is a VARIABLE with its unpacked dimension:
+        // Surelog's port compiler unwraps the Variable_dimension the
+        // variable_port_header parses the dimension into
+        // (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2149-2158
+        // ANSI, :1790-1797 non-ANSI) and the Signal is setVar() (:2175), so
+        // the elaborated instance lists an array_var of logic_vars where the
+        // plain `output logic ... o [N]` is an array_net (VarPortUnpackedDim:
+        // o_var array_var, o_net array_net; grid
+        // tools/probe/r11u547repro/cases/VP).  The scalar form is
+        // ansiVarKeywordPort's.
+        if (!isVar && portBacked && !regDecl && sym.kind == SymbolKind::Variable &&
+            lawOn(547, "R11U547_VARPORTARR_OFF"))
+            for (auto* p547 = sym.getSyntax(); p547; p547 = p547->parent) {
+                const syntax::PortHeaderSyntax* h547 = nullptr;
+                if (p547->kind == syntax::SyntaxKind::ImplicitAnsiPort)
+                    h547 = p547->as<syntax::ImplicitAnsiPortSyntax>().header;
+                else if (p547->kind == syntax::SyntaxKind::PortDeclaration)
+                    h547 = p547->as<syntax::PortDeclarationSyntax>().header;
+                else if (p547->kind == syntax::SyntaxKind::ModuleDeclaration)
+                    break;
+                else
+                    continue;
+                if (h547 && h547->kind == syntax::SyntaxKind::VariablePortHeader &&
+                    h547->as<syntax::VariablePortHeaderSyntax>().varKeyword.valid()) {
+                    lawTrace(547, "§ varPortUnpackedIsArrayVar547", std::string(sym.name));
+                    isVar = true;
+                }
+                break;
+            }
         return !isVar;
     }
     return true;

@@ -12217,6 +12217,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
     // § diamondImportParamAssignsPerPath451: the assign-only occurrences.
     std::vector<size_t> aoIdx451;
     std::set<const ImpOcc9*> aoOcc451;
+    std::set<const ImpOcc9*> phantomOcc547;  // § ownParamPhantomElabPa547
     if (!funcScope) {
         collectImportedParams(body, impOcc9,
                               [this](SourceLocation a, SourceLocation b) {
@@ -12225,7 +12226,52 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                               &aoIdx451);
         for (size_t ix451 : aoIdx451)
             aoOcc451.insert(&impOcc9[ix451]);
+        // § ownParamDropsImportCopy547 — a parameter the scope declares
+        // ITSELF removes every materialized copy of the same name.  Surelog's
+        // FUNCTION pass runs importPackage on every import item before the
+        // DEFINITION pass compiles the scope's own parameters, so the clone is
+        // already in the parameter map when the local one arrives;
+        // DesignComponent::insertParameter
+        // (third_party/Surelog/src/Design/DesignComponent.cpp:230-239) then
+        // replaces it and dropImportedUhdmParameter (:248-270) erases every
+        // vpiImported `parameter`/`type_parameter` of that name from the
+        // scope's Parameters and every param_assign whose vpiImported Lhs has
+        // it from its Param_assigns (the reverse order is the skip in
+        // CompileHelper::importPackage, CompileHelper.cpp:203-209 / :251-256).
+        // Measured: ff_dead_both_branches (`module m import cfg_pkg::*;
+        // #(parameter cfg_t Cfg = cfg_pkg::Cfg)`: golden lists no imported
+        // Cfg), local_param_shadows_import / LocalParamShadowsImport
+        // (CoproInstr); grid tools/probe/r11u547repro/cases/SH.
+        std::set<std::string_view> own547;
+        if (lawOn(547, "R11U547_OWNDROPSIMP_OFF"))
+            for (auto& m547 : body.members())
+                if (m547.kind == SymbolKind::Parameter ||
+                    m547.kind == SymbolKind::TypeParameter)
+                    own547.insert(m547.name);
         for (auto& o9 : impOcc9) {
+            if (own547.count(o9.sym->name)) {
+                // § ownParamPhantomElabPa547 — the ELABORATED instance keeps
+                // the import's param_assign: NetlistElaboration::
+                // elab_parameters_ (NetlistElaboration.cpp:217) walks the
+                // definition's C++ getParamAssignVec(), from which
+                // dropImportedUhdmParameter removed nothing, and rebuilds
+                // each entry at its own span (:451-456) with the INSTANCE's
+                // value of the name (:525-560 for a scalar, the complex value
+                // :271-283 for a pattern).  Kept here as an assign-only
+                // occurrence and re-pointed at the own parameter after the
+                // elaborated sort (phantomPa547 below).  Not in a package.
+                if (topView && !inPackage && !funcScope &&
+                    lawOn(547, "R11U547_PHANTOMPA_OFF")) {
+                    phantomOcc547.insert(&o9);
+                    lawTrace(547, "§ ownParamPhantomElabPa547",
+                             std::string(o9.sym->name));
+                }
+                else {
+                    lawTrace(547, "§ ownParamDropsImportCopy547",
+                             std::string(o9.sym->name));
+                    continue;
+                }
+            }
             paramSyms.push_back(o9.sym);
             paramImp9.push_back(&o9);
         }
@@ -12377,6 +12423,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
     // § diamondImportParamAssignsPerPath451: the Parameters entries of the
     // assign-only occurrences, dropped from `params` after the loop.
     std::set<UHDM::any*> assignOnly451;
+    std::vector<UHDM::parameter*> phantomUp547;  // § ownParamPhantomElabPa547
     // § elabStructMemberFold — struct params whose Rhs THIS view reduced to
     // the flat op75 (per-member constant list).  A LATER param in the same
     // listing that reads one of their MEMBERS folds to that member's constant
@@ -14033,6 +14080,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         params->push_back(up);
         if (occ9 && !aoOcc451.empty() && aoOcc451.count(occ9))
             assignOnly451.insert((UHDM::any*)up);
+        if (occ9 && !phantomOcc547.empty() && phantomOcc547.count(occ9)) {
+            assignOnly451.insert((UHDM::any*)up);
+            phantomUp547.push_back(up);
+        }
         if (occ9)
             matObj9.push_back({(UHDM::any*)up, occ9->item});
         if (!isImported)
@@ -32977,6 +33028,131 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                              return rank9(a9) < rank9(b9);
                          });
     }
+    // § ownParamPhantomElabPa547 — the phantom param_assign of a shadowed
+    // import (kept above): its vpiLhs is the instance's OWN parameter, its
+    // Rhs the instance's value.  A scalar keeps the import's constant (the
+    // package span and typespec, CompileHelper's populateCoreMembers on the
+    // package assign id, NetlistElaboration.cpp:532-559) with the own
+    // value; a non-constant value is a copy of the own Rhs (the pattern
+    // path's clone of getComplexValue, :271-283).  Golden sh01: `param_assign
+    // 3:17 Rhs constant 3:21 UINT:8 Lhs work@dut.N 6:41`; ff_dead_both_branches
+    // `param_assign 9:20 Rhs operation 12:73 Lhs Cfg 12:67`.  With no own
+    // param_assign to read the phantom is dropped.
+    // v11u547: EVERY import copy of the name is a phantom.  Two wildcard
+    // packages that both declare it (SH a05), a re-export (a07) or a $unit
+    // import (a02) give two occurrences, and the second one's param_assign
+    // reads a parameter object other than `up` (golden: both phantoms point
+    // at the own parameter with the own value).  Switch
+    // R11V547_MULTIPHANTOM_OFF.
+    static const bool multiPh547 = fixOn(547, "R11V547_MULTIPHANTOM_OFF");
+    for (auto* up547 : phantomUp547) {
+        std::vector<UHDM::param_assign*> phs547;
+        UHDM::param_assign* own547 = nullptr;
+        for (auto* pa547 : *passigns) {
+            auto* l547 = pa547 ? pa547->Lhs() : nullptr;
+            if (!l547)
+                continue;
+            if (l547 == up547)
+                phs547.insert(phs547.begin(), pa547);
+            else if (l547->UhdmType() == UHDM::uhdmparameter &&
+                     l547->VpiName() == up547->VpiName() &&
+                     ((const UHDM::parameter*)l547)->VpiImported().empty())
+                own547 = pa547;
+            else if (multiPh547 && l547->UhdmType() == UHDM::uhdmparameter &&
+                     l547->VpiName() == up547->VpiName())
+                phs547.push_back(pa547);
+        }
+        if (phs547.empty() || phs547.front()->Lhs() != up547)
+            continue;
+        if (!multiPh547)
+            phs547.resize(1);
+        for (size_t phi547 = 0; phi547 < phs547.size(); phi547++) {
+        UHDM::param_assign* ph547 = phs547[phi547];
+        const UHDM::any* orhs = own547 ? own547->Rhs() : nullptr;
+        bool ok547 = false;
+        if (orhs && ph547->Rhs()) {
+            if (orhs->UhdmType() == UHDM::uhdmconstant &&
+                ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+                auto* oc = (const UHDM::constant*)orhs;
+                auto* pc = (UHDM::constant*)ph547->Rhs();
+                pc->VpiValue(oc->VpiValue());
+                pc->VpiDecompile(oc->VpiDecompile());
+                // v11u547: the import's constant keeps ITS size (golden SH
+                // a15: `logic [3:0]` package N, own `logic [7:0] N = 200`:
+                // vpiSize 4, INT:200): NetlistElaboration's adjustSize on the
+                // import's typespec (:578).  A string keeps the own value's
+                // size (a11: 24).  Switch R11V547_PHSIZE_OFF.
+                if (!fixOn(547, "R11V547_PHSIZE_OFF") || oc->VpiConstType() == vpiStringConst ||
+                    pc->VpiConstType() == vpiStringConst)
+                    pc->VpiSize(oc->VpiSize());
+                pc->VpiConstType(oc->VpiConstType());
+                ok547 = true;
+            }
+            else if (orhs->UhdmType() != UHDM::uhdmconstant) {
+                UHDM::ElaboratorContext ctx547(&s, false, /*muteErrors=*/true);
+                if (auto* c547 = (UHDM::any*)UHDM::clone_tree(orhs, &ctx547)) {
+                    c547->VpiParent(ph547);
+                    // the copy's own typespec reference keeps the actual
+                    if (orhs->UhdmType() == UHDM::uhdmoperation &&
+                        c547->UhdmType() == UHDM::uhdmoperation) {
+                        auto* ort547 = ((const UHDM::operation*)orhs)->Typespec();
+                        auto* crt547 = ((UHDM::operation*)c547)->Typespec();
+                        if (ort547 && crt547 && !crt547->Actual_typespec())
+                            crt547->Actual_typespec(
+                                (UHDM::typespec*)ort547->Actual_typespec());
+                    }
+                    ph547->Rhs(c547);
+                    ok547 = true;
+                }
+            }
+        }
+        // The phantom LEADS the own assign when the own parameter is not a
+        // port parameter (elab_parameters_ runs the port pass first): its
+        // value constant then takes the own declaration's typespec, and the
+        // instance's later folds of the name read the phantom (golden sh02
+        // `y = N` -> constant 3:21 over int_typespec 7:14), so it becomes the
+        // name's elaborated assign.
+        const bool lead547 = own547 && !portPa9.count(own547) && phi547 == 0;
+        if (ok547 && orhs->UhdmType() != UHDM::uhdmconstant)
+            phantomRhsTs547().push_back({(UHDM::any*)ph547->Rhs(), orhs});
+        if (ok547 && lead547 && orhs->UhdmType() == UHDM::uhdmconstant &&
+            ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+            auto* oc547 = (const UHDM::constant*)orhs;
+            auto* pc547 = (UHDM::constant*)ph547->Rhs();
+            phantomRhsTs547().push_back({pc547, oc547});
+            phantomLead547().push_back({pc547, oc547});
+            // a fresh reference: a deferred typespec patch still holds the
+            // import copy's one
+            if (oc547->Typespec() && oc547->Typespec()->Actual_typespec() &&
+                pc547->Typespec()) {
+                auto* nrt547 = s.MakeRef_typespec();
+                nrt547->VpiParent(pc547);
+                nrt547->VpiFullName(pc547->Typespec()->VpiFullName());
+                nrt547->Actual_typespec(
+                    (UHDM::typespec*)oc547->Typespec()->Actual_typespec());
+                pc547->Typespec(nrt547);
+                lawTrace(547, "§ ownParamPhantomElabPa547", "lead " + prefix);
+            }
+            for (auto& [sy547, epa547] : elabParamPa)
+                if (epa547 == own547)
+                    epa547 = ph547;
+            for (auto& [sy547, ec547] : elabParamConst)
+                if (ec547 == oc547)
+                    ec547 = pc547;
+        }
+        if (ok547) {
+            ph547->Lhs((UHDM::any*)own547->Lhs());
+            lawTrace(547, "§ ownParamPhantomElabPa547", prefix + " " +
+                                                         std::string(up547->VpiName()));
+        }
+        else {
+            passigns->erase(std::remove(passigns->begin(), passigns->end(), ph547),
+                            passigns->end());
+            lawTrace(547, "§ ownParamPhantomElabPa547",
+                     "abstain " + prefix + " " + std::string(up547->VpiName()));
+        }
+        }
+    }
     // -P command-line overrides: re-stamp the ELAB Rhs with fromString's own
     // constant (see cliOverrideConst) and drop its typespec -- Surelog's
     // cmdline path stores a raw Value that never sees the declared type.
@@ -35994,6 +36170,65 @@ void UhdmExporter::drainPaNameCopySrc38() {
     callArgCopyElabView248v() = elabUhdmView121;
     drainCallArgCopyTs246(nestedParamTsRef6);  // § callArgParamCopyOwnTs246 (r11u246)
     drainImportCloneLocalCopies175(s);
+    // § ownParamPhantomElabPa547 — design-final: the phantom's value takes
+    // the own Rhs's typespec (a leading scalar phantom, a pattern copy).
+    for (auto& [ph547, own547] : phantomRhsTs547()) {
+        const UHDM::ref_typespec* ort547 = nullptr;
+        UHDM::ref_typespec* prt547 = nullptr;
+        if (own547->UhdmType() == UHDM::uhdmconstant)
+            ort547 = ((const UHDM::constant*)own547)->Typespec();
+        else if (own547->UhdmType() == UHDM::uhdmoperation)
+            ort547 = ((const UHDM::operation*)own547)->Typespec();
+        if (ph547->UhdmType() == UHDM::uhdmconstant)
+            prt547 = ((UHDM::constant*)ph547)->Typespec();
+        else if (ph547->UhdmType() == UHDM::uhdmoperation)
+            prt547 = ((UHDM::operation*)ph547)->Typespec();
+        if (!ort547 || !ort547->Actual_typespec())
+            continue;
+        if (!prt547) {
+            prt547 = s.MakeRef_typespec();
+            prt547->VpiParent(ph547);
+            prt547->VpiFullName(ort547->VpiFullName());
+            if (ph547->UhdmType() == UHDM::uhdmconstant)
+                ((UHDM::constant*)ph547)->Typespec(prt547);
+            else
+                ((UHDM::operation*)ph547)->Typespec(prt547);
+        }
+        if (prt547->Actual_typespec() != ort547->Actual_typespec()) {
+            prt547->Actual_typespec((UHDM::typespec*)ort547->Actual_typespec());
+            lawTrace(547, "§ ownParamPhantomElabPa547", "ts " + std::string(prt547->VpiFullName()));
+        }
+    }
+    phantomRhsTs547().clear();
+    // the elaborated continuous assignments' folds of a leading phantom's
+    // name read the phantom's value (golden sh02 `assign y = N;` -> constant
+    // 3:21, the package assign's span)
+    for (auto& [ph547, own547] : phantomLead547()) {
+        auto* pa547 = ph547->VpiParent();
+        auto* in547 = pa547 ? pa547->VpiParent() : nullptr;
+        if (!in547 || in547->UhdmType() != UHDM::uhdmmodule_inst)
+            continue;
+        auto* cas547 = ((UHDM::module_inst*)in547)->Cont_assigns();
+        if (!cas547)
+            continue;
+        for (auto* ca547 : *cas547) {
+            auto* r547 = ca547 ? (UHDM::any*)ca547->Rhs() : nullptr;
+            if (!r547 || r547 == own547 || r547->UhdmType() != UHDM::uhdmconstant ||
+                r547->VpiLineNo() != own547->VpiLineNo() ||
+                r547->VpiColumnNo() != own547->VpiColumnNo() ||
+                r547->VpiEndLineNo() != own547->VpiEndLineNo() ||
+                r547->VpiEndColumnNo() != own547->VpiEndColumnNo() ||
+                r547->VpiFile() != own547->VpiFile())
+                continue;
+            r547->VpiFile(ph547->VpiFile());
+            r547->VpiLineNo(ph547->VpiLineNo());
+            r547->VpiColumnNo(ph547->VpiColumnNo());
+            r547->VpiEndLineNo(ph547->VpiEndLineNo());
+            r547->VpiEndColumnNo(ph547->VpiEndColumnNo());
+            lawTrace(547, "§ ownParamPhantomElabPa547", "ca fold");
+        }
+    }
+    phantomLead547().clear();
     refFullNameThroughNamedExpr175(s);
     drainHierPathSelIdx178(s);
     drainMisevalSpliceChain290();  // § elabMisevalSpliceRefChain290 (r11u290)

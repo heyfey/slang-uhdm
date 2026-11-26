@@ -22626,6 +22626,43 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     av->Attributes(av534);
                     lawTrace(534, "§ elabArrayVarAttrs534", fullName);
                 }
+            // § varPortUnpackedIsArrayVar547 — a NON-ANSI `output var
+            // logic [3:0] o [2];` port declaration's array_var and its vpiReg
+            // sit at the port's HEADER name, as § nonAnsiArrayNetAtHeader155
+            // places the array_net (golden VP vp03 2:15-2:16, ours the
+            // declaration's 4:26).
+            if (it.port && lawOn(547, "R11U547_VARPORTARR_OFF"))
+                if (auto* dsy547 = it.sym->getSyntax();
+                    dsy547 && dsy547->parent &&
+                    dsy547->parent->kind == syntax::SyntaxKind::PortDeclaration) {
+                    auto& pd547 = dsy547->parent->as<syntax::PortDeclarationSyntax>();
+                    if (pd547.header &&
+                        pd547.header->kind == syntax::SyntaxKind::VariablePortHeader &&
+                        pd547.header->as<syntax::VariablePortHeaderSyntax>().varKeyword.valid())
+                        for (auto pb547 : body.getPortList()) {
+                            if (pb547->kind != SymbolKind::Port ||
+                                pb547->as<PortSymbol>().internalSymbol != it.sym)
+                                continue;
+                            const syntax::SyntaxNode* pe547 = pb547->getSyntax();
+                            if (pe547 &&
+                                pe547->kind == syntax::SyntaxKind::ImplicitNonAnsiPort)
+                                pe547 = &*pe547->as<syntax::ImplicitNonAnsiPortSyntax>().expr;
+                            if (pe547 && pe547->kind == syntax::SyntaxKind::PortReference &&
+                                !pe547->as<syntax::PortReferenceSyntax>().select) {
+                                auto& pr547 = pe547->as<syntax::PortReferenceSyntax>();
+                                if (pr547.name.valueText() == it.sym->name) {
+                                    auto hs547 = nameSpan(pr547.name.location(), it.sym->name);
+                                    setLoc(av, hs547);
+                                    if (auto* rg547 = av->Variables())
+                                        for (auto* v547 : *rg547)
+                                            setLoc(v547, hs547);
+                                    lawTrace(547, "§ varPortUnpackedIsArrayVar547",
+                                             "header " + fullName);
+                                }
+                            }
+                            break;
+                        }
+                }
             topNets[it.sym] = av;
             sigOrder.emplace_back(it.sym, av);
             // § regTdArrElabIsNet251 (predicate above).

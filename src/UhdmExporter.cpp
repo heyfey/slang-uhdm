@@ -36809,7 +36809,23 @@ UHDM::udp_defn* UhdmExporter::buildUdpDefn(const PrimitiveSymbol& prim) {
         for (auto* p : us->portList->as<syntax::NonAnsiUdpPortListSyntax>().ports)
             hdrLoc.emplace(p->identifier.valueText(), p->identifier.range());
 
-    if (!prim.ports.empty()) {
+    // § udpAnsiNoIoDecl547 — Surelog writes a udp_defn's io_decls ONLY from
+    // the non-ANSI header list: CompileModule::collectUdpObjects_
+    // (third_party/Surelog/src/DesignCompile/CompileModule.cpp:268) builds
+    // the vector on paUdp_port_list, and the output/input declaration cases
+    // (:287, :314) only fill an io_decl already in it (the input case
+    // allocates nothing when the vector is null; the output case parents a
+    // net to the defn that no vector lists).  An ANSI header
+    // `primitive p(output y, input a, ...)` (paUdp_declaration_port_list) and
+    // the `(.*)` form carry no paUdp_port_list, so the golden udp_defn has no
+    // vpiIODecl at all (lrm_udp_combinational, lrm_udp_sequential; grid
+    // tools/probe/r11u547repro/cases/UA).  Abstains without syntax.
+    bool udpNoIo547 = us && us->portList &&
+                      us->portList->kind != syntax::SyntaxKind::NonAnsiUdpPortList &&
+                      lawOn(547, "R11U547_UDPANSINOIO_OFF");
+    if (udpNoIo547)
+        lawTrace(547, "§ udpAnsiNoIoDecl547", std::string(prim.name));
+    if (!prim.ports.empty() && !udpNoIo547) {
         auto* ios = s.MakeIo_declVec();
         for (auto* port : prim.ports) {
             auto* io = s.MakeIo_decl();

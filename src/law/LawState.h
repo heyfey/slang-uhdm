@@ -1076,4 +1076,18 @@ inline std::pair<std::string, std::string>& genBlkSelTermPfx543() {
     return v;
 }
 
+// r11u547 — § ownParamPhantomElabPa547: the phantom param_assigns whose
+// value takes the own parameter's typespec, {phantom Rhs, own Rhs}, fixed
+// design-final (the Rhs typespecs are bound by deferred patches).
+inline std::vector<std::pair<UHDM::any*, const UHDM::any*>>& phantomRhsTs547() {
+    static std::vector<std::pair<UHDM::any*, const UHDM::any*>> v;
+    return v;
+}
+// ...and the leading scalar phantoms' {phantom Rhs, own Rhs}: an elaborated
+// continuous assignment's folded read of the name sits at the phantom's span.
+inline std::vector<std::pair<UHDM::any*, const UHDM::any*>>& phantomLead547() {
+    static std::vector<std::pair<UHDM::any*, const UHDM::any*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
