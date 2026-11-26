@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3728. Cases in the gate: 36634, tied to one law 35383, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3053;
+Laws with a commit on this branch: 3059;
 laws with cases in the gate: 2740.
 
 ## 1. Laws
@@ -972,7 +972,7 @@ laws with cases in the gate: 2740.
 - also mentioned by: r11u255repro r11u257repro v11u255repro
 
 ### `bareTypePortParamFirst548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_ELABVIEW_OFF R11V548_IMPORTSTAY_OFF R11V548_TASKFORMAL_OFF
 - source: src/ParamEmit.cpp(3)
@@ -8070,7 +8070,7 @@ laws with cases in the gate: 2740.
 - also mentioned by: r10earl90repro r11u48repro
 
 ### `dimDottedBaseResolves548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_ELABVIEW_OFF R11V548_IMPORTSTAY_OFF R11V548_TASKFORMAL_OFF
 - source: src/ExprEmit.cpp(1)
@@ -8166,7 +8166,7 @@ laws with cases in the gate: 2740.
 - cases in the evidence (tools/probe/): r11u50repro/grid/g2_conf50.sv
 
 ### `dimTypeNameFullySpec548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_ELABVIEW_OFF R11V548_IMPORTSTAY_OFF R11V548_TASKFORMAL_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24093,7 +24093,7 @@ laws with cases in the gate: 2740.
 - cases in the evidence (tools/probe/): v11u470repro/cases/VP/vp01/dut.sv v11u470repro/cases/VP/vp02/dut.sv v11u470repro/cases/VP/vp03/dut.sv v11u470repro/cases/VP/vp04/dut.sv v11u470repro/cases/VP/vp05/dut.sv
 
 ### `pkgTdStretchFirstDim548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_ELABVIEW_OFF R11V548_IMPORTSTAY_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -27798,7 +27798,7 @@ laws with cases in the gate: 2740.
 - also mentioned by: r11u141verify r11u548repro
 
 ### `sysCallKwVecTypeArg548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_IMPORTSTAY_OFF
 - source: src/ExprEmit.cpp(1) src/TypeEmit.cpp(2)
@@ -28386,7 +28386,7 @@ laws with cases in the gate: 2740.
 - also mentioned by: r11u152repro r11u153verify r11u171repro r11u174repro r11u175uvm r11u176repro r11u180repro r11u182verify r11u216repro r11u223repro r11u274repro r11u299repro r11u308repro r11v174repro v11u171repro v11u299repro v11u308repro
 
 ### `tfArgUnpackedFormalWrites548`
-- commits: none on this branch
+- commits: 230974def
 - pass: r11u548repro (verified by v11u548repro)
 - switches: R11U548_BARETYPEFIRST_OFF R11U548_DIMDOTNAME_OFF R11U548_DIMTYPENAME_OFF R11U548_KWVECARG_OFF R11U548_STRETCHDIM_OFF R11U548_UNPKFORMAL_OFF R11V548_BARESRCORDER_OFF R11V548_ELABVIEW_OFF R11V548_IMPORTSTAY_OFF R11V548_TASKFORMAL_OFF
 - source: not in the source
