@@ -24609,6 +24609,108 @@ static bool cellDbg90() {
     return v;
 }
 
+// § patOpSizeRun544 — the reducibility half (see the site in the
+// SimpleAssignmentPattern arm).  Surelog's `expandPatternAssignment`
+// (CompileHelper.cpp:6048-6080) walks a positional pattern's operands calling
+// `reduceExpr`, `get_uvalue` and then `adjustOpSize` (which writes the operand's
+// `VpiSize`), and returns at the first operand whose value is invalid; the
+// flag is never reset, so the walk sizes every operand up to and including the
+// first one it cannot reduce.  This predicate answers "does Surelog reduce this
+// operand to a constant": literals, value parameters of an integral type,
+// genvars, and unary / binary / conditional operators and casts over them.
+// Anything else (a signal, a select, a call, a pattern, a concatenation) ends
+// the run.  It is the measured set of tests/probe/r11u544repro/cases/g27.
+static bool patOpReduces544(const slang::ast::Expression& e0) {
+    using namespace slang::ast;
+    const Expression* e = &e0;
+    switch (e->kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+            return true;
+        case ExpressionKind::NamedValue: {
+            auto& sym = e->as<NamedValueExpression>().symbol;
+            if (sym.kind == SymbolKind::Genvar) return true;
+            if (sym.kind == SymbolKind::Parameter) {
+                // VERIFIER FIX (v11u544, R11V544_STRUCTPARAM_OFF): a
+                // parameter of a PACKED STRUCT type initialized by an
+                // ASSIGNMENT PATTERN does not reduce (its value stays the
+                // pattern; get_uvalue invalidates): golden sizes nothing
+                // after it (v11u544repro A/a16).  A literal initializer
+                // (a35, a42) and a packed-array pattern (a36) do reduce.
+                if (e->type && fixOn(544, "R11V544_STRUCTPARAM_OFF") &&
+                    e->type->getCanonicalType().kind ==
+                        SymbolKind::PackedStructType) {
+                    const Expression* in =
+                        sym.as<ParameterSymbol>().getDeclaredType()->getInitializer();
+                    while (in && in->kind == ExpressionKind::Conversion)
+                        in = &in->as<ConversionExpression>().operand();
+                    if (in &&
+                        (in->kind == ExpressionKind::SimpleAssignmentPattern ||
+                         in->kind == ExpressionKind::StructuredAssignmentPattern ||
+                         in->kind == ExpressionKind::ReplicatedAssignmentPattern))
+                        return false;
+                }
+                return e->type && e->type->isIntegral();
+            }
+            return false;
+        }
+        case ExpressionKind::UnaryOp:
+            return patOpReduces544(e->as<UnaryExpression>().operand());
+        case ExpressionKind::BinaryOp: {
+            auto& b = e->as<BinaryExpression>();
+            return patOpReduces544(b.left()) && patOpReduces544(b.right());
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e->as<ConditionalExpression>();
+            for (auto& cd : c.conditions)
+                if (cd.pattern || !patOpReduces544(*cd.expr)) return false;
+            return patOpReduces544(c.left()) && patOpReduces544(c.right());
+        }
+        case ExpressionKind::Conversion:
+            return patOpReduces544(e->as<ConversionExpression>().operand());
+        case ExpressionKind::Call: {
+            // a user function over reducible arguments: reduceExpr
+            // evaluates it (g27 k, `f(S)`).  A system call ends the run.
+            auto& c = e->as<CallExpression>();
+            if (c.isSystemCall()) return false;
+            for (auto* a : c.arguments())
+                if (!a || !patOpReduces544(*a)) return false;
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+// § patOpUnpackedElemWidth544 — `adjustOpSize`'s `uhdmarray_typespec` arm
+// (CompileHelper.cpp:5567-5579) sizes an operand of a TYPEDEF'd unpacked array
+// at `Bits(Elem_typespec)`, and Surelog's array_typespec of a multi-dimension
+// unpacked typedef (`typedef int unsigned perm_t [R][W]`) carries every
+// unpacked range and the innermost element (`int`) as its Elem_typespec: an
+// operand that is itself a row pattern is sized 32, not the row's width.  Our
+// stamp wrote `el->type->getBitWidth()`, 0 for an unpacked row.
+//
+// Only the dimensions WRITTEN in that typedef collapse: an element that is
+// itself a typedef (`typedef row_t tab_t [2]`, row_t `int unsigned [4]`) is
+// the Elem_typespec, and Bits of it is the whole row (golden 128, g27 o).
+static int32_t patOpUnpackedElemWidth544(const slang::ast::Type& tgt) {
+    using namespace slang::ast;
+    const Type* t = &tgt;
+    if (t->kind == SymbolKind::TypeAlias)
+        t = &t->as<TypeAliasType>().targetType.getType();
+    // VERIFIER FIX (v11u544, R11V544_ALIASCHAIN_OFF): a typedef OF a typedef
+    // (`typedef row_t tab_t;`) is the same array_typespec in Surelog, so its
+    // written dimensions collapse too (v11u544repro A/a14, a39: golden 32).
+    while (t->kind == SymbolKind::TypeAlias &&
+           fixOn(544, "R11V544_ALIASCHAIN_OFF"))
+        t = &t->as<TypeAliasType>().targetType.getType();
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+    if (t->isIntegral())
+        return (int32_t)t->getBitWidth();
+    return (int32_t)t->getBitstreamWidth();
+}
+
 // r10earl91 — the A/B gate and the cell trace for
 // § inlineUnpackedArrayPatternNoFirstSize91 (see the site in the
 // SimpleAssignmentPattern arm).  `R10E91_OFF=1` restores the pristine
@@ -41238,6 +41340,150 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                 }
             }
+            // § elabConnCastFoldReduced544 (R11U544_CONNCASTFOLD_OFF) — the
+            // half of § elabConnWrittenCastFold83 its fences left open: an
+            // ELABORATED port actual's cast whose operand is not a literal but
+            // an expression Surelog REDUCES (a parameter, a genvar, an
+            // operator over them), and a cast to a TYPEDEF or a TYPE
+            // PARAMETER of a logic vector.  NetlistElaboration::high_conn_
+            // recompiles the actual with Reduce::Yes (NetlistElaboration.cpp:
+            // 1527-1530); ExprEval's vpiCastOp arm (UHDM templates/
+            // ExprEval.cpp:5615-5928) reduces the operand, resolves a type
+            // parameter by NAME in the instance (:5664-5711) and folds in
+            // its `uhdminteger_typespec` arm (a size cast, `UINT:<v & mask>`,
+            // size = the width, the 64-bit mask now `~0`, :5800) or its
+            // `uhdmlogic_typespec` arm (a typedef / type parameter / a
+            // parameter-named width, :5858-5927, `UINT:<v & mask>`, size =
+            // the typespec's width, no decompile).  The constant wears the
+            // cast's span.  Measured: tests/probe/r11u544repro/cases/g14 (residues: tools/probe/r11u544repro/cases/g14).
+            // Abstains: a literal operand (law 83), a negative value (the
+            // logic arm breaks on `INT:-`), a width over 64, an enum, a
+            // struct, `int'`/`shortint'`/`longint'`/`bit` targets (their own
+            // arms), a call argument and a part-select bound.
+            if (elabConnEmit21 && callArgDepth == 0 && !inPsRangeBound &&
+                effCastSyn &&
+                effCastSyn->kind == syntax::SyntaxKind::CastExpression &&
+                lawOn(544, "R11U544_CONNCASTFOLD_OFF")) {
+                auto& ce544 = effCastSyn->as<syntax::CastExpressionSyntax>();
+                const Type* tt544 = expr.type;
+                const bool sizeCast544 = !isTypeSyntaxKind(ce544.left->kind);
+                bool logicVec544 = false;
+                if (tt544 && tt544->isIntegral() && !tt544->isEnum()) {
+                    const Type& ct544 = tt544->getCanonicalType();
+                    if (ct544.kind == SymbolKind::ScalarType)
+                        logicVec544 = ct544.as<ScalarType>().scalarKind !=
+                                      ScalarType::Bit;
+                    else if (ct544.kind == SymbolKind::PackedArrayType) {
+                        const Type* el544 = &ct544;
+                        while (el544->kind == SymbolKind::PackedArrayType)
+                            el544 = &el544->as<PackedArrayType>()
+                                         .elementType.getCanonicalType();
+                        logicVec544 =
+                            el544->kind == SymbolKind::ScalarType &&
+                            el544->as<ScalarType>().scalarKind != ScalarType::Bit;
+                    }
+                }
+                const uint64_t w544 = tt544 ? tt544->getBitWidth() : 0;
+                const Expression* od544 = &stripImplicitConv(conv.operand());
+                while (od544->kind == ExpressionKind::Conversion &&
+                       !od544->syntax)
+                    od544 = &od544->as<ConversionExpression>().operand();
+                // the first value symbol of the operand: the evaluation scope
+                const Symbol* vs544 = nullptr;
+                std::function<void(const Expression&)> find544 =
+                    [&](const Expression& x) {
+                        if (vs544) return;
+                        switch (x.kind) {
+                            case ExpressionKind::NamedValue:
+                                vs544 = &x.as<NamedValueExpression>().symbol;
+                                return;
+                            case ExpressionKind::UnaryOp:
+                                find544(x.as<UnaryExpression>().operand());
+                                return;
+                            case ExpressionKind::BinaryOp:
+                                find544(x.as<BinaryExpression>().left());
+                                find544(x.as<BinaryExpression>().right());
+                                return;
+                            case ExpressionKind::ConditionalOp:
+                                find544(x.as<ConditionalExpression>().left());
+                                find544(x.as<ConditionalExpression>().right());
+                                return;
+                            case ExpressionKind::Conversion:
+                                find544(x.as<ConversionExpression>().operand());
+                                return;
+                            default:
+                                return;
+                        }
+                    };
+                // `int'(x)`: ExprEval's int_typespec arm, size 64 (g14 c).
+                const bool intKw544 =
+                    ce544.left->kind == syntax::SyntaxKind::IntType;
+                // A literal operand is law 83's, except under a typedef / type
+                // parameter target, which law 83 refuses (g14 f, h).
+                const bool lit544 =
+                    od544->kind == ExpressionKind::IntegerLiteral ||
+                    od544->kind == ExpressionKind::UnbasedUnsizedIntegerLiteral;
+                const bool alias544 = tt544 && tt544->isAlias();
+                // A BARE signed parameter reduces to a constant carrying the
+                // parameter's signed typespec: the integer arm then mints
+                // `INT:` plus a signed logic_typespec (g14 e, i) — abstain.
+                bool bareSigned544 = false;
+                if (od544->kind == ExpressionKind::NamedValue) {
+                    auto& bs544 = od544->as<NamedValueExpression>().symbol;
+                    bareSigned544 =
+                        bs544.kind == SymbolKind::Parameter &&
+                        !bs544.as<ParameterSymbol>().isFromGenvar() &&
+                        od544->type && od544->type->isSigned();
+                }
+                // A size cast's slang type takes the operand's integral flags
+                // (a 2-state `int` operand makes it `bit [W-1:0]`); Surelog's
+                // integer_typespec arm does not care.  Only a typedef / type
+                // parameter target must be a logic vector (the logic arm).
+                if (((sizeCast544 && w544 >= 1 && w544 <= 64 &&
+                      tt544 && tt544->isIntegral() && !tt544->isEnum() &&
+                      (!alias544 || logicVec544)) ||
+                     intKw544) &&
+                    (!lit544 || (alias544 && od544->kind ==
+                                                 ExpressionKind::IntegerLiteral)) &&
+                    !(bareSigned544 && !alias544 && !intKw544) &&
+                    patOpReduces544(*od544)) {
+                    find544(*od544);
+                    std::optional<uint64_t> v544;
+                    if (od544->kind == ExpressionKind::IntegerLiteral) {
+                        auto lv544 = od544->as<IntegerLiteral>().getValue();
+                        if (!lv544.hasUnknown() && !lv544.isNegative())
+                            if (auto u544 = lv544.as<uint64_t>())
+                                if (*u544 < (1ULL << 31)) v544 = *u544;
+                    }
+                    else if (vs544) {
+                        EvalContext ec544(*vs544);
+                        ConstantValue cv544 = od544->eval(ec544);
+                        if (cv544.isInteger() && !cv544.integer().hasUnknown() &&
+                            !(cv544.integer().isSigned() &&
+                              cv544.integer().isNegative()))
+                            if (auto u544 = cv544.integer().as<uint64_t>())
+                                v544 = *u544;
+                    }
+                    lawTrace(544, "§ elabConnCastFoldReduced544",
+                             rawText(expr.sourceRange) +
+                                 (v544 ? " fold" : " abstain"));
+                    if (v544 && intKw544 && *v544 >= (1ULL << 31))
+                        v544.reset();
+                    if (v544) {
+                        const uint64_t ws544 = intKw544 ? 64 : w544;
+                        const uint64_t m544 =
+                            intKw544 || w544 >= 64 ? ~0ULL
+                                                   : ((1ULL << w544) - 1ULL);
+                        auto* c544 = s.MakeConstant();
+                        c544->VpiParent(parent);
+                        c544->VpiSize(static_cast<int32_t>(ws544));
+                        c544->VpiValue("UINT:" + std::to_string(*v544 & m544));
+                        c544->VpiConstType(vpiUIntConst);
+                        setLoc(c544, expr.sourceRange);
+                        return c544;
+                    }
+                }
+            }
             // Explicit cast: operation(vpiCastOp) with a typespec ref.
             auto* op = s.MakeOperation();
             op->VpiOpType(vpiCastOp);
@@ -48051,6 +48297,30 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         fc0->VpiName(sub.name);
                         fc0->VpiParent(parent);
                         setLoc(fc0, expr.sourceRange);
+                        // § defGenCallKeepsArgs544 (R11U544_DEFGENCALLARGS_OFF)
+                        // — the call is unlinked (Surelog's getTaskFunc finds
+                        // no gen-local function in the definition view), but
+                        // compileTfCall still compiles the written arguments
+                        // (CompileHelper.cpp:4620-4760, `compileTfCallArguments`
+                        // runs whether or not `tf` was found): golden's
+                        // def-view func_call carries them (g21 a-g, the
+                        // genscope_func_* and prim_lfsr_perm heads).
+                        if (lawOn(544, "R11U544_DEFGENCALLARGS_OFF")) {
+                            auto* ga544 = s.MakeAnyVec();
+                            for (auto* arg : writtenArgs16(call)) {
+                                if (!arg || arg->kind == ExpressionKind::EmptyArgument)
+                                    continue;
+                                if (auto* a544 = emitExpr(*arg, fc0, prefix, netMap)) {
+                                    if (!a544->VpiParent()) a544->VpiParent(fc0);
+                                    ga544->push_back(a544);
+                                }
+                            }
+                            if (!ga544->empty()) {
+                                fc0->Tf_call_args(ga544);
+                                lawTrace(544, "§ defGenCallKeepsArgs544",
+                                         std::string(sub.name));
+                            }
+                        }
                         return fc0;
                     }
                     // § classCallNoLink12 — an IMPLICIT-`this` call to a class
@@ -59091,6 +59361,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // values (golden folds them exactly like the keyed ones: arm g1
             // c2, `'{ tl_h_i[i].a_valid, … }` -> `tl_h_i[0].a_valid`).
             PatValGuard112 patVal112(patValDepth112);
+            // § patOpSizeRun544 — true while every operand before this one
+            // reduced (Surelog's walk has not stopped yet).
+            bool run544 = true;
+            bool wide544 = false;  // R11V544_WIDEOP_OFF
             for (auto el : ap.elements()) {
                 if (auto* e = emitExpr(*el, op, prefix, netMap)) {
                     // Re-emitted OUTERMOST patterns size their FIRST operand;
@@ -59180,9 +59454,51 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     inlineUnpackedTgt91
                                         ? ((UHDM::expr*)e)->VpiSize()
                                         : (int32_t)el->type->getBitWidth());
-                        if (operands->empty() && !wasInPattern &&
-                            !inlineUnpacked91)
-                            ((UHDM::expr*)e)->VpiSize((int32_t)el->type->getBitWidth());
+                        // § patOpSizeRun544 (R11U544_PATSIZERUN_OFF) — the
+                        // walk sizes EVERY operand up to and including the
+                        // first one it cannot reduce, not only operand 0
+                        // (g27: `'{(S%W), ((S+1)%W), ...}` sizes all four,
+                        // `'{(S+0), x, (S+2), ...}` sizes operands 0 and 1).
+                        // An unbased fill (`'1`) past operand 0 abstains:
+                        // adjustUnsized rewrites its value too.  A parameter
+                        // initializer abstains (other laws own those sizes).
+                        const bool later544 =
+                            !operands->empty() && run544 && !wasInPattern &&
+                            !inlineUnpacked91 && !inParamInit &&
+                            el->kind != ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                            // an UNPACKED STRUCT target abstains (golden
+                            // sizes nothing past operand 0: probe
+                            // v11u420repro VT/vt10, r11u134repro ca/ca01)
+                            pt91 &&
+                            (pt91->getCanonicalType().isIntegral() ||
+                             pt91->getCanonicalType().kind ==
+                                 SymbolKind::FixedSizeUnpackedArrayType) &&
+                            lawOn(544, "R11U544_PATSIZERUN_OFF");
+                        if ((operands->empty() && !wasInPattern &&
+                             !inlineUnpacked91) ||
+                            later544) {
+                            int32_t w544 = (int32_t)el->type->getBitWidth();
+                            // § patOpUnpackedElemWidth544
+                            // (R11U544_PATUNPELEMW_OFF)
+                            if (w544 == 0 && pt91 &&
+                                pt91->getCanonicalType().kind ==
+                                    SymbolKind::FixedSizeUnpackedArrayType &&
+                                lawOn(544, "R11U544_PATUNPELEMW_OFF"))
+                                w544 = patOpUnpackedElemWidth544(*pt91);
+                            if (later544)
+                                lawTrace(544, "§ patOpSizeRun544",
+                                         std::to_string(operands->size()) +
+                                             " w=" + std::to_string(w544));
+                            if (!later544 || w544 > 0)
+                                ((UHDM::expr*)e)->VpiSize(w544);
+                            // VERIFIER FIX (v11u544, R11V544_WIDEOP_OFF):
+                            // expandPatternAssignment returns once an
+                            // operand wider than 64 bits is sized (`shift
+                            // >= 64`, CompileHelper.cpp:6072-6075): nothing
+                            // after it is sized (v11u544repro A/a02, a38).
+                            if (w544 > 64 && fixOn(544, "R11V544_WIDEOP_OFF"))
+                                wide544 = true;
+                        }
                     }
                     // Outermost bare-decimal elements: a direct var initializer
                     // (suppressConstParent) resizes each to the element type; a
@@ -59197,6 +59513,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             ((UHDM::expr*)e)->VpiParent(nullptr);
                         }
                     }
+                    if (!patOpReduces544(*el) || wide544) run544 = false;  // § patOpSizeRun544
                     operands->push_back(e);
                 }
             }
