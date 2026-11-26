@@ -5588,9 +5588,34 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         }
         // Packed array whose leaf element is a shared struct/enum typedef ->
         // packed_array_typespec { dims + Elem_typespec ref -> the typedef }.
-        if (declared->getType().isPackedArray() && !bypassTypedefShare) {
+        // § unpArrPkAggElemTs541 (r11u541, R11U541_UNPPKAGG_OFF; cases
+        // tests/probe/r11u541repro/cases/EA) — the same typespec when the
+        // packed array of the typedef is the ELEMENT of a fixed-size unpacked
+        // array (`e_t [N-1:0] v [M]`).  writeNets compiles a net's typespec
+        // from the Signal's type node with its packed dimensions only
+        // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:873-886,
+        // Reduce::No), so compileTypespec's named-type arm wraps the enum /
+        // struct typedef in a packed_array_typespec carrying the packed
+        // ranges (CompileType.cpp:2137-2145); the unpacked dimension only
+        // moves its end (:884-885).  Ours fell through to the integral
+        // fallback: an empty logic_typespec (uhdm2rtlil
+        // enum_array_unpacked_elem_write, ff_whole_array_reset_varselect_elem_write,
+        // unpacked_array_typedef_packed_elem).
+        const Type* pkTop541 = &declared->getType();
+        if (pkTop541->getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType &&
+            lawOn(541, "R11U541_UNPPKAGG_OFF")) {
+            while (pkTop541->getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType)
+                pkTop541 = &pkTop541->getCanonicalType()
+                                .as<FixedSizeUnpackedArrayType>()
+                                .elementType;
+            if (!pkTop541->isPackedArray())
+                pkTop541 = &declared->getType();
+            else
+                lawTrace(541, "§ unpArrPkAggElemTs541 candidate", std::string(declSymbol.name));
+        }
+        if (pkTop541->isPackedArray() && !bypassTypedefShare) {
         int arrDims = 0;
-        const Type* leaf = &declared->getType().getCanonicalType();
+        const Type* leaf = &pkTop541->getCanonicalType();
         while (leaf->getCanonicalType().kind == SymbolKind::PackedArrayType) {
             arrDims++;
             leaf = &leaf->getCanonicalType().as<PackedArrayType>().elementType;
@@ -5660,7 +5685,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 // types carry the dims in neither syntax node).
                 std::vector<ConstantRange> arrRanges;
                 {
-                    const Type* t2 = &declared->getType().getCanonicalType();
+                    const Type* t2 = &pkTop541->getCanonicalType();
                     for (int i = 0; i < arrDims; i++) {
                         arrRanges.push_back(
                             t2->getCanonicalType().as<PackedArrayType>().range);
@@ -11935,7 +11960,36 @@ UHDM::packed_array_typespec* UhdmExporter::namedElemPackedDimTs31(
 UHDM::typespec* UhdmExporter::makeTypeParamDefaultTs(
     const syntax::DataTypeSyntax& defSyn, const Scope& body) {
     ASTContext actx(body, LookupLocation::max);
-    const Type& dt = comp.getType(defSyn, actx);
+    const Type* dtp = &comp.getType(defSyn, actx);
+    // § tpAggDefaultBindsAtParam541 (r11u541, R11U541_TPAGGDFLT_OFF; cases
+    // tests/probe/r11u541repro/cases/SM) — an anonymous packed struct written
+    // as a type parameter's default whose members name OTHER parameters
+    // (`struct packed { idx_t idx; entry_t [N-1:0] arr; }`) does not bind at
+    // the end of the body (ErrorType), so § typeParamAnonAggDefault107
+    // abstained and the default fell to the logic_typespec stand-in.
+    // Surelog compiles it through the same paStruct_union arm as any other
+    // struct (src/DesignCompile/CompileHelper.cpp:3760, the paTYPE arm, ->
+    // CompileType.cpp:1786-1906):
+    // golden is the struct_typespec at the `struct` keyword with its members.
+    // Bound at the parameter's own declaration point instead.
+    const syntax::SyntaxNode* asg541 = defSyn.parent;
+    while (asg541 && asg541->kind != syntax::SyntaxKind::TypeAssignment)
+        asg541 = asg541->parent;
+    if (dtp->isError() && defSyn.kind == syntax::SyntaxKind::StructType && asg541 &&
+        lawOn(541, "R11U541_TPAGGDFLT_OFF"))
+        for (auto& m541 : body.members())
+            if (m541.kind == SymbolKind::TypeParameter)
+                if (m541.name ==
+                    asg541->as<syntax::TypeAssignmentSyntax>().name.valueText()) {
+                    ASTContext a541(body, LookupLocation::after(m541));
+                    const Type& t541 = comp.getType(defSyn, a541);
+                    lawTrace(541, "§ tpAggDefaultBindsAtParam541",
+                             std::string(m541.name) + (t541.isError() ? " error" : " ok"));
+                    if (!t541.isError())
+                        dtp = &t541;
+                    break;
+                }
+    const Type& dt = *dtp;
     const Type& ct = dt.getCanonicalType();
     // A default that NAMES a typedef/enum shares that typedef's own typespec
     // object.  Keyed on the ALIAS SYMBOL, not on the canonical type: an

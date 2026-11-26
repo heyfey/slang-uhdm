@@ -42192,11 +42192,41 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     homePkgSub0 = sc0 == ps0;
                                     break;
                                 }
+                        // § scopedPkgTdCastListing541 (r11u541,
+                        // R11U541_SCOPEDCAST_OFF; cases tests/probe/r11u541repro/
+                        // cases/NM n11 n14 n15 n16) — a cast WRITTEN with the
+                        // package scope (`pk::size_t'(x)`) at a module-scope
+                        // site takes no clone: the scoped name reaches
+                        // compileTypespec's class-scope arm, which resolves
+                        // through the package's own type table and returns the
+                        // TypeDef's typespec itself (third_party/Surelog/src/
+                        // DesignCompile/CompileType.cpp:1643-1690, the
+                        // paPackage_scope / paClass_scope arm: `pack->getDataType
+                        // (name)` then `sit->getTypespec()`, no SimpleType clone
+                        // of compileDatastructureTypespec :908-922), the rule § castPkgVecTdBareViewClone123
+                        // measured for the recorded cast sites.  Golden lists
+                        // `pk::size_t` (no vpiTypedefAlias), ours minted the bare
+                        // `size_t` copy (Surelog PatternFieldParamDefault,
+                        // uhdm2rtlil pattern_field_param_default).  The bare
+                        // spelling (`size_t'(x)` under an import) keeps the clone.
+                        bool scoped541 = false;
+                        if (!currentSubSym && expr.syntax &&
+                            expr.syntax->kind == syntax::SyntaxKind::CastExpression)
+                            if (auto* l541 =
+                                    expr.syntax->as<syntax::CastExpressionSyntax>().left.get())
+                                if (l541->kind == syntax::SyntaxKind::ScopedName)
+                                    if (auto hs541 = expr.type->getParentScope();
+                                        hs541 && hs541->asSymbol().kind == SymbolKind::Package &&
+                                        lawOn(541, "R11U541_SCOPEDCAST_OFF")) {
+                                        scoped541 = true;
+                                        lawTrace(541, "§ scopedPkgTdCastListing541",
+                                                 std::string(expr.type->name));
+                                    }
                         // $UNIT function bodies AND module-scope cast sites
                         // both mint the fresh self-named clone (Surelog).
-                        if (!currentSubSym || homePkgSub0 ||
+                        if (!scoped541 && (!currentSubSym || homePkgSub0 ||
                             (ps0 &&
-                             ps0->asSymbol().kind == SymbolKind::CompilationUnit)) {
+                             ps0->asSymbol().kind == SymbolKind::CompilationUnit))) {
                             auto& ta2 = expr.type->as<TypeAliasType>();
                             const syntax::SyntaxNode* tSyn2 = nullptr;
                             if (auto asyn2 = ta2.getSyntax())

@@ -1316,6 +1316,7 @@ private:
     // rp32 riscv_isa_i_pkg::csr_adr_t vs riscv_priv_pkg::csr_adr_t). Returns
     // the shadowing imported TypeAlias, or null.
     const slang::ast::Symbol* importShadowOf(const slang::ast::Symbol& ta);
+    bool pkgLocalTdNamed541(const slang::ast::PackageSymbol& pkg, const slang::ast::Symbol& imp);  // § pkgLocalTdBeatsImport541
     void emitTaskFuncs(const slang::ast::Scope& body, UHDM::BaseClass* m,
                        const std::string& prefix, DefInfo* info, bool sharedScope = true,
                        const slang::ast::Symbol* onlySub = nullptr);

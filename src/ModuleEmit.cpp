@@ -17982,6 +17982,11 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                 // itself wildcard-imports contributes its typedefs to the
                 // module list (Surelog).
                 std::set<const Symbol*> seenPkgs;
+                // § pkgLocalTdBeatsImport541 (ParamEmit.cpp): the imported
+                // package's datatype map holds ONE entry per name, its own
+                // typedef's, so a deeper package's same-named typedef never
+                // reaches the module (cases RP r01, r02).
+                const bool local541 = lawOn(541, "R11U541_PKGLOCALTD_OFF");
                 std::function<void(const PackageSymbol&)> collectTas =
                     [&](const PackageSymbol& p9) {
                         if (!seenPkgs.insert(&p9).second)
@@ -17992,6 +17997,27 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                             if (pm.kind == SymbolKind::TypeAlias) {
                                 if (!importShadowOf(pm))
                                     tas.push_back(&pm);
+                            }
+                            else if (pm.kind == SymbolKind::WildcardImport && local541) {
+                                auto* np = pm.as<WildcardImportSymbol>().getPackage();
+                                if (!np)
+                                    continue;
+                                size_t from541 = tas.size();
+                                collectTas(*np);
+                                std::vector<const Symbol*> deep541(tas.begin() + from541, tas.end());
+                                tas.resize(from541);
+                                for (auto* t541 : deep541) {
+                                    bool own541 = false;
+                                    for (auto& q541 : p9.members())
+                                        if (q541.kind == SymbolKind::TypeAlias &&
+                                            q541.name == t541->name)
+                                            own541 = true;
+                                    if (own541)
+                                        lawTrace(541, "§ pkgLocalTdBeatsImport541 module",
+                                                 std::string(p9.name) + "::" + std::string(t541->name));
+                                    else
+                                        tas.push_back(t541);
+                                }
                             }
                             else if (pm.kind == SymbolKind::WildcardImport)
                                 if (auto* np = pm.as<WildcardImportSymbol>()
@@ -46403,6 +46429,38 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                     vecDefault120 =
                         typeParamDefaultTs.count({(const void*)&body.getDefinition(),
                                                   std::string(tpv120->name)}) > 0;
+            // § tpAggOvrDefPortDefault541 (r11u541, R11U541_TPAGGOVRDEF_OFF;
+            // cases tests/probe/r11u541repro/cases/TP) — the same rule when the
+            // instance overrides the type parameter with an AGGREGATE (a packed
+            // struct or an enum) while its written default is a logic / bit
+            // vector.  Surelog compiles the definition's `T [N-1:0] p` against
+            // the definition component's own parameter list
+            // (third_party/Surelog/src/DesignCompile/CompileType.cpp:2119-2129:
+            // `component->getParameters()`, the type_parameter's DEFAULT
+            // typespec) and wraps it with the written ranges (:2132-2183), so
+            // golden's def port is § tpDimVecWraps510's logic_typespec over the
+            // default whatever the instance binds.  tpVecLeafAlias120 reads the
+            // RESOLVED leaf and abstains on an aggregate, so the pending
+            // (override-gated) road resolved the port against the instance's
+            // struct and wrote a packed_array_typespec over it (uhdm2rtlil
+            // typeparam_bits_ancestor_member, packed_2d_row_single_index,
+            // typeparam_cast_in_genblock; Surelog TypeParamBitsBoundType).  The
+            // branch below (§ tpDimPortTsIsDefault41 + the v11u510 AGGOVR
+            // wrapper) then builds the wrapper.  Abstains on an aggregate
+            // DEFAULT (no wrapper is built over one).
+            if (!vecDefault120 && !topView && m->UhdmType() == UHDM::uhdmmodule_inst &&
+                fixOn(510, "R11V510_AGGOVR_OFF"))
+                if (auto* tpa541 = tpAggregateLeafAlias41(*internal)) {
+                    auto ta541 = typeParamDefaultTs.find(
+                        {(const void*)&body.getDefinition(), std::string(tpa541->name)});
+                    if (ta541 != typeParamDefaultTs.end() && ta541->second &&
+                        (ta541->second->UhdmType() == UHDM::uhdmlogic_typespec ||
+                         ta541->second->UhdmType() == UHDM::uhdmbit_typespec) &&
+                        lawOn(541, "R11U541_TPAGGOVRDEF_OFF")) {
+                        lawTrace(541, "§ tpAggOvrDefPortDefault541", std::string(ps.name));
+                        vecDefault120 = true;
+                    }
+                }
             if (!topView && m->UhdmType() == UHDM::uhdmmodule_inst && !vecDefault120 &&
                 (rangeRefsOverriddenParam(*internal, nonTopDefP) ||
                  mergedPortDim9)) {

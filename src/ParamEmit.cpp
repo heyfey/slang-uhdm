@@ -47403,6 +47403,25 @@ void UhdmExporter::attachFoldedBoundMeta(UHDM::typespec* container,
 const Symbol* UhdmExporter::importShadowOf(const Symbol& ta) {
     if (ta.kind != SymbolKind::TypeAlias)
         return nullptr;
+    // § pkgLocalTdBeatsImport541 (r11u541, R11U541_PKGLOCALTD_OFF; cases
+    // tests/probe/r11u541repro/cases/RP) — under the v1.88 pin a package's
+    // OWN typedef is NOT shadowed by a same-named typedef a wildcard import
+    // brings in: golden lists the local one (`b::t`, its range at the local
+    // declaration) and every use binds it, and the imported typedef of that
+    // name is not listed (rp32 riscv_isa_i_pkg's `csr_adr_t`, a logic vector,
+    // against riscv_priv_pkg's struct `csr_adr_t`: golden logic_typespec
+    // (riscv_isa_i_pkg::csr_adr_t) at 241:9, ours the imported struct).  The
+    // package's datatype map holds one entry per name
+    // (third_party/Surelog/src/Design/DesignComponent.cpp:108-117): the
+    // wildcard import emplaces the imported package's entries first
+    // (src/DesignCompile/CompileHelper.cpp:163-168) and the local typedef
+    // then OVERWRITES its name (:686-692, `overwrite=true`, v1.88).  The rule
+    // this function encodes (the imported typedef wins) was measured on
+    // v1.87; the law answers
+    // "no shadow", and the import-clone builders skip the imported typedef
+    // instead (pkgLocalTdNamed541).
+    if (lawOn(541, "R11U541_PKGLOCALTD_OFF"))
+        return nullptr;
     auto* sc = ta.getParentScope();
     if (!sc || sc->asSymbol().kind != SymbolKind::Package)
         return nullptr;
@@ -47417,6 +47436,19 @@ const Symbol* UhdmExporter::importShadowOf(const Symbol& ta) {
                 return &pm;
     }
     return nullptr;
+}
+
+// § pkgLocalTdBeatsImport541 — true when package `pkg` itself declares a
+// typedef named like the imported typedef `imp` (from another package).
+bool UhdmExporter::pkgLocalTdNamed541(const PackageSymbol& pkg, const Symbol& imp) {
+    if (!lawOn(541, "R11U541_PKGLOCALTD_OFF"))
+        return false;
+    if (imp.getParentScope() == (const Scope*)&pkg)
+        return false;
+    for (auto& m : pkg.members())
+        if (m.kind == SymbolKind::TypeAlias && m.name == imp.name)
+            return true;
+    return false;
 }
 
 // § caPkgListingIsTheSignalVector79 (r11u79) — THE PACKAGE'S OWN LISTING IS
@@ -48278,6 +48310,13 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                     auto& pm = *pmp465;
                     if (pm.kind != SymbolKind::TypeAlias)
                         continue;
+                    // § pkgLocalTdBeatsImport541: the importer's own typedef
+                    // of this name wins; the import lists nothing for it.
+                    if (pkgLocalTdNamed541(pkg, pm)) {
+                        lawTrace(541, "§ pkgLocalTdBeatsImport541 agg",
+                                 std::string(pkg.name) + "::" + std::string(pm.name));
+                        continue;
+                    }
                     auto& ta2 = pm.as<TypeAliasType>();
                     auto& ct2 = ta2.getCanonicalType();
                     if (ct2.kind != SymbolKind::EnumType &&
@@ -48588,6 +48627,13 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                                     continue;
                                 // A local typedef shadowed by a wildcard
                                 // import never lists.
+                                if (pkgLocalTdNamed541(pkg, pm8)) {
+                                    // § pkgLocalTdBeatsImport541.
+                                    lawTrace(541, "§ pkgLocalTdBeatsImport541 other",
+                                             std::string(pkg.name) + "::" +
+                                                 std::string(pm8.name));
+                                    continue;
+                                }
                                 if (!importShadowOf(pm8))
                                     otherTds.push_back(&pm8);
                             }
