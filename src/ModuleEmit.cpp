@@ -35033,10 +35033,25 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                syn->parent->parent &&
                syn->parent->parent->kind == syntax::SyntaxKind::ElseClause;
     };
-    auto genResetName9 = [&](const GenerateBlockSymbol& parent,
-                             std::string nm) {
+    // § genBlkPerParent543 — Surelog v1.88 keeps the counter PER PARENT
+    // instance (DesignElaboration.cpp:780-783, `m_genBlkIndex.try_emplace(
+    // parent, 1)`), so the item-by-item elaboration of a block
+    // (DesignElaboration.cpp:1537-1539 `while (blockId) elaborateInstance_(
+    // ..., child, ...)`) no longer restarts it: the second unnamed construct
+    // of an unnamed block is `genblk2`, slang's LRM index (GenBlockSiblingNames,
+    // GenerateUnnamed test1/test2; grid GB = tests/probe/r11u543repro/cases/GB,
+    // its README tools/probe/r11u543repro/README.md).  The v1.87 reset below abstains.
+    const bool genPerParent543 = lawOn(543, "R11U543_GENBLKPERPARENT_OFF");
+    auto genResetName9 = [&, genPerParent543](const GenerateBlockSymbol& parent,
+                                              std::string nm) {
         if (nm.rfind("genblk", 0) != 0 || !genResetScope9(parent))
             return nm;
+        if (genPerParent543) {
+            if (nm.rfind("genblk1", 0) != 0 ||
+                (nm.size() > 7 && nm[7] != '['))
+                lawTrace(543, "§ genBlkPerParent543", nm);
+            return nm;
+        }
         size_t br = nm.find('[');
         return "genblk1" +
                (br == std::string::npos ? std::string() : nm.substr(br));
@@ -35056,10 +35071,41 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
     // Anything else the block might hold (a module instance, a gate) would be
     // DROPPED by Surelog's splice, so we keep the level instead of modelling
     // the loss.
-    auto genHoists9 = [&](const GenerateBlockSymbol& blk,
+    // § genBlkHoistAny543 — reduceUnnamedBlocks_ (DesignElaboration.cpp:
+    // 2849-2866) splices the unnamed parent out when ANY child triggers it (a
+    // `genblk` child whose leaf equals the parent's, or a named child), and
+    // overrideParentChild moves ALL the parent's sub-instances up
+    // (ModuleInstance.cpp:386-394).  Under the v1.87 reset every unnamed
+    // child of a reset scope shared the parent's name; with
+    // § genBlkPerParent543 a sibling `genblk2` no longer does, and it is
+    // hoisted with the others (grid GB).  A child that did not trigger keeps
+    // `m_parent` = the spliced block (only the triggering child's is reset,
+    // ModuleInstance.cpp:383), see § genBlkHoistNoTrig543.
+    const bool genHoistAny543 =
+        genPerParent543 && lawOn(543, "R11U543_GENBLKHOISTANY_OFF");
+    // v11u543 fix SUBSTR: Surelog's splice (DesignElaboration.cpp:2849-2866)
+    // tests the leaf with `find("genblk")`, anywhere in the name, so a child
+    // whose name CONTAINS `genblk` (`my_genblk`) triggers only when it equals
+    // the parent's leaf, and a loop (leaf `...[i]`) never does (v11u543
+    // A/a12).
+    auto trig543_ = [](const std::string& cn, const std::string& parentLeaf,
+                       bool isArr) {
+        if (cn.find("genblk") == std::string::npos)
+            return true;
+        return !isArr && cn == parentLeaf;
+    };
+    auto genHoists9 = [&, genHoistAny543, trig543_](const GenerateBlockSymbol& blk,
                           const std::string& name) {
+        bool trig543 = false;
         if (!blk.isUnnamed || blk.getArrayIndex() ||
             name.find('[') != std::string::npos)
+            return false;
+        // v11u543 fix STALE: a hoisted child that did not trigger keeps the
+        // spliced block as m_parent, so a later splice of it rewrites the
+        // spliced block's (already detached) child list and the tree keeps
+        // its level (v11u543 A/a21: `genblk3` holding `n2` stays).
+        if (genHoistAny543 && genBlkNoTrig543().count(&blk) &&
+            lawFixOn(543, "R11V543_STALE_OFF"))
             return false;
         bool any = false;
         for (auto& gm : blk.members()) {
@@ -35084,10 +35130,82 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             }
             else
                 return false;
-            if (cn.rfind("genblk", 0) == 0 && cn != name)
-                return false;
+            if (cn.rfind("genblk", 0) == 0 && cn != name) {
+                if (!genHoistAny543)
+                    return false;
+            }
+            // A loop's iterations never trigger: their leaf is `genblkN[i]`,
+            // never the parent's (DesignElaboration.cpp:2851; grid GB g12).
+            else if (genHoistAny543 && lawFixOn(543, "R11V543_SUBSTR_OFF")) {
+                if (trig543_(cn, name,
+                             gm.kind == SymbolKind::GenerateBlockArray))
+                    trig543 = true;
+            }
+            else if (!genHoistAny543 ||
+                     gm.kind != SymbolKind::GenerateBlockArray ||
+                     cn.rfind("genblk", 0) != 0)
+                trig543 = true;
         }
-        return any;
+        return any && (!genHoistAny543 || trig543);
+    };
+    // v11u543 fix DESCPATH of § genBlkHoistNoTrig543 / § genBlkHoistTermPath543.
+    // The instance path (getFullPathName, the m_parent chain) and the
+    // elaboration path (the definition name of DesignElaboration.cpp:1500,
+    // built before the splice) of block `b` emitted as `name` under
+    // `parentFull` (the gen_scope chain).
+    auto instOf543 = [&](const GenerateBlockSymbol& b,
+                         const std::string& parentFull,
+                         const std::string& name) {
+        if (lawFixOn(543, "R11V543_DESCPATH_OFF")) {
+            if (auto it = genBlkNoTrig543().find(&b);
+                it != genBlkNoTrig543().end())
+                return it->second + "." + name;
+            if (auto it = genBlkInstPath543().find(&b);
+                it != genBlkInstPath543().end())
+                return it->second + "." + name;
+        }
+        return parentFull + "." + name;
+    };
+    auto elabOf543 = [&](const GenerateBlockSymbol& b,
+                         const std::string& parentFull,
+                         const std::string& name) {
+        if (lawFixOn(543, "R11V543_DESCPATH_OFF"))
+            if (auto it = genBlkHoistDef543().find(&b);
+                it != genBlkHoistDef543().end())
+                return it->second;
+        return parentFull + "." + name;
+    };
+    // A child `c` (emitted as `cn`) of the emitted block `blk`: it inherits
+    // blk's instance path when that runs through a spliced block, and its
+    // elaboration path when blk has one.  A child that would trigger a
+    // splice of a NON-TRIGGERING hoisted block X re-parents to X's own
+    // m_parent, the spliced block (overrideParentChild sets
+    // `child->m_parent = this`, ModuleInstance.cpp:383, `this` = the
+    // spliced block, already out of the tree), so its instance path is
+    // `<spliced>.<c>` (v11u543 A/a21 `work@dut.genblk1.n2`).
+    auto desc543 = [&](const GenerateBlockSymbol& blk, const std::string& name,
+                       const std::string& fullName,
+                       const std::string& instFull,
+                       const GenerateBlockSymbol& c, const std::string& cn,
+                       bool isArr) {
+        if (!genHoistAny543 || !lawFixOn(543, "R11V543_DESCPATH_OFF"))
+            return;
+        std::string leaf = cn;
+        if (isArr)
+            if (size_t br = leaf.find('['); br != std::string::npos)
+                leaf = leaf.substr(0, br);
+        auto st = genBlkNoTrig543().find(&blk);
+        if (st != genBlkNoTrig543().end() && blk.isUnnamed &&
+            !blk.getArrayIndex() && trig543_(leaf, name, isArr) &&
+            lawFixOn(543, "R11V543_STALE_OFF")) {
+            genBlkInstPath543()[&c] = st->second;
+            lawTrace(543, "§ genBlkHoistNoTrig543 STALE", st->second + "." + cn);
+        }
+        else if (instFull != fullName)
+            genBlkInstPath543()[&c] = instFull;
+        if (auto d = genBlkHoistDef543().find(&blk);
+            d != genBlkHoistDef543().end())
+            genBlkHoistDef543()[&c] = d->second + "." + cn;
     };
     // Emit one generate block into `out`, or -- when it is spliced out -- its
     // children in its place (recursively).
@@ -35124,6 +35242,26 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         auto* gsa = s.MakeGen_scope_array();
         gsa->VpiName(name);
         gsa->VpiFullName(fullName);
+        // § genBlkHoistNoTrig543 (the emission half): the array and the
+        // primitives take the instance path through the spliced block.
+        std::string instFull543 = fullName;
+        if (auto it543 = genBlkNoTrig543().find(&blk);
+            it543 != genBlkNoTrig543().end()) {
+            instFull543 = it543->second + "." + name;
+            gsa->VpiFullName(instFull543);
+        }
+        // § genBlkHoistNoTrig543, v11u543 fix DESCPATH: the instance path
+        // through the spliced block reaches every DESCENDANT of a
+        // non-triggering hoisted child (getFullPathName walks m_parent), so
+        // a grandchild's gen_scope_array and gates are named
+        // `<parent>.<spliced>.<child>.<grandchild>` too (v11u543 A/a14
+        // `work@dut.genblk1.genblk2.genblk1`).
+        else if (auto id543 = genBlkInstPath543().find(&blk);
+                 id543 != genBlkInstPath543().end()) {
+            instFull543 = id543->second + "." + name;
+            gsa->VpiFullName(instFull543);
+            lawTrace(543, "§ genBlkHoistNoTrig543 DESCPATH", instFull543);
+        }
         gsa->VpiParent(parentObj);
         auto* gs = s.MakeGen_scope();
         gs->VpiFullName(fullName);
@@ -41875,7 +42013,19 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // PRIMITIVES declared inside the block: Surelog fills the gen_scope's
         // vpiPrimitive/vpiPrimitiveArray exactly as it fills a module's
         // (GenerateUnnamed test2 pp2.u1 holds gate g3).
-        emitGates(blk, gs, fullName, netMap, /*topView=*/true);
+        {
+            auto d543 = genBlkHoistDef543().find(&blk);
+            genBlkHoistTermBody543() = {
+                static_cast<const Scope*>(&blk),
+                d543 == genBlkHoistDef543().end() ? std::string()
+                                                  : d543->second};
+        }
+        if (instFull543 != fullName &&
+            lawFixOn(543, "R11V543_SELTERM_OFF"))
+            genBlkSelTermPfx543() = {instFull543, fullName};
+        emitGates(blk, gs, instFull543, netMap, /*topView=*/true);
+        genBlkHoistTermBody543() = {nullptr, std::string()};
+        genBlkSelTermPfx543() = {std::string(), std::string()};
 
         // NESTED generates (for/if inside this block): their gen_scope_arrays
         // attach to THIS gen_scope (not the module).
@@ -41891,16 +42041,22 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         idx2 = entry2->arrayIndex->toString(LiteralBase::Decimal, false);
                     std::string nm2 = genResetName9(
                         blk, std::string(arr2.getExternalName()) + "[" + idx2 + "]");
+                    desc543(blk, name, fullName, instFull543, *entry2, nm2,
+                            /*isArr=*/true);
                     pushGenBlk9(*entry2, nm2, fullName, gs, nestedGsas);
                 }
             }
             else if (gm.kind == SymbolKind::GenerateBlock) {
                 auto& blk2 = gm.as<GenerateBlockSymbol>();
-                if (!blk2.isUninstantiated)
+                if (!blk2.isUninstantiated) {
+                    desc543(blk, name, fullName, instFull543, blk2,
+                            genResetName9(blk, std::string(blk2.getExternalName())),
+                            /*isArr=*/false);
                     pushGenBlk9(
                         blk2,
                         genResetName9(blk, std::string(blk2.getExternalName())),
                         fullName, gs, nestedGsas);
+                }
             }
         }
         if (!nestedGsas->empty())
@@ -41957,6 +42113,16 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         if (e9->arrayIndex)
                             idx9 = e9->arrayIndex->toString(LiteralBase::Decimal,
                                                             false);
+                        std::string an543 = genResetName9(
+                            blk, std::string(arr9.getExternalName()));
+                        bool fx543 = lawFixOn(543, "R11V543_SUBSTR_OFF");
+                        if (genHoistAny543 &&
+                            (fx543 ? !trig543_(an543, name, true)
+                                   : (an543.rfind("genblk", 0) == 0 &&
+                                      an543 != name)) &&
+                            lawOn(543, "R11U543_GENBLKHOISTNOTRIG_OFF"))
+                            genBlkNoTrig543()[e9] =
+                                instOf543(blk, parentFull, name);
                         pushGenBlk9(*e9,
                                     genResetName9(blk,
                                                   std::string(arr9.getExternalName()) +
@@ -41968,6 +42134,29 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     auto& b9 = gm.as<GenerateBlockSymbol>();
                     if (b9.isUninstantiated)
                         continue;
+                    // § genBlkHoistNoTrig543 — the hoisted child that did
+                    // not trigger the splice keeps the spliced block as its
+                    // instance parent (ModuleInstance.cpp:383 resets only the
+                    // triggering child's m_parent): golden names its
+                    // gen_scope_array and its primitives under
+                    // `<parent>.<spliced>.<child>` while the gen_scope keeps
+                    // `<parent>.<child>` (GenerateUnnamed test1
+                    // `work@test1.genblk1.genblk2` / `work@test1.genblk2`).
+                    std::string bn543 = genResetName9(
+                        blk, std::string(b9.getExternalName()));
+                    bool fx543 = lawFixOn(543, "R11V543_SUBSTR_OFF");
+                    if (genHoistAny543 &&
+                        (fx543 ? !trig543_(bn543, name, false)
+                               : (bn543.rfind("genblk", 0) == 0 &&
+                                  bn543 != name)) &&
+                        lawOn(543, "R11U543_GENBLKHOISTNOTRIG_OFF")) {
+                        genBlkNoTrig543()[&b9] = instOf543(blk, parentFull, name);
+                        lawTrace(543, "§ genBlkHoistNoTrig543",
+                                 genBlkNoTrig543()[&b9] + "." + bn543);
+                    }
+                    if (genHoistAny543)
+                        genBlkHoistDef543()[&b9] =
+                            elabOf543(blk, parentFull, name) + "." + bn543;
                     pushGenBlk9(b9,
                                 genResetName9(blk,
                                               std::string(b9.getExternalName())),
@@ -46952,6 +47141,14 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             // tools/probe/r11u418repro/cases/UG.  Switch
             // R11U418_UNNAMEDGATETERM_OFF.
             std::string termPfx418 = gateFull;
+            // v11u543 fix SELTERM (§ genBlkHoistNoTrig543): a selected
+            // terminal of a gate in a block named through a spliced block
+            // keeps the gen_scope chain.
+            if (auto& sp543 = genBlkSelTermPfx543(); !sp543.first.empty() &&
+                gateFull.rfind(sp543.first + ".", 0) == 0) {
+                termPfx418 = sp543.second + gateFull.substr(sp543.first.size());
+                lawTrace(543, "§ genBlkHoistNoTrig543 SELTERM", termPfx418);
+            }
             // A udp instance is left out (its definition name differs by
             // view; probe UG/ug08 reads neither form).
             if (se.kind != ExpressionKind::NamedValue && gateName.empty() && !isUdp &&
@@ -47184,6 +47381,20 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             termScope171 = path;
             lawTrace(171, "GENELSEIF", path);
         }
+    }
+    // § genBlkHoistTermPath543 — a gate terminal of a block the splice
+    // hoisted is named by the block's DEFINITION path, `<spliced>.<block>`
+    // (DesignElaboration.cpp:1500 `indexedModName = parent->getFullPathName()
+    // + "." + modName` is built before reduceUnnamedBlocks_ moves the
+    // instance), for the triggering child as for the others (grid GB g02
+    // `work@dut.genblk1.genblk1.a`, g03 `work@dut.genblk1.u1.a`).  Only where
+    // § genElseIfGateTermPath171 / § genElseBeginIfDepth176 left the prefix.
+    if (topView && termScope171 == prefix &&
+        &body == genBlkHoistTermBody543().first &&
+        !genBlkHoistTermBody543().second.empty() &&
+        lawOn(543, "R11U543_GENBLKHOISTTERM_OFF")) {
+        termScope171 = genBlkHoistTermBody543().second;
+        lawTrace(543, "§ genBlkHoistTermPath543", termScope171);
     }
     for (auto& member : body.members()) {
         if (member.kind == SymbolKind::PrimitiveInstance) {

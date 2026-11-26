@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3692. Cases in the gate: 35924, tied to one law 34673, listed with `?`
+Laws: 3696. Cases in the gate: 35970, tied to one law 34719, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3023;
-laws with cases in the gate: 2704.
+laws with cases in the gate: 2708.
 
 ## 1. Laws
 
@@ -11307,6 +11307,38 @@ laws with cases in the gate: 2704.
 - cases in the evidence (tools/probe/): r11u159verify/cases/mul/g02_child_override/dut.sv r11v147repro/brk/mul/g11_pkg_count/dut.sv r11v147repro/brk/mul/g6_param_in_count_call/dut.sv
 - also mentioned by: r11u159verify
 
+### `genBlkHoistAny543`
+- commits: none on this branch
+- pass: r11u543repro (verified by v11u543repro)
+- switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g12 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 r11u543repro/cases/GB/g17 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
+- cases in the evidence (tools/probe/): none
+
+### `genBlkHoistNoTrig543`
+- commits: none on this branch
+- pass: r11u543repro (verified by v11u543repro)
+- switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
+- source: src/ModuleEmit.cpp(10)
+- cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
+- cases in the evidence (tools/probe/): none
+
+### `genBlkHoistTermPath543`
+- commits: none on this branch
+- pass: r11u543repro (verified by v11u543repro)
+- switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g11 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
+- cases in the evidence (tools/probe/): none
+
+### `genBlkPerParent543`
+- commits: none on this branch
+- pass: r11u543repro (verified by v11u543repro)
+- switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g04 r11u543repro/cases/GB/g05 r11u543repro/cases/GB/g06 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g12 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 r11u543repro/cases/GB/g17 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
+- cases in the evidence (tools/probe/): none
+
 ### `genBlockBitsKeepsSelect200`
 - commits: none on this branch
 - pass: r11u201repro (verified by v11u201repro)
@@ -12208,10 +12240,10 @@ laws with cases in the gate: 2704.
 - commits: 2b97649e1 a3a626246 804e3b75c
 - pass: r11u176repro (verified by v11u176repro)
 - switches: R11U175_FSPAN_OFF R11U176_CASTCLONE_OFF R11U176_CLSMETHOD_OFF R11U176_DEFTOPSPLIT_OFF R11U176_ELSEBEGIN_OFF R11U176_GENARR_OFF R11U176_GENMPLOC_OFF R11U176_GENPLAINLOC_OFF R11U176_GENPLAINVARS_OFF R11U176_PROGLCLOC_OFF R11U176_PROGMPDEF_OFF R11U176_PROGVIEW_OFF R11U176_QUALFORMAL_OFF R11U176_TDKEY_OFF R11U176_TDTIE_OFF R11U176_UDPLV_OFF
-- source: src/ModuleEmit.cpp(1)
+- source: src/ModuleEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u176repro/cases/GE/e01_named_else_body r11u176repro/cases/GE/e02_else_begin_gate r11u176repro/cases/GE/e03_else_begin_ifelse r11u176repro/cases/GE/e04_else_begin_case r11u176repro/cases/GE/e05_else_begin_if_nobegin r11u176repro/cases/GE/e07_two_instances r11u185verify/cases/GE/e01_three_depths r11u185verify/cases/GE/e02_arrays_each_branch r11u185verify/cases/GE/e06_elsebegin_array_twice v11u176repro/cases/GA/g01_else_begin_if_and v11u176repro/cases/GA/g03_else_begin_if_nobegin v11u176repro/cases/GA/g04_else_begin_inner_else v11u176repro/cases/GA/g05_named_else_body v11u176repro/cases/GA/g06_two_levels v11u176repro/cases/GA/g10_else_begin_if_in_inst
 - cases in the evidence (tools/probe/): r11u185verify/cases/GE/e03_named_else_inner_ifelse/dut.sv r11u185verify/cases/GE/e04_if_beginend_in_unnamed_else/dut.sv r11u185verify/cases/GE/e05_elseif_nested_genfor/dut.sv
-- also mentioned by: r11u180repro r11u185verify
+- also mentioned by: r11u180repro r11u185verify r11u543repro
 
 ### `genElseIfFlatOnly171v`
 - commits: 72fd30617
@@ -12235,10 +12267,10 @@ laws with cases in the gate: 2704.
 - commits: 804e3b75c 72fd30617
 - pass: r11u171repro (verified by v11u171repro)
 - switches: R11U171_CASTUNIONFILE_OFF R11U171_GENELSEIF_OFF R11U171_MEMBERROOTFILE_OFF R11U171_NETENDCOL_OFF R11U171_NETENDPASTE_OFF R11U171_OFF R11U171_SELDECSHARE_OFF R11U171_SPLITPORTKEY_OFF R11U171_UDPSWALLOW_OFF R11U172_FILE_OFF R11U172_OFF R11U172_SPAN_OFF R11U172_VALUE_OFF R11V171_GENFLAT_OFF R11V171_OFF R11V171_UDPLVALUE_OFF
-- source: src/ModuleEmit.cpp(2)
+- source: src/ModuleEmit.cpp(3)
 - cases in the gate (tests/probe/): r11u171repro/cases/G/g01_elseif_unnamed_body r11u171repro/cases/G/g02_elseif_named_body r11u171repro/cases/G/g03_if_unnamed r11u171repro/cases/G/g04_elseif_nested_if r11u171repro/cases/G/g05_three_way_chain r11u171repro/cases/G/g06_else_plain_unnamed r11u171repro/cases/G/g07_module_inst_in_elseif r11u171repro/cases/G/g08_elseif_in_named_block r11u171repro/cases/G/g10_elseif_selected_terms r11u171repro/cases/G/g11_else_of_elseif_unnamed r11u171repro/cases/G/g12_case_and_ifs_in_elseif r11u182verify/cases/J/j01_gate_array_elseif r11u182verify/cases/J/j02_else_begin_if_end r11u182verify/cases/J/j03_nobegin_elseif_begin_body r11u182verify/cases/J/j04_three_level_chain r11u182verify/cases/J/j06_udp_in_elseif r11u182verify/cases/J/j07_elseif_two_instances r11u182verify/cases/J/j08_flat_chain_in_named r11u182verify/cases/J/j09_flat_elseif_nested_if v11u171repro/cases/G/a02_elseif_two_instances v11u171repro/cases/G/a03_else_begin_if v11u171repro/cases/G/a04_elseif_in_for v11u171repro/cases/G/a05_elseif_gate_array v11u171repro/cases/G/a06_elseif_else_branch_selected v11u171repro/cases/G/a07_elseif_elseif_nested_unnamed v11u171repro/cases/G/a09_elseif_bufif_multi_out v11u171repro/cases/G/a11_outer_begin_inner_nobegin v11u171repro/cases/G/a12_outer_nobegin_inner_begin v11u171repro/cases/G/a13_elseif_named_outer_block
 - cases in the evidence (tools/probe/): r11u171repro/cases/G/g09_elseif_second_construct/dut.sv r11u182verify/cases/J/j05_named_in_chain/dut.sv r11u182verify/cases/J/j10_flat_chain_gate_array/dut.sv v11u171repro/cases/G/a01_elseif_body_local_net/dut.sv
-- also mentioned by: r11u176repro r11u182verify
+- also mentioned by: r11u176repro r11u182verify r11u543repro
 
 ### `genEnumVarLocatedConst262`
 - commits: abc224801
@@ -33140,6 +33172,7 @@ lists it under the law).
 | r11u53repro |  | `bitsTypeParamArgNeverFolds53` | 0 | 7 |
 | r11u540repro |  | `caBitsTypeParamShares540` `caParamRebindReducedOnly540` `dotForeachMemberTsVar540` | 23 | 9 |
 | r11u542repro |  | `boundNegLitIsInt542` `boundSysCallFoldSpan542` `pkgInitCallArgBindsOwnRhs542` `pkgSubEnumSubstStoredValue542` `unitSubCondWindowBinds542` | 48 | 15 |
+| r11u543repro |  | `genBlkHoistAny543` `genBlkHoistNoTrig543` `genBlkHoistTermPath543` `genBlkPerParent543` | 17 | 0 |
 | r11u54repro |  | `pkgElabConcatTreeNoFold54` | 0 | 7 |
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
@@ -33549,6 +33582,7 @@ lists it under the law).
 | v11u539repro | r11u539repro | `callFoldDecLitUint539` `callFoldStateUnknown539` | 68 | 28 |
 | v11u540repro | r11u540repro | `caBitsTypeParamShares540` `caParamRebindReducedOnly540` `dotForeachMemberTsVar540` `dotForeachPathStructOnly540v` | 56 | 17 |
 | v11u542repro | r11u542repro | `boundNegLitIsInt542` `boundSysCallFoldSpan542` `pkgEnumSubstDecompileIsValue542v` `pkgEnumSubstStmtOperandNoParent542v` `pkgInitCallArgBindsOwnRhs542` `pkgSubEnumSubstStoredValue542` `unitCondConcatOperandBare542v` `unitCondSymIsSubLocal542v` `unitSubCondWindowBinds542` | 91 | 40 |
+| v11u543repro | r11u543repro | `genBlkHoistAny543` `genBlkHoistNoTrig543` `genBlkHoistTermPath543` `genBlkPerParent543` | 29 | 0 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

@@ -1041,4 +1041,39 @@ inline std::map<std::string, UHDM::param_assign*>& elabUarPa538() {
     return v;
 }
 
+// Pass 543 (r11u543) — § genBlkHoistNoTrig543's record: a generate block
+// hoisted out of an unnamed parent whose own name did NOT trigger the splice
+// keeps that parent as its instance parent in Surelog, so its
+// gen_scope_array full name and its primitives' names run through the
+// parent's path.  Maps the hoisted block to `<parent full>.<its name>`.
+inline std::map<const void*, std::string>& genBlkNoTrig543() {
+    static std::map<const void*, std::string> v;
+    return v;
+}
+// § genBlkHoistTermPath543: every block the splice hoisted, mapped to its
+// definition path `<parent full>.<spliced>.<its name>`, and the one whose
+// gates are being listed (the body and that path) while emitGates runs.
+inline std::map<const void*, std::string>& genBlkHoistDef543() {
+    static std::map<const void*, std::string> v;
+    return v;
+}
+inline std::pair<const void*, std::string>& genBlkHoistTermBody543() {
+    static std::pair<const void*, std::string> v;
+    return v;
+}
+// v11u543 fix DESCPATH: a descendant of a block whose instance path runs
+// through a spliced block, mapped to its parent's instance path (the
+// descendant's own is `<that>.<its name>`); and, while emitGates lists such
+// a block, {instance path, gen_scope path}: a SELECTED gate terminal names
+// through the gen_scope chain (ComputeFullName over vpiParent), not the
+// gate's stored instance path (v11u543 A/a02 `work@dut.genblk2.g2.o`).
+inline std::map<const void*, std::string>& genBlkInstPath543() {
+    static std::map<const void*, std::string> v;
+    return v;
+}
+inline std::pair<std::string, std::string>& genBlkSelTermPfx543() {
+    static std::pair<std::string, std::string> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
