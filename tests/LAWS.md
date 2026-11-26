@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3711. Cases in the gate: 36268, tied to one law 35017, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3036;
+Laws with a commit on this branch: 3042;
 laws with cases in the gate: 2723.
 
 ## 1. Laws
@@ -2393,7 +2393,7 @@ laws with cases in the gate: 2723.
 - cases in the evidence (tools/probe/): r11u236repro/cases/N/n12/dut.sv r11u236repro/cases/N/n14/dut.sv v11u236repro/cases/B/b02/dut.sv v11u236repro/cases/B/b03/dut.sv v11u236repro/cases/B/b04/dut.sv v11u236repro/cases/B/b10/dut.sv
 
 ### `caOpConstArgBare516`
-- commits: 82482be1c d46347c8e
+- commits: dd08b1fef 82482be1c d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(4) src/ModuleEmit.cpp(1)
@@ -2420,7 +2420,7 @@ laws with cases in the gate: 2723.
 - also mentioned by: r10earl65repro r10earl72repro r11u112repro r11u113repro r11u115repro
 
 ### `caOpRefArgBare546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF
 - source: src/ExprEmit.cpp(2)
@@ -13021,7 +13021,7 @@ laws with cases in the gate: 2723.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/ff.sv r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `genRegRefUnbound546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF R11V546_BASEDPARAM_OFF R11V546_GENREGNDA_OFF R11V546_NESTARG2ABORT_OFF R11V546_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -19687,7 +19687,7 @@ laws with cases in the gate: 2723.
 - cases in the evidence (tools/probe/): r11u308repro/cases/NV/nv02_whole/dut.sv r11u308repro/cases/NV/nv04_lv/dut.sv r11u308repro/cases/NV/nv05_const/dut.sv r11u308repro/cases/NV/nv06_ref/dut.sv r11u308repro/cases/NV/nv07_op/dut.sv r11u308repro/cases/NV/nv11_mod/dut.sv r11u308repro/cases/NV/nv13_modcomb/dut.sv r11u308repro/cases/NV/nv14_modlv/dut.sv r11u308repro/cases/NV/nv15_genif/dut.sv v11u308repro/cases/VD/vd16_nv_cls_lvop/dut.sv v11u308repro/cases/VL/vl13_vs_lv/dut.sv v11u308repro/cases/VW/vw15_cls_vs_tern/dut.sv
 
 ### `nestedCallArgEvalStamp546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF R11V546_BASEDPARAM_OFF R11V546_GENREGNDA_OFF R11V546_NESTARG2ABORT_OFF R11V546_OFF
 - source: src/ExprEmit.cpp(3)
@@ -19695,7 +19695,7 @@ laws with cases in the gate: 2723.
 - cases in the evidence (tools/probe/): r11u546repro/cases/G/g10_wire_init/dut.sv? r11u546repro/cases/N/n10_nest_formal_unused/dut.sv? r11u546repro/cases/N/n14_pkg_const_inner/dut.sv? r11u546repro/cases/P/p03_wildcard/dut.sv? r11u546repro/cases/P/p05_nda/dut.sv? r11u546repro/cases/P/p08_genblk/dut.sv? v11u546repro/cases/A/a04_nested_writer/dut.sv? v11u546repro/cases/A/a06_nda_in_gen/dut.sv? v11u546repro/cases/A/a11_two_insts/dut.sv? v11u546repro/cases/A/a13_signed_init/dut.sv? v11u546repro/cases/A/a16_nested_lhs_ca/dut.sv? v11u546repro/cases/A/a25_nda_for/dut.sv? v11u546repro/cases/A/a26_nda_logic/dut.sv? v11u546repro/cases/B/b03_port_actual/dut.sv? v11u546repro/cases/B/b07b_bitsel/dut.sv? v11u546repro/cases/B/b14_param_fold/dut.sv? v11u546repro/cases/B/b16_nda_fold/dut.sv? v11u546repro/cases/B/b18_port_fold/dut.sv? v11u546repro/cases/B/b19_param_arg_fold/dut.sv? v11u546repro/cases/B/b20_repl/dut.sv? v11u546repro/cases/B/b24_three_deep_const/dut.sv? v11u546repro/cases/B/b26_op_outer_op_inner/dut.sv? v11u546repro/cases/C/c01_bitsel/dut.sv? v11u546repro/cases/C/c01b_bitsel_direct/dut.sv? v11u546repro/cases/C/c03_cond/dut.sv? v11u546repro/cases/C/c04_concat/dut.sv? v11u546repro/cases/C/c11_nested/dut.sv? v11u546repro/cases/C/c14_and_two/dut.sv? v11u546repro/cases/C/c16_ipsel/dut.sv? v11u546repro/cases/C/c18_bitsel_arg/dut.sv? v11u546repro/cases/C/c20_port_actual/dut.sv? v11u546repro/cases/D/d02_struct/dut.sv? v11u546repro/cases/D/d02b_struct_whole/dut.sv? v11u546repro/cases/D/d03_enum/dut.sv? v11u546repro/cases/D/d04_int_int/dut.sv? v11u546repro/cases/D/d05_narrow_to_wide/dut.sv? v11u546repro/cases/D/d06_wide_to_narrow/dut.sv? v11u546repro/cases/D/d07_port_actual/dut.sv? v11u546repro/cases/D/d09_nested/dut.sv? v11u546repro/cases/D/d10_two_params/dut.sv? v11u546repro/cases/D/d11_untyped/dut.sv? v11u546repro/cases/D/d12_bit4/dut.sv? v11u546repro/cases/D/d13_signed/dut.sv? v11u546repro/cases/D/d14_genfor/dut.sv? v11u546repro/cases/D/d16_explicit_import/dut.sv? v11u546repro/cases/D/d18_select/dut.sv? v11u546repro/cases/D/d20_int_to_vec/dut.sv? v11u546repro/cases/D/d23_pkg_func_pkg_struct/dut.sv? v11u546repro/cases/D/d24_lp_in_pkg_param_dep/dut.sv? v11u546repro/cases/E/e01_modparam/dut.sv? v11u546repro/cases/E/e02_litop/dut.sv? v11u546repro/cases/E/e03_lp_op/dut.sv? v11u546repro/cases/E/e04_pkgparam/dut.sv? v11u546repro/cases/E/e06_lit_lp/dut.sv? v11u546repro/cases/E/e13_lp_nda/dut.sv? v11u546repro/cases/E/e15_lp_sizedlit/dut.sv? v11u546repro/cases/E/e20_pkg_impldim/dut.sv? v11u546repro/cases/E/e21_impldim_samename/dut.sv? v11u546repro/cases/E/e23_logic_sized/dut.sv? v11u546repro/cases/E/e24_int_sized/dut.sv? v11u546repro/cases/E/e25_untyped_hex/dut.sv? v11u546repro/cases/E/e27_ovr_dec/dut.sv? v11u546repro/cases/F/f13_nda_cond/dut.sv? v11u546repro/cases/F/f14_nda_bin_unary/dut.sv? v11u546repro/cases/F/f17_nda_bin_ref_ref/dut.sv?
 
 ### `nestedCallFoldStampsValue546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF R11V546_BASEDPARAM_OFF R11V546_GENREGNDA_OFF R11V546_NESTARG2ABORT_OFF R11V546_OFF
 - source: src/ExprEmit.cpp(3)
@@ -19703,7 +19703,7 @@ laws with cases in the gate: 2723.
 - cases in the evidence (tools/probe/): r11u546repro/cases/G/g10_wire_init/dut.sv? r11u546repro/cases/N/n10_nest_formal_unused/dut.sv? r11u546repro/cases/N/n14_pkg_const_inner/dut.sv? r11u546repro/cases/P/p03_wildcard/dut.sv? r11u546repro/cases/P/p05_nda/dut.sv? r11u546repro/cases/P/p08_genblk/dut.sv? v11u546repro/cases/A/a04_nested_writer/dut.sv? v11u546repro/cases/A/a06_nda_in_gen/dut.sv? v11u546repro/cases/A/a11_two_insts/dut.sv? v11u546repro/cases/A/a13_signed_init/dut.sv? v11u546repro/cases/A/a16_nested_lhs_ca/dut.sv? v11u546repro/cases/A/a25_nda_for/dut.sv? v11u546repro/cases/A/a26_nda_logic/dut.sv? v11u546repro/cases/B/b03_port_actual/dut.sv? v11u546repro/cases/B/b07b_bitsel/dut.sv? v11u546repro/cases/B/b14_param_fold/dut.sv? v11u546repro/cases/B/b16_nda_fold/dut.sv? v11u546repro/cases/B/b18_port_fold/dut.sv? v11u546repro/cases/B/b19_param_arg_fold/dut.sv? v11u546repro/cases/B/b20_repl/dut.sv? v11u546repro/cases/B/b24_three_deep_const/dut.sv? v11u546repro/cases/B/b26_op_outer_op_inner/dut.sv? v11u546repro/cases/C/c01_bitsel/dut.sv? v11u546repro/cases/C/c01b_bitsel_direct/dut.sv? v11u546repro/cases/C/c03_cond/dut.sv? v11u546repro/cases/C/c04_concat/dut.sv? v11u546repro/cases/C/c11_nested/dut.sv? v11u546repro/cases/C/c14_and_two/dut.sv? v11u546repro/cases/C/c16_ipsel/dut.sv? v11u546repro/cases/C/c18_bitsel_arg/dut.sv? v11u546repro/cases/C/c20_port_actual/dut.sv? v11u546repro/cases/D/d02_struct/dut.sv? v11u546repro/cases/D/d02b_struct_whole/dut.sv? v11u546repro/cases/D/d03_enum/dut.sv? v11u546repro/cases/D/d04_int_int/dut.sv? v11u546repro/cases/D/d05_narrow_to_wide/dut.sv? v11u546repro/cases/D/d06_wide_to_narrow/dut.sv? v11u546repro/cases/D/d07_port_actual/dut.sv? v11u546repro/cases/D/d09_nested/dut.sv? v11u546repro/cases/D/d10_two_params/dut.sv? v11u546repro/cases/D/d11_untyped/dut.sv? v11u546repro/cases/D/d12_bit4/dut.sv? v11u546repro/cases/D/d13_signed/dut.sv? v11u546repro/cases/D/d14_genfor/dut.sv? v11u546repro/cases/D/d16_explicit_import/dut.sv? v11u546repro/cases/D/d18_select/dut.sv? v11u546repro/cases/D/d20_int_to_vec/dut.sv? v11u546repro/cases/D/d23_pkg_func_pkg_struct/dut.sv? v11u546repro/cases/D/d24_lp_in_pkg_param_dep/dut.sv? v11u546repro/cases/E/e01_modparam/dut.sv? v11u546repro/cases/E/e02_litop/dut.sv? v11u546repro/cases/E/e03_lp_op/dut.sv? v11u546repro/cases/E/e04_pkgparam/dut.sv? v11u546repro/cases/E/e06_lit_lp/dut.sv? v11u546repro/cases/E/e13_lp_nda/dut.sv? v11u546repro/cases/E/e15_lp_sizedlit/dut.sv? v11u546repro/cases/E/e20_pkg_impldim/dut.sv? v11u546repro/cases/E/e21_impldim_samename/dut.sv? v11u546repro/cases/E/e23_logic_sized/dut.sv? v11u546repro/cases/E/e24_int_sized/dut.sv? v11u546repro/cases/E/e25_untyped_hex/dut.sv? v11u546repro/cases/E/e27_ovr_dec/dut.sv? v11u546repro/cases/F/f13_nda_cond/dut.sv? v11u546repro/cases/F/f14_nda_bin_unary/dut.sv? v11u546repro/cases/F/f17_nda_bin_ref_ref/dut.sv?
 
 ### `nestedCallFormalNameAbort546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF R11V546_BASEDPARAM_OFF R11V546_GENREGNDA_OFF R11V546_NESTARG2ABORT_OFF R11V546_OFF
 - source: src/ExprEmit.cpp(4)
@@ -22872,7 +22872,7 @@ laws with cases in the gate: 2723.
 - also mentioned by: r10buvm19repro r10buvm20repro r10buvm21repro r10uvm187repro r10v187repro r10vbuvm20repro r11u409repro
 
 ### `pkgParamConstArgTs546`
-- commits: none on this branch
+- commits: dd08b1fef
 - pass: r11u546repro (verified by v11u546repro)
 - switches: R11U546_CAOPREF_OFF R11U546_GENREG_OFF R11U546_NESTABORT_OFF R11U546_NESTARG2_OFF R11U546_NESTFOLD_OFF R11U546_OFF R11U546_PKGPARAMARG_OFF
 - source: src/ExprEmit.cpp(3)
