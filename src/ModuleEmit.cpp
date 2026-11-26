@@ -34806,6 +34806,40 @@ static bool caDelayNameRef289v(const slang::syntax::TimingControlSyntax* dsyn,
     return true;
 }
 
+// Verifier fix (v11u546, R11V546_GENREGNDA_OFF) — golden binds a generate
+// block's `reg` in that block's net-declaration and variable initializers
+// only where every operation above the reference is a BINARY operator (the
+// reference bare, `r + 8'd1`, `(r + 8'd1) & 8'hf`, `r << 1`, `r & d`); under
+// a unary operator, a concatenation or a conditional it stays unbound as
+// § genRegRefUnbound546 has it (`~r`, `-r`, `{r}`, `{r, r} + 16'd1`,
+// `s ? r : d`, `d[0] || ~r`).  Cases tools/probe/v11u546repro/cases/A a06
+// a24-a31, F f01-f23; uhdm2rtlil genscope_memory_pipe_shift_sync `wire
+// rd_cmd_ready = rd_resp_ready[n] || ~rd_resp_valid_pipe_reg;`.  The
+// references are bound by emitting the initializer with the dropped netMap
+// entries filed again; this walk then unbinds the non-binary positions.
+static void genRegUnbindNonBinary546v(UHDM::any* n,
+                                      const std::set<const UHDM::any*>& nets,
+                                      bool binOnly = true) {
+    if (!n)
+        return;
+    if (n->UhdmType() == UHDM::uhdmref_obj) {
+        auto* r = (UHDM::ref_obj*)n;
+        if (!binOnly && r->Actual_group() && nets.count(r->Actual_group()))
+            r->Actual_group(nullptr);
+        return;
+    }
+    if (n->UhdmType() != UHDM::uhdmoperation)
+        return;
+    auto* op = (UHDM::operation*)n;
+    auto* ops = op->Operands();
+    if (!ops)
+        return;
+    const int t = op->VpiOpType();
+    const bool bin = ops->size() == 2 && t != vpiConcatOp && t != vpiMultiConcatOp;
+    for (auto* o : *ops)
+        genRegUnbindNonBinary546v(o, nets, binOnly && bin);
+}
+
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -36373,6 +36407,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // decided in the net loop below; they join the gen_scope's Variables
         // ahead of the integer/scalar locals the later loop collects.
         auto* gvarsEarly = s.MakeVariablesVec();
+        // § genRegRefUnbound546's dropped netMap entries, filed again around
+        // the block's net-declaration initializers (verifier fix v11u546).
+        std::vector<std::pair<const Symbol*, UHDM::any*>> genRegNda546v;
         for (auto& gm : blk.members()) {
             bool caVar = gm.kind == SymbolKind::Variable && caDrivenVar(gm);
             bool structVar = gm.kind == SymbolKind::Variable &&
@@ -36515,7 +36552,28 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (gm.getDeclaredType() &&
                     gm.getDeclaredType()->getType().isSigned())
                     n->VpiSigned(true);
-                netMap[&gm] = n;
+                // § genRegRefUnbound546 (r11u546, R11U546_GENREG_OFF) — a
+                // generate block's `reg` local is net-ified (logic_net,
+                // vpiNetType 48, the caDrivenVar rule above) and is filed like
+                // the block's other logic_nets: in genScopeNets only.  The
+                // elaborated references inside the block (a cont_assign's
+                // right or left side) get their actual from
+                // ref_obj::DeepClone's bindAny (UHDM
+                // build/generated/src/ref_obj.cpp:108-109) and stay UNBOUND,
+                // with or without a declaration initializer, as a gen-local
+                // logic_net / struct_net does (§ genStructNetOwnRefUnbound525,
+                // § caGenScopeLhsNamesakeBind74 "no namesake anywhere").
+                // Golden uhdm2rtlil genscope_reg_decl_init `assign q =
+                // gen_reg`, genscope_memory_byte_enable_write `q_reg`; grid
+                // tools/probe/r11u546repro/cases/G g01 g02 g04 g07 g09 g12
+                // g16 (a reference from a nested block, g13 g14, still binds
+                // through the one-hop namesake walk over genScopeNets).
+                if (lawOn(546, "R11U546_GENREG_OFF")) {
+                    lawTrace(546, "§ genRegRefUnbound546", std::string(gm.name));
+                    genRegNda546v.emplace_back(&gm, n);
+                }
+                else
+                    netMap[&gm] = n;
             }
             int32_t nt = caVar ? 0 : netTypeFor(gm);
             if (nt)
@@ -36603,6 +36661,20 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 ndaReaderWidth104 =
                     rdGen104 ? ndaReaderWidthFor104(dt->getType()) : 0;
                 UHDM::any* rhs104g = nullptr;
+                // Verifier fix (v11u546, R11V546_GENREGNDA_OFF; cases
+                // tools/probe/v11u546repro/cases/A a06 a24 a25) — a
+                // net-declaration initializer in the block (`wire [7:0] w =
+                // r;`) still binds the block's `reg`: golden's net-decl-assign
+                // Rhs `ref_obj r` has the logic_net `work@dut.g.r` as its
+                // actual, so § genRegRefUnbound546's dropped entries are filed
+                // in netMap again around the initializer and removed after it.
+                std::vector<const Symbol*> genRegNdaAdded546v;
+                if (fixOn(546, "R11V546_GENREGNDA_OFF"))
+                    for (auto& [sy546, n546] : genRegNda546v)
+                        if (netMap.find(sy546) == netMap.end()) {
+                            netMap[sy546] = n546;
+                            genRegNdaAdded546v.push_back(sy546);
+                        }
                 // § ndaRangeQueryFold216 / § ndaSizeQueryFold216 — the
                 // generate scope's cell (grid NQ n09).  The same switches.
                 if (gm.kind == SymbolKind::Net && dt->getType().isIntegral())
@@ -36616,6 +36688,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         fullName + "." + std::string(gm.name));
                 if (!rhs104g)
                     rhs104g = emitExpr(*dt->getInitializer(), ca, fullName, netMap);
+                if (!genRegNdaAdded546v.empty()) {
+                    std::set<const UHDM::any*> nets546;
+                    for (auto* sy546 : genRegNdaAdded546v)
+                        nets546.insert(netMap[sy546]);
+                    genRegUnbindNonBinary546v(rhs104g, nets546);
+                }
+                for (auto* sy546 : genRegNdaAdded546v)
+                    netMap.erase(sy546);
                 ndaReaderWidth104 = savedRW104g;
                 if (auto* rhs = rhs104g) {
                     if (rhs->UhdmType() == UHDM::uhdmconstant) {
@@ -37357,7 +37437,31 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     }
                 }
             }
+            // Verifier fix (v11u546, R11V546_GENREGNDA_OFF; probe
+            // r11u200dec/cases/S/s14 `reg x = -1; logic [127:0] a = x;`, v11u546repro A
+            // a27) — a
+            // generate-block variable's initializer binds the block's `reg`
+            // too (golden `ref_obj x` -> the logic_net `work@s14.g22.x`), like
+            // the block's net-declaration initializers above.
+            // The same binary-operator rule (genRegUnbindNonBinary546v):
+            // `logic [7:0] w = r + 8'd1;` binds, `{r, r} + 16'd1`, `~r` do
+            // not (v11u546repro A a28 a31, F f18-f21).
+            std::vector<const Symbol*> genRegVarAdded546v;
+            if (fixOn(546, "R11V546_GENREGNDA_OFF"))
+                for (auto& [sy546, n546] : genRegNda546v)
+                    if (netMap.find(sy546) == netMap.end()) {
+                        netMap[sy546] = n546;
+                        genRegVarAdded546v.push_back(sy546);
+                    }
             auto* e0 = emitExpr(*in0, pv9.var, pv9.full, netMap);
+            if (!genRegVarAdded546v.empty()) {
+                std::set<const UHDM::any*> nets546;
+                for (auto* sy546 : genRegVarAdded546v)
+                    nets546.insert(netMap[sy546]);
+                genRegUnbindNonBinary546v(e0, nets546);
+            }
+            for (auto* sy546 : genRegVarAdded546v)
+                netMap.erase(sy546);
             if (!e0)
                 continue;
             // § genVarInitOuterRefUnbound202 (r11u202,

@@ -13840,6 +13840,207 @@ bool UhdmExporter::bitsOwnClassPropFold61(const slang::ast::Expression& arg0) {
     return true;
 }
 
+// § nestedCallFormalNameAbort546 (r11u546, R11U546_NESTABORT_OFF) — v1.88's
+// ExprEval::evalFunc binds each actual in order (third_party/Surelog/
+// third_party/UHDM/templates/ExprEval.cpp:8429-8463): an actual that is a
+// user call reduceExpr leaves NON-constant (the callee's result names its
+// formals, so ExprEval.cpp:6494-6505 keeps the call) is tested with
+// exprRefsName (ExprEval.cpp:4102-4149, the call's arguments walked through
+// refs, selects, operations and calls) against the NESTED callee's formal
+// names; a hit returns nullptr before the stamp at :8464-8470, so that
+// actual and every later one stay bare (and unsized).  The test reads the
+// SPELLING of the caller's names: `flip(flip(inp))` with a port `inp` and
+// the formal `inp` aborts, `flip(flip(a))` does not (golden grid
+// tools/probe/r11u546repro/cases/N; uhdm2rtlil const_fold_func,
+// NestedCallsOfTheSameFunction `aes_mul2(aes_mul2(x))`).
+static bool nestRefsName546(const slang::ast::Expression& e0, std::string_view nm,
+                            int depth = 0) {
+    using namespace slang::ast;
+    if (depth > 64)
+        return false;
+    const Expression& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::NamedValue:
+            return e.as<NamedValueExpression>().symbol.name == nm;
+        case ExpressionKind::ElementSelect: {
+            auto& es = e.as<ElementSelectExpression>();
+            return nestRefsName546(es.value(), nm, depth + 1) ||
+                   nestRefsName546(es.selector(), nm, depth + 1);
+        }
+        case ExpressionKind::RangeSelect: {
+            auto& rs = e.as<RangeSelectExpression>();
+            return nestRefsName546(rs.value(), nm, depth + 1) ||
+                   nestRefsName546(rs.left(), nm, depth + 1) ||
+                   nestRefsName546(rs.right(), nm, depth + 1);
+        }
+        case ExpressionKind::UnaryOp:
+            return nestRefsName546(e.as<UnaryExpression>().operand(), nm, depth + 1);
+        case ExpressionKind::BinaryOp:
+            return nestRefsName546(e.as<BinaryExpression>().left(), nm, depth + 1) ||
+                   nestRefsName546(e.as<BinaryExpression>().right(), nm, depth + 1);
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e.as<ConditionalExpression>();
+            for (auto& cd : c.conditions)
+                if (nestRefsName546(*cd.expr, nm, depth + 1))
+                    return true;
+            return nestRefsName546(c.left(), nm, depth + 1) ||
+                   nestRefsName546(c.right(), nm, depth + 1);
+        }
+        case ExpressionKind::Concatenation:
+            for (auto* o : e.as<ConcatenationExpression>().operands())
+                if (nestRefsName546(*o, nm, depth + 1))
+                    return true;
+            return false;
+        case ExpressionKind::Conversion:
+            return nestRefsName546(e.as<ConversionExpression>().operand(), nm,
+                                   depth + 1);
+        case ExpressionKind::Call:
+            for (auto* a : e.as<CallExpression>().arguments())
+                if (nestRefsName546(*a, nm, depth + 1))
+                    return true;
+            return false;
+        default:
+            return false;
+    }
+}
+// Verifier fix (v11u546, R11V546_BASEDPARAM_OFF; cases
+// tools/probe/v11u546repro/cases/B b19, E e01 e11 e15 e23 e24 e27) — a nested
+// call whose arguments read a parameter initialized by a BASED literal
+// (`localparam [3:0] P = 4'd6;`, `localparam logic [3:0] P = 4'd6;`,
+// `parameter [3:0] P = 4'd6`, `localparam P = 4'd6;`) is not a constant to
+// Surelog's evalFunc: golden keeps the nested func_call and stamps it with
+// the outer formal's typespec (`flip(flip(P))`), as for a non-constant
+// actual, while a parameter initialized by a plain decimal (`P = 6`, with
+// any declared type: cases E e10 e14 e16-e19 e22) and a package parameter
+// (E e04) fold like the literal
+// itself (`flip(flip(4'd3))`, cases/N n05).
+struct BasedLitParam546
+    : public slang::ast::ASTVisitor<BasedLitParam546, slang::ast::VisitFlags::Expressions> {
+    bool hit = false;
+    void handle(const slang::ast::NamedValueExpression& nv) {
+        using namespace slang;
+        if (nv.symbol.kind != ast::SymbolKind::Parameter)
+            return;
+        // a PACKAGE parameter is substituted by its folded constant (case
+        // E e04 `flip(flip(pk::P))` folds, `P = 4'd6`)
+        auto* psc = nv.symbol.getParentScope();
+        if (psc && psc->asSymbol().kind == ast::SymbolKind::Package)
+            return;
+        // the DECLARATION's initializer decides, an instance override does
+        // not (cases E e26 `P = 6` overridden by `4'd6` folds, e27 `P =
+        // 4'd6` overridden by `6` does not)
+        auto* syn = nv.symbol.getSyntax();
+        if (!syn || syn->kind != syntax::SyntaxKind::Declarator)
+            return;
+        auto& dcl = syn->as<syntax::DeclaratorSyntax>();
+        if (dcl.initializer && dcl.initializer->expr &&
+            dcl.initializer->expr->kind == syntax::SyntaxKind::IntegerVectorExpression)
+            hit = true;
+    }
+};
+// Surelog's evalFunc reduces the nested call to a constant: slang folds it
+// and no argument reads a parameter initialized by a based literal.
+static bool nestedCallConst546(const slang::ast::Expression& call,
+                               const slang::ast::Compilation& comp) {
+    using namespace slang::ast;
+    ASTContext ctx(const_cast<slang::ast::Compilation&>(comp).getRoot(),
+                   LookupLocation::max);
+    if (!ctx.tryEval(call))
+        return false;
+    if (fixOn(546, "R11V546_BASEDPARAM_OFF")) {
+        BasedLitParam546 v;
+        for (auto* a : call.as<CallExpression>().arguments())
+            a->visit(v);
+        if (v.hit)
+            return false;
+    }
+    return true;
+}
+// § nestedCallFoldStampsValue546's test: the actual is a user call slang
+// folds to a constant.
+static bool nestedCallFolds546(const slang::ast::Expression& a0,
+                               const slang::ast::Compilation& comp) {
+    using namespace slang::ast;
+    static const bool on546 = lawOn(546, "R11U546_NESTFOLD_OFF");
+    if (!on546)
+        return false;
+    auto& ae = stripImplicitConv(a0);
+    if (ae.kind != ExpressionKind::Call || ae.as<CallExpression>().isSystemCall())
+        return false;
+    if (!nestedCallConst546(ae, comp))
+        return false;
+    lawTrace(546, "§ nestedCallFoldStampsValue546",
+             std::string(ae.as<CallExpression>().getSubroutineName()));
+    return true;
+}
+// True when evalFunc's binding of `call`'s actual `argIdx` is never reached
+// (an earlier or this actual aborts it).
+static bool nestedCallFormalNameAbort546(const slang::ast::CallExpression& call,
+                                         size_t argIdx,
+                                         const slang::ast::Compilation& comp) {
+    using namespace slang::ast;
+    static const bool on546 = lawOn(546, "R11U546_NESTABORT_OFF");
+    if (!on546)
+        return false;
+    size_t j = 0;
+    for (auto* a : call.arguments()) {
+        if (j++ > argIdx)
+            break;
+        auto& ae = stripImplicitConv(*a);
+        if (ae.kind != ExpressionKind::Call)
+            continue;
+        auto& nc = ae.as<CallExpression>();
+        if (nc.isSystemCall())
+            continue;
+        auto nsub = std::get_if<const SubroutineSymbol*>(&nc.subroutine);
+        if (!nsub || !*nsub)
+            continue;
+        // a nested call that folds to a constant binds normally
+        if (nestedCallConst546(nc, comp))
+            continue;
+        for (auto* fa : (*nsub)->getArguments())
+            if (fa && !fa->name.empty())
+                for (auto* na : nc.arguments())
+                    if (nestRefsName546(*na, fa->name)) {
+                        lawTrace(546, "§ nestedCallFormalNameAbort546",
+                                 std::string((*nsub)->name) + " arg " +
+                                     std::to_string(argIdx));
+                        return true;
+                    }
+    }
+    return false;
+}
+
+// Verifier fix (v11u546, R11V546_NESTARG2ABORT_OFF; cases
+// tools/probe/v11u546repro/cases/B b10 b11) — § nestedCallArgEvalStamp546's
+// stamp is written while evalFunc reduces the outer call's actuals in order,
+// so a nested call AFTER an actual that aborts the binding
+// (§ nestedCallFormalNameAbort546) is never reduced and its actuals stay
+// bare: golden `g2(flip(inp), flip(4'd3))`, `g2(flip(inp), flip(a ^ b))`
+// leave `4'd3` and `a ^ b` without a typespec.  The outer call is the
+// continuous assignment's whole right side (caRhs516); outside the module
+// body's continuous assignments the test abstains.
+static bool nestArg2Aborted546v(const slang::ast::Expression& nested,
+                                const slang::ast::Compilation& comp) {
+    using namespace slang::ast;
+    if (!fixOn(546, "R11V546_NESTARG2ABORT_OFF"))
+        return false;
+    const Expression* root = caRhs516();
+    if (!root)
+        return false;
+    auto& r = stripImplicitConv(*root);
+    if (r.kind != ExpressionKind::Call)
+        return false;
+    auto& oc = r.as<CallExpression>();
+    size_t j = 0;
+    for (auto* a : oc.arguments()) {
+        if (&stripImplicitConv(*a) == &nested)
+            return j > 0 && nestedCallFormalNameAbort546(oc, j - 1, comp);
+        j++;
+    }
+    return false;
+}
+
 // A function that just hands one of its formals back (`f = inp;` /
 // `return inp;`). Surelog substitutes such a call for typing purposes, so a
 // NESTED call to it carries no formal-ts stamp of its own — the enclosing
@@ -50061,6 +50262,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // stamps only net/var refs, part-selects and constants
                         // (const_arg_loop: operationN(A,...) A refs are bare).
                         bool paramRef = false;
+                        bool pkgParamConst546 = false;
                         {
                             const Expression& baseArg = stripImplicitConv(*arg);
                             if (baseArg.kind == ExpressionKind::NamedValue) {
@@ -50068,6 +50270,46 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     baseArg.as<NamedValueExpression>().symbol.kind;
                                 paramRef = (sk == SymbolKind::Parameter ||
                                             sk == SymbolKind::EnumValue);
+                                // § pkgParamConstArgTs546 (r11u546,
+                                // R11U546_PKGPARAMARG_OFF) — a PACKAGE
+                                // parameter actual is substituted by its
+                                // folded constant (the listing writes a
+                                // constant, not a ref_obj), and
+                                // ExprEval::evalFunc stamps that constant
+                                // with the formal's typespec like any other
+                                // reduced actual (UHDM templates/
+                                // ExprEval.cpp:8464-8470); a MODULE
+                                // parameter stays a ref_obj, which is what
+                                // the `!paramRef` exclusion models
+                                // (const_arg_loop).  Golden uhdm2rtlil
+                                // PkgParamAsFunctionArg `assign a =
+                                // get_first(pkg::P)`; r10earl32 R1 a4_text
+                                // e1-e7.  Only a call that IS a continuous
+                                // assignment's whole right side (the call
+                                // writeCont_assign reduces): the contexts
+                                // that note found bare stay bare (a call
+                                // under an operation in the definition's
+                                // continuous assignment, a3_ctx g10,
+                                // a5_init n1/n5-n8; a generate-block process,
+                                // a3_ctx g4), and so do a formal's default
+                                // (v2_pos `mdef(... v = mf(m32w::P))`) and a
+                                // net declaration assignment, which golden
+                                // folds whole (cases/P p05); grid
+                                // tools/probe/r11u546repro/cases/P and the
+                                // r10earl32repro arm files.
+                                if (sk == SymbolKind::Parameter &&
+                                    a->UhdmType() == UHDM::uhdmconstant &&
+                                    parent && !ndaRhsEmit &&
+                                    parent->UhdmType() == UHDM::uhdmcont_assign) {
+                                    auto* psc546 = baseArg.as<NamedValueExpression>()
+                                                       .symbol.getParentScope();
+                                    if (psc546 &&
+                                        psc546->asSymbol().kind ==
+                                            SymbolKind::Package &&
+                                        lawOn(546, "R11U546_PKGPARAMARG_OFF")) {
+                                        pkgParamConst546 = true;
+                                    }
+                                }
                                 // ...but the DEF-view param object itself has
                                 // its OWN typespec ref REBOUND to the formal's
                                 // typespec: Surelog's argument binding writes
@@ -50394,6 +50636,31 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // integer literal.
                         bool constArgBodyEvald60 =
                             currentSubSym && subBodyEvaluated60(*currentSubSym);
+                        // § nestedCallArgEvalStamp546 (r11u546,
+                        // R11U546_NESTARG2_OFF) — v1.88's evalFunc reduces
+                        // each actual before binding it (UHDM templates/
+                        // ExprEval.cpp:8429-8430); an actual that is itself a
+                        // user call is reduced by evaluating THAT call
+                        // (ExprEval.cpp:6478-6505), whose own binding loop
+                        // stamps ITS constant and operation actuals with its
+                        // formals' typespecs (:8464-8470) before anything is
+                        // tested.  So under a call that is a continuous
+                        // assignment's whole right side (the call
+                        // writeCont_assign reduces) the nested call's literal
+                        // and operation actuals wear the nested formal's
+                        // typespec too (golden Surelog NestedFuncSameFormal
+                        // `outer(inner(a ^ b))`, `outer(inner(2'b10))`; grid
+                        // tools/probe/r11u546repro/cases/N n05 n12 n14 n15).
+                        bool nestArg2Evald546 =
+                            callArgDepth == 2 && !currentTf && !currentSubSym &&
+                            (a->UhdmType() == UHDM::uhdmconstant ||
+                             a->UhdmType() == UHDM::uhdmoperation) &&
+                            parent && parent->UhdmType() == UHDM::uhdmfunc_call &&
+                            parent->VpiParent() &&
+                            parent->VpiParent()->UhdmType() ==
+                                UHDM::uhdmcont_assign &&
+                            lawOn(546, "R11U546_NESTARG2_OFF") &&
+                            !nestArg2Aborted546v(expr, comp);
                         bool argCtxOk =
                             !ndaOpCallArg9 && !precUnreduced9 &&
                             (currentTf ? ((pkgTopEmit && !structFormal9 &&
@@ -50429,14 +50696,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                          // get to ship on two arm cells' worth
                                          // of evidence.  Left bare: an absent
                                          // object, never a wrong one.
-                                         (!paramRef || elabParamArgFold) &&
+                                         (!paramRef || elabParamArgFold ||
+                                          pkgParamConst546) &&
                                          !paramRootSel &&
                                          !(intFormal &&
                                            a->UhdmType() ==
                                                UHDM::uhdmoperation &&
                                            !(opArgReadsNetVar236(*arg) &&
                                              !opArgCallInOp236v(parent))) &&
-                                         (refArg || callArgDepth == 1)));
+                                         (refArg || callArgDepth == 1 ||
+                                          nestArg2Evald546)));
                         // Pkg-scoped param refs (pkg::P) carry no formal ts.
                         bool pkgScopedRef =
                             a->UhdmType() == UHDM::uhdmref_obj &&
@@ -50901,7 +51170,39 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             !defOnlyDefEmit &&
                             !(unbasedArg && contAssignView == 1) &&
                             (refArg || otherArg) &&
-                            (argIdx < si.argTs.size() || elabParamArgFold);
+                            (argIdx < si.argTs.size() || elabParamArgFold) &&
+                            // § nestedCallFormalNameAbort546
+                            !nestedCallFormalNameAbort546(call, argIdx, comp) &&
+                            // § nestedCallFoldStampsValue546 (r11u546,
+                            // R11U546_NESTFOLD_OFF) — a nested user call that
+                            // folds to a constant hands evalFunc a NEW constant
+                            // (the stored return value, ExprEval.cpp:6494-6505,
+                            // :8608-8650), and the stamp at :8464-8470 lands
+                            // on that object: the listing's func_call stays
+                            // bare (grid cases/N n05 `flip(flip(4'd3))`, n14).
+                            !(a->UhdmType() == UHDM::uhdmfunc_call &&
+                              nestedCallFolds546(*arg, comp)) &&
+                            // § caOpRefArgBare546 (r11u546, R11U546_CAOPREF_OFF)
+                            // — the reference twin of § caOpConstArgBare516 in
+                            // the ELABORATED view: evalFunc's stamp (UHDM
+                            // templates/ExprEval.cpp:8464-8470) lands on a
+                            // ref_obj / select actual exactly as on a constant,
+                            // so an operation path that reduceExpr's
+                            // constantOperands pre-check refuses (a port, net
+                            // or variable beside it, ExprEval.cpp:4341-4364)
+                            // never evaluates the call and the actual stays
+                            // bare (golden uhdm2rtlil
+                            // pow_exponent_self_determined `e >= 2**(f(sel))-1`,
+                            // `e >= f(sel)`; grid cases/R).  The definition
+                            // view stays § opCtxRefArgBare201's.
+                            !((a->UhdmType() == UHDM::uhdmref_obj ||
+                               a->UhdmType() == UHDM::uhdmbit_select ||
+                               a->UhdmType() == UHDM::uhdmpart_select ||
+                               a->UhdmType() == UHDM::uhdmindexed_part_select) &&
+                              !currentTf && !currentSubSym && contAssignView == 2 &&
+                              lawOn(546, "R11U546_CAOPREF_OFF") &&
+                              caOpConstArgBare516(expr, contAssignView) &&
+                              (lawTrace(546, "§ caOpRefArgBare546", prefix), true));
                         // The trace fires ONLY where the stamp would actually
                         // have been written, so the predicted mover set is
                         // exact rather than an upper bound.
@@ -50913,6 +51214,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         .c_str(),
                                     prefix.c_str());
                         if (stampCond48 && !subLocalGate48) {
+                            if (nestArg2Evald546)
+                                lawTrace(546, "§ nestedCallArgEvalStamp546", prefix);
+                            if (pkgParamConst546 && !elabParamArgFold)
+                                lawTrace(546, "§ pkgParamConstArgTs546", prefix);
                             auto* r = (UHDM::expr*)a;
                             auto* rt = s.MakeRef_typespec();
                             // Constant args (param-init context) name the
@@ -51020,8 +51325,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // -> size 8, not 0).  The literal's OWN type is
                             // `bit[7:0]`, so only the FORMAL's type answers
                             // this.
+                            // § pkgParamConstArgTs546: the substituted package
+                            // parameter keeps its own width (golden r10earl32
+                            // a4_text e6 `mw(m32::P)`, 12-bit P on a 20-bit
+                            // formal: stamped, size 12).
                             if (a->UhdmType() == UHDM::uhdmconstant && arg->type &&
-                                !intFormal && !satArrFold5 &&
+                                !intFormal && !satArrFold5 && !pkgParamConst546 &&
                                 !arg->type->isString() &&
                                 !stripImplicitConv(*arg).type->isString()) {
                                 auto* ac9 = (UHDM::constant*)a;

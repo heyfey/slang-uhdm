@@ -1,0 +1,17 @@
+package pkg;
+  parameter logic [3:0] P = 4'b1010;
+  parameter logic [3:0] Q = 4'b0110;
+  parameter int I = 7;
+  parameter U = 5;
+  localparam logic [11:0] W12 = 12'habc;
+  parameter logic signed [7:0] S8 = -8'sd3;
+  parameter bit [3:0] B4 = 4'd9;
+  typedef struct packed { logic [1:0] x; logic [1:0] y; } s_t;
+  parameter s_t SP = '{x: 2'd1, y: 2'd2};
+  typedef enum logic [1:0] { EA, EB, EC } e_t;
+  parameter e_t EP = EB;
+  function automatic logic [1:0] gy(input s_t v); return v.y; endfunction
+endpackage
+module dut(output wire [1:0] o);
+  assign o = pkg::gy(pkg::SP);
+endmodule
