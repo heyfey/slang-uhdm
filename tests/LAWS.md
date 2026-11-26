@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3696. Cases in the gate: 35970, tied to one law 34719, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3023;
+Laws with a commit on this branch: 3027;
 laws with cases in the gate: 2708.
 
 ## 1. Laws
@@ -11308,34 +11308,38 @@ laws with cases in the gate: 2708.
 - also mentioned by: r11u159verify
 
 ### `genBlkHoistAny543`
-- commits: none on this branch
+- commits: 2c8b0a442
 - pass: r11u543repro (verified by v11u543repro)
 - switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
 - source: src/ModuleEmit.cpp(1)
+- corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g12 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 r11u543repro/cases/GB/g17 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
 
 ### `genBlkHoistNoTrig543`
-- commits: none on this branch
+- commits: 2c8b0a442
 - pass: r11u543repro (verified by v11u543repro)
 - switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
 - source: src/ModuleEmit.cpp(10)
+- corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
 
 ### `genBlkHoistTermPath543`
-- commits: none on this branch
+- commits: 2c8b0a442
 - pass: r11u543repro (verified by v11u543repro)
 - switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
 - source: src/ModuleEmit.cpp(3)
+- corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g11 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
 
 ### `genBlkPerParent543`
-- commits: none on this branch
+- commits: 2c8b0a442
 - pass: r11u543repro (verified by v11u543repro)
 - switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
 - source: src/ModuleEmit.cpp(3)
+- corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g04 r11u543repro/cases/GB/g05 r11u543repro/cases/GB/g06 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g12 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 r11u543repro/cases/GB/g17 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
 
