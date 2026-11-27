@@ -29945,11 +29945,55 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     stripImplicitConv(ae.left()).kind ==
                                         ExpressionKind::NamedValue &&
                                     pkgSubCalledAsContAssignRhs(*currentSubSym);
+                // § fillSelLhsKeepsUnsized549 (r11u549,
+                // R11U549_FILLSELLHS_OFF; cases tools/probe/r11u549repro/
+                // cases/F) — the continuous-assignment arm too sizes only a
+                // WHOLE-variable Lhs.  The sizing is ExprEval's evalFunc run
+                // (UHDM templates/ExprEval.cpp:8155-8165, evalStmt's
+                // assignment arm, into setValueInInstance's size -1 rewrite
+                // :7849-7874, `size = ExprEval::size(lhsexp)`), and a
+                // select or member Lhs takes the select arm, which writes the
+                // bits and leaves the literal `'1`/-1 (golden F f01 `b[i] =
+                // '1`, f02 `b[3:1] = '1`, f04 `r.hi = '1`, f07 `m[3:1] =
+                // '0`; uhdm2rtlil func_local_dyn_indexed_partsel_write,
+                // func_formal_struct_field_select_rmw,
+                // func_local_packed2d_outer_partselect).
+                // § fillCondArmUnreached549 (R11U549_FILLCONDARM_OFF) — and
+                // only a statement the run reaches unconditionally: evalStmt
+                // runs an `if` / `case` arm only when its condition reduces
+                // (:8085-8135; an unvalued formal sets invalidValue and the run
+                // stops), so an arm keeps the raw literal here and
+                // § evalFuncUnsizedFill516 (TaskFuncEmit.cpp) fills the arms a
+                // run does reach (golden F f03 `case (k) 2'b00: b = '1;
+                // default: b = '0;`, both raw).
+                bool caCall549 = currentSubSym && !pkgSub9 && subCalledAsContAssignRhs(*currentSubSym);
+                if (caCall549 && !paramEvalSize9) {
+                    // § fillConcatLhsSized549v (v11u549, R11V549_CONCATLHS_OFF;
+                    // case tools/probe/v11u549repro/cases/A a04) — a
+                    // concatenation Lhs is not a select: `{b, c} = '1` takes
+                    // the whole arm and golden's literal is sized (vpiSize 8),
+                    // so only a bit, part or member select keeps `'1`/-1.
+                    const auto lk549 = stripImplicitConv(ae.left()).kind;
+                    const bool selLhs549 =
+                        lk549 != ExpressionKind::NamedValue &&
+                        !(lk549 == ExpressionKind::Concatenation &&
+                          fixOn(549, "R11V549_CONCATLHS_OFF"));
+                    if (selLhs549 &&
+                        lawOn(549, "R11U549_FILLSELLHS_OFF")) {
+                        caCall549 = false;
+                        lawTrace(549, "§ fillSelLhsKeepsUnsized549",
+                                 std::to_string(((UHDM::expr*)rhs)->VpiLineNo()));
+                    }
+                    else if (condArmDepth549() > 0 && lawOn(549, "R11U549_FILLCONDARM_OFF")) {
+                        caCall549 = false;
+                        lawTrace(549, "§ fillCondArmUnreached549",
+                                 std::to_string(((UHDM::expr*)rhs)->VpiLineNo()));
+                    }
+                }
                 if (currentSubSym &&
                     rhs->UhdmType() == UHDM::uhdmconstant &&
                     ((UHDM::expr*)rhs)->VpiSize() == -1 &&
-                    ((!pkgSub9 && (subCalledAsContAssignRhs(*currentSubSym) ||
-                                   paramEvalSize9)) ||
+                    ((!pkgSub9 && (caCall549 || paramEvalSize9)) ||
                      pkgElabSize9) &&
                     stripImplicitConv(*rhsExpr).kind ==
                         ExpressionKind::UnbasedUnsizedIntegerLiteral) {
@@ -38872,8 +38916,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                          implicitNetModule->UhdmType() == UHDM::uhdminterface_inst) &&
                         nv.symbol.kind == SymbolKind::Variable &&
                         nv.symbol.getParentScope() &&
-                        nv.symbol.getParentScope()->asSymbol().kind ==
-                            SymbolKind::StatementBlock &&
+                        (nv.symbol.getParentScope()->asSymbol().kind ==
+                             SymbolKind::StatementBlock ||
+                         // § subLocalRefVarImplicitNet549 (r11u549,
+                         // R11U549_SUBLOCALNET_OFF; cases
+                         // tools/probe/r11u549repro/cases/G) — the same
+                         // wire for a local declared in the module task or
+                         // function ITSELF, not in a block of its body.
+                         // UhdmWriter::lateBinding's `uhdmfunction` /
+                         // `uhdmtask` arms skip a ref_var among the
+                         // subroutine's Variables() (third_party/Surelog/src/
+                         // DesignCompile/UhdmWriter.cpp:3475-3479, `if
+                         // (decl->UhdmType() == uhdmref_var) continue;`)
+                         // exactly like the `uhdmbegin` arm § 481 reads, and
+                         // the walk ends at the module-level mint
+                         // (UhdmWriter.cpp:4066-4085).  Golden: uhdm2rtlil
+                         // func_zero_arg_reads_signal (`hdr_t header;
+                         // header = hdr_t'(data);`, logic_net
+                         // work@child.header at 18:5) and
+                         // iface_port_typedef_func_local_member (`h`).
+                         (modSub481 &&
+                          nv.symbol.getParentScope()->asSymbol().kind ==
+                              SymbolKind::Subroutine &&
+                          lawOn(549, "R11U549_SUBLOCALNET_OFF"))) &&
                         (modSub481 ||
                          !((condBindDepth5 > 0 ||
                             ((classArgBindDepth12 > 0 ||

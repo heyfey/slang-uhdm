@@ -1101,4 +1101,16 @@ inline bool& bitsFoldElab548() {
     return v;
 }
 
+// --- pass 549 (r11u549) ---
+// § fillCondArmUnreached549: how many `if` / `case` arms enclose the
+// statement being emitted (ExprEmit's function-body fill reads it).
+inline int& condArmDepth549() {
+    static int v = 0;
+    return v;
+}
+struct CondArm549 {
+    CondArm549() { ++condArmDepth549(); }
+    ~CondArm549() { --condArmDepth549(); }
+};
+
 }  // namespace slang_uhdm

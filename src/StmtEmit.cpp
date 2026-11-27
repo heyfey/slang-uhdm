@@ -8247,6 +8247,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(288, "RZPARENT", "off");
                 }
                 CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), ie, prefix, netMap))
                     ie->VpiStmt(t);
                 if (auto* f = emitStmt(*unwrap403(cs.ifFalse), ie, prefix, netMap))
@@ -8286,6 +8287,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             }
             {
                 CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), is, prefix, netMap))
                     is->VpiStmt(t);
             }
@@ -8863,6 +8865,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 else
                     setLoc(it, pcs.defaultCase->sourceRange);
                 CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* st = emitStmt(*pcs.defaultCase, it, prefix, netMap))
                     it->Stmt(st);
                 items511v->push_back(it);
@@ -8912,6 +8915,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 it->VpiExprs(exprs);
                 {
                     CtrlBody28 cb28(ctrlBodyDepth28);
+                    CondArm549 ca549;  // § fillCondArmUnreached549
                     if (auto* st = emitStmt(body511(*g.stmt), it, prefix, netMap))
                         it->Stmt(st);
                 }
@@ -9097,6 +9101,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 it->VpiParent(uc);
                 itemLoc(*cs.defaultCase, it, nullptr, true);
                 CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* st = emitStmt(*cs.defaultCase, it, prefix, netMap))
                     it->Stmt(st);
                 items->push_back(it);
@@ -9302,6 +9307,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 it->VpiExprs(exprs);
                 {
                     CtrlBody28 cb28(ctrlBodyDepth28);
+                    CondArm549 ca549;  // § fillCondArmUnreached549
                     if (auto* st = emitStmt(*g.stmt, it, prefix, netMap))
                         it->Stmt(st);
                 }
