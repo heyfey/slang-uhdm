@@ -1113,4 +1113,19 @@ struct CondArm549 {
     ~CondArm549() { --condArmDepth549(); }
 };
 
+// r11u550 — § initCallFoldRetTs550: a folded user-call initializer constant
+// (a port's vpiHighConn, a variable's vpiExpr) waiting for its function's
+// return typespec: {constant, function name, owner object, ref_typespec
+// full name ("" for none)}; stamped after emission.
+struct InitCallFold550 {
+    UHDM::constant* c;
+    std::string func;
+    const UHDM::any* owner;
+    std::string rtName;
+};
+inline std::vector<InitCallFold550>& initCallFolds550() {
+    static std::vector<InitCallFold550> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

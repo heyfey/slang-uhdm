@@ -17667,7 +17667,7 @@ struct SizeCastUbMask93 {
     const char* stop = "-";  // why the walk stopped (diagnostics only)
 };
 
-inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e) {
+inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e, bool wideKeeps550 = false) {
     SizeCastUbMask93 r;
     const Expression* p = &stripImplicitConv(e);
     for (int g = 0; g < 32; g++) {
@@ -17714,7 +17714,12 @@ inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e) {
             r.fires = true;
         if (r.depth == 0)
             r.width = w;
-        r.mask &= (w % 64 == 0) ? 0ULL : ((1ULL << (w % 64)) - 1ULL);
+        // § sizeCastWideKeepsBits550: with `wideKeeps550` a cast of 64 bits or
+        // more contributes no mask (v1.88 ExprEval, see the ExprEmit site).
+        if (wideKeeps550 && w >= 64)
+            ;
+        else
+            r.mask &= (w % 64 == 0) ? 0ULL : ((1ULL << (w % 64)) - 1ULL);
         r.depth++;
         p = &stripImplicitConv(cv.operand());
     }

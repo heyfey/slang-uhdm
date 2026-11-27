@@ -24082,6 +24082,14 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         rc->VpiConstType(isCall ? vpiIntConst : vpiUIntConst);
                         setLoc(rc, pinit->sourceRange);
                         v->Expr((UHDM::expr*)rc);
+                        // § initCallFoldRetTs550: the folded call carries
+                        // the function's return typespec, named after the var.
+                        if (auto& pc550 = stripImplicitConv(*pinit);
+                            isCall && !pc550.as<CallExpression>().isSystemCall() &&
+                            lawOn(550, "R11U550_INITCALLTS_OFF"))
+                            initCallFolds550().push_back(
+                                {rc, std::string(pc550.as<CallExpression>().getSubroutineName()),
+                                 m, fullName});
                     }
                 }
             }
@@ -44715,6 +44723,26 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 rc->VpiConstType(isCall ? vpiIntConst : vpiUIntConst);
                 setLoc(rc, pinit->sourceRange);
                 p->High_conn((UHDM::expr*)rc);
+                // § initCallFoldRetTs550 (r11u550, R11U550_INITCALLTS_OFF) —
+                // a top port initialized by a user call (`output integer w =
+                // bar(4);`) holds evalFunc's constant, stamped with the
+                // function's RETURN typespec: evalFunc makes the
+                // function-name variable under that typespec
+                // (third_party/Surelog/third_party/UHDM/templates/
+                // ExprEval.cpp:8536-8550) and setValueInInstance stamps the
+                // value it stores with it.  Golden uhdm2rtlil
+                // func_port_implied_dir: a nameless ref_typespec on the
+                // port's vpiHighConn, one named after the variable on the
+                // port variable's vpiExpr (the site above), both to the
+                // return `integer` at 2:21; ours had none.  A package
+                // function (no task_func on the instance) abstains.  Grid
+                // tools/probe/r11u550repro/cases/F.
+                if (auto& pc550 = stripImplicitConv(*pinit);
+                    isCall && !pc550.as<CallExpression>().isSystemCall() &&
+                    lawOn(550, "R11U550_INITCALLTS_OFF"))
+                    initCallFolds550().push_back(
+                        {rc, std::string(pc550.as<CallExpression>().getSubroutineName()),
+                         tp.m, ""});
             }
         }
 
@@ -53743,6 +53771,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 if (aliasEnumLhs) {
                     c->VpiSize((int32_t)ae.left().type->getBitWidth());
                     setLoc(c, stripImplicitConv(ae.right()).sourceRange);
+                }
+                // § caEnumFoldLhsWidth550 (r11u550, R11U550_ENUMFOLDW_OFF) —
+                // the elaborated fold of a continuous assignment whose right
+                // side is an enum member is sized at the TARGET's width, not
+                // the enum_const's: writeCont_assign reduces the Rhs and runs
+                // adjustSize against the Lhs (the same pass
+                // § initHierFillKept225 reads).  Golden grid
+                // tools/probe/r11u550repro/cases/E: `enum {a=10, b} g;
+                // assign o1 = b;` reads size 32 into logic [31:0], 16 into
+                // logic [15:0] and 64 into logic [63:0], typedef'd or
+                // anonymous, ranged members included (Surelog suite
+                // AnonEnumRanged, where the enum_const itself is 64 wide);
+                // ours copied the enum_const's 64.  A package member's fold
+                // (pkgEnumRhs, shared across views) abstains.
+                else if (!pkgEnumRhs && ae.left().type &&
+                         ae.left().type->isIntegral() &&
+                         (int64_t)ae.left().type->getBitWidth() != src->VpiSize() &&
+                         lawOn(550, "R11U550_ENUMFOLDW_OFF")) {
+                    lawTrace(550, "§ caEnumFoldLhsWidth550", std::string(enumRhs->name));
+                    c->VpiSize((int32_t)ae.left().type->getBitWidth());
                 }
                 if (v.rfind("BIN:", 0) == 0)
                     c->VpiConstType(vpiBinaryConst);

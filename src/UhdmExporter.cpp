@@ -22613,6 +22613,36 @@ UHDM::design* UhdmExporter::exportDesign() {
     // § evalFuncLocalLitTs497 — the v1.88 ExprEval typespec on the literal
     // a call evaluation stores as a subroutine local's value.
     stampEvalFuncLocals497(d);
+    // § initCallFoldRetTs550 (r11u550, the law at ModuleEmit's port
+    // initializer): stamp each folded user-call initializer constant with the
+    // function's return typespec, found on the owning instance's task_funcs.
+    for (auto& f550 : initCallFolds550()) {
+        if (!f550.c || f550.c->Typespec())
+            continue;
+        const UHDM::typespec* rts = nullptr;
+        for (const UHDM::any* o = f550.owner; o && !rts; o = o->VpiParent()) {
+            auto* in = any_cast<const UHDM::instance*>(o);
+            if (!in || !in->Task_funcs())
+                continue;
+            for (auto* tf : *in->Task_funcs())
+                if (tf->VpiName() == f550.func && tf->UhdmType() == UHDM::uhdmfunction) {
+                    auto* rv = ((const UHDM::function*)tf)->Return();
+                    if (auto* vv = any_cast<const UHDM::variables*>(rv))
+                        if (vv->Typespec())
+                            rts = vv->Typespec()->Actual_typespec();
+                    break;
+                }
+        }
+        if (!rts)
+            continue;
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(f550.c);
+        if (!f550.rtName.empty())
+            rt->VpiFullName(f550.rtName);
+        rt->Actual_typespec((UHDM::typespec*)rts);
+        f550.c->Typespec(rt);
+        lawTrace(550, "§ initCallFoldRetTs550", f550.func + " " + f550.rtName);
+    }
     // § caAsmMemberSliceFold (r11u16) — the elaborated continuous assignment
     // that reads ONE MEMBER of an assembled function-built struct parameter.
     // Immediately after the stamp, because that is where both assemble arms

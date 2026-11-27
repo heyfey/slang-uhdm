@@ -2699,6 +2699,14 @@ static const UHDM::class_defn* ciClassOwner423(const UHDM::any* p) {
 // § genCaReplCountInst282's left-side test: the continuous assignment's left
 // side is anything but a plain name (a select, a member path, a
 // concatenation).
+// v11u550 fix CAIDX (§ lhsIdxIpsRvalueSpan550): true when the syntax node
+// sits inside a continuous assignment (`assign ... = ...;`).
+static bool caLhsSyntax550v(const slang::syntax::SyntaxNode* n) {
+    for (int g = 0; n && g < 256; g++, n = n->parent)
+        if (n->kind == syntax::SyntaxKind::ContinuousAssign)
+            return true;
+    return false;
+}
 static bool caLhsNotPlainName282(const Expression& e) {
     const slang::syntax::SyntaxNode* p = nullptr;
     if (e.syntax)
@@ -17987,7 +17995,23 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
     {
         static const bool off93 = getenv("R10E93_OFF") != nullptr;
         static const bool dbg93 = getenv("R10E93_CELLDBG") != nullptr;
-        auto ubm93 = srlgSizeCastUbMask93(expr);
+        // § sizeCastWideKeepsBits550 (r11u550, R11U550_CASTWIDE_OFF) — v1.88
+        // FIXED THE UB SHIFT.  The pinned ExprEval's vpiCastOp
+        // integer_typespec arm now computes `mask = (cast_to >= 64) ? ~0ULL :
+        // ((1ULL << cast_to) - 1ULL)` (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp:5801-5806, "a 64-bit-or-wider size cast
+        // `64'(X)` folded to ZERO"), so a cast of 64 bits or more keeps every
+        // operand bit and only a narrower cast in the chain still masks.
+        // Golden grid tools/probe/r11u550repro/cases/W (r10earl93's g1-g7
+        // re-measured on v1.88, w08 the CastSize64 shape: `64'(BS)` with
+        // `BS = 512` reads UINT:512 where this site wrote UINT:0).  The
+        // narrow casts (< 64) and the signed arm are untouched.
+        static const bool wide550 = lawOn(550, "R11U550_CASTWIDE_OFF");
+        auto ubm93 = srlgSizeCastUbMask93(expr, wide550);
+        if (wide550 && ubm93.fires && ubm93.mask == ~0ULL) {
+            lawTrace(550, "§ sizeCastWideKeepsBits550", digits);
+            ubm93.fires = false;  // nothing narrower masks: keep the value
+        }
         const bool uns93 =
             !(iv.isSigned() && iv.isNegative()) && !isIntEncoded(expr);
         if (dbg93 && ubm93.depth && sm) {
@@ -58843,7 +58867,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 else if (incDec288)
                     lawTrace(288, "INCDECIPS", std::string(nv.symbol.name));
-                if (inLhs || incDec288 ||
+                // § lhsIdxIpsRvalueSpan550 (r11u550, R11U550_LHSIDXIPS_OFF) —
+                // an indexed part-select that is the INDEX of an assignment
+                // target's select (`mem[wa[3*n +: 3]][i*8 +: 8] <= ..`,
+                // `v[i][sel[i*2 +: 2]] = 1'b1`) is an rvalue to Surelog: the
+                // target's bit selects are compiled as expressions, so it
+                // spans its selector like any read (golden uhdm2rtlil
+                // genscope_memory_byte_enable_write 29:24-29:32,
+                // packed_dim_index_is_part_select 38:23-38:31; ours spanned
+                // `wa[..]` whole).  Grid tools/probe/r11u550repro/cases/I.
+                bool lhsIdx550 = false;
+                // (also under an operator inside that index, `mem[wa[3 +: 3]
+                // + 3'd1]`, case I/i06; a concatenation or pattern target's
+                // own element stays a written target)
+                if (inLhs && parent &&
+                    (parent->UhdmType() == UHDM::uhdmvar_select ||
+                     parent->UhdmType() == UHDM::uhdmbit_select ||
+                     (parent->UhdmType() == UHDM::uhdmoperation &&
+                      ((UHDM::operation*)parent)->VpiOpType() != vpiConcatOp &&
+                      ((UHDM::operation*)parent)->VpiOpType() != vpiMultiConcatOp &&
+                      ((UHDM::operation*)parent)->VpiOpType() != vpiAssignmentPatternOp)) &&
+                    lawOn(550, "R11U550_LHSIDXIPS_OFF") &&
+                    // v11u550 fix CAIDX: a CONTINUOUS assignment's target
+                    // keeps the whole-node span on its index's indexed
+                    // part-select (golden v11u550 I/ia06 `assign w[P[0 +: 2]*4
+                    // +: 4] = a;` 4:12-4:21, ia19 the generate-scope copy);
+                    // only a procedural target's index reads like an rvalue.
+                    !(caLhsSyntax550v(expr.syntax) &&
+                      fixOn(550, "R11V550_CAIDX_OFF"))) {
+                    lhsIdx550 = true;
+                    lawTrace(550, "§ lhsIdxIpsRvalueSpan550", std::string(nv.symbol.name));
+                }
+                if (lhsIdx550)
+                    setLoc(ips, rangeSelectorSpan(rs));
+                else if (inLhs || incDec288 ||
                     (inParamInit && paramIdxPartSelWholeSpan131On() &&
                               constCtxWholeNode131(expr.syntax) &&  // § constCtxCallArgInner131v
                               !(ipsQualBaseRangeSpan141On() &&      // § ipsQualBaseRangeSpan141v
