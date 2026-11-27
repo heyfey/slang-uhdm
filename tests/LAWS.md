@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3732. Cases in the gate: 36674, tied to one law 35423, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3059;
+Laws with a commit on this branch: 3063;
 laws with cases in the gate: 2743.
 
 ## 1. Laws
@@ -10295,7 +10295,7 @@ laws with cases in the gate: 2743.
 - cases in the evidence (tools/probe/): r11u287repro/cases/EV/c01_sellhs_add/dut.sv r11u287repro/cases/EV/c02_sellhs_lit/dut.sv r11u287repro/cases/EV/c03_sellhs_local/dut.sv r11u287repro/cases/EV/c04_sellhs_formalsel/dut.sv r11u287repro/cases/EV/c06_cmp_formal_noselect/dut.sv r11u287repro/cases/EV/c07_if_formalsel/dut.sv r11u287repro/cases/EV/c08_ret_cmp_formalsel/dut.sv r11u287repro/cases/EV/c10_pkg_loop_lit/dut.sv r11u287repro/cases/EV/c11_pkg_ret_param/dut.sv r11u287repro/cases/EV/c12_pkg_cmp_param/dut.sv r11u287repro/cases/EV/c14_pkg_if_formalsel/dut.sv r11u287repro/cases/EV/d03_for_param_init/dut.sv r11u287repro/cases/EV/d05_for_localvar_cond/dut.sv r11u287repro/cases/EV/d06_for_formal_cond/dut.sv r11u287repro/cases/EV/e03_assign_param_only/dut.sv r11u287repro/cases/EV/e04_ret_param/dut.sv r11u287repro/cases/EV/f05_loop_cmpd/dut.sv r11u287repro/cases/EV/f07_loop_noparam/dut.sv r11u287repro/cases/EV/f08_loopvar_outside/dut.sv r11u287repro/cases/EV/h01_md_ret/dut.sv r11u287repro/cases/EV/h02_ret_bit/dut.sv r11u287repro/cases/EV/h03_local_bit/dut.sv r11u287repro/cases/EV/h04_tern/dut.sv r11u287repro/cases/EV/h11_log_bit/dut.sv r11u287repro/cases/EV/k08_pluseq_int/dut.sv r11u287repro/cases/EV/k10_assign_tern/dut.sv r11u287repro/cases/EV/k11_ret_ne/dut.sv r11u287repro/cases/EV/k12_ret_tern/dut.sv r11u287repro/cases/EV/k13_h04_withlp/dut.sv r11u287repro/cases/EV/k15_h04_intlp/dut.sv r11u287repro/cases/EV/k16_h04_lp32/dut.sv r11u287repro/cases/EV/k17_h04_param/dut.sv r11u287repro/cases/EV/k19_h04_zero/dut.sv r11u287repro/cases/EV/k20_ret0/dut.sv r11u287repro/cases/EV/k27/dut.sv r11u287repro/cases/EV/k29/dut.sv v11u287repro/cases/VE/ve03_fn_localparam/dut.sv v11u287repro/cases/VE/ve05_param_in_selidx/dut.sv v11u287repro/cases/VE/ve11_real_param/dut.sv v11u287repro/cases/VE/ve12_pkgfn_otherpkg/dut.sv v11u287repro/cases/VE/ve13_pkgfn_local_lp/dut.sv
 
 ### `evalFuncUnsizedFill516`
-- commits: d46347c8e
+- commits: e21b08e43 d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U514_FUNCFOLDTS_OFF R11U515_PARAMFOLDTS_OFF R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ExprEmit.cpp(4) src/TaskFuncEmit.cpp(2)
@@ -10534,7 +10534,7 @@ laws with cases in the gate: 2743.
 - also mentioned by: r11u476repro
 
 ### `fillConcatLhsSized549v`
-- commits: none on this branch
+- commits: e21b08e43
 - pass: - (verified by v11u549repro)
 - switches: R11V549_CONCATLHS_OFF
 - source: src/ExprEmit.cpp(1)
@@ -10542,7 +10542,7 @@ laws with cases in the gate: 2743.
 - cases in the evidence (tools/probe/): v11u549repro/cases/A/a04/dut.sv? v11u549repro/cases/A/a06/dut.sv? v11u549repro/cases/A/a07/dut.sv? v11u549repro/cases/A/a10/dut.sv? v11u549repro/cases/A/a12/dut.sv? v11u549repro/cases/A/a18/dut.sv? v11u549repro/cases/A/a19/dut.sv? v11u549repro/cases/A/a24/dut.sv? v11u549repro/cases/A/a25/dut.sv? v11u549repro/cases/A/a26/dut.sv? v11u549repro/cases/B/b01/dut.sv? v11u549repro/cases/B/b03/dut.sv? v11u549repro/cases/B/b06/dut.sv? v11u549repro/cases/B/b11/dut.sv? v11u549repro/cases/B/b15/dut.sv?
 
 ### `fillCondArmUnreached549`
-- commits: none on this branch
+- commits: e21b08e43
 - pass: r11u549repro (verified by v11u549repro)
 - switches: R11U549_FILLCONDARM_OFF R11U549_FILLSELLHS_OFF R11U549_OFF R11U549_SUBLOCALNET_OFF
 - source: src/ExprEmit.cpp(2) src/StmtEmit.cpp(6)
@@ -10550,7 +10550,7 @@ laws with cases in the gate: 2743.
 - cases in the evidence (tools/probe/): r11u549repro/cases/F/f04/dut.sv? r11u549repro/cases/F/f06/dut.sv? r11u549repro/cases/F/f09/dut.sv? r11u549repro/cases/G/g02/dut.sv? r11u549repro/cases/G/g06/dut.sv? v11u549repro/cases/A/a04/dut.sv? v11u549repro/cases/A/a06/dut.sv? v11u549repro/cases/A/a07/dut.sv? v11u549repro/cases/A/a10/dut.sv? v11u549repro/cases/A/a12/dut.sv? v11u549repro/cases/A/a18/dut.sv? v11u549repro/cases/A/a19/dut.sv? v11u549repro/cases/A/a24/dut.sv? v11u549repro/cases/A/a25/dut.sv? v11u549repro/cases/A/a26/dut.sv? v11u549repro/cases/B/b01/dut.sv? v11u549repro/cases/B/b03/dut.sv? v11u549repro/cases/B/b06/dut.sv? v11u549repro/cases/B/b11/dut.sv? v11u549repro/cases/B/b15/dut.sv?
 
 ### `fillSelLhsKeepsUnsized549`
-- commits: none on this branch
+- commits: e21b08e43
 - pass: r11u549repro (verified by v11u549repro)
 - switches: R11U549_FILLCONDARM_OFF R11U549_FILLSELLHS_OFF R11U549_OFF R11U549_SUBLOCALNET_OFF R11V549_CONCATLHS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -27600,7 +27600,7 @@ laws with cases in the gate: 2743.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `subLocalRefVarImplicitNet549`
-- commits: none on this branch
+- commits: e21b08e43
 - pass: r11u549repro (verified by v11u549repro)
 - switches: R11U549_FILLCONDARM_OFF R11U549_FILLSELLHS_OFF R11U549_OFF R11U549_SUBLOCALNET_OFF
 - source: src/ExprEmit.cpp(1)
