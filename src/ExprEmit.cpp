@@ -1243,6 +1243,79 @@ static bool newLhsCgCopy437(const Expression& rhs) {
 // hier_paths whose last element is a select: golden spans `h` alone
 // (6:32-6:33) where ours spanned the whole path (cases NS ns05, ns14,
 // ns18).  Switch R11U437_NEWLHSHP_OFF.
+// § lhsIfaceElemHpSpan551 (r11u551) — A PROCEDURAL LEFT SIDE THROUGH AN
+// INTERFACE-ARRAY ELEMENT (`f[0].flit[0] = ..`, `register_if[i].valid <= ..`)
+// IS SURELOG'S compileComplexFuncCall PATH: the array element is not a
+// variable, so the written path is built element by element
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:7096-7108 the
+// leading `f[0]` bit_select, :7362-7375 the trailing ref_obj named with the
+// whole path, `ref->VpiFullName(the_name)`), the hier_path is located on the
+// leading name alone, and a trailing element select is a bit_select at its
+// index named with the whole path.  Grid tools/probe/r11u551repro/cases/HL:
+// always_comb, always_ff, a generate index, a member and a member's element,
+// an interface-array port's element (hl09);
+// a continuous-assignment Lhs (hl05), a scalar interface (hl07), a scalar
+// interface port (hl10) and an
+// unpacked struct array (hl03) keep the whole span.  Switch
+// R11U551_LHSIFACEHP_OFF.
+static void lhsIfaceElemHpSpan551(UHDM::any* lhs, const Expression& left,
+                                  const slang::SourceManager* sm) {
+    if (!lhs || !sm || lhs->UhdmType() != UHDM::uhdmhier_path)
+        return;
+    const Expression* e = &stripImplicitConv(left);
+    int trailSel = 0;
+    while (e->kind == ExpressionKind::ElementSelect) {
+        ++trailSel;
+        e = &stripImplicitConv(e->as<ElementSelectExpression>().value());
+    }
+    // § lhsIfaceElemHpSpan551 fix (v11u551) — a STRUCT member of the
+    // element's member (`f[0].s.a = ..`) is the same compileComplexFuncCall
+    // path: golden spans `f` alone and names the trailing ref_obj `f[0].s.a`
+    // (case tests/probe/v11u551repro/cases/HL/c07_struct_in_iface).  Only
+    // without a trailing select.  Switch R11V551_LHSSTRUCT_OFF.
+    int mem551 = 0;
+    if (trailSel == 0 && fixOn(551, "R11V551_LHSSTRUCT_OFF"))
+        while (e->kind == ExpressionKind::MemberAccess) {
+            ++mem551;
+            e = &stripImplicitConv(e->as<MemberAccessExpression>().value());
+        }
+    (void)mem551;
+    if (e->kind != ExpressionKind::HierarchicalValue || trailSel > 1)
+        return;
+    const auto& ref = e->as<HierarchicalValueExpression>().ref;
+    if (ref.path.size() < 3 || ref.upwardCount != 0 ||
+        (ref.path[0].symbol->kind != SymbolKind::InstanceArray &&
+         ref.path[0].symbol->kind != SymbolKind::InterfacePort) ||
+        !std::holds_alternative<int32_t>(ref.path[1].selector))
+        return;
+    auto* hp = (UHDM::hier_path*)lhs;
+    auto* elems = hp->Path_elems();
+    if (!elems || elems->size() < 2)
+        return;
+    const auto st = left.sourceRange.start();
+    if (!st.valid() || sm->isMacroLoc(st) || hp->VpiLineNo() <= 0)
+        return;
+    if (!lawOn(551, "R11U551_LHSIFACEHP_OFF"))
+        return;
+    const std::string_view root = ref.path[0].symbol->name;
+    hp->VpiEndLineNo(hp->VpiLineNo());
+    hp->VpiEndColumnNo(hp->VpiColumnNo() + (int)root.size());
+    const std::string hpName(hp->VpiName());
+    UHDM::any* last = elems->back();
+    if (trailSel == 0 && last->UhdmType() == UHDM::uhdmref_obj)
+        ((UHDM::ref_obj*)last)->VpiFullName(hpName);
+    else if (trailSel == 1 && last->UhdmType() == UHDM::uhdmbit_select) {
+        auto* bs = (UHDM::bit_select*)last;
+        bs->VpiFullName(hpName);
+        if (const UHDM::expr* ix = bs->VpiIndex(); ix && ix->VpiLineNo() > 0) {
+            bs->VpiLineNo(ix->VpiLineNo());
+            bs->VpiColumnNo(ix->VpiColumnNo());
+            bs->VpiEndLineNo(ix->VpiEndLineNo());
+            bs->VpiEndColumnNo(ix->VpiEndColumnNo());
+        }
+    }
+    lawTrace(551, "§ lhsIfaceElemHpSpan551", hpName);
+}
 static void newLhsSelSpan437(UHDM::any* lhs, const Expression& left,
                              const slang::SourceManager* sm) {
     if (!lhs || !sm)
@@ -20512,6 +20585,42 @@ static void trailSelIdxNames133(UHDM::bit_select* bs, const std::string& prefix,
     trailIdxNestedNames187(bs, base, hp);  // § trailIdxCallArgNamesByPath187
 }
 
+// § genProcTrailSelName551 (r11u551) — IN A GENERATE BLOCK'S DEFINITION-VIEW
+// PROCESS, A PATH'S TRAILING ELEMENT SELECT IS NAMED THROUGH THE GENERATE
+// SCOPE.  `p.v[i] = a[i]` / `q[i] = p.r[i]` over an interface port or an
+// interface instance inside `for (...) begin : g` / `if (1) begin : g`: golden
+// STORES `work@sub.g.p.v[i].v` on the bit_select, the name UHDM's
+// ComputeFullName (third_party/Surelog/third_party/UHDM/templates/
+// BaseClass.cpp:100) gives over the chain Surelog compiled the process under
+// (the generate scope included, `bit_select` kept above a ref_obj parent
+// only); ours stores none, and our definition-view chain reaches the module
+// without the generate scope (`work@sub.p.v[i].v`).  The index refs already took the
+// scoped name (§ hpTrailSelIdxNamesByPath133).  Grid
+// tools/probe/r11u551repro/cases/GP: generate-for and generate-if processes,
+// a port and an instance; a generate-block continuous assignment (gp02) and
+// a module-level process (gp04) keep their names.  Switch
+// R11U551_GENPROCTRAIL_OFF.
+static void genProcTrailSelName551(const std::string& prefix, UHDM::hier_path* hp,
+                                   bool defGenProc) {
+    if (!defGenProc || !hp || hp->VpiName().empty() || prefix.empty())
+        return;
+    auto* elems = hp->Path_elems();
+    if (!elems || elems->size() < 2 || !elems->back() ||
+        elems->back()->UhdmType() != UHDM::uhdmbit_select)
+        return;
+    if (!lawOn(551, "R11U551_GENPROCTRAIL_OFF"))
+        return;
+    auto* bs = (UHDM::bit_select*)elems->back();
+    if (bs->VpiParent() != hp || bs->VpiName().empty())
+        return;
+    std::string want = joinRef(joinRef(prefix, std::string(hp->VpiName())),
+                               std::string(bs->VpiName()));
+    if (std::string(bs->VpiFullName()) == want)
+        return;
+    bs->VpiFullName(want);
+    lawTrace(551, "§ genProcTrailSelName551", want);
+}
+
 // § unaryOperandParamOwnerName145 — the continuous assignment's LEFT-hand
 // side is a SELECT (`o[c] = a[c] & ~M`, `x[3:0] = ...`, `x[0] = ...`); a plain
 // reference lhs (`x = y & ~M`, BasicOh oh_dsync `assign dout = ... (~DELAY &
@@ -29790,6 +29899,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     (sourceIsNewClassExpr55(stripImplicitConv(*rhsExpr)) ||
                      newKind437))
                     newLhsSelSpan437(lhs, ae.left(), sm);
+                // § lhsIfaceElemHpSpan551 (law at the definition)
+                else if (lhsE110 == &ae.left())
+                    lhsIfaceElemHpSpan551(lhs, ae.left(), sm);
                 asn->Lhs((UHDM::expr*)lhs);
                 // A class-handle assignment (bar = new()) re-parents its Lhs
                 // ref through an artifact hier_path (weakly-tail only).
@@ -55485,6 +55597,42 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         vs->VpiFullName(baseFull);
                     vs->VpiParent(parent);
                     setLoc(vs, expr.sourceRange);
+                    // § pkgVarSelParamSpan551 (r11u551) — in a PARAMETER's
+                    // value, a multi-level element select of a package-
+                    // qualified parameter (`tp::T[1][0]`) is located on the
+                    // qualifier alone (`tp::`): the paPackage_scope arm
+                    // (third_party/Surelog/src/DesignCompile/
+                    // CompileExpression.cpp:3477-3520) positions what it
+                    // builds in elab mode on the Package_scope node
+                    // (`populateCoreMembers(child, child, ..)`, :3505) and
+                    // compileSelectExpression keeps it.  Grid
+                    // tools/probe/r11u551repro/cases/VS: a localparam, a
+                    // header parameter, under a cast, as an operand, three
+                    // levels; a continuous assignment (vs05) and an imported
+                    // base (vs10) keep the whole span.  Switch
+                    // R11U551_VSPARAMSPAN_OFF.
+                    if (!qb41.empty() && inParamInit &&
+                        nv2.symbol.kind == SymbolKind::Parameter &&
+                        lawOn(551, "R11U551_VSPARAMSPAN_OFF")) {
+                        size_t q551 = qb41.rfind("::");
+                        const auto st551 = base->sourceRange.start();
+                        // § pkgVarSelParamSpan551 fix (v11u551) — qb41 is
+                        // rebuilt without whitespace; the span ends after
+                        // the WRITTEN `::` (`tp :: T[1][0]`: golden 7:31-7:36,
+                        // `tp ::`).  Switch R11V551_VSWS_OFF.
+                        if (fixOn(551, "R11V551_VSWS_OFF")) {
+                            const std::string w551 = rawText(base->sourceRange);
+                            const size_t r551 = w551.rfind("::");
+                            if (r551 != std::string::npos && r551 != q551) {
+                                q551 = r551;
+                                lawTrace(551, "§ pkgVarSelParamSpan551", "written ::");
+                            }
+                        }
+                        if (q551 != std::string::npos && st551.valid()) {
+                            setLoc(vs, SourceRange(st551, st551 + (q551 + 2)));
+                            lawTrace(551, "§ pkgVarSelParamSpan551", qb41);
+                        }
+                    }
                     auto* idxs = s.MakeExprVec();
                     bool savedFCP = forceConstParent;
                     varSelIdxDepth++;
@@ -55971,6 +56119,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // but the gen-scope process (named above).
                         if (!inGenScopeProc)
                             ifaceTrailIdxNames147(bs2, prefix, hp);
+                        // § genProcTrailSelName551 (law at the definition)
+                        genProcTrailSelName551(prefix, hp, defGenProcessEmit);
                         return hp;
                     }
                 }

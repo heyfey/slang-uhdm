@@ -28842,13 +28842,33 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         auto* on193 = (UHDM::operation*)n139;
                                         if (castTs193 &&
                                             on193->VpiOpType() == vpiCastOp)
-                                            if (auto* rt193 = on193->Typespec();
-                                                rt193 &&
-                                                rt193->VpiFullName() !=
-                                                    castTsName193) {
-                                                rt193->VpiFullName(castTsName193);
-                                                lawTrace(193, "connCastTsNamedByPort193",
-                                                         castTsName193);
+                                            if (auto* rt193 = on193->Typespec()) {
+                                                // § connCastTsTypeParamName551 (r11u551) —
+                                                // a cast to a TYPE PARAMETER does name its
+                                                // reference: the paCast arm writes the
+                                                // parameter's name on it
+                                                // (third_party/Surelog/src/DesignCompile/
+                                                // CompileExpression.cpp:3440-3447,
+                                                // isTypeParameterName), so UHDM's
+                                                // ComputeFullName ends with that name
+                                                // (`work@dut.u.u_dyn.sid_i.sid_t`).  Ours
+                                                // carries the same vpiName; a typedef, a
+                                                // package typedef, a width and a keyword
+                                                // cast stay unnamed (grid
+                                                // tools/probe/r11u551repro/cases/CT).
+                                                // Switch R11U551_CASTTSTPNAME_OFF.
+                                                std::string want193 = castTsName193;
+                                                if (!rt193->VpiName().empty() &&
+                                                    lawOn(551, "R11U551_CASTTSTPNAME_OFF")) {
+                                                    want193 += "." + std::string(rt193->VpiName());
+                                                    lawTrace(551, "§ connCastTsTypeParamName551",
+                                                             want193);
+                                                }
+                                                if (rt193->VpiFullName() != want193) {
+                                                    rt193->VpiFullName(want193);
+                                                    lawTrace(193, "connCastTsNamedByPort193",
+                                                             want193);
+                                                }
                                             }
                                         if (auto* os139 =
                                                 ((UHDM::operation*)n139)
