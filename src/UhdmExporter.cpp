@@ -23014,6 +23014,139 @@ UHDM::design* UhdmExporter::exportDesign() {
     // ownership has to be read off the BINDING ref).  After both alias passes
     // above, whose deliberate targets it must not disturb.
     cloneAliasTopTarget19();
+    // § pkgParamSelIdxComputedName554 — a select of a PACKAGE parameter that
+    // Surelog parents at the parameter itself (`assign o = p::T[i]`, the
+    // bit_select's vpiParent is `parameter p::T`) leaves the references in
+    // its index without a stored vpiFullName, so UHDM's
+    // BaseClass::ComputeFullName (UHDM templates/BaseClass.cpp:100-150)
+    // names them from that parent chain: the reference, every enclosing
+    // index object except a select or hier_path whose DIRECT child is the
+    // reference, then the parameter `T` and its package `p`, joined with `::`
+    // (golden uhdm2rtlil pkg_param_elem_select `sbox_pkg::SBOX4::idx_dyn`;
+    // grid tools/probe/r11u554repro/cases/ps: ps01 `p::T::i`, ps03 the
+    // blocking assignment, ps05 `p::T::p::T::i` through an operation).  The
+    // multi-level form § pkgSelIdxRefColons254 already wrote reads the same.
+    // Switch R11U554_PKGSELNAME_OFF.
+    if (lawOn(554, "R11U554_PKGSELNAME_OFF")) {
+        // A select that is an OPERAND (`p::T[i] ^ 4'h1`) is parented at its
+        // operation in golden and keeps the stored dotted name (grid ps02);
+        // ours parents it at the parameter too, so the operand role is read
+        // off the operations' operand lists.
+        std::vector<UHDM::ref_obj*> refs554;
+        std::set<const UHDM::BaseClass*> opnd554;
+        std::set<const UHDM::BaseClass*> held554;
+        for (auto& kv554 : s.AllObjects()) {
+            auto* o554 = (UHDM::BaseClass*)kv554.first;
+            if (o554 && o554->UhdmType() == UHDM::uhdmref_obj)
+                refs554.push_back((UHDM::ref_obj*)o554);
+            else if (o554 && o554->UhdmType() == UHDM::uhdmoperation)
+                if (auto* ops554 = ((UHDM::operation*)o554)->Operands())
+                    for (auto* x554 : *ops554)
+                        opnd554.insert(x554);
+            // § pkgParamSelIdxComputedName554 (verifier v11u554) — ours
+            // parents EVERY package-parameter select at the parameter, golden
+            // only the ones it measured there: the right side of a continuous
+            // or procedural assignment, an if / case condition, a return
+            // value and a function or task argument
+            // (tools/probe/v11u554repro/cases/ps p07, p20, p22, p23, p25).  A
+            // param_assign's right side keeps `work@dut.K` (p17, p24) and a
+            // port actual keeps the elaborated `work@dut.u.i` (p21), so the
+            // law reads only selects held in a measured role.  Switch
+            // R11V554_SELHOLDER_OFF.
+            if (o554) {
+                const UHDM::any* h554 = nullptr;
+                switch (o554->UhdmType()) {
+                    case UHDM::uhdmcont_assign:
+                        h554 = ((UHDM::cont_assign*)o554)->Rhs();
+                        break;
+                    case UHDM::uhdmassignment:
+                        h554 = ((UHDM::assignment*)o554)->Rhs();
+                        break;
+                    case UHDM::uhdmif_stmt:
+                        h554 = ((UHDM::if_stmt*)o554)->VpiCondition();
+                        break;
+                    case UHDM::uhdmif_else:
+                        h554 = ((UHDM::if_else*)o554)->VpiCondition();
+                        break;
+                    case UHDM::uhdmcase_stmt:
+                        h554 = ((UHDM::case_stmt*)o554)->VpiCondition();
+                        break;
+                    case UHDM::uhdmreturn_stmt:
+                        h554 = ((UHDM::return_stmt*)o554)->VpiCondition();
+                        break;
+                    case UHDM::uhdmfunc_call:
+                    case UHDM::uhdmtask_call:
+                        if (auto* a554 = ((UHDM::tf_call*)o554)->Tf_call_args())
+                            for (auto* x554 : *a554)
+                                held554.insert(x554);
+                        break;
+                    default:
+                        break;
+                }
+                if (h554)
+                    held554.insert(h554);
+            }
+        }
+        const bool holder554 = fixOn(554, "R11V554_SELHOLDER_OFF");
+        for (auto* r554 : refs554) {
+            std::vector<std::string> nm554{std::string(r554->VpiName())};
+            const UHDM::BaseClass* child554 = r554;
+            const UHDM::BaseClass* p554 = r554->VpiParent();
+            bool hit554 = false, sel554 = false, pkg554 = false;
+            for (int g554 = 0; p554 && g554 < 32; ++g554) {
+                auto t554 = p554->UhdmType();
+                if (t554 == UHDM::uhdmparameter) {
+                    hit554 = sel554 && !opnd554.count(child554) &&
+                             (!holder554 || held554.count(child554));
+                    // the rest of the chain as ComputeFullName walks it:
+                    // the parameter `T`, its package `p`, up to the design
+                    for (const UHDM::BaseClass* q554 = p554; hit554 && q554;
+                         q554 = q554->VpiParent()) {
+                        auto qt554 = q554->UhdmType();
+                        if (qt554 == UHDM::uhdmdesign)
+                            break;
+                        if (qt554 == UHDM::uhdmpackage)
+                            pkg554 = true;
+                        std::string_view qn554 = q554->VpiName().empty()
+                                                     ? q554->VpiDefName()
+                                                     : q554->VpiName();
+                        if (!qn554.empty())
+                            nm554.push_back(std::string(qn554));
+                    }
+                    break;
+                }
+                bool isSel554 = t554 == UHDM::uhdmbit_select ||
+                                t554 == UHDM::uhdmpart_select ||
+                                t554 == UHDM::uhdmindexed_part_select;
+                if (!isSel554 && t554 != UHDM::uhdmoperation)
+                    break;
+                sel554 = sel554 || isSel554;
+                // ComputeFullName's own skip list: a bit_select or an
+                // indexed_part_select over a DIRECT reference, never a
+                // part_select
+                bool skip554 = child554->UhdmType() == UHDM::uhdmref_obj &&
+                               (t554 == UHDM::uhdmbit_select ||
+                                t554 == UHDM::uhdmindexed_part_select);
+                if (!skip554 && !p554->VpiName().empty())
+                    nm554.push_back(std::string(p554->VpiName()));
+                child554 = p554;
+                p554 = p554->VpiParent();
+            }
+            if (!hit554 || !pkg554)
+                continue;
+            std::string full554;
+            for (size_t i554 = nm554.size(); i554-- > 0;) {
+                full554 += nm554[i554];
+                if (i554)
+                    full554 += "::";
+            }
+            if (full554 != r554->VpiFullName()) {
+                lawTrace(554, "§ pkgParamSelIdxComputedName554",
+                         std::string(r554->VpiFullName()) + " -> " + full554);
+                r554->VpiFullName(full554);
+            }
+        }
+    }
     // § modNettypeTypedef412 — the resolution function of a module-body
     // nettype, now that the module's functions exist.
     for (auto& [ts412, m412, fn412] : g412NettypeFns) {

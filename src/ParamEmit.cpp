@@ -15180,7 +15180,61 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             if (rs8 && rs8->kind == SymbolKind::Parameter &&
                 !(unpacked9 && qualified9))
                 if (auto* rin8 = rs8->as<ParameterSymbol>().getInitializer()) {
-                    auto& si8 = stripImplicitConv(*rin8);
+                    const Expression* sp8 = &stripImplicitConv(*rin8);
+                    // § structOvRefChain554 — the referenced parameter's
+                    // value may itself be a bare reference to a struct
+                    // parameter (a relay: `mid #(.C(L))` then `leaf
+                    // #(.C(C))`, or a default `P = DEF` relayed by `#(P)`).
+                    // Surelog's complex value is the pattern the chain ends
+                    // in: DesignElaboration.cpp:2163 compiles the actual in
+                    // the parent instance, CompileExpression.cpp:1189 /
+                    // ModuleInstance.cpp:74 answer the parent's complex
+                    // value (its own op75) and NetlistElaboration.cpp:593-610
+                    // keeps it under the "Don't reduce" arm, so every hop
+                    // lists the op75 again at its own reading reference
+                    // (grid tools/probe/r11u554repro/cases/sr: sr01 9:13,
+                    // sr03 13:9, sr06 two hops).  The chain follows
+                    // struct-typed parameters only and stops at the first
+                    // non-reference.  Switch R11U554_OVREFCHAIN_OFF.
+                    const Expression* hop554 = nullptr;
+                    if (sp8->kind != ExpressionKind::StructuredAssignmentPattern &&
+                        sp8->kind != ExpressionKind::SimpleAssignmentPattern &&
+                        lawOn(554, "R11U554_OVREFCHAIN_OFF")) {
+                        const Expression* e554 = sp8;
+                        for (int g554 = 0; g554 < 16; ++g554) {
+                            const Symbol* h554 = nullptr;
+                            if (e554->kind == ExpressionKind::NamedValue)
+                                h554 = &e554->as<NamedValueExpression>().symbol;
+                            else if (e554->kind == ExpressionKind::HierarchicalValue)
+                                h554 = &e554->as<HierarchicalValueExpression>().symbol;
+                            if (!h554 || h554->kind != SymbolKind::Parameter)
+                                break;
+                            auto hk554 = h554->as<ParameterSymbol>()
+                                             .getType()
+                                             .getCanonicalType()
+                                             .kind;
+                            if (hk554 != SymbolKind::PackedStructType &&
+                                hk554 != SymbolKind::UnpackedStructType)
+                                break;
+                            auto* hi554 = h554->as<ParameterSymbol>().getInitializer();
+                            if (!hi554)
+                                break;
+                            e554 = &stripImplicitConv(*hi554);
+                            if (e554->kind ==
+                                    ExpressionKind::StructuredAssignmentPattern ||
+                                e554->kind ==
+                                    ExpressionKind::SimpleAssignmentPattern) {
+                                hop554 = sp8;
+                                sp8 = e554;
+                                break;
+                            }
+                        }
+                        if (lawTraceOn(554))
+                            lawTrace(554, "§ structOvRefChain554",
+                                     std::string(hop554 ? "chain " : "abstain ") +
+                                         prefix + std::string(ps.name));
+                    }
+                    auto& si8 = *sp8;
                     if (si8.kind ==
                             ExpressionKind::StructuredAssignmentPattern ||
                         si8.kind == ExpressionKind::SimpleAssignmentPattern) {
@@ -15220,6 +15274,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         if ((qualified9 && lawOn(268, "R11U268_QUALOVRSPAN_OFF")) ||
                             (gen268 && lawOn(268, "R11U268_GENOVRSPAN_OFF"))) {
                             structOvLoc = si8.sourceRange;
+                            // § structOvRefChain554 — through a relay the
+                            // generate-block instance takes the span of the
+                            // referenced parameter's OWN value (its op75 at
+                            // the reference that set it), not the far
+                            // pattern's (uhdm2rtlil partsel_param_bound
+                            // mid_i 72:14).
+                            if (hop554 && !qualified9)
+                                structOvLoc = hop554->sourceRange;
                             if (lawTraceOn(268))
                                 lawTrace(268, "pkgQualOvrPatInitSpan268",
                                   std::string(qualified9 ? "struct-qual " : "struct-gen ") +
@@ -20867,11 +20929,30 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     bool pkgElabSizeCast9 = sizeCastVal &&
                                             (inPackage || isImported) &&
                                             topView && !typedParam;
+                    // § pkgRangedCastSize554 — ...EXCEPT a RANGED untyped
+                    // package parameter (`localparam [w-1:0] A =
+                    // (w)'('h8)`): its declaration carries an int_typespec
+                    // WITH the range, so `CompileHelper::adjustSize`
+                    // (CompileHelper.cpp:4376-4400) re-sizes the folded
+                    // constant to `Bits(ts)`, the range width (golden
+                    // WildcardCastFold PLAIN, uhdm2rtlil
+                    // param_packed_2d_elem_select_int_typespec A0-A2: 20,
+                    // ours 32).  The unranged form keeps 32.  Package
+                    // listing only.  Grid tools/probe/r11u554repro/cases/ca.
+                    // Switch R11U554_PKGRANGEDCAST_OFF.
+                    bool rangedCast554 = false;
+                    if (pkgElabSizeCast9 && inPackage && isRangedUntypedParam(ps) &&
+                        lawOn(554, "R11U554_PKGRANGEDCAST_OFF")) {
+                        lawTrace(554, "§ pkgRangedCastSize554", std::string(ps.name));
+                        pkgElabSizeCast9 = false;
+                        rangedCast554 = true;
+                    }
                     if (!concatFold && !boolInit9)
                         ((UHDM::constant*)rhs)
                             ->VpiSize(typedParam || defUntypedImport ||
                                               rangedFold || elabRefFold9 ||
-                                              bitsFoldInit || castSizeFold
+                                              bitsFoldInit || castSizeFold ||
+                                              rangedCast554
                                           ? (int32_t)ps.getType().getBitWidth()
                                       : pkgElabSizeCast9 ? 32
                                       : sizeCastVal ? (int32_t)scv.type->getBitWidth()

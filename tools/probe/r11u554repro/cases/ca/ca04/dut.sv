@@ -1,0 +1,9 @@
+// an untyped ranged module localparam initialized by a size cast whose width is a parameter
+package p;
+  localparam w = 20;
+
+endpackage
+module dut import p::*; (input logic [19:0] a, output logic y);
+  localparam [w-1:0] A = (w)'('h8);
+  assign y = a == A;
+endmodule

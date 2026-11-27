@@ -38090,6 +38090,54 @@ UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
             r->VpiParent(pav);
             cloneLoc(r, pr);
             auto cloneBound = [&](UHDM::expr* src) -> UHDM::expr* {
+                // § enumArrVarSymBound554 — a bound that is NOT a constant
+                // (the definition view's `N-1`, a module parameter or
+                // localparam) was read as one, and a subtraction's
+                // vpiOpType 11 came out as vpiConstType 11 (vpiNullConst)
+                // with no value.  Golden keeps the bound's operation tree
+                // under the variable's range, its references named on the
+                // variable (`work@dut.f.r.N`, uhdm2rtlil
+                // func_packed_enum_array_reverse `rev.out.N`; grid
+                // tools/probe/r11u554repro/cases/fe fe01, fe03, fe04).
+                // Only operation / reference / constant trees.  Switch
+                // R11U554_ENUMARRBOUND_OFF.
+                std::function<bool(const UHDM::any*)> symOk554 =
+                    [&](const UHDM::any* n) -> bool {
+                    if (!n)
+                        return false;
+                    switch (n->UhdmType()) {
+                        case UHDM::uhdmconstant:
+                        case UHDM::uhdmref_obj:
+                            return true;
+                        case UHDM::uhdmoperation:
+                            if (auto* ops = ((const UHDM::operation*)n)->Operands()) {
+                                for (auto* o : *ops)
+                                    if (!symOk554(o))
+                                        return false;
+                                return true;
+                            }
+                            return false;
+                        default:
+                            return false;
+                    }
+                };
+                if (src && src->UhdmType() == UHDM::uhdmoperation &&
+                    symOk554(src) && lawOn(554, "R11U554_ENUMARRBOUND_OFF")) {
+                    auto* cl554 = (UHDM::expr*)cloneRangeNode190(s, src, r);
+                    std::function<void(UHDM::any*)> name554 = [&](UHDM::any* n) {
+                        if (n->UhdmType() == UHDM::uhdmref_obj) {
+                            auto* rf = (UHDM::ref_obj*)n;
+                            rf->VpiFullName(fullName + "." + std::string(rf->VpiName()));
+                        }
+                        else if (n->UhdmType() == UHDM::uhdmoperation)
+                            if (auto* ops = ((UHDM::operation*)n)->Operands())
+                                for (auto* o : *ops)
+                                    name554(o);
+                    };
+                    name554(cl554);
+                    lawTrace(554, "§ enumArrVarSymBound554", fullName);
+                    return cl554;
+                }
                 auto* sc = (UHDM::constant*)src;
                 auto* c = s.MakeConstant();
                 c->VpiDecompile(sc->VpiDecompile());
