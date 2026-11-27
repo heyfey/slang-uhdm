@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3742. Cases in the gate: 36838, tied to one law 35587, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3071;
+Laws with a commit on this branch: 3072;
 laws with cases in the gate: 2752.
 
 ## 1. Laws
@@ -10276,7 +10276,7 @@ laws with cases in the gate: 2752.
 - cases in the evidence (tools/probe/): r11u519repro/cases/FD/d04_logic_vec/dut.sv? r11u519repro/cases/R/r02_pkg_nested_ret_wider/dut.sv? r11u519repro/cases/R/r03_mod_nested_ret/dut.sv? r11u519repro/cases/T/t05_int_param_logic_ret/dut.sv? r11u519repro/cases/T/t07_under_op/dut.sv? r11u519repro/cases/T/t11_genscope/dut.sv? r11u519repro/cases/TS/s02_func_signed_bit/dut.sv? v11u519repro/cases/AB/b06_label_attr/dut.sv? v11u519repro/cases/FD/e01_byte_two/dut.sv? v11u519repro/cases/FD/e08_bit_vec_two/dut.sv? v11u519repro/cases/FD/e09_func_three_const/dut.sv? v11u519repro/cases/FD/e10_longint_initial/dut.sv? v11u519repro/cases/FN/g_enum/dut.sv v11u519repro/cases/FN/g_pkg_static/dut.sv v11u519repro/cases/FN/g_struct/dut.sv v11u519repro/cases/R/q02_two_levels_types/dut.sv? v11u519repro/cases/R/q03_cross_pkg_same_name/dut.sv? v11u519repro/cases/R/q06_pkg_int_byte/dut.sv? v11u519repro/cases/R/q07_param_nested/dut.sv? v11u519repro/cases/R/q08_logic_bit/dut.sv? v11u519repro/cases/R/q09_cross_pkg_shadow_name/dut.sv? v11u519repro/cases/R/q10_cross_pkg_no_shadow/dut.sv? v11u519repro/cases/R/q11_import_callee/dut.sv? v11u519repro/cases/TS/u02_unpacked_dim/dut.sv? v11u519repro/cases/TS/u06_pkg_func/dut.sv? v11u519repro/cases/TS/u11_unsigned_nodim/dut.sv?
 
 ### `evalFuncSelBinForm553`
-- commits: none on this branch
+- commits: 20fb54e17
 - pass: r11u553repro (verified by v11u553repro)
 - switches: R11U553_SELBIN_OFF
 - source: src/TaskFuncEmit.cpp(9)
