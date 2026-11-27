@@ -1,0 +1,16 @@
+stamped_gen_param
+Scr1SvTests
+Rggen
+CastSize64
+AnonEnumRanged
+func_port_implied_dir
+genscope_memory_byte_enable_write
+genscope_memory_pipe_shift_sync
+packed_dim_index_is_part_select
+TypeParamCastBoundType
+PackedTableFlatSelect
+typeparam_cast_port_actual
+pkg_table_flat_multi_index
+iface_array_elem_member_elem_write
+iface_array_of_one_port_passthrough
+iface_member_select_shadowed_by_local

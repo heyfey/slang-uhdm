@@ -10622,6 +10622,9 @@ struct Emu497 {
     // the result of the last run of each call: whose declared type the
     // returned constant carries (null when the run did not return a value)
     std::map<const CallExpression*, const slang::ast::Symbol*> retOwner;
+    // § evalFuncSelBinForm553: the calls whose returned constant is the
+    // BIN-form object a select wrote or read (see selBinOn553)
+    std::map<const CallExpression*, int> retBin553;   // the BIN width
     // a parameter's DEFINITION literal (§ srlgUnvaluedActualLitRetFold8's reader)
     std::function<bool(const slang::ast::Symbol&, uint64_t&)> defParam;
     std::set<const SubroutineSymbol*> active;
@@ -10746,7 +10749,53 @@ struct Emu497 {
         // § evalFuncPatElemTs537: the assignment pattern a fixed-size unpacked
         // local (or formal) holds as its value
         std::map<const slang::ast::Symbol*, const Expression*> pat537;
+        // § evalFuncSelBinForm553: the locals whose stored constant is BIN form
+        std::map<const slang::ast::Symbol*, int> bin553;   // the BIN width
     };
+    // § evalFuncSelBinForm553 (r11u553, R11U553_SELBIN_OFF) — A VALUE A SELECT
+    // WROTE OR READ IS STORED IN BINARY FORM, AND A FOLDED CALL THAT RETURNS
+    // IT VERBATIM IS A vpiBinaryConst.  ExprEval::setValueInInstance's
+    // part_select and bit_select Lhs arms rebuild the whole variable as a
+    // fresh `BIN:<bits>` constant of the declared width, decompile the bare
+    // bits (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+    // 7543-7608 and 7609-7768); reduceExpr's part_select and
+    // indexed_part_select arms read a constant-valued name the same way
+    // (ExprEval.cpp:6907-6947, 6948-7000).  A plain name read hands the stored
+    // object on, `return <name>` stores it under the function's name, and
+    // evalFunc returns it (cloned for a logic return, :8649-8684), so the
+    // continuous assignment's folded Rhs is that BIN constant.  Golden
+    // NestedFuncSameFormal `d[1] = g[0]; d[0] = g[1]; return d;` (BIN:11),
+    // PartSelectDeclRange / uhdm2rtlil negative_lsb_range_select
+    // `return cnt[9:0]` (BIN:0000000000); grid tools/probe/r11u553repro/cases/F.
+    // An operation over the value (f06) or a later whole write (f09) stores a
+    // reduced integer and abstains.
+    static bool selBinOn553() {
+        static const bool on = lawOn(553, "R11U553_SELBIN_OFF");
+        return on;
+    }
+    // the plain local a select names: `t[7:4]`, `t[2 +: 4]`, `t[5]` (a write) over a
+    // packed integral local of the subroutine itself (not an unpacked array:
+    // its bit_select arm keeps an array_expr)
+    static const slang::ast::Symbol* selBase553(const Expression& e0, const SubroutineSymbol& sub,
+                                                bool read = false) {
+        auto& e = stripImplicitConv(e0);
+        const Expression* b = nullptr;
+        // a bit-select READ is reduceBitSelect's sized one-bit constant
+        // (golden F f12 `return t[5]`: 1'b1, already ours)
+        if (e.kind == ExpressionKind::ElementSelect && !read)
+            b = &stripImplicitConv(e.as<slang::ast::ElementSelectExpression>().value());
+        else if (e.kind == ExpressionKind::RangeSelect)
+            b = &stripImplicitConv(e.as<slang::ast::RangeSelectExpression>().value());
+        if (!b || b->kind != ExpressionKind::NamedValue)
+            return nullptr;
+        auto& bs = b->as<slang::ast::NamedValueExpression>().symbol;
+        if (!isLocalOf(bs, sub) && &bs != (const slang::ast::Symbol*)sub.returnValVar)
+            return nullptr;
+        auto& t = bs.as<slang::ast::ValueSymbol>().getType();
+        if (!t.isIntegral() || t.getBitWidth() > 64)
+            return nullptr;
+        return &bs;
+    }
     static bool shadowOn() {
         static const bool on = fixOn(497, "R11V497_SHADOW_OFF");
         return on;
@@ -11066,6 +11115,31 @@ struct Emu497 {
         // kept even when this replay cannot read the value: Surelog may, and
         // the fold law below only reads it where our own emission folded
         f.own[lhsSym] = owner;
+        // § evalFuncSelBinForm553: the stored object is BIN when the Rhs is a
+        // select of a local, a bare read of a BIN-holding local, or a call
+        // that returned one
+        if (selBinOn553()) {
+            // the BIN object keeps ITS OWN width wherever it is stored
+            // (golden F f07: a 2-bit BIN under an 8-bit left side)
+            auto& r553 = stripImplicitConv(*rsel);
+            int bw = 0;
+            if (!arith && !(ae && ae->isCompound())) {
+                if (selBase553(r553, *f.sub, true))
+                    bw = (int)r553.type->getBitWidth();
+                else if (r553.kind == ExpressionKind::NamedValue) {
+                    auto it = f.bin553.find(&r553.as<slang::ast::NamedValueExpression>().symbol);
+                    bw = it == f.bin553.end() ? 0 : it->second;
+                }
+                else if (r553.kind == ExpressionKind::Call) {
+                    auto it = retBin553.find(&r553.as<CallExpression>());
+                    bw = it == retBin553.end() ? 0 : it->second;
+                }
+            }
+            if (bw > 0 && bw <= 64)
+                f.bin553[lhsSym] = bw;
+            else
+                f.bin553.erase(lhsSym);
+        }
     }
 
     void exprStmt(Frame& f, const Expression& e0) {
@@ -11122,8 +11196,55 @@ struct Emu497 {
                         }
                     }
                 }
+                // § evalFuncSelBinForm553: a bit or part select Lhs over a
+                // plain packed local rebuilds the whole local as a BIN
+                // constant typed by the local's own declared type
+                // The written local keeps its value: evalStmt goes on with
+                // the rebuilt constant (golden F f10 f18: a nested
+                // `outer(inner(2'b10))` folds and stamps outer's local), so
+                // the write is run here rather than the local dropped.
+                const slang::ast::Symbol* kept553 = nullptr;
+                if (!f.invalid && selBinOn553()) {
+                    if (auto* bs = selBase553(ae.left(), *f.sub)) {
+                        if (!ae.isCompound() && !shadowed(f, bs)) {
+                            f.bin553[bs] = (int)bs->as<slang::ast::ValueSymbol>()
+                                               .getType().getBitWidth();
+                            f.own[bs] = bs;
+                            lawTrace(553, "§ evalFuncSelBinForm553", "write " + std::string(bs->name));
+                            auto* vs = &bs->as<slang::ast::ValueSymbol>();
+                            if (!f.ctx->findLocal(vs))
+                                f.ctx->createLocal(vs, vs->getType().getDefaultValue());
+                            auto& sel = stripImplicitConv(ae.left());
+                            const Expression* idx[2] = {nullptr, nullptr};
+                            if (sel.kind == ExpressionKind::ElementSelect)
+                                idx[0] = &sel.as<slang::ast::ElementSelectExpression>().selector();
+                            else {
+                                idx[0] = &sel.as<slang::ast::RangeSelectExpression>().left();
+                                idx[1] = &sel.as<slang::ast::RangeSelectExpression>().right();
+                            }
+                            bool ok = pureExpr(ae.right(), *f.sub, true) && allSet(f, ae.right());
+                            for (auto* ix : idx)
+                                if (ix && !(pureExpr(*ix, *f.sub, true) && allSet(f, *ix)))
+                                    ok = false;
+                            slang::ConstantValue cv;
+                            if (ok)
+                                cv = ae.eval(*f.ctx);
+                            // kept with its unwritten bits unknown, as
+                            // setValueInInstance fills them with `x`
+                            auto* now = f.ctx->findLocal(vs);
+                            if (cv && now && now->isInteger())
+                                kept553 = bs;
+                        }
+                        else
+                            f.bin553.erase(bs);
+                    }
+                }
                 ae.left().visit(makeVisitor(
                     [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                        if (&nv.symbol == kept553) {
+                            v.visitDefault(nv);
+                            return;
+                        }
                         if (auto* p = f.ctx->findLocal(&nv.symbol.as<slang::ast::ValueSymbol>()))
                             (void)p, f.ctx->deleteLocal(&nv.symbol.as<slang::ast::ValueSymbol>());
                         v.visitDefault(nv);
@@ -11629,6 +11750,10 @@ struct Emu497 {
                 ro = it->second;
         }
         retOwner[&ce] = ro;
+        if (selBinOn553() && !f.invalid && sub.returnValVar && f.bin553.count(sub.returnValVar))
+            retBin553[&ce] = f.bin553[sub.returnValVar];
+        else
+            retBin553.erase(&ce);
         const bool failed = f.invalid || !sub.returnValVar ||
                             !ctx.findLocal(sub.returnValVar);
         ctx.popFrame();
@@ -12249,6 +12374,9 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // § evalFuncFoldRetTs497 — per continuous assignment span, the declared
     // type the folded call's returned constant carries
     std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds;
+    // § evalFuncSelBinForm553 — the continuous assignments whose folded call
+    // returned a BIN-form constant
+    std::map<Key, int> binFolds553;
     // § paramFoldRetTs515 — per untyped parameter (its name's location), the
     // declared type its folded call's returned constant carries
     std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds515;
@@ -12375,6 +12503,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (k[0])
                     folds.emplace(Key{f, k[0], k[1], k[2], k[3]},
                                   std::make_pair(*sp, it->second));
+                if (k[0] && emu.retBin553.count(ce))
+                    binFolds553.emplace(Key{f, k[0], k[1], k[2], k[3]}, emu.retBin553[ce]);
             }
     }
     if (keys.empty() && folds.empty() && folds515.empty() && foldsT519.empty())
@@ -13058,6 +13188,46 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             c->Typespec(rt);
             ++nf497;
             lawTrace(497, "§ evalFuncFoldRetTs497",
+                     std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+        }
+        // § evalFuncSelBinForm553 — the folded Rhs is the BIN constant the
+        // select stored: `BIN:<bits>` at its own width, decompiled as the
+        // bare bits (ExprEval.cpp:7600-7606, 6941-6946)
+        for (auto& [ca, sc] : elabCas) {
+            (void)sc;
+            if (binFolds553.empty() || !Emu497::selBinOn553())
+                break;
+            auto bf = binFolds553.find(keyOf(ca));
+            if (bf == binFolds553.end())
+                continue;
+            auto* r = ca->Rhs();
+            if (!r || r->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            auto* c = (UHDM::constant*)r;
+            if (c->VpiConstType() != vpiUIntConst && c->VpiConstType() != vpiIntConst)
+                continue;
+            // a wider left side keeps the stored width (golden F f07), a
+            // narrower one truncates it to its own (f16, adjustSize)
+            int w = std::min(bf->second, c->VpiSize());
+            if (w <= 0 || w > 64)
+                continue;
+            std::string_view v = c->VpiValue();
+            uint64_t u = 0;
+            if (v.rfind("UINT:", 0) == 0)
+                u = std::strtoull(std::string(v.substr(5)).c_str(), nullptr, 10);
+            else if (v.rfind("INT:", 0) == 0)
+                u = (uint64_t)std::strtoll(std::string(v.substr(4)).c_str(), nullptr, 10);
+            else
+                continue;
+            std::string bits((size_t)w, '0');
+            for (int i = 0; i < w; i++)
+                if ((u >> i) & 1)
+                    bits[(size_t)(w - 1 - i)] = '1';
+            c->VpiValue("BIN:" + bits);
+            c->VpiDecompile(bits);
+            c->VpiConstType(vpiBinaryConst);
+            c->VpiSize(w);
+            lawTrace(553, "§ evalFuncSelBinForm553",
                      std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
         }
         // § paramFoldRetTs515 (r11u515) — AN UNTYPED PARAMETER WHOSE VALUE IS
