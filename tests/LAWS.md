@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3741. Cases in the gate: 36787, tied to one law 35536, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3067;
+Laws with a commit on this branch: 3071;
 laws with cases in the gate: 2751.
 
 ## 1. Laws
@@ -6523,7 +6523,7 @@ laws with cases in the gate: 2751.
 - also mentioned by: r11u199verify r11u315repro r11u551repro
 
 ### `connCastTsTypeParamName551`
-- commits: none on this branch
+- commits: e0ab6b919
 - pass: r11u551repro (verified by v11u551repro)
 - switches: R11U551_CASTTSTPNAME_OFF R11U551_GENPROCTRAIL_OFF R11U551_LHSIFACEHP_OFF R11U551_OFF R11U551_VSPARAMSPAN_OFF R11V551_LHSSTRUCT_OFF R11V551_OFF R11V551_VSWS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13071,7 +13071,7 @@ laws with cases in the gate: 2751.
 - also mentioned by: r10earl58repro r10earl_repro
 
 ### `genProcTrailSelName551`
-- commits: none on this branch
+- commits: e0ab6b919
 - pass: r11u551repro (verified by v11u551repro)
 - switches: R11U551_CASTTSTPNAME_OFF R11U551_GENPROCTRAIL_OFF R11U551_LHSIFACEHP_OFF R11U551_OFF R11U551_VSPARAMSPAN_OFF R11V551_LHSSTRUCT_OFF R11V551_OFF R11V551_VSWS_OFF
 - source: src/ExprEmit.cpp(3)
@@ -17128,7 +17128,7 @@ laws with cases in the gate: 2751.
 - cases in the evidence (tools/probe/): r11u550repro/cases/E/e05_anon_logic_base/dut.sv? r11u550repro/cases/F/f02_ansi_port_init_call/dut.sv? r11u550repro/cases/F/f04_port_init_logic_ret/dut.sv? r11u550repro/cases/F/f05_port_init_call_child/dut.sv? r11u550repro/cases/F/f06_port_init_pkg_call/dut.sv? r11u550repro/cases/I/i09_concat_lhs_control/dut.sv? r11u550repro/cases/W/g1_width93/dut.sv? r11u550repro/cases/W/g2_ctx93/dut.sv? r11u550repro/cases/W/g3_home93/dut.sv? r11u550repro/cases/W/g4_kind93/dut.sv? r11u550repro/cases/W/g5_shape93/dut.sv? r11u550repro/cases/W/g6_pkg93/dut.sv? v11u550repro/cases/E/ea03_pkg_enum/dut.sv? v11u550repro/cases/E/ea07_partsel_target/dut.sv? v11u550repro/cases/E/ea08_concat_target/dut.sv? v11u550repro/cases/E/ea09_struct_member_target/dut.sv? v11u550repro/cases/E/ea10_sized_member/dut.sv? v11u550repro/cases/E/ea12_genblock/dut.sv? v11u550repro/cases/E/ea18_wide_enum_to32/dut.sv? v11u550repro/cases/F/fa02_logic8_ret/dut.sv? v11u550repro/cases/F/fa03_sysfunc/dut.sv? v11u550repro/cases/F/fa04_const/dut.sv? v11u550repro/cases/F/fa05_ansi_call/dut.sv? v11u550repro/cases/F/fa06_pkg_func/dut.sv? v11u550repro/cases/F/fa07_two_ports/dut.sv? v11u550repro/cases/F/fa09_implicit_ret/dut.sv? v11u550repro/cases/F/fa10_call_plus/dut.sv? v11u550repro/cases/F/fa11_two_tops_same_name/dut.sv? v11u550repro/cases/F/fa12_typedef_ret/dut.sv? v11u550repro/cases/F/fa13_enum_ret/dut.sv? v11u550repro/cases/F/fa14_struct_ret/dut.sv? v11u550repro/cases/I/ia03_nested_ips/dut.sv? v11u550repro/cases/I/ia05_function_body/dut.sv? v11u550repro/cases/I/ia08_target_ips_base/dut.sv? v11u550repro/cases/I/ia19_ca_genvar_base/dut.sv? v11u550repro/cases/W/wa01_signed_neg64/dut.sv? v11u550repro/cases/W/wa08_signed_pos/dut.sv? v11u550repro/cases/W/wa12_pkg_param/dut.sv?
 
 ### `lhsIfaceElemHpSpan551`
-- commits: none on this branch
+- commits: e0ab6b919
 - pass: r11u551repro (verified by v11u551repro)
 - switches: R11U551_CASTTSTPNAME_OFF R11U551_GENPROCTRAIL_OFF R11U551_LHSIFACEHP_OFF R11U551_OFF R11U551_VSPARAMSPAN_OFF R11V551_LHSSTRUCT_OFF R11V551_OFF R11V551_VSWS_OFF
 - source: src/ExprEmit.cpp(4)
@@ -24384,7 +24384,7 @@ laws with cases in the gate: 2751.
 - cases in the evidence (tools/probe/): v11u449repro/cases/VP/vp08/dut.sv v11u449repro/cases/VP/vp12/dut.sv
 
 ### `pkgVarSelParamSpan551`
-- commits: none on this branch
+- commits: e0ab6b919
 - pass: r11u551repro (verified by v11u551repro)
 - switches: R11U551_CASTTSTPNAME_OFF R11U551_GENPROCTRAIL_OFF R11U551_LHSIFACEHP_OFF R11U551_OFF R11U551_VSPARAMSPAN_OFF R11V551_LHSSTRUCT_OFF R11V551_OFF R11V551_VSWS_OFF
 - source: src/ExprEmit.cpp(4)
