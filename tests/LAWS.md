@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3746. Cases in the gate: 36885, tied to one law 35634, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3072;
+Laws with a commit on this branch: 3076;
 laws with cases in the gate: 2756.
 
 ## 1. Laws
@@ -9667,7 +9667,7 @@ laws with cases in the gate: 2756.
 - cases in the evidence (tools/probe/): none
 
 ### `enumArrVarSymBound554`
-- commits: none on this branch
+- commits: 0626b099e
 - pass: r11u554repro (verified by v11u554repro)
 - switches: R11U554_ENUMARRBOUND_OFF R11U554_OFF R11U554_OVREFCHAIN_OFF R11U554_PKGRANGEDCAST_OFF R11U554_PKGSELNAME_OFF R11V554_OFF R11V554_SELHOLDER_OFF
 - source: src/TypeEmit.cpp(2)
@@ -23139,7 +23139,7 @@ laws with cases in the gate: 2756.
 - cases in the evidence (tools/probe/): r10uvm210repro/grid210/g210_a_forms.sv r10uvm210repro/grid210/g210_f_enum.sv r10uvm210repro/grid210/g210_h_expr.sv r10v210repro/arms210v/r0_a.sv r10v210repro/arms210v/r0_b.sv r10v210repro/arms210v/v210_4_clsparam.sv r10v210repro/arms210v/v210_5_crosspkg.sv r10v210repro/arms210v/v210_7_muststay.sv
 
 ### `pkgParamSelIdxComputedName554`
-- commits: none on this branch
+- commits: 0626b099e
 - pass: r11u554repro (verified by v11u554repro)
 - switches: R11U554_ENUMARRBOUND_OFF R11U554_OFF R11U554_OVREFCHAIN_OFF R11U554_PKGRANGEDCAST_OFF R11U554_PKGSELNAME_OFF R11V554_OFF R11V554_SELHOLDER_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -23624,7 +23624,7 @@ laws with cases in the gate: 2756.
 - also mentioned by: r10buvm1repro
 
 ### `pkgRangedCastSize554`
-- commits: none on this branch
+- commits: 0626b099e
 - pass: r11u554repro (verified by v11u554repro)
 - switches: R11U554_ENUMARRBOUND_OFF R11U554_OFF R11U554_OVREFCHAIN_OFF R11U554_PKGRANGEDCAST_OFF R11U554_PKGSELNAME_OFF R11V554_OFF R11V554_SELHOLDER_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27576,7 +27576,7 @@ laws with cases in the gate: 2756.
 - also mentioned by: r11u250repro
 
 ### `structOvRefChain554`
-- commits: none on this branch
+- commits: 0626b099e
 - pass: r11u554repro (verified by v11u554repro)
 - switches: R11U554_ENUMARRBOUND_OFF R11U554_OFF R11U554_OVREFCHAIN_OFF R11U554_PKGRANGEDCAST_OFF R11U554_PKGSELNAME_OFF R11V554_OFF R11V554_SELHOLDER_OFF
 - source: src/ParamEmit.cpp(3)
