@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3755. Cases in the gate: 37056, tied to one law 35805, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3080;
+Laws with a commit on this branch: 3083;
 laws with cases in the gate: 2763.
 
 ## 1. Laws
@@ -25902,7 +25902,7 @@ laws with cases in the gate: 2763.
 - cases in the evidence (tools/probe/): r11u251repro/cases/RN/g06_alias_elem/dut.sv r11u251repro/cases/RN/g09_var_kw/dut.sv r11u251repro/cases/RN/g10_init/dut.sv r11u251repro/cases/RN/g12_port/dut.sv r11u251repro/cases/RN/g14_extra_dim/dut.sv r11u251repro/cases/RN/g15_genblk/dut.sv r11u251repro/cases/RN/g18_pstruct_elem/dut.sv r11u251repro/cases/RN/g23_prog/dut.sv r11u251repro/cases/RN/g24_typedef_of_arr/dut.sv r11u251repro/cases/RN/g27_nonansi_port/dut.sv v11u251repro/cases/RN/v06_input_port/dut.sv v11u251repro/cases/RN/v07_func_local/dut.sv v11u251repro/cases/RN/v10_modtd_twoinst/dut.sv v11u251repro/cases/RN/v12_regtd_of_regtd/dut.sv v11u251repro/cases/RN/v13_nonansi_out/dut.sv v11u251repro/cases/RN/v14_twodecl_init/dut.sv v11u251repro/cases/RN/v15_nonansi_decl/dut.sv v11u251repro/cases/RN/v16_block_local/dut.sv
 
 ### `repStructPatRebuild557`
-- commits: none on this branch
+- commits: 5cbeea852
 - pass: r11u557repro (verified by v11u557repro)
 - switches: R11U557_BODYLIST_OFF R11U557_OFF R11U557_REPSTRUCT_OFF R11U557_REQCONST_OFF R11V557_OFF R11V557_UNINITREAD_OFF
 - source: src/ExprEmit.cpp(2)
@@ -25969,7 +25969,7 @@ laws with cases in the gate: 2763.
 - also mentioned by: r10oth5repro
 
 ### `requireConstantEval557`
-- commits: none on this branch
+- commits: 5cbeea852
 - pass: r11u557repro (verified by v11u557repro)
 - switches: R11U557_BODYLIST_OFF R11U557_OFF R11U557_REPSTRUCT_OFF R11U557_REQCONST_OFF R11V539_SAMEVALUE_OFF SLANG_UHDM_WB_DEBUG
 - source: src/ExprEmit.cpp(1) src/ModuleEmit.cpp(5) src/ParamEmit.cpp(5) src/TaskFuncEmit.cpp(2)
@@ -27736,7 +27736,7 @@ laws with cases in the gate: 2763.
 - also mentioned by: r11u141verify r11u271repro
 
 ### `subBodyListUnwrap557`
-- commits: none on this branch
+- commits: 5cbeea852
 - pass: r11u557repro (verified by v11u557repro)
 - switches: R11U557_BODYLIST_OFF R11U557_OFF R11U557_REPSTRUCT_OFF R11U557_REQCONST_OFF R11V539_SAMEVALUE_OFF R11V557_OFF R11V557_UNINITREAD_OFF
 - source: not in the source
