@@ -15871,14 +15871,59 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             }
             return true;
         };
+        bool unszHop552 = false;  // § unsizedHexHopEnc552: an unsized hop literal
         std::function<bool(const Expression&, int, SrlgOvEnc&)> ovEnc8 =
             [&](const Expression& e8, int d8,
                 SrlgOvEnc& o8) -> bool {
             if (d8 > 8)
                 return false;
+            if (d8 == 0)
+                unszHop552 = false;
             auto& x8 = stripImplicitConv(e8);
-            if (x8.kind == ExpressionKind::IntegerLiteral)
-                return srlgLitEnc(rawTextLit(x8), o8);
+            if (x8.kind == ExpressionKind::IntegerLiteral) {
+                const std::string rl552 = rawTextLit(x8);
+                if (srlgLitEnc(rl552, o8))
+                    return true;
+                // § unsizedHexHopEnc552 (r11u552, R11U552_UNSZHOP_OFF;
+                // tools/probe/r11u552repro/cases/UO, sv-tests generated/scr1
+                // scr1_top_axi.sv:422 `.SCR1_ADDR_MASK(SCR1_TCM_ADDR_MASK)`
+                // over scr1_arch_description.svh:173 `parameter bit
+                // [`SCR1_DMEM_AWIDTH-1:0] SCR1_TCM_ADDR_MASK = 'hFFFF0000`) —
+                // an UNSIZED hex literal that initialises a parameter the
+                // override actual names (d8 > 0, a hop) enters the pipeline
+                // as Surelog's unsized HEX Value: ExprBuilder keeps the
+                // digits (StValue Hexadecimal), the hop parameter's own
+                // adjustSize gives it the declared width
+                // (CompileHelper::adjustSize, the vpiHexConst fall-through
+                // that sets VpiSize only), and the instance's param_assign
+                // is minted from that Value (NetlistElaboration.cpp:542-575,
+                // `c->VpiDecompile(value->decompiledValue())`, which writes
+                // `<size>'h<digits>`): golden `32'hFFFF0000` HEX, ours the
+                // decimal fallback UINT:4294901760.  Grid UO u01, u02, u04,
+                // u05 ($unit parameter of type `bit [31:0]`).  Abstains: a
+                // hop parameter with no declared width (the size stays
+                // unset), a literal written AT the override (d8 == 0), any
+                // base but `h`, x / z digits (§ xzOvLitKeepsText427).
+                if (d8 > 0 && lawOn(552, "R11U552_UNSZHOP_OFF")) {
+                    std::string r552;
+                    for (char ch : rl552)
+                        if (ch != '_')
+                            r552 += ch;
+                    if (r552.size() > 2 && r552[0] == '\'' &&
+                        (r552[1] == 'h' || r552[1] == 'H') &&
+                        r552.find_first_not_of("0123456789abcdefABCDEF", 2) ==
+                            std::string::npos) {
+                        o8.ct = vpiHexConst;
+                        o8.dg = r552.substr(2);
+                        o8.size = -1;
+                        o8.litSg = 0;
+                        srlgOvRender(o8);
+                        unszHop552 = true;
+                        return true;
+                    }
+                }
+                return false;
+            }
             // § structParamMemberOvBinary — A BARE MEMBER SELECT OF A
             // STRUCT-TYPED PARAMETER ENTERS THE OVERRIDE PIPELINE AS THE
             // MEMBER'S OWN BIT SLICE: `BIN:<bits>` / vpiBinaryConst at the
@@ -16157,11 +16202,32 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 bool ss8;
                 int32_t sw8;
                 clsParam8(pp8, in8, sk8, ss8, sw8);
-                srlgAdjustSize(o8, sk8, ss8, sw8);
+                // § unsizedHexHopEnc552 — an UNTYPED hop parameter (no data
+                // type, no range) has no typespec for adjustSize to size the
+                // Value by: it stays unsized and renders `'h<digits>` (grid
+                // UO u11, golden `'hFFFF0000`); only the final formal's
+                // adjustSize sets the size.
+                bool untypedHop552 = false;
+                if (unszHop552 && o8.size < 0) {
+                    bool tp552 = false;
+                    if (auto d552 = pp8.getDeclaredType())
+                        if (auto ty552 = d552->getTypeSyntax())
+                            tp552 = ty552->kind != syntax::SyntaxKind::ImplicitType;
+                    untypedHop552 = !tp552 && !isRangedUntypedParam(pp8);
+                }
+                if (!untypedHop552)
+                    srlgAdjustSize(o8, sk8, ss8, sw8);
+                // the hop gave the unsized literal no width otherwise:
+                // abstain to the fallback.
+                if (unszHop552 && o8.size < 0 && !untypedHop552)
+                    return false;
                 // The hop is a Value round-trip: the decompile is
                 // re-rendered at the size this parameter's own
                 // adjustSize left behind.
                 srlgOvRender(o8);
+                if (unszHop552)
+                    lawTrace(552, "§ unsizedHexHopEnc552",
+                             std::string(pp8.name) + " " + o8.dec);
                 return true;
             }
             // A CONCAT / REPLICATION actual reduces to a BINARY Value
@@ -29388,6 +29454,66 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     if (!ei262.second && sameDecl262v) {
                         lawTrace(262, "IMPCONCATSHARE", std::string(ps.name));
                         rhs = ei262.first->second;
+                    }
+                }
+                // § unitParamRefRhsTs552 (r11u552, R11U552_UNITREFTS_OFF;
+                // tools/probe/r11u552repro/cases/XU, sv-tests generated/scr1
+                // scr1_pipe_tdu.sv:75 `localparam int unsigned MTRIG_NUM =
+                // SCR1_TDU_MTRIG_NUM;`) — the elaborated value of a parameter whose
+                // initializer is a bare `$unit` parameter name is Surelog v1.88's
+                // Reduce::Yes plain-name lookup: it ends with every file's
+                // param_assigns and hands back clone_tree of that parameter's Rhs
+                // (CompileExpression.cpp:3774-3797, the substituteAssignedValue gate of
+                // :3788), so the constant's ref_typespec is the `$unit` parameter's own
+                // typespec, not the declaring parameter's: golden XU y02 `localparam
+                // int unsigned M = A` reads A's int_typespec (1:11), y04 an untyped M
+                // gets the ref_typespec it otherwise lacks; § unitParamConnClone527 is
+                // the same lookup in a port connection.  A module-scope parameter (y05)
+                // keeps its own typespec; an overridden parameter, a qualified name and
+                // a `$unit` Rhs Surelog refuses to substitute (a concatenation or an
+                // assignment pattern, CompileExpression.cpp:84-106) abstain.
+                // v11u552 fix (R11V552_FILEUNIT_OFF): under `-fileunit` Surelog
+                // never reaches the last-resort `$unit` lookup
+                // (CompileExpression.cpp:3774 `!fileunit()`); grid v11u552 FU:
+                // c_un_lplv4, c_intu_lpint, c_chain3 pristine-equal there.
+                if (topView && !overridden && init && rhs &&
+                    !(fileUnit552 && fixOn(552, "R11V552_FILEUNIT_OFF")) &&
+                    lawOn(552, "R11U552_UNITREFTS_OFF")) {
+                    auto& ui552 = stripImplicitConv(*init);
+                    if (ui552.kind == ExpressionKind::NamedValue && ui552.syntax &&
+                        ui552.syntax->kind == syntax::SyntaxKind::IdentifierName) {
+                        auto& us552 = ui552.as<NamedValueExpression>().symbol;
+                        auto rit552 = unitParamRhs.find(&us552);
+                        // § unitParamRefRhsTs552, verifier fix (v11u552,
+                        // R11V552_UNITPAT_OFF; tools/probe/v11u552repro, grid C
+                        // c_struct_pat_*): our `$unit` Rhs of an assignment-pattern
+                        // initializer is already a folded constant, so the operation
+                        // test below never sees vpiAssignmentPatternOp; golden's
+                        // elaborated value is the cloned pattern operation with no
+                        // typespec.  Abstain on the slang initializer instead.
+                        bool pat552 = false;
+                        if (us552.kind == SymbolKind::Parameter &&
+                            fixOn(552, "R11V552_UNITPAT_OFF"))
+                            if (auto* ui0552 = us552.as<ParameterSymbol>().getInitializer()) {
+                                auto k552 = stripImplicitConv(*ui0552).kind;
+                                pat552 = k552 == ExpressionKind::SimpleAssignmentPattern ||
+                                         k552 == ExpressionKind::StructuredAssignmentPattern ||
+                                         k552 == ExpressionKind::ReplicatedAssignmentPattern;
+                            }
+                        if (!pat552 && us552.kind == SymbolKind::Parameter && unitParamMap.count(&us552) &&
+                            rit552 != unitParamRhs.end() && rit552->second &&
+                            !(rit552->second->UhdmType() == UHDM::uhdmoperation &&
+                              (((UHDM::operation*)rit552->second)->VpiOpType() == vpiConcatOp ||
+                               ((UHDM::operation*)rit552->second)->VpiOpType() ==
+                                   vpiAssignmentPatternOp))) {
+                            std::string tp552 = prefix;
+                            if (tp552.size() >= 2 &&
+                                tp552.compare(tp552.size() - 2, 2, "::") == 0)
+                                tp552.resize(tp552.size() - 2);
+                            unitRefPas552().push_back({pa, &us552, tp552});
+                            lawTrace(552, "§ unitParamRefRhsTs552",
+                                     std::string(ps.name) + " <- " + std::string(us552.name));
+                        }
                     }
                 }
                 pa->Rhs(rhs);

@@ -1429,8 +1429,26 @@ static std::string ipsWidthPfx224(const std::string& prefix, const std::string& 
     if (!on)
         return prefix;
     std::string j = joinRef(prefix, selText);
-    if (j.size() < prefix.size() + 2 || j.compare(prefix.size(), 2, "::") != 0)
+    if (j.size() < prefix.size() + 2 || j.compare(prefix.size(), 2, "::") != 0) {
+        // § ipsWidthPfxByPathInModule552 (r11u552, R11U552_IPSWMOD_OFF;
+        // tools/probe/r11u552repro/cases/IW) — the module-scope half the
+        // pass-224 law left unmeasured.  A width that stays a reference in
+        // a module (a parameter port, or a module localparam kept by
+        // § hierSelWidthLocalKeepDotted552) is named through the path
+        // with `.`, as the base is: golden `work@unref.register_if.
+        // write_data[0+:BUS_WIDTH].BUS_WIDTH` (w05) and `...[1 * HALF_WIDTH
+        // +:HALF_WIDTH].HALF_WIDTH` (w01), ours kept `work@unref.BUS_WIDTH`.
+        // UHDM BaseClass::ComputeFullName joins the parent chain, skipping
+        // the indexed part select (the reason pass 224 gives).
+        if (!prefix.empty() && j.size() > prefix.size() &&
+            lawOn(552, "R11U552_IPSWMOD_OFF")) {
+            if (viaOp)
+                j = joinRef(j, lastName);
+            lawTrace(552, "§ ipsWidthPfxByPathInModule552", j);
+            return j;
+        }
         return prefix;
+    }
     if (viaOp)
         j = joinRef(j, lastName);
     lawTrace(224, "ipsWidthPfxByPathInScope224", j);
@@ -58188,6 +58206,62 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             rs.getSelectionKind() == RangeSelectionKind::Simple
                                 ? SelWidthFold{}
                                 : selWidthParamFold(rs.right());
+                        // § hierSelWidthLocalKeepDotted552 (r11u552,
+                        // R11U552_HSWDOTTED_OFF; tools/probe/r11u552repro/cases/IW,
+                        // sv-tests generated/rggen rggen_maskable_register.sv:25
+                        // `register_if.write_data[1*HALF_WIDTH+:HALF_WIDTH]`) —
+                        // § hierSelWidthLocalKeep405 / § hierSelWidthCtxModItem405v
+                        // on the DOTTED-base shape (an interface port's member,
+                        // the ArbitrarySymbol / HierarchicalValue base).  Surelog
+                        // compiles a procedural statement or a continuous
+                        // assignment once, in the definition, with Reduce::No
+                        // (compilePartSelectRange, CompileExpression.cpp:5204,
+                        // compiles both halves with the caller's reduce), so a
+                        // MODULE localparam width stays the `ref_obj` and the
+                        // select is named with it; only a module-item
+                        // declaration's initializer and an elaborated child-port
+                        // actual substitute it (pass 405's contexts).  Grid IW:
+                        // w01, w04, w06, w07, w13, w15 (always_comb, assign,
+                        // `-:`) keep the name in golden; w09/w10 (module-item
+                        // net / variable initializer) substitute; a package
+                        // parameter (w14) and a parameter port (w05) never
+                        // reach this arm.
+                        if (wf9.ok && wf9.sym &&
+                            wf9.sym->kind == SymbolKind::Parameter &&
+                            wf9.sym->as<ParameterSymbol>().isLocalParam() &&
+                            wf9.sym->getParentScope() &&
+                            wf9.sym->getParentScope()->asSymbol().kind !=
+                                SymbolKind::Package &&
+                            expr.syntax && lawOn(552, "R11U552_HSWDOTTED_OFF")) {
+                            const syntax::SyntaxNode* decl552 = nullptr;
+                            for (const syntax::SyntaxNode* up552 = expr.syntax->parent;
+                                 up552; up552 = up552->parent) {
+                                if (up552->kind == syntax::SyntaxKind::NetDeclaration ||
+                                    up552->kind == syntax::SyntaxKind::DataDeclaration) {
+                                    decl552 = up552;
+                                    break;
+                                }
+                                if (up552->kind == syntax::SyntaxKind::ModuleDeclaration ||
+                                    up552->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                                    up552->kind == syntax::SyntaxKind::ProgramDeclaration)
+                                    break;
+                            }
+                            bool modItem552 = false;
+                            if (decl552) {
+                                const syntax::SyntaxNode* p552 = decl552->parent;
+                                while (p552 && p552->kind == syntax::SyntaxKind::GenerateRegion)
+                                    p552 = p552->parent;
+                                modItem552 =
+                                    p552 && (p552->kind == syntax::SyntaxKind::ModuleDeclaration ||
+                                             p552->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                                             p552->kind == syntax::SyntaxKind::ProgramDeclaration);
+                            }
+                            if (!elabConnEmit21 && !modItem552) {
+                                lawTrace(552, "§ hierSelWidthLocalKeepDotted552",
+                                         std::string(wf9.sym->name));
+                                wf9 = SelWidthFold{};
+                            }
+                        }
                         // § hpSelHalfOpParamFold110 — an ARITHMETIC half of an
                         // indexed part-select renders its PARAMETER LEAVES at
                         // their values while the OPERATOR SURVIVES.

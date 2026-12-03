@@ -1251,6 +1251,8 @@ static int realMain(int argc, char** argv) {
         exporter.setSyntheticTops(syntheticTops);
     if (!paramSubstitution)
         exporter.setNoParamSubst();
+    if (!driver.options.singleUnit.value_or(false))
+        exporter.setFileUnit552();
     if (!letExprSubstitution)
         exporter.setNoLetSubst();
     if (!cliParams.empty())

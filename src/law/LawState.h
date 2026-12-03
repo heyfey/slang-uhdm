@@ -1128,4 +1128,19 @@ inline std::vector<InitCallFold550>& initCallFolds550() {
     return v;
 }
 
+// --- pass 552 (r11u552) ---
+// § unitParamRefRhsTs552: an elaborated param_assign whose parameter's
+// initializer is a bare `$unit` parameter name: {param_assign, the `$unit`
+// symbol, the ref_typespec full name}; its final Rhs constant takes the `$unit`
+// parameter's typespec after the `$unit` typespec drain (exportDesign).
+struct UnitRefPa552 {
+    UHDM::param_assign* pa;
+    const slang::ast::Symbol* unitSym;
+    std::string rtName;
+};
+inline std::vector<UnitRefPa552>& unitRefPas552() {
+    static std::vector<UnitRefPa552> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

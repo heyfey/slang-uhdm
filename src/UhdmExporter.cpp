@@ -33289,6 +33289,28 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
             clsCallClones513().clear();
         }
+        // § unitParamRefRhsTs552 (ParamEmit.cpp) — the elaborated value of a
+        // parameter initialised by a bare `$unit` parameter name is the clone of
+        // that parameter's Rhs, typed by ITS typespec: re-point the final Rhs
+        // constant's ref_typespec (minting one where the parameter is untyped).
+        for (auto& u552 : unitRefPas552()) {
+            auto it552 = unitSubstTsObj.find(u552.unitSym);
+            auto* rhs552 = u552.pa ? u552.pa->Rhs() : nullptr;
+            if (it552 == unitSubstTsObj.end() || !rhs552 ||
+                rhs552->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            auto* c552 = (UHDM::constant*)rhs552;
+            UHDM::ref_typespec* rt552 = c552->Typespec();
+            if (!rt552) {
+                rt552 = s.MakeRef_typespec();
+                rt552->VpiFullName(u552.rtName);
+                rt552->VpiParent(c552);
+                c552->Typespec(rt552);
+            }
+            rt552->Actual_typespec(it552->second);
+            lawTrace(552, "§ unitParamRefRhsTs552", "stamp " + std::string(u552.unitSym->name));
+        }
+        unitRefPas552().clear();
         return d420;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))

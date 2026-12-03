@@ -179,6 +179,12 @@ public:
     /// whole feature is a hard no-op.
     void setNoParamSubst() { noParamSubst = true; }
 
+    /// Surelog `-fileunit` (slang-uhdm run without `--single-unit`): every file
+    /// is its own compilation unit.  § unitParamRefRhsTs552 (v11u552 fix
+    /// R11V552_FILEUNIT_OFF) abstains then: Surelog's last-resort `$unit`
+    /// lookup is gated on `!fileunit()` (CompileExpression.cpp:3774).
+    void setFileUnit552() { fileUnit552 = true; }
+
     /// Surelog `--disable-feature=letexprsubstitution`. See `emitLetExprCall()`
     /// for the decoded semantics. Not calling this is Surelog's default, and
     /// leaves the emitter byte-identical to `--enable-feature=` (verified).
@@ -1143,6 +1149,8 @@ private:
     UHDM::constant* cliOverrideConst(const std::string& raw);
     // See setNoParamSubst(). `false` makes every predicate above a no-op.
     bool noParamSubst = false;
+    // See setFileUnit552().
+    bool fileUnit552 = false;
     // See setNoLetSubst(). `false` makes emitLetExprCall() return immediately.
     bool noLetSubst = false;
     // Memoized paramSubstRefused / paramValueUnavailable; the second carries a
