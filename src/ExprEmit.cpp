@@ -275,7 +275,7 @@ static bool incDecIfaceSym441(const slang::ast::Symbol& sym) {
 //      are not measured).
 static int retShareKind300(const slang::ast::SubroutineSymbol& sub, std::string& why) {
     using namespace slang::ast;
-    const Statement* st = &sub.getBody();
+    const Statement* st = &body557(sub);
     for (int guard = 0; st && guard < 8; guard++) {
         if (st->kind == StatementKind::List) {
             auto& l = st->as<StatementList>().list;
@@ -408,7 +408,7 @@ static size_t& passIdx457() {
 static const slang::ast::Expression* retShareExpr457(
     const slang::ast::SubroutineSymbol& sub) {
     using namespace slang::ast;
-    const Statement* st = &sub.getBody();
+    const Statement* st = &body557(sub);
     for (int guard = 0; st && guard < 8; guard++) {
         if (st->kind == StatementKind::List) {
             auto& l = st->as<StatementList>().list;
@@ -2381,7 +2381,7 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
                 bool k = true;
                 ASTContext cx(comp.getRoot(), LookupLocation::max);
                 for (auto* a : c.arguments()) {
-                    auto cv = cx.tryEval(*a);
+                    auto cv = tryEval557(cx, *a);
                     if (!cv)
                         k = false;
                 }
@@ -2591,7 +2591,7 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
             }
         };
         if (nonConst || allConst) {
-            walk(sub.getBody());
+            walk(body557(sub));
             es.calls = std::move(met);
         }
     }
@@ -8969,7 +8969,7 @@ UHDM::any* UhdmExporter::pkgPatSubstValue(const Expression& expr, int depth) {
         if (co.conditions.size() != 1 || co.conditions[0].pattern)
             return nullptr;
         ASTContext cx(comp.getRoot(), LookupLocation::max);
-        ConstantValue pv = cx.tryEval(*co.conditions[0].expr);
+        ConstantValue pv = tryEval557(cx, *co.conditions[0].expr);
         if (!pv || !pv.isInteger() || pv.integer().hasUnknown())
             return nullptr;
         return pkgPatSubstValue(pv.isTrue() ? co.left() : co.right(),
@@ -14166,7 +14166,7 @@ static bool nestedCallConst546(const slang::ast::Expression& call,
     using namespace slang::ast;
     ASTContext ctx(const_cast<slang::ast::Compilation&>(comp).getRoot(),
                    LookupLocation::max);
-    if (!ctx.tryEval(call))
+    if (!tryEval557(ctx, call))
         return false;
     if (fixOn(546, "R11V546_BASEDPARAM_OFF")) {
         BasedLitParam546 v;
@@ -14297,7 +14297,7 @@ static bool isPassThroughFunc(const slang::ast::SubroutineSymbol& sub) {
             }
         }
     };
-    scan(sub.getBody());
+    scan(body557(sub));
     if (!ret)
         return false;
     const Expression* r = ret;
@@ -14672,7 +14672,7 @@ static std::string reducedImportedIdx(
         !importedTs.count(&s9.as<NamedValueExpression>().symbol))
         return {};
     ASTContext ctx9(comp.getRoot(), LookupLocation::max);
-    ConstantValue cv9 = ctx9.tryEval(s9);
+    ConstantValue cv9 = tryEval557(ctx9, s9);
     if (!cv9 || !cv9.isInteger() || cv9.integer().hasUnknown())
         return {};
     return cv9.integer().toString(slang::LiteralBase::Decimal, false);
@@ -16564,7 +16564,7 @@ const Expression* UhdmExporter::unpackedParamPatternLeaf(const Expression& sel) 
             return nullptr;
         if (it->second->kind != SymbolKind::FixedSizeUnpackedArrayType)
             return nullptr;
-        ConstantValue icv = ctx.tryEval(*it->first);
+        ConstantValue icv = tryEval557(ctx, *it->first);
         if (!icv || !icv.isInteger() || icv.integer().hasUnknown())
             return nullptr;
         auto iopt = icv.integer().as<int32_t>();
@@ -16788,7 +16788,7 @@ static SrlgUnbasedRed srlgUnbasedReduce(Compilation& comp, const Expression& e0,
                 return r;
             }
             ASTContext cx(comp.getRoot(), LookupLocation::max);
-            ConstantValue pv = cx.tryEval(pred);
+            ConstantValue pv = tryEval557(cx, pred);
             if (!pv || !pv.isInteger() || pv.integer().hasUnknown()) {
                 r.bails = srlgHasUnbasedLit(e);
                 return r;
@@ -16901,7 +16901,7 @@ static SrlgNatFold srlgNaturalFoldWidth(const Expression& expr,
     int32_t natW = (int32_t)nat.type->getBitWidth();
     if (natW <= 0 || natW == tgtW)
         return r;  // no implicit resize happened: nothing to model
-    ConstantValue ncv = ctx.tryEval(nat);
+    ConstantValue ncv = tryEval557(ctx, nat);
     if (!ncv || !ncv.isInteger())
         return r;
     slang::SVInt niv = ncv.integer();
@@ -17393,7 +17393,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
                 !(noArmCastInside522(*c3.syntax->as<syntax::CastExpressionSyntax>().right) &&
                   fixOn(522, "R11V522_NOARMCAST_OFF"))) {
                 ASTContext ctx3(comp.getRoot(), LookupLocation::max);
-                ConstantValue ov3 = ctx3.tryEval(c3.as<ConversionExpression>().operand());
+                ConstantValue ov3 = tryEval557(ctx3, c3.as<ConversionExpression>().operand());
                 if (ov3 && ov3.isInteger() && !ov3.integer().hasUnknown()) {
                     auto* c = s.MakeConstant();
                     c->VpiValue(std::string("BIN:") +
@@ -17473,7 +17473,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
     // is the instance's Value, which Surelog's own evaluator computes.  Grid
     // tools/probe/r11u475repro/cases/XK.
     ASTContext ctx(comp.getRoot(), LookupLocation::max);
-    ConstantValue cv = ctx.tryEval(expr);
+    ConstantValue cv = tryEval557(ctx, expr);
     if (!cv || !cv.isInteger())
         return nullptr;
     // § xorReduces503's fence: the XOR shapes reduceExpr cannot reduce.
@@ -17526,7 +17526,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
             return !v.hasUnknown() && v.isSigned() && v.isNegative();
         };
         auto val529 = [&](const Expression& x, int64_t& out) {
-            ConstantValue c = ctx.tryEval(x);
+            ConstantValue c = tryEval557(ctx, x);
             if (!c || !c.isInteger() || c.integer().hasUnknown() ||
                 c.integer().getBitWidth() > 64)
                 return false;
@@ -17823,7 +17823,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
         if (!sLit158 && !narrow158 && litTree158(op158, !namedW158 && !mask506) && cw158 > 0 &&
             cw158 < 64 && expr.type->getBitWidth() <= 64) {
             ASTContext octx158(comp.getRoot(), LookupLocation::max);
-            ConstantValue ov158 = octx158.tryEval(op158);
+            ConstantValue ov158 = tryEval557(octx158, op158);
             if (ov158 && ov158.isInteger() && !ov158.integer().hasUnknown()) {
                 auto& oi158 = ov158.integer();
                 uint64_t low158 = 0;
@@ -17901,7 +17901,7 @@ UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* 
         // init expression's self-determined type (~(15) is self-typed int).
         if (typedConv && !(typedConv->type && typedConv->type->isSigned() &&
                            typedConv->type->isIntegral())) {
-            ConstantValue cv2 = ctx.tryEval(*typedConv);
+            ConstantValue cv2 = tryEval557(ctx, *typedConv);
             if (!cv2 || !cv2.isInteger())
                 return nullptr;
             slang::SVInt iv2 = cv2.integer();
@@ -19177,7 +19177,7 @@ static UHDM::any* gateGenvarIdxFold409(UHDM::Serializer& s, Comp409& comp, const
         if (!op->Operands() || op->Operands()->empty())
             return ix;
         ASTContext cx(comp.getRoot(), LookupLocation::max);
-        ConstantValue ov = cx.tryEval(sx);
+        ConstantValue ov = tryEval557(cx, sx);
         if (!ov || !ov.isInteger() || ov.integer().hasUnknown() || ov.integer().isNegative())
             return ix;
         if (!lawOn(409, "R11U409_GATEGENVAR_OFF"))
@@ -23748,7 +23748,7 @@ UHDM::constant* UhdmExporter::connBitSelIdxModParamFold81(
     // 32-bit literal type, whose Value Surelog would carry at a width this
     // model does not name.
     ASTContext lctx81(comp.getRoot(), LookupLocation::max);
-    ConstantValue lv81 = lctx81.tryEval(lit81);
+    ConstantValue lv81 = tryEval557(lctx81, lit81);
     if (!lv81.isInteger() || lv81.integer().hasUnknown() ||
         lv81.integer().isNegative())
         return nullptr;
@@ -27638,7 +27638,7 @@ bool gcSlang433(const Expression& e0, GcVal433& out, const Scope& root, int dept
             (ak433 == 3 && fixOn(433, "R11V433_GENBITSMEMBER_OFF")))
             return false;
         ASTContext ctx(root, LookupLocation::max);
-        ConstantValue cv = ctx.tryEval(e);
+        ConstantValue cv = tryEval557(ctx, e);
         if (!cv || !cv.isInteger() || cv.integer().hasUnknown() || cv.integer().isNegative())
             return false;
         auto u = cv.integer().as<uint64_t>();
@@ -28160,6 +28160,12 @@ UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
+    // § repStructPatRebuild557 — a struct's replicated pattern is emitted from
+    // the v12.1 node (EmitHelpers.h)
+    if (auto& rp557 = repPat557(comp, expr); &rp557 != &expr) {
+        lawTrace(557, "§ repStructPatRebuild557", rawText(expr.sourceRange));
+        return emitExpr(rp557, parent, prefix, netMap);
+    }
     // § genCaConstRhsWhole433 (r11u433, R11U433_GENCAWHOLE_OFF) — the WHOLE
     // Rhs of an ELABORATED generate-scope continuous assignment that
     // Surelog's writeCont_assign reduces to one constant: an operation tree
@@ -28360,7 +28366,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 else if (r433->UhdmType() == UHDM::uhdmsys_func_call) {
                     leg433 = 4;
                     ASTContext ctx433(comp.getRoot(), LookupLocation::max);
-                    ConstantValue cv433 = ctx433.tryEval(core433);
+                    ConstantValue cv433 = tryEval557(ctx433, core433);
                     if (cv433 && cv433.isInteger() && !cv433.integer().hasUnknown() &&
                         !cv433.integer().isNegative())
                         if (auto u433 = cv433.integer().as<uint64_t>()) {
@@ -28376,7 +28382,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             g433.ct == vpiUIntConst;
                 else if (r433->UhdmType() == UHDM::uhdmsys_func_call) {
                     ASTContext ctx433(comp.getRoot(), LookupLocation::max);
-                    ConstantValue cv433 = ctx433.tryEval(core433);
+                    ConstantValue cv433 = tryEval557(ctx433, core433);
                     if (cv433 && cv433.isInteger() && !cv433.integer().hasUnknown() &&
                         !cv433.integer().isNegative())
                         if (auto u433 = cv433.integer().as<uint64_t>()) {
@@ -39942,7 +39948,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     nv.symbol.getParentScope()) {
                     ASTContext oc431(*nv.symbol.getParentScope(), LookupLocation::max);
                     auto& oe431 = Expression::bind(up431->as<syntax::ExpressionSyntax>(), oc431);
-                    if (!oe431.bad() && oc431.tryEval(oe431))
+                    if (!oe431.bad() && tryEval557(oc431, oe431))
                         wholeConst431 = true;
                     // § connOpGenvarAbstain431v (v11u431,
                     // R11V431_OPGENVAR_OFF) — an operation that reads the
@@ -42071,6 +42077,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                     else if (vs544) {
                         EvalContext ec544(*vs544);
+                        ec544.flags |= rc557(od544); // § requireConstantEval557
                         ConstantValue cv544 = od544->eval(ec544);
                         if (cv544.isInteger() && !cv544.integer().hasUnknown() &&
                             !(cv544.integer().isSigned() &&
@@ -51754,7 +51761,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 if (arg->type->isSigned()) {
                                     ASTContext sctx9(comp.getRoot(),
                                                      LookupLocation::max);
-                                    ConstantValue cv9 = sctx9.tryEval(*arg);
+                                    ConstantValue cv9 = tryEval557(sctx9, *arg);
                                     if (cv9 && cv9.isInteger() &&
                                         !cv9.integer().hasUnknown()) {
                                         auto iv9 = cv9.integer();
@@ -54371,7 +54378,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     bitsArg27->as<NamedValueExpression>().symbol.kind ==
                         SymbolKind::Parameter;
                 ASTContext qctx(comp.getRoot(), LookupLocation::max);
-                auto cv = qctx.tryEval(expr);
+                auto cv = tryEval557(qctx, expr);
                 // Root-context evaluation is slang's answer, not Surelog's:
                 // it refuses a select/member-access rooted at a PORT (there is
                 // no instance to read from), while `compileBits` only ever
@@ -54682,7 +54689,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     (argS.kind == ExpressionKind::BinaryOp ||
                      argS.kind == ExpressionKind::UnaryOp)) {
                     ASTContext fctx(comp.getRoot(), LookupLocation::max);
-                    if (auto fcv = fctx.tryEval(argS);
+                    if (auto fcv = tryEval557(fctx, argS);
                         fcv && fcv.isInteger() && !fcv.integer().hasUnknown()) {
                         const Expression* leaf = &argS;
                         while (true) {
@@ -56312,7 +56319,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 stripImplicitConv(es.selector()).kind != ExpressionKind::NamedValue &&
                 !isLiteralExpr(es.selector())) {
                 ASTContext gcx8(comp.getRoot(), LookupLocation::max);
-                if (auto iv8 = gcx8.tryEval(es.selector());
+                if (auto iv8 = tryEval557(gcx8, es.selector());
                     iv8 && iv8.isInteger() && !iv8.integer().hasUnknown()) {
                     auto* c8 = s.MakeConstant();
                     std::string d8 =
@@ -58146,7 +58153,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 if (int32_t bct17 = srlgRedCt14(*bsyn17)) {
                                     ASTContext bcx17(comp.getRoot(),
                                                      LookupLocation::max);
-                                    if (auto bv17 = bcx17.tryEval(rs.left());
+                                    if (auto bv17 = tryEval557(bcx17, rs.left());
                                         bv17 && bv17.isInteger() &&
                                         !bv17.integer().hasUnknown()) {
                                         baseFold17.ok = true;
@@ -59173,7 +59180,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ASTContext gcx9(comp.getRoot(), LookupLocation::max);
                     UHDM::expr* bf9 = nullptr;
                     UHDM::expr* wf9 = nullptr;
-                    if (auto bv9 = gcx9.tryEval(rs.left());
+                    if (auto bv9 = tryEval557(gcx9, rs.left());
                         bv9 && bv9.isInteger() &&
                         !bv9.integer().hasUnknown()) {
                         auto* c9 = s.MakeConstant();
@@ -59222,7 +59229,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         setLoc(c9, SourceRange(st9, st9 + tok9));
                         bf9 = c9;
                     }
-                    if (auto wv9 = gcx9.tryEval(rs.right());
+                    if (auto wv9 = tryEval557(gcx9, rs.right());
                         wv9 && wv9.isInteger() &&
                         !wv9.integer().hasUnknown()) {
                         auto* c9 = s.MakeConstant();
@@ -61812,7 +61819,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     continue;
                                 ASTContext vctx9(comp.getRoot(),
                                                  LookupLocation::max);
-                                auto vv9 = vctx9.tryEval(*slots9[i9]);
+                                auto vv9 = tryEval557(vctx9, *slots9[i9]);
                                 if (!vv9 || !vv9.isInteger() ||
                                     vv9.integer().hasUnknown())
                                     break;
@@ -61890,7 +61897,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ev6.as<NamedValueExpression>().symbol.kind ==
                             SymbolKind::EnumValue) {
                         ASTContext ectx6(comp.getRoot(), LookupLocation::max);
-                        if (auto ecv6 = ectx6.tryEval(*setter.expr);
+                        if (auto ecv6 = tryEval557(ectx6, *setter.expr);
                             ecv6 && ecv6.isInteger() &&
                             !ecv6.integer().hasUnknown()) {
                             auto eiv6 = ecv6.integer();
@@ -62055,7 +62062,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             setter.expr->type) {
                             ASTContext bctx8(comp.getRoot(),
                                              LookupLocation::max);
-                            if (auto bcv8 = bctx8.tryEval(*setter.expr);
+                            if (auto bcv8 = tryEval557(bctx8, *setter.expr);
                                 bcv8 && bcv8.isInteger() &&
                                 !bcv8.integer().hasUnknown()) {
                                 auto biv8 = bcv8.integer();
@@ -62119,7 +62126,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ExpressionKind::Replication &&
                     setter.expr->type) {
                     ASTContext rctx7(comp.getRoot(), LookupLocation::max);
-                    if (auto rcv7 = rctx7.tryEval(*setter.expr);
+                    if (auto rcv7 = tryEval557(rctx7, *setter.expr);
                         rcv7 && rcv7.isInteger() &&
                         !rcv7.integer().hasUnknown()) {
                         auto riv7 = rcv7.integer();
@@ -62177,7 +62184,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                              ->as<syntax::CastExpressionSyntax>()
                                              .left->kind)) {
                         ASTContext tctx7(comp.getRoot(), LookupLocation::max);
-                        if (auto tcv7 = tctx7.tryEval(*setter.expr);
+                        if (auto tcv7 = tryEval557(tctx7, *setter.expr);
                             tcv7 && tcv7.isInteger() &&
                             !tcv7.integer().hasUnknown()) {
                             auto tiv7 = tcv7.integer();
@@ -62230,7 +62237,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         sc7.type && sc7.type->isIntegral() &&
                         sc7.type->getBitWidth() <= 64) {
                         ASTContext sctx7(comp.getRoot(), LookupLocation::max);
-                        if (auto scv7 = sctx7.tryEval(sc7);
+                        if (auto scv7 = tryEval557(sctx7, sc7);
                             scv7 && scv7.isInteger() &&
                             !scv7.integer().hasUnknown()) {
                             auto siv7 = scv7.integer();
@@ -62247,7 +62254,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 auto ub7 = srlgSizeCastUbMask93(sc7);
                                 ASTContext ox7(comp.getRoot(),
                                                LookupLocation::max);
-                                auto ov7 = ox7.tryEval(
+                                auto ov7 = tryEval557(ox7, 
                                     sc7.as<ConversionExpression>().operand());
                                 if (ub7.fires && ub7.depth == 1 && ov7 &&
                                     ov7.isInteger() &&
@@ -62558,7 +62565,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     pv5.as<CallExpression>().isSystemCall();
                     if (pv5.kind == ExpressionKind::BinaryOp || sysCall5) {
                         ASTContext pc5(comp.getRoot(), LookupLocation::max);
-                        if (auto pcv5 = pc5.tryEval(*setter.expr);
+                        if (auto pcv5 = tryEval557(pc5, *setter.expr);
                             pcv5 && pcv5.isInteger() &&
                             !pcv5.integer().hasUnknown()) {
                             std::string dg5 = pcv5.integer().toString(
@@ -62615,7 +62622,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     setter.expr->type && !isLiteralExpr(*setter.expr) &&
                     setter.expr->type->isIntegral()) {
                     ASTContext fctx6(comp.getRoot(), LookupLocation::max);
-                    if (auto fcv6 = fctx6.tryEval(*setter.expr);
+                    if (auto fcv6 = tryEval557(fctx6, *setter.expr);
                         fcv6 && fcv6.isInteger() &&
                         !fcv6.integer().hasUnknown()) {
                         auto fiv6 = fcv6.integer();
@@ -62675,7 +62682,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             ExpressionKind::Concatenation &&
                         setter.expr->type) {
                         ASTContext bctx9(comp.getRoot(), LookupLocation::max);
-                        if (auto bcv9 = bctx9.tryEval(*setter.expr);
+                        if (auto bcv9 = tryEval557(bctx9, *setter.expr);
                             bcv9 && bcv9.isInteger() &&
                             !bcv9.integer().hasUnknown()) {
                             auto biv9 = bcv9.integer();
@@ -62701,7 +62708,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (castCat4 && e->UhdmType() == UHDM::uhdmoperation) {
                         auto* co4 = (UHDM::operation*)e;
                         ASTContext ctx4(comp.getRoot(), LookupLocation::max);
-                        if (auto ccv4 = ctx4.tryEval(*castCat4);
+                        if (auto ccv4 = tryEval557(ctx4, *castCat4);
                             ccv4 && ccv4.isInteger() &&
                             !ccv4.integer().hasUnknown() && co4->Operands() &&
                             co4->Operands()->size() == 1) {
@@ -62957,7 +62964,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 setLoc(its, setter.index->sourceRange);
                 {
                     ASTContext ictx(comp.getRoot(), LookupLocation::max);
-                    ConstantValue icv = ictx.tryEval(*setter.index);
+                    ConstantValue icv = tryEval557(ictx, *setter.index);
                     if (icv && icv.isInteger())
                         its->VpiValue(
                             "INT:" + icv.integer().toString(LiteralBase::Decimal, false));

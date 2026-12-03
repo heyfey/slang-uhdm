@@ -54,6 +54,342 @@ using namespace slang::ast;
 
 inline constexpr int kVpiAssignmentOp = 82; // sv_vpi_user.h vpiAssignmentOp
 
+// § requireConstantEval557 (r11u557, R11U557_REQCONST_OFF) — every constant
+// evaluation the exporter asks slang for stands for a Surelog reduction
+// (ExprEval::reduceExpr / ExprEval::evalFunc,
+// third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8377), and
+// that reduction has no notion of a variable's lifetime: a STATIC function's
+// locals (`integer k;`, `int t;` in a non-automatic function) run like any
+// other. slang v12.2 (commit c8d3b14a1) made VariableDeclStatement::evalImpl
+// FAIL on a static local unless EvalFlags::RequireConstant is set
+// (source/ast/statements/MiscStatements.cpp:74), and ASTContext::tryEval and a
+// default-flagged EvalContext do not set it, so every fold through a
+// non-automatic function with a local stopped. That check is the flag's ONLY
+// reader in slang v12.2, so with the flag set an evaluation is exactly slang
+// v12.1's (static initializers skipped, ConstEvalStaticSkipped), which is the
+// evaluator every landed law was measured on. tryEval557 is ASTContext::
+// tryEval (ASTContext.cpp:280) plus the flag; rc557 is the flag for an
+// EvalContext the exporter builds itself.
+inline bool reqConstOn557() {
+    static const bool on = lawOn(557, "R11U557_REQCONST_OFF");
+    return on;
+}
+// Verifier fix (v11u557, R11V557_UNINITREAD_OFF): defined below body557.
+inline bool uninitStaticRead557(const Expression& e);
+inline bool uninitStaticRead557(const SubroutineSymbol& s);
+inline bitmask<EvalFlags> rc557(const Expression* e) {
+    return reqConstOn557() && !(e && uninitStaticRead557(*e))
+               ? bitmask<EvalFlags>(EvalFlags::RequireConstant)
+               : bitmask<EvalFlags>();
+}
+inline bitmask<EvalFlags> rc557(const SubroutineSymbol& s, const Expression* call) {
+    return reqConstOn557() && !uninitStaticRead557(s) && !(call && uninitStaticRead557(*call))
+               ? bitmask<EvalFlags>(EvalFlags::RequireConstant)
+               : bitmask<EvalFlags>();
+}
+inline ConstantValue tryEval557(const ASTContext& cx, const Expression& e) {
+    if (!reqConstOn557() || uninitStaticRead557(e))
+        return cx.tryEval(e);
+    bitmask<EvalFlags> f = EvalFlags::CacheResults | EvalFlags::RequireConstant;
+    if (cx.flags.has(ASTFlags::SpecifyBlock | ASTFlags::SpecparamInitializer))
+        f |= EvalFlags::SpecparamsAllowed;
+    EvalContext ec(cx, f);
+    return e.eval(ec);
+}
+
+// § repStructPatRebuild557 (r11u557, R11U557_REPSTRUCT_OFF) — Surelog compiles
+// a replicated pattern `'{N{a, b}}` from its text, whatever the target type:
+// vpiMultiAssignmentPatternOp over the count and a concat of ONE replica's
+// items (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4707).
+// slang v12.2 (commit bb7c1c743, ReplicatedAssignmentPatternExpression::
+// forStruct, AssignmentExpressions.cpp:1732) now binds a STRUCT-typed one as a
+// SimpleAssignmentPattern of N copies of the items, one per member, and drops
+// the count; v12.1 kept a ReplicatedAssignmentPatternExpression of the count
+// and the items bound to the first members' types. repPat557 rebuilds that
+// node: the items are the expansion's first replica (bound to the same member
+// types v12.1 used), the count is the syntax's count bound again. Abstains
+// (returns the expansion) when the count is not a literal, since a literal
+// binds the same in any scope and anything else needs the declaring scope.
+inline const Expression& repPat557(Compilation& comp, const Expression& e) {
+    static const bool on = lawOn(557, "R11U557_REPSTRUCT_OFF");
+    if (!on || e.kind != ExpressionKind::SimpleAssignmentPattern || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::AssignmentPatternExpression)
+        return e;
+    const syntax::AssignmentPatternSyntax* pat =
+        e.syntax->as<syntax::AssignmentPatternExpressionSyntax>().pattern.get();
+    if (!pat || pat->kind != syntax::SyntaxKind::ReplicatedAssignmentPattern ||
+        !e.type->getCanonicalType().isStruct())
+        return e;
+    auto& m = repPatRebuild557();
+    if (auto it = m.find(&e); it != m.end())
+        return *(const Expression*)it->second;
+    m[&e] = &e;
+    auto& rs = pat->as<syntax::ReplicatedAssignmentPatternSyntax>();
+    auto elems = e.as<SimpleAssignmentPatternExpression>().elements();
+    size_t n = rs.items.size();
+    auto ck = rs.countExpr->kind;
+    if (!n || elems.size() < n || elems.size() % n ||
+        (ck != syntax::SyntaxKind::IntegerLiteralExpression &&
+         ck != syntax::SyntaxKind::IntegerVectorExpression))
+        return e;
+    ASTContext cx(comp.getRoot(), LookupLocation::max);
+    auto& cnt = Expression::bind(*rs.countExpr, cx);
+    auto cv = tryEval557(cx, cnt);
+    if (cnt.bad() || !cv.isInteger() || cv.integer().hasUnknown() ||
+        cv.integer().template as<uint64_t>().value_or(0) != elems.size() / n)
+        return e;
+    auto* r = comp.emplace<ReplicatedAssignmentPatternExpression>(
+        *e.type, cnt, elems.subspan(0, n), e.sourceRange);
+    r->syntax = e.syntax;
+    m[&e] = r;
+    return *r;
+}
+
+// § subBodyListUnwrap557 (r11u557, R11U557_BODYLIST_OFF) — Surelog compiles a
+// subroutine's body item by item from its parse tree
+// (CompileHelper::compileFunction / compileTask,
+// third_party/Surelog/src/DesignCompile/CompileStmt.cpp:2653 / :2284), so one statement
+// it cannot resolve does not change the statements beside it. slang v12.2
+// (commit ef65ce82b, Statement::bindItems, source/ast/Statement.cpp:362-389)
+// now returns a body of two or more items as an InvalidStatement over the
+// StatementList when any item is bad, where v12.1 returned the list itself
+// with the bad item inside it. bindItems is called only for a subroutine body
+// (SubroutineSymbol::getBody, SubroutineSymbols.cpp:55), its wrapper carries
+// no syntax, and InvalidStatement has no visitStmts, so every emitter read of
+// the body lost the list (the begin wrapper, the item walk, every visitor).
+// body557 hands back the list, which is the v12.1 tree exactly.
+inline const Statement& body557(const SubroutineSymbol& s) {
+    auto& b = s.getBody();
+    static const bool on = lawOn(557, "R11U557_BODYLIST_OFF");
+    if (on && b.kind == StatementKind::Invalid && !b.syntax)
+        if (auto* ch = b.as<InvalidStatement>().child;
+            ch && ch->kind == StatementKind::List)
+            return *ch;
+    return b;
+}
+
+// § requireConstantEval557, verifier fix (v11u557, R11V557_UNINITREAD_OFF) —
+// Surelog's evalFunc (ExprEval.cpp:8377) gives a function's locals a TYPE
+// (`vars`, from func->Variables()) but no value: only an assignment
+// (evalStmt -> setValueInInstance) gives one. A local READ before any
+// assignment (`int c; c = c + n;`, `acc = acc + 2` in a loop) leaves a
+// ref_obj the reduction cannot fold, the call stays a func_call (grid
+// tools/probe/v11u557repro: a02, a16, a17, a19, golden func_call). slang's
+// RequireConstant evaluation gives a static local its type's default value
+// (0 / x) and folds it. So the flag is withheld (the evaluation is slang
+// v12.2's own, which fails on the static local: pristine) when the
+// expression reaches, through any user call, a subroutine whose static,
+// uninitialised local may be read before a definite assignment. Definite
+// assignment is a forward walk: a plain `v = rhs` (or a for initializer)
+// at the walk's level assigns v; a branch assigns what every arm assigns;
+// a loop body's assignments do not outlive the loop (do-while's do). Any
+// other read of a tracked local before that is a read. Automatic locals are
+// not tracked: slang v12.2 evaluates them as v12.1 did, flag or not.
+inline bool uninitStaticRead557(const SubroutineSymbol& s);
+inline bool uninitReadIn557(const Expression& e, const std::set<const Symbol*>* tracked,
+                            const std::set<const Symbol*>* asg) {
+    bool bad = false;
+    e.visit(makeVisitor(
+        [&](auto& v, const NamedValueExpression& nv) {
+            if (tracked && tracked->count(&nv.symbol) && !asg->count(&nv.symbol))
+                bad = true;
+            v.visitDefault(nv);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            if (!ce.isSystemCall())
+                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
+                    if (*sp && uninitStaticRead557(**sp))
+                        bad = true;
+            v.visitDefault(ce);
+        }));
+    return bad;
+}
+inline bool uninitStaticRead557(const Expression& e) {
+    static const bool on = fixOn(557, "R11V557_UNINITREAD_OFF");
+    return on && uninitReadIn557(e, nullptr, nullptr);
+}
+inline bool uninitStaticRead557(const SubroutineSymbol& s) {
+    static const bool on = fixOn(557, "R11V557_UNINITREAD_OFF");
+    if (!on)
+        return false;
+    auto& memo = uninitStaticRead557Memo();
+    if (auto it = memo.find(&s); it != memo.end())
+        return it->second == 2;
+    memo[&s] = 1; // in progress: a recursive call reads as clean
+    std::set<const Symbol*> tracked;
+    bool bad = false;
+    using Set = std::set<const Symbol*>;
+    auto chk = [&](const Expression* e, const Set& asg) {
+        if (e && !bad && uninitReadIn557(*e, &tracked, &asg))
+            bad = true;
+    };
+    auto assignTo = [&](const Expression& e, Set& asg) -> bool {
+        if (e.kind != ExpressionKind::Assignment)
+            return false;
+        auto& ae = e.as<AssignmentExpression>();
+        if (ae.isCompound())
+            return false;
+        // A select target (`d[1] = ...`, `st[0][2] = ...`) gives the root a
+        // value too (setValueInInstance); its indices are reads.
+        const Expression* l = &ae.left();
+        std::vector<const Expression*> idx;
+        while (true) {
+            if (l->kind == ExpressionKind::ElementSelect) {
+                idx.push_back(&l->as<ElementSelectExpression>().selector());
+                l = &l->as<ElementSelectExpression>().value();
+            }
+            else if (l->kind == ExpressionKind::RangeSelect) {
+                idx.push_back(&l->as<RangeSelectExpression>().left());
+                idx.push_back(&l->as<RangeSelectExpression>().right());
+                l = &l->as<RangeSelectExpression>().value();
+            }
+            else if (l->kind == ExpressionKind::MemberAccess) {
+                l = &l->as<MemberAccessExpression>().value();
+            }
+            else
+                break;
+        }
+        if (l->kind != ExpressionKind::NamedValue)
+            return false;
+        for (auto* x : idx)
+            chk(x, asg);
+        chk(&ae.right(), asg);
+        asg.insert(&l->as<NamedValueExpression>().symbol);
+        return true;
+    };
+    auto meet = [](const Set& a, const Set& b) {
+        Set r;
+        for (auto* x : a)
+            if (b.count(x))
+                r.insert(x);
+        return r;
+    };
+    std::function<void(const Statement&, Set&)> walk = [&](const Statement& st, Set& asg) {
+        if (bad)
+            return;
+        switch (st.kind) {
+            case StatementKind::List:
+                for (auto* c : st.as<StatementList>().list)
+                    walk(*c, asg);
+                return;
+            case StatementKind::Block:
+                walk(st.as<BlockStatement>().body, asg);
+                return;
+            case StatementKind::VariableDeclaration: {
+                auto& vs = st.as<VariableDeclStatement>().symbol;
+                if (auto* init = vs.getInitializer())
+                    chk(init, asg);
+                else if (vs.lifetime == VariableLifetime::Static)
+                    tracked.insert(&vs);
+                return;
+            }
+            case StatementKind::ExpressionStatement: {
+                auto& e = st.as<ExpressionStatement>().expr;
+                if (!assignTo(e, asg))
+                    chk(&e, asg);
+                return;
+            }
+            case StatementKind::Conditional: {
+                auto& cs = st.as<ConditionalStatement>();
+                for (auto& c : cs.conditions) {
+                    chk(c.expr, asg);
+                    if (c.pattern)
+                        bad = true;
+                }
+                Set a = asg;
+                walk(cs.ifTrue, a);
+                if (cs.ifFalse) {
+                    Set b = asg;
+                    walk(*cs.ifFalse, b);
+                    asg = meet(a, b);
+                }
+                return;
+            }
+            case StatementKind::Case: {
+                auto& cs = st.as<CaseStatement>();
+                chk(&cs.expr, asg);
+                std::optional<Set> all;
+                for (auto& g : cs.items) {
+                    for (auto* x : g.expressions)
+                        chk(x, asg);
+                    Set a = asg;
+                    walk(*g.stmt, a);
+                    all = all ? meet(*all, a) : a;
+                }
+                if (cs.defaultCase) {
+                    Set a = asg;
+                    walk(*cs.defaultCase, a);
+                    asg = all ? meet(*all, a) : a;
+                }
+                return;
+            }
+            case StatementKind::ForLoop: {
+                auto& fl = st.as<ForLoopStatement>();
+                for (auto* lv : fl.loopVars)
+                    chk(lv->getInitializer(), asg);
+                for (auto* i : fl.initializers)
+                    if (!assignTo(*i, asg))
+                        chk(i, asg);
+                chk(fl.stopExpr, asg);
+                Set b = asg;
+                walk(fl.body, b);
+                for (auto* x : fl.steps)
+                    chk(x, b);
+                return;
+            }
+            case StatementKind::WhileLoop: {
+                auto& wl = st.as<WhileLoopStatement>();
+                chk(&wl.cond, asg);
+                Set b = asg;
+                walk(wl.body, b);
+                return;
+            }
+            case StatementKind::DoWhileLoop: {
+                auto& dl = st.as<DoWhileLoopStatement>();
+                walk(dl.body, asg);
+                chk(&dl.cond, asg);
+                return;
+            }
+            case StatementKind::RepeatLoop: {
+                auto& rl = st.as<RepeatLoopStatement>();
+                chk(&rl.count, asg);
+                Set b = asg;
+                walk(rl.body, b);
+                return;
+            }
+            case StatementKind::ForeverLoop: {
+                Set b = asg;
+                walk(st.as<ForeverLoopStatement>().body, b);
+                return;
+            }
+            case StatementKind::Return:
+                chk(st.as<ReturnStatement>().expr, asg);
+                return;
+            case StatementKind::Break:
+            case StatementKind::Continue:
+            case StatementKind::Empty:
+                return;
+            default:
+                // Anything else: every tracked name it mentions is a read.
+                st.visit(makeVisitor(
+                    [&](auto& v, const NamedValueExpression& nv) {
+                        if (tracked.count(&nv.symbol) && !asg.count(&nv.symbol))
+                            bad = true;
+                        v.visitDefault(nv);
+                    },
+                    [&](auto& v, const CallExpression& ce) {
+                        chk(&ce, asg);
+                        v.visitDefault(ce);
+                    }));
+                return;
+        }
+    };
+    Set asg;
+    walk(body557(s), asg);
+    memo[&s] = bad ? 2 : 3;
+    return bad;
+}
+
 // § impTdParamCaFoldTs471 (r11u471): a module's import copy of a package
 // parameter typed by a TYPEDEF of a vector, whose definition typespec is
 // deferred past the typedef listing (ParamEmit's deferAggTs branch), keyed to its

@@ -1143,4 +1143,21 @@ inline std::vector<UnitRefPa552>& unitRefPas552() {
     return v;
 }
 
+// --- pass 557 (r11u557) ---
+// § repStructPatRebuild557: a struct-typed SimpleAssignmentPattern slang v12.2
+// expanded from a replicated pattern `'{N{...}}`, keyed to the
+// ReplicatedAssignmentPatternExpression rebuilt from it (itself when the law
+// abstains); both slang::ast::Expression, held as void pointers here.
+inline std::map<const void*, const void*>& repPatRebuild557() {
+    static std::map<const void*, const void*> v;
+    return v;
+}
+// § requireConstantEval557, verifier fix (v11u557): per subroutine, whether a
+// static uninitialised local may be read before its first assignment
+// (1 in progress, 2 yes, 3 no); keyed by the slang::ast::SubroutineSymbol.
+inline std::map<const void*, int>& uninitStaticRead557Memo() {
+    static std::map<const void*, int> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

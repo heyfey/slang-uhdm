@@ -8465,7 +8465,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         // via the normal instance context.
                                         ASTContext ec(*currentScope,
                                                       LookupLocation::max);
-                                        if (auto cv = ec.tryEval(e);
+                                        if (auto cv = tryEval557(ec, e);
                                             cv && cv.isInteger())
                                             return cv;
                                         return std::nullopt;
@@ -9385,7 +9385,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 if (auto* l = emitOvHier(op, bsx.left))
                                     operands->push_back(l);
                                 int64_t rval = 1;
-                                if (auto rcv = bctx.tryEval(bin.right());
+                                if (auto rcv = tryEval557(bctx, bin.right());
                                     rcv && rcv.isInteger())
                                     rval = *rcv.integer().as<int64_t>();
                                 operands->push_back(
@@ -9645,7 +9645,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         bsyn->as<syntax::BinaryExpressionSyntax>()
                                             .right;
                                 int64_t rval = 1;
-                                if (auto rcv = bctx.tryEval(bin.right());
+                                if (auto rcv = tryEval557(bctx, bin.right());
                                     rcv && rcv.isInteger())
                                     rval = *rcv.integer().as<int64_t>();
                                 if (rsub)
@@ -9801,7 +9801,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 if (auto* l = emitSymCall(op, bsx.left))
                                     operands->push_back(l);
                                 int64_t rval = 1;
-                                if (auto rcv = bctx.tryEval(bin.right());
+                                if (auto rcv = tryEval557(bctx, bin.right());
                                     rcv && rcv.isInteger())
                                     rval = *rcv.integer().as<int64_t>();
                                 operands->push_back(
@@ -9911,7 +9911,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             ASTContext dctx(*ifaceDefaultScope, LookupLocation::max);
                             auto& dbe = Expression::bind(*bsyn, dctx);
                             if (!dbe.bad())
-                                if (auto dcv = dctx.tryEval(dbe);
+                                if (auto dcv = tryEval557(dctx, dbe);
                                     dcv && dcv.isInteger() &&
                                     !dcv.integer().hasUnknown())
                                     value = *dcv.integer().as<int64_t>();
@@ -14453,7 +14453,7 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                             return SVInt::concat(parts9);
                         }
                         ASTContext ectx9(et, LookupLocation::max);
-                        auto lv9 = ectx9.tryEval(s9);
+                        auto lv9 = tryEval557(ectx9, s9);
                         if (lv9.isInteger() && !lv9.integer().hasUnknown())
                             return lv9.integer();
                         return std::nullopt;
@@ -14531,7 +14531,7 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                                     txt8 += ",";
                                 first8 = false;
                                 ASTContext ectx8(et, LookupLocation::max);
-                                auto v8 = ectx8.tryEval(so8);
+                                auto v8 = tryEval557(ectx8, so8);
                                 if (v8.isInteger() &&
                                     !v8.integer().hasUnknown() &&
                                     so8.kind == ExpressionKind::NamedValue) {
@@ -29330,7 +29330,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     (sysName == "$bits" || sysName == "$size" || sysName == "$clog2")) {
                     ASTContext bctx(*currentScope, LookupLocation::max);
                     auto& bound = Expression::bind(syn.as<syntax::ExpressionSyntax>(), bctx);
-                    if (auto cv = bctx.tryEval(bound); cv && cv.isInteger()) {
+                    if (auto cv = tryEval557(bctx, bound); cv && cv.isInteger()) {
                         auto* c = s.MakeConstant();
                         std::string digits =
                             cv.integer().toString(LiteralBase::Decimal, false);
@@ -32341,7 +32341,7 @@ bool UhdmExporter::srlgBoundCallDim(const syntax::ExpressionSyntax* es,
             return false;
         }
         ASTContext lctx(comp.getRoot(), LookupLocation::max);
-        auto cv = lctx.tryEval(e);
+        auto cv = tryEval557(lctx, e);
         if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
             return false;
         auto iv = cv.integer().as<int64_t>();

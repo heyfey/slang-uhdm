@@ -840,6 +840,7 @@ void UhdmExporter::evalReachedCallees(
                     // both when the fold needs state this model does not keep.
                     ASTContext actx(comp.getRoot(), LookupLocation::max);
                     EvalContext ec(actx, EvalFlags::IsScript);
+                    ec.flags |= rc557(cs.conditions.empty() ? nullptr : cs.conditions[0].expr.get()); // § requireConstantEval557
                     ec.pushEmptyFrame();
                     ConstantValue cv = cs.conditions.size() == 1
                                            ? cs.conditions[0].expr->eval(ec)
@@ -896,7 +897,7 @@ void UhdmExporter::evalReachedCallees(
                     return false;
             }
         };
-        walk(sub.getBody(), outCallees);
+        walk(body557(sub), outCallees);
     }
 }
 
@@ -1204,7 +1205,7 @@ bool UhdmExporter::subBodyEvaluated60(const SubroutineSymbol& sub) {
                 if (!seen60.insert(&s0).second)
                     return;
                 bool poisoned60 = false;
-                s0.getBody().visit(makeVisitor(
+                body557(s0).visit(makeVisitor(
                     [&](auto& v0, const CallExpression& ce0) {
                         if (!ce0.isSystemCall())
                             if (auto* sp0 = std::get_if<const SubroutineSymbol*>(
@@ -1220,7 +1221,7 @@ bool UhdmExporter::subBodyEvaluated60(const SubroutineSymbol& sub) {
                 if (poisoned60)
                     return;
                 evaldBodies60.insert(&s0);
-                s0.getBody().visit(makeVisitor(
+                body557(s0).visit(makeVisitor(
                     [&](auto& v0, const CallExpression& ce0) {
                         if (!ce0.isSystemCall())
                             if (auto* sp0 = std::get_if<const SubroutineSymbol*>(
@@ -1284,7 +1285,7 @@ bool UhdmExporter::subEvaluatedFromParamInit(const SubroutineSymbol& sub) {
             [&](const SubroutineSymbol& s0) {
                 if (!reached.insert(&s0).second)
                     return;
-                s0.getBody().visit(makeVisitor(
+                body557(s0).visit(makeVisitor(
                     [&](auto& v, std::derived_from<Expression> auto& e) {
                         walkExpr(e);
                         v.visitDefault(e);
@@ -1426,7 +1427,7 @@ void UhdmExporter::buildMemberActualLeak() {
         work.pop_back();
         std::vector<const SubroutineSymbol*> callees;
         BodyCallScan bs(callees);
-        sub->getBody().visit(bs);
+        body557(*sub).visit(bs);
         for (auto* c : callees)
             if (reached.insert(c).second)
                 work.push_back(c);
@@ -1435,7 +1436,7 @@ void UhdmExporter::buildMemberActualLeak() {
     for (auto* sub : reached) {
         // Unwrap to the statement list Surelog's evalBlock_ walks: the
         // function's `begin ... end`, whose declarations are vpiVariables.
-        const slang::ast::Statement* cur = &sub->getBody();
+        const slang::ast::Statement* cur = &body557(*sub);
         std::vector<const slang::ast::Statement*> stmts;
         for (int guard = 0; guard < 8; guard++) {
             if (cur->kind == StatementKind::Block) {
@@ -6411,7 +6412,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     // The window is the body's own, and nothing else:
                     // classMethodNoBind (`classScope && !oob`) and
                     // unitSubNoBind9 are set here exactly as
-                    // emitTaskFuncs sets them around `emitStmt(sub.getBody())`
+                    // emitTaskFuncs sets them around `emitStmt(body557(sub))`
                     // below.  MEASURED, arm v1/v2, cell -> golden:
                     //   package free function / task   `int b = a`  -> BIND
                     //   module   function / task       `int b = a`  -> BIND
@@ -9963,7 +9964,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         bool savedBodyIo9 = tfBodyTfItems9;
         auto savedBodyPa9 = std::move(tfBodyPa9);
         auto savedBodyPaAnch9 = std::move(tfBodyPaAnchor9);
-        tfBodyStmt9 = (const void*)&sub.getBody();
+        tfBodyStmt9 = (const void*)&body557(sub);
         tfBodyTfItems9 = !blockItems9;
         tfBodyPa9 = taskBodyPa9;
         tfBodyPaAnchor9 = taskBodyPaAnchor9;
@@ -9998,7 +9999,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // along (a written lifetime behind a class-item qualifier).
         auto* body = (qualCtor27 || qualLifetime46)
                          ? nullptr
-                         : emitStmt(sub.getBody(), tf, fullName, funcMap);
+                         : emitStmt(body557(sub), tf, fullName, funcMap);
         // § unitOobBodyRefChainName432 (r11u432, R11U432_UNITOOBREF_OFF;
         // cases tests/probe/r11u432repro/cases/TN; sv-tests hdlconvertor
         // p193_2's fullname cells) — in the body of a $unit class's
@@ -10131,8 +10132,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // statement walk starts past it and counts zero (t37b c_np_s_0,
         // uvm_table_printer::new / every empty uvm_*_phase::new).
         if (tfBodyCtorNoPorts27 && body &&
-            sub.getBody().kind != StatementKind::List &&
-            isSuperNewStmt27(sub.getBody()))
+            body557(sub).kind != StatementKind::List &&
+            isSuperNewStmt27(body557(sub)))
             body = nullptr;
         // § thisSuperNewAssignNoStmt3 — CALL SITE 5 of 5: a body slang did NOT
         // wrap in a StatementList reaches emitStmt's ExpressionStatement arm
@@ -10145,8 +10146,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // at this point — it is restored on the next line — so it is the
         // constructor test, matching the `super.new` drop just above.
         if (body && !tfBodyCtor27 &&
-            sub.getBody().kind != StatementKind::List &&
-            thisSuperNewAssignNoStmt3(sub.getBody()))
+            body557(sub).kind != StatementKind::List &&
+            thisSuperNewAssignNoStmt3(body557(sub)))
             body = nullptr;
         tfBodyCtor27 = savedCtor27;
         tfBodyCtorNoPorts27 = savedCtorNP27;
@@ -10239,7 +10240,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             for (auto& pr9 : taskBodyPaAnchor9)
                 if (pr9.start())
                     items9.push_back(pr9);
-            const Statement& bstmt9 = sub.getBody();
+            const Statement& bstmt9 = body557(sub);
             items9.push_back(bstmt9.syntax ? bstmt9.syntax->sourceRange()
                                            : bstmt9.sourceRange);
             std::stable_sort(items9.begin(), items9.end(),
@@ -10709,7 +10710,7 @@ struct Emu497 {
         pureBody[&sub] = rec521;
         bool ok = sub.subroutineKind == slang::ast::SubroutineKind::Function;
         if (ok) {
-            sub.getBody().visit(makeVisitor(
+            body557(sub).visit(makeVisitor(
                 [&](auto& v, const slang::ast::NamedValueExpression& nv) {
                     if (!isLocalOf(nv.symbol, sub))
                         ok = false;
@@ -11636,7 +11637,7 @@ struct Emu497 {
                 return true;
             slang::ast::ASTContext cx(*ps.getParentScope(), slang::ast::LookupLocation::max);
             auto& be = slang::ast::Expression::bind(*ix, cx);
-            slang::ConstantValue cv = cx.tryEval(be);
+            slang::ConstantValue cv = tryEval557(cx, be);
             if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
                 return true;
             auto w = (bitwidth_t)pt.getBitWidth();
@@ -11720,7 +11721,7 @@ struct Emu497 {
             else {
                 slang::ast::ASTContext cx(sub.getCompilation().getRoot(),
                                           slang::ast::LookupLocation::max);
-                slang::ConstantValue cv = cx.tryEval(*args[i]);
+                slang::ConstantValue cv = tryEval557(cx, *args[i]);
                 if (cv && cv.isInteger() && !cv.integer().hasUnknown())
                     v = cv;
             }
@@ -11731,6 +11732,7 @@ struct Emu497 {
                 return false;
         slang::ast::EvalContext ctx(slang::ast::ASTContext(
             *sub.getParentScope(), slang::ast::LookupLocation::max));
+        ctx.flags |= rc557(sub, &ce); // § requireConstantEval557
         if (!ctx.pushFrame(sub, ce.sourceRange.start(), slang::ast::LookupLocation::max))
             return false;
         Frame f{&ctx, &sub};
@@ -11764,7 +11766,7 @@ struct Emu497 {
         const bool reentry521 = !active.insert(&sub).second;
         if (reentry521)
             ++recDepth521;
-        stmt(f, sub.getBody());
+        stmt(f, body557(sub));
         if (reentry521)
             --recDepth521;
         else
@@ -11908,7 +11910,7 @@ static bool topReach497(const Expression& root, const CallExpression& call) {
             if (!sp || !*sp)
                 return false;
             ASTContext cx((*sp)->getCompilation().getRoot(), LookupLocation::max);
-            slang::ConstantValue cv = cx.tryEval(*co.conditions[0].expr);
+            slang::ConstantValue cv = tryEval557(cx, *co.conditions[0].expr);
             if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
                 return false;
             const bool tk = (bool)cv.integer().reductionOr();
@@ -12210,7 +12212,7 @@ struct Trig497
                     v.visitDefault(ce);
                 }));
         };
-        auto& b = sub.getBody();
+        auto& b = body557(sub);
         if (b.kind == slang::ast::StatementKind::List) {
             for (auto* it : b.as<slang::ast::StatementList>().list)
                 take(*it);
