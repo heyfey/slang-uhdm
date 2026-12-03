@@ -10859,11 +10859,37 @@ struct Emu497 {
         }));
         return ok;
     }
+    // Every call into slang's evaluator on a frame of this emulator goes
+    // through here.  slang requires a temporary for EVERY formal of the
+    // subroutine a frame was pushed for: a diagnostic raised during the
+    // evaluation (a `new`, a non-constant call) prints the call with its
+    // arguments, and reportFrame (third_party/slang/source/ast/EvalContext.cpp)
+    // dereferences `frame.temporaries.find(arg)` behind an assert that a
+    // release build compiles out.  This emulator keeps a formal ABSENT while
+    // its value is not known (absence is its "not set" state: allSet, assign,
+    // runCall), so that read was of the map's end: undefined behaviour, which
+    // one toolchain survived and another turned into `std::visit: variant is
+    // valueless` or a crash (tests/probe/r11u296repro/cases/CI/ci01, ci03,
+    // ci04, ci13, ci14).  For the time of the call each absent formal holds an
+    // unset value, and is absent again afterwards: an unset value reads as a
+    // failed evaluation, exactly as the absent one did.
+    slang::ConstantValue slangEval(Frame& f, const Expression& e) {
+        std::vector<const slang::ast::ValueSymbol*> unset;
+        for (auto* fa : f.sub->getArguments())
+            if (!f.ctx->findLocal(fa)) {
+                *f.ctx->createLocal(fa) = slang::ConstantValue();
+                unset.push_back(fa);
+            }
+        slang::ConstantValue cv = e.eval(*f.ctx);
+        for (auto* fa : unset)
+            f.ctx->deleteLocal(fa);
+        return cv;
+    }
     std::optional<slang::ConstantValue> eval(Frame& f, const Expression& e,
                                              bool params = false) {
         if (!pureExpr(e, *f.sub, params) || !allSet(f, e))
             return std::nullopt;
-        slang::ConstantValue cv = e.eval(*f.ctx);
+        slang::ConstantValue cv = slangEval(f, e);
         if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
             return std::nullopt;
         return cv;
@@ -11097,7 +11123,7 @@ struct Emu497 {
         std::optional<slang::ConstantValue> v;
         if (ae && arith) {
             if (f.ctx->findLocal(vs) && pureExpr(*ae, *f.sub, true) && allSet(f, *ae)) {
-                slang::ConstantValue cv = ae->eval(*f.ctx);
+                slang::ConstantValue cv = slangEval(f, *ae);
                 if (cv && cv.isInteger() && !cv.integer().hasUnknown())
                     v = cv;
             }
@@ -11228,7 +11254,7 @@ struct Emu497 {
                                     ok = false;
                             slang::ConstantValue cv;
                             if (ok)
-                                cv = ae.eval(*f.ctx);
+                                cv = slangEval(f, ae);
                             // kept with its unwritten bits unknown, as
                             // setValueInInstance fills them with `x`
                             auto* now = f.ctx->findLocal(vs);
@@ -11277,7 +11303,7 @@ struct Emu497 {
                     bool ok = f.ctx->findLocal(vs) && pureExpr(e, *f.sub) && allSet(f, e);
                     slang::ConstantValue cv;
                     if (ok)
-                        cv = e.eval(*f.ctx);
+                        cv = slangEval(f, e);
                     if (!ok || !cv) {
                         if (f.ctx->findLocal(vs))
                             f.ctx->deleteLocal(vs);
