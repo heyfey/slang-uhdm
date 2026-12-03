@@ -99,6 +99,10 @@ def portable(text, **roots):
     machine equals the csv of another: the repository root is dropped, each
     `name=path` root becomes `name` (the harnesses pass their work directory
     as `<work>`), the home directory becomes `~`."""
+    # The corpus roots can be overridden to another location (SURELOG_ROOT,
+    # UHDM2RTLIL_TESTS): they read as their place in the repository.
+    roots = dict({'third_party/Surelog': SURELOG_ROOT,
+                  'third_party/uhdm2rtlil/test': UHDM2RTLIL_TESTS}, **roots)
     subs = [(os.path.realpath(p), n) for n, p in roots.items() if p]
     subs += [(p, n) for n, p in roots.items() if p]
     subs += [(os.path.realpath(REPO_ROOT) + os.sep, ''), (REPO_ROOT + os.sep, '')]
@@ -723,8 +727,10 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # The corpora share test names (CaseInside, VarSelect, ...), so the workdir
     # must be disambiguated by the test's source dir or a stale slang.uhdm from
     # the other corpus silently un-rejects a SLANG_REJECT row.
+    # The hash is of the portable path (relative to the corpus root), so a
+    # row's work directory has the same name in every checkout.
     work = os.path.join(workroot, mode,
-                        name + '-' + hashlib.sha1(dirpath.encode()).hexdigest()[:8])
+                        name + '-' + hashlib.sha1(portable(dirpath).encode()).hexdigest()[:8])
     os.makedirs(work, exist_ok=True)
 
     # Golden side: cache first (immutable per Surelog binary + dir + argv).

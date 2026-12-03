@@ -6,6 +6,10 @@
 
 # GOLDEN EQUIVALENCE — phase 2 of the convergence campaign
 
+> The counts in sections 1, 3 and 4 are those of the v1.87 matrix, where this
+> document was written and its target reached. The counts of the branch you
+> are on are in README.md (Test status) and in `results/`.
+
 The method of the campaign is in AGENTS.md and `.agents/skills/`. This document defines **phase 2**: what "equal to golden" means now that
 phase 1 (uhdm2rtlil 0 DIFF) is done, and how to measure and drive it.
 

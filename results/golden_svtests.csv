@@ -240,7 +240,7 @@ chapter-18/18.17.2--if-else-production-statements_0.sv,EQUAL,,equal
 chapter-18/18.17.2--if-else-production-statements_0_fail.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_0_fail.sv:23:20: error: use of undeclared identifier 'switch',
 chapter-18/18.17.2--if-else-production-statements_2.sv,EQUAL,,equal
 chapter-18/18.17.2--if-else-production-statements_2_fail.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_2_fail.sv:23:18: error: use of undeclared identifier 'switch',
-chapter-18/18.17.3--case-production-statements_0.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-18/18.17.3--case-production-statements_0.sv:23:18: Syntax error: extraneous input ';' expecting {''b0'; ''b1'; ''B0'; ,
+chapter-18/18.17.3--case-production-statements_0.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-18/18.17.3--case-production-statements_0.sv:23:18: Syntax error: extraneous input ';' expecting {''b0'; ''b1'; ''B0'; ''B1';,
 chapter-18/18.17.3--case-production-statements_0_fail.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.17.3--case-production-statements_0_fail.sv:22:20: error: use of undeclared identifier 'switch',
 chapter-18/18.17.4--repeat-production-statements_0.sv,EQUAL,,equal
 chapter-18/18.17.5--interleaving-productions-rand-join_0.sv,EQUAL,,equal
@@ -254,7 +254,7 @@ chapter-18/18.4.2--randc-modifier.sv,EQUAL,,equal
 chapter-18/18.5--constraint-blocks_0.sv,EQUAL,,equal
 chapter-18/18.5--constraint-blocks_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.1--explicit-external-constraint_0.sv,EQUAL,,equal
-chapter-18/18.5.1--explicit-external-constraint_1.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.1--explicit-external-constraint_1.sv:20:23: error: implementation not found in parent scope for 'c' [-Wmember-impl-not-foun,
+chapter-18/18.5.1--explicit-external-constraint_1.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.1--explicit-external-constraint_1.sv:20:23: error: implementation not found in parent scope for 'c' [-Wmember-impl-not-found],
 chapter-18/18.5.1--explicit-external-constraint_2.sv,DIFFERENT,decompile:,
 chapter-18/18.5.1--implicit-external-constraint_0.sv,EQUAL,,equal
 chapter-18/18.5.1--implicit-external-constraint_1.sv,EQUAL,,equal
@@ -284,7 +284,7 @@ chapter-18/18.5.2--constraint-inheritance_0.sv,EQUAL,,equal
 chapter-18/18.5.2--constraint-inheritance_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.2--pure-constraint_0.sv,EQUAL,,equal
 chapter-18/18.5.2--pure-constraint_1.sv,DIFFERENT,decompile:,
-chapter-18/18.5.2--pure-constraint_2.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.2--pure-constraint_2.sv:22:10: error: 'a2' cannot inherit from virtual class 'a' without providing an implementation for pu,
+chapter-18/18.5.2--pure-constraint_2.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.2--pure-constraint_2.sv:22:10: error: 'a2' cannot inherit from virtual class 'a' without providing an implementation for pure con,
 chapter-18/18.5.2--pure-constraint_3.sv,EQUAL,,equal
 chapter-18/18.5.3--set-membership_0.sv,EQUAL,,equal
 chapter-18/18.5.3--set-membership_1.sv,DIFFERENT,decompile:,
@@ -339,7 +339,7 @@ chapter-20/20.10--error.sv,EQUAL,,equal
 chapter-20/20.10--fatal.sv,EQUAL,,equal
 chapter-20/20.10--info.sv,EQUAL,,equal
 chapter-20/20.10--warning.sv,EQUAL,,equal
-chapter-20/20.14--coverage.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-20/20.14--coverage.sv:28:46: Syntax error: no viable alternative at input 'module top();\n    int unsigned i;\n    rea,
+chapter-20/20.14--coverage.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-20/20.14--coverage.sv:28:46: Syntax error: no viable alternative at input 'module top();\n    int unsigned i;\n    real r;\n,
 chapter-20/20.15--dist_chi_square.sv,EQUAL,,equal
 chapter-20/20.15--dist_erlang.sv,EQUAL,,equal
 chapter-20/20.15--dist_exponential.sv,EQUAL,,equal
@@ -474,7 +474,7 @@ chapter-22/22.6--ifdef-nested.sv,EQUAL,,equal
 chapter-22/22.7--timescale-basic-1.sv,EQUAL,,equal
 chapter-22/22.7--timescale-basic-2.sv,EQUAL,,equal
 chapter-22/22.7--timescale-basic-3.sv,BOTH_REJECT,sv-tests/tests/chapter-22/22.7--timescale-basic-3.sv:17:12: error: time scale must have a value of 1; 10; or 100,
-chapter-22/22.7--timescale-basic-4.sv,BOTH_REJECT,sv-tests/tests/chapter-22/22.7--timescale-basic-4.sv:17:19: error: time precision must be at least as precise as the time unit (i.e. it cannot be a longer,
+chapter-22/22.7--timescale-basic-4.sv,BOTH_REJECT,sv-tests/tests/chapter-22/22.7--timescale-basic-4.sv:17:19: error: time precision must be at least as precise as the time unit (i.e. it cannot be a longer unit ,
 chapter-22/22.7--timescale-module.sv,EQUAL,,equal
 chapter-22/22.7--timescale-reset.sv,EQUAL,,equal
 chapter-22/22.8--default_nettype-redefinition.sv,EQUAL,,equal
@@ -584,10 +584,10 @@ chapter-6/6.19.1--enum_typedef.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence_range.sv,EQUAL,,equal
 chapter-6/6.19.3--enum_type_checking.sv,EQUAL,,equal
-chapter-6/6.19.3--enum_type_checking_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.3--enum_type_checking_inv.sv:22:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you mis,
+chapter-6/6.19.3--enum_type_checking_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.3--enum_type_checking_inv.sv:22:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you missing a,
 chapter-6/6.19.4--enum_numerical_expr.sv,EQUAL,,equal
 chapter-6/6.19.4--enum_numerical_expr_cast.sv,EQUAL,,equal
-chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.4--enum_numerical_expr_no_cast.sv:23:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are yo,
+chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.4--enum_numerical_expr_no_cast.sv:23:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you miss,
 chapter-6/6.19.5.1--enum_first.sv,EQUAL,,equal
 chapter-6/6.19.5.2--enum_last.sv,EQUAL,,equal
 chapter-6/6.19.5.3--enum_next.sv,EQUAL,,equal
@@ -611,7 +611,7 @@ chapter-6/6.20.5--specparam_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.20.5-
 chapter-6/6.20.6--const.sv,EQUAL,,equal
 chapter-6/6.23--localparam_type_decl.sv,EQUAL,,equal
 chapter-6/6.23--type_op.sv,EQUAL,,equal
-chapter-6/6.23--type_op_compare.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-6/6.23--type_op_compare.sv:18:19: Syntax error: no viable alternative at input 'module top #( parameter type T = type(,
+chapter-6/6.23--type_op_compare.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-6/6.23--type_op_compare.sv:18:19: Syntax error: no viable alternative at input 'module top #( parameter type T = type(logic[,
 chapter-6/6.24.1--cast_op.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_fn.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_task.sv,EQUAL,,equal
@@ -751,7 +751,7 @@ chapter-8/8.22--dynamic_method_lookup.sv,EQUAL,,equal
 chapter-8/8.23--scope_resolution.sv,EQUAL,,equal
 chapter-8/8.24--out_of_block_methods.sv,EQUAL,,equal
 chapter-8/8.25--parametrized_class_extend.sv,EQUAL,,equal
-chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing pa,
+chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing paramete,
 chapter-8/8.25.1--parametrized_class_scope_resolution.sv,EQUAL,,equal
 chapter-8/8.26.2--implements.sv,EQUAL,,equal
 chapter-8/8.26.2--implements_extends.sv,EQUAL,,equal
@@ -765,11 +765,11 @@ chapter-8/8.26.5--cast_between_interface_classes.sv,SLANG_ONLY,[  ERROR] : 2,
 chapter-8/8.26.5--implemented_class_handle.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-8/8.26.5--invalid_interface_instantiation.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.5--invalid_interface_instantiation.sv:26:23: error: cannot create instance of interface class 'ihello',
 chapter-8/8.26.6.1--name_conflict_resolved.sv,EQUAL,,equal
-chapter-8/8.26.6.1--name_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in,
+chapter-8/8.26.6.1--name_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in its s,
 chapter-8/8.26.6.2--parameter_type_conflict.sv,EQUAL,,equal
-chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from ',
+chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from 'ic1',
 chapter-8/8.26.6.3--diamond_relationship.sv,EQUAL,,equal
-chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from ',
+chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from 'ibase',
 chapter-8/8.26.7--partial_implementation.sv,EQUAL,,equal
 chapter-8/8.27--forward_declaration.sv,EQUAL,,equal
 chapter-8/8.4--instantiation.sv,EQUAL,,equal
@@ -928,10 +928,10 @@ generated/basejump/bsg_cache_BaseJumpSTL_bsg_nonsynth_cache_axe_tracer.sv,EQUAL,
 generated/basejump/bsg_cache_BaseJumpSTL_bsg_wormhole_to_cache_dma_fanout.sv,EQUAL,,equal
 generated/basejump/bsg_cache_BaseJumpSTL_bsg_wormhole_to_cache_dma_inorder.sv,EQUAL,,equal
 generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen.sv,EQUAL,,equal
-generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc.sv:10:8: error: design element does not have a time scale defined but others in ,
-generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc_v3.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc_v3.sv:10:8: error: design element does not have a time scale defined but others ,
+generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc.sv:10:8: error: design element does not have a time scale defined but others in the de,
+generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc_v3.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_osc_v3.sv:10:8: error: design element does not have a time scale defined but others in the,
 generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_clk_gen_v3.sv,EQUAL,,equal
-generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_dly_line.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_dly_line.sv:10:8: error: design element does not have a time scale defined but others in the,
+generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_dly_line.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_dly_line.sv:10:8: error: design element does not have a time scale defined but others in the desig,
 generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_dram_clk_gen.sv,EQUAL,,equal
 generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_edge_balanced_mux4.sv,EQUAL,,equal
 generated/basejump/bsg_clk_gen_BaseJumpSTL_bsg_nonsynth_clk_watcher.sv,EQUAL,,equal
@@ -1002,7 +1002,7 @@ generated/basejump/bsg_dataflow_BaseJumpSTL_bsg_two_fifo.sv,EQUAL,,equal
 generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc.sv,EQUAL,,equal
 generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_clk_rst_gen.sv,EQUAL,,equal
 generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_controller.sv,EQUAL,,equal
-generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_dly_line_v3.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_dly_line_v3.sv:10:8: error: design element does not have a time scale defined but others in ,
+generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_dly_line_v3.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_dly_line_v3.sv:10:8: error: design element does not have a time scale defined but others in the de,
 generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_phy.sv,EQUAL,,equal
 generated/basejump/bsg_dmc_BaseJumpSTL_bsg_dmc_sys_cfg_gen.sv,EQUAL,,equal
 generated/basejump/bsg_fpu_BaseJumpSTL_bsg_fpu_add_sub.sv,EQUAL,,equal
@@ -1228,7 +1228,7 @@ generated/basejump/bsg_tag_BaseJumpSTL_bsg_tag_master_decentralized.sv,EQUAL,,eq
 generated/basejump/bsg_tag_BaseJumpSTL_bsg_tag_trace_replay.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_ascii_writer.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_axi_mem.sv,EQUAL,,equal
-generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_clock_gen.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_clock_gen.sv:10:8: error: design element does not have a time scale defined but others,
+generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_clock_gen.sv,SURELOG_ONLY,sv-tests/tests/generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_clock_gen.sv:10:8: error: design element does not have a time scale defined but others in th,
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_clock_gen_plusarg.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_delay_line.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_dpi_clock_gen.sv,EQUAL,,equal
@@ -1320,7 +1320,7 @@ generated/equality_operators_sim/11.4.5--equality_operator_6.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_7.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_8.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_9.sv,EQUAL,,equal
-generated/fusesoc/ibex-sim.sv,SURELOG_ONLY,sv-tests/build/lowrisc_ibex_ibex_simple_system_0/src/lowrisc_lint_common_0.1/tools/verilator/common.vlt:7:1: error: unknown macro or compiler directive '`,
+generated/fusesoc/ibex-sim.sv,SURELOG_ONLY,sv-tests/build/lowrisc_ibex_ibex_simple_system_0/src/lowrisc_lint_common_0.1/tools/verilator/common.vlt:7:1: error: unknown macro or compiler directive '`verila,
 generated/fx68k/fx68k.sv,EQUAL,,equal
 generated/hdlconv/expected_hdlconvertor_arbiter_tb.sv,EQUAL,,equal
 generated/hdlconv/expected_hdlconvertor_cam.sv,EQUAL,,equal
@@ -1349,7 +1349,7 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p142.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p147.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p148.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p154_1.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p154_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p154_2.sv:8:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from,
+generated/hdlconv_std2012/hdlconvertor_std2012_p154_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p154_2.sv:8:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
 generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p49.sv,EQUAL,,equal
@@ -1360,7 +1360,7 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p84.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p88.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p90.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p91.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p94.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p94.sv:28:15: error: no implicit conversion from 'sub.t_5' to 'sub.t_5'; explicit conversion,
+generated/hdlconv_std2012/hdlconvertor_std2012_p94.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p94.sv:28:15: error: no implicit conversion from 'sub.t_5' to 'sub.t_5'; explicit conversion exist,
 generated/hdlconv_std2017/hdlconvertor_std2017_p124.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p126.sv,EQUAL,,equal
@@ -1387,14 +1387,14 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p188.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p188_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p189.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p190.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p190_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p190_2.sv:6:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from,
+generated/hdlconv_std2017/hdlconvertor_std2017_p190_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p190_2.sv:6:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
 generated/hdlconv_std2017/hdlconvertor_std2017_p193.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p193_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p194.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p196.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p198.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p198.sv:23:25: error: cannot extend or implement an incomplete forward typedef,
 generated/hdlconv_std2017/hdlconvertor_std2017_p199.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p200.sv:10:20: error: return type 'bit' of virtual method 'funcBase' does not match 'string',
+generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p200.sv:10:20: error: return type 'bit' of virtual method 'funcBase' does not match 'string' decla,
 generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p203.sv,EQUAL,,equal
@@ -1422,9 +1422,9 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p334.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p347.sv:26:32: error: could not resolve hierarchical path name 'p',
 generated/hdlconv_std2017/hdlconvertor_std2017_p348.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p371.sv:31:12: error: implicit named port 'clk' of type 'logic' connects to value of inequiv,
+generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p371.sv:31:12: error: implicit named port 'clk' of type 'logic' connects to value of inequivalent ,
 generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p372.sv:5:8: error: duplicate definition of 'm' [-Wduplicate-definition],
-generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a ,
+generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p475.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p482.sv,SLANG_ONLY,[  ERROR] : 3,
@@ -1472,7 +1472,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p728.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p729.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs ',
+generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs 'm.n.m.,
 generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p751.sv:40:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p752.sv:16:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
@@ -1488,7 +1488,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p765.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p766.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p770.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p771.sv,SLANG_ONLY,[  ERROR] : 6,
-generated/hdlconv_std2017/hdlconvertor_std2017_p774.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p774.sv:18:12: error: no implicit conversion from 'logic signed[31:0]' to 'choice'; explicit,
+generated/hdlconv_std2017/hdlconvertor_std2017_p774.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p774.sv:18:12: error: no implicit conversion from 'logic signed[31:0]' to 'choice'; explicit conve,
 generated/hdlconv_std2017/hdlconvertor_std2017_p776.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p779.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p779.sv:14:9: error: duplicate definition of 'p' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p780.sv,EQUAL,,equal
@@ -2066,36 +2066,36 @@ generated/utd-sv/utd-sv_tlu_incr64.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_tlu_prencoder16.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_unconnected_drive.sv,EQUAL,,equal
 generated/uvm-examples/apb_protocol_monitor.sv,DIFFERENT,decompile:,
-generated/uvm-examples/biquad_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in,
+generated/uvm-examples/biquad_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uart_example.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uart_example/agents/apb_agent/apb_seq_item.svh:109:14: error: 'knobs' is a local member of 'uvm_printer',
 generated/uvm-examples/uvm_ac_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_alu_config_analysis.sv,BOTH_REJECT,error: 'sv-tests/third_party/tests/uvm-examples/uvm_alu_config_analysis/a': No such file or directory,
-generated/uvm-examples/uvm_c_stimulus_bl_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in,
+generated/uvm-examples/uvm_c_stimulus_bl_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_ef_vif_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_generation_seq_persistence.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_generation_seq_poly.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_generation_seq_randomization.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_id_register.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_interrupts_parallel_processing.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_parallel_processing/parallel_processing/dsp_con_driver_bfm.sv:47:15: error: use of undeclared ident,
-generated/uvm-examples/uvm_interrupts_prioritized.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_prioritized/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking,
-generated/uvm-examples/uvm_interrupts_simple.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_simple/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking func,
+generated/uvm-examples/uvm_interrupts_parallel_processing.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_parallel_processing/parallel_processing/dsp_con_driver_bfm.sv:47:15: error: use of undeclared identifier ,
+generated/uvm-examples/uvm_interrupts_prioritized.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_prioritized/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking funct,
+generated/uvm-examples/uvm_interrupts_simple.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_simple/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking function ',
 generated/uvm-examples/uvm_many_to_one.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_messaging_example.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_overriding.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/uvm-examples/uvm_param_vif_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_priority_arbitration.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_priority_grab_lock.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_register_mem_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in,
-generated/uvm-examples/uvm_register_spi_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in,
+generated/uvm-examples/uvm_register_mem_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
+generated/uvm-examples/uvm_register_spi_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_slave_agent.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/uvm-examples/uvm_slave_agent_multi_seq_item.sv,SLANG_ONLY,[  ERROR] : 2,
-generated/uvm-examples/uvm_tb_build_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in,
-generated/uvm-examples/uvm_tb_build_ss_tb.sv,TIMEOUT,[ERR:EL0514] sv-tests/third_party/tests/uvm-examples/uvm_tb_build_ss_tb/agents/modem_agent/modem_coverage_monitor.svh:43:4: Undefined variable: modem_line,
+generated/uvm-examples/uvm_tb_build_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
+generated/uvm-examples/uvm_tb_build_ss_tb.sv,TIMEOUT,[ERR:EL0514] sv-tests/third_party/tests/uvm-examples/uvm_tb_build_ss_tb/agents/modem_agent/modem_coverage_monitor.svh:43:4: Undefined variable: modem_lines_cg.,
 generated/uvm-examples/uvm_test_init.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_use_models_bidir_get_put.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_use_models_bidir_item_done.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_use_models_pipelined_get_put.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_use_models_pipelined_item_done.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_use_models_pipelined_item_done/pipelined_item_done/top.sv:66:3: error: use of undeclared identifier 'set_confi,
+generated/uvm-examples/uvm_use_models_pipelined_item_done.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_use_models_pipelined_item_done/pipelined_item_done/top.sv:66:3: error: use of undeclared identifier 'set_config_int',
 generated/uvm-examples/uvm_use_models_unidirectional.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_vif_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_virt_seq_find_all.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_virt_seq_find_all/top.sv:175:5: error: use of undeclared identifier 'uvm_top',

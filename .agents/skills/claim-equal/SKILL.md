@@ -57,10 +57,13 @@ you may claim.
     tests/sweep.sh --workdir /tmp/<tag> > /tmp/<tag>.log 2>&1; echo rc=$?
     grep -E 'regressions=|CONVERSION|REGRESSION|CHANGE' /tmp/<tag>.log
 
-Required: exit 0, `regressions=0` on every stage, the downstream stage
+Required: exit 0, `regressions=0` on every stage (the downstream stage prints
+its own `regressions=` line after its verdict counts), the downstream stage
 unchanged, and the CONVERSION lines exactly the rows you claim, no others. A
 CHANGE on a row you did not predict is a finding to explain, not noise. The
-sweep takes about an hour at three jobs once the goldens are cached.
+sweep is the short kind once the goldens are cached; the first sweep of a new
+clone also rebuilds the goldens that are keyed per checkout location (the
+downstream lane).
 
 Negative control (the gate can see a bad binary):
 

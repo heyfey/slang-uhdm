@@ -333,6 +333,7 @@ def main():
               f"differs=[{r['differs']}] {r['detail']}")
     print('downstream: ' + ' '.join(f'{k}={v}' for k, v in sorted(counts.items())) +
           f' (of {len(rows)}); not identical and not excused={len(bad)}')
+    print(f'regressions={len(bad)}')
     sys.exit(1 if bad else 0)
 
 

@@ -54,15 +54,20 @@ gate on any machine.
 
     git submodule update --init --recursive
     cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j <N>
-    make -C third_party/Surelog release          # producer, uhdm-cmp, uhdm-dump (once per Surelog pin)
-    (cd third_party/uhdm2rtlil && make)          # its Yosys and plugin, for the downstream stage (once per pin)
+    make -C third_party/Surelog release CPU_CORES=<N>    # producer, uhdm-cmp, uhdm-dump (once per Surelog pin)
+    (cd third_party/uhdm2rtlil && make CPU_CORES=<N>)    # its Yosys and plugin, for the downstream stage (once per pin)
     scripts/setup_svtests.sh                     # the sv-tests checkout of the fifth stage (once per pin)
     tests/sweep.sh --workdir <dir>               # the full gate; exit 0 required
     tests/sweep.sh --corpus probe                # one stage: probe | surelog | uhdm2rtlil | downstream | svtests
 
 Never rebuild `build/slang-uhdm` while a sweep runs (sweeps invoke it). Before
-a long sweep, freeze a copy of the binary (`cp` + `chmod 555`) and point
-`SLANG_UHDM` at it; `verify_golden.py` silently defaults to the main-tree binary.
+a long sweep, freeze a copy of the binary (`cp` + `chmod 555`, for example
+`build/slang-uhdm.frozen`) and point `SLANG_UHDM` at it; `verify_golden.py`
+silently defaults to the main-tree binary. The two `make` builds take all
+cores unless `CPU_CORES` limits them: choose `<N>` by memory, like `-j`.
+uhdm2rtlil's build applies its own patch to the slang it carries, so
+`git status` shows ` m third_party/uhdm2rtlil` afterwards: that is its
+build, not a change of ours.
 
 ### Golden cache
 
@@ -136,7 +141,10 @@ See `.agents/skills/fix-one-test/SKILL.md`.
 - **Never commit** a `.uhdm` golden (tied to the UHDM commit; the cache builds
   it), a patch file whose content landed in `src/`, or a file that names a
   path of one machine (a home directory, a session scratch directory): a
-  script takes its locations from its arguments or the environment.
+  script takes its locations from its arguments or the environment. (The
+  records of old passes under `tools/probe/` and the old scoreboards under
+  `results/` keep the paths they were measured with; they are history, not
+  inputs of the gate.)
 - **Push, merge to `main` and tag only on the user's instruction.** Commits
   are local until then. Keep a `dev/` branch pushed once the user has asked
   for it to be on the remote: work that exists on one disk only is lost with
@@ -147,7 +155,9 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   control sweep). Exporter logic is refactored only when the gate stays clean.
 - **One landing = one commit**: law, cases, pass README, `tests/LAWS.md`,
   promoted rows together, and the message names the laws as `§ name` (the
-  law index reads them from `git log`).
+  law index reads them from `git log`). A message holds what lasts: the
+  law, the measured result, the residues, the pointer to the evidence. No
+  scratch paths, no hashes of scratch binaries, no date of an instruction.
 - **Work in the checkout you were given.** A git worktree is for concurrent
   agents only: when another agent builds or sweeps in the same checkout at the
   same time, each takes its own worktree at the same base (a worktree needs

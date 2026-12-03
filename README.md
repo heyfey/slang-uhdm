@@ -71,8 +71,8 @@ Database options beyond slang's: `--elabuhdm` (Surelog's `-elabuhdm`),
 `--nobuiltin`, `--sverilog`, `--single-unit`.
 
 To reproduce the verification: `make -C third_party/Surelog release`,
-`(cd third_party/uhdm2rtlil && make)`, `scripts/setup_svtests.sh`, then
-`tests/sweep.sh`. The first run builds every golden and is the long one;
+`(cd third_party/uhdm2rtlil && make)` (both take `CPU_CORES=<N>`),
+`scripts/setup_svtests.sh`, then `tests/sweep.sh`. The first run builds every golden and is the long one;
 later runs are served from the cache.
 
 ## Compatibility matrix
@@ -85,7 +85,7 @@ prints it).
 
 | slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil) |
 |---|---|---|---|---|
-| in convergence (this branch, `dev/slang-v12.2-surelog-v1.92-uhdm-v1.92-uhdm2rtlil-v0.71`) | v12.2 | v1.92 | v1.92 | v0.71 |
+| in convergence (this branch, `dev/slang-v12.2-surelog-v1.92-uhdm-v1.92-uhdm2rtlil-v0.71`; the row is the target, see Test status for the pins now) | v12.2 | v1.92 | v1.92 | v0.71 |
 | not released (branch `dev/slang-v12.1-surelog-v1.88-uhdm-v1.88-uhdm2rtlil-v0.71`: 88.9% and 86.8% when the work moved on) | v12.1 | v1.88 | v1.88 | v0.71 |
 | v0.12.1 (branch `slang-v12.1-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.1 | v1.87 | v1.87 | v0.68 |
 | v0.12.0 (branch `slang-v12.0-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.0 | v1.87 | v1.87 | v0.68 |

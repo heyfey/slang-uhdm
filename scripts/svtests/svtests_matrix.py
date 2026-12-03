@@ -156,8 +156,8 @@ def first_error(log):
         return ''
     for l in lines:
         if 'error' in l.lower():
-            return l.strip()[:160]
-    return (lines[-1].strip()[:160] if lines else '')
+            return l.strip()[:600]   # check_svtests.py makes it portable, then cuts
+    return (lines[-1].strip()[:600] if lines else '')
 
 
 def one(task):

@@ -49,8 +49,8 @@ makes every old database unreadable; the cache handles that (below), but any
 ## 2. Rebuild everything that links the moved tool
 
     cmake --build build -j <N>                                  # slang-uhdm and tools/uhdm-strictcmp (both link UHDM)
-    make -C third_party/Surelog release                       # when Surelog/UHDM moved: producer, uhdm-cmp, uhdm-dump
-    (cd third_party/uhdm2rtlil && make)           # when uhdm2rtlil moved: its Yosys, its Surelog, the plugin
+    make -C third_party/Surelog release CPU_CORES=<N>         # when Surelog/UHDM moved: producer, uhdm-cmp, uhdm-dump
+    (cd third_party/uhdm2rtlil && make CPU_CORES=<N>)         # when uhdm2rtlil moved: its Yosys, its Surelog, the plugin
 
 `slang-uhdm --version` must print the new versions.
 
@@ -88,6 +88,7 @@ again from a fresh clone:
     cp /tmp/bump/surelog.csv results/golden_surelog.csv;  cp /tmp/bump/uhdm2rtlil.csv results/golden_uhdm2rtlil.csv
     cp /tmp/bump/probe.csv results/golden_probe.csv;      cp /tmp/bump/svtests.csv results/golden_svtests.csv
     cp /tmp/bump/downstream.csv results/downstream_uhdm2rtlil.csv
+    grep -c '/home/\|/tmp/' results/golden_{surelog,uhdm2rtlil,probe,svtests}.csv results/downstream_uhdm2rtlil.csv   # 0 in each: the harness writes no machine path
     grep -E '^(REGRESSION|CONVERSION|CHANGE)' /tmp/bump.log > results/moved_by_<pin>.txt   # what the pin moved, row by row
 
 The baselines now say `CMP_NOTEQUAL`, `NOT_EQUAL`, `DIFFERENT` or `DIVERGENT`
