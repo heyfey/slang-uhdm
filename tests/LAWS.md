@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3750. Cases in the gate: 37022, tied to one law 35771, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3076;
+Laws with a commit on this branch: 3080;
 laws with cases in the gate: 2760.
 
 ## 1. Laws
@@ -13717,7 +13717,7 @@ laws with cases in the gate: 2760.
 - also mentioned by: r11u552repro
 
 ### `hierSelWidthLocalKeepDotted552`
-- commits: none on this branch
+- commits: ec1944fdc
 - pass: r11u552repro (verified by v11u552repro)
 - switches: R11U552_HSWDOTTED_OFF R11U552_IPSWMOD_OFF R11U552_OFF R11U552_UNITREFTS_OFF R11U552_UNSZHOP_OFF
 - source: src/ExprEmit.cpp(3)
@@ -16854,7 +16854,7 @@ laws with cases in the gate: 2760.
 - also mentioned by: r10earl75repro r11u314repro
 
 ### `ipsWidthPfxByPathInModule552`
-- commits: none on this branch
+- commits: ec1944fdc
 - pass: r11u552repro (verified by v11u552repro)
 - switches: R11U552_HSWDOTTED_OFF R11U552_IPSWMOD_OFF R11U552_OFF R11U552_UNITREFTS_OFF R11U552_UNSZHOP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -31335,7 +31335,7 @@ laws with cases in the gate: 2760.
 - cases in the evidence (tools/probe/): v11u433repro/cases/VU/vu21/dut.sv v11u433repro/cases/VU/vu25/dut.sv
 
 ### `unitParamRefRhsTs552`
-- commits: none on this branch
+- commits: ec1944fdc
 - pass: r11u552repro (verified by v11u552repro)
 - switches: R11U552_HSWDOTTED_OFF R11U552_IPSWMOD_OFF R11U552_OFF R11U552_UNITREFTS_OFF R11U552_UNSZHOP_OFF R11V552_FILEUNIT_OFF R11V552_OFF R11V552_UNITPAT_OFF
 - source: include/UhdmExporter.h(1) src/ParamEmit.cpp(3) src/UhdmExporter.cpp(2)
@@ -31956,7 +31956,7 @@ laws with cases in the gate: 2760.
 - also mentioned by: r11u100repro r11u102repro r11v102repro
 
 ### `unsizedHexHopEnc552`
-- commits: none on this branch
+- commits: ec1944fdc
 - pass: r11u552repro (verified by v11u552repro)
 - switches: R11U552_HSWDOTTED_OFF R11U552_IPSWMOD_OFF R11U552_OFF R11U552_UNITREFTS_OFF R11U552_UNSZHOP_OFF
 - source: src/ParamEmit.cpp(4)
