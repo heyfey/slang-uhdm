@@ -1978,7 +1978,15 @@ static int realMain(int argc, char** argv) {
             slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
         }
 
-    serializer.Save(outputFile.value_or("slang.uhdm"));
+    // UHDM's Serializer::Save opens the output without truncation: an older,
+    // larger database at the same path would keep its tail after the new one.
+    // Remove it first, so the file is exactly this run's database.
+    const std::string outPath = outputFile.value_or("slang.uhdm");
+    {
+        std::error_code ec;
+        std::filesystem::remove(outPath, ec);
+    }
+    serializer.Save(outPath);
 
     if (!exporter.unsupported().empty()) {
         fprintf(stderr, "slang-uhdm: unsupported constructs encountered:\n");
