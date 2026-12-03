@@ -796,7 +796,11 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         return (name, mode, 'TIMEOUT', 'slang timeout', '', '')
     if not os.path.exists(slang_out):
         tail = (su.stderr or su.stdout or '').strip().splitlines()
-        msg = next((l for l in tail if 'error' in l.lower()), tail[-1] if tail else '')
+        # The detail is the smallest error line, not the first: slang reads the
+        # files of a library map's wildcard in directory order, which differs
+        # between machines, and so does the error it prints first (measured:
+        # LibraryIntercon named cmp.sv on one machine and top.sv on another).
+        msg = min((l for l in tail if 'error' in l.lower()), default=tail[-1] if tail else '')
         return (name, mode, 'SLANG_REJECT', _short(msg) or f'rc={su.returncode}', '', '')
 
     try:

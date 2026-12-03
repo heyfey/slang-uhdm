@@ -159,8 +159,11 @@ gate-level netlist): one from the database the pinned Surelog (the golden produc
 with uhdm2rtlil's flags, cached in the golden cache, one from slang-uhdm's.
 uhdm2rtlil's own Surelog can be a few commits past the release it names;
 the lane follows this repository's pin, and `UHDM2RTLIL_SURELOG` overrides. The verdict
-per test is IDENTICAL (same Yosys status and byte-identical RTLIL and
-netlist), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
+per test is IDENTICAL (same Yosys status, the same RTLIL and the same
+netlist; the RTLIL is compared in canonical order, because the plugin writes
+modules, a module's items and the updates of a sync rule in the order of
+pointer-keyed maps, which follows the heap layout of the run and not the
+database: `canon_rtlil` in the script), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
 proves the netlists equivalent), DIVERGENT, STATUS_DIFF, SLANG_REJECT or
 SURELOG_FAIL (no reference). Every test must be IDENTICAL or the verdict
 `results/downstream_uhdm2rtlil.csv` records for it (a reviewed exception, or

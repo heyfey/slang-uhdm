@@ -11,7 +11,8 @@ uhdm2rtlil's own test_uhdm_workflow.sh:
   slang lane     slang-uhdm writes it from the translated command line.
 Both go through the same Yosys + plugin script (read_uhdm, RTLIL before
 hierarchy, hierarchy/proc/opt, RTLIL, synth, gate-level netlist). Verdicts:
-  IDENTICAL      same status and byte-identical RTLIL (both) and netlist
+  IDENTICAL      same status, the same RTLIL (both; compared in canonical
+                 order, see canon_rtlil) and the same netlist
   EQUIVALENT     texts differ but uhdm2rtlil's test_equivalence.sh proves the
                  netlists equivalent (gold = surelog lane, gate = slang lane)
   DIVERGENT      texts differ and equivalence fails or cannot be checked
@@ -181,12 +182,77 @@ def clean_netlist(path):
     return '\n'.join(out)
 
 
+def canon_rtlil(text):
+    """RTLIL text with the order the plugin does not determine made canonical.
+
+    The plugin iterates pointer-keyed maps, so the order in which it creates
+    modules, a module's wires, cells and processes, and the updates of one
+    sync rule follows the heap layout of the Yosys run, which differs between
+    the two lanes and between machines (measured: on a second machine two
+    rows whose databases had not changed wrote the same lines in another
+    order, gen_test7 two `update` lines, iface_inst_port_from_iface_port_member
+    two modules). None of these orders carries meaning in RTLIL: a module is a
+    set of named objects, and the updates of a sync rule are simultaneous
+    (they are kept in order when one destination is written twice). So the
+    modules are sorted, the items of a module are sorted (each with its
+    attribute lines and its body), and a run of updates is sorted. Everything
+    else, every line and its place inside a cell, a process or a switch,
+    stays as written."""
+    head, modules, pend = [], [], []
+    lines = text.splitlines()
+    i, n = 0, len(lines)
+    while i < n:
+        l = lines[i]
+        if l.startswith('attribute '):
+            pend.append(l)
+        elif l.startswith('module '):
+            mhead, items, cur = pend + [l], [], []
+            pend = []
+            i += 1
+            while i < n and lines[i] != 'end':
+                m = lines[i]
+                cur.append(m)
+                if m.startswith('  cell ') or m.startswith('  process '):
+                    i += 1
+                    run = []                      # a run of updates under one sync
+                    def flush():
+                        dst = [u.split()[1] for u in run]
+                        cur.extend(sorted(run) if len(set(dst)) == len(dst) else run)
+                        del run[:]
+                    while i < n and lines[i] != '  end':
+                        b = lines[i]
+                        if b.lstrip().startswith('update ') and len(b.split()) >= 3:
+                            run.append(b)
+                        else:
+                            flush()
+                            cur.append(b)
+                        i += 1
+                    flush()
+                    if i < n:
+                        cur.append(lines[i])
+                    items.append('\n'.join(cur))
+                    cur = []
+                elif not m.startswith('  attribute '):
+                    items.append('\n'.join(cur))
+                    cur = []
+                i += 1
+            modules.append('\n'.join(mhead + sorted(items) + cur + ['end']))
+        else:
+            head.extend(pend + [l])
+            pend = []
+        i += 1
+    return '\n'.join(head + sorted(modules) + pend)
+
+
 def same(a, b, key):
     try:
         if key == 'synth':
             return clean_netlist(a) == clean_netlist(b)
         with open(a, 'rb') as fa, open(b, 'rb') as fb:
-            return fa.read() == fb.read()
+            ta, tb = fa.read(), fb.read()
+        if ta == tb:
+            return True
+        return canon_rtlil(ta.decode(errors='replace')) == canon_rtlil(tb.decode(errors='replace'))
     except OSError:
         return False
 

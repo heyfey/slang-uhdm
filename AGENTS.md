@@ -52,6 +52,21 @@ gate on any machine.
 
 ## Build and gate
 
+Prerequisites (Debian or Ubuntu names; found on a machine that had none of
+them): GCC 11 or newer, **CMake 3.28 to 3.31** (the capnproto UHDM carries
+rejects CMake 4; a distribution that ships 4.x needs 3.31 from cmake.org or
+`pip install 'cmake==3.31.6'` first on `PATH`), and
+
+    sudo apt install pkg-config swig uuid-dev zlib1g-dev libssl-dev libgoogle-perftools-dev libunwind-dev \
+        tcl-dev libffi-dev libreadline-dev bison flex libfl-dev gawk help2man default-jre-headless \
+        python3-dev python3-pip python3-venv python3-orderedmultidict
+
+`zlib1g-dev` is not optional: Surelog reads a compressed source only when it
+was built with zlib, so without it one test's golden does not exist. The
+Python packages of sv-tests (`third_party/sv-tests/conf/requirements.txt`,
+after the first run of `scripts/setup_svtests.sh` cloned it) go into a
+virtual environment whose `bin` is first on `PATH` when the script runs.
+
     git submodule update --init --recursive
     cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j <N>
     make -C third_party/Surelog release CPU_CORES=<N>    # producer, uhdm-cmp, uhdm-dump (once per Surelog pin)
