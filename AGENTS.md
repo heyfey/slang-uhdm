@@ -21,9 +21,16 @@ golden database for the test (cached), runs slang-uhdm on the same sources,
 and both `uhdm-cmp` (UHDM's structural comparison) and `tools/uhdm-strictcmp`
 (every field uhdm-cmp ignores: names, files, spans, decompile, size, value,
 child order) read the pair equal. The committed baselines under `results/`
-record every row's status. A row that leaves EQUAL fails the gate. A row that
-reaches EQUAL is promoted into the baseline by the commit that earned it.
-See `.agents/skills/claim-equal/SKILL.md`.
+record every row's status **for the pin set of this branch**. A row that
+leaves EQUAL fails the gate. A row that reaches EQUAL is promoted into the
+baseline by the commit that earned it. See `.agents/skills/claim-equal/SKILL.md`.
+
+A release branch has no open row. A `dev/<matrix>` branch is a matrix in
+convergence: its baselines record the rows that are not equal yet as not
+equal (the open rows), the gate holds every other row and every landing may
+only move rows toward equal. Nothing outside the repository is needed to
+judge a change: a fresh clone, the builds below and `tests/sweep.sh` are the
+gate on any machine.
 
 ## Layout
 
@@ -34,6 +41,8 @@ See `.agents/skills/claim-equal/SKILL.md`.
 | `uhdm_main.cpp` | the command line |
 | `tools/uhdm-strictcmp/` | the strict comparator |
 | `tests/sweep.sh`, `scripts/*.py` | the five-stage gate and its harnesses |
+| `scripts/setup_svtests.sh` | prepares the sv-tests checkout of the fifth stage (pinned commit, generated tests) |
+| `scripts/census.py`, `scripts/fence.py` | the first-divergence census of a sweep; the filter that keeps fenced tests out of any list |
 | `results/golden_*.csv`, `results/downstream_uhdm2rtlil.csv` | the committed baselines |
 | `tests/probe/<pass>/.../dut.sv` + `LAW` | the probe cases (one law each), stage one of the gate |
 | `tools/probe/<pass>repro/` | per-pass evidence: README, grid scripts, measurements, residue cases |
@@ -43,10 +52,13 @@ See `.agents/skills/claim-equal/SKILL.md`.
 
 ## Build and gate
 
-    cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 2
-    make -C third_party/Surelog release          # producer, uhdm-cmp, uhdm-dump (once)
-    tests/sweep.sh --jobs 3 --workdir /tmp/<name> # full gate, about one hour; exit 0 required
-    tests/sweep.sh --corpus probe                 # one stage: probe | surelog | uhdm2rtlil | downstream | svtests
+    git submodule update --init --recursive
+    cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j <N>
+    make -C third_party/Surelog release          # producer, uhdm-cmp, uhdm-dump (once per Surelog pin)
+    (cd third_party/uhdm2rtlil && make)          # its Yosys and plugin, for the downstream stage (once per pin)
+    scripts/setup_svtests.sh                     # the sv-tests checkout of the fifth stage (once per pin)
+    tests/sweep.sh --workdir <dir>               # the full gate; exit 0 required
+    tests/sweep.sh --corpus probe                # one stage: probe | surelog | uhdm2rtlil | downstream | svtests
 
 Never rebuild `build/slang-uhdm` while a sweep runs (sweeps invoke it). Before
 a long sweep, freeze a copy of the binary (`cp` + `chmod 555`) and point
@@ -61,22 +73,34 @@ disables it). Nothing is cached by hand: the key is Surelog's version line
 plus the test's path and arguments relative to the corpus roots (plus the text
 of a probe case), so an edited case, a moved case or a Surelog pin bump
 rebuilds its golden on the next run, and a cache copied to another machine
-serves it. The first full sweep on a machine builds every golden (hours); a
-cached sweep takes about an hour. Failures are not cached. When pruning
-`/tmp`, never prune the cache; a sweep's work directory is scratch.
+serves it. The first full sweep on a machine builds every golden (the long
+part); a cached sweep is several times shorter. Failures are not cached.
+Never prune the cache; a sweep's work directory is scratch.
 
-### Resource defaults
+### Machine and operator settings
 
-These are defaults for the campaign machine (limited memory). **The user's
-prompt overrides them**; otherwise use them as written.
+The repository names no machine. What depends on the machine is derived from
+it or given by the operator:
 
-| Setting | Default |
-|---|---|
-| build | `cmake --build build -j 2` |
-| sweep and harnesses | `--jobs 3`, one sweep at a time |
-| concurrent agents (passes) | 2 |
-| spawned agents | pass model and effort explicitly in every brief |
-| scratch | the session scratchpad; `/tmp/<tag>` for sweep work directories |
+- **Parallelism.** Every harness's `--jobs` defaults to one job per core,
+  limited by memory (`SWEEP_GB_PER_JOB`, default 5 GB a job; see
+  `scripts/verify_golden.py`). Choose the build's `-j` the same way: the large
+  emitter sources need several GB per compiler.
+- **Memory is the limit that kills work.** A build, a sweep and a harness run
+  are heavy. Run one sweep at a time; never build while a sweep runs; when
+  several agents share a machine, serialize their heavy commands with `flock`
+  on one lock file per slot the machine can carry.
+- **Reproducibility constants are not machine settings.** `EQUIV_MEM_GB`
+  (default 6, the address-space cap of the downstream equivalence check) and
+  the harness timeouts are part of how a verdict is measured: change one and
+  the baselines must be measured again.
+- **Operator choices** (how many agents, which model and effort for spawned
+  agents, where scratch lives) come from the user's prompt, or from an
+  untracked `AGENTS.local.md` at the repository root when it exists: read it
+  after this file. Pass model and effort explicitly in every agent brief.
+- **Results live in files.** A background job can be killed (memory, a
+  reboot). A number counts only when it is in a csv or a log of a run that
+  finished; after an interruption, rerun the stage that has no complete file.
 
 ## How exporter code is written: laws
 
@@ -100,13 +124,23 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   are out of scope, not bugs to fix here.
 - **`results/*.csv` change only by promotion**: the exact rows a gated sweep
   read as conversions, in the commit that lands the fix. Never edit a row to
-  make a gate pass.
+  make a gate pass. The one other change is the record of a pin move: the
+  commit that moves a pin copies the csvs of the full sweep it measured over
+  `results/` and names the rows the pin moved (bump-matrix skill).
 - **The four fenced tests** (`tests/FENCED.md`): never run, open, copy, debug
-  or spell them. Read their names from the `FENCED=` line of
-  `tools/probe/r11u107repro/canaudit.sh`; every scan over corpus trees
-  excludes them by word boundary.
+  or spell them, and never print their names. `scripts/fence.py` filters
+  any list (it reads the names from the `FENCED=` line of
+  `tools/probe/r11u107repro/canaudit.sh`); every scan over corpus trees and
+  every listing of sweep rows goes through it before a file is opened or a
+  line is printed.
 - **Never commit** a `.uhdm` golden (tied to the UHDM commit; the cache builds
-  it) or a patch file whose content landed in `src/`.
+  it), a patch file whose content landed in `src/`, or a file that names a
+  path of one machine (a home directory, a session scratch directory): a
+  script takes its locations from its arguments or the environment.
+- **Push, merge to `main` and tag only on the user's instruction.** Commits
+  are local until then. Keep a `dev/` branch pushed once the user has asked
+  for it to be on the remote: work that exists on one disk only is lost with
+  that disk.
 - **No per-pass headers**, no `getenv` outside `src/law/LawSwitch.h`.
 - **A refactor of instrumentation** (switches, traces, headers) lands only
   with every database byte-identical (full sweep + md5 comparison against a

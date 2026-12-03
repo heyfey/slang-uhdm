@@ -36,6 +36,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import verify_golden as vg  # noqa: E402
 REPO = os.path.abspath(os.path.join(HERE, '..'))
 RUNNER = os.path.join(HERE, 'svtests', 'svtests_matrix.py')
 UVM_DIR = os.path.join(REPO, 'third_party', 'Surelog', 'third_party', 'UVM', '1800.2-2017-1.0')
@@ -67,16 +69,16 @@ def read_baseline(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--jobs', type=int, default=vg.default_jobs())
     ap.add_argument('--workdir', default='/tmp/slang-uhdm-svtests')
     ap.add_argument('--out', default=None)
-    ap.add_argument('--svtests', default=os.environ.get('SVTESTS_ROOT', os.path.join(os.path.dirname(REPO), 'sv-tests')))
+    ap.add_argument('--svtests', default=vg.svtests_root())
     ap.add_argument('--baseline', default=os.path.join(REPO, 'results', 'golden_svtests.csv'))
     ap.add_argument('--filter', default=None)
     ap.add_argument('--write', action='store_true', help='promote the fresh verdicts into the baseline')
     a = ap.parse_args()
     if not os.path.isdir(os.path.join(a.svtests, 'tests')):
-        sys.exit(f'sv-tests checkout not found at {a.svtests} (set SVTESTS_ROOT)')
+        sys.exit(f'sv-tests checkout not found at {a.svtests} (run scripts/setup_svtests.sh, or set SVTESTS_ROOT)')
     base = read_baseline(a.baseline)
     todo = [c for c in base if not a.filter or re.search(a.filter, c)]
     os.makedirs(a.workdir, exist_ok=True)
@@ -96,7 +98,7 @@ def main():
     with open(raw, newline='') as f:
         for row in csv.DictReader(f):
             st, det, sv = to_status(row)
-            fresh[row['path']] = (st, det.replace(',', ';').replace('\n', ' ')[:160], sv)
+            fresh[row['path']] = (st, vg.portable(det, **{'sv-tests': a.svtests, '<work>': a.workdir}).replace(',', ';').replace('\n', ' ')[:160], sv)
     if a.out:
         with open(a.out, 'wt', newline='\n') as f:
             f.write('case,status,detail,strict\n')

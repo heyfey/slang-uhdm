@@ -6,8 +6,15 @@ description: "How the master integrates a verified slang-uhdm fix into the main 
 # Landing a change
 
 One patch at a time, from the main tree at HEAD, every step a gate: stop at
-the first red. Job counts are the defaults of AGENTS.md; the user's prompt
-overrides them.
+the first red. Parallelism comes from the machine and the operator
+(AGENTS.md, "Machine and operator settings").
+
+A patch is verified against the HEAD it lands on. When another pass landed
+after the verifier's base, rebase the patch first (`git apply -3`; a conflict
+where two passes appended at the end of `src/law/LawState.h` keeps both
+sections, then check the braces balance and regenerate `tests/LAWS.md`), and
+`grep` the landed laws for the same rule: two passes that wrote one rule
+land the second one hollow.
 
 ## 1. Apply
 
@@ -25,7 +32,7 @@ into `tests/probe/`.
 
 ## 2. Build and freeze
 
-    cmake --build build -j 2 2>&1 | grep -E ' error |Built target slang_uhdm$'
+    cmake --build build -j <N> 2>&1 | grep -E ' error |Built target slang_uhdm$'
     md5sum build/slang-uhdm; cp build/slang-uhdm /tmp/land<N>.bin; chmod 555 /tmp/land<N>.bin
 
 A header change rebuilds everything; wait for `Built target`. Never build
@@ -33,13 +40,17 @@ while a sweep runs.
 
 ## 3. Gate
 
-    SLANG_UHDM=/tmp/land<N>.bin tests/sweep.sh --jobs 3 --workdir /tmp/int<N> > /tmp/int<N>.log 2>&1; echo rc=$?
+    SLANG_UHDM=/tmp/land<N>.bin tests/sweep.sh --workdir /tmp/int<N> > /tmp/int<N>.log 2>&1; echo rc=$?
     grep -E 'regressions=|CONVERSION|REGRESSION|CHANGE' /tmp/int<N>.log
     python3 scripts/law_index.py --check
 
-Required: rc 0, `regressions=0` on all five stages, downstream unchanged, the
-CONVERSION and CHANGE lines exactly the pass's predicted movers. Then compare
-bytes against the control (the previous landing's sweep directory):
+Required: rc 0, `regressions=0` on all five stages, no downstream verdict
+that moved away, the CONVERSION, CHANGE and IMPROVED lines exactly the pass's
+predicted movers, and every new probe case judge-equal (a new case that is
+not fails the probe stage). On a matrix in convergence the open rows of the
+baseline stay open; a landing never adds one. Then compare bytes against the
+control (the previous landing's sweep directory; on a machine that has none,
+sweep HEAD once first: that sweep is the control):
 
     for c in surelog uhdm2rtlil downstream; do bash tools/probe/r10oth4repro/byteverify.sh /tmp/int<N>/$c /tmp/<control>/$c | tail -n 2; done
 
@@ -52,7 +63,11 @@ times from their `cmds.txt` command; all hashes agree.
 ## 4. Promote and index
 
 - Converted Surelog or uhdm2rtlil rows: edit the exact row in
-  `results/golden_*.csv` (`CMP_EQUAL`, empty detail, strict `equal`).
+  `results/golden_*.csv` (`CMP_EQUAL`, empty detail, strict `equal`). An open
+  row that moved toward equal without reaching it (`CMP_NOTEQUAL` to
+  `STRICT_NOTEQUAL`, or a changed strict verdict) takes the sweep's row.
+- Downstream: a row the gate printed as IMPROVED, or that reached IDENTICAL,
+  takes the sweep's row in `results/downstream_uhdm2rtlil.csv`.
 - Probe: `cp /tmp/int<N>/probe.csv results/golden_probe.csv` (the baseline is
   in the harness's order, so the diff is the promoted rows alone; a diff that
   reorders rows means the copy came from a filtered or different run: stop);

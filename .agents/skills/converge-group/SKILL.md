@@ -14,7 +14,7 @@ closed the Surelog suite, the uhdm2rtlil suite, the probe set and sv-tests
 
 Run the stage and collect the first divergence of every not-equal row:
 
-    tests/sweep.sh --corpus <stage> --jobs 3 --workdir /tmp/c           # or the harness with --filter
+    tests/sweep.sh --corpus <stage> --workdir /tmp/c           # or the harness with --filter
     awk -F, '$3!="CMP_EQUAL" && $3!="EQUAL"' /tmp/c/<stage>.csv | cut -d, -f1-4 | sort -t, -k3
 
 For each `CMP_NOTEQUAL` / `DIFFERENT` / `NOT_EQUAL` row read the head of
@@ -26,6 +26,11 @@ column of the baseline is a census you get for free:
 
     cut -d, -f4 results/golden_probe.csv | sed 's/(.*//' | sort | uniq -c | sort -rn
 
+`scripts/census.py <sweep dir> --out census.md` does this for the Surelog suite
+and uhdm2rtlil in one run: every not-equal row reduced to its head, the heads
+ranked by rows, fenced tests left out. Use it rather than a census of your
+own, so that every agent of a campaign ranks the same heads the same way.
+
 Calibrate any scorer golden-versus-golden first (must read 0).
 
 ## 2. Pick the cluster
@@ -35,6 +40,11 @@ one law; a single huge row is many laws. Prefer `CMP_NOTEQUAL` (semantics)
 over `STRICT_NOTEQUAL` (names, spans, decompile text), and a cluster over a
 singleton. Re-census after every few landings: fixes cascade and the ranking
 changes.
+
+When several passes run at once, each head belongs to one pass: name the
+ranks of a pass in its brief, give the rest to the next pass, and leave the
+rows a pass in flight claims out of the next census (`--exclude`). Before a
+cluster is assigned, `grep` the landed laws for the same rule.
 
 Census and rank database rows only. A downstream verdict (uhdm2rtlil's
 synthesis) is never a target: a row whose database is not equal is fixed in

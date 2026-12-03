@@ -31,14 +31,22 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 
 ## Test status
 
+**This branch is a matrix in convergence, not a release**: slang v12.1,
+Surelog and UHDM v1.88, uhdm2rtlil v0.71. The rows that are not equal yet are
+recorded as open in `results/`; the gate holds every other row. The released
+matrices are the tags of the Compatibility matrix below.
+
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 798 | 484 | 480 | 99.2% |
-| uhdm2rtlil | 871 | 804 | 803 | 99.9% |
-| sv-tests | 2346 | 1940 | 1937 | 99.8% |
-| uhdm2rtlil downstream synthesis | 871 | 805 | 805 | 100% |
-| probe cases, `uhdm-cmp` | 32039 | 32039 | 32039 | 100% |
-| probe cases, strict | 32039 | 32039 | 30006 | 93.7% |
+| Surelog suite | 883 | 566 | 503 | 88.9% |
+| uhdm2rtlil | 1533 | 1461 | 1268 | 86.8% |
+| sv-tests | 2346 | 1941 | 1937 | 99.8% |
+| uhdm2rtlil downstream synthesis | 1533 | 1465 | 1438 | 98.2% |
+| probe cases, `uhdm-cmp` | 37022 | 37022 | 36209 | 97.8% |
+| probe cases, strict | 37022 | 37022 | 34057 | 92.0% |
+
+Counts of the default mode, measured at the commit that recorded the
+baselines of this branch.
 
 Not claimed:
 
@@ -59,9 +67,10 @@ Not claimed:
 Database options beyond slang's: `--elabuhdm` (Surelog's `-elabuhdm`),
 `--nobuiltin`, `--sverilog`, `--single-unit`.
 
-To reproduce the verification: `make -C third_party/Surelog release`, then
-`tests/sweep.sh`. The first run builds every golden and takes hours; later
-runs take about an hour.
+To reproduce the verification: `make -C third_party/Surelog release`,
+`(cd third_party/uhdm2rtlil && make)`, `scripts/setup_svtests.sh`, then
+`tests/sweep.sh`. The first run builds every golden and is the long one;
+later runs are served from the cache.
 
 ## Compatibility matrix
 
@@ -73,6 +82,7 @@ prints it).
 
 | slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil) |
 |---|---|---|---|---|
+| in convergence (this branch, `dev/slang-v12.1-surelog-v1.88-uhdm-v1.88-uhdm2rtlil-v0.71`) | v12.1 | v1.88 | v1.88 | v0.71 |
 | v0.12.1 (branch `slang-v12.1-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.1 | v1.87 | v1.87 | v0.68 |
 | v0.12.0 (branch `slang-v12.0-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.0 | v1.87 | v1.87 | v0.68 |
 

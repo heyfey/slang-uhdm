@@ -220,7 +220,7 @@ def equivalence(name, dirpath, sf, gf, work):
     with open(os.path.join(stage, 'equiv.log'), 'w') as f:
         f.write(r.stdout + r.stderr)
     tail = (r.stdout.strip().splitlines() or [''])[-1]
-    return r.returncode == 0, tail[:120]
+    return r.returncode == 0, vg._short(tail, 120)
 
 
 def one(name, dirpath, parts, workroot, timeout):
@@ -271,12 +271,13 @@ def one(name, dirpath, parts, workroot, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
-    ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--jobs', type=int, default=vg.default_jobs())
     ap.add_argument('--filter', default=None)
     ap.add_argument('--workdir', default='/tmp/slang-uhdm-downstream')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--baseline', default=None)
     a = ap.parse_args()
+    vg.WORK_ROOT = a.workdir
     for env, tool in (('YOSYS', YOSYS), ('UHDM2RTLIL_PLUGIN', PLUGIN),
                       ('UHDM2RTLIL_SURELOG', U2R_SURELOG), ('SLANG_UHDM', vg.SLANG_UHDM)):
         if not os.path.exists(tool):
@@ -301,7 +302,7 @@ def main():
     with open(a.out, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ['name', 'verdict'])
         w.writeheader()
-        w.writerows(rows)
+        w.writerows([dict(r, detail=vg.portable(r.get('detail', ''), **{'<work>': a.workdir})) for r in rows])
     base = {}
     if a.baseline and os.path.isfile(a.baseline):
         with open(a.baseline, newline='') as f:
@@ -314,6 +315,12 @@ def main():
         # flags reach, -DSYNTHESIS) is a regression.
         ok = (r['verdict'] == 'IDENTICAL' or base.get(r['name']) == r['verdict'] or
               (r['verdict'] == 'SLANG_REJECT' and r['name'] not in base))
+        # A step toward IDENTICAL from the recorded verdict is not a failure:
+        # DIVERGENT or STATUS_DIFF -> EQUIVALENT is printed and passes (the
+        # landing records the new verdict in the baseline).
+        if not ok and r['verdict'] == 'EQUIVALENT' and base.get(r['name']) in ('DIVERGENT', 'STATUS_DIFF'):
+            print(f"IMPROVED {r['name']} {base[r['name']]} -> EQUIVALENT")
+            ok = True
         if not ok:
             bad.append(r)
     seen = {r['name'] for r in rows}

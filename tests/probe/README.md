@@ -9,7 +9,7 @@ equal subset of the campaign's evidence grids, moved here from
 path, so a failing case names its pass, and `tests/LAWS.md` names its laws.
 
 Goldens are not committed. The first check builds each one with the pinned
-Surelog (a few hours at three jobs for the whole set) and stores it in the golden cache
+Surelog (the long part of a first sweep) and stores it in the golden cache
 the corpus sweep uses (`~/.cache/slang-uhdm-goldens`, `GOLDEN_CACHE=`
 relocates), keyed by Surelog's version line, the case's path and a hash of
 the case's text; later checks take about ten minutes. An edited case

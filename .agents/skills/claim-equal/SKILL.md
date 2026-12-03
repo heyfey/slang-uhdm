@@ -11,11 +11,11 @@ the gate against the committed baseline. Nothing else is a claim: not a dump
 diff, not one comparator, not a run of a stale binary, not a number copied
 from a brief.
 
-Job counts below are the defaults of AGENTS.md; the user's prompt overrides them.
+Parallelism comes from the machine and the operator (AGENTS.md, "Machine and operator settings").
 
 ## 1. Build the binary you measure
 
-    cmake --build build -j 2 2>&1 | grep -E ' error |Built target slang_uhdm$'   # "Built target" or it did not build
+    cmake --build build -j <N> 2>&1 | grep -E ' error |Built target slang_uhdm$'   # "Built target" or it did not build
     md5sum build/slang-uhdm
     cp build/slang-uhdm /tmp/<tag>.bin && chmod 555 /tmp/<tag>.bin && export SLANG_UHDM=/tmp/<tag>.bin
 
@@ -42,11 +42,11 @@ counted as not equal. For a single-file case, `WORK=<dir> scripts/converge.sh
 One test or a few (give the compare the same filter, or every other row reads
 as not run):
 
-    python3 scripts/verify_golden.py --corpus surelog --mode both --jobs 3 --out /tmp/w/sl.csv --workdir /tmp/w/sl --filter '^Name$'
+    python3 scripts/verify_golden.py --corpus surelog --mode both --out /tmp/w/sl.csv --workdir /tmp/w/sl --filter '^Name$'
     python3 scripts/compare_results.py /tmp/w/sl.csv results/golden_surelog.csv --filter '^Name$'
-    python3 scripts/check_probe.py --jobs 3 --out /tmp/w/probe.csv --workdir /tmp/w/p --filter 'r11u492repro'
+    python3 scripts/check_probe.py --out /tmp/w/probe.csv --workdir /tmp/w/p --filter 'r11u492repro'
     python3 scripts/compare_results.py /tmp/w/probe.csv results/golden_probe.csv --filter 'r11u492repro'
-    python3 scripts/check_svtests.py --jobs 3 --out /tmp/w/sv.csv --workdir /tmp/w/sv --filter 'tnoc'
+    python3 scripts/check_svtests.py --out /tmp/w/sv.csv --workdir /tmp/w/sv --filter 'tnoc'
 
 The compare prints REGRESSION, CONVERSION and CHANGE rows and ends with
 `regressions=N conversions=N changes=N`. Only a CONVERSION line names a test
@@ -54,7 +54,7 @@ you may claim.
 
 ## 4. Run the full gate before any claim that lands
 
-    tests/sweep.sh --jobs 3 --workdir /tmp/<tag> > /tmp/<tag>.log 2>&1; echo rc=$?
+    tests/sweep.sh --workdir /tmp/<tag> > /tmp/<tag>.log 2>&1; echo rc=$?
     grep -E 'regressions=|CONVERSION|REGRESSION|CHANGE' /tmp/<tag>.log
 
 Required: exit 0, `regressions=0` on every stage, the downstream stage
@@ -91,7 +91,9 @@ procedure is the land-change skill):
   `python3 scripts/law_index.py` for tests/LAWS.md, and commit all of it with the fix.
 
 Never edit a baseline row for any other reason. A row leaving EQUAL is a
-regression to fix, not a baseline to update. Exceptions decided by the user
+regression to fix, not a baseline to update. The one other writer of the
+baselines is the record of a pin move (bump-matrix skill): it copies a whole
+measured sweep and names what the pin moved. Exceptions decided by the user
 are recorded in tests/README.md and README.md (the four fenced tests, Tnoc,
 stamped_gen_param, three sv-tests rows); do not add to that list.
 

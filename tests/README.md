@@ -140,11 +140,11 @@ producer runs were served from the golden cache.
 
 Direct harness use:
 
-    python3 scripts/verify_golden.py --corpus surelog --mode both --jobs 3 --out out.csv --workdir /tmp/wd
+    python3 scripts/verify_golden.py --corpus surelog --mode both --out out.csv --workdir /tmp/wd
     python3 scripts/compare_results.py out.csv results/golden_surelog.csv
-    python3 scripts/check_probe.py --jobs 3 --out probe.csv --workdir /tmp/pw
+    python3 scripts/check_probe.py --out probe.csv --workdir /tmp/pw
     python3 scripts/compare_results.py probe.csv results/golden_probe.csv
-    python3 scripts/check_svtests.py --jobs 3 --out svtests.csv --workdir /tmp/sw   # compares against results/golden_svtests.csv itself
+    python3 scripts/check_svtests.py --out svtests.csv --workdir /tmp/sw   # compares against results/golden_svtests.csv itself
     # a filtered run: give the compare the same REGEX, or every other baseline row fails as not run
     python3 scripts/verify_golden.py --corpus uhdm2rtlil --mode both --out f.csv --filter '^ibex'
     python3 scripts/compare_results.py f.csv results/golden_uhdm2rtlil.csv --filter '^ibex'
@@ -188,7 +188,7 @@ fixed first and the netlist follows (GOLDEN_EQUIVALENCE.md §2.8).
 It needs the downstream toolchain built once inside the submodule:
 
     cd third_party/uhdm2rtlil && git submodule update --init --recursive
-    make CPU_CORES=4          # its Yosys fork (out/current/bin/yosys), its Surelog, build/uhdm2rtlil.so
+    make          # its Yosys fork (out/current/bin/yosys), its Surelog, build/uhdm2rtlil.so
 
 (`YOSYS`, `UHDM2RTLIL_PLUGIN`, `UHDM2RTLIL_SURELOG` and `UHDM2RTLIL_ROOT`
 override the locations. `EQUIV_MEM_GB` caps the address space of a row's
@@ -220,9 +220,13 @@ from the shared cache after the first build; slang-uhdm runs on the same
 sources with the same include paths, defines and top; both tools read
 Surelog's bundled UVM (`third_party/Surelog/third_party/UVM/1800.2-2017-1.0`)
 for the `uvm` tag; then `uhdm-cmp` and `uhdm-strictcmp` judge the pair. The
-checkout is not a submodule: it lives next to this repository
-(`../sv-tests`, or `SVTESTS_ROOT=`), is read-only to the campaign, and when it
-is absent the stage is skipped.
+checkout is not a submodule (only the gate needs it, and it carries 19
+submodules of its own): `scripts/setup_svtests.sh` clones it at the pinned
+commit into `third_party/sv-tests`, fetches the cores and test collections
+its generators read and generates the tests (`SVTESTS_ROOT=` names another
+location; a checkout next to this repository, `../sv-tests`, is found too).
+It is read-only to the campaign. A full gate without it fails; a `--corpus`
+run of other stages does not need it.
 
 The statuses: `EQUAL` (both accept, uhdm-cmp equal and strict-equal),
 `STRICT_NOTEQUAL` (both accept, uhdm-cmp equal, the strict verdict in `strict`),
@@ -256,9 +260,8 @@ so its golden is keyed per checkout location and rebuilt once per clone.
 A probe case's key also holds its text (every file of the case dir but
 `LAW`): the corpora are pinned submodules, but a case can be edited in place,
 and it must not be judged against the golden of its old text.
-The first sweep on a machine takes about an hour at `--jobs 3`
-because it runs the producer on every test. Later sweeps take a few minutes
-per corpus. Failures are not cached unless `GOLDEN_CACHE_FAILURES=1`.
+The first sweep on a machine is the long one because it runs the producer on
+every test. Later sweeps are served from the cache. Failures are not cached unless `GOLDEN_CACHE_FAILURES=1`.
 
 Six Surelog tests (`DEFERRED` rows) are skipped by default because their
 golden generation exceeds this machine's memory or the timeout;

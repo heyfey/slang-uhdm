@@ -10,7 +10,7 @@ does, proven on Surelog's own output, never a guess at what it should do.
 Direction discipline in every diff and log: **LHS, `-`, golden = Surelog;
 RHS, `+` = ours.** Say it in your notes each time.
 
-Job counts below are the defaults of AGENTS.md; the user's prompt overrides them.
+Parallelism comes from the machine and the operator (AGENTS.md, "Machine and operator settings").
 
 ## 1. Reproduce and read the first divergence
 
@@ -92,7 +92,7 @@ on sources outside the grid is a mover you must predict.
 
 1. **Predict movers by name** from the pristine databases before building:
    which corpus rows, probe cases and sv-tests rows contain the shape.
-2. Build (`cmake --build build -j 2`, `Built target`), freeze a copy.
+2. Build (`cmake --build build -j <N>`, `Built target`), freeze a copy.
 3. Re-run the grid on the new binary: every case moves toward golden, none
    away; residues (cases still wrong on both binaries) are listed, not hidden.
 4. Run the full gate (claim-equal §4). Every mover must be one you predicted;

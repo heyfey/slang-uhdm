@@ -67,6 +67,58 @@ UHDM2RTLIL_TESTS = os.environ.get('UHDM2RTLIL_TESTS') or os.path.join(
     REPO_ROOT, 'third_party', 'uhdm2rtlil', 'test')
 
 
+def svtests_root():
+    """The sv-tests checkout of the fifth stage: $SVTESTS_ROOT, else
+    third_party/sv-tests (where scripts/setup_svtests.sh puts it), else a
+    checkout next to this repository."""
+    env = os.environ.get('SVTESTS_ROOT')
+    if env:
+        return env
+    inside = os.path.join(REPO_ROOT, 'third_party', 'sv-tests')
+    beside = os.path.join(os.path.dirname(REPO_ROOT), 'sv-tests')
+    return inside if os.path.isdir(os.path.join(inside, 'tests')) or not os.path.isdir(beside) else beside
+
+
+def default_jobs():
+    """The default of every harness's --jobs: one job per core, limited by
+    memory. A job (one Surelog, slang-uhdm, uhdm-cmp or Yosys run) is budgeted
+    SWEEP_GB_PER_JOB gigabytes (default 5: the large rows of the corpora and
+    the downstream equivalence check need several each)."""
+    cpus = os.cpu_count() or 1
+    try:
+        with open('/proc/meminfo') as f:
+            kb = int(next(l for l in f if l.startswith('MemTotal:')).split()[1])
+    except (OSError, StopIteration, ValueError):
+        return cpus
+    per = float(os.environ.get('SWEEP_GB_PER_JOB', '5'))
+    return max(1, min(cpus, int(kb / 2**20 / per)))
+
+
+def portable(text, **roots):
+    """`text` with this machine's locations replaced, so a csv written on one
+    machine equals the csv of another: the repository root is dropped, each
+    `name=path` root becomes `name` (the harnesses pass their work directory
+    as `<work>`), the home directory becomes `~`."""
+    subs = [(os.path.realpath(p), n) for n, p in roots.items() if p]
+    subs += [(p, n) for n, p in roots.items() if p]
+    subs += [(os.path.realpath(REPO_ROOT) + os.sep, ''), (REPO_ROOT + os.sep, '')]
+    home = os.path.expanduser('~')
+    if home and home != '/':
+        subs.append((home, '~'))
+    for a, b in sorted(set(subs), key=lambda ab: -len(ab[0])):
+        text = text.replace(a, b)
+    return text
+
+
+WORK_ROOT = None    # a harness sets its --workdir here: portable() names it <work>
+
+
+def _short(text, n=140):
+    """A tool's message for the detail column: made portable FIRST, cut after,
+    so the kept text does not depend on how long this machine's paths are."""
+    return portable(text, **({'<work>': WORK_ROOT} if WORK_ROOT else {}))[:n]
+
+
 def _tool(env, *candidates):
     """First existing candidate, else the first one (so the error names it)."""
     v = os.environ.get(env)
@@ -705,7 +757,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         if not uhdms:
             tail = (sl.stdout or sl.stderr or '').strip().splitlines()
             st = 'SURELOG_FAIL' if sl.returncode else 'NO_UHDM'
-            det = tail[-1][:140] if tail else f'rc={sl.returncode}'
+            det = _short(tail[-1]) if tail else f'rc={sl.returncode}'
             if cdir:
                 cache_store(cdir, None, st + '|' + det)
             return (name, mode, st, det, '', '')
@@ -739,7 +791,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     if not os.path.exists(slang_out):
         tail = (su.stderr or su.stdout or '').strip().splitlines()
         msg = next((l for l in tail if 'error' in l.lower()), tail[-1] if tail else '')
-        return (name, mode, 'SLANG_REJECT', msg[:140] or f'rc={su.returncode}', '', '')
+        return (name, mode, 'SLANG_REJECT', _short(msg) or f'rc={su.returncode}', '', '')
 
     try:
         cp = subprocess.run([UHDM_CMP, golden_uhdm, slang_out],
@@ -752,7 +804,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         # every not-equal test -- including the multi-million-line designs --
         # bought nothing; skipped, recorded as ''.
         tail = (cp.stdout or cp.stderr or '').strip().splitlines()
-        return (name, mode, 'CMP_NOTEQUAL', tail[0][:140] if tail else '', '', '')
+        return (name, mode, 'CMP_NOTEQUAL', _short(tail[0]) if tail else '', '', '')
     strict = strict_verdict(golden_uhdm, slang_out, timeout)
     if strict == 'differ:stage1':
         # The strict comparator's stage 1 is uhdm-cmp's own Compare: a pair it
@@ -827,7 +879,7 @@ def main():
                     help="'both'=default+testflags; 'all' adds the folded overlay")
     ap.add_argument('--out', required=True)
     ap.add_argument('--workdir', default='/tmp/verify_golden')
-    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--jobs', type=int, default=default_jobs())
     ap.add_argument('--timeout', type=int, default=180)
     ap.add_argument('--filter', default=None)
     args = ap.parse_args()
@@ -851,6 +903,8 @@ def main():
     print(f'{len(tests)} tests in {args.corpus}; modes={",".join(modes)}; '
           f'strict comparator {STRICT_CMP}', flush=True)
     os.makedirs(args.workdir, exist_ok=True)
+    global WORK_ROOT
+    WORK_ROOT = args.workdir
 
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -870,7 +924,7 @@ def main():
     with open(args.out, 'wt') as f:
         f.write('name,mode,status,detail,blocked_by,strict\n')
         for name, mode, status, detail, blocked, strict in rows:
-            detail = detail.replace(',', ';').replace('\n', ' ')
+            detail = portable(detail, **{'<work>': args.workdir}).replace(',', ';').replace('\n', ' ')
             f.write(f'{name},{mode},{status},{detail},{blocked},{strict}\n')
 
     for mode in modes:

@@ -9,13 +9,13 @@ The implementer's report is a claim. Your job is to break it. About half of
 the campaign's landings needed a verifier fix, and several verifiers found
 segfaults on legal SystemVerilog that no gate would have shown. Work in your
 own worktree at the same base commit, under `tools/probe/v11u<N>repro/`.
-Job counts are the defaults of AGENTS.md; the user's prompt overrides them.
+Parallelism comes from the machine and the operator (AGENTS.md, "Machine and operator settings").
 
 ## 1. Rebuild and reproduce
 
 1. `git worktree add /tmp/wt_v11u<N> <base>`; apply the implementer's patch
    with `git apply -3`; build both the pristine and the patched binary
-   (`cmake --build build -j 2`, `Built target`); freeze copies; record md5s.
+   (`cmake --build build -j <N>`, `Built target`); freeze copies; record md5s.
 2. Reproduce **every** headline number of the implementer's README with your
    own binaries: the grid verdicts per cell, the predicted movers, the gate
    counts. A number you cannot reproduce is a finding, not a typo.

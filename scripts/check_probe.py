@@ -12,10 +12,13 @@ equal AND uhdm-strictcmp reads it STRICT_EQUAL; a case uhdm-cmp reads equal
 that the strict comparator does not is STRICT_NOTEQUAL (the strict verdict is
 its detail). --out writes `case,status,detail,strict`; tests/sweep.sh compares
 it against results/golden_probe.csv with compare_results.py, which fails on a
-regression against that baseline. Exit 1 when any case is not judge-equal
-(neither EQUAL nor STRICT_NOTEQUAL): every case must stay uhdm-cmp equal.
+regression against that baseline. Exit 1 when a case is not judge-equal
+(neither EQUAL nor STRICT_NOTEQUAL), unless --baseline names a csv that
+records that case as not judge-equal already (an open row of a matrix that
+has not converged yet: listed in the baseline, counted here, never hidden).
+A new case, and a case the baseline reads judge-equal, must be judge-equal.
 
-    check_probe.py [--jobs N] [--filter REGEX] [--workdir DIR] [--out CSV]
+    check_probe.py [--jobs N] [--filter REGEX] [--workdir DIR] [--out CSV] [--baseline CSV]
 
 Tools resolve as in verify_golden.py (SLANG_UHDM, UHDM_CMP, STRICT_CMP, SURELOG env).
 """
@@ -137,20 +140,29 @@ def check(rel, workdir, timeout):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--jobs', type=int, default=vg.default_jobs())
     ap.add_argument('--filter', default=None)
     ap.add_argument('--workdir', default='/tmp/slang-uhdm-probe')
     ap.add_argument('--timeout', type=int, default=120)
     ap.add_argument('--out', default=None,
                     help='write case,status,detail,strict (the golden_probe.csv shape)')
+    ap.add_argument('--baseline', default=None,
+                    help='a golden_probe.csv: a case it records as not judge-equal does not fail the run')
     a = ap.parse_args()
+    known_open = set()
+    if a.baseline and os.path.isfile(a.baseline):
+        with open(a.baseline) as f:
+            for line in f.read().splitlines()[1:]:
+                c = line.split(',')
+                if len(c) > 1 and c[1] not in ('EQUAL', 'STRICT_NOTEQUAL'):
+                    known_open.add(c[0])
     for env, tool in (('SLANG_UHDM', vg.SLANG_UHDM), ('UHDM_CMP', vg.UHDM_CMP),
                       ('STRICT_CMP', vg.STRICT_CMP)):
         if not os.path.exists(tool):
             sys.exit(f'missing tool: {tool} (set ${env}; see tests/README.md)')
     todo = cases(a.filter)
     os.makedirs(a.workdir, exist_ok=True)
-    counts, bad, built, strict, rows = {}, [], 0, {}, []
+    counts, bad, open_rows, built, strict, rows = {}, [], [], 0, {}, []
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs) as pool:
         for rel, st, det, sv, b in pool.map(lambda r: check(r, a.workdir, a.timeout), todo):
             rows.append((rel, st, det, sv))
@@ -160,17 +172,19 @@ def main():
                 s = sv.split('(')[0]
                 strict[s] = strict.get(s, 0) + 1
             if st not in ('EQUAL', 'STRICT_NOTEQUAL'):
-                bad.append((rel, st, det))
+                (open_rows if rel in known_open else bad).append((rel, st, det))
     if a.out:
         with open(a.out, 'wt', newline='\n') as f:
             f.write('case,status,detail,strict\n')
             for rel, st, det, sv in rows:
-                det = det.replace(',', ';').replace('\n', ' ')
+                det = vg.portable(det, **{'<work>': a.workdir}).replace(',', ';').replace('\n', ' ')
                 f.write(f'{rel},{st},{det},{sv}\n')
     for rel, st, det in bad:
         print(f'{st} {rel} {det}')
     print('probe cases: ' + ' '.join(f'{k}={v}' for k, v in sorted(counts.items())) +
           f' (of {len(todo)}); goldens built now={built}, from cache={len(todo) - built}')
+    if open_rows:
+        print(f'probe open rows the baseline records (not judge-equal): {len(open_rows)}')
     if strict:
         print('probe strict: ' + ' '.join(f'{k}={v}' for k, v in sorted(strict.items(), key=lambda kv: -kv[1])))
     sys.exit(1 if bad else 0)

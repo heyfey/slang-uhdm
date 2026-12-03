@@ -219,6 +219,28 @@ moves toward IDENTICAL is reported as a side effect. A harness
 normalization that relabels byte-identical netlists as IDENTICAL is not
 adopted.
 
+### 2.9 The pin set: a Surelog release is the anchor, uhdm2rtlil is the prover
+
+A matrix is named by a Surelog release (with the UHDM release it carries);
+that is the database the tool claims to write. uhdm2rtlil is taken at its
+newest release whose UHDM schema equals the anchor's: its plugin reads both
+databases of the downstream stage, and UHDM's reader does not detect a
+schema mismatch. A uhdm2rtlil release pins a Surelog commit between two
+Surelog releases, so the pair is chosen by comparing schemas, not version
+numbers (bump-matrix skill, step 0). slang is taken at its newest release.
+
+### 2.10 Every branch carries the measured state of its own pin set
+
+The baselines in `results/` are the measured statuses of the branch's pin
+set. A pin move is recorded by the commit that makes it: the csvs of the
+full sweep replace the baselines and a file names every row the pin moved.
+From then on the gate (`tests/sweep.sh`, exit 0) holds every equal row and
+each landing promotes what it converted. A row that is not equal is listed
+as not equal: an open row, counted in every report. A release has none
+(or only the exceptions the user decided, tests/README.md). So the gate can
+judge any commit from a fresh clone, on any machine, with nothing but the
+repository; a matrix in convergence is a `dev/` branch and says so.
+
 ## 3. Status
 
 ### 3.1 Landed
@@ -384,7 +406,7 @@ Full sweeps (long; run detached):
     SP=<scratchpad>
     setsid nohup python3 scripts/verify_golden.py --corpus surelog \
       --mode both --out $SP/sl.csv --workdir $SP/sls \
-      --jobs 3 --timeout 240 > $SP/sl.log 2>&1 < /dev/null &
+      --timeout 240 > $SP/sl.log 2>&1 < /dev/null &
 
 One test, both modes, to inspect a single divergence:
 
@@ -518,7 +540,7 @@ Every change must clear, in the **main tree**:
 2. The uhdm2rtlil gate, against the committed baseline:
 
        python3 scripts/verify_golden.py --corpus uhdm2rtlil --mode testflags \
-         --out /tmp/gate.csv --workdir /tmp/gatew --jobs 3
+         --out /tmp/gate.csv --workdir /tmp/gatew
 
        diff <(sort results/gate_uhdm2rtlil.csv) <(sort /tmp/gate.csv)
 
