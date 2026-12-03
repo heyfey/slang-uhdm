@@ -31,22 +31,25 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 
 ## Test status
 
-**This branch is a matrix in convergence, not a release**: slang v12.1,
-Surelog and UHDM v1.88, uhdm2rtlil v0.71. The rows that are not equal yet are
-recorded as open in `results/`; the gate holds every other row. The released
-matrices are the tags of the Compatibility matrix below.
+**This branch is a matrix in convergence, not a release.** Its target is
+slang v12.2, Surelog and UHDM v1.92, uhdm2rtlil v0.71. The pins stand at
+slang v12.2 with Surelog and UHDM still at v1.88: slang moved first and alone,
+so that every row it moved is known (`results/moved_by_slang-v12.2.txt`, 274
+rows); the Surelog move is the next step (bump-matrix skill). The rows that
+are not equal are recorded as open in `results/`; the gate holds every other
+row. The released matrices are the tags of the Compatibility matrix below.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 883 | 566 | 503 | 88.9% |
-| uhdm2rtlil | 1533 | 1461 | 1268 | 86.8% |
-| sv-tests | 2346 | 1941 | 1937 | 99.8% |
+| Surelog suite | 883 | 566 | 496 | 87.6% |
+| uhdm2rtlil | 1533 | 1461 | 1267 | 86.7% |
+| sv-tests | 2346 | 1941 | 1785 | 92.0% |
 | uhdm2rtlil downstream synthesis | 1533 | 1465 | 1438 | 98.2% |
-| probe cases, `uhdm-cmp` | 37022 | 37022 | 36209 | 97.8% |
-| probe cases, strict | 37022 | 37022 | 34057 | 92.0% |
+| probe cases, `uhdm-cmp` | 37022 | 37022 | 36103 | 97.5% |
+| probe cases, strict | 37022 | 37022 | 33956 | 91.7% |
 
 Counts of the default mode, measured at the commit that recorded the
-baselines of this branch.
+baselines of this pin set.
 
 Not claimed:
 
@@ -82,11 +85,12 @@ prints it).
 
 | slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil) |
 |---|---|---|---|---|
-| in convergence (this branch, `dev/slang-v12.1-surelog-v1.88-uhdm-v1.88-uhdm2rtlil-v0.71`) | v12.1 | v1.88 | v1.88 | v0.71 |
+| in convergence (this branch, `dev/slang-v12.2-surelog-v1.92-uhdm-v1.92-uhdm2rtlil-v0.71`) | v12.2 | v1.92 | v1.92 | v0.71 |
+| not released (branch `dev/slang-v12.1-surelog-v1.88-uhdm-v1.88-uhdm2rtlil-v0.71`: 88.9% and 86.8% when the work moved on) | v12.1 | v1.88 | v1.88 | v0.71 |
 | v0.12.1 (branch `slang-v12.1-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.1 | v1.87 | v1.87 | v0.68 |
 | v0.12.0 (branch `slang-v12.0-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68`) | v12.0 | v1.87 | v1.87 | v0.68 |
 
-The release number follows slang's: v0.12.1 is built on slang v12.1, v0.12.0 on slang v12.0.
+The release number follows slang's: v0.12.2 is built on slang v12.2, v0.12.1 on slang v12.1, v0.12.0 on slang v12.0.
 The default build compiles slang and UHDM in-tree from the submodules;
 `-DSLANG_UHDM_USE_SYSTEM_DEPS=ON` links packages installed at a prefix instead.
 Surelog and uhdm2rtlil are built only to run the gate.
