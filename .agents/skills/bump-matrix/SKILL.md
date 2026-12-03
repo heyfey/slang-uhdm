@@ -52,7 +52,11 @@ makes every old database unreadable; the cache handles that (below), but any
     make -C third_party/Surelog release CPU_CORES=<N>         # when Surelog/UHDM moved: producer, uhdm-cmp, uhdm-dump
     (cd third_party/uhdm2rtlil && make CPU_CORES=<N>)         # when uhdm2rtlil moved: its Yosys, its Surelog, the plugin
 
-`slang-uhdm --version` must print the new versions.
+`slang-uhdm --version` must print the new versions. After a UHDM move, build
+from clean directories (`rm -rf build third_party/Surelog/build
+third_party/Surelog/dist`): UHDM generates its headers, and an incremental
+build keeps the old ones (the compile fails on a name the new schema added,
+or Surelog still prints the old version).
 
 ## 3. Let the golden cache rebuild
 
@@ -89,7 +93,11 @@ again from a fresh clone:
     cp /tmp/bump/probe.csv results/golden_probe.csv;      cp /tmp/bump/svtests.csv results/golden_svtests.csv
     cp /tmp/bump/downstream.csv results/downstream_uhdm2rtlil.csv
     grep -c '/home/\|/tmp/' results/golden_{surelog,uhdm2rtlil,probe,svtests}.csv results/downstream_uhdm2rtlil.csv   # 0 in each: the harness writes no machine path
-    grep -E '^(REGRESSION|CONVERSION|CHANGE)' /tmp/bump.log > results/moved_by_<pin>.txt   # what the pin moved, row by row
+    grep -E '^(REGRESSION|CONVERSION|CHANGE|ONLY-FRESH)' /tmp/bump.log > results/moved_by_<pin>.txt   # what the pin moved, row by row
+
+(`ONLY-FRESH` rows are tests the new Surelog pin added. The downstream stage
+prints no compare lines of that form: add the rows whose verdict differs
+between the old and the new `results/downstream_uhdm2rtlil.csv`.)
 
 The baselines now say `CMP_NOTEQUAL`, `NOT_EQUAL`, `DIFFERENT` or `DIVERGENT`
 for every row the pin opened. Nothing is hidden and nothing is green that was

@@ -231,10 +231,10 @@ BitSelectOfParameterPassedToSubmoduleInGenForOfSubmodule,default,CMP_EQUAL,,,equ
 BitSelectOfParameterPassedToSubmoduleInGenForOfSubmodule,testflags,CMP_EQUAL,,,equal
 BitSelectPartSelectInFunction,default,CMP_EQUAL,,,equal
 BitSelectPartSelectInFunction,testflags,CMP_EQUAL,,,equal
-bitwise_operations,default,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations/dut.sv:9:26: error: expected ';',,
-bitwise_operations,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations/dut.sv:9:26: error: expected ';',,
-bitwise_operations_reverted_range,default,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations_reverted_range/dut.sv:9:26: error: expected ';',,
-bitwise_operations_reverted_range,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations_reverted_range/dut.sv:9:26: error: expected ';',,
+bitwise_operations,default,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations/dut.sv:10:26: error: expected ';',,
+bitwise_operations,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations/dut.sv:10:26: error: expected ';',,
+bitwise_operations_reverted_range,default,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations_reverted_range/dut.sv:10:26: error: expected ';',,
+bitwise_operations_reverted_range,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations_reverted_range/dut.sv:10:26: error: expected ';',,
 block_local_bitsel_after_fill,default,CMP_EQUAL,,,equal
 block_local_bitsel_after_fill,testflags,CMP_EQUAL,,,equal
 block_local_init_lhs,default,CMP_EQUAL,,,equal
@@ -1147,8 +1147,8 @@ hana_test_intermout,default,CMP_EQUAL,,,equal
 hana_test_intermout,testflags,CMP_EQUAL,,,equal
 hana_test_parse2synthtrans,default,CMP_EQUAL,,,equal
 hana_test_parse2synthtrans,testflags,CMP_EQUAL,,,equal
-hello-uvm,default,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:4:8: error: unknown package 'uvm_pkg',,
-hello-uvm,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:4:8: error: unknown package 'uvm_pkg',,
+hello-uvm,default,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:11:1: error: unknown macro or compiler directive '`uvm_analysis_imp_decl',,
+hello-uvm,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:11:1: error: unknown macro or compiler directive '`uvm_analysis_imp_decl',,
 hex_literal_wildcard_digits,default,CMP_NOTEQUAL,decompile:,,
 hex_literal_wildcard_digits,testflags,CMP_NOTEQUAL,decompile:,,
 hier_child_param_read,default,CMP_EQUAL,,,equal
@@ -1599,8 +1599,8 @@ lrm_array_map,default,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_array_map/dut
 lrm_array_map,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_array_map/dut.sv:4:19: error: language feature is not supported in version 1800-2017; use the --std option t,,
 lrm_array_reduction_with,default,CMP_NOTEQUAL,decompile:,,
 lrm_array_reduction_with,testflags,CMP_NOTEQUAL,decompile:,,
-lrm_assign_pattern_lhs,default,CMP_NOTEQUAL,decompile:,,
-lrm_assign_pattern_lhs,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_assign_pattern_lhs,default,CMP_EQUAL,,,equal
+lrm_assign_pattern_lhs,testflags,CMP_EQUAL,,,equal
 lrm_config_block,default,CMP_EQUAL,,,equal
 lrm_config_block,testflags,CMP_NOTEQUAL,decompile:,,
 lrm_const_cast,default,CMP_EQUAL,,,equal
@@ -1621,8 +1621,8 @@ lrm_implication_equiv,default,CMP_EQUAL,,,equal
 lrm_implication_equiv,testflags,CMP_EQUAL,,,equal
 lrm_inside_nonconst_item,default,CMP_EQUAL,,,equal
 lrm_inside_nonconst_item,testflags,CMP_EQUAL,,,equal
-lrm_inside_tolerance,default,SURELOG_FAIL,[   NOTE] : 0,,
-lrm_inside_tolerance,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+lrm_inside_tolerance,default,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_inside_tolerance/dut.sv:6:39: error: language feature is not supported in version 1800-2017; use the --std o,,
+lrm_inside_tolerance,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_inside_tolerance/dut.sv:6:39: error: language feature is not supported in version 1800-2017; use the --std o,,
 lrm_nested_module,default,CMP_EQUAL,,,equal
 lrm_nested_module,testflags,CMP_EQUAL,,,equal
 lrm_operators_4state,default,CMP_EQUAL,,,equal
@@ -1643,10 +1643,10 @@ lrm_power_variable_exponent,default,CMP_EQUAL,,,equal
 lrm_power_variable_exponent,testflags,CMP_EQUAL,,,equal
 lrm_ref_argument,default,CMP_EQUAL,,,equal
 lrm_ref_argument,testflags,CMP_EQUAL,,,equal
-lrm_soft_union,default,SURELOG_FAIL,[   NOTE] : 0,,
-lrm_soft_union,testflags,SURELOG_FAIL,[   NOTE] : 0,,
-lrm_specparam_specify,default,CMP_EQUAL,,,equal
-lrm_specparam_specify,testflags,CMP_EQUAL,,,equal
+lrm_soft_union,default,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_soft_union/dut.sv:5:17: error: language feature is not supported in version 1800-2017; use the --std option ,,
+lrm_soft_union,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_soft_union/dut.sv:5:17: error: language feature is not supported in version 1800-2017; use the --std option ,,
+lrm_specparam_specify,default,CMP_NOTEQUAL,decompile:,,
+lrm_specparam_specify,testflags,CMP_NOTEQUAL,decompile:,,
 lrm_streaming_lhs,default,CMP_EQUAL,,,equal
 lrm_streaming_lhs,testflags,CMP_EQUAL,,,equal
 lrm_supply_nets,default,CMP_EQUAL,,,equal
@@ -2215,8 +2215,8 @@ port_chained_type_param,default,CMP_EQUAL,,,equal
 port_chained_type_param,testflags,CMP_EQUAL,,,equal
 port_int_types,default,CMP_EQUAL,,,equal
 port_int_types,testflags,CMP_EQUAL,,,equal
-port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:7: error: expected identifier,,
-port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:7: error: expected identifier,,
+port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
+port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
 portsel_struct_param,default,CMP_EQUAL,,,equal
 portsel_struct_param,testflags,CMP_EQUAL,,,equal
 posedge_iff_enable,default,CMP_EQUAL,,,equal
@@ -2317,7 +2317,7 @@ rp32_r5p_csr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_cs
 rp32_r5p_csr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_csr_pkg.sv:324:16: error: no implicit conversion from 'bit[0:0]' to 'csr_vector_t'; explicit con,,
 rp32_r5p_degu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
 rp32_r5p_degu,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
-rp32_r5p_degu_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_passthrough.sv:23:21: error: top-level module 'tcb_lite_lib_passthrough' has unco,,
+rp32_r5p_degu_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
 rp32_r5p_degu_soc_top,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
 rp32_r5p_gpr_1r1w,default,CMP_EQUAL,,,equal
 rp32_r5p_gpr_1r1w,testflags,CMP_EQUAL,,,equal
@@ -2329,11 +2329,11 @@ rp32_r5p_mouse,default,CMP_EQUAL,,,equal
 rp32_r5p_mouse,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,default,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,testflags,CMP_EQUAL,,,equal
-rp32_r5p_mouse_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_passthrough.sv:23:21: error: top-level module 'tcb_lite_lib_passthrough' has unco,,
+rp32_r5p_mouse_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
 rp32_r5p_mouse_soc_top,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
 rp32_r5p_wbu,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
 rp32_r5p_wbu,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_soc_vfriendly,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_passthrough.sv:23:21: error: top-level module 'tcb_lite_lib_passthrough' has unco,,
+rp32_soc_vfriendly,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
 rp32_soc_vfriendly,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
 rsp_gen_minimal,default,CMP_EQUAL,,,equal
 rsp_gen_minimal,testflags,CMP_EQUAL,,,equal
@@ -2621,10 +2621,10 @@ sva_value_change_sim,default,CMP_EQUAL,,,equal
 sva_value_change_sim,testflags,CMP_EQUAL,,,equal
 svinterface1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface1/dut.sv:83:26: error: cannot connect modport 'MyInterface.submodule1' to port requiring modport 'MyI,,
 svinterface1,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface1/dut.sv:83:26: error: cannot connect modport 'MyInterface.submodule1' to port requiring modport 'MyI,,
-svinterface_at_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_at_top/dut.sv:10:28: error: top-level module 'TopModule' has unconnected interface port 'interfaceIn,,
-svinterface_at_top,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_at_top/dut.sv:10:28: error: top-level module 'TopModule' has unconnected interface port 'interfaceIn,,
-svtypes_enum_simple,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:9: error: expected member,,
-svtypes_enum_simple,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:9: error: expected member,,
+svinterface_at_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_at_top/dut.sv:109:47: error: use of undeclared identifier 'u_MyInterfaceFromTop',,
+svinterface_at_top,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_at_top/dut.sv:109:47: error: use of undeclared identifier 'u_MyInterfaceFromTop',,
+svtypes_enum_simple,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:26: error: expected a declaration name,,
+svtypes_enum_simple,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:26: error: expected a declaration name,,
 svtypes_struct_array,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:15:21: error: cannot refer to element -1 of 'bit[5:0][7:0]' [-Windex-oob],,
 svtypes_struct_array,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:15:21: error: cannot refer to element -1 of 'bit[5:0][7:0]' [-Windex-oob],,
 svtypes_struct_simple,default,CMP_EQUAL,,,equal
@@ -2929,8 +2929,8 @@ VarInFor,default,CMP_EQUAL,,,equal
 VarInFor,testflags,CMP_EQUAL,,,equal
 various_abc9,default,CMP_EQUAL,,,equal
 various_abc9,testflags,CMP_EQUAL,,,equal
-various_port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:7: error: expected identifier,,
-various_port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:7: error: expected identifier,,
+various_port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:11: error: expected a declaration name,,
+various_port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:11: error: expected a declaration name,,
 various_struct_access,default,SLANG_REJECT,third_party/uhdm2rtlil/test/various_struct_access/dut.sv:24:17: error: invalid member access for type 'logic[1:0]',,
 various_struct_access,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/various_struct_access/dut.sv:24:17: error: invalid member access for type 'logic[1:0]',,
 VarPassedTo2Submodules,default,CMP_EQUAL,,,equal

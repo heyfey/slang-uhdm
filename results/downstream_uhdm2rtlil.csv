@@ -353,7 +353,7 @@ fold_one_bit_op_width,IDENTICAL,OK,OK,4,4,,
 for_bound_struct_param,IDENTICAL,OK,OK,2637,2637,,
 for_break,IDENTICAL,OK,OK,30,30,,
 for_cond_bound_on_left,IDENTICAL,OK,OK,6,6,,
-for_decl_shadow,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier,✅ All 3 common constant assignments match
+for_decl_shadow,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 for_loop_nonconst_bound,IDENTICAL,OK,OK,30,30,,
 foreach_comb,EQUIVALENT,OK,OK,5,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/foreach_comb/equiv/foreach_comb
 foreach_index_signed_shift,IDENTICAL,OK,OK,302,302,,
@@ -756,7 +756,7 @@ isacode_fold,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 issue326_packed_mem,IDENTICAL,OK,OK,2136,2136,,
 jeras_gpr,IDENTICAL,OK,OK,4518,4518,,
 jeras_reverse,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-jeras_tcb_gpio,EQUIVALENT,OK,OK,257,257,nohier il,✅ Formal equivalence check PASSED for <work>/jeras_tcb_gpio/equiv/jeras_tcb_gpio
+jeras_tcb_gpio,EQUIVALENT,OK,OK,257,257,nohier il synth,✅ Formal equivalence check PASSED for <work>/jeras_tcb_gpio/equiv/jeras_tcb_gpio
 jeras_union,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 LargeModuleParameter,SLANG_REJECT,,,,,,
 latch_002,IDENTICAL,OK,OK,156,156,,
@@ -799,18 +799,18 @@ loopvar_partsel_after_bitsel,IDENTICAL,OK,OK,54,54,,
 loopvar_postloop_sibling,IDENTICAL,OK,OK,64,64,,
 lrm_array_map,SLANG_REJECT,,,,,,
 lrm_array_reduction_with,EQUIVALENT,OK,OK,81,77,nohier il synth,✅ Formal equivalence check PASSED for <work>/lrm_array_reduction_with/equiv/lrm_array_reduction_with
-lrm_assign_pattern_lhs,STATUS_DIFF,NO_GATES,OK,0,11,,
-lrm_config_block,EQUIVALENT,OK,OK,34,42,nohier il synth,✅ Formal equivalence check PASSED for <work>/lrm_config_block/equiv/lrm_config_block
+lrm_assign_pattern_lhs,IDENTICAL,OK,OK,11,11,,
+lrm_config_block,IDENTICAL,OK,OK,42,42,,
 lrm_const_cast,IDENTICAL,OK,OK,37,37,,
 lrm_do_while,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 lrm_enum_next_n,IDENTICAL,OK,OK,7,7,,
 lrm_for_multi_init_step,IDENTICAL,OK,OK,4,4,,
 lrm_foreach_2d,IDENTICAL,OK,OK,84,84,,
 lrm_generic_iface_port,IDENTICAL,OK,OK,8,8,,
-lrm_header_port_expr,IDENTICAL,OK,OK,8,8,,
+lrm_header_port_expr,EQUIVALENT,OK,OK,8,8,nohier il synth,✅ Formal equivalence check PASSED for <work>/lrm_header_port_expr/equiv/lrm_header_port_expr
 lrm_implication_equiv,IDENTICAL,OK,OK,18,18,,
 lrm_inside_nonconst_item,IDENTICAL,OK,OK,159,159,,
-lrm_inside_tolerance,SURELOG_FAIL,,,,,,no reference database
+lrm_inside_tolerance,SLANG_REJECT,,,,,,
 lrm_nested_module,IDENTICAL,OK,OK,42,42,,
 lrm_operators_4state,IDENTICAL,OK,OK,11,11,,
 lrm_operators_expr_sizing,IDENTICAL,OK,OK,415,415,,
@@ -821,16 +821,16 @@ lrm_param_override_positional,IDENTICAL,OK,OK,20,20,,
 lrm_parameter_signed,IDENTICAL,OK,OK,38,38,,
 lrm_power_variable_exponent,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 lrm_ref_argument,IDENTICAL,OK,OK,14,14,,
-lrm_soft_union,SURELOG_FAIL,,,,,,no reference database
-lrm_specparam_specify,IDENTICAL,OK,OK,2,2,,
+lrm_soft_union,SLANG_REJECT,,,,,,
+lrm_specparam_specify,EQUIVALENT,OK,OK,2,2,nohier il,✅ Formal equivalence check PASSED for <work>/lrm_specparam_specify/equiv/lrm_specparam_specify
 lrm_streaming_lhs,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 lrm_supply_nets,IDENTICAL,OK,OK,4,4,,
 lrm_tristate_gates,IDENTICAL,OK,OK,6,6,,
-lrm_type_operator,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,❌ Constant value mismatch — circuits are NOT equivalent for <work>/lrm_type_operator/equiv/lrm_type_operator
+lrm_type_operator,STATUS_DIFF,OK,NO_GATES,3,0,,
 lrm_udp_combinational,IDENTICAL,OK,OK,4,4,,
 lrm_udp_sequential,IDENTICAL,OK,OK,2,2,,
 lrm_unique0_case,IDENTICAL,OK,OK,80,80,,
-lrm_unit_scope,DIVERGENT,OK,OK,2,12,nohier il synth,----------------------------------------------
+lrm_unit_scope,EQUIVALENT,OK,OK,12,12,nohier il,✅ Formal equivalence check PASSED for <work>/lrm_unit_scope/equiv/lrm_unit_scope
 lrm_unpacked_array_concat,IDENTICAL,OK,OK,8,8,,
 lrm_unpacked_indexed_slice,IDENTICAL,OK,OK,32,32,,
 lrm_var_keyword,IDENTICAL,OK,OK,5,5,,

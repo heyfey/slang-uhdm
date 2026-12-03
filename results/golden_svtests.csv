@@ -56,7 +56,7 @@ chapter-11/11.4.14.2--reorder_stream_byte-sim.sv,EQUAL,,equal
 chapter-11/11.4.14.2--reorder_stream_byte.sv,EQUAL,,equal
 chapter-11/11.4.14.3--unpack_stream-sim.sv,EQUAL,,equal
 chapter-11/11.4.14.3--unpack_stream.sv,EQUAL,,equal
-chapter-11/11.4.14.3--unpack_stream_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-11/11.4.14.3--unpack_stream_inv.sv:25:17: error: streaming operator target size 32 does not fit source size 96,
+chapter-11/11.4.14.3--unpack_stream_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-11/11.4.14.3--unpack_stream_inv.sv:25:17: error: streaming operator target size 32 does not fit source size 96,
 chapter-11/11.4.14.3--unpack_stream_pad-sim.sv,EQUAL,,equal
 chapter-11/11.4.14.3--unpack_stream_pad.sv,EQUAL,,equal
 chapter-11/11.4.14.4--dynamic_array_stream-sim.sv,EQUAL,,equal
@@ -168,8 +168,8 @@ chapter-16/16.12--property.sv,EQUAL,,equal
 chapter-16/16.13--sequence-multiclock-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.14--assume-property-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.14--assume-property.sv,EQUAL,,equal
-chapter-16/16.15--property-disable-iff-fail.sv,SLANG_ONLY,[  ERROR] : 1,
-chapter-16/16.15--property-disable-iff.sv,SLANG_ONLY,[  ERROR] : 1,
+chapter-16/16.15--property-disable-iff-fail.sv,EQUAL,,equal
+chapter-16/16.15--property-disable-iff.sv,EQUAL,,equal
 chapter-16/16.15--property-iff-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.17--expect-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.17--expect.sv,EQUAL,,equal
@@ -453,7 +453,7 @@ chapter-22/22.5.1--define-expansion_22.sv,EQUAL,,equal
 chapter-22/22.5.1--define-expansion_23.sv,BOTH_REJECT,sv-tests/tests/chapter-22/22.5.1--define-expansion_23.sv:17:9: error: can't redefine compiler directive as a macro,
 chapter-22/22.5.1--define-expansion_24.sv,EQUAL,,equal
 chapter-22/22.5.1--define-expansion_25.sv,EQUAL,,equal
-chapter-22/22.5.1--define-expansion_26.sv,SURELOG_ONLY,sv-tests/tests/chapter-22/22.5.1--define-expansion_26.sv:18:26: error: use of undeclared identifier 'clock_master',
+chapter-22/22.5.1--define-expansion_26.sv,BOTH_REJECT,sv-tests/tests/chapter-22/22.5.1--define-expansion_26.sv:18:26: error: use of undeclared identifier 'clock_master',
 chapter-22/22.5.1--define-expansion_3.sv,EQUAL,,equal
 chapter-22/22.5.1--define-expansion_4.sv,EQUAL,,equal
 chapter-22/22.5.1--define-expansion_5.sv,EQUAL,,equal
@@ -493,7 +493,7 @@ chapter-24/24.3--program.sv,EQUAL,,equal
 chapter-25/25.3-interface.sv,EQUAL,,equal
 chapter-26/26.2--package-decl.sv,EQUAL,,equal
 chapter-26/26.3--package-ref.sv,EQUAL,,equal
-chapter-5/5.10-structure-arrays-illegal.sv,SURELOG_ONLY,sv-tests/tests/chapter-5/5.10-structure-arrays-illegal.sv:24:20: error: value of type 'int' cannot be assigned to type 'ms_t',
+chapter-5/5.10-structure-arrays-illegal.sv,BOTH_REJECT,sv-tests/tests/chapter-5/5.10-structure-arrays-illegal.sv:24:20: error: value of type 'int' cannot be assigned to type 'ms_t',
 chapter-5/5.10-structure-arrays.sv,EQUAL,,equal
 chapter-5/5.10-structure-replication.sv,DIFFERENT,decompile:,
 chapter-5/5.10-structures.sv,EQUAL,,equal
@@ -576,18 +576,18 @@ chapter-6/6.16.9--string_atooct.sv,EQUAL,,equal
 chapter-6/6.17--event.sv,EQUAL,,equal
 chapter-6/6.18--typedef.sv,EQUAL,,equal
 chapter-6/6.19--enum_anon.sv,EQUAL,,equal
-chapter-6/6.19--enum_value_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19--enum_value_inv.sv:24:20: error: expression width of 4 does not exactly match declared enum type width of 3,
+chapter-6/6.19--enum_value_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19--enum_value_inv.sv:24:20: error: expression width of 4 does not exactly match declared enum type width of 3,
 chapter-6/6.19--enum_xx.sv,EQUAL,,equal
-chapter-6/6.19--enum_xx_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19--enum_xx_inv.sv:18:32: error: value of 2'bxx is invalid for enum with base type 'bit[1:0]',
-chapter-6/6.19--enum_xx_inv_order.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19--enum_xx_inv_order.sv:18:42: error: cannot increment previous value 32'sdx because it has unknown bits,
+chapter-6/6.19--enum_xx_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19--enum_xx_inv.sv:18:32: error: value of 2'bxx is invalid for enum with base type 'bit[1:0]',
+chapter-6/6.19--enum_xx_inv_order.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19--enum_xx_inv_order.sv:18:42: error: cannot increment previous value 32'sdx because it has unknown bits,
 chapter-6/6.19.1--enum_typedef.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence_range.sv,EQUAL,,equal
 chapter-6/6.19.3--enum_type_checking.sv,EQUAL,,equal
-chapter-6/6.19.3--enum_type_checking_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.3--enum_type_checking_inv.sv:22:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you missing a,
+chapter-6/6.19.3--enum_type_checking_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19.3--enum_type_checking_inv.sv:22:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you missing a,
 chapter-6/6.19.4--enum_numerical_expr.sv,EQUAL,,equal
 chapter-6/6.19.4--enum_numerical_expr_cast.sv,EQUAL,,equal
-chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.19.4--enum_numerical_expr_no_cast.sv:23:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you miss,
+chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19.4--enum_numerical_expr_no_cast.sv:23:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you miss,
 chapter-6/6.19.5.1--enum_first.sv,EQUAL,,equal
 chapter-6/6.19.5.2--enum_last.sv,EQUAL,,equal
 chapter-6/6.19.5.3--enum_next.sv,EQUAL,,equal
@@ -606,8 +606,8 @@ chapter-6/6.20.4--localparam_int.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_logic.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_string.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_unsigned_int.sv,EQUAL,,equal
-chapter-6/6.20.5--specparam.sv,EQUAL,,equal
-chapter-6/6.20.5--specparam_inv.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.20.5--specparam_inv.sv:19:23: error: specparams cannot be used in general constant expressions,
+chapter-6/6.20.5--specparam.sv,DIFFERENT,decompile:,
+chapter-6/6.20.5--specparam_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.20.5--specparam_inv.sv:19:23: error: specparams cannot be used in general constant expressions,
 chapter-6/6.20.6--const.sv,EQUAL,,equal
 chapter-6/6.23--localparam_type_decl.sv,EQUAL,,equal
 chapter-6/6.23--type_op.sv,EQUAL,,equal
@@ -619,7 +619,7 @@ chapter-6/6.24.3--bitstream_cast.sv,EQUAL,,equal
 chapter-6/6.5--variable_assignment.sv,EQUAL,,equal
 chapter-6/6.5--variable_mixed_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_multiple_assignments.sv,EQUAL,,equal
-chapter-6/6.5--variable_redeclare.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.5--variable_redeclare.sv:19:14: error: redefinition of 'v' [-Wredefinition],
+chapter-6/6.5--variable_redeclare.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.5--variable_redeclare.sv:19:14: error: redefinition of 'v' [-Wredefinition],
 chapter-6/6.6.7--nettype.sv,EQUAL,,equal
 chapter-6/6.6.7--nettype_resolution_fn.sv,EQUAL,,equal
 chapter-6/6.6.8--interconnect.sv,EQUAL,,equal
@@ -780,8 +780,8 @@ chapter-8/8.6--methods.sv,EQUAL,,equal
 chapter-8/8.7--constructor.sv,EQUAL,,equal
 chapter-8/8.7--constructor_param.sv,EQUAL,,equal
 chapter-8/8.7--constructor_super.sv,EQUAL,,equal
-chapter-8/8.8--typed_constructor.sv,EQUAL,,equal
-chapter-8/8.8--typed_constructor_param.sv,EQUAL,,equal
+chapter-8/8.8--typed_constructor.sv,DIFFERENT,decompile:,
+chapter-8/8.8--typed_constructor_param.sv,DIFFERENT,decompile:,
 chapter-8/8.9--static_properties.sv,EQUAL,,equal
 chapter-9/9.2.1--initial.sv,EQUAL,,equal
 chapter-9/9.2.2.1--always.sv,EQUAL,,equal
@@ -1320,7 +1320,7 @@ generated/equality_operators_sim/11.4.5--equality_operator_6.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_7.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_8.sv,EQUAL,,equal
 generated/equality_operators_sim/11.4.5--equality_operator_9.sv,EQUAL,,equal
-generated/fusesoc/ibex-sim.sv,SURELOG_ONLY,sv-tests/build/lowrisc_ibex_ibex_simple_system_0/src/lowrisc_lint_common_0.1/tools/verilator/common.vlt:7:1: error: unknown macro or compiler directive '`verila,
+generated/fusesoc/ibex-sim.sv,BOTH_REJECT,sv-tests/build/lowrisc_ibex_ibex_simple_system_0/src/lowrisc_lint_common_0.1/tools/verilator/common.vlt:7:1: error: unknown macro or compiler directive '`verila,
 generated/fx68k/fx68k.sv,EQUAL,,equal
 generated/hdlconv/expected_hdlconvertor_arbiter_tb.sv,EQUAL,,equal
 generated/hdlconv/expected_hdlconvertor_cam.sv,EQUAL,,equal
@@ -1362,7 +1362,7 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p90.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p91.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p94.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p94.sv:28:15: error: no implicit conversion from 'sub.t_5' to 'sub.t_5'; explicit conversion exist,
 generated/hdlconv_std2017/hdlconvertor_std2017_p124.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p126.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p127.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p130.sv,EQUAL,,equal
@@ -1398,7 +1398,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,SURELOG_ONLY,sv-tests/thi
 generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p203.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p230.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p230.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p234.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p238.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p239.sv,EQUAL,,equal
@@ -1412,22 +1412,22 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p269.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p278.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p284.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p289.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p292.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p292.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p322.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p327.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p328.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p330.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p331.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p334.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p347.sv:26:32: error: could not resolve hierarchical path name 'p',
 generated/hdlconv_std2017/hdlconvertor_std2017_p348.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p371.sv:31:12: error: implicit named port 'clk' of type 'logic' connects to value of inequivalent ,
 generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p372.sv:5:8: error: duplicate definition of 'm' [-Wduplicate-definition],
-generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
+generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p475.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p482.sv,SLANG_ONLY,[  ERROR] : 3,
+generated/hdlconv_std2017/hdlconvertor_std2017_p482.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p488.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p489.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p490.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p490.sv:7:51: error: use of undeclared identifier 'p',
@@ -1446,7 +1446,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p521.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p525.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p526.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p527.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p530.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p530.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p531.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p537.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p541.sv,EQUAL,,equal
@@ -1454,7 +1454,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p556.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p577.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p597.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p599.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p608.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,SURELOG_CRASH,,
 generated/hdlconv_std2017/hdlconvertor_std2017_p623.sv,EQUAL,,equal
@@ -1468,7 +1468,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p707.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p718.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p719.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p723.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p728.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p728.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p729.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
@@ -1493,17 +1493,17 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p776.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p779.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p779.sv:14:9: error: duplicate definition of 'p' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p780.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p781.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p783.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p783.sv:34:5: error: redefinition of 'x' [-Wredefinition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p783.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p783.sv:34:5: error: redefinition of 'x' [-Wredefinition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p790.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p791.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p801.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p827.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p835.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p844.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p844.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p845.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p847.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p85.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/integers/6.11--integer_bit.sv,EQUAL,,equal
 generated/integers/6.11--integer_byte.sv,EQUAL,,equal
@@ -2223,22 +2223,22 @@ generic/member/class_member_test_14.sv,EQUAL,,equal
 generic/member/class_member_test_15.sv,EQUAL,,equal
 generic/member/class_member_test_18.sv,EQUAL,,equal
 generic/member/class_member_test_19.sv,EQUAL,,equal
-generic/member/class_member_test_2.sv,EQUAL,,equal
+generic/member/class_member_test_2.sv,DIFFERENT,decompile:,
 generic/member/class_member_test_25.sv,EQUAL,,equal
 generic/member/class_member_test_26.sv,EQUAL,,equal
 generic/member/class_member_test_27.sv,EQUAL,,equal
-generic/member/class_member_test_3.sv,EQUAL,,equal
+generic/member/class_member_test_3.sv,DIFFERENT,decompile:,
 generic/member/class_member_test_31.sv,EQUAL,,equal
 generic/member/class_member_test_32.sv,EQUAL,,equal
 generic/member/class_member_test_39.sv,EQUAL,,equal
-generic/member/class_member_test_4.sv,EQUAL,,equal
+generic/member/class_member_test_4.sv,DIFFERENT,decompile:,
 generic/member/class_member_test_40.sv,EQUAL,,equal
 generic/member/class_member_test_41.sv,EQUAL,,equal
 generic/member/class_member_test_5.sv,SURELOG_ONLY,sv-tests/tests/generic/member/class_member_test_5.sv:19:19: error: pure virtual methods can only be declared in virtual classes,
-generic/member/class_member_test_6.sv,EQUAL,,equal
-generic/member/class_member_test_7.sv,EQUAL,,equal
-generic/member/class_member_test_8.sv,EQUAL,,equal
-generic/member/class_member_test_9.sv,EQUAL,,equal
+generic/member/class_member_test_6.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_7.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_8.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_9.sv,DIFFERENT,decompile:,
 generic/number/number_test_0.sv,EQUAL,,equal
 generic/number/number_test_1.sv,EQUAL,,equal
 generic/number/number_test_10.sv,EQUAL,,equal
@@ -2319,7 +2319,7 @@ generic/typedef/typedef_test_22.sv,EQUAL,,equal
 generic/typedef/typedef_test_23.sv,EQUAL,,equal
 generic/typedef/typedef_test_24.sv,EQUAL,,equal
 generic/typedef/typedef_test_25.sv,EQUAL,,equal
-generic/typedef/typedef_test_25__bad.sv,SURELOG_ONLY,sv-tests/tests/generic/typedef/typedef_test_25__bad.sv:21:9: error: use of undeclared identifier 'A',
+generic/typedef/typedef_test_25__bad.sv,BOTH_REJECT,sv-tests/tests/generic/typedef/typedef_test_25__bad.sv:21:9: error: use of undeclared identifier 'A',
 generic/typedef/typedef_test_26.sv,EQUAL,,equal
 generic/typedef/typedef_test_27.sv,EQUAL,,equal
 generic/typedef/typedef_test_28__bad.sv,BOTH_REJECT,sv-tests/tests/generic/typedef/typedef_test_28__bad.sv:23:9: error: forward typedef 'missing_forward_typedef' does not resolve to a data type,
