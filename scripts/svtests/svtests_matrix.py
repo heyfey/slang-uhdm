@@ -28,7 +28,7 @@ Classes (column `agreement`):
   SURELOG_ONLY     Surelog accepted, slang-uhdm rejected
   SLANG_CRASH      slang-uhdm died on a signal
   SURELOG_CRASH    Surelog died on a signal
-  TIMEOUT          one side timed out
+  TIMEOUT          one side timed out (and neither died on a signal)
 
 "accept" for Surelog is sv-tests' own criterion (rc & 0x07 == 0, i.e. no
 syntax/fatal/error) plus a database on disk; for slang-uhdm an output file
@@ -258,12 +258,15 @@ def one(task):
     row['strict'] = strict
 
     # agreement
-    if 'TIMEOUT' in (sl_st, su_st, cmp_st):
-        ag = 'TIMEOUT'
-    elif su_st == 'CRASH':
+    # A crash decides the row before a timeout does: when Surelog died there
+    # is no golden, so how long slang-uhdm took decides nothing (a run near
+    # the time limit would flip the row with the load of the machine).
+    if su_st == 'CRASH':
         ag = 'SLANG_CRASH'
     elif sl_st == 'CRASH':
         ag = 'SURELOG_CRASH'
+    elif 'TIMEOUT' in (sl_st, su_st, cmp_st):
+        ag = 'TIMEOUT'
     elif sl_st == 'OK' and su_st == 'OK':
         ag = {'EQUAL': 'IDENTICAL', 'JUDGE_EQUAL': 'JUDGE_EQUAL', 'NOTEQUAL': 'DIFFERENT'}[cmp_st]
     elif sl_st == 'OK':
