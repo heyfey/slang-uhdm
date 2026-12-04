@@ -28197,6 +28197,274 @@ UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
     return cc;
 }
 
+// § typeOpEqualityFolds564 — Surelog's view of one operand of `type(x) ==
+// type(y)`: the kind of the typespec CompileHelper::compileTypespec gives it
+// (1 logic, 2 bit, else the predefined integer kind + 10), its signing and its
+// width; false when the law abstains.  `tr` is the operand's TypeReference
+// syntax and `target` the type slang resolved it to.  The operand is a data
+// type written in place (not a name), or the bare name of a port, net or
+// variable the enclosing module declares at its top level
+// (CompileHelper::getObject, CompileExpression.cpp:270-292, asks the
+// component's ports, then its signals), seen from a module-level context (no
+// generate block, subroutine, class or statement block between the
+// expression and the module, where slang could bind a local of that name).
+static bool typeOpOperand564(const syntax::SyntaxNode& tr, const Type& target, int& kind,
+                             bool& sgn, uint64_t& width) {
+    if (tr.kind != syntax::SyntaxKind::TypeReference)
+        return false;
+    bool unsignedByDecl = false;
+    auto* ex = tr.as<syntax::TypeReferenceSyntax>().expr.get();
+    if (ex->kind == syntax::SyntaxKind::IdentifierName) {
+        auto nm = ex->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+        const syntax::SyntaxNode* up = tr.parent;
+        for (; up && up->kind != syntax::SyntaxKind::ModuleDeclaration; up = up->parent)
+            switch (up->kind) {
+            case syntax::SyntaxKind::GenerateBlock:
+            case syntax::SyntaxKind::FunctionDeclaration:
+            case syntax::SyntaxKind::TaskDeclaration:
+            case syntax::SyntaxKind::ClassDeclaration:
+            case syntax::SyntaxKind::SequentialBlockStatement:
+            case syntax::SyntaxKind::ParallelBlockStatement:
+            case syntax::SyntaxKind::LoopGenerate:
+                return false;
+            default:
+                break;
+            }
+        if (!up)
+            return false;
+        auto& md = up->as<syntax::ModuleDeclarationSyntax>();
+        bool found = false;
+        // § typeOpEqualityFolds564, verifier refinement (v11u564,
+        // R11V564_FOLDNETSIGN_OFF): the signing Surelog compares is the one
+        // the declaration's TYPE node carries.  getObject compiles the
+        // Signal's type node (CompileExpression.cpp:286-291), and a net
+        // declared with a net keyword and an implicit type (`wire signed
+        // [7:0] n`, `input wire signed [7:0] a`) keeps its `signed` on the
+        // Signal (CompileHelper.cpp:2378-2380, 2441, 2454), not in that node:
+        // its typespec is unsigned.  `wire logic signed`, `logic signed`,
+        // `var signed` and an ANSI `input signed` (no net keyword) keep it.
+        // getObject asks the PORTS first (:270-276): a non-ANSI port
+        // declared again as a net or variable (`input [7:0] a; wire signed
+        // [7:0] a;`) is read off the port declaration, which slang merges
+        // with the second one: abstain.  An ANSI port that continues the
+        // previous one's header abstains as well.  Grid
+        // tools/probe/v11u564repro (f16 f24 m01 m02 m03 m07 m13 m14 m18 m19).
+        const bool fixSign = fixOn(564, "R11V564_FOLDNETSIGN_OFF");
+        int portDecls = 0, otherDecls = 0;
+        bool netImplicit = false, contPort = false;
+        auto netHdrImplicit = [](const syntax::PortHeaderSyntax& h, bool& cont) {
+            if (h.kind != syntax::SyntaxKind::NetPortHeader)
+                return false;
+            auto& nh = h.as<syntax::NetPortHeaderSyntax>();
+            if (!nh.direction && !nh.netType)
+                cont = true;
+            return nh.netType && nh.dataType->kind == syntax::SyntaxKind::ImplicitType;
+        };
+        auto hasName = [&](const syntax::SeparatedSyntaxList<syntax::DeclaratorSyntax>& ds) {
+            bool hit = false;
+            for (auto* d : ds)
+                if (d->name.valueText() == nm)
+                    found = hit = true;
+            return hit;
+        };
+        if (auto* pl = md.header->ports;
+            pl && pl->kind == syntax::SyntaxKind::AnsiPortList)
+            for (auto* p : pl->as<syntax::AnsiPortListSyntax>().ports)
+                if (p->kind == syntax::SyntaxKind::ImplicitAnsiPort &&
+                    p->as<syntax::ImplicitAnsiPortSyntax>().declarator->name.valueText() == nm) {
+                    found = true;
+                    portDecls++;
+                    if (netHdrImplicit(*p->as<syntax::ImplicitAnsiPortSyntax>().header, contPort))
+                        netImplicit = true;
+                }
+        for (auto* m : md.members) {
+            if (m->kind == syntax::SyntaxKind::PortDeclaration) {
+                auto& pd = m->as<syntax::PortDeclarationSyntax>();
+                if (hasName(pd.declarators)) {
+                    portDecls++;
+                    bool cont = false;
+                    if (netHdrImplicit(*pd.header, cont))
+                        netImplicit = true;
+                }
+            }
+            else if (m->kind == syntax::SyntaxKind::DataDeclaration) {
+                if (hasName(m->as<syntax::DataDeclarationSyntax>().declarators))
+                    otherDecls++;
+            }
+            else if (m->kind == syntax::SyntaxKind::NetDeclaration) {
+                auto& nd = m->as<syntax::NetDeclarationSyntax>();
+                if (hasName(nd.declarators)) {
+                    otherDecls++;
+                    if (nd.type->kind == syntax::SyntaxKind::ImplicitType)
+                        netImplicit = true;
+                }
+            }
+        }
+        if (!found)
+            return false;
+        if (fixSign) {
+            if ((portDecls && otherDecls) || contPort)
+                return false;
+            if (netImplicit)
+                unsignedByDecl = true;
+        }
+    }
+    else if (!syntax::DataTypeSyntax::isKind(ex->kind) ||
+             ex->kind == syntax::SyntaxKind::NamedType)
+        return false;
+    const Type& t = target.getCanonicalType();
+    const Type* leaf = &t;
+    while (leaf->kind == SymbolKind::PackedArrayType)
+        leaf = &leaf->as<PackedArrayType>().elementType.getCanonicalType();
+    if (leaf->kind == SymbolKind::ScalarType)
+        kind = leaf->as<ScalarType>().scalarKind == ScalarType::Bit ? 2 : 1;
+    else if (leaf == &t && t.kind == SymbolKind::PredefinedIntegerType)
+        kind = 10 + (int)t.as<PredefinedIntegerType>().integerKind;
+    else
+        return false;
+    sgn = t.isSigned() && !unsignedByDecl;
+    width = t.getBitWidth();
+    // § typeOpEqualityFolds564, verifier refinement (v11u564,
+    // R11V564_FOLDINNER_OFF): foldTypeEquality sizes each side with
+    // Bits(..., sizeMode=true) (CompileExpression.cpp:7887-7890), which asks
+    // ExprEval::size with full=false (:5607-5608): only the LAST packed range
+    // counts (UHDM ExprEval.cpp:1695-1709), so `logic [3:0][7:0]` sizes 8,
+    // not 32 (grid m08 m09 m10 m11 m12 f08; m11 through a typedef of the
+    // whole packed type).  A typedef'd ELEMENT under a packed dimension
+    // (`byte_t [3:0] x`, m20) is not decoded and abstains.
+    if (fixOn(564, "R11V564_FOLDINNER_OFF")) {
+        const Type* cur = &target;
+        int dims = 0;
+        bool aliasBelow = false;
+        uint64_t inner = 1;
+        while (true) {
+            if (cur->isAlias()) {
+                if (dims)
+                    aliasBelow = true;
+                cur = &cur->getCanonicalType();
+                continue;
+            }
+            if (cur->kind == SymbolKind::PackedArrayType) {
+                auto& pa = cur->as<PackedArrayType>();
+                dims++;
+                inner = pa.range.width();
+                cur = &pa.elementType;
+                continue;
+            }
+            break;
+        }
+        if (aliasBelow)
+            return false;
+        if (dims)
+            width = inner;
+    }
+    return true;
+}
+
+// § typeOpEqualityFolds564 (R11U564_TYPEOPEQ_OFF) — Surelog v1.92
+// CompileHelper::foldTypeEquality (CompileExpression.cpp:7856, called from
+// compileExpression :1935-1942 for every Expression node) folds an equality
+// between two type operators to a 1-bit UINT constant spanning the left
+// operand's start to the right one's end (:7894-7901): ==/=== true and
+// !=/!== false when the two typespecs have the same kind, signing and width
+// (:7883-7893).  Surelog's grammar takes `type(...)` as an operand only in an
+// if-generate's condition (an `assign`, a procedural `if`, a `case` and a
+// cast are syntax errors on v1.92: grid cases/A a13 a16 a22 a25), so the law
+// sits at the if-generate condition site of emitDefGenStmts, which emits from
+// syntax: each operand is resolved as a type in the module body `scope`.  A
+// condition that is not a module-level if-generate's abstains (below), and
+// so does any operand typeOpOperand564 refuses.  Grid cases/A a06 a07 a08
+// a23 a24 a26 a27 a36.  Returns whether the law fires, the value and the span.
+bool typeOpEqFold564(Compilation& comp, const syntax::SyntaxNode& cond, const Scope* scope,
+                     bool& value, SourceRange& range) {
+    bool eq = cond.kind == syntax::SyntaxKind::EqualityExpression ||
+              cond.kind == syntax::SyntaxKind::CaseEqualityExpression;
+    bool ne = cond.kind == syntax::SyntaxKind::InequalityExpression ||
+              cond.kind == syntax::SyntaxKind::CaseInequalityExpression;
+    if (!scope || (!eq && !ne))
+        return false;
+    auto& bs = cond.as<syntax::BinaryExpressionSyntax>();
+    if (bs.left->kind != syntax::SyntaxKind::TypeReference ||
+        bs.right->kind != syntax::SyntaxKind::TypeReference)
+        return false;
+    // Only the condition of an if-generate written directly in the module
+    // body folds: the same condition in an else-if link, inside a
+    // `generate ... endgenerate` region or under a generate block is kept as
+    // an operation over two unsupported_expr operands (grid cases a21,
+    // a37, a38: the region and the nested arms are compiled by
+    // compileGenStmt, not by the module body's compileExpression).
+    if (!cond.parent || cond.parent->kind != syntax::SyntaxKind::IfGenerate ||
+        !cond.parent->parent ||
+        cond.parent->parent->kind != syntax::SyntaxKind::ModuleDeclaration)
+        return false;
+    if (!lawOn(564, "R11U564_TYPEOPEQ_OFF"))
+        return false;
+    // § typeOpEqualityFolds564, verifier refinement (v11u564,
+    // R11V564_FOLDDEFAULTS_OFF): the fold runs when Surelog compiles the
+    // module DEFINITION (compileExpression of the module body, no
+    // instance), so a parameter-sized operand is sized with the parameters'
+    // DEFAULTS whatever an instance overrides (grid f11 f28 m15 m16 m17: an
+    // override `#(.W(4))` of `W = 8` still folds `type(x) == type(logic
+    // [7:0])` to 1).  The definition view here is emitted from one
+    // instance's body: resolve the operands in a default instance of the
+    // definition instead; a non-local parameter without a default abstains.
+    if (fixOn(564, "R11V564_FOLDDEFAULTS_OFF") &&
+        scope->asSymbol().kind == SymbolKind::InstanceBody) {
+        auto& b = scope->asSymbol().as<InstanceBodySymbol>();
+        if (!b.getParameters().empty()) {
+            for (auto* p : b.getParameters()) {
+                if (p->isLocalParam())
+                    continue;
+                if (p->symbol.kind == SymbolKind::Parameter) {
+                    if (!paramDefaultSyn(p->symbol.as<ParameterSymbol>()))
+                        return false;
+                }
+                else if (p->symbol.kind == SymbolKind::TypeParameter) {
+                    // An overridden type parameter carries no syntax; its
+                    // written default is defaultValSyntax.
+                    if (!p->defaultValSyntax)
+                        return false;
+                }
+            }
+            static std::map<const DefinitionSymbol*, const InstanceBodySymbol*> defaults564;
+            auto& def = b.getDefinition();
+            auto it = defaults564.find(&def);
+            if (it == defaults564.end())
+                it = defaults564
+                         .emplace(&def, &InstanceSymbol::createDefault(comp, def).body)
+                         .first;
+            scope = it->second;
+            lawTrace(564, "§ typeOpEqualityFolds564", "default instance");
+        }
+    }
+    ASTContext ctx(*scope, LookupLocation::max);
+    const Type& lt = comp.getType(bs.left->as<syntax::DataTypeSyntax>(), ctx);
+    const Type& rt = comp.getType(bs.right->as<syntax::DataTypeSyntax>(), ctx);
+    int kl = 0, kr = 0;
+    bool sl = false, sr = false;
+    uint64_t wl = 0, wr = 0;
+    if (!typeOpOperand564(*bs.left, lt, kl, sl, wl) ||
+        !typeOpOperand564(*bs.right, rt, kr, sr, wr))
+        return false;
+    bool match = kl == kr && sl == sr && wl == wr;
+    value = eq ? match : !match;
+    range = SourceRange(bs.left->sourceRange().start(), bs.right->sourceRange().end());
+    lawTrace(564, "§ typeOpEqualityFolds564", value ? "1" : "0");
+    return true;
+}
+
+UHDM::constant* UhdmExporter::typeOpEqConst564(bool value, SourceRange range,
+                                               UHDM::BaseClass* parent) {
+    auto* c = s.MakeConstant();
+    c->VpiValue(value ? "UINT:1" : "UINT:0");
+    c->VpiDecompile(value ? "1" : "0");
+    c->VpiConstType(vpiUIntConst);
+    c->VpiSize(1);
+    c->VpiParent(parent);
+    setLoc(c, range);
+    return c;
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {

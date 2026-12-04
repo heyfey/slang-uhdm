@@ -1653,8 +1653,8 @@ lrm_supply_nets,default,CMP_EQUAL,,,equal
 lrm_supply_nets,testflags,CMP_EQUAL,,,equal
 lrm_tristate_gates,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
 lrm_tristate_gates,testflags,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
-lrm_type_operator,default,CMP_NOTEQUAL,decompile:,,
-lrm_type_operator,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_type_operator,default,CMP_EQUAL,,,equal
+lrm_type_operator,testflags,CMP_EQUAL,,,equal
 lrm_udp_combinational,default,CMP_EQUAL,,,equal
 lrm_udp_combinational,testflags,CMP_EQUAL,,,equal
 lrm_udp_sequential,default,CMP_EQUAL,,,equal

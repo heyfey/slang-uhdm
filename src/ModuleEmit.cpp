@@ -30,6 +30,15 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § typeOpNameTakesDeclTs564 (TypeEmit.cpp)
+const slang::ast::Symbol* typeOpReferent564(const slang::ast::Symbol& decl,
+                                            const slang::syntax::SyntaxNode* tsyn);
+// § typeOpDataTypeIsInner564 (TypeEmit.cpp)
+const slang::syntax::DataTypeSyntax* typeOpInnerDataType564(const slang::syntax::SyntaxNode* tsyn);
+// § typeOpEqualityFolds564 (ExprEmit.cpp)
+bool typeOpEqFold564(slang::ast::Compilation& comp, const slang::syntax::SyntaxNode& cond,
+                     const slang::ast::Scope* scope, bool& value,
+                     slang::SourceRange& range);
 // § ifaceArrSliceConnPartSel526 (r11u526, R11U526_IFSLICEPS_OFF; cases
 // tools/probe/r11u526repro/cases/IS) — an interface-array SLICE as a port
 // actual (`.rx(b[0:1])`, `rx` a `bus_if.rx rx[2]` port) is a part_select in
@@ -6500,7 +6509,13 @@ static bool defNetOmitsTypespec224(
                     tsyn->as<slang::syntax::NamedTypeSyntax>().name->kind ==
                     slang::syntax::SyntaxKind::IdentifierName;
             else if (tsyn->kind == slang::syntax::SyntaxKind::TypeReference)
-                namedTypeNet = true;
+                // § typeOpNameTakesDeclTs564 / § typeOpDataTypeIsInner564 —
+                // `type(<name>)` over a module-level port, net or variable
+                // (v1.92) and `type(<data type>)` are typed, and the
+                // definition view's net keeps that typespec (grid cases/A
+                // a09 a30 a31); every other operand keeps the v1.88 rule.
+                namedTypeNet = !typeOpReferent564(sym, tsyn) &&
+                               !typeOpInnerDataType564(tsyn);
         }
     }
     // THE ONE EXCEPTION, MEASURED ON BOTH ROADS: an ASSOCIATIVE unpacked
@@ -73187,7 +73202,18 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 noUnitParamActual = ifSyn->elseClause != nullptr;
                 bool savedGF0 = genCondImportFold9;
                 genCondImportFold9 = true;
-                auto* c0gc = emitSyntaxExpr(*ifSyn->condition, g0);
+                UHDM::any* c0gc = nullptr;
+                {
+                    // § typeOpEqualityFolds564 — an if-generate's condition
+                    // is emitted from its syntax: resolve the two type
+                    // operators in the module body.
+                    bool v564 = false;
+                    SourceRange r564;
+                    if (typeOpEqFold564(comp, *ifSyn->condition, &body, v564, r564))
+                        c0gc = typeOpEqConst564(v564, r564, g0);
+                    else
+                        c0gc = emitSyntaxExpr(*ifSyn->condition, g0);
+                }
                 genCondImportFold9 = savedGF0;
                 noUnitParamActual = savedGC0;
                 if (auto* c = c0gc) {

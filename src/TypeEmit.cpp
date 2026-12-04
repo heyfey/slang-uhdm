@@ -3449,9 +3449,119 @@ static std::map<const UHDM::constant*, const Symbol*>& unitTdBoundSym426() {
     return m;
 }
 
+// § typeOpVarNoSign564 (R11U564_TYPEOPSIGN_OFF) — a variable declared
+// with a type operator (`var type(s) t;`) carries no vpiSigned, whatever the
+// signing of the type it names: Surelog reads a variable's vpiSigned off the
+// declaration's own signing syntax (the rule § namedTy9 below already
+// applies to a typedef name), and `type(...)` has none.  Grid cases/A a04
+// (int_var), a19 (logic_var of a `logic signed` port): golden writes no
+// vpiSigned on t where ours wrote vpiSigned:1.  Source (verifier v11u564):
+// CompileHelper.cpp:2600-2611 sets the Signal's is_signed only when the
+// data type's FIRST child is an integer-atom or real keyword, :2620-2622
+// when a `signed` follows it (:2663 setSigned); for `var type(...)` that
+// child is the Type_reference node, so the Signal stays unsigned, and the
+// variable takes the Signal's signing (ElaborationStep.cpp:2211
+// `var->VpiSigned(sig->isSigned())`).  Measured as well on
+// tools/probe/v11u564repro s01-s08 s14 (`var type(int|logic signed|byte|
+// int unsigned|real|string|bit [5:0]|integer|shortint) t`).
+static bool typeOpVarNoSign564(const DeclaredType& dt) {
+    auto* ts = dt.getTypeSyntax();
+    if (!ts || ts->kind != syntax::SyntaxKind::TypeReference)
+        return false;
+    if (!lawOn(564, "R11U564_TYPEOPSIGN_OFF"))
+        return false;
+    lawTrace(564, "§ typeOpVarNoSign564", "");
+    return true;
+}
+
+// § typeOpDataTypeIsInner564 — the data type written inside `type(...)`, or
+// null when the operand is not a data type or the law is switched off.
+const syntax::DataTypeSyntax* typeOpInnerDataType564(const syntax::SyntaxNode* tsyn) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::TypeReference)
+        return nullptr;
+    auto* in = tsyn->as<syntax::TypeReferenceSyntax>().expr.get();
+    if (!syntax::DataTypeSyntax::isKind(in->kind) || in->kind == syntax::SyntaxKind::NamedType ||
+        in->kind == syntax::SyntaxKind::TypeReference)
+        return nullptr;
+    if (!lawOn(564, "R11U564_TYPEOPDT_OFF"))
+        return nullptr;
+    return &in->as<syntax::DataTypeSyntax>();
+}
+
+// § typeOpNameTakesDeclTs564 (R11U564_TYPEOPNAME_OFF) — Surelog v1.92
+// (3b93f35f06) compiles `type(<name>)` (CompileType.cpp:2287-2313): the
+// operand compiles to a ref_obj, and CompileHelper::getObject answers the
+// name with the declaration's typespec.  In the elaborated view the instance
+// answers with the net, not a typespec, so it falls back to the definition
+// (ctx nullptr); there getObject takes the component's port, else its signal
+// of that name (CompileExpression.cpp:270-282) and compiles that
+// declaration's type node AGAIN (:286-291): a fresh, unparented typespec at
+// the declaration's own type span, with its own ranges, one per use and per
+// view.  A parameter, a typedef name, a name in a generate block or a
+// subroutine, an expression operand and an operator written outside the
+// declaration's module (an override) abstain.  Grid cases/A a01 a02 a04 a05
+// a09 a17 a18 a19 a31 (equal), a32 a33 (abstain); residues a03 (a
+// typedef-typed declaration: golden mints a copy carrying vpiTypedefAlias)
+// and a35 (a parameter-sized declaration: golden keeps the definition's
+// unreduced range in the elaborated view).  Returns the declaration whose
+// type the operator names, or null.
+const Symbol* typeOpReferent564(const Symbol& decl, const syntax::SyntaxNode* tsyn) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::TypeReference)
+        return nullptr;
+    auto* ex = tsyn->as<syntax::TypeReferenceSyntax>().expr.get();
+    if (ex->kind != syntax::SyntaxKind::IdentifierName)
+        return nullptr;
+    auto* sc = decl.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    // The operator must be written in the declaration's own module: a type
+    // parameter overridden from the parent (`#(.T(type(e)))`) names a
+    // declaration of the PARENT, which this body cannot see (grid a32 a33).
+    const syntax::SyntaxNode* md = tsyn->parent;
+    while (md && md->kind != syntax::SyntaxKind::ModuleDeclaration)
+        md = md->parent;
+    if (!md || md != sc->asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax())
+        return nullptr;
+    if (!lawOn(564, "R11U564_TYPEOPNAME_OFF"))
+        return nullptr;
+    auto nm = ex->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    const Symbol* r = sc->find(nm);
+    if (r && r->kind == SymbolKind::Port)
+        r = r->as<PortSymbol>().internalSymbol;
+    if (!r || (r->kind != SymbolKind::Net && r->kind != SymbolKind::Variable) ||
+        r == &decl || !r->getDeclaredType())
+        return nullptr;
+    return r;
+}
+
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
+    {
+        const syntax::SyntaxNode* tsyn564 = typeSynOverride;
+        if (!tsyn564)
+            if (auto* dt564 = declSymbol.getDeclaredType())
+                tsyn564 = dt564->getTypeSyntax();
+        // § typeOpNameTakesDeclTs564 — the named declaration's typespec,
+        // minted anew from its own type syntax.
+        if (auto* ref564 = typeOpReferent564(declSymbol, tsyn564)) {
+            lawTrace(564, "§ typeOpNameTakesDeclTs564",
+                     std::string(declSymbol.name) + " <- " + std::string(ref564->name));
+            return makeTypespec(*ref564, nullptr, nullptr);
+        }
+        // § typeOpDataTypeIsInner564 (R11U564_TYPEOPDT_OFF) — `type(<data
+        // type>)`: Surelog's paType_reference case hands any operand that is
+        // not an Expression straight to compileTypespec (CompileType.cpp:2351-2353),
+        // so the typespec is the inner data type's, spanned at it, as if it
+        // were written without the operator.  v1.92's
+        // compileParameterDeclaration (CompileHelper.cpp:3829-3842) now
+        // unwraps `parameter type T = type(...)` to that same case.  Grid
+        // cases/A a15 a28 a29.
+        if (auto* in564 = typeOpInnerDataType564(tsyn564)) {
+            lawTrace(564, "§ typeOpDataTypeIsInner564", std::string(declSymbol.name));
+            return makeTypespec(declSymbol, in564, portCtx);
+        }
+    }
     // § classTpKeywordTsAtDefault188 — the hook: the finished typespec of a
     // declaration written as a keyword-default class type parameter is
     // recorded for § classTpDefaultTsAtUse180's design-final drain.
@@ -11159,7 +11269,8 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         auto* v = s.MakeLogic_var();
         v->VpiVisibility(1);
         // TYPEDEF'd vars carry signedness on the shared typespec only.
-        if (ct.isSigned() && declared->getType().kind != SymbolKind::TypeAlias)
+        if (ct.isSigned() && declared->getType().kind != SymbolKind::TypeAlias &&
+            !typeOpVarNoSign564(*declared))
             v->VpiSigned(true);
         return v;
     }
@@ -11176,7 +11287,8 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         // on `typedef int myint_t; myint_t td_i;` -> int_var with NO vpiSigned
         // while `int plain_i;` in the same module keeps it, and identically
         // for `parameter type T = int; T tv;` (r10c15 matrix c/d).
-        bool namedTy9 = declared->getType().kind == SymbolKind::TypeAlias;
+        bool namedTy9 = declared->getType().kind == SymbolKind::TypeAlias ||
+                        typeOpVarNoSign564(*declared);
         switch (pit.integerKind) {
             case PredefinedIntegerType::Int: {
                 auto* v = s.MakeInt_var();
@@ -11999,6 +12111,12 @@ UHDM::packed_array_typespec* UhdmExporter::namedElemPackedDimTs31(
 
 UHDM::typespec* UhdmExporter::makeTypeParamDefaultTs(
     const syntax::DataTypeSyntax& defSyn, const Scope& body) {
+    // § typeOpDataTypeIsInner564 — a header type parameter's written default
+    // `type(<data type>)` is the inner data type's typespec (grid cases/A a15).
+    if (auto* in564 = typeOpInnerDataType564(&defSyn)) {
+        lawTrace(564, "§ typeOpDataTypeIsInner564", "header default");
+        return makeTypeParamDefaultTs(*in564, body);
+    }
     ASTContext actx(body, LookupLocation::max);
     const Type* dtp = &comp.getType(defSyn, actx);
     // § tpAggDefaultBindsAtParam541 (r11u541, R11U541_TPAGGDFLT_OFF; cases

@@ -2845,6 +2845,9 @@ private:
     /// Unfolded range-bound expression built from syntax (function/typedef
     /// typespecs keep "SIZE-1" as an operation tree with name-only refs).
     UHDM::any* emitSyntaxExpr(const slang::syntax::SyntaxNode& syn, UHDM::BaseClass* parent);
+    // § typeOpEqualityFolds564: the folded constant of `type(x) == type(y)`.
+    UHDM::constant* typeOpEqConst564(bool value, slang::SourceRange range,
+                                     UHDM::BaseClass* parent);
     /// Creates a top-view variable object for symbols whose type makes them
     /// variables in Surelog's model (int, integer, ...); null if the symbol
     /// stays a net.

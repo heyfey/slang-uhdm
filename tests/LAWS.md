@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3774. Cases in the gate: 37446, tied to one law 36195, listed with `?`
+Laws: 3779. Cases in the gate: 37530, tied to one law 36279, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3102;
-laws with cases in the gate: 2781.
+laws with cases in the gate: 2785.
 
 ## 1. Laws
 
@@ -19509,6 +19509,13 @@ laws with cases in the gate: 2781.
 - cases in the evidence (tools/probe/): r10buvm15repro/v7_named_assoc15.sv r10buvm4repro/a3_linkgrid.sv r10v167repro/vH_named.sv r10v167repro/vI_inh.sv r10v167repro/vK_min.sv
 - also mentioned by: r10buvm12repro r10buvm13repro r10buvm24repro r10uvm167repro r10v167repro r10vbuvm24repro r10vbuvm31repro r10vbuvm32repro r11u201repro r11u207repro v11u207repro
 
+### `namedTy9`
+- commits: none on this branch
+- pass: -
+- source: src/TypeEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+
 ### `namedTypeLeafNoNetType32`
 - commits: 3621c70e4
 - pass: r11u32repro (verified by r11v32repro)
@@ -29985,6 +29992,38 @@ laws with cases in the gate: 2781.
 - cases in the evidence (tools/probe/): r11u209repro/cases/TW/qr01/dut.sv r11u217verify/cases/TW/t01/dut.sv r11u217verify/cases/TW/t02/dut.sv r11u217verify/cases/TW/t03/dut.sv
 - also mentioned by: r11u217verify
 
+### `typeOpDataTypeIsInner564`
+- commits: none on this branch
+- pass: r11u564repro (verified by v11u564repro)
+- switches: R11U564_OFF R11U564_TYPEOPDT_OFF R11U564_TYPEOPEQ_OFF R11U564_TYPEOPNAME_OFF R11U564_TYPEOPSIGN_OFF
+- source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(5)
+- cases in the gate (tests/probe/): r11u564repro/cases/A/a15_paramtype_default r11u564repro/cases/A/a28_vardatatype r11u564repro/cases/A/a29_lparamdatatype r11u564repro/cases/A/a30_nonansi_dt r11u564repro/cases/A/a34_ovr_dt v11u564repro/cases/V/s01_dt_int v11u564repro/cases/V/s02_dt_signedlogic v11u564repro/cases/V/s03_dt_byte v11u564repro/cases/V/s04_dt_intunsigned v11u564repro/cases/V/s05_dt_real v11u564repro/cases/V/s06_dt_string v11u564repro/cases/V/s07_dt_bitvec v11u564repro/cases/V/s08_dt_integer v11u564repro/cases/V/s11_dt_struct v11u564repro/cases/V/s12_lparam_dt_int v11u564repro/cases/V/s13_hdr_dt_signed v11u564repro/cases/V/s14_dt_shortint_var
+- cases in the evidence (tools/probe/): v11u564repro/cases/V/s09_wire_dt/dut.sv v11u564repro/cases/V/s10_dt_enum/dut.sv v11u564repro/cases/V/s15_porttype_dt/dut.sv
+
+### `typeOpEqualityFolds564`
+- commits: none on this branch
+- pass: r11u564repro (verified by v11u564repro)
+- switches: R11U564_TYPEOPDT_OFF R11U564_TYPEOPEQ_OFF R11V564_FOLDDEFAULTS_OFF R11V564_FOLDINNER_OFF R11V564_OFF
+- source: include/UhdmExporter.h(1) src/ExprEmit.cpp(7) src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u564repro/cases/A/a06_geneq r11u564repro/cases/A/a07_genneq_false r11u564repro/cases/A/a08_geneq_mismatch r11u564repro/cases/A/a23_intcmp r11u564repro/cases/A/a24_signcmp r11u564repro/cases/A/a26_twoname r11u564repro/cases/A/a27_bitcmp r11u564repro/cases/A/a36_typedefparam v11u564repro/cases/V/f01_bodysigned v11u564repro/cases/V/f02_wirenet v11u564repro/cases/V/f03_reg v11u564repro/cases/V/f06_intinteger v11u564repro/cases/V/f07_intunsigned v11u564repro/cases/V/f08_packed2d v11u564repro/cases/V/f09_typedefvar v11u564repro/cases/V/f11_paramovr v11u564repro/cases/V/f12_samename v11u564repro/cases/V/f13_twodt v11u564repro/cases/V/f14_intvslogic32 v11u564repro/cases/V/f15_implicitport v11u564repro/cases/V/f17_paramwidth_body v11u564repro/cases/V/f19_nonansi v11u564repro/cases/V/f20_nonansi_plain v11u564repro/cases/V/f21_twoinst v11u564repro/cases/V/f22_byteshort v11u564repro/cases/V/f25_logicvsreg_dt v11u564repro/cases/V/f26_varkw v11u564repro/cases/V/f27_impl_bit v11u564repro/cases/V/f28_paramdefault_inst v11u564repro/cases/V/f30_pkgdefault v11u564repro/cases/V/f31_lparam_local v11u564repro/cases/V/f32_twodefs_same_if v11u564repro/cases/V/m04_wireint v11u564repro/cases/V/m05_wirescalar v11u564repro/cases/V/m06_regsigned v11u564repro/cases/V/m13_implsignedport v11u564repro/cases/V/m16_ovr_ifaceport v11u564repro/cases/V/m17_ovr_dependent v11u564repro/cases/V/m18_nonansi_implsigned v11u564repro/cases/V/m21_ansi_wire_unsigned
+- cases in the evidence (tools/probe/): r11u564repro/cases/A/a03_typedefvar/dut.sv r11u564repro/cases/A/a10_paramval/dut.sv r11u564repro/cases/A/a11_exprop/dut.sv r11u564repro/cases/A/a12_typedefname/dut.sv r11u564repro/cases/A/a13_cast/dut.sv r11u564repro/cases/A/a14_alwaysvar/dut.sv r11u564repro/cases/A/a16_case/dut.sv r11u564repro/cases/A/a20_intexpr/dut.sv r11u564repro/cases/A/a21_shadowgen/dut.sv r11u564repro/cases/A/a22_procif/dut.sv r11u564repro/cases/A/a25_assigncmp/dut.sv r11u564repro/cases/A/a33_ovr_named_samename/dut.sv r11u564repro/cases/A/a35_paramwidth/dut.sv r11u564repro/cases/A/a37_elseif/dut.sv r11u564repro/cases/A/a38_region/dut.sv v11u564repro/cases/V/f04_rangeexpr/dut.sv v11u564repro/cases/V/f05_bitbyte/dut.sv v11u564repro/cases/V/f10_declafter/dut.sv v11u564repro/cases/V/f16_wireport_signed/dut.sv v11u564repro/cases/V/f18_paren/dut.sv v11u564repro/cases/V/f23_unpacked/dut.sv v11u564repro/cases/V/f24_signedwire/dut.sv v11u564repro/cases/V/f29_nodefault/dut.sv v11u564repro/cases/V/m01_wiresigned_vs_unsigned/dut.sv v11u564repro/cases/V/m02_wirelogicsigned/dut.sv v11u564repro/cases/V/m03_trisigned/dut.sv v11u564repro/cases/V/m07_varsigned_noty/dut.sv v11u564repro/cases/V/m08_bit3d/dut.sv v11u564repro/cases/V/m09_logic2d_inner/dut.sv v11u564repro/cases/V/m10_wire2d/dut.sv v11u564repro/cases/V/m11_typedef2d/dut.sv v11u564repro/cases/V/m12_dt2d/dut.sv v11u564repro/cases/V/m14_nonansi_wiresigned/dut.sv v11u564repro/cases/V/m15_typeparam_ovr/dut.sv v11u564repro/cases/V/m19_nonansi_split/dut.sv v11u564repro/cases/V/m20_typedef_of_vec_arr/dut.sv
+
+### `typeOpNameTakesDeclTs564`
+- commits: none on this branch
+- pass: r11u564repro (verified by v11u564repro)
+- switches: R11U564_TYPEOPNAME_OFF
+- source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u564repro/cases/A/a01_portvar r11u564repro/cases/A/a02_localvar r11u564repro/cases/A/a04_intvar r11u564repro/cases/A/a05_lparam r11u564repro/cases/A/a09_nonansi r11u564repro/cases/A/a17_twoinst r11u564repro/cases/A/a18_lparam_var r11u564repro/cases/A/a19_signedvar r11u564repro/cases/A/a31_nonansi_local r11u564repro/cases/A/a32_ovr_pos v11u564repro/cases/V/n02_wirenet v11u564repro/cases/V/n03_wand v11u564repro/cases/V/n04_implport v11u564repro/cases/V/n06_anonstruct v11u564repro/cases/V/n07_anonenum v11u564repro/cases/V/n09_porttype v11u564repro/cases/V/n12_bodysigned v11u564repro/cases/V/n13_integer v11u564repro/cases/V/n14_intunsigned v11u564repro/cases/V/n15_reg v11u564repro/cases/V/n16_byte v11u564repro/cases/V/n20_inout v11u564repro/cases/V/n22_lparam_twice v11u564repro/cases/V/n23_twoinstdiff v11u564repro/cases/V/n24_wiresigned v11u564repro/cases/V/n26_ansiwiresigned v11u564repro/cases/V/n27_packed2d
+- cases in the evidence (tools/probe/): v11u564repro/cases/V/n01_declafter/dut.sv v11u564repro/cases/V/n05_unpacked/dut.sv v11u564repro/cases/V/n08_wiretype/dut.sv v11u564repro/cases/V/n10_funcret/dut.sv v11u564repro/cases/V/n11_localparam_typed/dut.sv v11u564repro/cases/V/n17_iface/dut.sv v11u564repro/cases/V/n18_genblock/dut.sv v11u564repro/cases/V/n19_shadowgen/dut.sv v11u564repro/cases/V/n21_bitsel/dut.sv v11u564repro/cases/V/n25_nonansi_split/dut.sv
+
+### `typeOpVarNoSign564`
+- commits: none on this branch
+- pass: r11u564repro (verified by v11u564repro)
+- switches: R11U564_TYPEOPDT_OFF R11U564_TYPEOPSIGN_OFF R11V564_FOLDNETSIGN_OFF
+- source: src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u564repro/cases/A/a04_intvar r11u564repro/cases/A/a19_signedvar v11u564repro/cases/V/s01_dt_int v11u564repro/cases/V/s02_dt_signedlogic v11u564repro/cases/V/s03_dt_byte v11u564repro/cases/V/s04_dt_intunsigned v11u564repro/cases/V/s05_dt_real v11u564repro/cases/V/s06_dt_string v11u564repro/cases/V/s07_dt_bitvec v11u564repro/cases/V/s08_dt_integer v11u564repro/cases/V/s14_dt_shortint_var
+- cases in the evidence (tools/probe/): none
+
 ### `typeParam`
 - commits: none on this branch
 - pass: -
@@ -30170,6 +30209,7 @@ laws with cases in the gate: 2781.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx01_unit? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx02_module? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx03_unit_unbased? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx04_pkg? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx05_unit_untyped? r11u401repro/evidence/sister_faces/VI_module_var_init/vi01_castreal? r11u401repro/evidence/sister_faces/VI_module_var_init/vi02_castint? r11u401repro/evidence/sister_faces/VI_module_var_init/vi03_plainop? r11u401repro/evidence/sister_faces/VI_module_var_init/vi04_plain? r11u401repro/evidence/sister_faces/VI_module_var_init/vi05_bitstream? r11u401repro/evidence/withdrawn/ML/ml01_macro_paste_lit?
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u564repro
 
 ### `typedCallFoldTs`
 - commits: none on this branch
@@ -33856,6 +33896,7 @@ lists it under the law).
 | r11u561repro |  | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 10 | 6 |
 | r11u562repro |  | `specparamIsLocalparam562` | 31 | 9 |
 | r11u563repro |  | `pkgLetCallClones563` | 28 | 2 |
+| r11u564repro |  | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 23 | 15 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34284,6 +34325,7 @@ lists it under the law).
 | v11u561repro | r11u561repro | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 22 | 4 |
 | v11u562repro | r11u562repro | `specparamIsLocalparam562` | 37 | 28 |
 | v11u563repro | r11u563repro | `pkgLetCallClones563` | 32 | 8 |
+| v11u564repro | r11u564repro | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 61 | 34 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
