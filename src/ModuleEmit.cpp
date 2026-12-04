@@ -5646,6 +5646,38 @@ class OwnedRename188 final : public UHDM::UhdmListener {
             case UHDM::uhdmref_typespec: rn((UHDM::ref_typespec*)w); break;
             case UHDM::uhdmproperty_decl: rn((UHDM::property_decl*)w); break;
             case UHDM::uhdmsequence_decl: rn((UHDM::sequence_decl*)w); break;
+            // § assertActionScopeLastInst567 (r11u567,
+            // R11U567_ASSERTACTIONSCOPE_OFF; cases tests/probe/r11u567repro/
+            // cases/AB) — the begin / named_begin of a shared assertion's
+            // action block (pass or else) takes the last instance's path too.
+            // Surelog's CompileStmt.cpp:291-336 makes the block (paSeq_block)
+            // with a name at most, never a full name; the generated getter
+            // (UHDM scripts/classes.py:72-79) synthesises it from the parent
+            // chain (BaseClass.cpp:100 ComputeFullName) once the assertion was
+            // re-parented at the last instance (UhdmWriter.cpp:4170-4174), so
+            // the block reads `work@top.u_c.p_x` (`.act` when labelled) where
+            // ours kept the definition's `work@chk.p_x`.  Grid AB (one
+            // instance, labelled block, pass action, two instances, generate,
+            // unlabelled assertion, nested block, fork, interface); a top-only
+            // definition and an action without a block are the controls.
+            case UHDM::uhdmbegin:
+                if (lawOn(567, "R11U567_ASSERTACTIONSCOPE_OFF"))
+                    rn((UHDM::begin*)w);
+                break;
+            case UHDM::uhdmnamed_begin:
+                if (lawOn(567, "R11U567_ASSERTACTIONSCOPE_OFF"))
+                    rn((UHDM::named_begin*)w);
+                break;
+            // A fork ... join block (paPar_block, CompileStmt.cpp:382-431)
+            // is made the same way: fork_stmt / named_fork, no full name.
+            case UHDM::uhdmfork_stmt:
+                if (lawOn(567, "R11U567_ASSERTACTIONSCOPE_OFF"))
+                    rn((UHDM::fork_stmt*)w);
+                break;
+            case UHDM::uhdmnamed_fork:
+                if (lawOn(567, "R11U567_ASSERTACTIONSCOPE_OFF"))
+                    rn((UHDM::named_fork*)w);
+                break;
             default:
                 if (auto* ca = any_cast<UHDM::concurrent_assertions*>(w))
                     rn(ca);

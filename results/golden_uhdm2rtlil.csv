@@ -1185,8 +1185,8 @@ ibex_decoder,default,CMP_EQUAL,,,equal
 ibex_decoder,testflags,CMP_EQUAL,,,equal
 ibex_dummy_instr,default,CMP_NOTEQUAL,decompile:,,
 ibex_dummy_instr,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_ex_block,default,STRICT_NOTEQUAL,differ:fullname(8),,differ:fullname(8)
-ibex_ex_block,testflags,STRICT_NOTEQUAL,differ:fullname(8),,differ:fullname(8)
+ibex_ex_block,default,CMP_EQUAL,,,equal
+ibex_ex_block,testflags,CMP_EQUAL,,,equal
 ibex_fetch_fifo,default,CMP_EQUAL,,,equal
 ibex_fetch_fifo,testflags,CMP_EQUAL,,,equal
 ibex_icache,default,CMP_EQUAL,,,equal
@@ -1205,8 +1205,8 @@ ibex_multdiv_slow,default,CMP_EQUAL,,,equal
 ibex_multdiv_slow,testflags,CMP_EQUAL,,,equal
 ibex_pmp,default,CMP_NOTEQUAL,decompile:,,
 ibex_pmp,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_prefetch_buffer,default,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
-ibex_prefetch_buffer,testflags,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
+ibex_prefetch_buffer,default,CMP_EQUAL,,,equal
+ibex_prefetch_buffer,testflags,CMP_EQUAL,,,equal
 ibex_register_file_ff,default,CMP_EQUAL,,,equal
 ibex_register_file_ff,testflags,CMP_EQUAL,,,equal
 ibex_register_file_fpga,default,CMP_EQUAL,,,equal

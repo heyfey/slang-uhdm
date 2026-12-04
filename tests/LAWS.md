@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3789. Cases in the gate: 37648, tied to one law 36397, listed with `?`
+Laws: 3790. Cases in the gate: 37691, tied to one law 36440, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3116;
-laws with cases in the gate: 2793.
+laws with cases in the gate: 2794.
 
 ## 1. Laws
 
@@ -622,6 +622,14 @@ laws with cases in the gate: 2793.
 - cases in the gate (tests/probe/): r11u174repro/cases/as/a01 r11u174repro/cases/as/a02 r11u174repro/cases/as/a03 r11u174repro/cases/as/a04 r11u174repro/cases/as/a05 r11u174repro/cases/as/a06 r11u174repro/cases/as/a07 r11u174repro/cases/as/a08 r11v174repro/cases/as/c01 r11v174repro/cases/as/c02 r11v174repro/cases/as/c05
 - cases in the evidence (tools/probe/): r11u182verify/cases/M/m01_member_read_qualified/dut.sv r11u182verify/cases/M/m02_comment_inside_ref/dut.sv r11u182verify/cases/M/m03_interface_param/dut.sv r11u182verify/cases/M/m04_two_modules_two_instances/dut.sv r11u182verify/cases/M/m05_exported_pkg_ref/dut.sv r11u182verify/cases/X/x01_file_x_mlarg_macro_actual/p.sv r11v174repro/cases/as/c03/dut.sv r11v174repro/cases/as/c04/dut.sv
 - also mentioned by: r11u182verify
+
+### `assertActionScopeLastInst567`
+- commits: none on this branch
+- pass: r11u567repro (verified by v11u567repro)
+- switches: R11U567_ASSERTACTIONSCOPE_OFF R11U567_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u567repro/cases/AB/a01_else_begin_one_inst r11u567repro/cases/AB/a02_else_named_begin r11u567repro/cases/AB/a03_pass_begin r11u567repro/cases/AB/a04_two_inst r11u567repro/cases/AB/a05_gen_inst r11u567repro/cases/AB/a06_top_only_control r11u567repro/cases/AB/a07_cover_begin r11u567repro/cases/AB/a08_unlabelled r11u567repro/cases/AB/a09_nested_begin r11u567repro/cases/AB/a10_no_action_control r11u567repro/cases/AB/a11_iface_else_begin r11u567repro/cases/AB/a12_fork_action r11u567repro/cases/AB/a13_named_fork_action r11u567repro/cases/AB/a14_local_scope_var r11u567repro/cases/AB/a15_iface_two_inst v11u567repro/cases/VB/b01_two_parents v11u567repro/cases/VB/b02_two_depths v11u567repro/cases/VB/b03_two_depths_rev v11u567repro/cases/VB/b04_inst_array v11u567repro/cases/VB/b05_gen_loop v11u567repro/cases/VB/b06_gen_if_arms v11u567repro/cases/VB/b07_parent_twice v11u567repro/cases/VB/b08_two_tops v11u567repro/cases/VB/b09_params_differ v11u567repro/cases/VB/b10_assume_cover_seq v11u567repro/cases/VB/b11_in_always v11u567repro/cases/VB/b12_immediate v11u567repro/cases/VB/b13_gen_scope_assert v11u567repro/cases/VB/b15_other_begins v11u567repro/cases/VB/b16_nested_fork_begin v11u567repro/cases/VB/b17_iface_port_two_mods v11u567repro/cases/VB/b18_iface_array v11u567repro/cases/VB/b19_iface_in_sub v11u567repro/cases/VB/b21_bind v11u567repro/cases/VB/b22_case_in_action v11u567repro/cases/VB/b23_expect_and_restrict v11u567repro/cases/VB/b24_top_and_inst v11u567repro/cases/VB/b25_stmt_label v11u567repro/cases/VB/b26b_disable_iff v11u567repro/cases/VB/b28_genscope_two_inst v11u567repro/cases/VB/b29_iface_genloop_modport v11u567repro/cases/VB/b31_nested_imm_assert v11u567repro/cases/VB/b32_hier_arg
+- cases in the evidence (tools/probe/): v11u567repro/residue/b14_var_in_action/dut.sv v11u567repro/residue/b20_program/dut.sv v11u567repro/residue/b26a_prop_decl_one/dut.sv v11u567repro/residue/b27_checker/dut.sv v11u567repro/residue/b30_mixed_order/dut.sv
 
 ### `assertBinParenSpanInner420`
 - commits: 5b736803b
@@ -15359,7 +15367,7 @@ laws with cases in the gate: 2793.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u424repro/cases/DV/dv01? r11u424repro/cases/IA/ia01 r11u424repro/cases/IA/ia02 r11u424repro/cases/IA/ia03 r11u424repro/cases/IA/ia04 r11u424repro/cases/IA/ia05 r11u424repro/cases/IA/ia06 r11u424repro/cases/IA/ia07 r11u424repro/cases/IA/ia08 r11u424repro/cases/IA/ia09 r11u424repro/cases/IA/ia10 r11u424repro/cases/ND/nd01? r11u424repro/cases/ND/nd02? r11u424repro/cases/TR/tr01? r11u424repro/cases/TR/tr02? r11u424repro/cases/TR/tr03? r11u424repro/cases/TR/tr05? v11u424repro/cases/VI/vi01 v11u424repro/cases/VI/vi02 v11u424repro/cases/VI/vi03 v11u424repro/cases/VI/vi05 v11u424repro/cases/VI/vi06 v11u424repro/cases/VI/vi07 v11u424repro/cases/VI/vi10 v11u424repro/cases/VI/vi11 v11u424repro/cases/VI/vi12 v11u424repro/cases/VI/vi13 v11u424repro/cases/VI/vi15 v11u424repro/cases/VI/vi16
 - cases in the evidence (tools/probe/): r11u424repro/cases/ND/nd03/dut.sv? r11u424repro/cases/TR/tr04/dut.sv? v11u424repro/cases/VI/vi04/dut.sv v11u424repro/cases/VI/vi08/dut.sv v11u424repro/cases/VI/vi09/dut.sv v11u424repro/cases/VI/vi14/dut.sv
-- also mentioned by: r11u436repro
+- also mentioned by: r11u436repro r11u567repro
 
 ### `ifcDeepTransEarlierOnly466v`
 - commits: 770304e10
@@ -25118,7 +25126,7 @@ laws with cases in the gate: 2793.
 - source: src/ModuleEmit.cpp(4) src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): r11u188repro/cases/B/b01 r11u188repro/cases/B/b03 r11u188repro/cases/B/b05 r11u188repro/cases/B/b06 r11u188repro/cases/B/b08 r11u188repro/cases/B/c01 r11u188repro/cases/B/c02 r11u188repro/cases/B/d03 r11u188repro/cases/B/d04 r11u188repro/cases/B/d05 r11u188repro/cases/B/d06 r11u188repro/cases/B/d07 r11u188repro/cases/B/d08 v11u188repro/cases/P/p02 v11u188repro/cases/P/p03 v11u188repro/cases/P/p04 v11u188repro/cases/P/p05 v11u188repro/cases/P/p06 v11u188repro/cases/P/p07 v11u188repro/cases/P/p08 v11u188repro/cases/P/p11 v11u188repro/cases/P/p12 v11u188repro/cases/P/p13
 - cases in the evidence (tools/probe/): r11u188repro/cases/B/b02/dut.sv r11u188repro/cases/B/b04/dut.sv r11u188repro/cases/B/b07/dut.sv r11u188repro/cases/B/c03/dut.sv r11u188repro/cases/B/d01/dut.sv r11u188repro/cases/B/d02/dut.sv v11u188repro/cases/P/p01/dut.sv v11u188repro/cases/P/p09/dut.sv v11u188repro/cases/P/p10/dut.sv
-- also mentioned by: r11u283repro r11u424repro
+- also mentioned by: r11u283repro r11u424repro r11u567repro v11u567repro
 
 ### `propDeclDisableIffSkip112`
 - commits: none on this branch
@@ -33979,6 +33987,7 @@ lists it under the law).
 | r11u564repro |  | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 23 | 15 |
 | r11u565repro |  | `unitScopedCallReparents565` `unitScopedTypeNoNetType565` `unitScopedTypePortVar565` `unitScopedTypeVarAliasCopy565` `unitScopedValueRefBare565` | 42 | 19 |
 | r11u566repro |  | `cfgRefModWrittenDef566` `cfgUnboundDefListed566` `leadEmptyArgKept566` | 20 | 13 |
+| r11u567repro |  | `assertActionScopeLastInst567` | 15 | 0 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34410,6 +34419,7 @@ lists it under the law).
 | v11u564repro | r11u564repro | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 61 | 34 |
 | v11u565repro | r11u565repro | `unitScopedCallElabAbstains565` `unitScopedCallReparents565` `unitScopedCallShadowSkips565` `unitScopedTypeNoNetType565` `unitScopedTypePortVar565` `unitScopedTypeVarAliasCopy565` `unitScopedValueRefBare565` | 40 | 26 |
 | v11u566repro | r11u566repro | `cfgRefModWrittenDef566` `cfgUnboundDefListed566` `leadEmptyArgKept566` | 16 | 21 |
+| v11u567repro | r11u567repro | `assertActionScopeLastInst567` | 28 | 5 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
