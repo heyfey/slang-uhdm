@@ -28430,6 +28430,30 @@ UHDM::design* UhdmExporter::exportDesign() {
     // pass below returns early when no typedef has a writer).
     std::vector<UHDM::task_func*> cloneTfs478;  // § cloneHierArrElemMember478
     auto finish241 = [&]() -> UHDM::design* {
+        // § pkgPatParamRefCloneRhs568 — the clone carries the source Rhs's own
+        // size and ref_typespec state as the design ends (after § 106, which
+        // re-sizes an unsized based literal Rhs and drops its actual, and after
+        // every pass that settles the untyped parameter's int_typespec;
+        // finish241 runs on every exit): no ref
+        // when the source has none, else a ref onto the same actual (or none).
+        for (auto& pc568 : patRefClones568()) {
+            if (!pc568.c || !pc568.rt || !pc568.src)
+                continue;
+            // The source param_assign's Rhs as the design ends (a later pass may
+            // have replaced the constant it held when the clone was written).
+            const UHDM::constant* src = pc568.src;
+            if (auto* pa = pc568.src->VpiParent();
+                pa && pa->UhdmType() == UHDM::uhdmparam_assign)
+                if (auto* r = ((const UHDM::param_assign*)pa)->Rhs();
+                    r && r->UhdmType() == UHDM::uhdmconstant)
+                    src = (const UHDM::constant*)r;
+            pc568.c->VpiSize(src->VpiSize());
+            if (auto* srt = src->Typespec())
+                pc568.rt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
+            else if (pc568.c->Typespec() == pc568.rt)
+                pc568.c->Typespec(nullptr);
+        }
+        patRefClones568().clear();
         // § cloneLoopVarHomeDeclTs259 (law at TypeEmit importCloneBareTdAlias16)
         // — first of the drains (finish241 runs on every exit): the shared home loop variable takes the
         // typespec its home declaration now binds, when every home view of that

@@ -1250,4 +1250,19 @@ inline std::set<const UHDM::any*>& unitScopedVars565() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 568
+// § pkgPatParamRefCloneRhs568: the clones the package pattern-value fold wrote
+// of a same-package parameter's definition-listing Rhs constant, with the
+// ref_typespec the clone carries and the source constant.  The design-final
+// drain re-reads the source's typespec, which later passes may still settle.
+struct PatRefClone568 {
+    UHDM::constant* c = nullptr;
+    UHDM::ref_typespec* rt = nullptr;
+    const UHDM::constant* src = nullptr;
+};
+inline std::vector<PatRefClone568>& patRefClones568() {
+    static std::vector<PatRefClone568> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -23617,6 +23617,24 @@ static bool baseSpellingOk105(int32_t ct, const std::string& dec) {
     return dec.find('\'') != std::string::npos;
 }
 
+// § loopCaParamReadBitLogic568 — the declared-type fence: a parameter written
+// with a `bit` / `logic` / `reg` type (scalar or packed vector, no typedef
+// name), whose canonical type is that scalar or a packed array of it.
+static bool loopCaBitLogicTyped568(const ParameterSymbol& ps) {
+    auto dt = ps.getDeclaredType();
+    if (!dt)
+        return false;
+    auto ts = dt->getTypeSyntax();
+    if (!ts || (ts->kind != syntax::SyntaxKind::BitType &&
+                ts->kind != syntax::SyntaxKind::LogicType &&
+                ts->kind != syntax::SyntaxKind::RegType))
+        return false;
+    const Type* t = &ps.getType().getCanonicalType();
+    while (t->kind == SymbolKind::PackedArrayType)
+        t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+    return t->kind == SymbolKind::ScalarType;
+}
+
 const Scope* UhdmExporter::genCaPoolScope95For(const Symbol& blk) const {
     const Scope* body95 = enclosingBody95(blk);
     // ONE EMITTED LEVEL UP.  `genEmitStack95` holds only the blocks that
@@ -33027,6 +33045,55 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             auto* rt9 = s.MakeRef_typespec();
                             rt9->VpiFullName(curPkg);
                             rt9->VpiParent(c9);
+                            // § pkgPatParamRefCloneRhs568 (r11u568,
+                            // R11U568_PATREFCLONE_OFF; grid
+                            // tests/probe/r11u568repro/cases/B) — the folded
+                            // constant IS a clone of the referenced
+                            // parameter's definition-listing Rhs constant,
+                            // not an integer minted from its value: getValue's
+                            // component arm returns
+                            // `clone_tree(param->Rhs())` re-parented at that
+                            // param_assign (Surelog
+                            // src/DesignCompile/CompileExpression.cpp:1341-1372),
+                            // so the copy keeps the written literal's
+                            // encoding, size and decompile (`3'h0` HEX size 3,
+                            // `1'b1` BIN size 1, `3'd6` DEC, `'h5` size -1)
+                            // and the Rhs's own ref_typespec actual (the
+                            // declared typespec, the untyped parameter's
+                            // synthesized int_typespec, or none); only the
+                            // span is the reference's.  A plain `P = 5` reads
+                            // the same UINT:5 size 64 either way.  Abstains
+                            // when the parameter's Rhs is not a constant
+                            // (`P = Q`, grid b13: golden takes the Value path)
+                            // and when the Rhs is not a based literal: a plain
+                            // decimal (`int N = 3`) is the integer the mint
+                            // below already writes, whose size later passes
+                            // settle per declared type (v11u236 e14: 32).
+                            const UHDM::constant* src568 = nullptr;
+                            if (auto cIt568 = pkgParamConst.find(&nv.symbol);
+                                cIt568 != pkgParamConst.end() && cIt568->second &&
+                                cIt568->second->VpiDecompile().find('\'') !=
+                                    std::string_view::npos)
+                                src568 = cIt568->second;
+                            const bool clone568 =
+                                src568 && lawOn(568, "R11U568_PATREFCLONE_OFF");
+                            if (clone568) {
+                                c9->VpiValue(std::string(src568->VpiValue()));
+                                c9->VpiDecompile(
+                                    std::string(src568->VpiDecompile()));
+                                c9->VpiSize(src568->VpiSize());
+                                c9->VpiConstType(src568->VpiConstType());
+                                lawTrace(568, "§ pkgPatParamRefCloneRhs568",
+                                         std::string(nv.symbol.name) + " " +
+                                             std::string(src568->VpiDecompile()));
+                                // The source's typespec is re-read by the
+                                // design-final drain (UhdmExporter.cpp, after
+                                // § r10fsv2's): a later pass may still settle
+                                // or drop the source Rhs's actual.
+                                c9->Typespec(rt9);
+                                patRefClones568().push_back({c9, rt9, src568});
+                                return c9;
+                            }
                             if (auto poIt9 = pkgParamObj.find(&nv.symbol);
                                 poIt9 != pkgParamObj.end()) {
                                 if (poIt9->second->Typespec())
@@ -38027,7 +38094,43 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                             psL9, (const UHDM::constant*)prF1,
                                             evF1, ectF1, eszF1, edF1) &&
                                         baseSpellingOk105(ectF1, edF1);
-                        if (f1Hit116) {
+                        // § loopCaParamReadBitLogic568 (r11u568,
+                        // R11U568_LOOPBITLOGIC_OFF; grid
+                        // tests/probe/r11u568repro/cases/G) — the same clone
+                        // for a parameter declared `bit` / `logic` (scalar or
+                        // packed vector of them), residue R1u/R1v of
+                        // § loopCaParamReadKeepsLiteral116.  Surelog's
+                        // compileExpression answers the read, off the
+                        // instance netlist's param_assigns, with
+                        // `clone_tree(param_ass->Rhs())` re-parented at that
+                        // param_assign and, when the clone has no typespec,
+                        // a ref onto the parameter's own (Surelog
+                        // src/DesignCompile/CompileExpression.cpp:3767-3815),
+                        // so the read carries the elaborated param_assign Rhs
+                        // constant's encoding (`1'b0` BIN, `4'hA` HEX) and the
+                        // declaration's own typespec (bit_typespec /
+                        // logic_typespec), where the mint below builds a UINT
+                        // decimal over an int_typespec.  The encoding goes
+                        // through the same adjustCopiedParamConst64 and
+                        // baseSpellingOk105 gates F1 uses.
+                        bool bl568 = false;
+                        if (!encSrc105 && !f1Hit116 && genCaLoopParamFold &&
+                            loopCaBitLogicTyped568(psL9) &&
+                            lawOn(568, "R11U568_LOOPBITLOGIC_OFF"))
+                            if (auto pit568 = elabParamPa.find(&nv.symbol);
+                                pit568 != elabParamPa.end() && pit568->second)
+                                if (auto* pr568 = pit568->second->Rhs();
+                                    pr568 &&
+                                    pr568->UhdmType() == UHDM::uhdmconstant)
+                                    bl568 =
+                                        adjustCopiedParamConst64(
+                                            psL9, (const UHDM::constant*)pr568,
+                                            evF1, ectF1, eszF1, edF1) &&
+                                        baseSpellingOk105(ectF1, edF1);
+                        if (bl568)
+                            lawTrace(568, "§ loopCaParamReadBitLogic568",
+                                     std::string(psL9.name) + " " + edF1);
+                        if (f1Hit116 || bl568) {
                             c9->VpiDecompile(edF1);
                             c9->VpiSize(eszF1);
                             c9->VpiValue(evF1);
@@ -38180,6 +38283,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         auto* rtL9 = s.MakeRef_typespec();
                         rtL9->VpiFullName(tsName9);
                         rtL9->VpiParent(c9);
+                        // § loopCaParamReadBitLogic568 — the clone's typespec
+                        // is the parameter's own (bit_typespec /
+                        // logic_typespec), bound now or parked until the
+                        // elaborated parameter typespec exists.
+                        if (bl568) {
+                            bindOrParkParamTs(psL9, rtL9);
+                            c9->Typespec(rtL9);
+                            return c9;
+                        }
                         auto* itsL9 = s.MakeInt_typespec();
                         // A TYPED param's typespec spans its type syntax and
                         // carries the signedness flag; an UNTYPED one spans

@@ -1049,8 +1049,8 @@ genscope_comb_automatic_local,default,CMP_NOTEQUAL,decompile:,,
 genscope_comb_automatic_local,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_comb_local_thread,default,CMP_NOTEQUAL,decompile:,,
 genscope_comb_local_thread,testflags,CMP_NOTEQUAL,decompile:,,
-genscope_cond_fold_runtime_arm,default,CMP_NOTEQUAL,decompile:,,
-genscope_cond_fold_runtime_arm,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_cond_fold_runtime_arm,default,CMP_EQUAL,,,equal
+genscope_cond_fold_runtime_arm,testflags,CMP_EQUAL,,,equal
 genscope_cont_elem_write_not_mem,default,CMP_EQUAL,,,equal
 genscope_cont_elem_write_not_mem,testflags,CMP_EQUAL,,,equal
 genscope_enum_array_port,default,CMP_EQUAL,,,equal
@@ -2001,8 +2001,8 @@ PackedArray,default,CMP_EQUAL,,,equal
 PackedArray,testflags,CMP_EQUAL,,,equal
 param_2d_unpacked_default_map,default,CMP_NOTEQUAL,decompile:,,
 param_2d_unpacked_default_map,testflags,CMP_NOTEQUAL,decompile:,,
-param_array_wildcard,default,CMP_NOTEQUAL,decompile:,,
-param_array_wildcard,testflags,CMP_NOTEQUAL,decompile:,,
+param_array_wildcard,default,CMP_EQUAL,,,equal
+param_array_wildcard,testflags,CMP_EQUAL,,,equal
 param_default_pattern_packed_words,default,CMP_NOTEQUAL,decompile:,,
 param_default_pattern_packed_words,testflags,CMP_NOTEQUAL,decompile:,,
 param_dyn_elem_select,default,CMP_NOTEQUAL,decompile:,,

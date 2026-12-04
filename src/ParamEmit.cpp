@@ -26055,9 +26055,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // ELAB OVERRIDDEN unpacked VECTOR-array param: the Rhs folds
                 // to ONE wide BIN constant of the OVERRIDE bits at the
                 // DEFAULT span, nameless ts ref -> the array_typespec.
-                // Surelog ZERO-extends sized 'b literals (17'bx -> 16 zeros
-                // + x), so fold TEXTUALLY from the override syntax and bail
-                // on any non-'b leaf (param_array_wildcard).
+                // The fold is TEXTUAL, from the override syntax, and bails on
+                // any non-'b leaf (param_array_wildcard); a sized 'b literal
+                // is extended by § ovArrCatBinXExtend568's rule (the older
+                // pin ZERO-extended: 17'bx -> 16 zeros + x).
                 if (!rhs && topView && !inPackage && overridden &&
                     hasParamArrTs && boundInit && boundInit->syntax &&
                     defaultSyn) {
@@ -26093,14 +26094,41 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 if (!sz9 || q9 + 1 >= t9.size() ||
                                     (char)tolower(t9[q9 + 1]) != 'b')
                                     return false;
+                                // § ovArrCatBinXExtend568 (r11u568,
+                                // R11U568_OVCATXEXT_OFF; grid
+                                // tests/probe/r11u568repro/cases/W) — the
+                                // pinned Surelog (v1.92) extends a binary
+                                // literal whose LEFTMOST digit is x / z / ?
+                                // with that digit, not with zeros: reduceExpr's
+                                // concatenation arm, vpiBinaryConst case
+                                // (third_party/Surelog/third_party/UHDM/
+                                // templates/ExprEval.cpp:5369-5383, IEEE
+                                // 1800-2017 5.7.1), over the literal's value
+                                // string, which keeps the digits as WRITTEN
+                                // (`4'bX1` -> `XXX1`, `4'bZ` -> `ZZZZ`, grid
+                                // w05).  Golden param_array_wildcard
+                                // `{17'bx, 15'bxx_xxxx_x1xx_xxxx}` is 25 x's,
+                                // the 1, six x's; the lower-cased zero pad
+                                // was the older pin's reading.
+                                static const bool on568x =
+                                    lawOn(568, "R11U568_OVCATXEXT_OFF");
                                 std::string dg9;
                                 for (char ch9 : t9.substr(q9 + 2))
                                     if (ch9 != '_' && ch9 != ' ')
-                                        dg9 += (char)tolower(ch9);
+                                        dg9 += on568x ? ch9
+                                                      : (char)tolower(ch9);
                                 if (dg9.empty() || dg9.size() > sz9)
                                     return false;
+                                char pad9 = '0';
+                                if (on568x && sz9 > dg9.size() &&
+                                    std::string("xXzZ?").find(dg9[0]) !=
+                                        std::string::npos) {
+                                    pad9 = dg9[0];
+                                    lawTrace(568, "§ ovArrCatBinXExtend568",
+                                             t9);
+                                }
                                 bits9 +=
-                                    std::string(sz9 - dg9.size(), '0') + dg9;
+                                    std::string(sz9 - dg9.size(), pad9) + dg9;
                                 return true;
                             }
                             return false;
