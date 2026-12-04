@@ -613,8 +613,8 @@ GenerateBlock,default,SLANG_REJECT,third_party/Surelog/tests/GenerateBlock/dut.s
 GenerateBlock,testflags,SLANG_REJECT,third_party/Surelog/tests/GenerateBlock/dut.sv:11:25: error: member not allowed in generate block,,
 GenerateBlock2,default,CMP_EQUAL,,,equal
 GenerateBlock2,testflags,CMP_EQUAL,,,equal
-GenerateElseBlockNestedIf,default,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
-GenerateElseBlockNestedIf,testflags,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
+GenerateElseBlockNestedIf,default,CMP_EQUAL,,,equal
+GenerateElseBlockNestedIf,testflags,CMP_EQUAL,,,equal
 GenerateInterface,default,SLANG_REJECT,third_party/Surelog/tests/GenerateInterface/top.sv:29:24: error: use of undeclared identifier 'pins_oe'; did you mean 'pins_o'?,,
 GenerateInterface,testflags,SLANG_REJECT,third_party/Surelog/tests/GenerateInterface/top.sv:29:24: error: use of undeclared identifier 'pins_oe'; did you mean 'pins_o'?,,
 GenerateModule,default,SLANG_REJECT,third_party/Surelog/tests/GenerateModule/top.v:13:17: error: unknown module 'M4',,
@@ -745,8 +745,8 @@ IfGen1,default,CMP_EQUAL,,,equal
 IfGen1,testflags,CMP_EQUAL,,,equal
 IfGen2,default,CMP_EQUAL,,,equal
 IfGen2,testflags,CMP_EQUAL,,,equal
-IfGen3,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-IfGen3,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+IfGen3,default,CMP_EQUAL,,,equal
+IfGen3,testflags,CMP_EQUAL,,,equal
 IfGenTypeBinding,default,CMP_EQUAL,,,equal
 IfGenTypeBinding,testflags,CMP_EQUAL,,,equal
 IllegalZeroValue,default,SLANG_REJECT,third_party/Surelog/tests/IllegalZeroValue/dut.sv:3:13: error: value must be positive,,
@@ -875,7 +875,7 @@ LegalPastFunc,default,SLANG_REJECT,third_party/Surelog/tests/LegalPastFunc/dut.s
 LegalPastFunc,testflags,SLANG_REJECT,third_party/Surelog/tests/LegalPastFunc/dut.sv:10:14: error: use of undeclared identifier 'clk',,
 LetExpr,default,SLANG_REJECT,third_party/Surelog/tests/LetExpr/dut.sv:6:33: error: use of undeclared identifier 'clock',,
 LetExpr,testflags,SLANG_REJECT,third_party/Surelog/tests/LetExpr/dut.sv:6:33: error: use of undeclared identifier 'clock',,
-LetFormalSubst,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
+LetFormalSubst,default,CMP_EQUAL,,,equal
 LetFormalSubst,testflags,CMP_EQUAL,,,equal
 LetInlined,default,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
 LetInlined,testflags,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
@@ -933,8 +933,8 @@ MacroArgMismatch,default,CMP_EQUAL,,,equal
 MacroArgMismatch,testflags,CMP_EQUAL,,,equal
 MacroArgPoundPoundDelay,default,CMP_EQUAL,,,equal
 MacroArgPoundPoundDelay,testflags,CMP_EQUAL,,,equal
-MacroNoArgsParenText,default,STRICT_NOTEQUAL,differ:line(17),,differ:line(17)
-MacroNoArgsParenText,testflags,STRICT_NOTEQUAL,differ:line(16),,differ:line(16)
+MacroNoArgsParenText,default,CMP_EQUAL,,,equal
+MacroNoArgsParenText,testflags,CMP_EQUAL,,,equal
 MacroReconvergentNoLoop,default,CMP_EQUAL,,,equal
 MacroReconvergentNoLoop,testflags,CMP_EQUAL,,,equal
 MaskNeg,default,SLANG_REJECT,third_party/Surelog/tests/MaskNeg/dut.sv:2:26: error: parameter declaration is missing an initializer,,

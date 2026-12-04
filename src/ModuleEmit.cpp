@@ -3646,6 +3646,34 @@ static bool firstOrderedConn161(const slang::ast::Expression& e) {
     auto& conns = hi->as<slang::syntax::HierarchicalInstanceSyntax>().connections;
     return conns.size() > 1 && (const slang::syntax::SyntaxNode*)conns[0] == oc;
 }
+// r11v574 (§ ifaceFirstOrderedPathSel574, R11V574_IFACEUDP_OFF) — does the
+// instantiation holding this connection have the shape of Surelog's
+// udp_instantiation (third_party/Surelog/grammar/SV3_1aParser.g4:
+// `udp_instantiation : identifier drive_strength? delay2? name_of_instance?
+// OPEN_PARENS output_terminal ...`), i.e. no parameter assignment, or one of
+// ONE or TWO ordered values (a `delay2`)?  Only then is the first actual the
+// output_terminal Net_lvalue that NetlistElaboration::high_conn_ compiles
+// through compileSelectExpression; `#(.W(2))` or three ordered values make
+// it an interface_instantiation whose actuals are plain expressions (verifier
+// grid tools/probe/v11u574repro, cases ic i02/i03/i10-i13: `#(2)`, `#(2, 3)`,
+// `#(1+1)` SEL in golden, `#(.W(2))`, `#(2, 3, 4)` not).
+static bool udpShapedInst574(const slang::ast::Expression& e) {
+    const slang::syntax::SyntaxNode* n = e.syntax;
+    while (n && n->kind != slang::syntax::SyntaxKind::HierarchicalInstance)
+        n = n->parent;
+    if (!n || !n->parent ||
+        n->parent->kind != slang::syntax::SyntaxKind::HierarchyInstantiation)
+        return false;
+    auto* pv = n->parent->as<slang::syntax::HierarchyInstantiationSyntax>().parameters;
+    if (!pv)
+        return true;
+    if (pv->parameters.size() < 1 || pv->parameters.size() > 2)
+        return false;
+    for (auto* pa : pv->parameters)
+        if (pa->kind != slang::syntax::SyntaxKind::OrderedParamAssignment)
+            return false;
+    return true;
+}
 // § genCaseItemUnnamed152 (r11u152, map N0646) — Surelog leaves a
 // case-generate item's parent UNSET (CompileStmt), which stops
 // ComputeFullName for everything under it in the definition view: the item's
@@ -26195,12 +26223,15 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                     return umod;
                 };
+                const bool savedGen574 = genericPortNoMp574();
+                genericPortNoMp574() = isUnboundGenericIfacePort(ip) && connMp9.empty();
                 auto* ii = emitInterfaceInstance(
                     conn.first->as<InstanceSymbol>(),
                     prefix + "." + std::string(portBase->name), m, &topNets, &instRefs,
                     /*portView=*/&inst, /*connModport=*/connMp9,
                     /*forceTailDup=*/false, /*nestedIfaceView=*/false,
                     /*connModportFromConn=*/connMpFromConn9);
+                genericPortNoMp574() = savedGen574;
                 // A port view is named by the PORT, not the connected instance.
                 ii->VpiName(std::string(portBase->name));
                 portIfaces->push_back(ii);
@@ -36250,7 +36281,46 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // of a plain-else arm anchors at its first member's item too, and
             // there a LOCALPARAM counts (a3 v7_c spans `localparam int F7=5;`).
             bool elseArm48 = elseArmLeaf48.count(&blk) != 0;
-            if (!underCase9 && !unnamedIf9 && elseArm48)
+            // § elseArmPromotedKeepsSpan574 (r11u574, Surelog IfGen3) — on
+            // the pinned Surelog the promoted then-block keeps its own
+            // begin..end span: an UNNAMED else block whose content is a
+            // nested if-generate now takes the generic path
+            // (third_party/Surelog/src/DesignCompile/DesignElaboration.cpp:
+            // 1572-1594, `subInstanceId = tmp` on the else block itself),
+            // which elaborates the block and evaluates the nested condition
+            // on the way, so the named block it reaches is built like any
+            // named if-block, begin..end (golden IfGen3 `all_true`
+            // 14:12-18:8, ours re-spanned at its first member 15:7-15:40;
+            // pass 48's first-member span was measured on the Surelog before
+            // that change).  Grid tests/probe/r11u574repro/cases/gs.  Switch
+            // R11U574_ELSEARMSPAN_OFF.
+            static const bool keep574on = lawOn(574, "R11U574_ELSEARMSPAN_OFF");
+            // r11v574 (R11V574_ELSEARMSHAPE_OFF) — the decode above is the
+            // UNNAMED else block's whose members are all if-generates: the
+            // pinned Surelog hoists their taken blocks (golden `b` and `c` at
+            // the module for `else begin if (1) begin : b .. end if (1) begin
+            // : c .. end end`, verifier grid tools/probe/v11u574repro cases gs
+            // s02, s15).  A NAMED else arm (`end else begin : e`) is not
+            // collapsed at all (golden keeps `e.b`: s01, s10; uhdm2rtlil
+            // ibex_pmp `g_others`), nor is an unnamed one holding any other
+            // member (golden keeps `genblk1.b`: s08 a net, s13 a localparam),
+            // so the block § 48 promotes out of either is an object golden
+            // does not hold, and the law abstains there.
+            bool armShape574 = false;
+            if (syn->parent && syn->parent->kind == syntax::SyntaxKind::IfGenerate &&
+                syn->parent->parent &&
+                syn->parent->parent->kind == syntax::SyntaxKind::GenerateBlock) {
+                auto& arm574 = syn->parent->parent->as<syntax::GenerateBlockSyntax>();
+                armShape574 = !arm574.label && !arm574.beginName;
+                for (auto* m574 : arm574.members)
+                    if (m574->kind != syntax::SyntaxKind::IfGenerate)
+                        armShape574 = false;
+            }
+            const bool keep574 =
+                keep574on && (armShape574 || !fixOn(574, "R11V574_ELSEARMSHAPE_OFF"));
+            if (!underCase9 && !unnamedIf9 && elseArm48 && keep574)
+                lawTrace(574, "§ elseArmPromotedKeepsSpan574", std::string(blk.name));
+            if (!underCase9 && !unnamedIf9 && elseArm48 && !keep574)
                 underCase9 = true;
             if (underCase9 || unnamedIf9)
                 for (auto& gm9 : blk.members()) {
@@ -48306,6 +48376,21 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             }
             else if (auto* e = emitExpr(se, g, termPfx418, netMap)) {
                 setLoc(e, termLoc);
+                // § gateTermConstParentGate574 (r11u574, uhdm2rtlil
+                // lrm_tristate_gates) — a gate terminal written as a
+                // CONSTANT (`notif1 g3(n1, a, 1'b1);`) is parented at the
+                // gate: Surelog's UhdmWriter::writePrimTerms
+                // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:4486-4487)
+                // sets `hconn->VpiParent(prim)` on every terminal expression,
+                // where the constant mint left ours unparented (golden
+                // `\_constant: 1'b1` under `work@dut.g3` with vpiParent the
+                // gate, ours none).  Grid tests/probe/r11u574repro/cases/gt.
+                // Switch R11U574_GATETERMPARENT_OFF.
+                if (!e->VpiParent() && e->UhdmType() == UHDM::uhdmconstant &&
+                    lawOn(574, "R11U574_GATETERMPARENT_OFF")) {
+                    e->VpiParent(g);
+                    lawTrace(574, "§ gateTermConstParentGate574", gateFull);
+                }
                 // § gateInBitSelIndexSpan402 (R11U402_GATEBITSEL_OFF; cases
                 // tools/probe/r11u402repro/cases/GP gt0*) — an INPUT
                 // terminal written as a bit select (`in[3]`) spans its INDEX
@@ -57794,6 +57879,61 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             // would have carried inside the ternary.
             rhs = emitExpr(ternArm92 ? *ternArm92 : ae.right(), ca, prefix,
                            rhsMap);
+            // § letElabCloneActualParent574 (r11u574, Surelog LetFormalSubst
+            // default mode) — in the ELABORATED view, UhdmWriter::
+            // writeCont_assign clone_tree's a continuous assignment whose
+            // target is a reference bound to a net or variable and whose
+            // right side is an operation (third_party/Surelog/src/
+            // DesignCompile/UhdmWriter.cpp:2124-2135), so every node of the
+            // copy is parented at its own container and an object the
+            // definition shared becomes one copy per use.  The let call's
+            // substituted actuals (§ letCallClonesBody514: one object per
+            // actual, parented at the cont_assign, shared by every use of the
+            // formal) therefore read the operation that holds them, and
+            // `twice(a)` = `a + a` holds two copies of `a`: golden `ref_obj a`
+            // with vpiParent the operation 8:18-8:23 (twice), ours the
+            // cont_assign and one shared object.  The `-elabuhdm` view is
+            // already right (UHDM's ElaboratorListener clones the same way).
+            // Grid tests/probe/r11u574repro/cases/lt.  Switch R11U574_LETELABCLONE_OFF.
+            if (topView && !elabUhdmView121 && rhs &&
+                rhs->UhdmType() == UHDM::uhdmoperation && !letActuals574().empty() &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                lawOn(574, "R11U574_LETELABCLONE_OFF")) {
+                std::set<const UHDM::any*> seen574;
+                std::function<void(UHDM::any*)> fix574 = [&](UHDM::any* n) {
+                    auto one = [&](UHDM::any*& o, UHDM::any* cont) {
+                        if (!o)
+                            return;
+                        if (letActuals574().count(o)) {
+                            if (seen574.count(o)) {
+                                UHDM::ElaboratorContext ctx574(&s, false, true);
+                                if (auto* c574 = UHDM::clone_tree(o, &ctx574))
+                                    o = c574;
+                            }
+                            else
+                                seen574.insert(o);
+                            if (o->VpiParent() != cont) {
+                                o->VpiParent(cont);
+                                lawTrace(574, "§ letElabCloneActualParent574",
+                                         std::string(o->VpiName()));
+                            }
+                        }
+                        fix574(o);
+                    };
+                    if (n->UhdmType() == UHDM::uhdmoperation) {
+                        auto* op = (UHDM::operation*)n;
+                        if (op->Operands())
+                            for (auto& o : *op->Operands())
+                                one(o, op);
+                    }
+                    else if (auto* tfc = dynamic_cast<UHDM::tf_call*>(n)) {
+                        if (tfc->Tf_call_args())
+                            for (auto& a : *tfc->Tf_call_args())
+                                one(a, tfc);
+                    }
+                };
+                fix574((UHDM::any*)rhs);
+            }
             // § caTernFillArmKeepsEncoding19 (r11u19) — `adjustSize`'s
             // `orig_size == -1` TAIL, transcribed.  `UhdmWriter::writeCont_assign`
             // (UhdmWriter.cpp:2153-2157) runs
@@ -67015,8 +67155,42 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                                 &msym.getDeclaredType()->getType());
                             tt2 != pkgTopTypedefTs.end())
                             mts = tt2->second;
-                        if (!mts)
+                        if (!mts) {
                             mts = makeTypespec(msym);
+                            // § ifacePortViewSuKeyword574 (r11u574, uhdm2rtlil
+                            // iface_member_named_pattern_width) — the PORT view
+                            // twin of § ifaceElabInlineSuKeyword130: the
+                            // modport io_decl's struct_net of an inline
+                            // anonymous struct/union interface member is the
+                            // interface instance's own elaborated net
+                            // (third_party/Surelog/src/DesignCompile/
+                            // NetlistElaboration.cpp:1983-1998: bind_net_ on
+                            // the interface instance, `io->Expr(net)`), whose
+                            // typespec spans the bare `struct`/`union` keyword
+                            // as § 130 decodes (golden 25:3-25:9, ours
+                            // 25:3-25:16 `struct packed`).  Grid tests/probe/r11u574repro/cases/ik.
+                            // Switch R11U574_PORTSUKW_OFF.
+                            // r11v574 (R11V574_PORTSUKWGEN_OFF) — not for
+                            // a GENERIC port connected without a modport
+                            // (`ser (interface p)`, `.p(i)`): there golden's
+                            // io_decl names the instance's own net and holds
+                            // no fresh struct_net, so this typespec has no
+                            // golden twin (verifier grid
+                            // tools/probe/v11u574repro, ik k04; k09 `.p(i.user)`,
+                            // k10 `pi p` and k11 keep the law).
+                            if (mts && mts->VpiName().empty() &&
+                                (mts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                                 mts->UhdmType() == UHDM::uhdmunion_typespec) &&
+                                lawOn(574, "R11U574_PORTSUKW_OFF") &&
+                                (!genericPortNoMp574() ||
+                                 !fixOn(574, "R11V574_PORTSUKWGEN_OFF")))
+                                if (auto* tsyn574 = msym.getDeclaredType()->getTypeSyntax())
+                                    if (auto* su574 =
+                                            tsyn574->as_if<syntax::StructUnionTypeSyntax>()) {
+                                        setLoc(mts, su574->keyword.range());
+                                        lawTrace(574, "§ ifacePortViewSuKeyword574", dfull);
+                                    }
+                        }
                         auto* mrt = s.MakeRef_typespec();
                         mrt->VpiFullName(dfull);
                         mrt->VpiParent(sn2);
@@ -69181,6 +69355,49 @@ ifaceProcsDone283:
                     // instantiating scope.  Switch R11U313_HCSELINST_OFF.
                     if (lawOn(313, "R11U313_HCSELINST_OFF"))
                         ifaceHcSelNamedByInst313(h, prefix, std::string(ps.name));
+                    // § ifaceFirstOrderedPathSel574 (r11u574, uhdm2rtlil
+                    // iface_inst_port_from_iface_port_member) — the
+                    // INTERFACE-instance twin of § firstOrderedPathSel161.
+                    // Surelog's parser reads `B port(lsu.clk, lsu.rst, ..);`
+                    // (an ordered list of two or more) as a
+                    // Udp_instantiation whose first terminal is a
+                    // Net_lvalue (`surelog -d ast`), compiled by
+                    // compileSelectExpression (third_party/Surelog/src/
+                    // DesignCompile/CompileExpression.cpp, the Net_lvalue arm
+                    // of compileExpression), so the FIRST actual's base takes
+                    // the next component's span and the leaf stores its own
+                    // name: golden `lsu` 21:14-21:17 and leaf `clk` named
+                    // `clk`, ours 21:10-21:13 and
+                    // `work@...dut.port.clk.clk`.  Later actuals keep their own
+                    // tokens.  Plain dotted paths of references only; after
+                    // § ifaceHcSelNamedByInst313, whose instance naming the
+                    // SEL leaf does not take.  Grid
+                    // tests/probe/r11u574repro/cases/ic.  Switch
+                    // R11U574_IFACEFIRSTSEL_OFF.
+                    if (h->UhdmType() == UHDM::uhdmhier_path &&
+                        firstOrderedConn161(*expr) &&
+                        lawOn(574, "R11U574_IFACEFIRSTSEL_OFF") &&
+                        (udpShapedInst574(*expr) ||
+                         !fixOn(574, "R11V574_IFACEUDP_OFF"))) {
+                        auto* hp574 = (UHDM::hier_path*)h;
+                        bool ok574 = hp574->Path_elems() && hp574->Path_elems()->size() >= 2;
+                        if (ok574)
+                            for (auto* e574 : *hp574->Path_elems())
+                                if (e574->UhdmType() != UHDM::uhdmref_obj)
+                                    ok574 = false;
+                        if (ok574) {
+                            auto* b574 = (UHDM::ref_obj*)hp574->Path_elems()->at(0);
+                            auto* n574 = (UHDM::ref_obj*)hp574->Path_elems()->at(1);
+                            b574->VpiLineNo(n574->VpiLineNo());
+                            b574->VpiColumnNo(n574->VpiColumnNo());
+                            b574->VpiEndLineNo(n574->VpiEndLineNo());
+                            b574->VpiEndColumnNo(n574->VpiEndColumnNo());
+                            auto* l574 = (UHDM::ref_obj*)hp574->Path_elems()->back();
+                            l574->VpiFullName(std::string(l574->VpiName()));
+                            lawTrace(574, "§ ifaceFirstOrderedPathSel574",
+                                     std::string(hp574->VpiName()));
+                        }
+                    }
                     // § ifaceHcOpSelByInst315 / § ifaceHcCallArgByInst315
                     // (r11u315) — the select operands and call arguments
                     // of an operation or call actual named through the

@@ -7521,8 +7521,28 @@ inline std::string expand(Ctx& cx, const Def& def, std::vector<std::string> actu
     std::string body;
     for (auto& tk : v)
         body += tk;
-    if (!actuals.empty() && def.formals.empty() && withArgs)
-        body += "(" + actuals[0] + ")";
+    // § ppNoFormalAllActuals574 (r11u574, Surelog MacroNoArgsParenText) —
+    // a macro that declares no formal arguments and is followed by a
+    // parenthesized text (`module \`ICG (input clk, input en, output q);`)
+    // reproduces EVERY comma-separated piece of that text, joined by `,`:
+    // the pinned Surelog's PreprocessFile::MacroInfo expansion
+    // (third_party/Surelog/src/SourceCompile/PreprocessFile.cpp:988-997)
+    // appends "(" + actual_args joined by "," + ")", where the model wrote the
+    // first piece only (pass 166's decode predates that Surelog change), so
+    // the preprocessed file Surelog parses, and every span read from it after
+    // the macro line, differs (golden `en` 11:44, ours 9:17).  Grid
+    // tests/probe/r11u574repro/cases/pp.  Switch R11U574_PPALLACTUALS_OFF.
+    if (!actuals.empty() && def.formals.empty() && withArgs) {
+        if (actuals.size() > 1 && lawOn(574, "R11U574_PPALLACTUALS_OFF")) {
+            lawTrace(574, "§ ppNoFormalAllActuals574", def.name);
+            body += "(";
+            for (size_t i574 = 0; i574 < actuals.size(); i574++)
+                body += (i574 ? "," : "") + actuals[i574];
+            body += ")";
+        }
+        else
+            body += "(" + actuals[0] + ")";
+    }
     std::string bs;
     bool inStr = false;
     char prev = 0;
@@ -34873,6 +34893,16 @@ UHDM::design* UhdmExporter::exportDesign() {
                         {l299,
                          std::string(ps299->asSymbol().as<InstanceBodySymbol>().getDefinition().name),
                          f299, a299, b299, c299, e299});
+            // § pkgEnumTfArgParamCloneFollows574 — a PACKAGE enum moved by a
+            // writer inside its own package: the importer's parameter clones
+            // follow (law at the drain below; the empty definition name
+            // marks the package move).
+            if (l299 && l299->UhdmType() == UHDM::uhdmenum_typespec && !aggTd176.count(td))
+                if (auto* ps574 = td->getParentScope();
+                    ps574 && ps574->asSymbol().kind == SymbolKind::Package &&
+                    lawOn(574, "R11U574_PKGENUMCLONE_OFF"))
+                    modEnumMoves299.push_back({l299, std::string(), f299, a299, b299,
+                                               c299, e299});
         }
         if (auto it = pkgTopTypedefTs.find((const void*)td);
             it != pkgTopTypedefTs.end() && (typedefTs.find(td) == typedefTs.end() ||
@@ -34898,6 +34928,24 @@ UHDM::design* UhdmExporter::exportDesign() {
     // instances, e08 an override; e03 a signal and e06 a struct member
     // already read the moved object, e07 no writer).  Switch
     // R11U299_MODENUMCLONE_OFF.
+    // § pkgEnumTfArgParamCloneFollows574 (r11u574, uhdm2rtlil
+    // typaram_sig_header_localparam) — the PACKAGE twin of the rule above.
+    // A package function's formal written with the bare name of the
+    // package's own enum typedef (`function automatic int unsigned
+    // fp_width(fp_format_e fmt);`) moves the typedef's shared object to the
+    // formal's type token at the package's compile (§ tfArgTypedefLastWriter146:
+    // CompileHelper::compileTfPortList, third_party/Surelog/src/DesignCompile/
+    // CompileStmt.cpp:2130, `fC->populateCoreMembers(type, type, ts)`),
+    // and Surelog compiles every package before any module
+    // (CompileDesign::compilation_, CompileDesign.cpp:1724-1740: the packages,
+    // then the module definitions), so a
+    // module parameter typed by that enum (`parameter fmt_pkg::fp_format_e
+    // FpFormat`, `import fmt_pkg::*; ... parameter fp_format_e P`) clones the
+    // MOVED object: golden reads the formal's 3:44-3:55 on every copy, ours
+    // kept the declaration 2:3-2:61 on the parameter's clone (one per
+    // instance and the definition).  Same drain, the definition-name test
+    // dropped: a parameter under any module instance.  Golden grid
+    // tests/probe/r11u574repro/cases/ta.  Switch R11U574_PKGENUMCLONE_OFF.
     if (!modEnumMoves299.empty() && lawOn(299, "R11U299_MODENUMCLONE_OFF")) {
         std::vector<UHDM::typespec*> ets299;
         for (auto& kv : s.AllObjects()) {
@@ -34935,8 +34983,11 @@ UHDM::design* UhdmExporter::exportDesign() {
                 std::string dn(((const UHDM::instance*)inst)->VpiDefName());
                 if (auto at = dn.find('@'); at != std::string::npos)
                     dn = dn.substr(at + 1);
-                if (dn != mv.def)
+                if (!mv.def.empty() && dn != mv.def)
                     continue;
+                if (mv.def.empty())
+                    lawTrace(574, "§ pkgEnumTfArgParamCloneFollows574",
+                             std::string(et->VpiName()) + " " + std::string(a->VpiName()));
                 et->VpiFile(std::string(mv.listing->VpiFile()));
                 et->VpiLineNo(mv.listing->VpiLineNo());
                 et->VpiColumnNo(mv.listing->VpiColumnNo());

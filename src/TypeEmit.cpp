@@ -471,6 +471,8 @@ static bool r161Trace() {
 // generate emitter (ModuleEmit emitDefGenStmts) is emitting right now; set
 // around that one emitSyntaxExpr call only.
 static const UHDM::BaseClass* defGenCaLhs161 = nullptr;
+// § psConstBoundBitSelWhole574 — defined in ExprEmit.cpp.
+bool psConstBoundBitSelSyn574(const slang::syntax::SyntaxNode* n);
 void setDefGenCaLhs161(const UHDM::BaseClass* ca) { defGenCaLhs161 = ca; }
 // Is `p` inside a definition-view generate statement (the UHDM parent chain
 // reaches a gen_if / gen_if_else / gen_for / gen_case / gen_region before an
@@ -544,8 +546,37 @@ static int defGenRoute161(const UHDM::BaseClass* parent) {
     // tools/probe/r11u255repro/cases/C.  Switch R11U255_CFCTHRU_OFF.
     static const bool cfc255 = lawOn(255, "R11U255_CFCTHRU_OFF");
     bool thru255 = false;
+    // § defGenPsBoundSel574 (r11u574, Surelog GenerateElseBlockNestedIf) —
+    // a path written in a CONSTANT part-select bound (either bound of
+    // `a[P.W:1]`, the width of `a[2 +: P.V]`) on the right side of a
+    // definition-view generate continuous assignment is a constant_primary
+    // (constant_range / the width's constant_expression), compiled by
+    // compileSelectExpression's hierarchical arm (SEL: third_party/Surelog/
+    // src/DesignCompile/CompileExpression.cpp, the § defGenPathSel161
+    // decode), not by the right side's compileComplexFuncCall: golden
+    // `pt.BTB_BTAG_SIZE` in `fghr[pt.BTB_BTAG_SIZE-1:0]` puts the base `pt`
+    // at the member's token 7:30-7:43 and stores no full name on the member,
+    // ours kept `pt` 7:27-7:29 and named the member through the scope.  The
+    // indexed part-select BASE is an `expression` and keeps the CFC form.
+    // Grid tests/probe/r11u574repro/cases/hb (hb02, hb03, hb10, hb12, hb14, hb16,
+    // hb19 move; hb01 module level, hb17 an always block, hb05/hb11 a base and
+    // hb18 an operand are controls).  Switch R11U574_DEFGENPSBOUND_OFF.
+    static const bool psb574on = lawOn(574, "R11U574_DEFGENPSBOUND_OFF");
+    bool psb574 = false;
     for (const UHDM::BaseClass* p = parent; p; p = p->VpiParent()) {
         switch (p->UhdmType()) {
+            case UHDM::uhdmpart_select:
+                if (!psb574on || thru255)
+                    return 0;
+                psb574 = true;
+                continue;
+            case UHDM::uhdmindexed_part_select: {
+                auto* ips574 = (const UHDM::indexed_part_select*)p;
+                if (!psb574on || thru255 || !ips574->Base_expr() || ips574->Width_expr())
+                    return 0;
+                psb574 = true;
+                continue;
+            }
             case UHDM::uhdmoperation: {
                 int ot = ((const UHDM::operation*)p)->VpiOpType();
                 if (ot == vpiConditionOp && cfc255) {
@@ -567,6 +598,10 @@ static int defGenRoute161(const UHDM::BaseClass* parent) {
             case UHDM::uhdmcont_assign:
                 if (!underDefGen161(p))
                     return 0;
+                if (psb574) {
+                    lawTrace(574, "§ defGenPsBoundSel574");
+                    return 1;
+                }
                 if (thru255) {
                     if (p == defGenCaLhs161)
                         return 0;
@@ -5845,7 +5880,52 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 // A multi-dim packed array typespec span truncates to the end
                 // of the FIRST dimension (Surelog), like the def-net path — but
                 // NOT for a struct/union member, which keeps its full span.
+                // § ansiPortPackedArrFullSpan574 (r11u574, uhdm2rtlil
+                // packed_struct_array_row_select_single_outer) — an ANSI
+                // header port's packed array of a named type spans EVERY
+                // packed dimension: CompileHelper::compileTypespec walks the
+                // Data_type's dimension siblings to the last one and
+                // populates the array typespec from the type name to it
+                // (third_party/Surelog/src/DesignCompile/CompileType.cpp:
+                // 2189-2199, `last_Packed_dimension`), where the body
+                // declaration keeps the first-dimension end (golden
+                // `input s_t [0:0][2:1] in_i` 15:32-15:46, ours 15:32-15:41;
+                // the body `s_t [0:0][2:1] link_li` 17:3-17:12 in both).
+                // Grid tests/probe/r11u574repro/cases/pk.  Switch
+                // R11U574_ANSIPORTFULL_OFF.
+                bool ansiFull574 = false;
                 if (arrDims >= 2 && !spans.empty() && !structMemberTsCtx)
+                    if (auto* dsyn574 = declSymbol.getSyntax();
+                        dsyn574 && dsyn574->parent &&
+                        (dsyn574->parent->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                         dsyn574->parent->kind == syntax::SyntaxKind::PortDeclaration) &&
+                        lawOn(574, "R11U574_ANSIPORTFULL_OFF") &&
+                        // r11v574 (R11V574_ANSITYPEPARAM_OFF) — not when the
+                        // element type is a TYPE PARAMETER (`input T [1:0][1:0]
+                        // d`): golden holds no packed_array_typespec for that
+                        // port at all and ours is unreachable from the tree,
+                        // so the law would only move an object without a
+                        // golden twin (uhdm2rtlil packed_2d_row_single_index,
+                        // probe r11u541repro TP/t07_two_dims, v11u541repro
+                        // TP/tp07_multidim: bytes moved, dumps identical).
+                        !([&]() {
+                            // the element as WRITTEN (not canonical): a type
+                            // parameter is a TypeAlias declared by a
+                            // TypeAssignment (a typedef's is a
+                            // TypedefDeclaration)
+                            const Type* e574 = &declared->getType();
+                            while (e574->kind == SymbolKind::PackedArrayType)
+                                e574 = &e574->as<PackedArrayType>().elementType;
+                            auto* es574 = e574->kind == SymbolKind::TypeAlias
+                                              ? e574->getSyntax()
+                                              : nullptr;
+                            return es574 && es574->kind == syntax::SyntaxKind::TypeAssignment;
+                        }() && fixOn(574, "R11V574_ANSITYPEPARAM_OFF"))) {
+                        ansiFull574 = true;
+                        lawTrace(574, "§ ansiPortPackedArrFullSpan574",
+                                 std::string(declSymbol.name));
+                    }
+                if (arrDims >= 2 && !spans.empty() && !structMemberTsCtx && !ansiFull574)
                     patLoc = SourceRange(range.start(), spans[0].range.end());
                 auto* rvec = s.MakeRangeVec();
                 for (int i = 0; i < arrDims; i++) {
@@ -29314,6 +29394,15 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     !defGenInitRvalue202()) {
                     setLoc(bs, sel->as<syntax::BitSelectSyntax>().expr->sourceRange());
                     lawTrace(416, "defGenConnSelAtIndex416", std::string(bname));
+                }
+                // § psConstBoundBitSelWhole574 — the definition-view generate
+                // face: a bit_select in a constant part-select bound spans the
+                // whole select here too (grid bs03, bs04, bs09: golden
+                // `W[k]` 3:27-3:31 in `bus[k][W[k]-1:0]`, ours the index).
+                static const bool psB574 = lawOn(574, "R11U574_PSBOUNDBS_OFF");
+                if (psB574 && psConstBoundBitSelSyn574(&syn)) {
+                    setLoc(bs, syn.sourceRange());
+                    lawTrace(574, "§ psConstBoundBitSelWhole574 def", std::string(bname));
                 }
                 // Def gen-CA RHS: index subexpressions scope THROUGH the
                 // select base (prefix.base.<name>) — Surelog. A BARE

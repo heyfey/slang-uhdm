@@ -1284,4 +1284,20 @@ inline std::set<const UHDM::any*>& modTdMemberClones569() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 574
+// § letElabCloneActualParent574: the actual objects § letCallClonesBody514
+// substituted for a let formal (each emitted once per call, shared by every
+// use of the formal in the cloned body).
+inline std::set<const UHDM::any*>& letActuals574() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+// r11v574 (§ ifacePortViewSuKeyword574, R11V574_PORTSUKWGEN_OFF): set while
+// the port view of a GENERIC interface port connected without a modport is
+// emitted (its io_decl's fresh struct_net is an object golden does not hold).
+inline bool& genericPortNoMp574() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

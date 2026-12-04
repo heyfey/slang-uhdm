@@ -1305,8 +1305,8 @@ iface_inst_genscope_port_binding,default,CMP_EQUAL,,,equal
 iface_inst_genscope_port_binding,testflags,CMP_EQUAL,,,equal
 iface_inst_member_select_genscope,default,CMP_EQUAL,,,equal
 iface_inst_member_select_genscope,testflags,CMP_EQUAL,,,equal
-iface_inst_port_from_iface_port_member,default,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
-iface_inst_port_from_iface_port_member,testflags,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
+iface_inst_port_from_iface_port_member,default,CMP_EQUAL,,,equal
+iface_inst_port_from_iface_port_member,testflags,CMP_EQUAL,,,equal
 iface_internal_assign,default,CMP_EQUAL,,,equal
 iface_internal_assign,testflags,CMP_EQUAL,,,equal
 iface_local_in_sub,default,CMP_EQUAL,,,equal
@@ -1317,8 +1317,8 @@ iface_member_expr_actual_two_ports,default,CMP_EQUAL,,,equal
 iface_member_expr_actual_two_ports,testflags,CMP_EQUAL,,,equal
 iface_member_in_instance_actual_expr,default,CMP_EQUAL,,,equal
 iface_member_in_instance_actual_expr,testflags,CMP_EQUAL,,,equal
-iface_member_named_pattern_width,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
-iface_member_named_pattern_width,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
+iface_member_named_pattern_width,default,CMP_EQUAL,,,equal
+iface_member_named_pattern_width,testflags,CMP_EQUAL,,,equal
 iface_member_packed_elem_select,default,CMP_NOTEQUAL,decompile:,,
 iface_member_packed_elem_select,testflags,CMP_NOTEQUAL,decompile:,,
 iface_member_port,default,CMP_EQUAL,,,equal
@@ -1983,8 +1983,8 @@ packed_struct_array_net_elem,default,CMP_EQUAL,,,equal
 packed_struct_array_net_elem,testflags,CMP_EQUAL,,,equal
 packed_struct_array_nonzero_lsb_elem_field,default,CMP_EQUAL,,,equal
 packed_struct_array_nonzero_lsb_elem_field,testflags,CMP_EQUAL,,,equal
-packed_struct_array_row_select_single_outer,default,STRICT_NOTEQUAL,differ:endcol(6),,differ:endcol(6)
-packed_struct_array_row_select_single_outer,testflags,STRICT_NOTEQUAL,differ:endcol(6),,differ:endcol(6)
+packed_struct_array_row_select_single_outer,default,CMP_EQUAL,,,equal
+packed_struct_array_row_select_single_outer,testflags,CMP_EQUAL,,,equal
 packed_struct_array_shift,default,CMP_EQUAL,,,equal
 packed_struct_array_shift,testflags,CMP_EQUAL,,,equal
 packed_struct_elem_field,default,CMP_EQUAL,,,equal
@@ -2049,8 +2049,8 @@ param_type_logic_width,default,CMP_EQUAL,,,equal
 param_type_logic_width,testflags,CMP_EQUAL,,,equal
 param_unit_narrow_fold,default,CMP_NOTEQUAL,decompile:,,
 param_unit_narrow_fold,testflags,CMP_NOTEQUAL,decompile:,,
-param_unpacked_array_elem_bound,default,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
-param_unpacked_array_elem_bound,testflags,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
+param_unpacked_array_elem_bound,default,CMP_EQUAL,,,equal
+param_unpacked_array_elem_bound,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array,default,CMP_EQUAL,,,equal
 param_unpacked_struct_array,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array_default_pattern,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_unpacked_struct_array_default_pattern/dut.sv:26:44: error: assignment pattern does not cover all elements ,,
@@ -2685,8 +2685,8 @@ typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
 typaram_pav_dims,default,CMP_NOTEQUAL,decompile:,,
 typaram_pav_dims,testflags,CMP_NOTEQUAL,decompile:,,
-typaram_sig_header_localparam,default,STRICT_NOTEQUAL,differ:line(3),,differ:line(3)
-typaram_sig_header_localparam,testflags,STRICT_NOTEQUAL,differ:line(3),,differ:line(3)
+typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
+typaram_sig_header_localparam,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_pattern_write,default,CMP_EQUAL,,,equal
@@ -2867,8 +2867,8 @@ unpacked_2d_row_actual,default,CMP_EQUAL,,,equal
 unpacked_2d_row_actual,testflags,CMP_EQUAL,,,equal
 unpacked_2d_row_port_actual,default,CMP_EQUAL,,,equal
 unpacked_2d_row_port_actual,testflags,CMP_EQUAL,,,equal
-unpacked_3d_subarray_actual,default,STRICT_NOTEQUAL,differ:endcol(4),,differ:endcol(4)
-unpacked_3d_subarray_actual,testflags,STRICT_NOTEQUAL,differ:endcol(4),,differ:endcol(4)
+unpacked_3d_subarray_actual,default,CMP_EQUAL,,,equal
+unpacked_3d_subarray_actual,testflags,CMP_EQUAL,,,equal
 unpacked_array_shift_ff,default,CMP_EQUAL,,,equal
 unpacked_array_shift_ff,testflags,CMP_EQUAL,,,equal
 unpacked_array_slice_shift_ff,default,CMP_EQUAL,,,equal

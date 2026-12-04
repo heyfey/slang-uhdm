@@ -5419,6 +5419,72 @@ static SourceRange parenIdxRange181(const Expression& sel) {
     return top->sourceRange();
 }
 
+// § psConstBoundBitSelWhole574 (r11u574, uhdm2rtlil
+// param_unpacked_array_elem_bound) — a bit_select written in a CONSTANT
+// part-select bound (either bound of `v[W[k]-1:0]`, the width of an indexed
+// part select `v[i +: W[1]]`, through operators and parentheses) spans the
+// WHOLE select `W[k]`, not its index: the grammar reads those bounds as
+// constant_range / the width's constant_expression, whose primaries are
+// Constant_primary nodes, and CompileHelper::compileSelectExpression takes
+// their Constant_bit_select with the whole primary's location
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:1613-1620,
+// the paConstant_primary / paConstant_bit_select arms; the location rule is
+// the golden grid's), where an expression index (`v[W[1]]`, the base of `v[W[1]
+// +: 2]`) is an Expression primary anchored at its index.  Golden
+// `|bus[k][Widths[k]-1:0]` Widths 20:27-20:36, ours 20:34-20:35; measured on
+// a continuous and a procedural right side, a continuous and a procedural
+// target's bound, a function body, generate for / if scopes, a parenthesized
+// bound (the parentheses excluded); controls: a bit-select index and an
+// indexed part-select base keep the index.  Grid
+// tests/probe/r11u574repro/cases/bs.  Switch R11U574_PSBOUNDBS_OFF.
+// (the syntax walk; TypeEmit's definition-view generate emitter calls it too)
+bool psConstBoundBitSelSyn574(const syntax::SyntaxNode* n) {
+    // a parenthesized select keeps its parenthesized syntax node
+    // (§ bitSelParenIdxSpan181)
+    const syntax::SyntaxNode* in = n;
+    while (in && in->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        in = in->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+    if (!in || (in->kind != syntax::SyntaxKind::ElementSelectExpression &&
+                in->kind != syntax::SyntaxKind::IdentifierSelectName))
+        return false;
+    for (const syntax::SyntaxNode* c = n, *p = n->parent; p; c = p, p = p->parent) {
+        if (p->kind == syntax::SyntaxKind::SimpleRangeSelect)
+            return true;
+        if (p->kind == syntax::SyntaxKind::AscendingRangeSelect ||
+            p->kind == syntax::SyntaxKind::DescendingRangeSelect)
+            return c == p->as<syntax::RangeSelectSyntax>().right.get();
+        // r11v574 (R11V574_PSTERNTHEN_OFF) — the THEN arm of a `?:` in a
+        // constant bound is an `expression`, not a constant_expression:
+        // Surelog's grammar reads `constant_expression conditional_operator
+        // attribute_instance* expression COLON constant_expression`
+        // (third_party/Surelog/grammar/SV3_1aParser.g4, the constant_expression
+        // rule), so a select written there (or anywhere under it) is an
+        // Expression primary anchored at its index, as the condition and the
+        // ELSE arm are not (golden `v[(C ? W[1] : W[0])-1:0]`: W[1] 3:23-3:24,
+        // W[0] 3:28-3:32; verifier grid tools/probe/v11u574repro, cases bs
+        // b10, b16-b18, b20-b23).
+        if (p->kind == syntax::SyntaxKind::ConditionalExpression &&
+            c == p->as<syntax::ConditionalExpressionSyntax>().left.get() &&
+            fixOn(574, "R11V574_PSTERNTHEN_OFF"))
+            return false;
+        if (p->kind == syntax::SyntaxKind::ParenthesizedExpression ||
+            syntax::BinaryExpressionSyntax::isKind(p->kind) ||
+            syntax::PrefixUnaryExpressionSyntax::isKind(p->kind) ||
+            p->kind == syntax::SyntaxKind::ConditionalExpression ||
+            p->kind == syntax::SyntaxKind::ConditionalPredicate ||
+            p->kind == syntax::SyntaxKind::ConditionalPattern)
+            continue;
+        return false;
+    }
+    return false;
+}
+static bool psConstBoundBitSel574(const Expression& e) {
+    const syntax::SyntaxNode* n = e.syntax;
+    if (!n)
+        n = stripImplicitConv(e).syntax;
+    return n && psConstBoundBitSelSyn574(n);
+}
+
 // § bitSelMethodCallIdxSpan207 — an rvalue bit-select whose index is a
 // METHOD call through a handle (`m_ch[child.get_name()]`, `m_i[c.gi(1)]`)
 // spans the whole call, parentheses and arguments included, as golden's
@@ -23303,6 +23369,7 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
                     r514 != argRange514.end())
                     setLoc((UHDM::any*)e514, r514->second);
                 subst514.emplace(std::string(formal514->name), e514);
+                letActuals574().insert(e514);  // § letElabCloneActualParent574
             }
         }
         letInFlight.erase(&expr);
@@ -57234,9 +57301,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             if (piSysArg421)
                 lawTrace(421, "paramInitSysArgBitSelAtIndex421",
                          std::string(bs->VpiName()));
+            static const bool psB574 = lawOn(574, "R11U574_PSBOUNDBS_OFF");
+            const bool psBound574 = psB574 && psConstBoundBitSel574(expr);
+            if (psBound574)
+                lawTrace(574, "§ psConstBoundBitSelWhole574", std::string(bs->VpiName()));
             setLoc(bs, ((inLhs && !lvIdx147 && !newLhs181 && !streamRd184) ||
                         (inParamInit && !piSysArg421) ||
-                        firstPos147 || incDecSel181)
+                        firstPos147 || incDecSel181 || psBound574)
                            ? expr.sourceRange
                            : methodCallIdxRange207(es.selector()));
             // ELAB gen-scope CONN index FOLD: an index OPERATION that is
@@ -60152,6 +60223,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                (isalnum((unsigned char)braw9[tok9]) ||
                                 braw9[tok9] == '_' || braw9[tok9] == '$'))
                             tok9++;
+                        // § connIpsBaseFoldFirstOperand574 (r11u574,
+                        // uhdm2rtlil unpacked_3d_subarray_actual) — the token
+                        // rule is the special case of a wider one: the folded
+                        // base takes the span of the FIRST OPERAND of the
+                        // base's outermost binary operation, whatever that
+                        // operand is (`i` of `i*W`, `8` of `8*(2*i+1-1)`, but
+                        // `i*8` of `i*8+w*4` and the parenthesized
+                        // `(i*2+w)` of `(i*2+w)*4`, parentheses included):
+                        // golden unpacked_3d_subarray_actual `o_flat[(i*2+w)*4
+                        // +: 4]` 22:54-22:61, where the identifier scan found
+                        // no token and fell back to the value's digit count
+                        // (22:54-22:55), and the grid's `i*8+w*4` 7:20-7:23
+                        // where the scan stopped at `i`.  Surelog's reduce of
+                        // the conn's operation hands back a constant located
+                        // at the operation's first operand (the location the
+                        // pass-64 decode read on the identifier cases).
+                        // Grid tests/probe/r11u574repro/cases/cf.  Switch
+                        // R11U574_IPSFIRSTOPND_OFF.
+                        if (auto* bsyn574 = rs.left().syntax ? rs.left().syntax
+                                                             : stripImplicitConv(rs.left()).syntax;
+                            bsyn574 && syntax::BinaryExpressionSyntax::isKind(bsyn574->kind) &&
+                            lawOn(574, "R11U574_IPSFIRSTOPND_OFF")) {
+                            auto lr574 = bsyn574->as<syntax::BinaryExpressionSyntax>()
+                                             .left->sourceRange();
+                            if (lr574.start() == st9 && lr574.end().buffer() == st9.buffer() &&
+                                st9 < lr574.end()) {
+                                size_t t574 = lr574.end().offset() - st9.offset();
+                                if (t574 != tok9)
+                                    lawTrace(574, "§ connIpsBaseFoldFirstOperand574", braw9);
+                                tok9 = t574;
+                            }
+                        }
                         if (!tok9)
                             tok9 = d9.size();
                         setLoc(c9, SourceRange(st9, st9 + tok9));
