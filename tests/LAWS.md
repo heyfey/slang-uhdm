@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3809. Cases in the gate: 38074, tied to one law 36823, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3132;
+Laws with a commit on this branch: 3135;
 laws with cases in the gate: 2811.
 
 ## 1. Laws
@@ -255,7 +255,7 @@ laws with cases in the gate: 2811.
 - cases in the evidence (tools/probe/): r11u291repro/cases/AN/n01_pkg_td_arr_member/dut.sv r11u291repro/cases/AN/n02_pkg_td_arr_top/dut.sv r11u291repro/cases/AN/n10_iface/dut.sv v11u291repro/cases/VA/va04_iface_modport_td/dut.sv v11u291repro/cases/VA/va07_anon_var_unassigned_read/dut.sv v11u291repro/cases/VA/va08_pkg_td_used_twice/dut.sv v11u291repro/cases/VA/va09_td_of_anon_arr_direct/dut.sv v11u291repro/cases/VA/va12_param_nested/dut.sv
 
 ### `anonChainCloneRefs569v`
-- commits: none on this branch
+- commits: 2b9f53c1e
 - pass: - (verified by v11u569repro)
 - switches: R11V569_ANONCHAIN_OFF
 - source: src/TypeEmit.cpp(3)
@@ -263,7 +263,7 @@ laws with cases in the gate: 2811.
 - cases in the evidence (tools/probe/): v11u569repro/cases/AT/class_home/dut.sv v11u569repro/cases/AT/enum_member_and_td/dut.sv v11u569repro/cases/AT/gen_struct/dut.sv v11u569repro/cases/AT/gen_td_mod_struct/dut.sv v11u569repro/cases/AT/pkg_import/dut.sv v11u569repro/cases/AT/pkg_param/dut.sv v11u569repro/cases/AT/signed_bit/dut.sv v11u569repro/cases/AT/struct_port_child/dut.sv v11u569repro/cases/AT/struct_var_and_param/dut.sv v11u569repro/cases/AT/uses/dut.sv
 
 ### `anonMemberRefChainName134`
-- commits: 8e8d26437
+- commits: 2b9f53c1e 8e8d26437
 - pass: r11u134repro (verified by v11u134repro)
 - switches: R11U134_ANONMEMBER_OFF R11U134_CAUNPARENT_OFF R11U134_ELABNETALIAS_OFF R11U134_MEMUNION_OFF R11U134_OFF R11U134_PKGCLONEBOUND_OFF R11U134_SCOPEDPKGTD_OFF R11U134_TDARRSHARE_OFF R11U134_TDNETEND_OFF R11U134_TDPARENT_OFF R11U134_TSHPNAME_OFF R11U134_TSREFCHAIN_OFF
 - source: src/TypeEmit.cpp(4) src/UhdmExporter.cpp(2)
@@ -19186,7 +19186,7 @@ laws with cases in the gate: 2811.
 - cases in the evidence (tools/probe/): v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `modTdMemberCloneUnreduced569`
-- commits: none on this branch
+- commits: 2b9f53c1e
 - pass: r11u569repro (verified by v11u569repro)
 - switches: R11U569_MODTDMEMBER_OFF R11V569_ANONCHAIN_OFF
 - source: src/TypeEmit.cpp(7)
@@ -19229,7 +19229,7 @@ laws with cases in the gate: 2811.
 - cases in the evidence (tools/probe/): r11u312repro/cases/MD/md03_iface/dut.sv v11u312repro/cases/VM/vm07_genblk/dut.sv v11u312repro/cases/VM/vm21_genfor/dut.sv
 
 ### `modUnionMemberSymBound569`
-- commits: none on this branch
+- commits: 2b9f53c1e
 - pass: r11u569repro (verified by v11u569repro)
 - switches: R11U569_UNIONSYMBOUND_OFF R11V569_ANONCHAIN_OFF
 - source: src/TypeEmit.cpp(2)
