@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3762. Cases in the gate: 37135, tied to one law 35884, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3086;
+Laws with a commit on this branch: 3090;
 laws with cases in the gate: 2769.
 
 ## 1. Laws
@@ -24588,7 +24588,7 @@ laws with cases in the gate: 2769.
 - also mentioned by: r11u153verify r11u558repro
 
 ### `portExprModuleOnly558`
-- commits: none on this branch
+- commits: 64861c5ee
 - pass: - (verified by v11u558repro)
 - switches: R11V558_IFACE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -24605,7 +24605,7 @@ laws with cases in the gate: 2769.
 - also mentioned by: r11u153verify r11u558repro
 
 ### `portExprRefNotPort558`
-- commits: none on this branch
+- commits: 64861c5ee
 - pass: r11u558repro (verified by v11u558repro)
 - switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -24613,7 +24613,7 @@ laws with cases in the gate: 2769.
 - cases in the evidence (tools/probe/): r11u558repro/cases/pe/g12_samename_psel_top/dut.sv? r11u558repro/cases/pe/g17_concat_out_inst/dut.sv? r11u558repro/cases/pe/g21_concat_one_top/dut.sv? r11u558repro/cases/pe/g22_psel_param_top/dut.sv? v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
 
 ### `portExprSelectLowConn558`
-- commits: none on this branch
+- commits: 64861c5ee
 - pass: r11u558repro (verified by v11u558repro)
 - switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
 - source: src/ModuleEmit.cpp(8)
@@ -24621,7 +24621,7 @@ laws with cases in the gate: 2769.
 - cases in the evidence (tools/probe/): r11u558repro/cases/pe/g12_samename_psel_top/dut.sv? r11u558repro/cases/pe/g17_concat_out_inst/dut.sv? r11u558repro/cases/pe/g21_concat_one_top/dut.sv? r11u558repro/cases/pe/g22_psel_param_top/dut.sv? v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
 
 ### `portExprTsBareFirst558`
-- commits: none on this branch
+- commits: 64861c5ee
 - pass: r11u558repro (verified by v11u558repro)
 - switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
 - source: src/ModuleEmit.cpp(8)
