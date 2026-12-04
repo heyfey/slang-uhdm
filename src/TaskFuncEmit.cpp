@@ -11531,6 +11531,50 @@ struct Emu497 {
                 if (!ls && write559(f, ae))
                     return;
             }
+            // § unvaluedSelectWriteKeepsCall571 (r11u571, R11U571_SELWRITE_OFF;
+            // the fold half is in ModuleEmit.cpp, constCallFold) — a write to
+            // ONE select of a plain name whose value reduces reads the
+            // select's index, base or bounds with get_uvalue
+            // (ExprEval.cpp:7490-7520, :7557-7590, :7623-7627); an index
+            // that reads a name holding no value sets invalidValue, and
+            // evalStmt runs nothing after it (ExprEval.cpp:8094-8096), so no
+            // later literal is stamped (golden cases/SW sw04 `t[off] = 1'b1;
+            // return 8'd5;`, sw08: the returned literal stays bare).
+            if (!ls && !f.invalid && !ae.isCompound() &&
+                lawOn(571, "R11U571_SELWRITE_OFF")) {
+                auto& sel571 = l;
+                const Expression* base571 = nullptr;
+                const Expression* idx571[2] = {nullptr, nullptr};
+                if (sel571.kind == ExpressionKind::ElementSelect) {
+                    auto& es = sel571.as<slang::ast::ElementSelectExpression>();
+                    base571 = &stripImplicitConv(es.value());
+                    idx571[0] = &es.selector();
+                }
+                else if (sel571.kind == ExpressionKind::RangeSelect) {
+                    auto& rs = sel571.as<slang::ast::RangeSelectExpression>();
+                    base571 = &stripImplicitConv(rs.value());
+                    idx571[0] = &rs.left();
+                    idx571[1] = &rs.right();
+                }
+                // verifier fix R11V571_UNPACKED_OFF: an unpacked array's
+                // element or slice write does not stop Surelog's run (the
+                // fold half's note, ModuleEmit.cpp constCallFold)
+                if (base571 && base571->kind == ExpressionKind::NamedValue &&
+                    !(base571->type->isUnpackedArray() &&
+                      fixOn(571, "R11V571_UNPACKED_OFF"))) {
+                    bool unset571 = false;
+                    for (auto* ix : idx571)
+                        if (ix && !allSet(f, *ix))
+                            unset571 = true;
+                    if (unset571 && eval(f, ae.right(), true)) {
+                        lawTrace(571, "§ unvaluedSelectWriteKeepsCall571",
+                                 "emu stop " + std::string(base571->as<slang::ast::NamedValueExpression>()
+                                                               .symbol.name));
+                        f.invalid = true;
+                        return;
+                    }
+                }
+            }
             if (!ls) {
                 // a select, member or concatenation Lhs: no stamp, the run
                 // goes on, and the written name is no longer read here

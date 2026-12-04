@@ -5563,6 +5563,254 @@ static bool r196OmittedDefaultKeeps(const slang::ast::Expression& rhs0) {
         lawTrace(196, "evalFuncOmittedDefaultKeepsCall196", std::string(sub.name));
     return hit;
 }
+// § caseItemXzKeepsCall571 (r11u571, R11U571_CASEXZ_OFF) — one more body
+// shape ExprEval::evalFunc does not reduce (the producer § evalFuncSelect-
+// KeepsCall148 decodes: writeCont_assign's reduceExpr -> evalFunc; only a
+// constant result replaces the Rhs).  evalStmt's case_stmt arm
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8099-8123)
+// compares the case expression with each item expression IN ORDER by
+// `get_value` (int64 equality, whatever the case kind: casez and casex
+// match nothing as a wildcard), and stops at the first equal item.
+// get_value of a binary, octal or hex constant parses its digits with
+// NumUtils::parseBinary / parseOctal / parseHex (ExprEval.cpp:2176-2205),
+// i.e. std::from_chars over the LONGEST VALID PREFIX (NumUtils.h:56-81): a
+// literal whose FIRST digit is x, z or ? parses nothing and sets
+// invalidValue, which discards the whole evaluation, so the call is kept
+// (golden cases/CZ cz01 `8'bzzzzzzz0` first, cz04 second after a missed
+// item, cz05 casex `4'bxxx1`, cz07 `4'b???0`, cz08 arms that return, cz09
+// `8'hz0`: all keep the func_call); an item reached after the equal one is
+// never read (cz03 folds), and an inner x/z ends the prefix (cz06
+// `4'b1zzz` reads 1 and matches `f(4'b0001)`: golden folds to that arm,
+// a residue of the value, not of this law).  Claimed only where the scan
+// is exact: every actual constant, the case statement reached through
+// declarations and expression statements alone, its expression reading
+// formals only, every item expression before the poisoning one an integer
+// literal of at most 63 bits.
+static bool r571CaseXzKeeps(const slang::ast::Expression& rhs0, const char* site,
+                            const std::string& scope) {
+    using namespace slang::ast;
+    static const bool on = lawOn(571, "R11U571_CASEXZ_OFF");
+    if (!on)
+        return false;
+    auto& rhs = stripImplicitConv(rhs0);
+    if (rhs.kind != ExpressionKind::Call)
+        return false;
+    auto& call = rhs.as<CallExpression>();
+    if (call.isSystemCall())
+        return false;
+    auto sp = std::get_if<const SubroutineSymbol*>(&call.subroutine);
+    if (!sp || !*sp || (*sp)->subroutineKind != SubroutineKind::Function)
+        return false;
+    const SubroutineSymbol& sub = **sp;
+    auto fs = sub.getArguments();
+    auto as = call.arguments();
+    if (fs.size() != as.size())
+        return false;
+    static const bool fix571Cond = fixOn(571, "R11V571_CASECOND_OFF");
+    // the case statement reached first on the executed path
+    const CaseStatement* cs = nullptr;
+    std::function<bool(const Statement&)> find = [&](const Statement& st) -> bool {
+        switch (st.kind) {
+            case StatementKind::List:
+                for (auto* it : st.as<StatementList>().list)
+                    if (!find(*it))
+                        return false;
+                return true;
+            case StatementKind::Block:
+                return find(st.as<BlockStatement>().body);
+            case StatementKind::Empty:
+            case StatementKind::VariableDeclaration:
+                return true;
+            case StatementKind::ExpressionStatement: {
+                // verifier fix R11V571_CASECOND_OFF: a statement before the
+                // case that writes a formal changes the value the case reads
+                // (golden v11u571 CA a26 folds `k = 8'b1; casez (k)` to the
+                // first arm); not modelled, no claim
+                if (!fix571Cond)
+                    return true;
+                bool writesFormal = false;
+                st.as<ExpressionStatement>().expr.visit(makeVisitor(
+                    [&](auto& v, const AssignmentExpression& ae) {
+                        ae.left().visit(makeVisitor([&](auto&, const NamedValueExpression& nv) {
+                            if (std::find(fs.begin(), fs.end(), &nv.symbol) != fs.end())
+                                writesFormal = true;
+                        }));
+                        v.visitDefault(ae);
+                    },
+                    [&](auto& v, const UnaryExpression& ue) {
+                        using slang::ast::UnaryOperator;
+                        if (ue.op == UnaryOperator::Preincrement ||
+                            ue.op == UnaryOperator::Predecrement ||
+                            ue.op == UnaryOperator::Postincrement ||
+                            ue.op == UnaryOperator::Postdecrement)
+                            ue.operand().visit(makeVisitor(
+                                [&](auto&, const NamedValueExpression& nv) {
+                                    if (std::find(fs.begin(), fs.end(), &nv.symbol) != fs.end())
+                                        writesFormal = true;
+                                }));
+                        v.visitDefault(ue);
+                    }));
+                return !writesFormal;
+            }
+            case StatementKind::Case:
+                cs = &st.as<CaseStatement>();
+                return false;
+            default:
+                return false;
+        }
+    };
+    find(body557(sub));
+    if (!cs)
+        return false;
+    bool formalsOnly = true;
+    cs->expr.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+        if (std::find(fs.begin(), fs.end(), &nv.symbol) == fs.end())
+            formalsOnly = false;
+        v.visitDefault(nv);
+    }));
+    if (!formalsOnly)
+        return false;
+    // verifier fix R11V571_CASECOND_OFF: Surelog's case value is the int64 of
+    // the reduced case expression at its own width, never extended to the
+    // items' common type, and a formal holds its actual's bits without sign
+    // extension (golden v11u571 CA a13: `f(8'sb11111111)` into an `int`
+    // formal matches the item `8'hFF`; a27: a `logic signed [3:0]` formal
+    // bound to 4'b1111 misses the item `8'sb11111111`).  So the value is read
+    // from the unconverted expression, the expression is a formal, a select
+    // of one with literal bounds or a concatenation of those, and no formal
+    // it reads is bound to a narrower signed actual.
+    const Expression* condExpr = &cs->expr;
+    if (fix571Cond) {
+        condExpr = &stripImplicitConv(cs->expr);
+        auto noNames = [](const Expression& x) {
+            bool r = true;
+            x.visit(makeVisitor([&](auto&, const NamedValueExpression&) { r = false; }));
+            return r;
+        };
+        std::function<bool(const Expression&)> shapeOk = [&](const Expression& e0) -> bool {
+            auto& e = stripImplicitConv(e0);
+            switch (e.kind) {
+                case ExpressionKind::NamedValue:
+                    return true;
+                case ExpressionKind::ElementSelect: {
+                    auto& es = e.as<ElementSelectExpression>();
+                    return noNames(es.selector()) && shapeOk(es.value());
+                }
+                case ExpressionKind::RangeSelect: {
+                    auto& rs = e.as<RangeSelectExpression>();
+                    return noNames(rs.left()) && noNames(rs.right()) && shapeOk(rs.value());
+                }
+                case ExpressionKind::Concatenation:
+                    for (auto* op : e.as<ConcatenationExpression>().operands())
+                        if (!shapeOk(*op))
+                            return false;
+                    return true;
+                default:
+                    return false;
+            }
+        };
+        if (!shapeOk(*condExpr))
+            return false;
+        bool signExt = false;
+        condExpr->visit(makeVisitor([&](auto&, const NamedValueExpression& nv) {
+            for (size_t i = 0; i < fs.size(); i++) {
+                if (&nv.symbol != fs[i] || !as[i])
+                    continue;
+                auto& act = stripImplicitConv(*as[i]);
+                if (act.type->isSigned() &&
+                    act.type->getBitWidth() < fs[i]->getType().getBitWidth())
+                    signExt = true;
+            }
+        }));
+        if (signExt)
+            return false;
+    }
+    EvalContext ctx(sub);
+    ctx.flags |= rc557(sub, &call);
+    std::vector<slang::ConstantValue> av;
+    for (auto* a : as) {
+        if (!a)
+            return false;
+        slang::ConstantValue v = a->eval(ctx);
+        if (!v)
+            return false;
+        av.emplace_back(std::move(v));
+    }
+    if (!ctx.pushFrame(sub, call.sourceRange.start(), LookupLocation::max))
+        return false;
+    for (size_t i = 0; i < fs.size(); i++)
+        ctx.createLocal(fs[i], av[i]);
+    slang::ConstantValue cv = condExpr->eval(ctx);
+    ctx.popFrame();
+    if (!cv.isInteger() || cv.integer().hasUnknown() || cv.integer().getBitWidth() > 63)
+        return false;
+    const uint64_t cval = *cv.integer().as<uint64_t>();
+    // Surelog's get_value of one item literal: nullopt = cannot model,
+    // -1 = invalidValue, else the parsed prefix
+    auto itemVal = [](const Expression& e0) -> std::optional<int64_t> {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind != ExpressionKind::IntegerLiteral || !e.syntax)
+            return std::nullopt;
+        if (e.type->getBitWidth() > 63)
+            return std::nullopt;
+        if (e.syntax->kind != slang::syntax::SyntaxKind::IntegerVectorExpression) {
+            auto iv = e.as<IntegerLiteral>().getValue();
+            if (iv.hasUnknown())
+                return std::nullopt;
+            return (int64_t)*iv.as<uint64_t>();
+        }
+        auto& vs = e.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>();
+        std::string b(vs.base.rawText());
+        char bc = b.empty() ? 0 : (char)std::tolower((unsigned char)b.back());
+        int radix = bc == 'b' ? 2 : bc == 'o' ? 8 : bc == 'h' ? 16 : bc == 'd' ? 10 : 0;
+        if (!radix)
+            return std::nullopt;
+        std::string dg;
+        for (char c : vs.value.rawText())
+            if (c != '_')
+                dg += c;
+        if (dg.empty())
+            return std::nullopt;
+        if (radix == 10) {
+            auto iv = e.as<IntegerLiteral>().getValue();
+            if (iv.hasUnknown())
+                return std::nullopt;
+            return (int64_t)*iv.as<uint64_t>();
+        }
+        uint64_t acc = 0;
+        size_t n = 0;
+        for (char c : dg) {
+            int d = std::isdigit((unsigned char)c) ? c - '0'
+                    : (std::tolower((unsigned char)c) >= 'a' &&
+                       std::tolower((unsigned char)c) <= 'f')
+                        ? std::tolower((unsigned char)c) - 'a' + 10
+                        : 99;
+            if (d >= radix)
+                break;
+            acc = acc * radix + d;
+            if (acc >> 62)
+                return std::nullopt;
+            ++n;
+        }
+        if (n == 0)
+            return -1;   // parses nothing: invalidValue
+        return (int64_t)acc;
+    };
+    for (auto& item : cs->items)
+        for (auto* ie : item.expressions) {
+            auto v = itemVal(*ie);
+            if (!v)
+                return false;
+            if (*v < 0) {
+                lawTrace(571, "§ caseItemXzKeepsCall571",
+                         std::string(site) + " " + scope + " " + std::string(sub.name));
+                return true;
+            }
+            if ((uint64_t)*v == cval)
+                return false;   // the equal item runs; later items are never read
+        }
+    return false;
+}
 static bool evalFuncSelectKeepsCall148(const slang::ast::Expression& rhs,
                                        const char* site,
                                        const std::string& scope, bool clob559 = false) {
@@ -39183,7 +39431,8 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                          r191ConstCallKeeps(ae.right()) ||
                          r196OmittedDefaultKeeps(ae.right()) ||
                          r237PkgSelKeeps(ae.right(), "genscope", fullName) ||
-                         r287EvalKeeps(ae.right(), "genscope", fullName));
+                         r287EvalKeeps(ae.right(), "genscope", fullName) ||
+                         r571CaseXzKeeps(ae.right(), "genscope", fullName));
             // Constant gen-scope calls fold to the source literal, sized at
             // the LHS width.
             if (!rhs && !evalKeepGen148)
@@ -52298,7 +52547,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         r191ConstCallKeeps(ae.right()) ||
                         r196OmittedDefaultKeeps(ae.right()) ||
                         r237PkgSelKeeps(ae.right(), "module", prefix) ||
-                        r287EvalKeeps(ae.right(), "module", prefix));
+                        r287EvalKeeps(ae.right(), "module", prefix) ||
+                        r571CaseXzKeeps(ae.right(), "module", prefix));
         CallFold cfr = (topView && !typedefRet && !sgnFormal9 && !evalKeep148 && !clob559)
                            ? constCallFold(stripImplicitConv(ae.right()))
                            : CallFold{};
@@ -59110,6 +59360,92 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
                     }
                     env[&sym] = val; // empty poisons
                     return CallFold{};
+                }
+                // § unvaluedSelectWriteKeepsCall571 (r11u571,
+                // R11U571_SELWRITE_OFF) — in the unvalued-actual replay a
+                // write to a SELECT of a local was skipped, so `be = '0;
+                // be[off+:2] = 2'b11; return be;` folded to the stale `'0`.
+                // ExprEval::setValueInInstance (third_party/Surelog/
+                // third_party/UHDM/templates/ExprEval.cpp:7314-7330) first
+                // reduces the Rhs: when it reduces to a value, the
+                // indexed_part_select, part_select and bit_select arms
+                // (:7490-7520, :7557-7590, :7623-7627) read the select's
+                // base / bounds / index through get_uvalue, which sets
+                // invalidValue on an index that reads an unvalued name, and
+                // the evaluation is discarded (golden cases/SW sw01, sw04,
+                // sw08 keep the call, sw04 and sw08 although the value
+                // returned does not depend on the write); when the Rhs reads
+                // an unvalued name it does not reduce, and the variable's
+                // stored value becomes that expression (:7354-7392), so a
+                // later read of the variable is not a constant (sw02 keeps;
+                // sw05, the same write to a local never read again, folds).
+                // A select written with constant indices and a constant
+                // value is computed by Surelog into a fresh constant
+                // (sw03): not modelled, left as it was.
+                if (unvaluedFormals8 && lawOn(571, "R11U571_SELWRITE_OFF") &&
+                    (lc.kind == ExpressionKind::ElementSelect ||
+                     lc.kind == ExpressionKind::RangeSelect)) {
+                    auto readsUnvalued = [&](const Expression& x) {
+                        bool r = false;
+                        x.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+                            auto it = env.find(&nv.symbol);
+                            if (it != env.end() && !it->second)
+                                r = true;
+                            v.visitDefault(nv);
+                        }));
+                        return r;
+                    };
+                    // one select of a plain name: a select of a select is a
+                    // var_select, which no select arm of setValueInInstance
+                    // reads (§ evalFuncVarSelLhs521)
+                    bool idxUnvalued = false;
+                    int depth571 = 0;
+                    const Expression* root = &lc;
+                    while (root->kind == ExpressionKind::ElementSelect ||
+                           root->kind == ExpressionKind::RangeSelect) {
+                        ++depth571;
+                        if (root->kind == ExpressionKind::ElementSelect) {
+                            auto& es = root->as<ElementSelectExpression>();
+                            idxUnvalued = idxUnvalued || readsUnvalued(es.selector());
+                            root = &stripImplicitConv(es.value());
+                        }
+                        else {
+                            auto& rs = root->as<RangeSelectExpression>();
+                            idxUnvalued = idxUnvalued || readsUnvalued(rs.left()) ||
+                                          readsUnvalued(rs.right());
+                            root = &stripImplicitConv(rs.value());
+                        }
+                    }
+                    if (depth571 == 1 && root->kind == ExpressionKind::NamedValue) {
+                        auto& rsym = root->as<NamedValueExpression>().symbol;
+                        const bool rhsUnvalued = readsUnvalued(ae2.right());
+                        // verifier fix R11V571_UNPACKED_OFF: a select of an
+                        // UNPACKED array (fixed, dynamic, queue, associative)
+                        // is an array_var element: setValueInInstance's
+                        // bit_select arm stores the element and returns false
+                        // (ExprEval.cpp:7650-7672), and evalStmt's assignment
+                        // arm takes that return as the new invalidValue
+                        // (:8176-8178), so the bad index is forgotten; a slice
+                        // write's Rhs is an array that does not reduce, and
+                        // no index is read (golden v11u571 SB b10, b22, b24-b28
+                        // fold)
+                        const bool unpacked571 =
+                            root->type->isUnpackedArray() &&
+                            fixOn(571, "R11V571_UNPACKED_OFF");
+                        if (!rhsUnvalued && idxUnvalued && !unpacked571) {
+                            lawTrace(571, "§ unvaluedSelectWriteKeepsCall571",
+                                     "index " + std::string(rsym.name));
+                            poisoned = true;
+                        }
+                        else if (rhsUnvalued) {
+                            lawTrace(571, "§ unvaluedSelectWriteKeepsCall571",
+                                     "value " + std::string(rsym.name));
+                            if (&rsym == (const Symbol*)(*subp)->returnValVar)
+                                poisoned = true;
+                            else
+                                env[&rsym] = CallFold{};
+                        }
+                    }
                 }
             }
             return CallFold{};
