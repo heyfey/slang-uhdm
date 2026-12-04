@@ -1197,6 +1197,185 @@ static int realMain(int argc, char** argv) {
         }
     }
 
+    // § specparamIsLocalparam562 (r11u562, R11U562_SPECPARAM_OFF) — A
+    // SPECPARAM IS A LOCALPARAM, LISTED WHERE IT IS DECLARED, ITS TYPE SPAN
+    // THE ASSIGNMENT LIST.  Surelog v1.92 (commit 36d9a5bcbe) compiles
+    // `specparam` in a module body or in a specify block exactly as a
+    // localparam: CompileModule::collectModuleObjects_
+    // (third_party/Surelog/src/DesignCompile/CompileModule.cpp:1119-1137, the
+    // DEFINITION pass, in tree order) hands the declaration's
+    // List_of_specparam_assignments to compileParameterDeclaration with
+    // localParam=true, isLocalParamDecl (DesignElaboration.cpp:90-91) keeps it
+    // local in the elaborated instance, and a single-expression mintypmax
+    // value is that expression (CompileExpression.cpp:2155-2163).  Because
+    // the node handed over is the LIST, not the declaration, the implicit
+    // typespec spans the assignment list (`d = 1, e = 2`), not
+    // `localparam d = 1, e = 2`; the declaration's packed dimension
+    // (`specparam [3:0] w = 8'h1`) is a sibling of the list and is never
+    // read, so the typespec is the one of an unranged localparam (its range
+    // comes from the literal).  Measured on a v1.92 golden grid
+    // (tools/probe/r11u562repro, grid S): every cell's golden equals the
+    // golden of the same text with `localparam` written at the list's
+    // column, except that typespec span.  So the parse tree is rewritten
+    // before slang elaborates it: each specparam declaration becomes a
+    // localparam declaration whose keyword sits at the first declarator, with
+    // no packed dimension; one inside a specify block moves out of it, to the
+    // module body just before that block (its tree-order place).  On v1.88
+    // nothing of a specparam was written, and the emitters' SymbolKind::
+    // Specparam branches transcribe that; on this matrix a converted
+    // specparam reaches them as a Parameter instead, and they still serve
+    // the abstained ones.  Abstains: a
+    // pulse-control declarator `PATHPULSE$ = (r, e)` (Surelog v1.92 rejects
+    // the two-value form with a syntax error), and the whole rewrite when the
+    // design as written has an error (slang rejects a specparam in a
+    // parameter value; a localparam would be accepted) or the rewritten one
+    // does.
+    if (slang_uhdm::lawOn(562, "R11U562_SPECPARAM_OFF")) {
+        using syntax::SyntaxKind;
+        // Every member list replaced, with its old value, and every value
+        // expression re-parented, with its old parent: the undo.
+        std::vector<std::pair<syntax::SyntaxList<syntax::MemberSyntax>*,
+                              syntax::SyntaxList<syntax::MemberSyntax>>>
+            undoList562;
+        std::vector<std::pair<syntax::ExpressionSyntax*, syntax::SyntaxNode*>> undoParent562;
+        auto convertible562 = [](const syntax::SpecparamDeclarationSyntax& sp) {
+            if (sp.declarators.empty())
+                return false;
+            for (auto* d : sp.declarators)
+                if (!d || d->openParen.valid() || d->comma.valid() || d->value2 ||
+                    !d->value1)
+                    return false;
+            return true;
+        };
+        auto convert562 = [&](BumpAllocator& alloc, syntax::SpecparamDeclarationSyntax& sp)
+            -> syntax::MemberSyntax* {
+            auto at = sp.declarators[0]->name.location();
+            parsing::Token kw(alloc, parsing::TokenKind::LocalParamKeyword, sp.keyword.trivia(),
+                              "localparam", at);
+            auto* ty = alloc.emplace<syntax::ImplicitTypeSyntax>(
+                sp.type->signing, syntax::SyntaxList<syntax::VariableDimensionSyntax>(nullptr),
+                sp.type->placeholder);
+            std::vector<syntax::TokenOrSyntax> elems;
+            for (size_t i = 0, n = sp.declarators.getChildCount(); i < n; i++) {
+                auto ch = sp.declarators.getChild(i);
+                if (ch.isToken()) {
+                    elems.push_back(ch.token());
+                    continue;
+                }
+                auto& sd = ch.node()->as<syntax::SpecparamDeclaratorSyntax>();
+                undoParent562.push_back({sd.value1, sd.value1->parent});
+                auto* eq = alloc.emplace<syntax::EqualsValueClauseSyntax>(sd.equals, *sd.value1);
+                auto* dc = alloc.emplace<syntax::DeclaratorSyntax>(
+                    sd.name, syntax::SyntaxList<syntax::VariableDimensionSyntax>(nullptr), eq);
+                elems.push_back(dc);
+                slang_uhdm::lawTrace(562, "specparamIsLocalparam562",
+                                     std::string(sd.name.valueText()));
+            }
+            syntax::SeparatedSyntaxList<syntax::DeclaratorSyntax> decls(alloc, elems);
+            auto* pd = alloc.emplace<syntax::ParameterDeclarationSyntax>(kw, *ty, decls);
+            return alloc.emplace<syntax::ParameterDeclarationStatementSyntax>(sp.attributes, *pd,
+                                                                             sp.semi);
+        };
+        std::function<void(BumpAllocator&, syntax::SyntaxNode&)> walk562 =
+            [&](BumpAllocator& alloc, syntax::SyntaxNode& n) {
+                if (n.kind == SyntaxKind::ModuleDeclaration) {
+                    auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                    std::vector<syntax::MemberSyntax*> out;
+                    bool changed = false;
+                    for (auto* mem : md.members) {
+                        if (mem->kind == SyntaxKind::SpecparamDeclaration &&
+                            convertible562(mem->as<syntax::SpecparamDeclarationSyntax>())) {
+                            auto* nm = convert562(alloc,
+                                                  mem->as<syntax::SpecparamDeclarationSyntax>());
+                            nm->parent = &md;
+                            out.push_back(nm);
+                            changed = true;
+                            continue;
+                        }
+                        if (mem->kind == SyntaxKind::SpecifyBlock) {
+                            auto& sb = mem->as<syntax::SpecifyBlockSyntax>();
+                            std::vector<syntax::MemberSyntax*> keep;
+                            bool moved = false;
+                            for (auto* it : sb.items) {
+                                if (it->kind == SyntaxKind::SpecparamDeclaration &&
+                                    convertible562(it->as<syntax::SpecparamDeclarationSyntax>())) {
+                                    auto* nm = convert562(
+                                        alloc, it->as<syntax::SpecparamDeclarationSyntax>());
+                                    nm->parent = &md;
+                                    out.push_back(nm);
+                                    moved = true;
+                                    continue;
+                                }
+                                keep.push_back(it);
+                            }
+                            if (moved) {
+                                undoList562.push_back({&sb.items, sb.items});
+                                sb.items = syntax::SyntaxList<syntax::MemberSyntax>(alloc, keep);
+                                changed = true;
+                            }
+                        }
+                        out.push_back(mem);
+                        walk562(alloc, *mem);
+                    }
+                    if (changed) {
+                        undoList562.push_back({&md.members, md.members});
+                        md.members = syntax::SyntaxList<syntax::MemberSyntax>(alloc, out);
+                    }
+                    return;
+                }
+                for (size_t k = 0; k < n.getChildCount(); k++)
+                    if (auto* cn = n.childNode(k))
+                        walk562(alloc, *cn);
+            };
+        // The design as written must compile without error, and so must the
+        // rewritten one; otherwise every list is put back.
+        auto hasErr562 = [&]() {
+            auto trial562 = driver.createCompilation();
+            for (auto& dg : trial562->getAllDiagnostics())
+                if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                    DiagnosticSeverity::Error)
+                    return true;
+            return false;
+        };
+        bool any562 = false;
+        for (auto& tree : driver.syntaxTrees) {
+            size_t before = undoList562.size();
+            walk562(tree->allocator(), tree->root());
+            any562 = any562 || undoList562.size() != before;
+        }
+        if (any562) {
+            // Put back, judge the design as written, then rewrite again.
+            std::vector<syntax::SyntaxList<syntax::MemberSyntax>> redo562;
+            for (auto& [l, old] : undoList562) {
+                redo562.push_back(*l);
+            }
+            for (size_t k = undoList562.size(); k-- > 0;)
+                *undoList562[k].first = undoList562[k].second;
+            std::vector<syntax::SyntaxNode*> newParent562;
+            for (auto& [e, p] : undoParent562) {
+                newParent562.push_back(e->parent);
+                e->parent = p;
+            }
+            bool priErr562 = hasErr562();
+            if (priErr562) {
+                slang_uhdm::lawTrace(562, "specparamIsLocalparam562", "abstain-prierror");
+            }
+            else {
+                for (size_t k = 0; k < undoList562.size(); k++)
+                    *undoList562[k].first = redo562[k];
+                for (size_t k = 0; k < undoParent562.size(); k++)
+                    undoParent562[k].first->parent = newParent562[k];
+                if (hasErr562()) {
+                    for (size_t k = undoList562.size(); k-- > 0;)
+                        *undoList562[k].first = undoList562[k].second;
+                    for (auto& [e, p] : undoParent562)
+                        e->parent = p;
+                    slang_uhdm::lawTrace(562, "specparamIsLocalparam562", "abstain-error");
+                }
+            }
+        }
+    }
+
     auto compilation = driver.createCompilation();
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);

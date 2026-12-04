@@ -822,7 +822,7 @@ lrm_parameter_signed,IDENTICAL,OK,OK,38,38,,
 lrm_power_variable_exponent,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 lrm_ref_argument,IDENTICAL,OK,OK,14,14,,
 lrm_soft_union,SLANG_REJECT,,,,,,
-lrm_specparam_specify,EQUIVALENT,OK,OK,2,2,nohier il,✅ Formal equivalence check PASSED for <work>/lrm_specparam_specify/equiv/lrm_specparam_specify
+lrm_specparam_specify,IDENTICAL,OK,OK,2,2,,
 lrm_streaming_lhs,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 lrm_supply_nets,IDENTICAL,OK,OK,4,4,,
 lrm_tristate_gates,IDENTICAL,OK,OK,6,6,,

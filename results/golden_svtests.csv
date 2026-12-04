@@ -606,7 +606,7 @@ chapter-6/6.20.4--localparam_int.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_logic.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_string.sv,EQUAL,,equal
 chapter-6/6.20.4--localparam_unsigned_int.sv,EQUAL,,equal
-chapter-6/6.20.5--specparam.sv,DIFFERENT,decompile:,
+chapter-6/6.20.5--specparam.sv,EQUAL,,equal
 chapter-6/6.20.5--specparam_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.20.5--specparam_inv.sv:19:23: error: specparams cannot be used in general constant expressions,
 chapter-6/6.20.6--const.sv,EQUAL,,equal
 chapter-6/6.23--localparam_type_decl.sv,EQUAL,,equal
@@ -1362,7 +1362,7 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p90.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p91.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p94.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p94.sv:28:15: error: no implicit conversion from 'sub.t_5' to 'sub.t_5'; explicit conversion exist,
 generated/hdlconv_std2017/hdlconvertor_std2017_p124.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p126.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p127.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p130.sv,EQUAL,,equal
@@ -1499,11 +1499,11 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p791.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p801.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p827.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p835.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p844.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p844.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p845.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p847.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p85.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/integers/6.11--integer_bit.sv,EQUAL,,equal
 generated/integers/6.11--integer_byte.sv,EQUAL,,equal

@@ -1645,8 +1645,8 @@ lrm_ref_argument,default,CMP_EQUAL,,,equal
 lrm_ref_argument,testflags,CMP_EQUAL,,,equal
 lrm_soft_union,default,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_soft_union/dut.sv:5:17: error: language feature is not supported in version 1800-2017; use the --std option ,,
 lrm_soft_union,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_soft_union/dut.sv:5:17: error: language feature is not supported in version 1800-2017; use the --std option ,,
-lrm_specparam_specify,default,CMP_NOTEQUAL,decompile:,,
-lrm_specparam_specify,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_specparam_specify,default,CMP_EQUAL,,,equal
+lrm_specparam_specify,testflags,CMP_EQUAL,,,equal
 lrm_streaming_lhs,default,CMP_EQUAL,,,equal
 lrm_streaming_lhs,testflags,CMP_EQUAL,,,equal
 lrm_supply_nets,default,CMP_EQUAL,,,equal

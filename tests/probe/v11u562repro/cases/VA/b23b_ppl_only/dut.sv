@@ -1,0 +1,6 @@
+// § specparamIsLocalparam562 (verifier v11u562)
+// parameter port list, specparam only
+module top #(parameter P = 3)(input a, output y);
+  specparam d = 1;
+  assign y = a;
+endmodule
