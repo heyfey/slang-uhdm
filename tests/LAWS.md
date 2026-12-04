@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3790. Cases in the gate: 37691, tied to one law 36440, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3116;
+Laws with a commit on this branch: 3117;
 laws with cases in the gate: 2794.
 
 ## 1. Laws
@@ -624,7 +624,7 @@ laws with cases in the gate: 2794.
 - also mentioned by: r11u182verify
 
 ### `assertActionScopeLastInst567`
-- commits: none on this branch
+- commits: 9cf69ea7a
 - pass: r11u567repro (verified by v11u567repro)
 - switches: R11U567_ASSERTACTIONSCOPE_OFF R11U567_OFF
 - source: src/ModuleEmit.cpp(1)
