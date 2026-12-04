@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3799. Cases in the gate: 37823, tied to one law 36572, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3123;
+Laws with a commit on this branch: 3125;
 laws with cases in the gate: 2801.
 
 ## 1. Laws
@@ -3224,7 +3224,7 @@ laws with cases in the gate: 2801.
 - also mentioned by: r11u217verify r11u218dec r11u221verify v11u215repro
 
 ### `caseItemXzKeepsCall571`
-- commits: none on this branch
+- commits: 74db3b26d
 - pass: r11u571repro (verified by v11u571repro)
 - switches: R11U571_CASEXZ_OFF R11V539_UNSUPPORTED_OFF R11V571_CASECOND_OFF R11V571_UNPACKED_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -10351,7 +10351,7 @@ laws with cases in the gate: 2801.
 - cases in the evidence (tools/probe/): none
 
 ### `evalFuncSelectKeepsCall148`
-- commits: 0a1c70e07 6152687bb 6ab9f4fb7 a1c89c1ab 3e06cad25 1d0c82ef9
+- commits: 74db3b26d 0a1c70e07 6152687bb 6ab9f4fb7 a1c89c1ab 3e06cad25 1d0c82ef9
 - pass: -
 - source: src/ModuleEmit.cpp(7)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 FuncStructVal MiniAmiq Scr1SvTests SeqDriver cfg_func_width_loop int_types struct_param_func_config
@@ -32460,7 +32460,7 @@ laws with cases in the gate: 2801.
 - cases in the evidence (tools/probe/): v11u499repro/cases/VA/va05_hex100/dut.sv? v11u499repro/cases/VA/va07_ub1/dut.sv? v11u499repro/cases/VA/va08_ubx/dut.sv? v11u499repro/cases/VA/va09_ub0/dut.sv? v11u499repro/cases/VA/va15_exprdef/dut.sv? v11u499repro/cases/VA/va16_iface/dut.sv? v11u499repro/cases/VA/va24_bits/dut.sv? v11u499repro/cases/VA/va25_str/dut.sv? v11u499repro/cases/VA/va26_real/dut.sv? v11u499repro/cases/VA/va29_space/dut.sv? v11u499repro/cases/VA/va31_xz/dut.sv? v11u499repro/cases/VA/va39_defexpr_lit/dut.sv? v11u499repro/cases/VA/va41_genfor_read/dut.sv? v11u499repro/cases/VB/vb02_class_enum/dut.sv? v11u499repro/cases/VB/vb03_struct_member/dut.sv v11u499repro/cases/VB/vb06_cast/dut.sv? v11u499repro/cases/VB/vb08_concat/dut.sv? v11u499repro/cases/VB/vb09_explicit/dut.sv? v11u499repro/cases/VB/vb10_ranges/dut.sv? v11u499repro/cases/VB/vb17_range/dut.sv? v11u499repro/cases/VB/vb19_td_td/dut.sv? v11u499repro/cases/VB/vb29_type_param/dut.sv? v11u499repro/cases/VD/vd02_inline_unp/dut.sv? v11u499repro/cases/VD/vd03_inline_packed/dut.sv? v11u499repro/cases/VD/vd08_pkg_inline_var/dut.sv? v11u499repro/cases/VD/vd09_inline_port/dut.sv? v11u499repro/cases/VD/vd10_func_inline/dut.sv? v11u499repro/cases/VD/vd12_localparam_inline/dut.sv? v11u499repro/cases/VD/vd13_td_elem_sel/dut.sv? v11u499repro/cases/VD/vd14_inline_elem_sel/dut.sv? v11u499repro/cases/VD/vd15_inline_typedef_struct_var/dut.sv? v11u499repro/cases/VD/vd17_inline_param_width/dut.sv?
 
 ### `unvaluedSelectWriteKeepsCall571`
-- commits: none on this branch
+- commits: 74db3b26d
 - pass: r11u571repro (verified by v11u571repro)
 - switches: R11U571_CASEXZ_OFF R11U571_SELWRITE_OFF R11V539_UNSUPPORTED_OFF
 - source: src/ModuleEmit.cpp(3) src/TaskFuncEmit.cpp(2)
