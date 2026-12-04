@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3772. Cases in the gate: 37318, tied to one law 36067, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3096;
+Laws with a commit on this branch: 3100;
 laws with cases in the gate: 2779.
 
 ## 1. Laws
@@ -8465,7 +8465,7 @@ laws with cases in the gate: 2779.
 - cases in the evidence (tools/probe/): none
 
 ### `dpiPureStamped560`
-- commits: none on this branch
+- commits: 955dff1dc
 - pass: r11u560repro (verified by v11u560repro)
 - switches: R11U560_DPIPURE_OFF R11U560_OFF R11U560_UNITDPI_OFF R11U560_UNITOOBTASK_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -31040,7 +31040,7 @@ laws with cases in the gate: 2779.
 - cases in the evidence (tools/probe/): v11u467repro/cases/VU/vu01/dut.sv v11u467repro/cases/VU/vu06/dut.sv v11u467repro/cases/VU/vu07/dut.sv v11u467repro/cases/VU/vu13/dut.sv v11u467repro/cases/VU/vu14/dut.sv v11u467repro/cases/VU/vu17/dut.sv v11u467repro/cases/VU/vu18/dut.sv
 
 ### `unitDpiImportListed560`
-- commits: none on this branch
+- commits: 955dff1dc
 - pass: r11u560repro (verified by v11u560repro)
 - switches: R11U560_DPIPURE_OFF R11U560_OFF R11U560_UNITDPI_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -31175,7 +31175,7 @@ laws with cases in the gate: 2779.
 - cases in the evidence (tools/probe/): r11u243repro/decode/ur_u05_unitonly/dut.sv v11u243repro/cases/B/b04_kinds/dut.sv v11u243repro/cases/B/b06_synth/dut.sv v11u243repro/cases/B/b07_noclass/dut.sv v11u243repro/cases/B/b08_twopkgs/dut.sv v11u243repro/cases/U/u11/dut.sv
 
 ### `unitImpPkgVarTsNoInst560`
-- commits: none on this branch
+- commits: 955dff1dc
 - pass: r11u560repro (verified by v11u560repro)
 - switches: R11U560_OFF R11U560_PKGVARNOINST_OFF
 - source: src/ParamEmit.cpp(3)
@@ -31396,7 +31396,7 @@ laws with cases in the gate: 2779.
 - also mentioned by: r11u410repro r11u432repro r11u560repro v11u560repro
 
 ### `unitOobTaskOnDesign560`
-- commits: none on this branch
+- commits: 955dff1dc
 - pass: r11u560repro (verified by v11u560repro)
 - switches: R11U560_DPIPURE_OFF R11U560_OFF R11U560_UNITOOBTASK_OFF
 - source: src/TaskFuncEmit.cpp(1)
