@@ -74002,7 +74002,11 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
     // § patMemberReadValueTs530: instance full name -> (parameter whose
     // initializer is exactly `P.m` -> (P, member index, member name))
     std::map<std::string, std::map<std::string, std::tuple<std::string, int, std::string>>> want530;
-    auto patValued = [](const ParameterSymbol& ps) { return patValued498(ps); };
+    // § patNestedMemberReadInPlaceTs570: instance full name -> (parameter
+    // name -> (index and name of `a`, index and name of `b`) of `P.a.b`)
+    std::map<std::string, std::map<std::string, std::set<std::tuple<int, std::string, int, std::string>>>>
+        want570;
+    auto patValued =[](const ParameterSymbol& ps) { return patValued498(ps); };
     // `N.m` written with a bare name `N`: 1; any other member read (nested,
     // package-qualified, off a call or a select): 2; not a member read: 0.
     // slang parses a dotted name as a ScopedName with a `.` separator.
@@ -74085,6 +74089,96 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                     break;
             }
             std::string_view nm, mem;
+            // § patNestedMemberReadInPlaceTs570 (r11u570) — a DEPTH-TWO
+            // member read `P.a.b` in the same parameter initializers.
+            // hierarchicalSelector walks the instance's param_assign Rhs one
+            // level at a time: the positional operand for `a` (a nested
+            // pattern operation) is typed in place with `a`'s member
+            // typespec when it has none (UHDM templates/ExprEval.cpp:
+            // 4049-4066), and the walk recurses on it, so ITS positional
+            // constant operand for `b` is typed in place with `b`'s member
+            // typespec (ExprEval.cpp:3994-4008; bIndex from the operation's
+            // own struct typespec, :3860-3880).  Grid
+            // tools/probe/r11u570repro/cases/NG ng01 (module) ng05
+            // (interface), GenForIfaceLocalparamNestedGen.  Same scan and
+            // abstentions as § patMemberReadInPlaceTs498 (the walk above),
+            // the base the instance's own struct parameter AND overridden at
+            // the instance (measured: ng02 ng07 ng09 with the default value
+            // stay bare), `a` a member of struct type, `b` a member of it.  Switch R11U570_NESTEDMEMBERTS_OFF.
+            if (inPar && n.kind == syntax::SyntaxKind::ScopedName &&
+                lawOn(570, "R11U570_NESTEDMEMBERTS_OFF")) {
+                auto& sn = n.as<syntax::ScopedNameSyntax>();
+                if (sn.separator.kind == parsing::TokenKind::Dot &&
+                    sn.right->kind == syntax::SyntaxKind::IdentifierName &&
+                    sn.left->kind == syntax::SyntaxKind::ScopedName) {
+                    auto& in = sn.left->as<syntax::ScopedNameSyntax>();
+                    if (in.separator.kind == parsing::TokenKind::Dot &&
+                        in.left->kind == syntax::SyntaxKind::IdentifierName &&
+                        in.right->kind == syntax::SyntaxKind::IdentifierName) {
+                        auto bn = in.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                        auto an = in.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                        auto cn = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                        const Symbol* sym = at498 ? at498->lookupName(bn) : is.body.find(bn);
+                        if (at498 && sym && sym->getParentScope() != &is.body)
+                            sym = nullptr;
+                        // only an OVERRIDDEN struct parameter: a default
+                        // value leaves the nested operand bare (grid NG ng02
+                        // ng07 ng09; iface_scalar_localparam,
+                        // iface_struct_field_partsel), an override types it
+                        // (ng01 ng05, ng08 unpacked)
+                        // § patNestedReadQualOverride570v (v11u570, switch
+                        // R11V570_QUALOVERRIDE_OFF): an override written as
+                        // a package-qualified name (`#(.P(pk::CFG))`) leaves
+                        // the nested constant bare in golden: the instance's
+                        // Rhs is then the package value's clone (its span is
+                        // the package localparam's, not the override's), and
+                        // golden types only its nested operation (unnamed
+                        // ref, no size), not the constant.  Grid
+                        // tools/probe/v11u570repro (x1 x4 x5, cases N nb01
+                        // nb02 nb05 nb07 nb14 bare; the bare-name override x2
+                        // x3 ng01, a parent parameter nb04 nb13 and a module
+                        // localparam nb15 typed).
+                        auto qualOverride570 = [](const ParameterSymbol& ps) {
+                            auto* init = ps.getInitializer();
+                            if (!init)
+                                return false;
+                            auto& e = stripImplicitConv(*init);
+                            return e.syntax && e.syntax->kind == syntax::SyntaxKind::ScopedName &&
+                                   e.syntax->as<syntax::ScopedNameSyntax>().separator.kind ==
+                                       parsing::TokenKind::DoubleColon;
+                        };
+                        if (sym && sym->kind == SymbolKind::Parameter &&
+                            sym->as<ParameterSymbol>().isOverridden() &&
+                            patValued(sym->as<ParameterSymbol>()) &&
+                            !(fixOn(570, "R11V570_QUALOVERRIDE_OFF") &&
+                              qualOverride570(sym->as<ParameterSymbol>()))) {
+                            auto& ct = sym->as<ParameterSymbol>().getType().getCanonicalType();
+                            auto fieldAt = [](const Type& t, std::string_view f,
+                                              const Type** ft) {
+                                if (t.kind != SymbolKind::PackedStructType &&
+                                    t.kind != SymbolKind::UnpackedStructType)
+                                    return -1;
+                                int i = 0;
+                                for (auto& fs : t.as<Scope>().membersOfType<FieldSymbol>()) {
+                                    if (fs.name == f) {
+                                        *ft = &fs.getType().getCanonicalType();
+                                        return i;
+                                    }
+                                    ++i;
+                                }
+                                return -1;
+                            };
+                            const Type* at = nullptr;
+                            const Type* bt = nullptr;
+                            int ia = fieldAt(ct, an, &at);
+                            int ib = ia >= 0 ? fieldAt(*at, cn, &bt) : -1;
+                            if (ib >= 0)
+                                want570[full][std::string(bn)].insert(
+                                    {ia, std::string(an), ib, std::string(cn)});
+                        }
+                    }
+                }
+            }
             if (int r = readOf(n, nm, mem)) {
                 if (r == 1 && inPar) {
                     const Symbol* sym = at498 ? at498->lookupName(nm) : is.body.find(nm);
@@ -74344,7 +74438,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             scan(scan, *sx, false);
         v.visitDefault(is);
     }));
-    if (want.empty() && want530.empty())
+    if (want.empty() && want530.empty() && want570.empty())
         return;
     struct LI final : public UHDM::UhdmListener {
         std::function<void(const UHDM::any*)> on;
@@ -74402,6 +74496,70 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         }
     }
     lawTrace(498, "§ patMemberReadInPlaceTs498", "stamped " + std::to_string(n));
+    // § patNestedMemberReadInPlaceTs570 — the stamp (see the scan above)
+    int n570 = 0;
+    for (auto* sc : insts) {
+        auto wi = want570.find(std::string(sc->VpiFullName()));
+        if (wi == want570.end() || !sc->Param_assigns())
+            continue;
+        for (auto* pa : *sc->Param_assigns()) {
+            if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                continue;
+            std::string ln(pa->Lhs()->VpiName());
+            if (auto c = ln.rfind('.'); c != std::string::npos)
+                ln = ln.substr(c + 1);
+            auto pi = wi->second.find(ln);
+            if (pi == wi->second.end())
+                continue;
+            auto memberTs = [](const UHDM::operation* op, int at,
+                               const std::string& nm) -> const UHDM::typespec* {
+                if (!op->Typespec() || !op->Typespec()->Actual_typespec())
+                    return nullptr;
+                auto* st = any_cast<const UHDM::struct_typespec*>(op->Typespec()->Actual_typespec());
+                if (!st || !st->Members() || at >= (int)st->Members()->size())
+                    return nullptr;
+                auto* mem = (*st->Members())[at];
+                if (mem->VpiName() != nm || !mem->Typespec())
+                    return nullptr;
+                return mem->Typespec()->Actual_typespec();
+            };
+            auto stamp = [&](UHDM::expr* x, const UHDM::typespec* t) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(x);
+                rt->VpiFullName(sc->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(t));
+                x->Typespec(rt);
+            };
+            auto* op = (const UHDM::operation*)pa->Rhs();
+            if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands())
+                continue;
+            for (auto& [ia, an, ib, bn] : pi->second) {
+                if (ia >= (int)op->Operands()->size())
+                    continue;
+                auto* ta = memberTs(op, ia, an);
+                auto* o = (*op->Operands())[ia];
+                if (!ta || o->UhdmType() != UHDM::uhdmoperation)
+                    continue;  // a tagged or folded operand abstains
+                auto* inner = (UHDM::operation*)o;
+                if (inner->VpiOpType() != vpiAssignmentPatternOp || !inner->Operands())
+                    continue;
+                if (!inner->Typespec())
+                    stamp(inner, ta);
+                if (ib >= (int)inner->Operands()->size())
+                    continue;
+                auto* tb = memberTs(inner, ib, bn);
+                auto* ob = (*inner->Operands())[ib];
+                if (!tb || ob->UhdmType() != UHDM::uhdmconstant ||
+                    ((UHDM::constant*)ob)->Typespec())
+                    continue;
+                stamp((UHDM::constant*)ob, tb);
+                ++n570;
+                lawTrace(570, "§ patNestedMemberReadInPlaceTs570",
+                         std::string(sc->VpiFullName()) + " " + ln + "." + an + "." + bn);
+            }
+        }
+    }
+    lawTrace(570, "§ patNestedMemberReadInPlaceTs570", "stamped " + std::to_string(n570));
     // § patMemberReadValueTs530 — the stamp (see the walk above)
     int n530 = 0;
     for (auto* sc : insts) {

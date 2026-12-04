@@ -8151,6 +8151,69 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
                     rt151->Actual_typespec(rt0->Actual_typespec());
                     c151->Typespec(rt151);
                 }
+                // § leftoverSrcMemberTs570 (r11u570) — the leftover of a
+                // formal MEMBER read (`r.W = c.W`, the caller's actual a
+                // struct-pattern parameter) is the caller's element as
+                // ExprEval::hierarchicalSelector hands it back, and that arm
+                // types a NAMED element's constant with the typespec of the
+                // member it selected in the CALLER's struct type (UHDM
+                // templates/ExprEval.cpp:3953-3977: `exc->Typespec(rt2)`, the
+                // member `m2` of the pattern operation's own struct typespec;
+                // ExprEval.cpp:380-397 and 2853-2872 give that operation the
+                // parameter's typespec).  So the leftover carries the SOURCE
+                // member's typespec, not the written member's (grid
+                // tools/probe/r11u570repro/cases/FL fl01 fl04 fl05;
+                // StructParamPatternInitCast, StructParamFuncBodyFieldCompare).
+                // The ref's full name is the enclosing pattern operation's
+                // ref's (fl01 `p`; an unnamed ref under a bare operation).
+                // Abstains on an element that already has a typespec and on
+                // an element whose enclosing pattern operation has no struct
+                // typespec naming the member.  Switch R11U570_LEFTSRCTS_OFF.
+                else if (lawOn(570, "R11U570_LEFTSRCTS_OFF")) {
+                    const UHDM::operation* pop570 = nullptr;
+                    for (const UHDM::any* q = o151->VpiParent(); q; q = q->VpiParent()) {
+                        if (q->UhdmType() != UHDM::uhdmoperation)
+                            continue;
+                        auto* qo = (const UHDM::operation*)q;
+                        if (qo->VpiOpType() == vpiAssignmentPatternOp) {
+                            pop570 = qo;
+                            break;
+                        }
+                    }
+                    const UHDM::typespec* mts570 = nullptr;
+                    auto memTs570 = [&](const UHDM::typespec* t) {
+                        auto* st570 = any_cast<const UHDM::struct_typespec*>(t);
+                        if (st570 && st570->Members())
+                            for (auto* m570 : *st570->Members())
+                                if (m570->VpiName() == st.srcMember[i]) {
+                                    if (m570->Typespec())
+                                        mts570 = m570->Typespec()->Actual_typespec();
+                                    break;
+                                }
+                    };
+                    std::string fn570;
+                    if (pop570 && pop570->Typespec()) {
+                        memTs570(pop570->Typespec()->Actual_typespec());
+                        fn570 = std::string(pop570->Typespec()->VpiFullName());
+                    }
+                    // The element's operation is not reachable (a cast
+                    // element hangs under a detached call) or untyped: the
+                    // caller parameter's declared package typedef, top view.
+                    if (!mts570)
+                        if (auto t570 = pkgTopTypedefTs.find(
+                                (const void*)&st.srcParam[i]->getType());
+                            t570 != pkgTopTypedefTs.end() && t570->second)
+                            memTs570(t570->second);
+                    if (mts570) {
+                        auto* rt570 = s.MakeRef_typespec();
+                        rt570->VpiFullName(fn570);
+                        rt570->VpiParent(c151);
+                        rt570->Actual_typespec(const_cast<UHDM::typespec*>(mts570));
+                        c151->Typespec(rt570);
+                        lawTrace(570, "§ leftoverSrcMemberTs570", st.srcMember[i]);
+                    } else
+                        lawTrace(570, "§ leftoverSrcMemberTs570", "abstain " + st.srcMember[i]);
+                }
                 st.values[i] = c151;
                 lawTrace(151, "D");
             }
