@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3789. Cases in the gate: 37648, tied to one law 36397, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3113;
+Laws with a commit on this branch: 3116;
 laws with cases in the gate: 2793.
 
 ## 1. Laws
@@ -3758,7 +3758,7 @@ laws with cases in the gate: 2793.
 - cases in the evidence (tools/probe/): r10svs15repro/a1_cbarr.sv r10svs15repro/a3_cbpar.sv r10svs15repro/v1_cbedge.sv r10svs15repro/v2_cborder.sv
 
 ### `cfgRefModWrittenDef566`
-- commits: none on this branch
+- commits: 021dd0fb2
 - pass: r11u566repro (verified by v11u566repro)
 - switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -3766,7 +3766,7 @@ laws with cases in the gate: 2793.
 - cases in the evidence (tools/probe/): v11u566repro/cases/XA/xa06_unit/dut.sv? v11u566repro/cases/XA/xa08_let_seq/dut.sv? v11u566repro/cases/XA/xa12_func_body/dut.sv? v11u566repro/cases/XA/xa15_urandom/dut.sv? v11u566repro/cases/XA/xa16_r1_ports/dut.sv? v11u566repro/cases/XA/xa18_pkg_trail/dut.sv? v11u566repro/cases/XA/xa19_pkg_lead/dut.sv? v11u566repro/cases/XA/xa24_lead_mixed_named/dut.sv? v11u566repro/cases/XC/xc01_extra_unref/dut.sv? v11u566repro/cases/XC/xc02_norule_extra/dut.sv? v11u566repro/cases/XC/xc03_leaf_under_rebound/dut.sv? v11u566repro/cases/XC/xc04_unbound_iface/dut.sv? v11u566repro/cases/XC/xc05_array/dut.sv? v11u566repro/cases/XC/xc06_two_level/dut.sv? v11u566repro/cases/XC/xc07_param_override/dut.sv? v11u566repro/cases/XC/xc08_order/dut.sv? v11u566repro/cases/XC/xc09_nested_def/dut.sv? v11u566repro/cases/XC/xc10_two_configs/dut.sv? v11u566repro/cases/XC/xc11_ordered_rebind_mixed/dut.sv? v11u566repro/cases/XC/xc12_gen_rebind/dut.sv? v11u566repro/cases/XC/xc13_param_unbound/dut.sv?
 
 ### `cfgUnboundDefListed566`
-- commits: none on this branch
+- commits: 021dd0fb2
 - pass: r11u566repro (verified by v11u566repro)
 - switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -9575,7 +9575,7 @@ laws with cases in the gate: 2793.
 - cases in the evidence (tools/probe/): none
 
 ### `emptyArgSlotIntZero24`
-- commits: 50c3880f8 551c0c489
+- commits: 021dd0fb2 50c3880f8 551c0c489
 - pass: r10buvm24repro (verified by r10vbuvm24repro)
 - source: include/UhdmExporter.h(2) src/ExprEmit.cpp(17)
 - corpus tests: BuildUVMPkg Scoreboard SimpleUVM hier_path
@@ -17139,7 +17139,7 @@ laws with cases in the gate: 2793.
 - also mentioned by: r10earl_repro
 
 ### `leadEmptyArgKept566`
-- commits: none on this branch
+- commits: 021dd0fb2
 - pass: r11u566repro (verified by v11u566repro)
 - switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
 - source: include/UhdmExporter.h(2) src/ExprEmit.cpp(4)
@@ -28089,7 +28089,7 @@ laws with cases in the gate: 2793.
 - cases in the evidence (tools/probe/): v11u441repro/cases/VA/va02/dut.sv v11u441repro/cases/VA/va15/dut.sv v11u441repro/cases/VA/va22/dut.sv
 
 ### `sysCallEmptyArgIsIntZero401`
-- commits: c51d5b5f4
+- commits: 021dd0fb2 c51d5b5f4
 - pass: r11u401repro (verified by v11u401repro)
 - switches: R11U401_ANYEDGE_OFF R11U401_ASGEVENT_OFF R11U401_ASGPAREN_OFF R11U401_BITSBLOCKLOCAL_OFF R11U401_CASTSUBRBIND_OFF R11U401_CATRANGESEL_OFF R11U401_CLSENUMPATH_OFF R11U401_DEASSIGN_OFF R11U401_EMPTYARG_OFF R11U401_EVTRIGINV_OFF R11U401_EVWAITINV_OFF R11U401_FORCE_OFF R11U401_IFMEMBERCHAIN_OFF R11U401_KWMETHOD_OFF R11U401_LOGEQUIV_OFF R11U401_OFF R11U401_OWNENUMQUAL_OFF R11U401_PKGENUMFOLD_OFF R11U401_PROCCHECKER_OFF R11U401_RANDCASE_OFF R11U401_RANDSEQ_OFF R11U401_STRMACRO_OFF R11U401_TYPEREFEXPR_OFF R11U401_VARDECLSTMT_OFF
 - source: src/ExprEmit.cpp(3)
