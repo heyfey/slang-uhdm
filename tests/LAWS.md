@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3755. Cases in the gate: 37056, tied to one law 35805, listed with `?`
+Laws: 3758. Cases in the gate: 37103, tied to one law 35852, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3083;
-laws with cases in the gate: 2763.
+laws with cases in the gate: 2766.
 
 ## 1. Laws
 
@@ -1986,8 +1986,8 @@ laws with cases in the gate: 2763.
 - pass: r11u74repro (verified by r11v74repro)
 - source: src/ModuleEmit.cpp(6)
 - cases in the gate (tests/probe/): r11u74repro/grid/b3_rhskind r11u74repro/grid/b4_nonamesake r11v74repro/grid/v1_nearest r11v74repro/grid/v2_kindns r11v74repro/grid/v3_order r11v74repro/grid/v5_inst r11v74repro/grid/v9_hops
-- cases in the evidence (tools/probe/): r11u74repro/grid/b2_homes/dut.sv r11u74repro/grid/b5_walkedge/dut.sv r11v74repro/grid/v4_lhsshape/dut.sv? r11v74repro/grid/v6_ifacepkg/dut.sv? r11v74repro/grid/v7_foldshape/dut.sv? r11v74repro/grid/v8_foldinst/dut.sv?
-- also mentioned by: r11u525repro r11u75repro
+- cases in the evidence (tools/probe/): r11u556repro/cases/UN/un02_gen_namesake_repl/dut.sv r11u74repro/grid/b2_homes/dut.sv r11u74repro/grid/b5_walkedge/dut.sv r11v74repro/grid/v4_lhsshape/dut.sv? r11v74repro/grid/v6_ifacepkg/dut.sv? r11v74repro/grid/v7_foldshape/dut.sv? r11v74repro/grid/v8_foldinst/dut.sv?
+- also mentioned by: r11u525repro r11u556repro r11u75repro
 
 ### `caGenScopeNetNamesakeStore75`
 - commits: 0429dabf3
@@ -2237,6 +2237,7 @@ laws with cases in the gate: 2763.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq Rggen Scoreboard SeqDriver SimpleUVM hier_path
 - cases in the gate (tests/probe/): r11u269repro/cases/B/b01_shadow_port r11u269repro/cases/B/b03_iface_parent r11u269repro/cases/B/b05_no_name_above r11u269repro/cases/B/b07_parent_param r11u269repro/cases/B/b08_iface_no_name r11u269repro/cases/B/b11_nested_gen v11u269repro/cases/VB/vb01_parent_in_genblk v11u269repro/cases/VB/vb02_parent_param_named v11u269repro/cases/VB/vb03_unit_var v11u269repro/cases/VB/vb05_parent_gen_decl v11u269repro/cases/VB/vb06_parent_iface_inst
 - cases in the evidence (tools/probe/): r11u269repro/cases/B/b02_parent_net/dut.sv r11u269repro/cases/B/b04_parent_net_zz/dut.sv r11u269repro/cases/B/b06_grandparent/dut.sv r11u269repro/cases/B/b09_gen_for/dut.sv r11u269repro/cases/B/b10_parent_var/dut.sv v11u269repro/cases/VB/vb04_three_levels/dut.sv v11u269repro/cases/VB/vb07_nested_gen_outer/dut.sv v11u269repro/cases/VB/vb08_parent_var_after/dut.sv v11u269repro/cases/VB/vb09_two_inst/dut.sv v11u269repro/cases/VB/vb10_parent_implicit_net/dut.sv v11u269repro/cases/VB/vb11_grandparent_via_loop/dut.sv v11u269repro/cases/VB/vb12_parent_port_name/dut.sv v11u269repro/cases/VB/vb13_iface_gen_parent_var/dut.sv
+- also mentioned by: r11u556repro
 
 ### `caLhsDefNetUnlessOpRhs139`
 - commits: 6efe8882d 0024d3656 6ef15be0d e98516a33
@@ -11785,6 +11786,14 @@ laws with cases in the gate: 2763.
 - cases in the evidence (tools/probe/): r11u170verify/cases/cx/x05/dut.sv r11u170verify/cases/cx/x07/dut.sv r11u170verify/cases/gl/g09/dut.sv r11u170verify/cases/gl/g10/dut.sv r11v158repro/cases/gl/g07/dut.sv
 - also mentioned by: r11u170verify
 
+### `genCaLhsGenLocal113`
+- commits: none on this branch
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): r10earl122repro/a2_fence122.sv
+- also mentioned by: r11u556repro
+
 ### `genCaLhsIpsBoundCloneOnly282`
 - commits: 75e43718a
 - pass: r11u282repro (verified by v11u282repro)
@@ -15434,7 +15443,7 @@ laws with cases in the gate: 2763.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u424repro/cases/DV/dv01? r11u424repro/cases/ND/nd01? r11u424repro/cases/ND/nd02? r11u424repro/cases/TR/tr01? r11u424repro/cases/TR/tr02? r11u424repro/cases/TR/tr03? r11u424repro/cases/TR/tr05? r11u424repro/cases/UI/ui01 r11u424repro/cases/UI/ui02 r11u424repro/cases/UI/ui04 r11u424repro/cases/UI/ui06 r11u424repro/cases/UI/ui07 r11u424repro/cases/UI/ui08 r11u424repro/cases/UI/ui09 r11u424repro/cases/UI/ui10 r11u424repro/cases/UI/ui11 r11u424repro/cases/UI/ui12 v11u424repro/cases/VU/vu01 v11u424repro/cases/VU/vu03 v11u424repro/cases/VU/vu04 v11u424repro/cases/VU/vu05 v11u424repro/cases/VU/vu06 v11u424repro/cases/VU/vu07 v11u424repro/cases/VU/vu09 v11u424repro/cases/VU/vu11 v11u424repro/cases/VU/vu12
 - cases in the evidence (tools/probe/): r11u424repro/cases/ND/nd03/dut.sv? r11u424repro/cases/TR/tr04/dut.sv? r11u424repro/cases/UI/ui03/dut.sv r11u424repro/cases/UI/ui05/dut.sv v11u424repro/cases/VU/vu02/dut.sv v11u424repro/cases/VU/vu08/dut.sv v11u424repro/cases/VU/vu10/dut.sv
-- also mentioned by: r11u466repro
+- also mentioned by: r11u466repro r11u556repro
 
 ### `ifcVarPackedAggWrap523`
 - commits: 40f9b2009
@@ -31492,14 +31501,23 @@ laws with cases in the gate: 2763.
 - cases in the evidence (tools/probe/): r10uvm64repro/b2_modtwin.sv
 - also mentioned by: r10buvm21repro r10uvm122repro r10uvm64repro
 
+### `unitTaskListed556`
+- commits: none on this branch
+- pass: r11u556repro (verified by v11u556repro)
+- switches: R11U556_UNITTASKLISTED_OFF R11U556_UNITVARBIND_OFF
+- source: src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u556repro/cases/UT/ut01_task_only r11u556repro/cases/UT/ut02_func_task_func r11u556repro/cases/UT/ut03_static_task_unused v11u556repro/cases/VB/vb11_task_in_pkg_and_unit v11u556repro/cases/VB/vb12_unit_task_automatic_args v11u556repro/cases/VT/vt03_task_output_called v11u556repro/cases/VT/vt04_task_static_unit_var v11u556repro/cases/VT/vt05_mod_task_namesake
+- cases in the evidence (tools/probe/): r11u556repro/cases/UA/ua13_param_same/dut.sv r11u556repro/cases/UA/ua15_portname/dut.sv r11u556repro/cases/UA/ua16_unit_net/dut.sv r11u556repro/cases/UA/ua20_explicit_port/dut.sv r11u556repro/cases/UA/ua21_strength_port/dut.sv r11u556repro/cases/UA/ua22_typed_var_port/dut.sv v11u556repro/cases/VA/va05_hier_elem/dut.sv? v11u556repro/cases/VA/va07_ifc_modport/dut.sv? v11u556repro/cases/VA/va10_param_port/dut.sv? v11u556repro/cases/VA/va20_struct_unit/dut.sv? v11u556repro/cases/VB/vb04_genvar_namesake/dut.sv? v11u556repro/cases/VB/vb06_clocking/dut.sv? v11u556repro/cases/VB/vb10_interface_import_modport_user/dut.sv? v11u556repro/cases/VC/vc03_dirless_minted/dut.sv? v11u556repro/cases/VC/vc04_dirless_only/dut.sv? v11u556repro/cases/VI/vi03_ifcport_childmint/dut.sv? v11u556repro/cases/VI/vi04_ifc_func_only/dut.sv? v11u556repro/cases/VM/vm01_other_file_lexical/a.sv? v11u556repro/cases/VM/vm01_other_file_lexical/b.sv? v11u556repro/cases/VM/vm02_ambiguous/a.sv? v11u556repro/cases/VM/vm02_ambiguous/b.sv? v11u556repro/cases/VM/vm02_ambiguous/c.sv? v11u556repro/cases/VM/vm03_own_and_other/a.sv? v11u556repro/cases/VM/vm03_own_and_other/b.sv? v11u556repro/cases/VT/vt01_dpi_task/dut.sv? v11u556repro/cases/VT/vt02_oob_class_task/dut.sv?
+
 ### `unitTaskNotListed408`
 - commits: 2aa103d14
 - pass: r11u408repro (verified by v11u408repro)
 - switches: R11U408_CLSBOUNDEDQ_OFF R11U408_CLSIMPTSCHAIN_OFF R11U408_GENCLSNODEF_OFF R11U408_IFACECLASS_OFF R11U408_OFF R11U408_UNITTASK_OFF
-- source: src/TaskFuncEmit.cpp(1)
+- source: src/TaskFuncEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u408repro/cases/UT/ut01 r11u408repro/cases/UT/ut03 r11u408repro/cases/UT/ut04 r11u408repro/cases/UT/ut05 r11u408repro/cases/UT/ut06 v11u408repro/cases/VT/vt02 v11u408repro/cases/VT/vt03 v11u408repro/cases/VT/vt09
 - cases in the evidence (tools/probe/): r11u408repro/cases/UT/ut02/dut.sv v11u408repro/cases/VT/vt01/dut.sv v11u408repro/cases/VT/vt04/dut.sv v11u408repro/cases/VT/vt05/dut.sv v11u408repro/cases/VT/vt06/dut.sv v11u408repro/cases/VT/vt07/dut.sv v11u408repro/cases/VT/vt08/dut.sv
+- also mentioned by: r11u556repro
 
 ### `unitTdBoundUnitParamFold426`
 - commits: 04c3f6f4d
@@ -31577,11 +31595,20 @@ laws with cases in the gate: 2763.
 
 ### `unitVarImportedSignal556`
 - commits: none on this branch
-- pass: -
-- source: not in the source
-- cases in the gate (tests/probe/): none
-- cases in the evidence (tools/probe/): none
+- pass: r11u556repro (verified by v11u556repro)
+- switches: R11U556_UNITVARIMPORT_OFF
+- source: src/ModuleEmit.cpp(5)
+- cases in the gate (tests/probe/): r11u556repro/cases/UA/ua01_order r11u556repro/cases/UA/ua02_gen r11u556repro/cases/UA/ua03_shadow_fn r11u556repro/cases/UA/ua04_member r11u556repro/cases/UA/ua05_write r11u556repro/cases/UA/ua06_two_mods r11u556repro/cases/UA/ua07_typedef r11u556repro/cases/UA/ua08_ifc r11u556repro/cases/UA/ua09_noinit r11u556repro/cases/UA/ua10_unref r11u556repro/cases/UA/ua11_gen_decl r11u556repro/cases/UA/ua12_program r11u556repro/cases/UA/ua14_class r11u556repro/cases/UA/ua17_tf_formal r11u556repro/cases/UA/ua18_array_struct r11u556repro/cases/UA/ua19_mod_order r11u556repro/cases/UA/ua23_nonansi_plain r11u556repro/cases/UN/un01_gen_namesake r11u556repro/cases/UN/un03_no_namesake v11u556repro/cases/VA/va01_escaped_order v11u556repro/cases/VA/va02_comment_string v11u556repro/cases/VA/va03_ifdef_skipped v11u556repro/cases/VA/va11_nested_module v11u556repro/cases/VA/va13_module_same_name v11u556repro/cases/VA/va14_unit_net_noinit v11u556repro/cases/VA/va15_macromodule v11u556repro/cases/VA/va17_ifc_inst_namesake v11u556repro/cases/VA/va18_attr_only v11u556repro/cases/VA/va19_named_block_label v11u556repro/cases/VA/va23_always_write v11u556repro/cases/VB/vb01_two_importers_nofold v11u556repro/cases/VB/vb02_gen_loop_nofold v11u556repro/cases/VB/vb03_tf_body_nofold v11u556repro/cases/VB/vb05_enum_namesake v11u556repro/cases/VB/vb07_inst_namesake v11u556repro/cases/VB/vb09_nested_hier v11u556repro/cases/VI/vi01_ifcport_order v11u556repro/cases/VI/vi02_generic_port v11u556repro/cases/VI/vi05_mod_func_only
+- cases in the evidence (tools/probe/): v11u556repro/cases/VA/va05_hier_elem/dut.sv? v11u556repro/cases/VA/va07_ifc_modport/dut.sv? v11u556repro/cases/VA/va10_param_port/dut.sv? v11u556repro/cases/VA/va20_struct_unit/dut.sv? v11u556repro/cases/VB/vb04_genvar_namesake/dut.sv? v11u556repro/cases/VB/vb06_clocking/dut.sv? v11u556repro/cases/VB/vb10_interface_import_modport_user/dut.sv? v11u556repro/cases/VC/vc03_dirless_minted/dut.sv? v11u556repro/cases/VC/vc04_dirless_only/dut.sv? v11u556repro/cases/VI/vi03_ifcport_childmint/dut.sv? v11u556repro/cases/VI/vi04_ifc_func_only/dut.sv? v11u556repro/cases/VM/vm01_other_file_lexical/a.sv? v11u556repro/cases/VM/vm01_other_file_lexical/b.sv? v11u556repro/cases/VM/vm02_ambiguous/a.sv? v11u556repro/cases/VM/vm02_ambiguous/b.sv? v11u556repro/cases/VM/vm02_ambiguous/c.sv? v11u556repro/cases/VM/vm03_own_and_other/a.sv? v11u556repro/cases/VM/vm03_own_and_other/b.sv? v11u556repro/cases/VT/vt01_dpi_task/dut.sv? v11u556repro/cases/VT/vt02_oob_class_task/dut.sv?
 - also mentioned by: r11u555repro
+
+### `unitVarNamesakeBinds556`
+- commits: none on this branch
+- pass: r11u556repro (verified by v11u556repro)
+- switches: R11U556_UNITTASKLISTED_OFF R11U556_UNITVARBIND_OFF
+- source: src/ModuleEmit.cpp(5)
+- cases in the gate (tests/probe/): r11u556repro/cases/UN/un01_gen_namesake r11u556repro/cases/UN/un03_no_namesake
+- cases in the evidence (tools/probe/): v11u556repro/cases/VA/va05_hier_elem/dut.sv? v11u556repro/cases/VA/va07_ifc_modport/dut.sv? v11u556repro/cases/VA/va10_param_port/dut.sv? v11u556repro/cases/VA/va20_struct_unit/dut.sv? v11u556repro/cases/VB/vb04_genvar_namesake/dut.sv? v11u556repro/cases/VB/vb06_clocking/dut.sv? v11u556repro/cases/VB/vb10_interface_import_modport_user/dut.sv? v11u556repro/cases/VC/vc03_dirless_minted/dut.sv? v11u556repro/cases/VC/vc04_dirless_only/dut.sv? v11u556repro/cases/VI/vi03_ifcport_childmint/dut.sv? v11u556repro/cases/VI/vi04_ifc_func_only/dut.sv? v11u556repro/cases/VM/vm01_other_file_lexical/a.sv? v11u556repro/cases/VM/vm01_other_file_lexical/b.sv? v11u556repro/cases/VM/vm02_ambiguous/a.sv? v11u556repro/cases/VM/vm02_ambiguous/b.sv? v11u556repro/cases/VM/vm02_ambiguous/c.sv? v11u556repro/cases/VM/vm03_own_and_other/a.sv? v11u556repro/cases/VM/vm03_own_and_other/b.sv? v11u556repro/cases/VT/vt01_dpi_task/dut.sv? v11u556repro/cases/VT/vt02_oob_class_task/dut.sv?
 
 ### `unitVarNestedScopeAbstain418v`
 - commits: ff652a334
@@ -31591,7 +31618,7 @@ laws with cases in the gate: 2763.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): v11u418repro/cases/VU/vu04 v11u418repro/cases/VU/vu07 v11u418repro/cases/VU/vu13 v11u418repro/cases/VU/vu14 v11u418repro/cases/VU/vu16 v11u418repro/cases/VU/vu17
 - cases in the evidence (tools/probe/): v11u418repro/cases/VU/vu15/dut.sv v11u418repro/cases/VU/vu18/dut.sv
-- also mentioned by: r11u424repro
+- also mentioned by: r11u424repro r11u556repro
 
 ### `unitVarNetSourceOrder420`
 - commits: 5b736803b
@@ -31601,6 +31628,7 @@ laws with cases in the gate: 2763.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SequenceInst SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u420repro/cases/UL/ul01 r11u420repro/cases/UL/ul02 r11u420repro/cases/UL/ul03 r11u420repro/cases/UL/ul04 r11u420repro/cases/UL/ul05 r11u420repro/cases/UL/ul06 r11u420repro/cases/UL/ul07 r11u420repro/cases/UL/ul08 v11u420repro/cases/VU/vu01 v11u420repro/cases/VU/vu02 v11u420repro/cases/VU/vu04
 - cases in the evidence (tools/probe/): r11u420repro/cases/UL/ul09/dut.sv r11u420repro/cases/UL/ul10/dut.sv v11u420repro/cases/VU/vu03/dut.sv v11u420repro/cases/VU/vu05/dut.sv v11u420repro/cases/VU/vu06/dut.sv
+- also mentioned by: r11u556repro
 
 ### `unitVarRefMintsNet418`
 - commits: ff652a334
@@ -31610,7 +31638,7 @@ laws with cases in the gate: 2763.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u418repro/cases/UV/uv01 r11u418repro/cases/UV/uv02 r11u418repro/cases/UV/uv03 r11u418repro/cases/UV/uv04 r11u418repro/cases/UV/uv05 r11u418repro/cases/UV/uv06 r11u418repro/cases/UV/uv07 r11u418repro/cases/UV/uv08 r11u418repro/cases/UV/uv10 r11u418repro/cases/UV/uv11 r11u418repro/cases/UV/uv12 r11u418repro/cases/UV/uv13 r11u418repro/cases/UV/uv14 v11u418repro/cases/VU/vu01 v11u418repro/cases/VU/vu02 v11u418repro/cases/VU/vu06 v11u418repro/cases/VU/vu08 v11u418repro/cases/VU/vu09 v11u418repro/cases/VU/vu10 v11u418repro/cases/VU/vu11
 - cases in the evidence (tools/probe/): r11u418repro/cases/UV/uv09/a.sv r11u418repro/cases/UV/uv09/b.sv v11u418repro/cases/VU/vu03/dut.sv v11u418repro/cases/VU/vu05/dut.sv v11u418repro/cases/VU/vu12/dut.sv
-- also mentioned by: r11u420repro r11u424repro
+- also mentioned by: r11u420repro r11u424repro r11u556repro
 
 ### `unitWideFillOnesBin404v`
 - commits: 22bc000f7
@@ -33678,6 +33706,7 @@ lists it under the law).
 | r11u553repro |  | `evalFuncSelBinForm553` | 19 | 5 |
 | r11u554repro |  | `enumArrVarSymBound554` `pkgParamSelIdxComputedName554` `pkgRangedCastSize554` `structOvRefChain554` | 18 | 18 |
 | r11u555repro |  | `badSubBodyListUnwrap555` | 4 | 0 |
+| r11u556repro |  | `unitTaskListed556` `unitVarImportedSignal556` `unitVarNamesakeBinds556` | 22 | 7 |
 | r11u557repro |  | `repStructPatRebuild557` `requireConstantEval557` `subBodyListUnwrap557` | 12 | 3 |
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
@@ -34100,6 +34129,7 @@ lists it under the law).
 | v11u552repro | r11u552repro | `hierSelWidthLocalKeepDotted552` `ipsWidthPfxByPathInModule552` `unitParamRefRhsTs552` `unsizedHexHopEnc552` | 113 | 83 |
 | v11u553repro | r11u553repro | `evalFuncSelBinForm553` | 32 | 30 |
 | v11u554repro | r11u554repro | `enumArrVarSymBound554` `pkgParamSelIdxComputedName554` `pkgRangedCastSize554` `structOvRefChain554` | 29 | 39 |
+| v11u556repro | r11u556repro | `unitTaskListed556` `unitVarImportedSignal556` `unitVarNamesakeBinds556` | 25 | 20 |
 | v11u557repro | r11u557repro | `repStructPatRebuild557` `requireConstantEval557` `subBodyListUnwrap557` | 18 | 33 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |

@@ -8429,7 +8429,10 @@ static std::vector<NetItem93> collectNetOrder93(const InstanceBodySymbol& body,
                                                 bool ifacePortMint,
                                                 bool programFlat) {
     std::vector<NetItem93> out;
-    auto base = collectNetOrder(body, strPortRevert);
+    // § unitVarImportedSignal556 -- a module's or interface's imported
+    // `$unit` signals (src/EmitHelpers.h).
+    auto unit556 = unitVarImports556(body);
+    auto base = collectNetOrder(body, strPortRevert, &unit556);
 
     // ---- LAW B: the PORT-DECLARATION group ---------------------------------
     std::vector<NetItem93> front;
@@ -10397,12 +10400,22 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     // § strNetRefMintsNet422: the strength-dropped nets a definition-view
     // reference mints back, listed after the loop.
     std::vector<std::pair<const Symbol*, SourceRange>> strMintDef422;
+    // § unitVarImportedSignal556 (v11u556 fix, R11V556_IFCPORTFIRST_OFF):
+    // where the first imported `$unit` signal's net lands in this listing.
+    size_t unitAt556 = SIZE_MAX;
+    std::set<const Symbol*> unitSet556;
+    if (fixOn(556, "R11V556_IFCPORTFIRST_OFF"))
+        for (auto* u556 : unitVarImports556(body))
+            unitSet556.insert(u556);
     for (auto& ni93 : collectNetOrder93(body, /*strPortRevert=*/true,
                                         /*ifacePortMint=*/false,
                                         /*programFlat=*/m &&
                                             m->UhdmType() ==
                                                 UHDM::uhdmprogram)) {
         auto& it = ni93.it;
+        if (unitAt556 == SIZE_MAX && !it.portExprNet && it.sym &&
+            unitSet556.count(it.sym))
+            unitAt556 = nets->size();
         // The net an EXPLICIT port mints under its own name: bare (no net
         // type, no typespec), anchored at the port-list name, and NOT the
         // netMap entry for the expression's symbol.
@@ -10872,6 +10885,7 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     }
     // Each interface port produces a bare logic_net (no typespec) at the port
     // name, so hierarchical references through it resolve.
+    const size_t ifcAt556 = nets->size();
     for (auto portBase : body.getPortList()) {
         if (portBase->kind != SymbolKind::InterfacePort)
             continue;
@@ -10894,6 +10908,16 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
         setLocNamed(n, ip);
         info.nets[portBase] = n;
         nets->push_back(n);
+    }
+    // § unitVarImportedSignal556 (v11u556 fix, R11V556_IFCPORTFIRST_OFF;
+    // cases tests/probe/v11u556repro/cases/VI) -- the imported `$unit`
+    // signals follow the interface-port nets too: Surelog's module keeps the
+    // interface port among its own signals, and importUnitScopeSignals_
+    // (CompileModule.cpp:298-301) appends after all of them (golden vi01:
+    // a, o, p, label for ports `a, ifc.mp p, o`; vi03: o, p, zlab, minted).
+    if (unitAt556 < ifcAt556 && ifcAt556 < nets->size()) {
+        std::rotate(nets->begin() + unitAt556, nets->begin() + ifcAt556, nets->end());
+        lawTrace(556, "unitVarImportedSignal556", "ifc ports before imports " + prefix);
     }
     // Connection-site logic_net for each scalar interface passed to a child
     // module (bound by the child ref_module's interface port).
@@ -19014,6 +19038,9 @@ void UhdmExporter::mintUnitEnumNets(const InstanceBodySymbol& body,
         }
     }
     auto& slot = unitEnumNetsByDef[defKey];
+    std::set<const Symbol*> imported556;
+    for (auto* u556 : unitVarImports556(body))
+        imported556.insert(u556);
     // § unitVarRefMintsNet418's fence: every name declared anywhere in the
     // module's own text.
     std::set<std::string> declNames418;
@@ -19073,7 +19100,12 @@ void UhdmExporter::mintUnitEnumNets(const InstanceBodySymbol& body,
                 // method-call or member receiver (`ud_pat.size()`, probe
                 // r10vbuvm31repro gv31a6: golden mints nothing there).
                 bool unitVar418 = false;
-                if (!unitHome && sym && sym->kind == SymbolKind::Variable &&
+                // § unitVarImportedSignal556 supersedes this law on this
+                // matrix: an imported `$unit` signal is the module's own
+                // variable, and no wire is minted for it.
+                if (!unitHome && sym && imported556.count(sym))
+                    unitVar418 = false;
+                else if (!unitHome && sym && sym->kind == SymbolKind::Variable &&
                     sym->getParentScope() &&
                     sym->getParentScope()->asSymbol().kind == SymbolKind::CompilationUnit &&
                     !declNames418.count(std::string(nm)) &&
@@ -31942,7 +31974,8 @@ static bool caLhsBindsUpScopes269(const Expression& lhsExpr) {
         if (ss.kind == SymbolKind::InstanceBody) {
             auto& body = ss.as<InstanceBodySymbol>();
             if (body.getDefinition().definitionKind == DefinitionKind::Module)
-                if (auto* f = sc->find(sym.name);
+                if (auto* f = sc->find(sym.name) ? sc->find(sym.name)
+                                                 : unitImportFind556(*sc, sym.name);  // § unitVarNamesakeBinds556
                     f && (f->kind == SymbolKind::Net ||
                           f->kind == SymbolKind::Variable))
                     return true;
@@ -34350,6 +34383,8 @@ static int32_t genCaSubstAdjustW71(const Expression& lhsExpr, const Scope& blk) 
                 // did, and it consults THIS module body's import items only.
                 if (!hit71 && !impWidthOff75())
                     hit71 = nsImportHome75(*q, nm71);
+                if (!hit71)  // § unitVarNamesakeBinds556
+                    hit71 = unitImportFind556(*q, nm71);
                 if (hit71) {
                     const Symbol* v71 = hit71;
                     if (v71->kind == SymbolKind::Port)
@@ -34641,6 +34676,8 @@ static const Symbol* genCaLhsNamesake74(const Expression& lhsExpr,
             if (!hit74 && !impBindOff75() &&
                 ws74.kind == SymbolKind::InstanceBody)
                 hit74 = nsImportHome75(*w74, nm74);
+            if (!hit74)  // § unitVarNamesakeBinds556
+                hit74 = unitImportFind556(*w74, nm74);
             if (!hit74 || hit74 == &sym74)
                 return nullptr;
             const Symbol* v74 = hit74;
@@ -37936,7 +37973,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     auto& qs = q->asSymbol();
                     if (qs.kind != SymbolKind::GenerateBlock &&
                         qs.kind != SymbolKind::GenerateBlockArray)
-                        if (const Symbol* hit113 = q->find(nm113)) {
+                        if (const Symbol* hit113 = q->find(nm113)
+                                ? q->find(nm113)
+                                : unitImportFind556(*q, nm113)) {  // § unitVarNamesakeBinds556
                             const Symbol* v113 = hit113;
                             if (v113->kind == SymbolKind::Port)
                                 v113 = v113->as<PortSymbol>().internalSymbol;
@@ -41511,7 +41550,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     for (const Scope* q = &blk; q && !nm118.empty();) {
                         auto& qs118 = q->asSymbol();
                         if (q != static_cast<const Scope*>(&blk))
-                            if (const Symbol* hit118 = q->find(nm118)) {
+                            if (const Symbol* hit118 = q->find(nm118)
+                                    ? q->find(nm118)
+                                    : unitImportFind556(*q, nm118)) {  // § unitVarNamesakeBinds556
                                 const Symbol* v118 = hit118;
                                 if (v118->kind == SymbolKind::Port)
                                     v118 = v118->as<PortSymbol>().internalSymbol;
@@ -65666,6 +65707,9 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             };
         dwalk(*bsy);
         std::set<const Symbol*> minted;
+        std::set<const Symbol*> imported556;
+        for (auto* u556 : unitVarImports556(body))
+            imported556.insert(u556);
         std::function<void(const syntax::SyntaxNode&)> walk =
             [&](const syntax::SyntaxNode& n) {
                 if (n.kind == syntax::SyntaxKind::IdentifierName) {
@@ -65673,6 +65717,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                     const Symbol* sym = nm.empty() ? nullptr : body.lookupName(nm);
                     if (!sym || sym->kind != SymbolKind::Variable || !sym->getParentScope() ||
                         sym->getParentScope()->asSymbol().kind != SymbolKind::CompilationUnit ||
+                        imported556.count(sym) ||  // § unitVarImportedSignal556
                         declNames.count(std::string(nm)) || minted.count(sym) ||
                         netMap.count(sym) ||
                         (n.parent && (n.parent->kind == syntax::SyntaxKind::MemberAccessExpression ||

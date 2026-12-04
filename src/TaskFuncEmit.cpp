@@ -4621,7 +4621,15 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 setLoc(tf, whole144);
             }
         }
-        if (protoOf || ((designScope || classScope) && (!oob || oobCtor)))
+        // § unitTaskListed556 -- a `$unit` TASK is compiled with isMethod
+        // false (CompileFileContent.cpp:125-128, `compileTask(..., false)`),
+        // so it carries no vpiMethod where a `$unit` function does (golden
+        // r11u408repro UT ut04: twice vpiMethod 1, t2 none).
+        bool unitTask556 = designScope && !protoOf && !classScope &&
+                           sub.subroutineKind == SubroutineKind::Task &&
+                           lawOn(556, "R11U556_UNITTASKLISTED_OFF");
+        if (!unitTask556 &&
+            (protoOf || ((designScope || classScope) && (!oob || oobCtor))))
             tf->VpiMethod(true);
         if (!genScope && !designScope && !classScope)
             tf->Instance((UHDM::instance*)m);
@@ -10517,7 +10525,15 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
     // is still built, so a call to it keeps its link (golden writes that call
     // as an unlinked func_call, UT ut02: the call site is the expression
     // ground's, § unitFwdCallNoLink403's sibling); only the listing drops it.
-    if (designScope && !g_unitOobEmit402 && lawOn(408, "R11U408_UNITTASK_OFF"))
+    // § unitTaskListed556 (r11u556, R11U556_UNITTASKLISTED_OFF; cases
+    // tests/probe/r11u556repro/cases/UT) supersedes § unitTaskNotListed408 on
+    // this matrix: Surelog v1.92 compiles a `$unit` task onto the FileContent
+    // like a `$unit` function (CompileFileContent.cpp:66 adds
+    // paTask_declaration to the collected kinds, :122-138 compiles it, commit
+    // 36d9a5bcbe), and the design's vpiTaskFunc lists it in source order with
+    // the functions (golden r11u408repro UT ut04: twice, t2).
+    if (designScope && !g_unitOobEmit402 && lawOn(408, "R11U408_UNITTASK_OFF") &&
+        !lawOn(556, "R11U556_UNITTASKLISTED_OFF"))
         tfs->erase(std::remove_if(tfs->begin(), tfs->end(),
                                   [&](UHDM::task_func* t) {
                                       if (!t || t->UhdmType() != UHDM::uhdmtask)

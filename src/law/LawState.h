@@ -1160,4 +1160,12 @@ inline std::map<const void*, int>& uninitStaticRead557Memo() {
     return v;
 }
 
+// --- pass 556 (r11u556) ---
+// § unitVarImportedSignal556: the `$unit` signals each module or interface
+// definition imports (keyed by the definition's syntax), computed once.
+inline std::map<const void*, std::vector<const slang::ast::Symbol*>>& unitVarImportCache556() {
+    static std::map<const void*, std::vector<const slang::ast::Symbol*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

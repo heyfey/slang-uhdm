@@ -4913,8 +4913,9 @@ inline bool strPortRevertedInit92(const Symbol& sym) {
     return !strPortInitOff92 && netDeclStrengthDrop92(sym);
 }
 
-inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
-                                                 bool strPortRevert = false) {
+inline std::vector<NetOrderItem> collectNetOrder(
+    const InstanceBodySymbol& body, bool strPortRevert = false,
+    const std::vector<const Symbol*>* unitImports556 = nullptr) {
     std::vector<NetOrderItem> sorted, implicitPorts, mintedNets, typedVarPorts;
     std::set<const Symbol*> portInternals;
     for (auto pb : body.getPortList()) {
@@ -4994,8 +4995,28 @@ inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
     std::stable_sort(sorted.begin(), sorted.end(), locLess);
     std::stable_sort(mintedNets.begin(), mintedNets.end(), locLess);
     sorted.insert(sorted.end(), implicitPorts.begin(), implicitPorts.end());
+    // § unitVarImportedSignal556 -- the imported `$unit` signals end the
+    // definition's signal list (CompileModule.cpp:301 appends them after the
+    // body and port declarations are collected): after every port group
+    // (grid UA ua20 explicit, ua21 strength, ua22 directionless-var, ua23
+    // declaration-only ports) and before the nets a connection mints at
+    // elaboration (ua19).  A definition with both a minted net and a
+    // directionless-var port is not on the grid: the imports go before both.
+    if (unitImports556)
+        for (auto* u : *unitImports556)
+            sorted.push_back({u, nullptr, true});
     sorted.insert(sorted.end(), mintedNets.begin(), mintedNets.end());
-    sorted.insert(sorted.end(), typedVarPorts.begin(), typedVarPorts.end());
+    // v11u556 fix (R11V556_VARPORTFIRST_OFF; case tests/probe/v11u556repro/
+    // cases/VC/vc03): with a minted net as well, the directionless-var ports
+    // still go before the imports (golden def view a, b, v, u1, imp for
+    // `module top(input logic a, int v)`, `$unit` u1, minted imp).
+    if (unitImports556 && !unitImports556->empty() &&
+        (mintedNets.empty() || fixOn(556, "R11V556_VARPORTFIRST_OFF"))) {
+        // the directionless-var ports go before the imports
+        sorted.insert(sorted.end() - (unitImports556->size() + mintedNets.size()),
+                      typedVarPorts.begin(), typedVarPorts.end());
+    } else
+        sorted.insert(sorted.end(), typedVarPorts.begin(), typedVarPorts.end());
     return sorted;
 }
 
@@ -5036,6 +5057,136 @@ inline slang::BufferID unitRootBuf477(const slang::SourceManager& sm,
     }
     return b;
 }
+
+// § unitVarImportedSignal556 (r11u556, R11U556_UNITVARIMPORT_OFF; grid
+// tools/probe/r11u556repro/cases/UA, cases tests/probe/r11u556repro) -- A
+// `$unit` VARIABLE IS ONE OF THE MODULE'S OWN SIGNALS.  Surelog v1.92
+// (CompileModule::importUnitScopeSignals_, src/DesignCompile/
+// CompileModule.cpp:254-302, commit 4bd606ca4b; typedef-typed and net
+// declarations compiled onto the FileContent by CompileFileContent.cpp:141-152,
+// commit 7cc46e4a6d) appends to every MODULE and INTERFACE definition
+// (CompileModule.cpp:178, 201; not a program) each file-scope signal whose
+// name occurs as ANY identifier in the definition's text (a lexical scan:
+// a member name `s.label`, a function local `label`, a reference inside a
+// generate block or a class all count), unless the definition declares a
+// port or a module-level signal of that name.  Candidates are the signals of
+// the definition's own file first, then of every other file; a name declared
+// in two other files (and not in the own file) is ambiguous and dropped.
+// The imported signals follow the definition's own signals, in NAME order
+// (the std::set the scan fills), and are elaborated exactly as a module
+// variable declared at their file-scope declaration: def view logic_net with
+// its typespec, elaborated view the typed variable with its initializer
+// (grid UA/ua01: nets clk, o, b, c, aa, zz for `string zz; int aa;`).  It
+// supersedes § unitVarRefMintsNet418, § unitVarNestedScopeAbstain418v,
+// § ifcUnitVarRefMintsNet424 and § unitVarNetSourceOrder420 on this matrix
+// (v1.88 never elaborated the variable and late-bound a wire instead).
+// `unitVarImports556(body)` returns the imported symbols in Surelog's order;
+// empty when the law is off.
+inline std::vector<const Symbol*> unitVarImports556(const InstanceBodySymbol& body) {
+    std::vector<const Symbol*> out;
+    if (!lawOn(556, "R11U556_UNITVARIMPORT_OFF"))
+        return out;
+    auto& def = body.getDefinition();
+    if (def.definitionKind != DefinitionKind::Module &&
+        def.definitionKind != DefinitionKind::Interface)
+        return out;
+    auto* dsyn = def.getSyntax();
+    if (!dsyn)
+        return out;
+    auto& cache = unitVarImportCache556();
+    if (auto f = cache.find(dsyn); f != cache.end())
+        return f->second;
+    auto& comp = body.getCompilation();
+    auto* sm = comp.getSourceManager();
+    auto rootOf = [&](SourceLocation l) {
+        return sm ? unitRootBuf477(*sm, l) : l.buffer();
+    };
+    auto ownBuf = rootOf(def.location);
+    std::map<std::string_view, const Symbol*> unitSigs;
+    std::set<std::string_view> ambiguous;
+    std::vector<const Symbol*> others;
+    for (auto* cu : comp.getCompilationUnits())
+        for (auto& mem : cu->members()) {
+            if (mem.kind != SymbolKind::Variable && mem.kind != SymbolKind::Net)
+                continue;
+            if (mem.name.empty())
+                continue;
+            if (rootOf(mem.location) == ownBuf)
+                unitSigs.emplace(mem.name, &mem);
+            else
+                others.push_back(&mem);
+        }
+    std::map<std::string_view, const Symbol*> fromOther;
+    for (auto* o : others) {
+        if (unitSigs.count(o->name))
+            continue;
+        auto [it, ins] = fromOther.emplace(o->name, o);
+        if (!ins && it->second != o)
+            ambiguous.insert(o->name);
+    }
+    for (auto& [n, o] : fromOther)
+        if (!ambiguous.count(n))
+            unitSigs.emplace(n, o);
+    if (!unitSigs.empty()) {
+        for (auto* pb : body.getPortList())
+            unitSigs.erase(pb->name);
+        for (auto& mem : body.members())
+            if (mem.kind == SymbolKind::Net || mem.kind == SymbolKind::Variable)
+                unitSigs.erase(mem.name);
+    }
+    if (!unitSigs.empty()) {
+        std::set<std::string_view> referenced;
+        std::function<void(const syntax::SyntaxNode&)> walk =
+            [&](const syntax::SyntaxNode& n) {
+                for (size_t i = 0; i < n.getChildCount(); i++) {
+                    if (auto* c = n.childNode(i))
+                        walk(*c);
+                    else {
+                        auto t = n.childToken(i);
+                        if (t.kind == parsing::TokenKind::Identifier) {
+                            auto f = unitSigs.find(t.valueText());
+                            if (f != unitSigs.end())
+                                referenced.insert(f->first);
+                        }
+                    }
+                }
+            };
+        walk(*dsyn);
+        for (auto nm : referenced) {
+            out.push_back(unitSigs[nm]);
+            if (lawTraceOn(556))
+                lawTrace(556, "unitVarImportedSignal556",
+                         std::string(def.name) + " <- " + std::string(nm));
+        }
+    }
+    cache.emplace(dsyn, out);
+    return out;
+}
+
+// § unitVarNamesakeBinds556 (r11u556, R11U556_UNITVARBIND_OFF; cases
+// tests/probe/r11u556repro, residues r11u418repro UV/uv13, v11u269repro
+// VB/vb03_unit_var, r11u75repro grid/w8_unitname) -- the imported `$unit`
+// signal (§ unitVarImportedSignal556) sits in the module's own Variables()
+// and Nets(), so CompileHelper::bindVariable's NAME walk (CompileStmt.cpp,
+// the module_inst case) finds it like a module-body declaration: a
+// generate-local continuous-assignment target that shares its name binds to
+// it and its Rhs is sized to it (golden uv13: `work@top.g.un` -> logic_var
+// work@top.un).  This answers the module-body lookup of every site that
+// models that walk by `Scope::find`, where `find` misses.
+inline const Symbol* unitImportFind556(const Scope& sc, std::string_view nm) {
+    if (sc.asSymbol().kind != SymbolKind::InstanceBody || nm.empty())
+        return nullptr;
+    if (!lawOn(556, "R11U556_UNITVARBIND_OFF"))
+        return nullptr;
+    for (auto* u : unitVarImports556(sc.asSymbol().as<InstanceBodySymbol>()))
+        if (u->name == nm) {
+            if (lawTraceOn(556))
+                lawTrace(556, "unitVarNamesakeBinds556", std::string(nm));
+            return u;
+        }
+    return nullptr;
+}
+
 
 // § paramEncNoAddLeaf477v (v11u477, R11V477_PARAMENC_OFF; cases
 // tests/probe/v11u477repro/cases/VA/va33, va34, va37) -- the parameter
