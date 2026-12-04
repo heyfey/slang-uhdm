@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3786. Cases in the gate: 37612, tied to one law 36361, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3106;
+Laws with a commit on this branch: 3113;
 laws with cases in the gate: 2792.
 
 ## 1. Laws
@@ -31650,7 +31650,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): none
 
 ### `unitScopedCallElabAbstains565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: - (verified by v11u565repro)
 - switches: R11U565_OFF R11V565_OFF R11V565_UNITCALLELAB_OFF R11V565_UNITCALLSHADOW_OFF R11V565_UNITREFCONST_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -31658,7 +31658,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedCallReparents565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: r11u565repro (verified by v11u565repro)
 - switches: R11U565_OFF R11U565_UNITCALL_OFF R11U565_UNITREF_OFF R11U565_UNITTYPENT_OFF R11U565_UNITTYPEPORT_OFF R11U565_UNITVARCOPY_OFF
 - source: src/ExprEmit.cpp(1) src/UhdmExporter.cpp(2)
@@ -31666,7 +31666,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): r11u565repro/cases/UC/uc12_generate/dut.sv? r11u565repro/cases/UC/uc15_interface/dut.sv? r11u565repro/cases/UC/uc21_mod_and_gen/dut.sv? r11u565repro/cases/UC/uc22_iface_and_mod/dut.sv? r11u565repro/cases/UC/uc24_iface_first_name/dut.sv? r11u565repro/cases/UC/uc25_interface_bare_ctl/dut.sv? r11u565repro/cases/UC/uc26_generate_bare_ctl/dut.sv? r11u565repro/cases/UP/up03_param_localparam/dut.sv? r11u565repro/cases/UP/up04_param_range/dut.sv? r11u565repro/cases/UP/up05_param_alone/dut.sv? r11u565repro/cases/UP/up07_param_call_arg/dut.sv? r11u565repro/cases/UP/up09_param_var_init/dut.sv? r11u565repro/cases/UT/pc03_net_ctl/dut.sv? r11u565repro/cases/UT/pc08_func_arg_ctl/dut.sv? r11u565repro/cases/UT/ub03_net_bare_ctl/dut.sv? r11u565repro/cases/UT/ut03_net/dut.sv? r11u565repro/cases/UT/ut08_func_arg/dut.sv? r11u565repro/cases/UV/uv02_var_write/dut.sv? r11u565repro/cases/UV/uv03_var_bitsel/dut.sv? v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedCallShadowSkips565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: - (verified by v11u565repro)
 - switches: R11U565_OFF R11V565_OFF R11V565_UNITCALLELAB_OFF R11V565_UNITCALLSHADOW_OFF R11V565_UNITREFCONST_OFF
 - source: src/ExprEmit.cpp(1)
@@ -31674,7 +31674,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedTypeNoNetType565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: r11u565repro (verified by v11u565repro)
 - switches: R11U565_UNITCALL_OFF R11U565_UNITREF_OFF R11U565_UNITTYPENT_OFF R11U565_UNITTYPEPORT_OFF R11U565_UNITVARCOPY_OFF
 - source: not in the source
@@ -31682,7 +31682,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): r11u565repro/cases/UC/uc12_generate/dut.sv? r11u565repro/cases/UC/uc15_interface/dut.sv? r11u565repro/cases/UC/uc21_mod_and_gen/dut.sv? r11u565repro/cases/UC/uc22_iface_and_mod/dut.sv? r11u565repro/cases/UC/uc24_iface_first_name/dut.sv? r11u565repro/cases/UC/uc25_interface_bare_ctl/dut.sv? r11u565repro/cases/UC/uc26_generate_bare_ctl/dut.sv? r11u565repro/cases/UP/up03_param_localparam/dut.sv? r11u565repro/cases/UP/up04_param_range/dut.sv? r11u565repro/cases/UP/up05_param_alone/dut.sv? r11u565repro/cases/UP/up07_param_call_arg/dut.sv? r11u565repro/cases/UP/up09_param_var_init/dut.sv? r11u565repro/cases/UT/pc03_net_ctl/dut.sv? r11u565repro/cases/UT/pc08_func_arg_ctl/dut.sv? r11u565repro/cases/UT/ub03_net_bare_ctl/dut.sv? r11u565repro/cases/UT/ut03_net/dut.sv? r11u565repro/cases/UT/ut08_func_arg/dut.sv? r11u565repro/cases/UV/uv02_var_write/dut.sv? r11u565repro/cases/UV/uv03_var_bitsel/dut.sv? v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedTypePortVar565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: r11u565repro (verified by v11u565repro)
 - switches: R11U565_UNITCALL_OFF R11U565_UNITREF_OFF R11U565_UNITTYPENT_OFF R11U565_UNITTYPEPORT_OFF R11U565_UNITVARCOPY_OFF
 - source: src/TypeEmit.cpp(1)
@@ -31690,7 +31690,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): r11u565repro/cases/UC/uc12_generate/dut.sv? r11u565repro/cases/UC/uc15_interface/dut.sv? r11u565repro/cases/UC/uc21_mod_and_gen/dut.sv? r11u565repro/cases/UC/uc22_iface_and_mod/dut.sv? r11u565repro/cases/UC/uc24_iface_first_name/dut.sv? r11u565repro/cases/UC/uc25_interface_bare_ctl/dut.sv? r11u565repro/cases/UC/uc26_generate_bare_ctl/dut.sv? r11u565repro/cases/UP/up03_param_localparam/dut.sv? r11u565repro/cases/UP/up04_param_range/dut.sv? r11u565repro/cases/UP/up05_param_alone/dut.sv? r11u565repro/cases/UP/up07_param_call_arg/dut.sv? r11u565repro/cases/UP/up09_param_var_init/dut.sv? r11u565repro/cases/UT/pc03_net_ctl/dut.sv? r11u565repro/cases/UT/pc08_func_arg_ctl/dut.sv? r11u565repro/cases/UT/ub03_net_bare_ctl/dut.sv? r11u565repro/cases/UT/ut03_net/dut.sv? r11u565repro/cases/UT/ut08_func_arg/dut.sv? r11u565repro/cases/UV/uv02_var_write/dut.sv? r11u565repro/cases/UV/uv03_var_bitsel/dut.sv? v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedTypeVarAliasCopy565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: r11u565repro (verified by v11u565repro)
 - switches: R11U565_OFF R11U565_UNITCALL_OFF R11U565_UNITREF_OFF R11U565_UNITTYPENT_OFF R11U565_UNITTYPEPORT_OFF R11U565_UNITVARCOPY_OFF
 - source: src/TypeEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -31698,7 +31698,7 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): r11u565repro/cases/UC/uc12_generate/dut.sv? r11u565repro/cases/UC/uc15_interface/dut.sv? r11u565repro/cases/UC/uc21_mod_and_gen/dut.sv? r11u565repro/cases/UC/uc22_iface_and_mod/dut.sv? r11u565repro/cases/UC/uc24_iface_first_name/dut.sv? r11u565repro/cases/UC/uc25_interface_bare_ctl/dut.sv? r11u565repro/cases/UC/uc26_generate_bare_ctl/dut.sv? r11u565repro/cases/UP/up03_param_localparam/dut.sv? r11u565repro/cases/UP/up04_param_range/dut.sv? r11u565repro/cases/UP/up05_param_alone/dut.sv? r11u565repro/cases/UP/up07_param_call_arg/dut.sv? r11u565repro/cases/UP/up09_param_var_init/dut.sv? r11u565repro/cases/UT/pc03_net_ctl/dut.sv? r11u565repro/cases/UT/pc08_func_arg_ctl/dut.sv? r11u565repro/cases/UT/ub03_net_bare_ctl/dut.sv? r11u565repro/cases/UT/ut03_net/dut.sv? r11u565repro/cases/UT/ut08_func_arg/dut.sv? r11u565repro/cases/UV/uv02_var_write/dut.sv? r11u565repro/cases/UV/uv03_var_bitsel/dut.sv? v11u565repro/cases/VC/a02_port_conn/dut.sv? v11u565repro/cases/VC/a03_param_init/dut.sv? v11u565repro/cases/VC/a09_same_line/dut.sv? v11u565repro/cases/VC/a12_class_and_mod/dut.sv? v11u565repro/cases/VC/a14_initial_always/dut.sv? v11u565repro/cases/VC/a15_task_func_mod/dut.sv? v11u565repro/cases/VC/a19_two_funcs_mods/dut.sv? v11u565repro/cases/VC/a22_param_before_func/dut.sv? v11u565repro/cases/VC/a25_port_conn_zz/dut.sv? v11u565repro/cases/VC/a26_port_conn_then_assign/dut.sv? v11u565repro/cases/VC/a32_iface_port_conn/dut.sv? v11u565repro/cases/VR/b01_range_sel/dut.sv? v11u565repro/cases/VR/b03_indexed/dut.sv? v11u565repro/cases/VR/b05_shadow/dut.sv? v11u565repro/cases/VR/b09_enum_member/dut.sv? v11u565repro/cases/VR/b10_func_arg_sys/dut.sv? v11u565repro/cases/VR/b12_net_init/dut.sv? v11u565repro/cases/VR/b17_pattern_count/dut.sv? v11u565repro/cases/VR/b18_size_cast/dut.sv? v11u565repro/cases/VR/b19_desc_indexed/dut.sv? v11u565repro/cases/VT/c05_dims/dut.sv? v11u565repro/cases/VT/c07_func_task_var/dut.sv? v11u565repro/cases/VT/c08_interface_var/dut.sv? v11u565repro/cases/VT/c10_two_insts_var/dut.sv? v11u565repro/cases/VT/c12_signed_vec/dut.sv? v11u565repro/cases/VT/c13_ref_port/dut.sv?
 
 ### `unitScopedValueRefBare565`
-- commits: none on this branch
+- commits: a531f394e
 - pass: r11u565repro (verified by v11u565repro)
 - switches: R11U565_OFF R11U565_UNITCALL_OFF R11U565_UNITREF_OFF R11U565_UNITTYPENT_OFF R11U565_UNITTYPEPORT_OFF R11U565_UNITVARCOPY_OFF R11V565_OFF R11V565_UNITCALLELAB_OFF R11V565_UNITCALLSHADOW_OFF R11V565_UNITREFCONST_OFF
 - source: src/ExprEmit.cpp(1)
