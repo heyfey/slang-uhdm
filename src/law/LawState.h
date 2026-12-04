@@ -1274,4 +1274,14 @@ inline std::set<const UHDM::any*>& structCallRefConsts573() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 569
+// § modTdMemberCloneUnreduced569: the member clones the law left unreduced.
+// § anonChainCloneRefs569v (R11V569_ANONCHAIN_OFF) prefixes their alias ref
+// and bound references when § anonMemberRefChainName134 prefixes the member
+// that holds them.
+inline std::set<const UHDM::any*>& modTdMemberClones569() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

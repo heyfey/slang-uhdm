@@ -21461,6 +21461,45 @@ bool UhdmExporter::isTypeParamAnonAggDefault35(const Scope& aggScope) const {
     return false;
 }
 
+// § anonChainCloneRefs569v (v11u569, R11V569_ANONCHAIN_OFF) — the member
+// clone § modTdMemberCloneUnreduced569 leaves unreduced inside an ANONYMOUS
+// aggregate that is itself a member's type names its alias ref and its bound
+// references through the containing member, like that aggregate's member
+// refs (§ anonMemberRefChainName134 below): Surelog stores no full name on
+// them either, BaseClass::ComputeFullName walks the parent chain (the clone
+// parents at its member, CompileType.cpp:905-923), so golden reads
+// `work@dut.s_t.in.a.t_t.W` where the clone's own build wrote `a.t_t.W`.
+// Grid tools/probe/v11u569repro/cases/AN.
+static void anonChainCloneRefs569v(UHDM::logic_typespec* cl, const std::string& pfx,
+                                   const std::string& sep) {
+    // Only the names the clone's own build wrote bare (`a.t_t`, `a.t_t.W`):
+    // a system-call argument and a hier_path bound are already named by
+    // their own builders, equal to golden (grid AN an_clog2, an_cfg).
+    auto pre = [&](auto* o) {
+        std::string cur(o->VpiFullName());
+        if (!cur.empty() && cur.find("work@") == std::string::npos)
+            o->VpiFullName(pfx + sep + cur);
+    };
+    std::function<void(UHDM::any*)> walk = [&](UHDM::any* e) {
+        if (!e)
+            return;
+        if (e->UhdmType() == UHDM::uhdmref_obj)
+            pre((UHDM::ref_obj*)e);
+        else if (e->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ops = ((UHDM::operation*)e)->Operands())
+                for (auto* o : *ops)
+                    walk(o);
+    };
+    if (auto* al = cl->Typedef_alias())
+        pre(al);
+    if (auto* rs = cl->Ranges())
+        for (auto* r : *rs) {
+            walk(r->Left_expr());
+            walk(r->Right_expr());
+        }
+    lawTrace(569, "§ anonChainCloneRefs569v", pfx);
+}
+
 // § anonMemberRefChainName134 (r11u134) — A MEMBER REFERENCE INSIDE AN
 // ANONYMOUS STRUCT/UNION THAT IS ITSELF A MEMBER'S TYPE IS NAMED THROUGH THE
 // CONTAINING MEMBER.  Surelog stores no full name on a typespec_member's
@@ -21509,6 +21548,11 @@ static void anonMemberRefPrefix134(UHDM::typespec* fts, UHDM::typespec_member* t
                     continue;
                 r->VpiFullName(pfx + sep + cur);
                 auto* a = r->Actual_typespec();
+                // § anonChainCloneRefs569v (helper above).
+                if (a && a->UhdmType() == UHDM::uhdmlogic_typespec &&
+                    modTdMemberClones569().count(a) &&
+                    fixOn(569, "R11V569_ANONCHAIN_OFF"))
+                    anonChainCloneRefs569v((UHDM::logic_typespec*)a, pfx, sep);
                 if (!a || !a->VpiName().empty() || a->VpiParent() != m)
                     continue;
                 if (a->UhdmType() == UHDM::uhdmstruct_typespec &&
@@ -21574,6 +21618,36 @@ static bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation 
         }
     }
     return last == 1;
+}
+
+// § modTdMemberCloneUnreduced569 — the predicate: the member's typedef is
+// declared directly in a module / interface / program body, the aggregate
+// being built (a struct or union, named or anonymous, possibly nested in
+// another aggregate) is declared in that same body, and no clone context
+// (cast, parameter or operation clone) is active.
+static bool modTdMemberUnreduced569(const slang::ast::TypeAliasType& ta,
+                                    const slang::ast::Scope& agg, bool cloneCtx) {
+    if (cloneCtx)
+        return false;
+    auto* ps = ta.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    const slang::ast::Scope* home = nullptr;
+    for (auto* sc = agg.asSymbol().getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope()) {
+        auto k = sc->asSymbol().kind;
+        if (k == SymbolKind::PackedStructType || k == SymbolKind::UnpackedStructType ||
+            k == SymbolKind::PackedUnionType || k == SymbolKind::UnpackedUnionType)
+            continue;
+        home = sc;
+        break;
+    }
+    if (home != ps)
+        return false;
+    if (!lawOn(569, "R11U569_MODTDMEMBER_OFF"))
+        return false;
+    lawTrace(569, "§ modTdMemberCloneUnreduced569", std::string(ta.name));
+    return true;
 }
 
 // § topPkgMemberTdOfNamedElemShares279 (r11u279) — THE ELABORATED PACKAGE
@@ -22723,7 +22797,40 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     bool savedTfD9 = tfContext;
                     if (inPkgTypedefEmit && !pkgTopEmit)
                         tfContext = true;
+                    // § modTdMemberCloneUnreduced569 — decided before the
+                    // clone is built: its bound references are named through
+                    // the clone, `work@<def>.<struct>.<member>.<typedef>.<p>`
+                    // (golden `work@dut.s_t.a.t_t.W`).
+                    const bool unred569 =
+                        !(inPkgTypedefEmit && !pkgTopEmit) &&
+                        modTdMemberUnreduced569(
+                            *dta, structScope,
+                            castAggCloneCtx || structCloneMemberRefParent ||
+                                paramOpCloneCtx);
+                    std::string savedPfx569 = syntaxRefPrefix,
+                                savedSep569 = syntaxRefSep;
+                    const bool savedSym569 = structMemberSymBound;
+                    if (unred569) {
+                        // A named module aggregate already scoped its bound
+                        // names `<alias>.<member>` above; an anonymous one
+                        // (`struct packed { t_t a; } x;`, golden `a.t_t.W`)
+                        // starts at the member.  The clone adds its
+                        // typedef's name, and its bounds stay symbolic.
+                        if (!(structMemberSymBound && !aliasName.empty()))
+                            syntaxRefPrefix =
+                                (aliasName.empty() ? std::string()
+                                                   : aliasName + memberSep) +
+                                std::string(fm.name);
+                        syntaxRefPrefix += "." + std::string(dta->name);
+                        syntaxRefSep = ".";
+                        structMemberSymBound = true;
+                    }
                     auto* clD = makeTypespec(*dta, tgtSynD);
+                    if (unred569)
+                        modTdMemberClones569().insert(clD);
+                    structMemberSymBound = savedSym569;
+                    syntaxRefPrefix = savedPfx569;
+                    syntaxRefSep = savedSep569;
                     tfContext = savedTfD9;
                     bypassTypedefShare = false;
                     clD->VpiName(dta->name);
@@ -22742,6 +22849,27 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     // aggregate typedef too (rp32 op32_t.r4.funct3), which the
                     // listing-level cross-wire never sees.
                     bool foldD = !inPkgTypedefEmit || pkgTopEmit;
+                    // § modTdMemberCloneUnreduced569 (R11U569_MODTDMEMBER_OFF)
+                    // — a member written with a vector typedef declared in a
+                    // MODULE (interface, program) body, of an aggregate
+                    // typedef of that same body, keeps the typedef's own
+                    // UNREDUCED range and binds its alias to the shared
+                    // typedef object; no folded twin.  Surelog compiles a
+                    // module's data declarations with Reduce::No
+                    // (CompileModule.cpp:1000-1004 -> compileTypeDef,
+                    // CompileHelper.cpp:2530), so the typedef's typespec
+                    // keeps `W-1` as an operation; the member reaches it
+                    // through compileDatastructureTypespec's SimpleType arm,
+                    // which clone_tree()s that very typespec and points the
+                    // clone's Typedef_alias at it (CompileType.cpp:905-923).
+                    // The aggregate is compiled once, so every view (and
+                    // every overridden instance) reads the unreduced clone.
+                    // A package typedef (folded at package compile,
+                    // CompileHelper.cpp:1035) and the clone contexts (cast,
+                    // parameter and operation clones) abstain.  Grid
+                    // tools/probe/r11u569repro/cases/a1.
+                    if (unred569)
+                        foldD = false;
                     UHDM::typespec* twD = nullptr;
                     if (castAggCloneCtx) {
                         // A CAST clone tree's vector-typedef member binds a
@@ -23262,6 +23390,31 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         bool v;
         ~SymBoundRestore35() { e.structMemberSymBound = v; }
     } sbr35{*this, savedSymBound35};
+    // § modUnionMemberSymBound569 (R11U569_UNIONSYMBOUND_OFF) — a NAMED union
+    // typedef declared directly in a module (interface, program) body keeps
+    // its members' packed-dim OPERATION bounds symbolic, like the struct
+    // builder's module-named-typedef rule: the module's data declarations
+    // compile with Reduce::No (Surelog CompileModule.cpp:1000-1004), and
+    // compileTypespec's Struct_union arm, one arm for both keywords, hands
+    // that `reduce` to every member range (CompileType.cpp:1323,
+    // compileRanges reduces only under Reduce::Yes, CompileExpression.cpp).
+    // This builder never derived the flag.  Grid
+    // tools/probe/r11u569repro/cases/a1 union_member, union_inline.
+    if (!structMemberSymBound) {
+        bool named569 = false;
+        for (auto sn = unionScope.asSymbol().getSyntax(); sn; sn = sn->parent)
+            if (sn->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                named569 = true;
+                break;
+            }
+        auto* ps569 = unionScope.asSymbol().getParentScope();
+        if (named569 && ps569 && ps569->asSymbol().kind == SymbolKind::InstanceBody &&
+            lawOn(569, "R11U569_UNIONSYMBOUND_OFF")) {
+            lawTrace(569, "§ modUnionMemberSymBound569",
+                     std::string(unionScope.asSymbol().name));
+            structMemberSymBound = true;
+        }
+    }
     auto* members = s.MakeTypespec_memberVec();
     for (auto& fm : unionScope.members()) {
         if (fm.kind != SymbolKind::Field)
@@ -23855,7 +24008,40 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     bool savedTfD9 = tfContext;
                     if (inPkgTypedefEmit && !pkgTopEmit)
                         tfContext = true;
+                    // § modTdMemberCloneUnreduced569 — decided before the
+                    // clone is built: its bound references are named through
+                    // the clone, `work@<def>.<struct>.<member>.<typedef>.<p>`
+                    // (golden `work@dut.s_t.a.t_t.W`).
+                    const bool unred569 =
+                        !(inPkgTypedefEmit && !pkgTopEmit) &&
+                        modTdMemberUnreduced569(
+                            *dta, unionScope,
+                            castAggCloneCtx || structCloneMemberRefParent ||
+                                paramOpCloneCtx);
+                    std::string savedPfx569 = syntaxRefPrefix,
+                                savedSep569 = syntaxRefSep;
+                    const bool savedSym569 = structMemberSymBound;
+                    if (unred569) {
+                        // A named module aggregate already scoped its bound
+                        // names `<alias>.<member>` above; an anonymous one
+                        // (`struct packed { t_t a; } x;`, golden `a.t_t.W`)
+                        // starts at the member.  The clone adds its
+                        // typedef's name, and its bounds stay symbolic.
+                        if (!(structMemberSymBound && !aliasName.empty()))
+                            syntaxRefPrefix =
+                                (aliasName.empty() ? std::string()
+                                                   : aliasName + memberSep) +
+                                std::string(fm.name);
+                        syntaxRefPrefix += "." + std::string(dta->name);
+                        syntaxRefSep = ".";
+                        structMemberSymBound = true;
+                    }
                     auto* clD = makeTypespec(*dta, tgtSynD);
+                    if (unred569)
+                        modTdMemberClones569().insert(clD);
+                    structMemberSymBound = savedSym569;
+                    syntaxRefPrefix = savedPfx569;
+                    syntaxRefSep = savedSep569;
                     tfContext = savedTfD9;
                     bypassTypedefShare = false;
                     clD->VpiName(dta->name);
@@ -23874,6 +24060,10 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     // aggregate typedef too (rp32 op32_t.r4.funct3), which the
                     // listing-level cross-wire never sees.
                     bool foldD = !inPkgTypedefEmit || pkgTopEmit;
+                    // § modTdMemberCloneUnreduced569 — the union builder's
+                    // twin of the struct arm above.
+                    if (unred569)
+                        foldD = false;
                     UHDM::typespec* twD = nullptr;
                     if (castAggCloneCtx) {
                         // A CAST clone tree's vector-typedef member binds a
