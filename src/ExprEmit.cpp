@@ -31238,6 +31238,37 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     return hp413;
                 }
             }
+            // § unitScopedValueRefBare565 (r11u565, R11U565_UNITREF_OFF; grid
+            // tools/probe/r11u565repro/cases, cases tests/probe/r11u565repro)
+            // -- A `$unit::name` READ IN AN EXPRESSION IS THE BARE NAME,
+            // LOCATED AT THE NAME AND BOUND TO NOTHING.  Surelog v1.92's
+            // compileComplexFuncCall (CompileExpression.cpp:7029-7033, commit
+            // c7ac0a6abe) compiles a `$unit::` reference without arguments as
+            // compileExpression of the Class_scope_name node alone; that
+            // re-enters compileComplexFuncCall with the name and its empty
+            // paSelect sibling, whose arm (:7260-7290) mints a ref_obj named
+            // and full-named by the bare identifier, located at the
+            // identifier, and registers it for no binding at all (golden
+            // US/us03 `ref_obj (UNIT_K) 4:25-4:31`, no vpiActual; a $unit
+            // variable alike).  Ours bound the declaration and spanned
+            // `$unit::`.  A select, a member access, an lvalue and a constant
+            // expression take other arms: they abstain.
+            if (!inLhs && nv.symbol.getParentScope() &&
+                nv.symbol.getParentScope()->asSymbol().kind ==
+                    SymbolKind::CompilationUnit) {
+                if (auto* usn565 = unitScopedName565(expr.syntax);
+                    usn565 && unitScopedExprCtx565(expr.syntax) &&
+                    lawOn(565, "R11U565_UNITREF_OFF")) {
+                    std::string nm565(nv.symbol.name);
+                    lawTrace(565, "unitScopedValueRefBare565", nm565);
+                    auto* r565 = s.MakeRef_obj();
+                    r565->VpiName(nm565);
+                    r565->VpiFullName(nm565);
+                    r565->VpiParent(parent);
+                    setLoc(r565, usn565->right->sourceRange());
+                    return r565;
+                }
+            }
             // § assertLocalVarImplicitNet407 (r11u407, R11U407_ASSERTLOCALNET_OFF;
             // cases tests/probe/r11u407repro/cases/LV; sv-tests
             // chapter-16/16.10--sequence-local-var.sv and its -fail twin,
@@ -50406,6 +50437,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 else
                     setLoc(fc, expr.sourceRange);
+                // § unitScopedCallReparents565 (r11u565,
+                // R11U565_UNITCALL_OFF; grid tools/probe/r11u565repro/cases)
+                // -- A `$unit::f(...)` CALL IS LOCATED AT `$unit` AND TAKES
+                // THE SUBROUTINE AS ITS CHILD.  Surelog v1.92's
+                // compileComplexFuncCall (CompileExpression.cpp:7034-7053,
+                // commit c7ac0a6abe) looks the call up by its bare name, mints
+                // the func_call / task_call, runs `tf->VpiParent(call)` on the
+                // compilation-unit subroutine it found and locates the call at
+                // the Class_type_name token alone (`$unit`, golden US/us04
+                // 6:14-6:19), keeping the bare vpiName.  The reparenting is
+                // recorded here and applied design-final
+                // (unitScopedCallReparent565, UhdmExporter.cpp).
+                if (auto ps565 = sub.getParentScope();
+                    ps565 && ps565->asSymbol().kind == SymbolKind::CompilationUnit &&
+                    expr.syntax &&
+                    expr.syntax->kind == syntax::SyntaxKind::InvocationExpression &&
+                    unitScopedName565(
+                        expr.syntax->as<syntax::InvocationExpressionSyntax>().left) &&
+                    lawOn(565, "R11U565_UNITCALL_OFF")) {
+                    lawTrace(565, "unitScopedCallReparents565", std::string(sub.name));
+                    setLoc(fc, nameSpan(expr.sourceRange.start(), "$unit"));
+                    // § unitScopedCallShadowSkips565 (v11u565,
+                    // R11V565_UNITCALLSHADOW_OFF; decode at
+                    // unitScopedCallShadowed565, EmitHelpers.h): a call
+                    // Surelog binds to the caller's own or imported
+                    // subroutine of the bare name is no candidate.
+                    if (!(fixOn(565, "R11V565_UNITCALLSHADOW_OFF") &&
+                          unitScopedCallShadowed565(comp, expr.syntax, sub.name)))
+                        unitScopedCalls565().push_back({fc, &sub});
+                }
                 // Package functions: qualified calls carry the scoped name
                 // and anchor at the package-name token only.
                 // § defGenQualPkgCallBinds18 — and the WRITTEN QUALIFIER is

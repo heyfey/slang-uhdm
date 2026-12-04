@@ -830,7 +830,7 @@ lrm_type_operator,IDENTICAL,OK,OK,3,3,,
 lrm_udp_combinational,IDENTICAL,OK,OK,4,4,,
 lrm_udp_sequential,IDENTICAL,OK,OK,2,2,,
 lrm_unique0_case,IDENTICAL,OK,OK,80,80,,
-lrm_unit_scope,EQUIVALENT,OK,OK,12,12,nohier il,✅ Formal equivalence check PASSED for <work>/lrm_unit_scope/equiv/lrm_unit_scope
+lrm_unit_scope,IDENTICAL,OK,OK,12,12,,
 lrm_unpacked_array_concat,IDENTICAL,OK,OK,8,8,,
 lrm_unpacked_indexed_slice,IDENTICAL,OK,OK,32,32,,
 lrm_var_keyword,IDENTICAL,OK,OK,5,5,,

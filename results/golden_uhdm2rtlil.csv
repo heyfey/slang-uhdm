@@ -1661,8 +1661,8 @@ lrm_udp_sequential,default,CMP_EQUAL,,,equal
 lrm_udp_sequential,testflags,CMP_EQUAL,,,equal
 lrm_unique0_case,default,CMP_EQUAL,,,equal
 lrm_unique0_case,testflags,CMP_EQUAL,,,equal
-lrm_unit_scope,default,CMP_NOTEQUAL,decompile:,,
-lrm_unit_scope,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_unit_scope,default,CMP_EQUAL,,,equal
+lrm_unit_scope,testflags,CMP_EQUAL,,,equal
 lrm_unpacked_array_concat,default,CMP_EQUAL,,,equal
 lrm_unpacked_array_concat,testflags,CMP_EQUAL,,,equal
 lrm_unpacked_indexed_slice,default,CMP_EQUAL,,,equal

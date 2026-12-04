@@ -3357,6 +3357,180 @@ inline int32_t unpackedAliasNetType65(const Symbol& internal) {
     return vpiNet;
 }
 
+// ---------------------------------------------------------------- pass 565
+// `$unit::name` (IEEE 1800-2023 3.12.1 / 26.5): the ScopedName whose left is
+// the `$unit` keyword, joined by `::`, and whose right is a plain identifier.
+// Surelog v1.92 (commit c7ac0a6abe) parses it as a class scope with no class
+// or package called `$unit`; slang resolves it to the compilation-unit
+// declaration.  Null for any other syntax.
+inline const slang::syntax::ScopedNameSyntax* unitScopedName565(
+    const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!n || n->kind != SK::ScopedName)
+        return nullptr;
+    auto& sn = n->as<slang::syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != slang::parsing::TokenKind::DoubleColon || !sn.left ||
+        sn.left->kind != SK::UnitScope || !sn.right ||
+        sn.right->kind != SK::IdentifierName)
+        return nullptr;
+    return &sn;
+}
+
+// § unitScopedValueRefBare565's context: true when the `$unit::name` read
+// `n` stands alone (not the base of a select, a member access, a call or a
+// deeper scope) in an EXPRESSION Surelog's grammar writes as `expression`
+// (a continuous assignment, a statement), where its `primary` arm hands the
+// name to compileComplexFuncCall.  A declaration, a parameter value or a
+// dimension is a `constant_expression` (Surelog's Constant_primary arm,
+// CompileExpression.cpp:4384, writes `$unit::name` whole there): false.  A
+// variable's initializer is an expression too.
+inline bool unitScopedExprCtx565(const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!n || !n->parent)
+        return false;
+    switch (n->parent->kind) {
+    case SK::ElementSelectExpression:
+    case SK::MemberAccessExpression:
+    case SK::InvocationExpression:
+    case SK::ScopedName:
+    case SK::ElementSelect:
+        return false;
+    default:
+        break;
+    }
+    for (const slang::syntax::SyntaxNode *c = n, *p = n->parent; p; c = p, p = p->parent) {
+        // v11u565 (fixOn R11V565_UNITREFCONST_OFF): the constant_expression
+        // slots INSIDE an expression -- both bounds of a `[a:b]`
+        // part-select (Surelog's constant_range), the width of an indexed
+        // `[b+:w]` / `[b-:w]` (indexed_range: expression part_select_op
+        // constant_expression) and the count of a `'{N{...}}` pattern --
+        // are written whole by Surelog like any constant expression (golden
+        // v11u565repro b01 `ref_obj (work@dut.a.$unit::K)`, b03/b19 the
+        // width `$unit::W`, b17 the count); the indexed base is an
+        // expression (b03/b19 base `ref_obj (K)`, the law's).
+        if (fixOn(565, "R11V565_UNITREFCONST_OFF")) {
+            if (p->kind == SK::SimpleRangeSelect)
+                return false;
+            if ((p->kind == SK::AscendingRangeSelect ||
+                 p->kind == SK::DescendingRangeSelect) &&
+                c == p->as<slang::syntax::RangeSelectSyntax>().right.get())
+                return false;
+            if (p->kind == SK::ReplicatedAssignmentPattern &&
+                c == p->as<slang::syntax::ReplicatedAssignmentPatternSyntax>()
+                         .countExpr.get())
+                return false;
+        }
+        if (p->kind == SK::ContinuousAssign ||
+            slang::syntax::StatementSyntax::isKind(p->kind))
+            return true;
+        switch (p->kind) {
+        case SK::EqualsValueClause:
+            // A variable's initializer is an `expression` (golden UP/up09
+            // `int v = $unit::K;`); any other initializer abstains.
+            return p->parent && p->parent->kind == SK::Declarator &&
+                   p->parent->parent &&
+                   p->parent->parent->kind == SK::DataDeclaration;
+        case SK::DataDeclaration:
+        case SK::NetDeclaration:
+        case SK::ParameterDeclaration:
+        case SK::ParameterDeclarationStatement:
+        case SK::TypeParameterDeclaration:
+        case SK::VariableDimension:
+        case SK::Declarator:
+        case SK::LocalVariableDeclaration:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § unitScopedCallElabAbstains565 (v11u565): true when a `$unit::f(...)`
+// call is written where Surelog v1.92 compiles it at ELABORATION, after every
+// definition's compile: a port connection or a parameter override of an
+// instance (NetlistElaboration.cpp:1529, DesignElaboration.cpp), a module
+// variable's or net's declaration initializer (NetlistElaboration.cpp:2328
+// sig->getDefaultValue()), a parameter value, or any item of a program
+// (programs compile after every module, CompileDesign.cpp:1742, and their
+// calls land in the program instance).  Golden v11u565repro a01, a21-a23,
+// a25, a26, a28, a29, a31: the subroutine hangs under that call (or under a
+// call reduced away, full names bare), which the definition-order rank does
+// not model.
+inline bool unitScopedCallElabSite565(const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    for (const slang::syntax::SyntaxNode* p = n ? n->parent : nullptr; p; p = p->parent) {
+        switch (p->kind) {
+        case SK::HierarchyInstantiation:
+        case SK::ParameterValueAssignment:
+        case SK::ParameterDeclaration:
+        case SK::ParameterDeclarationStatement:
+        case SK::NetDeclaration:
+        case SK::ProgramDeclaration:
+            return true;
+        case SK::DataDeclaration:
+            if (p->parent && (p->parent->kind == SK::ModuleDeclaration ||
+                              p->parent->kind == SK::InterfaceDeclaration))
+                return true;
+            break;
+        case SK::FunctionDeclaration:
+        case SK::TaskDeclaration:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § unitScopedCallShadowSkips565 (v11u565): true when the bare name of a
+// `$unit::name(...)` call is declared as a task or function of the module,
+// interface or program that writes the call, or is imported there from a
+// package that declares it (`import p::*;` / `import p::name;`, header or
+// body).  Surelog v1.92's compileComplexFuncCall looks the call up by its
+// BARE name from the calling component (CompileExpression.cpp:7037-7039,
+// getTaskFunc(basename, component, ...)), which finds the component's own or
+// the imported subroutine before the compilation unit's, so `tf->VpiParent`
+// (:7050) moves THAT subroutine and the `$unit` one stays a design listing
+// with its bare names (golden v11u565repro a33 `function (f)` beside
+// `function (work@dut.f)`, a34 beside `function (p::f)`).
+inline bool unitScopedCallShadowed565(const slang::ast::Compilation& comp,
+                                      const slang::syntax::SyntaxNode* call,
+                                      std::string_view name) {
+    using SK = slang::syntax::SyntaxKind;
+    const slang::syntax::SyntaxNode* m = call;
+    while (m && m->kind != SK::ModuleDeclaration && m->kind != SK::InterfaceDeclaration &&
+           m->kind != SK::ProgramDeclaration)
+        m = m->parent;
+    if (!m)
+        return false;
+    auto& md = m->as<slang::syntax::ModuleDeclarationSyntax>();
+    auto imports = [&](const slang::syntax::PackageImportDeclarationSyntax& id) {
+        for (auto* it : id.items) {
+            auto item = it->item.valueText();
+            if (item != "*" && item != name)
+                continue;
+            if (auto* pk = comp.getPackage(it->package.valueText()); pk && pk->find(name))
+                return true;
+        }
+        return false;
+    };
+    for (auto* id : md.header->imports)
+        if (imports(*id))
+            return true;
+    for (auto* mem : md.members) {
+        if (mem->kind == SK::PackageImportDeclaration &&
+            imports(mem->as<slang::syntax::PackageImportDeclarationSyntax>()))
+            return true;
+        if ((mem->kind == SK::FunctionDeclaration || mem->kind == SK::TaskDeclaration) &&
+            mem->as<slang::syntax::FunctionDeclarationSyntax>()
+                    .prototype->name->getLastToken()
+                    .valueText() == name)
+            return true;
+    }
+    return false;
+}
+
 inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
     // § defVarKwNoNetType525 (r11u525; cases
     // tools/probe/r11u525repro/cases/V) — § caImportedPkgDefNetTypeVar80's
@@ -3418,7 +3592,20 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
             if (dt0->getType().getCanonicalType().kind ==
                 SymbolKind::PredefinedIntegerType)
                 return 0;
-            if (dt0->getType().kind == SymbolKind::TypeAlias && !dummyChain67) {
+            // § unitScopedTypeNoNetType565: a `$unit::T` net (an input or
+            // inout port) is the scoped form, the declared-type arm's.  A
+            // body net declaration (`wire $unit::T w;`) abstains (UT/ut03, a
+            // residue: golden prints no net type there either, as for the
+            // package-qualified pc03).
+            const bool unit565 =
+                !(internal.getSyntax() && internal.getSyntax()->parent &&
+                  internal.getSyntax()->parent->kind == syntax::SyntaxKind::NetDeclaration) &&
+                dt0->getTypeSyntax() &&
+                dt0->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                unitScopedName565(
+                    dt0->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name) &&
+                lawOn(565, "R11U565_UNITTYPENT_OFF");
+            if (dt0->getType().kind == SymbolKind::TypeAlias && !dummyChain67 && !unit565) {
                 auto& ta1 = dt0->getType().as<TypeAliasType>();
                 auto ck1 = ta1.targetType.getType().getCanonicalType().kind;
                 if (auto ps1 = ta1.getParentScope();
@@ -3565,6 +3752,24 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
                         if (auto sc = la->as<TypeAliasType>().getParentScope();
                             sc && sc->asSymbol().kind == SymbolKind::Package)
                             return 0;
+                    // § unitScopedTypeNoNetType565 (r11u565,
+                    // R11U565_UNITTYPENT_OFF; grid tools/probe/r11u565repro/
+                    // cases) -- `$unit::T` is the same paClass_scope written
+                    // form as `pkg::T` (CompileHelper's Class_scope arm), so
+                    // the definition view's net prints no vpiNetType either
+                    // (golden US/us02 `output $unit::word_t z`, UT/ut02 a
+                    // body `$unit::word_t v`); v1.92 resolves the typespec as
+                    // the bare name's (CompileType.cpp:1656-1662, commit
+                    // c7ac0a6abe).  The bare spelling keeps 36.
+                    if (la->kind == SymbolKind::TypeAlias &&
+                        unitScopedName565(tsyn->as<syntax::NamedTypeSyntax>().name))
+                        if (auto sc = la->as<TypeAliasType>().getParentScope();
+                            sc && sc->asSymbol().kind == SymbolKind::CompilationUnit &&
+                            lawOn(565, "R11U565_UNITTYPENT_OFF")) {
+                            lawTrace(565, "unitScopedTypeNoNetType565",
+                                     std::string(internal.name));
+                            return 0;
+                        }
                     // § aliasBindSimpleType67 LAW B — a chain that stops at a
                     // never-rebound DummyType is not rewritten, and a bare
                     // named type carries no net type of its own.

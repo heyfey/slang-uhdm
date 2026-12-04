@@ -2775,6 +2775,256 @@ static void aggCopyNames458(UHDM::Serializer& s) {
 // Anonymous struct and union actuals only (an overriding named typedef is
 // § contAssignLhsTsUnparented134's).  Grid tools/probe/r11u273repro/cases/TP.
 // Switch R11U273_TPSTRUCTNET_OFF.
+// § unitScopedCallReparents565 (r11u565, R11U565_UNITCALL_OFF; grid
+// tools/probe/r11u565repro/cases, cases tests/probe/r11u565repro) -- A
+// `$unit` SUBROUTINE CALLED AS `$unit::f(...)` HANGS UNDER THE CALL SURELOG
+// COMPILED LAST.  Surelog v1.92's compileComplexFuncCall
+// (CompileExpression.cpp:7050, commit c7ac0a6abe) runs `tf->VpiParent(call)`
+// on the compilation-unit function or task every `$unit::` call finds, so the
+// design's listing ends under the call compiled last, and Surelog stores no
+// full name on it or on what it owns: the reader synthesizes them through the
+// call's chain (BaseClass::ComputeFullName skips the call itself), golden
+// US/us04 `function (work@dut.unit_mix)`, its return variable and its
+// formals' typespec references `work@dut.unit_mix`, `work@dut.unit_mix.a`.
+// The order, measured on golden (grid UC): the compilation unit's own
+// subroutines first, then the module definitions by name (uc08/uc09: `zz`
+// after `aa`, either declaration order; uc13), within one definition its
+// subroutines before its items (uc18/uc19) and the items in source order
+// (uc16/uc17).  A call in a generate block is compiled at elaboration, later
+// than all of these (uc12, uc21: `work@dut.g.f`), and a call from a package
+// or a class is not measured: either one present, the subroutine is left
+// where it is.  The elaborated view's calls (the instances' copies) are not
+// compile sites.  Ours kept the listing under the design and stored the bare
+// chain names (`unit_mix`, `unit_mix.a`); every name in the subroutine's
+// subtree that reads the old chain takes the new one.
+static void unitScopedCallReparent565(UHDM::design* d, UHDM::Serializer& s,
+                                      const std::set<std::string>& elabSubs) {
+    auto& calls = unitScopedCalls565();
+    if (!d || calls.empty()) {
+        calls.clear();
+        return;
+    }
+    // BaseClass::ComputeFullName's per-link name and walk.
+    auto linkName = [](const UHDM::BaseClass* a,
+                       const UHDM::BaseClass* child) -> std::string_view {
+        const UHDM::BaseClass* ap = a->VpiParent();
+        auto t = a->UhdmType();
+        bool skip = (ap && ap->UhdmType() == UHDM::uhdmref_obj) ||
+                    t == UHDM::uhdmmethod_func_call ||
+                    t == UHDM::uhdmmethod_task_call || t == UHDM::uhdmfunc_call ||
+                    t == UHDM::uhdmtask_call || t == UHDM::uhdmsys_func_call ||
+                    t == UHDM::uhdmsys_task_call;
+        if (child) {
+            auto ct = child->UhdmType();
+            if (ct == UHDM::uhdmbit_select && t == UHDM::uhdmport)
+                skip = true;
+            if (ct == UHDM::uhdmref_obj &&
+                (t == UHDM::uhdmbit_select || t == UHDM::uhdmindexed_part_select ||
+                 t == UHDM::uhdmhier_path))
+                skip = true;
+        }
+        if (skip)
+            return {};
+        return a->VpiName().empty() ? a->VpiDefName() : a->VpiName();
+    };
+    auto chainName = [&](const UHDM::BaseClass* e) {
+        std::vector<std::string_view> names;
+        bool column = false;
+        const UHDM::BaseClass* child = nullptr;
+        for (const UHDM::BaseClass* a = e; a; child = a, a = a->VpiParent()) {
+            auto t = a->UhdmType();
+            if (t == UHDM::uhdmdesign)
+                break;
+            if (t == UHDM::uhdmpackage || t == UHDM::uhdmclass_defn)
+                column = true;
+            auto nm = linkName(a, child);
+            if (!nm.empty())
+                names.push_back(nm);
+        }
+        std::string out;
+        for (auto it = names.rbegin(); it != names.rend(); ++it) {
+            if (!out.empty())
+                out += column ? "::" : ".";
+            out += *it;
+        }
+        return out;
+    };
+    // The full-name field of an object that has one (the classes UHDM gives
+    // a vpiFullName), read and written.
+    auto getFull = [](UHDM::BaseClass* o, std::string& out) {
+        if (auto* x = any_cast<UHDM::scope*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::ref_obj*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::ref_typespec*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::variables*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::nets*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::parameter*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::type_parameter*>(o))
+            out = std::string(x->VpiFullName());
+        else if (auto* x = any_cast<UHDM::hier_path*>(o))
+            out = std::string(x->VpiFullName());
+        else
+            return false;
+        return true;
+    };
+    auto setFull = [](UHDM::BaseClass* o, const std::string& v) {
+        if (auto* x = any_cast<UHDM::scope*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::ref_obj*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::ref_typespec*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::variables*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::nets*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::parameter*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::type_parameter*>(o))
+            x->VpiFullName(v);
+        else if (auto* x = any_cast<UHDM::hier_path*>(o))
+            x->VpiFullName(v);
+    };
+    std::set<const UHDM::BaseClass*> defs;
+    if (auto* v = d->AllModules())
+        for (auto* m : *v)
+            defs.insert(m);
+    if (auto* v = d->AllInterfaces())
+        for (auto* m : *v)
+            defs.insert(m);
+    if (auto* v = d->AllPrograms())
+        for (auto* m : *v)
+            defs.insert(m);
+    // Rank of one call: {tier, definition name, in-subroutine, line, column};
+    // tier 0 a compilation-unit subroutine's body, 1 a definition; -1 not a
+    // compile site (an elaborated copy); -2 abstain (generate, package, class).
+    struct Rank {
+        int tier = -1;
+        std::string def;
+        int item = 0;
+        int line = 0, col = 0;
+        bool operator<(const Rank& o) const {
+            return std::tie(tier, def, item, line, col) <
+                   std::tie(o.tier, o.def, o.item, o.line, o.col);
+        }
+    };
+    auto rankOf = [&](const UHDM::tf_call* c) {
+        Rank r;
+        r.line = c->VpiLineNo();
+        r.col = c->VpiColumnNo();
+        bool inSub = false;
+        for (const UHDM::BaseClass* a = c->VpiParent(); a; a = a->VpiParent()) {
+            auto t = a->UhdmType();
+            if (t == UHDM::uhdmgen_scope || t == UHDM::uhdmgen_scope_array ||
+                t == UHDM::uhdmpackage || t == UHDM::uhdmclass_defn) {
+                r.tier = -2;
+                return r;
+            }
+            if (t == UHDM::uhdmfunction || t == UHDM::uhdmtask) {
+                if (a->VpiParent() == d) {
+                    r.tier = 0;
+                    return r;
+                }
+                inSub = true;
+                continue;
+            }
+            if (t == UHDM::uhdmmodule_inst || t == UHDM::uhdminterface_inst ||
+                t == UHDM::uhdmprogram) {
+                if (defs.count(a)) {
+                    r.tier = 1;
+                    r.def = std::string(((const UHDM::instance*)a)->VpiDefName());
+                    r.item = inSub ? 0 : 1;
+                }
+                return r;
+            }
+            if (t == UHDM::uhdmdesign)
+                return r;
+        }
+        return r;
+    };
+    std::vector<UHDM::task_func*> order;
+    std::map<UHDM::task_func*, std::pair<Rank, UHDM::tf_call*>> best;
+    std::set<UHDM::task_func*> abstain;
+    for (auto& rc : calls) {
+        UHDM::task_func* tf = nullptr;
+        if (rc.call->UhdmType() == UHDM::uhdmfunc_call)
+            tf = ((UHDM::func_call*)rc.call)->Function();
+        else if (rc.call->UhdmType() == UHDM::uhdmtask_call)
+            tf = ((UHDM::task_call*)rc.call)->Task();
+        if (!tf || tf->VpiParent() != d)
+            continue;
+        // § unitScopedCallElabAbstains565 (v11u565, R11V565_UNITCALLELAB_OFF;
+        // decode at unitScopedCallElabSite565, EmitHelpers.h): a `$unit::`
+        // call of this subroutine written where Surelog compiles it at
+        // elaboration (found in the syntax, emitted or folded away) is
+        // compiled after every one this rank orders; the subroutine is left
+        // where it is.
+        if (elabSubs.count(std::string(tf->VpiName()))) {
+            abstain.insert(tf);
+            lawTrace(565, "unitScopedCallElabAbstains565",
+                     "abstain " + std::string(tf->VpiName()));
+            continue;
+        }
+        Rank r = rankOf(rc.call);
+        if (r.tier == -2) {
+            abstain.insert(tf);
+            lawTrace(565, "unitScopedCallReparents565",
+                     "abstain " + std::string(tf->VpiName()));
+            continue;
+        }
+        if (r.tier < 0)
+            continue;
+        auto it = best.find(tf);
+        if (it == best.end()) {
+            order.push_back(tf);
+            best[tf] = {r, rc.call};
+        }
+        else if (!(r < it->second.first))
+            it->second = {r, rc.call};
+    }
+    calls.clear();
+    for (auto* tf : order) {
+        if (abstain.count(tf))
+            continue;
+        UHDM::tf_call* call = best[tf].second;
+        // The subroutine's subtree: every object whose parent chain reaches
+        // it below the design.
+        std::vector<UHDM::BaseClass*> owned;
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::BaseClass*)kv.first;
+            for (const UHDM::BaseClass* a = o; a; a = a->VpiParent()) {
+                if (a == tf) {
+                    owned.push_back(o);
+                    break;
+                }
+                if (a->UhdmType() == UHDM::uhdmdesign)
+                    break;
+            }
+        }
+        std::sort(owned.begin(), owned.end(),
+                  [](const UHDM::BaseClass* a, const UHDM::BaseClass* b) {
+                      return a->UhdmId() < b->UhdmId();
+                  });
+        std::vector<UHDM::BaseClass*> renamed;
+        for (auto* o : owned) {
+            std::string cur;
+            if (getFull(o, cur) && cur == chainName(o))
+                renamed.push_back(o);
+        }
+        tf->VpiParent(call);
+        for (auto* o : renamed)
+            setFull(o, chainName(o));
+        lawTrace(565, "unitScopedCallReparents565",
+                 std::string(tf->VpiName()) + " -> " + chainName(tf) + " (" +
+                     std::to_string(renamed.size()) + " names)");
+    }
+}
+
 static void typeParamStructLastNetParent273(UHDM::design* d,
                                             const slang::SourceManager* srcMgr = nullptr) {
     if (!d || !lawOn(273, "R11U273_TPSTRUCTNET_OFF"))
@@ -23729,6 +23979,39 @@ UHDM::design* UhdmExporter::exportDesign() {
                             portSig245.insert(a);
             }
             for (auto* o : objs245) {
+                // § unitScopedTypeVarAliasCopy565 (r11u565,
+                // R11U565_UNITVARCOPY_OFF; grid tools/probe/r11u565repro/
+                // cases UT) -- an ELABORATED variable written `$unit::T`
+                // (an ANSI or non-ANSI port, a body variable) binds an
+                // ALIASED, uninstanced copy of the $unit listing (golden
+                // US/us02 `output $unit::word_t z`, UT/ut01, ut02, ut07:
+                // `logic_typespec (word_t)` with a Typedef_alias to the
+                // listing and no vpiInstance), where the bare spelling keeps
+                // the listing for a port and binds an unaliased copy for a
+                // body variable.  Surelog v1.92's elabSignal compiles the
+                // Class_scope type with compileTypespec, whose `$unit` arm
+                // (CompileType.cpp:1656-1662, commit c7ac0a6abe) recurses on
+                // the bare name and so reaches compileDatastructureTypespec's
+                // SimpleType clone with its Typedef_alias, the clone a
+                // subroutine formal of the typedef gets (the shape-1 copy
+                // below).
+                if (unitScopedVars565().count(o) && lawOn(565, "R11U565_UNITVARCOPY_OFF")) {
+                    auto* v565 = (UHDM::variables*)o;
+                    auto* rt565 = v565->Typespec();
+                    auto* at565 = rt565 ? rt565->Actual_typespec() : nullptr;
+                    if (at565 && !unitTd245.count(at565) && at565->Typedef_alias() &&
+                        unitTd245.count(at565->Typedef_alias()->Actual_typespec())) {
+                        rt565->Actual_typespec(
+                            (UHDM::typespec*)at565->Typedef_alias()->Actual_typespec());
+                        at565 = rt565->Actual_typespec();
+                    }
+                    if (at565 && unitTd245.count(at565)) {
+                        lawTrace(565, "unitScopedTypeVarAliasCopy565",
+                                 std::string(v565->VpiFullName()));
+                        mk(rt565, 1);
+                        continue;
+                    }
+                }
                 if (portSig245.count(o))
                     continue;
                 // § clsPropWholeArrTd249 — a whole-array typedef class
@@ -33311,6 +33594,29 @@ UHDM::design* UhdmExporter::exportDesign() {
             lawTrace(552, "§ unitParamRefRhsTs552", "stamp " + std::string(u552.unitSym->name));
         }
         unitRefPas552().clear();
+        // § unitScopedCallReparents565 (law and decode at the function).
+        // § unitScopedCallElabAbstains565 (v11u565): the `$unit`
+        // subroutines some `$unit::` call names from an elaboration-compiled
+        // site (unitScopedCallElabSite565).
+        std::set<std::string> elab565;
+        if (!unitScopedCalls565().empty() &&
+            fixOn(565, "R11V565_UNITCALLELAB_OFF")) {
+            auto scan565 = [&](auto&& self, const syntax::SyntaxNode& node) -> void {
+                if (node.kind == syntax::SyntaxKind::InvocationExpression)
+                    if (auto* usn = unitScopedName565(
+                            node.as<syntax::InvocationExpressionSyntax>().left);
+                        usn && unitScopedCallElabSite565(&node))
+                        elab565.insert(std::string(
+                            usn->right->as<syntax::IdentifierNameSyntax>()
+                                .identifier.valueText()));
+                for (size_t i = 0, n = node.getChildCount(); i < n; i++)
+                    if (auto* ch = node.childNode(i))
+                        self(self, *ch);
+            };
+            for (auto& tree : comp.getSyntaxTrees())
+                scan565(scan565, tree->root());
+        }
+        unitScopedCallReparent565(d420, s, elab565);
         return d420;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))

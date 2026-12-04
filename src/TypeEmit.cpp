@@ -11213,6 +11213,26 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
                         syntax::SyntaxKind::IdentifierName)
                     pkgAliasPort = false;
             }
+        // § unitScopedTypePortVar565 (r11u565, R11U565_UNITTYPEPORT_OFF;
+        // grid tools/probe/r11u565repro/cases) -- a port written with a
+        // `$unit::T` type is the same `paClass_scope` m_type to Surelog's
+        // elabSignal as `pkg::T` (NetlistElaboration.cpp:2179, the isNet
+        // ladder's Class_scope arm), so it backs a VARIABLE in every
+        // direction, as § pkgScopedPortAnyDirVar77's package-scoped port does
+        // (golden US/us02 `output $unit::word_t z` logic_var, an input and a
+        // non-ANSI output alike); v1.92 compiles its typespec as the bare
+        // name's (CompileType.cpp:1656-1662, commit c7ac0a6abe).  The bare
+        // spelling of the same typedef stays a net.
+        if (!pkgAliasPort && t.kind == SymbolKind::TypeAlias)
+            if (auto sc = t.as<TypeAliasType>().getParentScope();
+                sc && sc->asSymbol().kind == SymbolKind::CompilationUnit)
+                if (auto tsyn = declared->getTypeSyntax();
+                    tsyn && tsyn->kind == syntax::SyntaxKind::NamedType &&
+                    unitScopedName565(tsyn->as<syntax::NamedTypeSyntax>().name) &&
+                    lawOn(565, "R11U565_UNITTYPEPORT_OFF")) {
+                    lawTrace(565, "unitScopedTypePortVar565", std::string(internal.name));
+                    pkgAliasPort = true;
+                }
     }
     // An ANSI port spelling `var` explicitly (input var logic i1) elaborates
     // as a logic_var; the same port without the keyword stays a net
@@ -11272,6 +11292,16 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         if (ct.isSigned() && declared->getType().kind != SymbolKind::TypeAlias &&
             !typeOpVarNoSign564(*declared))
             v->VpiSigned(true);
+        // § unitScopedTypeVarAliasCopy565 (recording side; the law at the
+        // design-final § unitTdLawS245 loop, UhdmExporter.cpp): a variable
+        // written with a `$unit::T` type.
+        if (auto& t565 = declared->getType(); t565.kind == SymbolKind::TypeAlias)
+            if (auto sc565 = t565.as<TypeAliasType>().getParentScope();
+                sc565 && sc565->asSymbol().kind == SymbolKind::CompilationUnit)
+                if (auto tsyn565 = declared->getTypeSyntax();
+                    tsyn565 && tsyn565->kind == syntax::SyntaxKind::NamedType &&
+                    unitScopedName565(tsyn565->as<syntax::NamedTypeSyntax>().name))
+                    unitScopedVars565().insert(v);
         return v;
     }
     // A NET of a predefined-integer type (wire integer x) stays a NET in

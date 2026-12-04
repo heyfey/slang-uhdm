@@ -1619,8 +1619,8 @@ UnitPython,default,SURELOG_FAIL,[   NOTE] : 0,,
 UnitPython,testflags,UNTRANSLATABLE,UHDM-relevant flag not implemented in slang-uhdm,-pythonevalscriptperfile -pythonevalscript,
 UnitQueue,default,SLANG_REJECT,third_party/Surelog/tests/UnitQueue/top.v:12:3: error: too many arguments for 'atoi'; expected 0 but 1 were provided,,
 UnitQueue,testflags,SLANG_REJECT,third_party/Surelog/tests/UnitQueue/top.v:12:3: error: too many arguments for 'atoi'; expected 0 but 1 were provided,,
-UnitScopeReferences,default,CMP_NOTEQUAL,decompile:,,
-UnitScopeReferences,testflags,CMP_NOTEQUAL,decompile:,,
+UnitScopeReferences,default,CMP_EQUAL,,,equal
+UnitScopeReferences,testflags,CMP_EQUAL,,,equal
 UnitSimpleIncludeAndMacros,default,SURELOG_FAIL,[   NOTE] : 16,,
 UnitSimpleIncludeAndMacros,testflags,SURELOG_FAIL,[   NOTE] : 6,,
 UnitSVA,default,SLANG_REJECT,third_party/Surelog/tests/UnitSVA/dut.sv:11:18: error: use of undeclared identifier 'up',,

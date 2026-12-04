@@ -1229,4 +1229,25 @@ inline std::set<const void*>& letActInFlight563() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 565
+// § unitScopedCallReparents565: every call written `$unit::f(...)` that the
+// emitter wrote, with the compilation-unit subroutine it names
+// (slang::ast::SubroutineSymbol), in emission order.  The design-final pass
+// reparents each subroutine's design listing to the call Surelog compiled
+// last.
+struct UnitScopedCall565 {
+    UHDM::tf_call* call = nullptr;
+    const void* sub = nullptr;
+};
+inline std::vector<UnitScopedCall565>& unitScopedCalls565() {
+    static std::vector<UnitScopedCall565> v;
+    return v;
+}
+// § unitScopedTypeVarAliasCopy565: the variables (UHDM::logic_var) makeVar
+// wrote for a declaration typed `$unit::T`.
+inline std::set<const UHDM::any*>& unitScopedVars565() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
