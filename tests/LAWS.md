@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3820. Cases in the gate: 38290, tied to one law 37039, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3135;
+Laws with a commit on this branch: 3146;
 laws with cases in the gate: 2822.
 
 ## 1. Laws
@@ -370,7 +370,7 @@ laws with cases in the gate: 2822.
 - cases in the evidence (tools/probe/): v11u420repro/cases/VP/vp01/dut.sv v11u420repro/cases/VP/vp05/dut.sv v11u420repro/cases/VP/vp07/dut.sv v11u420repro/cases/VP/vp08/dut.sv v11u420repro/cases/VP/vp09/dut.sv v11u420repro/cases/VP/vp10/dut.sv v11u420repro/cases/VP/vp14/dut.sv v11u420repro/cases/VP/vp16/dut.sv
 
 ### `ansiPortPackedArrFullSpan574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -6650,7 +6650,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r10earl65repro r10rgg17repro r10vearl71repro r11u574repro
 
 ### `connIpsBaseFoldFirstOperand574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ExprEmit.cpp(2)
@@ -7541,7 +7541,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r10earl32repro r10earl33repro r10earl_repro
 
 ### `defGenPsBoundSel574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -9603,7 +9603,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u574repro v11u574repro
 
 ### `elseArmPromotedKeepsSpan574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -10750,7 +10750,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u159verify r11u161gen
 
 ### `firstOrderedPathSel161`
-- commits: 35ed40565 166071341
+- commits: 55fec8ede 35ed40565 166071341
 - pass: -
 - source: src/ModuleEmit.cpp(3)
 - cases in the gate (tests/probe/): r11u173verify/cases/fo/f01_ordered_iface_struct_member r11u173verify/cases/fo/f03_ordered_concat_first r11u173verify/cases/fo/f04_ordered_param_and_ports_genblk r11u173verify/cases/fo/f05_empty_first_ordered r11u173verify/cases/fo/f06_partsel_first v11u164repro/cases/FO/f01_ordered_3lvl_first v11u164repro/cases/FO/f02_ordered_bitsel_first v11u164repro/cases/FO/f03_ordered_iface_member v11u164repro/cases/FO/f04_ordered_two_insts
@@ -11513,7 +11513,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u574repro
 
 ### `gateTermConstParentGate574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -14979,7 +14979,7 @@ laws with cases in the gate: 2822.
 - cases in the evidence (tools/probe/): r11u311repro/cases/GI/g30_pos_param_idx/dut.sv v11u311repro/cases/VP/vp01_two_in_one_stmt/dut.sv v11u311repro/cases/VP/vp03_named_param/dut.sv v11u311repro/cases/VP/vp06_macro_terminal/dut.sv v11u311repro/cases/VP/vp08_param_idx/dut.sv v11u311repro/cases/VP/vp18_arrport_elem_positional/dut.sv
 
 ### `ifaceFirstOrderedPathSel574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -15288,7 +15288,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u111repro r11u115repro r11u1repro r11u36repro r11v4repro
 
 ### `ifacePortViewSuKeyword574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -17323,7 +17323,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u563repro r11u574repro
 
 ### `letElabCloneActualParent574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ExprEmit.cpp(1) src/ModuleEmit.cpp(2)
@@ -22835,7 +22835,7 @@ laws with cases in the gate: 2822.
 - cases in the evidence (tools/probe/): v11u542repro/cases/A/b02_fn_init_param/dut.sv? v11u542repro/cases/A/b04_imported/dut.sv? v11u542repro/cases/A/b05_unpacked_arr/dut.sv? v11u542repro/cases/A/b06_nested_call/dut.sv? v11u542repro/cases/A/b07_call_in_op/dut.sv? v11u542repro/cases/A/b10_unit_param/dut.sv? v11u542repro/cases/A/b11_module_param/dut.sv? v11u542repro/cases/A/b13_struct_ret/dut.sv? v11u542repro/cases/E/x01_size_arr/dut.sv? v11u542repro/cases/E/x02_high_var/dut.sv? v11u542repro/cases/E/x03_low_var/dut.sv? v11u542repro/cases/E/x04_left_param/dut.sv? v11u542repro/cases/E/x05_right_param/dut.sv? v11u542repro/cases/E/x06_countones/dut.sv? v11u542repro/cases/E/x07_nested/dut.sv? v11u542repro/cases/E/x11_signed/dut.sv? v11u542repro/cases/E/x12_unsigned/dut.sv? v11u542repro/cases/E/x13_param_typed/dut.sv? v11u542repro/cases/E/x21_userfn/dut.sv? v11u542repro/cases/E/x23_bits_var/dut.sv? v11u542repro/cases/E/x25_high_param/dut.sv? v11u542repro/cases/E/x26_pkgfn/dut.sv? v11u542repro/cases/E/x30_size_param_arr/dut.sv? v11u542repro/cases/F/g07_task_always/dut.sv? v11u542repro/cases/F/g19_task_output_cond/dut.sv? v11u542repro/cases/F/g28_unit_task_nested/dut.sv? v11u542repro/cases/F/h12_concat_in_call/dut.sv? v11u542repro/cases/F/h15_assert_concat/dut.sv? v11u542repro/cases/N/m04_unpacked/dut.sv? v11u542repro/cases/N/m06_sized_neg/dut.sv? v11u542repro/cases/N/m07_paren_neg/dut.sv? v11u542repro/cases/N/m08_neg_paren_lit/dut.sv? v11u542repro/cases/N/m11_param_typed/dut.sv? v11u542repro/cases/N/m20_pkg_var/dut.sv? v11u542repro/cases/P/q01_class_method/dut.sv? v11u542repro/cases/P/q04_param_val/dut.sv? v11u542repro/cases/P/q06_callarg/dut.sv? v11u542repro/cases/P/q07_concat/dut.sv? v11u542repro/cases/P/q16_unit_fn/dut.sv? v11u542repro/cases/P/q21_sized_hex_oct/dut.sv?
 
 ### `pkgEnumTfArgParamCloneFollows574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -25045,7 +25045,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r11u166mac r11u170verify r11u246repro r11u268repro r11u477repro v11u477repro
 
 ### `ppNoFormalAllActuals574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -25414,7 +25414,7 @@ laws with cases in the gate: 2822.
 - also mentioned by: r10earl111repro r10earl32repro r10earl36repro r10earl43repro r10earl46repro r10earl65repro r10uvm61repro r10v159repro r11u192repro r11u298repro r11u314repro
 
 ### `psConstBoundBitSelWhole574`
-- commits: none on this branch
+- commits: 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ExprEmit.cpp(2) src/TypeEmit.cpp(3)
