@@ -186,6 +186,152 @@ inline const Statement& body557(const SubroutineSymbol& s) {
 // other read of a tracked local before that is a read. Automatic locals are
 // not tracked: slang v12.2 evaluates them as v12.1 did, flag or not.
 inline bool uninitStaticRead557(const SubroutineSymbol& s);
+// § loopRunsAssigns559 (r11u559, R11U559_LOOPRUNS_OFF) — Surelog's evalStmt
+// RUNS a for loop (third_party/Surelog/third_party/UHDM/templates/
+// ExprEval.cpp:8195-8262: the initializers through setValueInInstance, then
+// body and steps while the reduced condition holds), and every assignment it
+// executes stores through setValueInInstance (:7314), so a static local
+// assigned in the body of a loop that runs holds a value after it: golden
+// folds `for (i = 0; i < 3; i = i + 1) acc = i + a; f = acc;` (grid
+// tools/probe/r11u559repro/cases/V v03 v06, v11u557 residue a25) where the
+// definite-assignment walk of v11u557 dropped the body's assignments and
+// withheld RequireConstant (slang v12.2 then fails the static local: the call
+// was kept). A loop is claimed to run only when its header alone decides it:
+// every loop variable and initializer assigns a constant, the stop condition
+// reads only those (and constants) and holds on entry, and the body holds no
+// break, continue or return (an early exit could skip the assignments).
+// § loopRunsAssigns559, verifier fix (v11u559, R11V559_LOOPSTMT_OFF) — the
+// law speaks of a run of Surelog's evalStmt; a body that holds a statement
+// evalStmt has no arm for (its `default:` sets invalidValue, ExprEval.cpp:
+// 8365-8373: a system or user task call, a void'() call, foreach, an empty
+// statement, ...) never completes that run, the call is kept, and the law
+// has nothing to claim: it abstains for the whole subroutine (golden
+// v11u559 L l25 l28 l31: `$display` or `void'(g(i))` in or after the loop,
+// golden keeps the call; the law had folded it). The arms evalStmt runs:
+// case, if / if-else, begin, named begin, assignment, repeat, for, return,
+// while, do-while, continue, break, `++` / `--` (:8099-8364).
+inline const Expression& stripImplicitConv(const Expression& e);
+inline bool evalStmtRuns559(const Statement& st) {
+    switch (st.kind) {
+        case StatementKind::List:
+            for (auto* c : st.as<StatementList>().list)
+                if (!evalStmtRuns559(*c))
+                    return false;
+            return true;
+        case StatementKind::Block:
+            return evalStmtRuns559(st.as<BlockStatement>().body);
+        case StatementKind::VariableDeclaration:
+        case StatementKind::Return:
+        case StatementKind::Break:
+        case StatementKind::Continue:
+            return true;
+        case StatementKind::ExpressionStatement: {
+            auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+            if (e.kind == ExpressionKind::Assignment)
+                return true;
+            if (e.kind != ExpressionKind::UnaryOp)
+                return false;
+            auto op = e.as<UnaryExpression>().op;
+            return op == UnaryOperator::Preincrement || op == UnaryOperator::Predecrement ||
+                   op == UnaryOperator::Postincrement || op == UnaryOperator::Postdecrement;
+        }
+        case StatementKind::Conditional: {
+            auto& cs = st.as<ConditionalStatement>();
+            return evalStmtRuns559(cs.ifTrue) && (!cs.ifFalse || evalStmtRuns559(*cs.ifFalse));
+        }
+        case StatementKind::Case: {
+            auto& cs = st.as<CaseStatement>();
+            for (auto& g : cs.items)
+                if (!evalStmtRuns559(*g.stmt))
+                    return false;
+            return !cs.defaultCase || evalStmtRuns559(*cs.defaultCase);
+        }
+        case StatementKind::ForLoop:
+            return evalStmtRuns559(st.as<ForLoopStatement>().body);
+        case StatementKind::RepeatLoop:
+            return evalStmtRuns559(st.as<RepeatLoopStatement>().body);
+        case StatementKind::WhileLoop:
+            return evalStmtRuns559(st.as<WhileLoopStatement>().body);
+        case StatementKind::DoWhileLoop:
+            return evalStmtRuns559(st.as<DoWhileLoopStatement>().body);
+        default:
+            return false;
+    }
+}
+inline bool forRunsOnce559(const SubroutineSymbol& s, const ForLoopStatement& fl) {
+    static const bool on = lawOn(559, "R11U559_LOOPRUNS_OFF");
+    if (!on || !fl.stopExpr)
+        return false;
+    static const bool stmtFix = fixOn(559, "R11V559_LOOPSTMT_OFF");
+    if (stmtFix && !evalStmtRuns559(body557(s)))
+        return false;
+    bool exits = false;
+    fl.body.visit(makeVisitor(
+        [&](auto&, const BreakStatement&) { exits = true; },
+        [&](auto&, const ContinueStatement&) { exits = true; },
+        [&](auto&, const ReturnStatement&) { exits = true; }));
+    if (exits)
+        return false;
+    ASTContext cx(*s.getParentScope(), LookupLocation::max);
+    std::vector<std::pair<const ValueSymbol*, ConstantValue>> init;
+    for (auto* lv : fl.loopVars) {
+        auto* ie = lv->getInitializer();
+        if (!ie)
+            return false;
+        auto v = cx.tryEval(*ie);
+        if (!v || !v.isInteger() || v.integer().hasUnknown())
+            return false;
+        init.emplace_back(lv, std::move(v));
+    }
+    for (auto* ie : fl.initializers) {
+        if (ie->kind != ExpressionKind::Assignment)
+            return false;
+        auto& ae = ie->as<AssignmentExpression>();
+        if (ae.isCompound() || ae.left().kind != ExpressionKind::NamedValue)
+            return false;
+        auto v = cx.tryEval(ae.right());
+        if (!v || !v.isInteger() || v.integer().hasUnknown())
+            return false;
+        init.emplace_back(&ae.left().as<NamedValueExpression>().symbol.as<ValueSymbol>(),
+                          std::move(v));
+    }
+    if (init.empty())
+        return false;
+    bool foreign = false;
+    fl.stopExpr->visit(makeVisitor(
+        [&](auto& v, const NamedValueExpression& nv) {
+            bool mine = nv.symbol.kind == SymbolKind::Parameter ||
+                        nv.symbol.kind == SymbolKind::EnumValue;
+            for (auto& [sym, val] : init)
+                if (sym == &nv.symbol)
+                    mine = true;
+            if (!mine)
+                foreign = true;
+            v.visitDefault(nv);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            foreign = true;
+            v.visitDefault(ce);
+        }));
+    if (foreign)
+        return false;
+    // the condition is read in a frame of the subroutine: every formal holds
+    // a temporary (slang's frame invariant, see Emu497::slangEval), the
+    // header's names their entry values
+    EvalContext ec(cx, EvalFlags::RequireConstant);
+    if (!ec.pushFrame(s, fl.stopExpr->sourceRange.start(), LookupLocation::max))
+        return false;
+    for (auto* fa : s.getArguments())
+        *ec.createLocal(fa) = ConstantValue();
+    for (auto& [sym, val] : init)
+        if (auto* p = ec.findLocal(sym))
+            *p = val;
+        else
+            ec.createLocal(sym, val);
+    ConstantValue c = fl.stopExpr->eval(ec);
+    ec.popFrame();
+    return c && c.isInteger() && !c.integer().hasUnknown() && c.isTrue();
+}
 inline bool uninitReadIn557(const Expression& e, const std::set<const Symbol*>* tracked,
                             const std::set<const Symbol*>* asg) {
     bool bad = false;
@@ -331,6 +477,15 @@ inline bool uninitStaticRead557(const SubroutineSymbol& s) {
                     if (!assignTo(*i, asg))
                         chk(i, asg);
                 chk(fl.stopExpr, asg);
+                // § loopRunsAssigns559: a loop that provably runs keeps the
+                // assignments of its body
+                if (forRunsOnce559(s, fl)) {
+                    lawTrace(559, "§ loopRunsAssigns559", std::string(s.name));
+                    walk(fl.body, asg);
+                    for (auto* x : fl.steps)
+                        chk(x, asg);
+                    return;
+                }
                 Set b = asg;
                 walk(fl.body, b);
                 for (auto* x : fl.steps)

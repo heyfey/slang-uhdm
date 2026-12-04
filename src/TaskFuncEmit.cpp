@@ -10768,7 +10768,282 @@ struct Emu497 {
         std::map<const slang::ast::Symbol*, const Expression*> pat537;
         // § evalFuncSelBinForm553: the locals whose stored constant is BIN form
         std::map<const slang::ast::Symbol*, int> bin553;   // the BIN width
+        // § varSelWriteClobbers559: per unpacked local array, the entries
+        // setValueInInstance keeps under its name, in list order: an
+        // array_expr (one value per element) or a whole-variable constant
+        struct Ent559 {
+            bool whole = false;
+            std::vector<std::optional<uint64_t>> elems;
+            uint64_t value = 0;
+        };
+        std::map<const slang::ast::ValueSymbol*, std::vector<Ent559>> ent559;
+        // the last store of the function's value was a fresh reduction
+        bool retFresh559 = false;
     };
+    // § varSelWriteClobbers559 (r11u559, R11U559_VARSELCLOB_OFF) — A
+    // SELECT-OF-SELECT WRITE OF A FUNCTION-LOCAL UNPACKED ARRAY REPLACES THE
+    // WHOLE VARIABLE.  Surelog compiles `st[i][j] = v` with a var_select Lhs,
+    // which no arm of ExprEval::setValueInInstance handles: it takes the
+    // plain-name `else` (third_party/Surelog/third_party/UHDM/templates/
+    // ExprEval.cpp:7828-7836), ERASES the first param_assign named `st` and
+    // pushes the reduced `v` as `st`'s whole value (:7898-7903).  An element
+    // write `st[k] = v` (the bit_select arm of an array_var, :6932-6968,
+    // UHDM #1161) updates the first param_assign of `st` whose value is an
+    // array_expr, or pushes a new one; a read `st[k]` takes the FIRST
+    // param_assign named `st` (getValue, :383-405): an array_expr's element
+    // k, or bit k of a whole constant (0 past its width).  Golden grid
+    // tools/probe/r11u559repro/cases/V: v01 (uhdm2rtlil func_local_array's
+    // body, automatic) and v04 fold to the value this model gives (2, 1)
+    // where slang's evaluator gives 2 and 5; v02 v05 return the read bit
+    // itself (a located BIN constant, not modelled: abstains).  Only a body
+    // of plain statements with no user call, every array an [N] / [0:N-1]
+    // array of integral elements of at most 64 bits, every value known, and
+    // a function value stored last by a reduced binary operation whose
+    // result does not depend on operand widths (^ | & + - *).
+    bool clobber559 = false;
+    std::optional<slang::SVInt> lastRet559;
+    static bool clobberOn559() {
+        static const bool on = lawOn(559, "R11U559_VARSELCLOB_OFF");
+        return on;
+    }
+    // the unpacked local array the model tracks: [N] or [0:N-1] of integral
+    // elements no wider than 64 bits, a local of the subroutine
+    static const slang::ast::ValueSymbol* arr559(const Expression& b0, const SubroutineSymbol& sub) {
+        auto& b = stripImplicitConv(b0);
+        if (b.kind != ExpressionKind::NamedValue)
+            return nullptr;
+        auto& sym = b.as<slang::ast::NamedValueExpression>().symbol;
+        if (sym.kind != SymbolKind::Variable || !isLocalOf(sym, sub))
+            return nullptr;
+        auto& t = sym.as<slang::ast::ValueSymbol>().getType().getCanonicalType();
+        if (t.kind != SymbolKind::FixedSizeUnpackedArrayType)
+            return nullptr;
+        auto& at = t.as<slang::ast::FixedSizeUnpackedArrayType>();
+        if (at.range.left != 0 || at.range.right < 0 || at.range.width() > 4096)
+            return nullptr;
+        auto& et = at.elementType.getCanonicalType();
+        if (!et.isIntegral() || et.getBitWidth() > 64)
+            return nullptr;
+        return &sym.as<slang::ast::ValueSymbol>();
+    }
+    // § varSelWriteClobbers559, verifier fix (v11u559): the right-hand sides
+    // of a clobber whose stored constant reads back bit k (getWordSize 1, a
+    // descending range; see write559): a literal or a bit / part select of a
+    // formal (a fresh constant that takes the element typespec: a bit or
+    // logic scalar or one-dimensional vector element; an int / integer
+    // element only for a sized literal of at most 32 bits, getWordSize's
+    // VpiSize > 32 rule), or a formal itself (its own typespec: a bit or
+    // logic scalar or descending one-dimensional vector).
+    static bool clobRhs559(const Expression& rs, const slang::ast::ValueSymbol& arr,
+                           const SubroutineSymbol& sub) {
+        auto vec1 = [](const slang::ast::Type& t0, bool descOnly) {
+            auto& t = t0.getCanonicalType();
+            if (t.kind == SymbolKind::ScalarType)
+                return true;
+            if (t.kind != SymbolKind::PackedArrayType)
+                return false;
+            auto& pa = t.as<slang::ast::PackedArrayType>();
+            return pa.elementType.getCanonicalType().kind == SymbolKind::ScalarType &&
+                   (!descOnly || pa.range.left >= pa.range.right);
+        };
+        auto formal = [&](const Expression& e) -> const slang::ast::FormalArgumentSymbol* {
+            auto& x = stripImplicitConv(e);
+            if (x.kind != ExpressionKind::NamedValue)
+                return nullptr;
+            auto& s = x.as<slang::ast::NamedValueExpression>().symbol;
+            if (s.kind != SymbolKind::FormalArgument)
+                return nullptr;
+            for (auto* fa : sub.getArguments())
+                if (fa == &s)
+                    return fa;
+            return nullptr;
+        };
+        auto& et = arr.getType().getCanonicalType().as<slang::ast::FixedSizeUnpackedArrayType>()
+                       .elementType.getCanonicalType();
+        if (rs.kind == ExpressionKind::NamedValue) {
+            auto* fa = formal(rs);
+            return fa && vec1(fa->getType(), true);
+        }
+        if (rs.kind == ExpressionKind::ElementSelect || rs.kind == ExpressionKind::RangeSelect) {
+            auto& base = rs.kind == ExpressionKind::ElementSelect
+                             ? rs.as<slang::ast::ElementSelectExpression>().value()
+                             : rs.as<slang::ast::RangeSelectExpression>().value();
+            return formal(base) && vec1(et, false);
+        }
+        if (rs.kind == ExpressionKind::IntegerLiteral) {
+            if (vec1(et, false))
+                return true;
+            auto& lit = rs.as<slang::ast::IntegerLiteral>();
+            return et.kind == SymbolKind::PredefinedIntegerType &&
+                   (et.as<slang::ast::PredefinedIntegerType>().integerKind ==
+                        slang::ast::PredefinedIntegerType::Int ||
+                    et.as<slang::ast::PredefinedIntegerType>().integerKind ==
+                        slang::ast::PredefinedIntegerType::Integer) &&
+                   !lit.isDeclaredUnsized && lit.type->getBitWidth() <= 32;
+        }
+        return false;
+    }
+    // the frame's value of a tracked array: the first entry, as slang reads it
+    void materialize559(Frame& f, const slang::ast::ValueSymbol* vs) {
+        auto& ents = f.ent559[vs];
+        if (ents.empty()) {
+            if (f.ctx->findLocal(vs))
+                f.ctx->deleteLocal(vs);
+            return;
+        }
+        auto& at = vs->getType().getCanonicalType().as<slang::ast::FixedSizeUnpackedArrayType>();
+        auto& et = at.elementType;
+        auto w = (bitwidth_t)et.getBitWidth();
+        slang::ConstantValue arr = vs->getType().getDefaultValue();
+        auto els = arr.elements();
+        auto& e0 = ents.front();
+        for (size_t k = 0; k < els.size(); k++) {
+            if (e0.whole)
+                els[k] = slang::SVInt(w, k < 64 ? (e0.value >> k) & 1 : 0, et.isSigned());
+            else if (k < e0.elems.size() && e0.elems[k])
+                els[k] = slang::SVInt(w, *e0.elems[k], et.isSigned());
+            else
+                els[k] = slang::SVInt::createFillX(w, et.isSigned());
+        }
+        if (auto* p = f.ctx->findLocal(vs))
+            *p = std::move(arr);
+        else
+            f.ctx->createLocal(vs, std::move(arr));
+    }
+    // a select Lhs on a tracked array, run the way setValueInInstance stores
+    // it; false when the Lhs is not one (the ordinary path runs)
+    bool write559(Frame& f, const slang::ast::AssignmentExpression& ae) {
+        const Expression* b = &stripImplicitConv(ae.left());
+        const Expression* outer = b;
+        int depth = 0;
+        while (b->kind == ExpressionKind::ElementSelect) {
+            b = &stripImplicitConv(b->as<slang::ast::ElementSelectExpression>().value());
+            ++depth;
+        }
+        auto* vs = depth ? arr559(*b, *f.sub) : nullptr;
+        if (!vs)
+            return false;
+        if (ae.isCompound()) {
+            f.invalid = true;
+            return true;
+        }
+        auto v = eval(f, ae.right(), true);
+        if (!v || v->integer().getActiveBits() > 64) {
+            f.invalid = true;
+            return true;
+        }
+        // § varSelWriteClobbers559, verifier fix (v11u559, R11V559_CLOBSHAPE_OFF)
+        // — Surelog stores the RIGHT-HAND SIDE AS REDUCED, NOT CONVERTED to the
+        // target: setValueInInstance keeps the reduced constant `c` itself
+        // (ExprEval.cpp:7417, :7672, :7912-7917), so `st[0] = 8'hF3` on a
+        // 4-bit element reads back 243 and `st[1][2] = 4'b1010` clobbers st
+        // with 1010 (golden v11u559 R r11 r14, W w35). slang's ae.right()
+        // is already converted to the target's width, so the value the model
+        // stores is the self-determined right-hand side; a negative one
+        // (INT:-1, whose bit string the model does not hold) abstains, and an
+        // element write wider than the element abstains (the guard below was
+        // meant to, but read the converted value). A read `st[k]` of a whole
+        // clobber is reduceBitSelect (:2054-2154) with getWordSize (:2860)
+        // of the stored constant's typespec: the right-hand side's own (a
+        // formal's, evalFunc :8478-8484) or, for a literal or a fresh
+        // select, the array's element typespec (:7896-7910). Bit k is the
+        // model only when that word size is 1 and the range descends
+        // (golden: byte / shortint / longint / bit [1:0][3:0] elements keep
+        // the call, an int element or an int / byte formal reads a 32 / 8
+        // bit word: v11u559 X *_wide, R r01-r03 r08), so the clobber is
+        // modelled only for those right-hand sides.
+        if (fixOn(559, "R11V559_CLOBSHAPE_OFF")) {
+            auto& rs = stripImplicitConv(ae.right());
+            auto sv = eval(f, rs, true);
+            if (!sv || (sv->integer().isSigned() && sv->integer().isNegative()) || sv->integer().getActiveBits() > 64 ||
+                (depth == 1 &&
+                 sv->integer().getActiveBits() >
+                     vs->getType().getCanonicalType().as<slang::ast::FixedSizeUnpackedArrayType>()
+                         .elementType.getBitWidth()) ||
+                (depth > 1 && !clobRhs559(rs, *vs, *f.sub))) {
+                f.invalid = true;
+                return true;
+            }
+            v = std::move(sv);
+        }
+        uint64_t val = *v->integer().as<uint64_t>();
+        auto& ents = f.ent559[vs];
+        if (depth == 1) {
+            auto& at = vs->getType().getCanonicalType().as<slang::ast::FixedSizeUnpackedArrayType>();
+            auto ix = eval(f, outer->as<slang::ast::ElementSelectExpression>().selector());
+            int64_t k = ix ? sval(*ix) : -1;
+            // a value wider than the element: slang truncates, Surelog keeps it
+            if (k < 0 || k >= (int64_t)at.range.width() ||
+                v->integer().getActiveBits() > at.elementType.getBitWidth()) {
+                f.invalid = true;
+                return true;
+            }
+            Frame::Ent559* ae559 = nullptr;
+            for (auto& e : ents)
+                if (!e.whole) {
+                    ae559 = &e;
+                    break;
+                }
+            if (!ae559) {
+                ents.emplace_back();
+                ae559 = &ents.back();
+            }
+            if (ae559->elems.size() <= (size_t)k)
+                ae559->elems.resize((size_t)k + 1);
+            ae559->elems[(size_t)k] = val;
+        }
+        else {
+            if (!ents.empty())
+                ents.erase(ents.begin());
+            Frame::Ent559 e;
+            e.whole = true;
+            e.value = val;
+            ents.push_back(std::move(e));
+        }
+        materialize559(f, vs);
+        return true;
+    }
+    // every read of a tracked array is an element select (a whole read or a
+    // select of a select is not modelled)
+    bool reads559(Frame& f, const Expression& e) {
+        if (!clobber559 || f.ent559.empty())
+            return true;
+        auto tracked = [&](const slang::ast::Symbol* s) {
+            for (auto& kv : f.ent559)
+                if ((const slang::ast::Symbol*)kv.first == s)
+                    return true;
+            return false;
+        };
+        // the expressions a select or member access reads from
+        std::set<const Expression*> selFrom;
+        e.visit(makeVisitor(
+            [&](auto& v, const slang::ast::ElementSelectExpression& x) {
+                selFrom.insert(&stripImplicitConv(x.value()));
+                v.visitDefault(x);
+            },
+            [&](auto& v, const slang::ast::RangeSelectExpression& x) {
+                selFrom.insert(&stripImplicitConv(x.value()));
+                v.visitDefault(x);
+            },
+            [&](auto& v, const slang::ast::MemberAccessExpression& x) {
+                selFrom.insert(&stripImplicitConv(x.value()));
+                v.visitDefault(x);
+            }));
+        std::set<const Expression*> okRead;
+        e.visit(makeVisitor([&](auto& v, const slang::ast::ElementSelectExpression& x) {
+            auto& b = stripImplicitConv(x.value());
+            if (b.kind == ExpressionKind::NamedValue && !selFrom.count(&x))
+                okRead.insert(&b);
+            v.visitDefault(x);
+        }));
+        bool ok = true;
+        e.visit(makeVisitor([&](auto& v, const slang::ast::NamedValueExpression& x) {
+            if (tracked(&x.symbol) && !okRead.count(&x))
+                ok = false;
+            v.visitDefault(x);
+        }));
+        return ok;
+    }
     // § evalFuncSelBinForm553 (r11u553, R11U553_SELBIN_OFF) — A VALUE A SELECT
     // WROTE OR READ IS STORED IN BINARY FORM, AND A FOLDED CALL THAT RETURNS
     // IT VERBATIM IS A vpiBinaryConst.  ExprEval::setValueInInstance's
@@ -10904,7 +11179,7 @@ struct Emu497 {
     }
     std::optional<slang::ConstantValue> eval(Frame& f, const Expression& e,
                                              bool params = false) {
-        if (!pureExpr(e, *f.sub, params) || !allSet(f, e))
+        if (!pureExpr(e, *f.sub, params) || !allSet(f, e) || !reads559(f, e))
             return std::nullopt;
         slang::ConstantValue cv = slangEval(f, e);
         if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
@@ -11034,6 +11309,19 @@ struct Emu497 {
                         if (auto cv = evalCond521(f, *ce.conditions[0].expr))
                             tarm537 = sval(*cv) != 0 ? &ce.left() : &ce.right();
                 }
+            }
+        }
+        // § varSelWriteClobbers559: whether the function's value is stored
+        // by a reduction whose result does not depend on operand widths
+        if (clobber559 && lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar) {
+            using BO = slang::ast::BinaryOperator;
+            auto& r = stripImplicitConv(rhs);
+            f.retFresh559 = false;
+            if (r.kind == ExpressionKind::BinaryOp && !(ae && ae->isCompound())) {
+                auto op = r.as<slang::ast::BinaryExpression>().op;
+                f.retFresh559 = op == BO::BinaryXor || op == BO::BinaryOr ||
+                                op == BO::BinaryAnd || op == BO::Add ||
+                                op == BO::Subtract || op == BO::Multiply;
             }
         }
         if (tarm537)
@@ -11198,6 +11486,16 @@ struct Emu497 {
             if (l.kind == ExpressionKind::NamedValue &&
                 isLocalOf(l.as<slang::ast::NamedValueExpression>().symbol, *f.sub))
                 ls = &l.as<slang::ast::NamedValueExpression>().symbol;
+            // § varSelWriteClobbers559: a tracked array is written the way
+            // setValueInInstance stores it; a whole write is not modelled
+            if (clobber559) {
+                if (ls && arr559(l, *f.sub)) {
+                    f.invalid = true;
+                    return;
+                }
+                if (!ls && write559(f, ae))
+                    return;
+            }
             if (!ls) {
                 // a select, member or concatenation Lhs: no stamp, the run
                 // goes on, and the written name is no longer read here
@@ -11282,9 +11580,52 @@ struct Emu497 {
                             f.bin553.erase(bs);
                     }
                 }
+                // § selLhsRootWrite559 (r11u559, R11U559_SELROOT_OFF) — a
+                // select or member Lhs writes its ROOT name only:
+                // setValueInInstance stores under `lhsname`, the select's
+                // VpiName (ExprEval.cpp:7314-7325; the bit_select arm of an
+                // unpacked local, :6932-6968 per element), and its indices
+                // are reads. Dropping the index names too (`st[i] = ...`
+                // forgot `i`) stopped the run at the loop's next condition,
+                // so the returned constant lost its typespec (golden grid
+                // tools/probe/r11u559repro/cases/V v03: `ref_typespec` to the
+                // return type's clone). A concatenation Lhs keeps the old rule.
+                // Only a write this replay can value is claimed: the
+                // right-hand side and every index known (a select of an
+                // unvalued formal, `c[x] = state[x][0] ^ ...`, leaves
+                // invalidValue set and the run stops: uhdm2rtlil
+                // func_table_index_var_select, func_plane_bitsel stamp nothing
+                // past it); otherwise the old rule stands.
+                const slang::ast::Symbol* root559 = nullptr;
+                if (lawOn(559, "R11U559_SELROOT_OFF") && !f.invalid && !ae.isCompound() &&
+                    eval(f, ae.right(), true)) {
+                    const Expression* r = &stripImplicitConv(ae.left());
+                    bool known = true;
+                    while (known) {
+                        if (r->kind == ExpressionKind::ElementSelect) {
+                            auto& es = r->as<slang::ast::ElementSelectExpression>();
+                            known = eval(f, es.selector()).has_value();
+                            r = &stripImplicitConv(es.value());
+                        }
+                        else if (r->kind == ExpressionKind::RangeSelect) {
+                            auto& rs = r->as<slang::ast::RangeSelectExpression>();
+                            known = eval(f, rs.left()).has_value() &&
+                                    eval(f, rs.right()).has_value();
+                            r = &stripImplicitConv(rs.value());
+                        }
+                        else if (r->kind == ExpressionKind::MemberAccess)
+                            r = &stripImplicitConv(
+                                r->as<slang::ast::MemberAccessExpression>().value());
+                        else
+                            break;
+                    }
+                    if (known && r != &stripImplicitConv(ae.left()) &&
+                        r->kind == ExpressionKind::NamedValue)
+                        root559 = &r->as<slang::ast::NamedValueExpression>().symbol;
+                }
                 ae.left().visit(makeVisitor(
                     [&](auto& v, const slang::ast::NamedValueExpression& nv) {
-                        if (&nv.symbol == kept553) {
+                        if (&nv.symbol == kept553 || (root559 && &nv.symbol != root559)) {
                             v.visitDefault(nv);
                             return;
                         }
@@ -11366,6 +11707,12 @@ struct Emu497 {
             return;
         case SK::VariableDeclaration: {
             auto& vs = st.as<slang::ast::VariableDeclStatement>().symbol;
+            // § varSelWriteClobbers559: an array initializer is not modelled
+            if (clobber559 && vs.getInitializer() &&
+                vs.getType().getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                f.invalid = true;
+                return;
+            }
             if (f.ctx->findLocal(&vs))
                 f.ctx->deleteLocal(&vs);
             if (auto* init = vs.getInitializer())
@@ -11800,6 +12147,14 @@ struct Emu497 {
             retBin553.erase(&ce);
         const bool failed = f.invalid || !sub.returnValVar ||
                             !ctx.findLocal(sub.returnValVar);
+        // § varSelWriteClobbers559: the top call's value under the model
+        if (clobber559 && !outer) {
+            lastRet559.reset();
+            if (!failed && f.retFresh559)
+                if (auto* p = ctx.findLocal(sub.returnValVar);
+                    p && p->isInteger() && !p->integer().hasUnknown())
+                    lastRet559 = p->integer();
+        }
         ctx.popFrame();
         return failed;
     }
@@ -12297,6 +12652,65 @@ struct Trig497
     }
 };
 }  // namespace
+
+// § varSelWriteClobbers559 — the value Surelog's evalFunc gives a continuous
+// assignment's call whose function writes a select of a select of a local
+// unpacked array (the model is Emu497's, run with the Surelog store rule; see
+// the law at Emu497::clobber559). Empty when the body holds no such write,
+// or when the model does not reach a value: the caller then keeps its own
+// behaviour.
+std::optional<slang::SVInt> varSelClobberValue559(const Expression& e0) {
+    if (!Emu497::clobberOn559())
+        return std::nullopt;
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::Call || e.as<CallExpression>().isSystemCall())
+        return std::nullopt;
+    auto& call = e.as<CallExpression>();
+    auto* sp = std::get_if<const SubroutineSymbol*>(&call.subroutine);
+    if (!sp || !*sp || (*sp)->subroutineKind != slang::ast::SubroutineKind::Function ||
+        !(*sp)->returnValVar)
+        return std::nullopt;
+    auto& sub = **sp;
+    bool has = false, calls = false;
+    body557(sub).visit(makeVisitor(
+        [&](auto& v, const slang::ast::AssignmentExpression& ax) {
+            const Expression* b = &stripImplicitConv(ax.left());
+            int depth = 0;
+            while (b->kind == ExpressionKind::ElementSelect) {
+                b = &stripImplicitConv(b->as<slang::ast::ElementSelectExpression>().value());
+                ++depth;
+            }
+            if (depth >= 2 && Emu497::arr559(*b, sub))
+                has = true;
+            v.visitDefault(ax);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            calls = true;
+            v.visitDefault(ce);
+        }));
+    if (!has || calls)
+        return std::nullopt;
+    auto& memo = varSelClobberMemo559();
+    if (auto it = memo.find(&call); it != memo.end())
+        return it->second;
+    Emu497 emu;
+    emu.clobber559 = true;
+    emu.stamp = [](const Expression&, const slang::ast::Symbol* who, int) { return who; };
+    emu.stamped = [](const Expression&) -> const slang::ast::Symbol* { return nullptr; };
+    emu.runCall(call, nullptr);
+    std::optional<slang::SVInt> r = emu.lastRet559;
+    if (r) {
+        auto& rt = sub.getReturnType();
+        if (!rt.isIntegral() || rt.getBitWidth() > 64)
+            r.reset();
+        else
+            r = r->resize((bitwidth_t)rt.getBitWidth());
+    }
+    lawTrace(559, "§ varSelWriteClobbers559",
+             std::string(sub.name) + (r ? " value " + r->toString() : " abstains"));
+    memo[&call] = r;
+    return r;
+}
 
 void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     const bool lit497 = lawOn(497, "R11U497_EVALLOCAL_OFF");

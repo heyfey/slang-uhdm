@@ -3822,6 +3822,8 @@ genLpRtMirror148() {
     static std::vector<std::pair<UHDM::ref_typespec*, UHDM::ref_typespec*>> v;
     return v;
 }
+// § varSelWriteClobbers559 (TaskFuncEmit.cpp)
+std::optional<slang::SVInt> varSelClobberValue559(const slang::ast::Expression& call);
 // § evalFuncSelectKeepsCall148 — THE PRODUCER.  An elaborated cont_assign
 // whose whole right-hand side is a user function call is reduced by
 // `UhdmWriter::writeCont_assign`'s trailing `simplified == false` arm
@@ -3853,7 +3855,7 @@ genLpRtMirror148() {
 // existing path (`shareWithDef`), and in a generate scope the call is
 // emitted as written.
 static bool evalFuncSelectPoison148(const slang::ast::Expression& rhs0,
-                                    const char** arm) {
+                                    const char** arm, bool clob559 = false) {
     using namespace slang::ast;
     auto& rhs = stripImplicitConv(rhs0);
     if (rhs.kind != ExpressionKind::Call)
@@ -3965,6 +3967,15 @@ static bool evalFuncSelectPoison148(const slang::ast::Expression& rhs0,
                 r = &stripImplicitConv(selBase(*r));
             }
             const bool written = lhsSel.count(&sel) != 0;
+            // § varSelWriteClobbers559: a written select of a select of a
+            // local UNPACKED array is run by Surelog's store rule (v1.92
+            // folds it, golden r11u559 V v01 v04): the caller holds that
+            // model's value and folds with it
+            if (clob559 && written && r->kind == ExpressionKind::NamedValue &&
+                r->as<NamedValueExpression>().symbol.kind == SymbolKind::Variable &&
+                r->as<NamedValueExpression>().symbol.as<VariableSymbol>().getType()
+                        .getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType)
+                return;
             if ((!written || !allLit) && r->kind == ExpressionKind::NamedValue &&
                 localVar(r->as<NamedValueExpression>().symbol)) {
                 hit = true;
@@ -5545,11 +5556,11 @@ static bool r196OmittedDefaultKeeps(const slang::ast::Expression& rhs0) {
 }
 static bool evalFuncSelectKeepsCall148(const slang::ast::Expression& rhs,
                                        const char* site,
-                                       const std::string& scope) {
+                                       const std::string& scope, bool clob559 = false) {
     if (!e148On())
         return false;
     const char* arm = nullptr;
-    bool hit = evalFuncSelectPoison148(rhs, &arm);
+    bool hit = evalFuncSelectPoison148(rhs, &arm, clob559);
     if (hit && lawTraceOn(148))
         fprintf(stderr, "R11U148E site=%s arm=%s scope=%s\n", site, arm ? arm : "?",
                 scope.c_str());
@@ -52188,13 +52199,20 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // reduce keeps the call: every fold arm below is declined, and the
         // definition cont_assign share takes the row (see the decode at the
         // law's predicate).
+        // § varSelWriteClobbers559 — the value Surelog's store rule gives a
+        // call whose function writes a select of a select of a local
+        // unpacked array (TaskFuncEmit.cpp, varSelClobberValue559); it
+        // replaces slang's value in the fold below
+        const std::optional<slang::SVInt> clob559 =
+            topView ? varSelClobberValue559(ae.right()) : std::nullopt;
         const bool evalKeep148 =
-            topView && (evalFuncSelectKeepsCall148(ae.right(), "module", prefix) ||
+            topView && (evalFuncSelectKeepsCall148(ae.right(), "module", prefix,
+                                                   clob559.has_value()) ||
                         r191ConstCallKeeps(ae.right()) ||
                         r196OmittedDefaultKeeps(ae.right()) ||
                         r237PkgSelKeeps(ae.right(), "module", prefix) ||
                         r287EvalKeeps(ae.right(), "module", prefix));
-        CallFold cfr = (topView && !typedefRet && !sgnFormal9 && !evalKeep148)
+        CallFold cfr = (topView && !typedefRet && !sgnFormal9 && !evalKeep148 && !clob559)
                            ? constCallFold(stripImplicitConv(ae.right()))
                            : CallFold{};
         // ================= § srlgUnvaluedActualLitRetFold8 (r10rgg8) =======
@@ -52240,7 +52258,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // measured to fold refuses the whole call.  A missed fold is a
         // residue; a wrong fold would be a regression.
         std::set<const Symbol*> unvalued8;
-        if (!cfr && topView && !typedefRet && !sgnFormal9 && !evalKeep148) {
+        if (!cfr && topView && !typedefRet && !sgnFormal9 && !evalKeep148 && !clob559) {
             auto& rc8 = stripImplicitConv(ae.right());
             if (rc8.kind == ExpressionKind::Call &&
                 !rc8.as<CallExpression>().isSystemCall()) {
@@ -52386,7 +52404,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             auto& rc = stripImplicitConv(ae.right());
             if (rc.kind == ExpressionKind::Call && !rc.as<CallExpression>().isSystemCall()) {
                 ASTContext ctx(comp.getRoot(), LookupLocation::max);
-                ConstantValue cv = tryEval557(ctx, ae.right());
+                ConstantValue cv = clob559 ? ConstantValue(*clob559)
+                                           : tryEval557(ctx, ae.right());
                 if (cv && cv.isInteger() && !cv.integer().hasUnknown()) {
                     // An IMPURE function (writes a symbol outside itself)
                     // is not folded: the def cont_assign is shared into the

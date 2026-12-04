@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <optional>
 #include <set>
 #include <slang/numeric/SVInt.h>
 #include <string>
@@ -1165,6 +1166,15 @@ inline std::map<const void*, int>& uninitStaticRead557Memo() {
 // definition imports (keyed by the definition's syntax), computed once.
 inline std::map<const void*, std::vector<const slang::ast::Symbol*>>& unitVarImportCache556() {
     static std::map<const void*, std::vector<const slang::ast::Symbol*>> v;
+    return v;
+}
+
+// --- pass 559 (r11u559) ---
+// § varSelWriteClobbers559: per continuous assignment call (a
+// slang::ast::CallExpression), the value the Surelog store-rule model gave
+// (empty when it abstained).
+inline std::map<const void*, std::optional<slang::SVInt>>& varSelClobberMemo559() {
+    static std::map<const void*, std::optional<slang::SVInt>> v;
     return v;
 }
 

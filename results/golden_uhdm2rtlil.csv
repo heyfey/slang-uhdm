@@ -817,8 +817,8 @@ func_local_accumulator_in_ff,default,CMP_EQUAL,,,equal
 func_local_accumulator_in_ff,testflags,CMP_EQUAL,,,equal
 func_local_arm_first_write_concat,default,CMP_EQUAL,,,equal
 func_local_arm_first_write_concat,testflags,CMP_EQUAL,,,equal
-func_local_array,default,CMP_NOTEQUAL,decompile:,,
-func_local_array,testflags,CMP_NOTEQUAL,decompile:,,
+func_local_array,default,CMP_EQUAL,,,equal
+func_local_array,testflags,CMP_EQUAL,,,equal
 func_local_array_elem_fold,default,CMP_EQUAL,,,equal
 func_local_array_elem_fold,testflags,CMP_EQUAL,,,equal
 func_local_bitwrite_return,default,CMP_EQUAL,,,equal
