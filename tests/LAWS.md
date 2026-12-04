@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3774. Cases in the gate: 37446, tied to one law 36195, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3101;
+Laws with a commit on this branch: 3102;
 laws with cases in the gate: 2781.
 
 ## 1. Laws
@@ -27190,7 +27190,7 @@ laws with cases in the gate: 2781.
 - also mentioned by: r11u562repro
 
 ### `specparamIsLocalparam562`
-- commits: none on this branch
+- commits: eeebc5950
 - pass: r11u562repro (verified by v11u562repro)
 - switches: R11U562_SPECPARAM_OFF
 - source: uhdm_main.cpp(1)
