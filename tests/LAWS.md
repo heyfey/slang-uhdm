@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3803. Cases in the gate: 37967, tied to one law 36716, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3125;
+Laws with a commit on this branch: 3129;
 laws with cases in the gate: 2805.
 
 ## 1. Laws
@@ -842,7 +842,7 @@ laws with cases in the gate: 2805.
 - also mentioned by: r10v157repro
 
 ### `atomTypedLitElabAdjust572`
-- commits: none on this branch
+- commits: 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ParamEmit.cpp(3)
@@ -25863,7 +25863,7 @@ laws with cases in the gate: 2805.
 - cases in the evidence (tools/probe/): r11u124repro/real/r03_exp/dut.sv r11u124repro/real/r05_trail/dut.sv r11u124repro/real/r06_pkg/dut.sv r11u124repro/real/r07_intparam_real/dut.sv r11u124repro/real/r08_override/dut.sv r11u124repro/real/r10_E/dut.sv r11v124repro/rx/r03_neg/dut.sv r11v124repro/rx/r06_pkgqual/dut.sv r11v124repro/rx/r07_genparam/dut.sv r11v124repro/rx/r08_macroarg/dut.sv r11v124repro/rx/r09_func/dut.sv r11v124repro/rx/r10_exp_under/dut.sv r11v124repro/rx/r11_override_real/dut.sv r11v124repro/rx/r12_localparam_expr/dut.sv r11v124repro/rx/r18_gen_ca/dut.sv
 
 ### `realParamReuseKeepsSize572`
-- commits: none on this branch
+- commits: 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -32326,7 +32326,7 @@ laws with cases in the gate: 2805.
 - also mentioned by: r11u532repro r11u536repro
 
 ### `unsignedConcatArgKept572`
-- commits: none on this branch
+- commits: 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -32477,7 +32477,7 @@ laws with cases in the gate: 2805.
 - also mentioned by: r11u491repro
 
 ### `untypedOneBitLitNoSetRange572`
-- commits: none on this branch
+- commits: 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF
 - source: src/ParamEmit.cpp(3)
