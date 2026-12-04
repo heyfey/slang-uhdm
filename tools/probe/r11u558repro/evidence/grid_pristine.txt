@@ -1,0 +1,20 @@
+pe_g01_bare_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g02_bare_vec_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g03_concat_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g04_concat_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g05_psel_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g06_psel_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g07_bsel_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g08_two_psel_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g09_two_bare_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(internal) > ref_typespec
+pe_g10_two_bare_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(n) > ref_typespec
+pe_g11_concat_selop_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g12_samename_psel_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst
+pe_g13_mixed_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g14_bare_then_concat_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g15_concat_then_bare_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g16_ipsel_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g17_concat_out_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst
+pe_g18_bsel_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(out) > ref_typespec
+pe_g19_bare_vec_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(b) > ref_typespec
+pe_g20_two_bare_vec_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > logic_net(n) > ref_typespec

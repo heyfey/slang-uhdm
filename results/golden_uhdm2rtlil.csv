@@ -1615,8 +1615,8 @@ lrm_foreach_2d,default,CMP_EQUAL,,,equal
 lrm_foreach_2d,testflags,CMP_EQUAL,,,equal
 lrm_generic_iface_port,default,CMP_EQUAL,,,equal
 lrm_generic_iface_port,testflags,CMP_EQUAL,,,equal
-lrm_header_port_expr,default,CMP_NOTEQUAL,decompile:,,
-lrm_header_port_expr,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_header_port_expr,default,CMP_EQUAL,,,equal
+lrm_header_port_expr,testflags,CMP_EQUAL,,,equal
 lrm_implication_equiv,default,CMP_EQUAL,,,equal
 lrm_implication_equiv,testflags,CMP_EQUAL,,,equal
 lrm_inside_nonconst_item,default,CMP_EQUAL,,,equal

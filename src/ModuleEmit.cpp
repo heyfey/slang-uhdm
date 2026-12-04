@@ -87,6 +87,231 @@ static UHDM::part_select* ifaceSlicePs526(
     lawTrace(526, "§ ifaceArrSliceConnPartSel526", rn);
     return ps;
 }
+// --- pass 558 (r11u558): the non-ANSI port with an explicit name and an
+// internal expression, as Surelog v1.92 compiles it (commit 0edb984065,
+// "Compile non-ANSI ports with an explicit name and an internal expression").
+// Grid tools/probe/r11u558repro/cases/pe; the three laws below.
+//
+// § portExprRefNotPort558 (R11U558_REFNOTPORT_OFF) — a name declared in the
+// body that only an explicit port's expression references (`.a(b)`,
+// `.a({b, c})`, `.y(out[3:0])`) is an INTERNAL SIGNAL, not one more port:
+// CompileHelper.cpp:1764-1799 (setDirectionAndType, the `referenced` walk)
+// marks it and :1869-1871 no longer pushes the new Signal into the module's
+// ports.  So the definition and every elaborated instance lose the port of
+// that name, and its definition net carries its own typespec like any body
+// signal (it is no longer a port net).  Supersedes, on this matrix, the
+// own-port pass of explicitPortOwnPorts (r10basic) and the "explicit port's
+// symbol is a port net" clause of defNetOmitsTypespec224.  Abstains for the
+// unnamed concatenation `module f({a, b})` (not an explicitly named port:
+// Surelog's interface-port reading, § unnamedConcatIfaceAnchor146).
+static bool refNotPort558() {
+    static const bool on = lawOn(558, "R11U558_REFNOTPORT_OFF");
+    return on;
+}
+// § portExprModuleOnly558 (v11u558, R11V558_IFACE_OFF) — the three laws of
+// this pass are MODULE rules.  Surelog's interface compile
+// (CompileModule.cpp:1506-1511, the interface branch of collectObjects_)
+// has no paPort case: an interface's explicitly named port is never
+// created, so nothing references the declared name, which stays a port
+// (setDirectionAndType's `referenced` is false), and no select LowConn is
+// written.  In an interface every law of pass 558 abstains (grid
+// tools/probe/v11u558repro, a17_interface_explicit).
+static bool law558Scope(const Scope* sc) {
+    if (!fixOn(558, "R11V558_IFACE_OFF") || !sc)
+        return true;
+    auto& sym = sc->asSymbol();
+    if (sym.kind != SymbolKind::InstanceBody)
+        return true;
+    bool iface = sym.as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                 DefinitionKind::Interface;
+    if (iface)
+        lawTrace(558, "§ portExprModuleOnly558", std::string(sym.name));
+    return !iface;
+}
+// Which explicit-port symbols still earn the v1.88 treatment: all of them
+// with the law off, only the unnamed-concat reading's with it on.
+static std::vector<const Symbol*> explicitPortKept558(
+    const InstanceBodySymbol& body, std::vector<const Symbol*> syms) {
+    if (!refNotPort558() || !law558Scope(&body))
+        return syms;
+    auto ucp = unnamedConcatIfacePort(body);
+    std::vector<const Symbol*> out;
+    for (auto* s558 : syms)
+        if (ucp.first && (s558 == ucp.first || s558 == ucp.second))
+            out.push_back(s558);
+        else
+            lawTrace(558, "§ portExprRefNotPort558", std::string(s558->name));
+    return out;
+}
+//
+// § portExprTsBareFirst558 (R11U558_TSBARE_OFF) — the declaration's typespec
+// (the port's vpiTypedef, and the typespec of the net the port mints under
+// its own name in an elaborated view) goes to ONE port: the first port, in
+// port order, that is named like the declaration or whose expression is a
+// BARE reference to it (`.X(n)`).  CompileHelper.cpp:1802-1851: the full-match
+// walk reads the port's own name, replaced by the expression's name only when
+// the expression is bare (`bare` :1819-1828), and `break`s at the first match.
+// A select (`.y(out[3:0])`) or a concatenation (`.a({b, c})`) takes only the
+// direction and the net kind of the declaration (:1786-1795) — no typespec —
+// and a second bare port (`.X2(n)`) likewise; every such port's minted net is
+// a NET (v1.88 left a port no walk reached "of unspecified type", which the
+// elaboration wrote as a logic_var).  Supersedes the head-operand typedef of
+// emitPortExprPort and the first-symbol rule of explicitPortTs /
+// explicitPortTsSeen.  A concatenation one of whose operands is named like the
+// port, and a one-operand concatenation `.a({b})` (bare to Surelog), abstain
+// (keep the earlier answer).
+static bool tsBare558() {
+    static const bool on = lawOn(558, "R11U558_TSBARE_OFF");
+    return on;
+}
+// The port that carries `sym`'s typespec (nullptr: none of them).
+static const Symbol* typedPort558(const InstanceBodySymbol& body,
+                                  const Symbol& sym) {
+    for (auto pb : body.getPortList()) {
+        if (pb->name == sym.name)
+            return pb;
+        if (pb->kind != SymbolKind::Port)
+            continue;
+        auto& ps = pb->as<PortSymbol>();
+        if (ps.internalSymbol != &sym || !isExplicitNonAnsiPort(ps))
+            continue;
+        auto* syn = ps.getSyntax();
+        if (syn && syn->kind == syntax::SyntaxKind::PortReference &&
+            !syn->as<syntax::PortReferenceSyntax>().select)
+            return pb;
+    }
+    return nullptr;
+}
+// Is explicit port `pb` (a PortSymbol or a named-concat MultiPort) typed under
+// the law?  Returns -1 when the law abstains (off, or the MultiPort case).
+static int explicitPortTyped558(const InstanceBodySymbol& body,
+                                const Symbol& pb) {
+    if (!tsBare558() || !law558Scope(&body))
+        return -1;
+    if (pb.kind == SymbolKind::MultiPort) {
+        // `.a({b})`: one port_reference with no sibling is BARE to Surelog
+        // (:1819-1828); not this law's (grid g21).
+        if (portExprSymbols(pb).size() < 2)
+            return -1;
+        for (auto* e558 : portExprSymbols(pb))
+            if (e558->name == pb.name)
+                return -1;
+        lawTrace(558, "§ portExprTsBareFirst558", "untyped concat " + std::string(pb.name));
+        return 0;
+    }
+    if (pb.kind != SymbolKind::Port)
+        return -1;
+    auto& ps = pb.as<PortSymbol>();
+    if (!ps.internalSymbol || !isExplicitNonAnsiPort(ps))
+        return -1;
+    bool t = typedPort558(body, *ps.internalSymbol) == &pb;
+    lawTrace(558, "§ portExprTsBareFirst558",
+             std::string(t ? "typed " : "untyped ") + std::string(pb.name));
+    return t ? 1 : 0;
+}
+//
+// § portExprSelectLowConn558 (R11U558_SELLOWCONN_OFF) — a port reference with
+// a select keeps it.  CompileHelper.cpp:1956-1963 (compilePortDeclaration)
+// stores `.y(out[3:0])` as a port_expression, and UhdmWriter.cpp:692-702 /
+// NetlistElaboration.cpp:3166-3173 compile the LowConn with
+// compilePortExpression (CompileExpression.cpp:7842-7887): each
+// port_reference with a select through compileSelectExpression (Reduce::No),
+// parented to the port (one reference) or to the vpiConcatOp (several).  So
+// the LowConn is, in every view, a part_select (name and vpiDefName the
+// declared name, vpiConstantSelect, spanning `3:0`, its bounds unparented
+// UINT constants of size 64), a bit_select (name only, spanning the index, its
+// index constant parented to it) or an indexed_part_select (`0+:4`, as the
+// part_select, vpiIndexedPartSelectType 1 / 2), with no written full name and
+// no actual.  Literal decimal bounds only; any other select abstains (keeps
+// the reference).
+static bool selLowConn558() {
+    static const bool on = lawOn(558, "R11U558_SELLOWCONN_OFF");
+    return on;
+}
+static UHDM::expr* portRefSelect558(
+    UHDM::Serializer& s, const syntax::PortReferenceSyntax& prs,
+    std::string_view name,
+    const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc) {
+    if (!selLowConn558() || !prs.select || !prs.select->selector)
+        return nullptr;
+    auto lit = [](const syntax::ExpressionSyntax& e, std::string& v) {
+        if (e.kind != syntax::SyntaxKind::IntegerLiteralExpression)
+            return false;
+        auto t = e.as<syntax::LiteralExpressionSyntax>().literal.rawText();
+        if (t.empty() || t.size() > 18 ||
+            t.find_first_not_of("0123456789") != std::string_view::npos)
+            return false;
+        v = std::to_string(strtoull(std::string(t).c_str(), nullptr, 10));
+        return true;
+    };
+    auto mk = [&](const syntax::ExpressionSyntax& e, const std::string& v) {
+        auto* c = s.MakeConstant();
+        c->VpiDecompile(v);
+        c->VpiSize(64);
+        c->VpiValue("UINT:" + v);
+        c->VpiConstType(vpiUIntConst);
+        loc(c, e.sourceRange());
+        return c;
+    };
+    auto& sel = *prs.select->selector;
+    std::string lv, rv;
+    if (sel.kind == syntax::SyntaxKind::BitSelect) {
+        auto& b = sel.as<syntax::BitSelectSyntax>();
+        if (!lit(*b.expr, lv))
+            return nullptr;
+        auto* bs = s.MakeBit_select();
+        bs->VpiName(name);
+        loc(bs, b.expr->sourceRange());
+        auto* c = mk(*b.expr, lv);
+        c->VpiParent(bs);
+        bs->VpiIndex(c);
+        lawTrace(558, "§ portExprSelectLowConn558", "bit " + std::string(name));
+        return bs;
+    }
+    if (sel.kind != syntax::SyntaxKind::SimpleRangeSelect &&
+        sel.kind != syntax::SyntaxKind::AscendingRangeSelect &&
+        sel.kind != syntax::SyntaxKind::DescendingRangeSelect)
+        return nullptr;
+    auto& r = sel.as<syntax::RangeSelectSyntax>();
+    if (!lit(*r.left, lv) || !lit(*r.right, rv))
+        return nullptr;
+    slang::SourceRange whole(r.left->sourceRange().start(),
+                             r.right->sourceRange().end());
+    if (sel.kind == syntax::SyntaxKind::SimpleRangeSelect) {
+        auto* ps = s.MakePart_select();
+        ps->VpiName(name);
+        ps->VpiDefName(name);
+        ps->VpiConstantSelect(true);
+        loc(ps, whole);
+        ps->Left_range(mk(*r.left, lv));
+        ps->Right_range(mk(*r.right, rv));
+        lawTrace(558, "§ portExprSelectLowConn558", "part " + std::string(name));
+        return ps;
+    }
+    auto* ips = s.MakeIndexed_part_select();
+    ips->VpiName(name);
+    ips->VpiDefName(name);
+    ips->VpiConstantSelect(true);
+    ips->VpiIndexedPartSelectType(
+        sel.kind == syntax::SyntaxKind::AscendingRangeSelect ? 1 : 2);
+    loc(ips, whole);
+    ips->Base_expr(mk(*r.left, lv));
+    ips->Width_expr(mk(*r.right, rv));
+    lawTrace(558, "§ portExprSelectLowConn558", "indexed " + std::string(name));
+    return ips;
+}
+// The written select of an explicit (non-MultiPort) port, if any.
+static const syntax::PortReferenceSyntax* explicitPortRef558(
+    const PortSymbol& ps) {
+    if (!isExplicitNonAnsiPort(ps) || !law558Scope(ps.getParentScope()))
+        return nullptr;
+    auto* syn = ps.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::PortReference)
+        return nullptr;
+    auto& prs = syn->as<syntax::PortReferenceSyntax>();
+    return prs.select ? &prs : nullptr;
+}
+
 extern bool g474IfaceElab;  // § elabParamClsScopedSubst474 (TypeEmit.cpp)
 int& ifaceDefArrNet436();  // § ifaceDefArrNetDimSym436 (TypeEmit.cpp)
 // § escNameSpanSites295 (r11u295) — A NAME SPAN WRITTEN BY HAND AS
@@ -10355,7 +10580,9 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     std::set<const Type*> typeParamArgTypes;
     collectTypeParamArgTypes(body, typeParamArgTypes);
     auto implicitLocs = defImplicitNetLocs(body);
-    auto explicitPortSyms = explicitPortInternals(body);
+    // § portExprRefNotPort558 — the referenced name is a body signal.
+    auto explicitPortSyms =
+        explicitPortKept558(body, explicitPortInternals(body));
     std::set<std::string> defBoundNames;
     specifyNames422().clear();
     collectDefBoundNames(body.getSyntax(), false, defBoundNames);
@@ -21968,7 +22195,14 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             std::string pname(it.netNameSym->name);
             std::string pfull = prefix + "." + pname;
             bool firstTs = explicitPortTsSeen.insert(it.sym).second;
-            if (!firstTs) {
+            // § portExprTsBareFirst558 — every such net is a NET; the first
+            // bare port's alone is typed.
+            int typed558 = it.netNameSym
+                               ? explicitPortTyped558(body, *it.netNameSym)
+                               : -1;
+            if (typed558 >= 0)
+                firstTs = typed558 == 1;
+            if (!firstTs && typed558 < 0) {
                 auto* pv = s.MakeLogic_var();
                 pv->VpiName(pname);
                 pv->VpiFullName(pfull);
@@ -21984,7 +22218,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             pn->VpiFullName(pfull);
             pn->VpiParent(m);
             setLocNamed(pn, *it.netNameSym);
-            if (auto* pts = makeTypespec(*it.sym, nullptr, it.port)) {
+            if (auto* pts = firstTs ? makeTypespec(*it.sym, nullptr, it.port)
+                                    : nullptr) {
                 auto* prt = s.MakeRef_typespec();
                 prt->VpiFullName(pfull);
                 prt->VpiParent(pn);
@@ -26629,6 +26864,18 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 }
             }
 
+            // § portExprSelectLowConn558 — the elaborated select LowConn,
+            // at the definition's select tokens (compilePortExpression).
+            UHDM::expr* sel558 = nullptr;
+            if (auto* pr558 = explicitPortRef558(ps))
+                sel558 = portRefSelect558(
+                    s, *pr558, internal->name,
+                    [&](UHDM::BaseClass* o, slang::SourceRange r0) { setLoc(o, r0); });
+            if (sel558) {
+                sel558->VpiParent(p);
+                p->Low_conn(sel558);
+            }
+            else {
             auto* lc = s.MakeRef_obj();
             // An EXPLICIT non-ANSI port (`module b(.a(b)); input b;`) names
             // its EXPRESSION on the LowConn, not the port — in the elab view
@@ -26690,6 +26937,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 lc->Actual_group(act9);
             }
             p->Low_conn(lc);
+            }
 
             if (conn && parentNets) {
                 const Expression* connE9 = connectionExpr(*conn);
@@ -29518,6 +29766,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     p->High_conn(nop);
                 }
 
+            // § portExprTsBareFirst558 — an elaborated child port carries
+            // the declaration's typespec only when it is the first BARE
+            // explicit port of that name (or not an explicit port at all).
+            if (explicitPortTyped558(body, ps) != 0) {
             UHDM::typespec* pts = nullptr;
             // A `parameter type T`-typed port's vpiTypedef shares the ONE
             // def-view type-param DEFAULT typespec object (Surelog).
@@ -29638,6 +29890,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 rt->Actual_typespec(pts);
             }
             p->Typespec(rt);
+            }
             // A port CONNECTION attribute ((* this_is_clock *) .clk(clk)) is
             // stamped on the receiving instance's ELAB port -- Surelog's
             // compileInstantiation reads the attribute_instance list off the
@@ -29777,7 +30030,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     ucIf9->Ports(ifps9);
             }
         }
-        for (auto* isym : explicitPortOwnPorts(body)) {
+        for (auto* isym :  // § portExprRefNotPort558
+             explicitPortKept558(body, explicitPortOwnPorts(body))) {
             bool ucPort9 = ucp9.second && isym == ucp9.second;
             auto* pd = s.MakePort();
             pd->VpiName(isym->name);
@@ -44752,6 +45006,17 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
 
         // An EXPLICIT port's LowConn names the EXPRESSION, not the port.
         bool explicitPort = isExplicitNonAnsiPort(ps);
+        // § portExprSelectLowConn558 — the top's select LowConn.
+        UHDM::expr* sel558 = nullptr;
+        if (auto* pr558 = explicitPortRef558(ps))
+            sel558 = portRefSelect558(
+                s, *pr558, internal->name,
+                [&](UHDM::BaseClass* o, slang::SourceRange r0) { setLoc(o, r0); });
+        if (sel558) {
+            sel558->VpiParent(p);
+            p->Low_conn(sel558);
+        }
+        else {
         auto* lc = s.MakeRef_obj();
         lc->VpiName(explicitPort ? internal->name : ps.name);
         lc->VpiFullName(tp.prefix + "." +
@@ -44761,8 +45026,13 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         if (auto it = tp.nets.find(internal); it != tp.nets.end())
             lc->Actual_group(it->second);
         p->Low_conn(lc);
+        }
         // Only the FIRST explicit port naming a symbol is typed (Surelog).
-        if (explicitPort && !explicitPortTs.insert(internal).second) {
+        // § portExprTsBareFirst558 — the first BARE one.
+        int typed558 = explicitPort ? explicitPortTyped558(body, ps) : -1;
+        if (typed558 == 0 ||
+            (typed558 < 0 && explicitPort &&
+             !explicitPortTs.insert(internal).second)) {
             ports->push_back(p);
             continue;
         }
@@ -45117,7 +45387,8 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
     }
     // The symbol an EXPLICIT port names carries its own port (its `inout
     // internal;` declaration is a port declaration), after the header ports.
-    for (auto* isym : explicitPortOwnPorts(body)) {
+    for (auto* isym :  // § portExprRefNotPort558
+             explicitPortKept558(body, explicitPortOwnPorts(body))) {
         auto* pd = s.MakePort();
         pd->VpiName(isym->name);
         pd->VpiParent(tp.m);
@@ -46422,7 +46693,34 @@ UHDM::port* UhdmExporter::emitPortExprPort(const Symbol& pb, UHDM::instance* m,
             if (refs146.size() != pes.size())
                 refs146.clear();
         }
+    // § portExprSelectLowConn558 — the operands' own port_references, in
+    // order (independent of § portExprOperandAtExpr146's switch).
+    std::vector<const syntax::PortReferenceSyntax*> refs558;
+    if (selLowConn558() && law558Scope(mp.getParentScope()))
+        if (auto* syn558 = mp.getSyntax()) {
+            std::function<void(const syntax::SyntaxNode&)> collect558 =
+                [&](const syntax::SyntaxNode& n558) {
+                    if (n558.kind == syntax::SyntaxKind::PortReference) {
+                        refs558.push_back(&n558.as<syntax::PortReferenceSyntax>());
+                        return;
+                    }
+                    for (size_t k = 0; k < n558.getChildCount(); k++)
+                        if (auto* c558 = n558.childNode(k))
+                            collect558(*c558);
+                };
+            collect558(*syn558);
+            if (refs558.size() != pes.size())
+                refs558.clear();
+        }
     for (size_t i = 0; i < pes.size(); i++) {
+        if (!refs558.empty() && refs558[i]->select)
+            if (auto* sel558 = portRefSelect558(
+                    s, *refs558[i], pes[i]->name,
+                    [&](UHDM::BaseClass* o, slang::SourceRange r0) { setLoc(o, r0); })) {
+                sel558->VpiParent(cop);
+                ops->push_back(sel558);
+                continue;
+            }
         auto* r = s.MakeRef_obj();
         r->VpiName(pes[i]->name);
         r->VpiFullName(prefix + "." + std::string(mp.name) + "." +
@@ -46441,6 +46739,12 @@ UHDM::port* UhdmExporter::emitPortExprPort(const Symbol& pb, UHDM::instance* m,
     p->Low_conn(cop);
     // The port's own type is the FIRST operand's — Surelog types the minted
     // net and the port from the head of the concat.
+    // § portExprTsBareFirst558 — v1.92 types a concatenation port with none.
+    const Symbol* bodySym558 =
+        pb.getParentScope() ? &pb.getParentScope()->asSymbol() : nullptr;
+    if (bodySym558 && bodySym558->kind == SymbolKind::InstanceBody &&
+        explicitPortTyped558(bodySym558->as<InstanceBodySymbol>(), pb) == 0)
+        return p;
     if (auto* ts = makeTypespec(*pes.front(), nullptr, nullptr)) {
         auto* rt = s.MakeRef_typespec();
         rt->VpiFullName(prefix + "." + std::string(mp.name));
@@ -46655,12 +46959,22 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 break;
         }
 
-        auto* lc = s.MakeRef_obj();
+        // § portExprSelectLowConn558 — a select keeps it, parented to the port.
+        UHDM::expr* sel558 = nullptr;
+        if (auto* pr558 = explicitPortRef558(ps))
+            sel558 = portRefSelect558(
+                s, *pr558, internal->name,
+                [&](UHDM::BaseClass* o, slang::SourceRange r0) { setLoc(o, r0); });
+        auto* lc = sel558 ? nullptr : s.MakeRef_obj();
         // An EXPLICIT port's LowConn names the EXPRESSION, not the port:
         // module-scoped, and in the def view unlocated and hung off the
         // module_inst rather than the port (Surelog).
         bool explicitPort = isExplicitNonAnsiPort(ps);
-        if (explicitPort) {
+        if (sel558) {
+            sel558->VpiParent(p);
+            p->Low_conn(sel558);
+        }
+        else if (explicitPort) {
             lc->VpiName(internal->name);
             lc->VpiFullName(prefix + "." + std::string(internal->name));
             if (topView) {
@@ -46768,7 +47082,12 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
         // Several EXPLICIT ports may name the same internal symbol; Surelog
         // types only the first of them (the later ports carry no vpiTypedef,
         // and their nets go untyped with them).
-        if (explicitPort && !explicitPortTs.insert(internal).second) {
+        // § portExprTsBareFirst558 — the first BARE one (or the one named
+        // like the declaration), not the first one.
+        int typed558 = explicitPort ? explicitPortTyped558(body, ps) : -1;
+        if (typed558 == 0 ||
+            (typed558 < 0 && explicitPort &&
+             !explicitPortTs.insert(internal).second)) {
             ports->push_back(p);
             continue;
         }
@@ -47085,7 +47404,8 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
     // binds the TYPE identifier's def-view module_inst as the LowConn actual
     // of the port it names, in place of that port's own net.
     auto ucpD9 = unnamedConcatIfacePort(body);
-    for (auto* isym : explicitPortOwnPorts(body)) {
+    for (auto* isym :  // § portExprRefNotPort558
+             explicitPortKept558(body, explicitPortOwnPorts(body))) {
         auto* pd = s.MakePort();
         pd->VpiName(isym->name);
         pd->VpiParent(m);

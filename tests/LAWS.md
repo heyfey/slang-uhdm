@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3758. Cases in the gate: 37103, tied to one law 35852, listed with `?`
+Laws: 3762. Cases in the gate: 37135, tied to one law 35884, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3086;
-laws with cases in the gate: 2766.
+laws with cases in the gate: 2769.
 
 ## 1. Laws
 
@@ -24585,16 +24585,48 @@ laws with cases in the gate: 2766.
 - source: src/ModuleEmit.cpp(4)
 - cases in the gate (tests/probe/): r11u146repro/grid/pe/p2_top r11u146repro/grid/pe/p5_twoinst r11u153verify/cases/pe/r01_multiline_expr r11u153verify/cases/pe/r04_vectors r11u153verify/cases/pe/r05_two_exprs r11u153verify/cases/pe/r06_single_name r11u153verify/cases/pe/r07_elab v11u146repro/cases/pe/y5_twoinst v11u146repro/cases/pe/y6_top
 - cases in the evidence (tools/probe/): r11u153verify/cases/pe/r02_nested_concat/dut.sv r11u153verify/cases/pe/r03_output_dir/dut.sv v11u146repro/cases/pe/y2_positional/dut.sv v11u146repro/cases/pe/y4_gen/dut.sv
-- also mentioned by: r11u153verify
+- also mentioned by: r11u153verify r11u558repro
+
+### `portExprModuleOnly558`
+- commits: none on this branch
+- pass: - (verified by v11u558repro)
+- switches: R11V558_IFACE_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
 
 ### `portExprOperandAtExpr146`
 - commits: 89d599efa 3e06cad25
 - pass: r11u146repro (verified by v11u146repro)
 - switches: R11U146_CASTKEYFILE_OFF R11U146_CLSTDPKG_OFF R11U146_ESCCOL_OFF R11U146_MODARRBOUND_OFF R11U146_OFF R11U146_PATHBASE_OFF R11U146_PORTEXPRDEF_OFF R11U146_PORTEXPRLOC_OFF R11U146_PORTINIT_OFF R11U146_TFARGTD_OFF R11U146_TPCALHS_OFF R11U146_TPSTRUCTKW_OFF R11U146_UCPIF_OFF R11U146_UCPLOC_OFF R11U148_E2_OFF R11U148_EP_OFF R11U148_EV_OFF R11U148_E_OFF R11U148_I_OFF
-- source: src/ModuleEmit.cpp(1)
+- source: src/ModuleEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u146repro/grid/pe/p1_sub r11u146repro/grid/pe/p4_three r11u153verify/cases/pe/r01_multiline_expr r11u153verify/cases/pe/r04_vectors r11u153verify/cases/pe/r05_two_exprs r11u153verify/cases/pe/r06_single_name r11u153verify/cases/pe/r07_elab v11u146repro/cases/pe/y1_two v11u146repro/cases/pe/y3_three
 - cases in the evidence (tools/probe/): r11u146repro/grid/pe/p3_select/dut.sv r11u153verify/cases/pe/r02_nested_concat/dut.sv r11u153verify/cases/pe/r03_output_dir/dut.sv
-- also mentioned by: r11u153verify
+- also mentioned by: r11u153verify r11u558repro
+
+### `portExprRefNotPort558`
+- commits: none on this branch
+- pass: r11u558repro (verified by v11u558repro)
+- switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
+- source: src/ModuleEmit.cpp(6)
+- cases in the gate (tests/probe/): r11u558repro/cases/pe/g01_bare_inst r11u558repro/cases/pe/g02_bare_vec_top r11u558repro/cases/pe/g03_concat_top r11u558repro/cases/pe/g04_concat_inst r11u558repro/cases/pe/g05_psel_top r11u558repro/cases/pe/g06_psel_inst r11u558repro/cases/pe/g07_bsel_top r11u558repro/cases/pe/g08_two_psel_inst r11u558repro/cases/pe/g09_two_bare_top r11u558repro/cases/pe/g10_two_bare_inst r11u558repro/cases/pe/g11_concat_selop_inst r11u558repro/cases/pe/g13_mixed_top r11u558repro/cases/pe/g14_bare_then_concat_top r11u558repro/cases/pe/g15_concat_then_bare_top r11u558repro/cases/pe/g16_ipsel_top r11u558repro/cases/pe/g18_bsel_inst r11u558repro/cases/pe/g19_bare_vec_inst r11u558repro/cases/pe/g20_two_bare_vec_top r11u558repro/cases/pe/g23_dsel_inst v11u558repro/cases/pe/a02_asc_range_top v11u558repro/cases/pe/a04_zero_zero_inst v11u558repro/cases/pe/a08_one_decl_two_sig_concat_top v11u558repro/cases/pe/a12_two_inst_positional v11u558repro/cases/pe/a13_generate_inst v11u558repro/cases/pe/a14_dotstar_inst v11u558repro/cases/pe/a15_inout_psel_top v11u558repro/cases/pe/a19_var_bare_after_sel_top v11u558repro/cases/pe/a23_concat_two_sel_inst v11u558repro/cases/pe/a25_twice_inst_bare v11u558repro/cases/pe/a30_escaped_names_inst v11u558repro/cases/pe/a31_two_decls_order_top
+- cases in the evidence (tools/probe/): r11u558repro/cases/pe/g12_samename_psel_top/dut.sv? r11u558repro/cases/pe/g17_concat_out_inst/dut.sv? r11u558repro/cases/pe/g21_concat_one_top/dut.sv? r11u558repro/cases/pe/g22_psel_param_top/dut.sv? v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
+
+### `portExprSelectLowConn558`
+- commits: none on this branch
+- pass: r11u558repro (verified by v11u558repro)
+- switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
+- source: src/ModuleEmit.cpp(8)
+- cases in the gate (tests/probe/): r11u558repro/cases/pe/g05_psel_top r11u558repro/cases/pe/g06_psel_inst r11u558repro/cases/pe/g07_bsel_top r11u558repro/cases/pe/g08_two_psel_inst r11u558repro/cases/pe/g11_concat_selop_inst r11u558repro/cases/pe/g16_ipsel_top r11u558repro/cases/pe/g18_bsel_inst r11u558repro/cases/pe/g23_dsel_inst v11u558repro/cases/pe/a02_asc_range_top v11u558repro/cases/pe/a04_zero_zero_inst v11u558repro/cases/pe/a12_two_inst_positional v11u558repro/cases/pe/a13_generate_inst v11u558repro/cases/pe/a14_dotstar_inst v11u558repro/cases/pe/a15_inout_psel_top v11u558repro/cases/pe/a19_var_bare_after_sel_top v11u558repro/cases/pe/a23_concat_two_sel_inst v11u558repro/cases/pe/a25_twice_inst_bare v11u558repro/cases/pe/a30_escaped_names_inst
+- cases in the evidence (tools/probe/): r11u558repro/cases/pe/g12_samename_psel_top/dut.sv? r11u558repro/cases/pe/g17_concat_out_inst/dut.sv? r11u558repro/cases/pe/g21_concat_one_top/dut.sv? r11u558repro/cases/pe/g22_psel_param_top/dut.sv? v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
+
+### `portExprTsBareFirst558`
+- commits: none on this branch
+- pass: r11u558repro (verified by v11u558repro)
+- switches: R11U558_OFF R11U558_REFNOTPORT_OFF R11U558_SELLOWCONN_OFF R11U558_TSBARE_OFF
+- source: src/ModuleEmit.cpp(8)
+- cases in the gate (tests/probe/): r11u558repro/cases/pe/g03_concat_top r11u558repro/cases/pe/g04_concat_inst r11u558repro/cases/pe/g05_psel_top r11u558repro/cases/pe/g06_psel_inst r11u558repro/cases/pe/g07_bsel_top r11u558repro/cases/pe/g08_two_psel_inst r11u558repro/cases/pe/g09_two_bare_top r11u558repro/cases/pe/g10_two_bare_inst r11u558repro/cases/pe/g11_concat_selop_inst r11u558repro/cases/pe/g13_mixed_top r11u558repro/cases/pe/g14_bare_then_concat_top r11u558repro/cases/pe/g15_concat_then_bare_top r11u558repro/cases/pe/g16_ipsel_top r11u558repro/cases/pe/g18_bsel_inst r11u558repro/cases/pe/g20_two_bare_vec_top r11u558repro/cases/pe/g23_dsel_inst v11u558repro/cases/pe/a02_asc_range_top v11u558repro/cases/pe/a04_zero_zero_inst v11u558repro/cases/pe/a07_plain_then_ref_inst v11u558repro/cases/pe/a08_one_decl_two_sig_concat_top v11u558repro/cases/pe/a12_two_inst_positional v11u558repro/cases/pe/a13_generate_inst v11u558repro/cases/pe/a14_dotstar_inst v11u558repro/cases/pe/a15_inout_psel_top v11u558repro/cases/pe/a19_var_bare_after_sel_top v11u558repro/cases/pe/a23_concat_two_sel_inst v11u558repro/cases/pe/a25_twice_inst_bare v11u558repro/cases/pe/a30_escaped_names_inst v11u558repro/cases/pe/a31_two_decls_order_top
+- cases in the evidence (tools/probe/): r11u558repro/cases/pe/g12_samename_psel_top/dut.sv? r11u558repro/cases/pe/g17_concat_out_inst/dut.sv? r11u558repro/cases/pe/g21_concat_one_top/dut.sv? r11u558repro/cases/pe/g22_psel_param_top/dut.sv? v11u558repro/cases/pe/a01_param_concat_op/dut.sv? v11u558repro/cases/pe/a03_based_bound_top/dut.sv? v11u558repro/cases/pe/a05_swapped_names_top/dut.sv? v11u558repro/cases/pe/a06_ref_and_plain_top/dut.sv? v11u558repro/cases/pe/a09_output_reg_psel_inst/dut.sv? v11u558repro/cases/pe/a10_wire_signed_bare_inst/dut.sv? v11u558repro/cases/pe/a11_typedef_bare_inst/dut.sv? v11u558repro/cases/pe/a16_unpacked_bare_inst/dut.sv? v11u558repro/cases/pe/a17_interface_explicit/dut.sv? v11u558repro/cases/pe/a18_program_explicit/dut.sv? v11u558repro/cases/pe/a20_bsel_param_index_inst/dut.sv? v11u558repro/cases/pe/a21_named_like_sel_other_top/dut.sv? v11u558repro/cases/pe/a22_hex_literal_bound_top/dut.sv? v11u558repro/cases/pe/a26_samename_bare_and_other_inst/dut.sv? v11u558repro/cases/pe/a27_empty_explicit_top/dut.sv? v11u558repro/cases/pe/a28_samename_sel_and_other_top/dut.sv? v11u558repro/cases/pe/a32_struct_bare_inst/dut.sv? v11u558repro/cases/pe/a33_interface_sel_concat/dut.sv? v11u558repro/cases/pe/a34_iface_and_module_same_shape/dut.sv?
 
 ### `portInitAssignAtHeader146`
 - commits: 3e06cad25
@@ -31745,10 +31777,10 @@ laws with cases in the gate: 2766.
 - commits: 3e06cad25
 - pass: r11u146repro (verified by v11u146repro)
 - switches: R11U146_CASTKEYFILE_OFF R11U146_CLSTDPKG_OFF R11U146_ESCCOL_OFF R11U146_MODARRBOUND_OFF R11U146_OFF R11U146_PATHBASE_OFF R11U146_PORTEXPRDEF_OFF R11U146_PORTEXPRLOC_OFF R11U146_PORTINIT_OFF R11U146_TFARGTD_OFF R11U146_TPCALHS_OFF R11U146_TPSTRUCTKW_OFF R11U146_UCPIF_OFF R11U146_UCPLOC_OFF R11U148_E2_OFF R11U148_EP_OFF R11U148_EV_OFF R11U148_E_OFF R11U148_I_OFF
-- source: src/ModuleEmit.cpp(3)
+- source: src/ModuleEmit.cpp(4)
 - cases in the gate (tests/probe/): r11u146repro/grid/ucp/u1_inst
 - cases in the evidence (tools/probe/): r11u146repro/grid/ucp/u2_top/dut.sv r11u153verify/cases/ucp/v01_output/dut.sv r11u153verify/cases/ucp/v02_mixed/dut.sv r11u153verify/cases/ucp/v03_vectors/dut.sv r11u153verify/cases/ucp/v04_elab/dut.sv r11u153verify/cases/ucp/v05_two_insts/dut.sv v11u146repro/cases/ucp/z1_basic/dut.sv v11u146repro/cases/ucp/z2_three/dut.sv
-- also mentioned by: r11u153verify
+- also mentioned by: r11u153verify r11u558repro
 
 ### `unnamedGateTermDefName418`
 - commits: ff652a334
@@ -33708,6 +33740,7 @@ lists it under the law).
 | r11u555repro |  | `badSubBodyListUnwrap555` | 4 | 0 |
 | r11u556repro |  | `unitTaskListed556` `unitVarImportedSignal556` `unitVarNamesakeBinds556` | 22 | 7 |
 | r11u557repro |  | `repStructPatRebuild557` `requireConstantEval557` `subBodyListUnwrap557` | 12 | 3 |
+| r11u558repro |  | `portExprRefNotPort558` `portExprSelectLowConn558` `portExprTsBareFirst558` | 19 | 4 |
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
@@ -34131,6 +34164,7 @@ lists it under the law).
 | v11u554repro | r11u554repro | `enumArrVarSymBound554` `pkgParamSelIdxComputedName554` `pkgRangedCastSize554` `structOvRefChain554` | 29 | 39 |
 | v11u556repro | r11u556repro | `unitTaskListed556` `unitVarImportedSignal556` `unitVarNamesakeBinds556` | 25 | 20 |
 | v11u557repro | r11u557repro | `repStructPatRebuild557` `requireConstantEval557` `subBodyListUnwrap557` | 18 | 33 |
+| v11u558repro | r11u558repro | `portExprModuleOnly558` `portExprRefNotPort558` `portExprSelectLowConn558` `portExprTsBareFirst558` | 13 | 19 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

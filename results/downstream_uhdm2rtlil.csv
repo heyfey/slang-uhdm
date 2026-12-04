@@ -807,7 +807,7 @@ lrm_enum_next_n,IDENTICAL,OK,OK,7,7,,
 lrm_for_multi_init_step,IDENTICAL,OK,OK,4,4,,
 lrm_foreach_2d,IDENTICAL,OK,OK,84,84,,
 lrm_generic_iface_port,IDENTICAL,OK,OK,8,8,,
-lrm_header_port_expr,EQUIVALENT,OK,OK,8,8,nohier il synth,✅ Formal equivalence check PASSED for <work>/lrm_header_port_expr/equiv/lrm_header_port_expr
+lrm_header_port_expr,IDENTICAL,OK,OK,8,8,,
 lrm_implication_equiv,IDENTICAL,OK,OK,18,18,,
 lrm_inside_nonconst_item,IDENTICAL,OK,OK,159,159,,
 lrm_inside_tolerance,SLANG_REJECT,,,,,,

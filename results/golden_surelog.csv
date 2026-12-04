@@ -475,12 +475,12 @@ Event,default,CMP_EQUAL,,,equal
 Event,testflags,CMP_EQUAL,,,equal
 ExpectStmt,default,CMP_EQUAL,,,equal
 ExpectStmt,testflags,CMP_EQUAL,,,equal
-ExplicitPort,default,CMP_NOTEQUAL,decompile:,,
-ExplicitPort,testflags,CMP_NOTEQUAL,decompile:,,
-ExplicitPortExpressions,default,CMP_NOTEQUAL,decompile:,,
-ExplicitPortExpressions,testflags,CMP_NOTEQUAL,decompile:,,
-ExplictiPorts,default,CMP_NOTEQUAL,decompile:,,
-ExplictiPorts,testflags,CMP_NOTEQUAL,decompile:,,
+ExplicitPort,default,CMP_EQUAL,,,equal
+ExplicitPort,testflags,CMP_EQUAL,,,equal
+ExplicitPortExpressions,default,CMP_EQUAL,,,equal
+ExplicitPortExpressions,testflags,CMP_EQUAL,,,equal
+ExplictiPorts,default,CMP_EQUAL,,,equal
+ExplictiPorts,testflags,CMP_EQUAL,,,equal
 ExponTimeIfElseGen,default,SLANG_REJECT,third_party/Surelog/tests/ExponTimeIfElseGen/dut.sv:22:27: error: use of undeclared identifier 'ADDR_OFFSET_PART_2',,
 ExponTimeIfElseGen,testflags,SLANG_REJECT,third_party/Surelog/tests/ExponTimeIfElseGen/dut.sv:22:27: error: use of undeclared identifier 'ADDR_OFFSET_PART_2',,
 ExprEvalBits,default,CMP_EQUAL,,,equal
@@ -1247,8 +1247,8 @@ PortComplex,default,CMP_EQUAL,,,equal
 PortComplex,testflags,CMP_EQUAL,,,equal
 PortDefaultValue,default,CMP_EQUAL,,,equal
 PortDefaultValue,testflags,CMP_EQUAL,,,equal
-PortExpr,default,CMP_NOTEQUAL,decompile:,,
-PortExpr,testflags,CMP_NOTEQUAL,decompile:,,
+PortExpr,default,CMP_EQUAL,,,equal
+PortExpr,testflags,CMP_EQUAL,,,equal
 PortInitVal,default,CMP_EQUAL,,,equal
 PortInitVal,testflags,CMP_EQUAL,,,equal
 PortInitVal2,default,CMP_EQUAL,,,equal
