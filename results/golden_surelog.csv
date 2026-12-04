@@ -287,8 +287,8 @@ ComplexBitSelect,default,SLANG_REJECT,third_party/Surelog/tests/ComplexBitSelect
 ComplexBitSelect,testflags,SLANG_REJECT,third_party/Surelog/tests/ComplexBitSelect/dut.sv:20:14: error: use of undeclared identifier 'cfgs_o',,
 ComplexEscaped,default,SLANG_REJECT,third_party/Surelog/tests/ComplexEscaped/dut.sv:6:8: error: duplicate definition of 'top' [-Wduplicate-definition],,
 ComplexEscaped,testflags,SLANG_REJECT,third_party/Surelog/tests/ComplexEscaped/dut.sv:6:8: error: duplicate definition of 'top' [-Wduplicate-definition],,
-ComplexExprSize,default,CMP_NOTEQUAL,decompile:,,
-ComplexExprSize,testflags,CMP_NOTEQUAL,decompile:,,
+ComplexExprSize,default,CMP_EQUAL,,,equal
+ComplexExprSize,testflags,CMP_EQUAL,,,equal
 ComplexHierPath,default,CMP_EQUAL,,,equal
 ComplexHierPath,testflags,CMP_EQUAL,,,equal
 ComplexParamOverload,default,CMP_EQUAL,,,equal
@@ -1193,8 +1193,8 @@ ParamUnpacked2DDefault,default,CMP_NOTEQUAL,decompile:,,
 ParamUnpacked2DDefault,testflags,CMP_NOTEQUAL,decompile:,,
 ParamUnpackedStructArrayDefault,default,SLANG_REJECT,third_party/Surelog/tests/ParamUnpackedStructArrayDefault/dut.sv:23:44: error: assignment pattern does not cover all elements of type 'logic,,
 ParamUnpackedStructArrayDefault,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamUnpackedStructArrayDefault/dut.sv:23:44: error: assignment pattern does not cover all elements of type 'logic,,
-ParamUnsignedLiteralSignext,default,CMP_NOTEQUAL,decompile:,,
-ParamUnsignedLiteralSignext,testflags,CMP_NOTEQUAL,decompile:,,
+ParamUnsignedLiteralSignext,default,CMP_EQUAL,,,equal
+ParamUnsignedLiteralSignext,testflags,CMP_EQUAL,,,equal
 PartSelect3,default,CMP_EQUAL,,,equal
 PartSelect3,testflags,CMP_EQUAL,,,equal
 PartSelect4,default,CMP_EQUAL,,,equal

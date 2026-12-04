@@ -54865,6 +54865,58 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         pcR9->VpiSize(wR9);
                     }
                 }
+                // § realParamReuseKeepsSize572 (r11u572,
+                // R11U572_REALREUSE_OFF; grid
+                // tools/probe/r11u572repro/cases/RE, corpus
+                // RealLiteralSeparators `assign a2 = R1;`) — a REAL value
+                // constant read whole by an integral Lhs keeps its own 64.
+                // adjustSize (CompileHelper.cpp:4528) asks
+                // `eval.get_value(invalidValue, c)` before any arm, and
+                // ExprEval::get_value answers invalid for a vpiRealConst
+                // (UHDM templates/ExprEval.cpp:2245-2248, "leave it to client
+                // tools"), so the whole `if (!invalidValue)` body that sets
+                // the size is skipped (golden `localparam real R = 1.5;
+                // assign o = R;` onto 8, 32 or 16 bits: size 64 at the shared
+                // object; ours wrote the Lhs width).
+                // verifier fix R11V572_REALWHOLE_OFF (v11u572; cases
+                // tests/probe/v11u572repro/cases/RE/rw*) — a WHOLE-valued real
+                // (`2.0`, `1.5e3`) is not this law's: golden writes it as
+                // UINT:<v> size 32 at the param_assign and a separate copy at
+                // the cont_assign (residue R-RE), so keeping 64 on our shared
+                // REAL constant only moved its size off golden's 32; abstain
+                // to the earlier resize.  slang's value, not the printed
+                // `REAL:%f` (which rounds `236.123e-12` to 0.000000).
+                else if (ctR9 == vpiRealConst && lawOn(572, "R11U572_REALREUSE_OFF") &&
+                         [&] {
+                             static const bool fixW572 = fixOn(572, "R11V572_REALWHOLE_OFF");
+                             if (!fixW572)
+                                 return true;
+                             auto& rv572 = stripImplicitConv(ae.right());
+                             if (rv572.kind != ExpressionKind::NamedValue ||
+                                 rv572.as<NamedValueExpression>().symbol.kind !=
+                                     SymbolKind::Parameter)
+                                 return true;
+                             auto& pv572 = rv572.as<NamedValueExpression>()
+                                               .symbol.as<ParameterSymbol>()
+                                               .getValue();
+                             double d572;
+                             if (pv572.isReal())
+                                 d572 = double(pv572.real());
+                             else if (pv572.isShortReal())
+                                 d572 = double(float(pv572.shortReal()));
+                             else
+                                 return true;
+                             if (std::isfinite(d572) && std::trunc(d572) == d572) {
+                                 lawTrace(572, "§ realParamReuseKeepsSize572",
+                                          prefix + " whole-valued real: abstain (R11V572_REALWHOLE_OFF)");
+                                 return false;
+                             }
+                             return true;
+                         }()) {
+                    lawTrace(572, "§ realParamReuseKeepsSize572",
+                             prefix + " " + std::to_string(pcR9->VpiSize()) + " kept, Lhs " +
+                                 std::to_string(wR9));
+                }
                 else {
                     pcR9->VpiSize(wR9);
                 }
@@ -55596,7 +55648,94 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         lts9 = rt9->Actual_typespec();
             auto& iv9s = sysFold->integer();
             auto* c9s = s.MakeConstant();
+            // § unsignedConcatArgKept572 (r11u572, R11U572_UNSCAT_OFF; grid
+            // tools/probe/r11u572repro/cases/UC, corpus ComplexExprSize) —
+            // v1.92's `$unsigned` reduce hands back the reduced ARGUMENT
+            // itself for a UINT / BIN / HEX / OCT constant
+            // (UHDM templates/ExprEval.cpp:6388-6487, the `else { result =
+            // c; }` arm), and a CONCATENATION argument reduces to a fresh
+            // BIN constant at the concat's own width with no decompile
+            // (ExprEval.cpp:5320-5470, `c1`: value, size, constType only).
+            // writeCont's adjustSize (CompileHelper.cpp:4449) then only
+            // TRUNCATES at a logic target (:4594-4605) and takes
+            // min(orig, target) at an int one (:4658), so a concat no wider
+            // than the Lhs keeps its own width and no decompile (golden
+            // `assign out = $unsigned({8'ha4})` onto 32 bits: BIN:10100100
+            // size 8; ours re-encoded 32 binary digits, the v1.87 reading).
+            // Taken: `$unsigned` of a concatenation whose operands are all
+            // sized literals without x/z digits or unary reductions, no
+            // wider than the Lhs.  Abstains: `$signed`, a replication
+            // (its reduce writes a decompile), any other operand.
+            bool unsCat572 = false;
             if (sysFoldBin9 && lts9 && lS9.type && lS9.type->isIntegral() &&
+                lawOn(572, "R11U572_UNSCAT_OFF")) {
+                auto& rc572 = stripImplicitConv(ae.right());
+                const Expression* a572 = nullptr;
+                if (rc572.kind == ExpressionKind::Call &&
+                    rc572.as<CallExpression>().isSystemCall() &&
+                    (rc572.as<CallExpression>().getSubroutineName() == "$unsigned" ||
+                     rc572.as<CallExpression>().getSubroutineName() == "unsigned") &&
+                    rc572.as<CallExpression>().arguments().size() == 1)
+                    a572 = &stripImplicitConv(*rc572.as<CallExpression>().arguments()[0]);
+                bool ok572 = a572 && a572->kind == ExpressionKind::Concatenation &&
+                             a572->type && a572->type->isIntegral();
+                if (ok572)
+                    for (auto* op572 : a572->as<ConcatenationExpression>().operands()) {
+                        auto& o572 = stripImplicitConv(*op572);
+                        if (o572.kind == ExpressionKind::IntegerLiteral) {
+                            std::string r572 = rawTextLit(o572);
+                            auto q572 = r572.find('\'');
+                            if (q572 == std::string::npos || q572 == 0 ||
+                                o572.as<IntegerLiteral>().getValue().hasUnknown())
+                                ok572 = false;
+                        }
+                        else if (o572.kind == ExpressionKind::UnaryOp) {
+                            auto uop572 = o572.as<UnaryExpression>().op;
+                            if (uop572 != UnaryOperator::BitwiseAnd &&
+                                uop572 != UnaryOperator::BitwiseOr &&
+                                uop572 != UnaryOperator::BitwiseXor &&
+                                uop572 != UnaryOperator::BitwiseNand &&
+                                uop572 != UnaryOperator::BitwiseNor &&
+                                uop572 != UnaryOperator::BitwiseXnor)
+                                ok572 = false;
+                        }
+                        else
+                            ok572 = false;
+                        if (!ok572)
+                            break;
+                    }
+                const int32_t cw572 = ok572 ? (int32_t)a572->type->getBitWidth() : 0;
+                // verifier fix R11V572_UNSCAT64_OFF (v11u572; cases
+                // tests/probe/v11u572repro/cases/UC/uw*) — a concatenation
+                // WIDER than 64 bits is not folded by golden at all: the
+                // `$unsigned` reduce reads the argument through get_uvalue,
+                // which is invalid past 64 bits, so golden keeps the
+                // sys_func_call (`$unsigned({8'hff, 64'h…})` onto 128 bits);
+                // abstain to the earlier encoding (residue, census head
+                // "golden operation, ours constant").
+                static const bool fix64_572 = fixOn(572, "R11V572_UNSCAT64_OFF");
+                if (ok572 && cw572 > 0 && cw572 <= (int32_t)lS9.type->getBitWidth() &&
+                    (!fix64_572 || cw572 <= 64)) {
+                    ASTContext cctx572(comp.getRoot(), LookupLocation::max);
+                    ConstantValue ccv572 = tryEval557(cctx572, *a572);
+                    if (ccv572 && ccv572.isInteger() && !ccv572.integer().hasUnknown() &&
+                        (int32_t)ccv572.integer().getBitWidth() == cw572) {
+                        auto& cv572 = ccv572.integer();
+                        std::string bits572;
+                        for (int32_t i = cw572 - 1; i >= 0; i--)
+                            bits572 += (cv572[i] == slang::logic_t(1)) ? '1' : '0';
+                        c9s->VpiSize(cw572);
+                        c9s->VpiValue("BIN:" + bits572);
+                        c9s->VpiConstType(vpiBinaryConst);
+                        unsCat572 = true;
+                        lawTrace(572, "§ unsignedConcatArgKept572",
+                                 prefix + " " + bits572 + " size " + std::to_string(cw572));
+                    }
+                }
+            }
+            if (unsCat572) {
+            }
+            else if (sysFoldBin9 && lts9 && lS9.type && lS9.type->isIntegral() &&
                 lS9.type->getBitWidth() > 0) {
                 int32_t w9 = (int32_t)lS9.type->getBitWidth();
                 auto vv9 = iv9s;

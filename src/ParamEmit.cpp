@@ -29201,6 +29201,96 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             }
                         }
                     }
+                    // § atomTypedLitElabAdjust572 (r11u572, R11U572_ATOMLIT_OFF;
+                    // grid tools/probe/r11u572repro/cases/AT, corpus
+                    // ParamUnsignedLiteralSignext `parameter byte p_byte =
+                    // 2'b11`) — the same elaborated adjustSize at a parameter
+                    // typed by an integer ATOM other than `int` (byte,
+                    // shortint, longint, integer; signed or not) whose default
+                    // is an UNSIGNED SIZED binary or hex literal.
+                    // CompileHelper::adjustSize (CompileHelper.cpp:4449-4688)
+                    // sizes a HEX constant at Bits(ts) in its last arm
+                    // (:4685-4686, `c->VpiSize(size)`) and the Value round
+                    // trip renders it `<w>'h<digits>` (golden `byte P = 4'h5`
+                    // -> `8'h5` size 8, `longint` -> `64'h5`), while its BIN
+                    // arm (:4529-4683) only acts on a logic_typespec or an
+                    // int_typespec: a byte / shortint / longint / integer
+                    // typespec falls through both, so the literal keeps its
+                    // own size (`byte P = 2'b11` -> `2'b11` size 2, ours 8).
+                    // srlgAdjustSize models exactly that for SrlgTsK::Other.
+                    // Abstains: `int` (the arm above), signed or decimal or
+                    // octal literals, x/z digits, unsized or unbased fills.
+                    else if (!sgnBranch427 && typedParam && tk52 == SrlgTsK::Other &&
+                             tw52 > 0 && tw52 <= 64 &&
+                             lawOn(572, "R11U572_ATOMLIT_OFF")) {
+                        auto& ct572 = ps.getType().getCanonicalType();
+                        const auto& lit572 = stripImplicitConv(*init);
+                        bool take572 = ct572.kind == SymbolKind::PredefinedIntegerType &&
+                                       ct572.as<PredefinedIntegerType>().integerKind !=
+                                           PredefinedIntegerType::Int &&
+                                       lit572.kind == ExpressionKind::IntegerLiteral;
+                        std::string rw572 = take572 ? rawTextLit(lit572) : std::string();
+                        const auto q572 = rw572.find('\'');
+                        if (take572)
+                            take572 = q572 != std::string::npos && q572 > 0 &&
+                                      q572 + 1 < rw572.size() &&
+                                      std::string("bBhH").find(rw572[q572 + 1]) !=
+                                          std::string::npos &&
+                                      rw572.find_first_of("xXzZ?", q572) == std::string::npos;
+                        // verifier fix R11V572_ATOMDEFPARAM_OFF (v11u572; case
+                        // tests/probe/v11u572repro/cases/AT/ad01) — a parameter a
+                        // DEFPARAM sets is not the default's: golden's Rhs is the
+                        // defparam value at the declared 8 (UINT:7 size 8 for
+                        // `defparam u.P = 3'b111` on `byte P = 2'b10`), which the
+                        // earlier chain already wrote; abstain.
+                        static const bool fixDp572 = fixOn(572, "R11V572_ATOMDEFPARAM_OFF");
+                        if (take572 && fixDp572 &&
+                            body.asSymbol().kind == SymbolKind::InstanceBody &&
+                            ps.getSyntax()) {
+                            auto* on572 =
+                                body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode;
+                            if (on572) {
+                                auto it572 = on572->paramOverrides.find(ps.getSyntax());
+                                if (it572 != on572->paramOverrides.end() &&
+                                    it572->second.defparam) {
+                                    take572 = false;
+                                    lawTrace(572, "§ atomTypedLitElabAdjust572",
+                                             std::string(ps.name) +
+                                                 " defparam: abstain (R11V572_ATOMDEFPARAM_OFF)");
+                                }
+                            }
+                        }
+                        // verifier fix R11V572_ATOMTIME_OFF (v11u572; cases
+                        // tests/probe/v11u572repro/cases/AT/at*time*) — a `time`
+                        // typespec has no arm in ExprEval::size (UHDM
+                        // templates/ExprEval.cpp:1690, `default: invalidValue =
+                        // true`), so adjustSize keeps orig_size
+                        // (CompileHelper.cpp:4470-4472) for HEX as well as BIN and
+                        // nothing is re-rendered: golden `time P = 4'h5` -> `4'h5`
+                        // size 4 (the law wrote `64'h5` size 64).  Keep the
+                        // producer encoding.
+                        static const bool fixTm572 = fixOn(572, "R11V572_ATOMTIME_OFF");
+                        const bool time572 =
+                            take572 && fixTm572 &&
+                            ct572.as<PredefinedIntegerType>().integerKind ==
+                                PredefinedIntegerType::Time;
+                        if (take572 && ovEnc8(*init, 0, e52)) {
+                            if (!time572) {
+                                srlgAdjustSize(e52, tk52, tsg52, tw52);
+                                srlgOvRender(e52);
+                            }
+                            auto* c572 = (UHDM::constant*)rhs;
+                            lawTrace(572, "§ atomTypedLitElabAdjust572",
+                                     std::string(ps.name) + " " +
+                                         std::string(c572->VpiDecompile()) + "/" +
+                                         std::to_string(c572->VpiSize()) + " -> " + e52.dec +
+                                         "/" + std::to_string(e52.size));
+                            c572->VpiValue(srlgOvValue(e52));
+                            c572->VpiConstType(e52.ct);
+                            c572->VpiSize(e52.size);
+                            c572->VpiDecompile(e52.dec);
+                        }
+                    }
                 }
                 // § elabStrLitParamDeclWidth — a parameter whose DECLARED type
                 // is INTEGRAL and whose initializer is a STRING LITERAL keeps
@@ -43936,6 +44026,24 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                 lawTrace(266, "pkgTdParamValListingTs266", std::string(ps->name) + " -> " + std::string(lt266->VpiName()));
                 return lt266;
             };
+            // § untypedOneBitLitNoSetRange572 — the gate (statement at the
+            // readFold arm below): the arm would fire for an UNTYPED
+            // parameter (§ readFoldUntypedSizedLitParam or the ranged
+            // untyped spelling) whose range is [0:0].
+            const bool rng00572 = [&] {
+                auto& t572 = ps->getType().getCanonicalType();
+                if (!t572.hasFixedRange())
+                    return false;
+                auto r572 = t572.getFixedRange();
+                return r572.left == 0 && r572.right == 0;
+            }();
+            const bool oneBit572 =
+                !unbasedSharedActive && !typedParam && rng00572 &&
+                ((readFold9 && isRangedUntypedParam(*ps)) ||
+                 (caReadFold9 && srlgUntypedSizedLitParam(*ps))) &&
+                lawOn(572, "R11U572_ONEBITLIT_OFF");
+            if (oneBit572)
+                lawTrace(572, "§ untypedOneBitLitNoSetRange572", std::string(ps->name));
             if ((signedBinFoldParams.count(ps) || ternSgnLitFreshIntTs284(comp, *ps)) && rc0 &&
                 rc0->UhdmType() == UHDM::uhdmconstant) {
                 auto* sb9 = s.MakeInt_typespec();
@@ -44053,7 +44161,21 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
             // while `i6_w31_sel` (31 bits, read by a select in another
             // parameter's initializer) is NOT.  My width hypothesis was
             // REFUTED by its own arm.
-            else if ((unbasedSharedActive || readFold9) &&
+            // § untypedOneBitLitNoSetRange572 (r11u572,
+            // R11U572_ONEBITLIT_OFF; grid tools/probe/r11u572repro/cases/OB,
+            // corpus ParamUnsignedLiteralSignext `parameter p_untyped =
+            // 1'b1`) — CompileHelper::setRange (CompileHelper.cpp:6386-6410)
+            // rewrites the value constant's typespec to a bare logic_typespec
+            // only `if (lr || rr)`; an untyped parameter written with a
+            // ONE-bit sized literal carries the range [0:0], so nothing is
+            // rewritten and the elaborated Rhs keeps the parameter's own
+            // int_typespec (golden `parameter P = 1'b1; assign o = P;`:
+            // int_typespec spanning the declaration; ours the bare [0:0]
+            // logic_typespec of § readFoldUntypedSizedLitParam).  The same
+            // holds for a ranged untyped `parameter [0:0] P`.  Only those
+            // two untyped shapes with the range [0:0]: a typed parameter
+            // and any other range are not touched.
+            else if (!oneBit572 && (unbasedSharedActive || readFold9) &&
                 (typedParam ||
                  (readFold9 && isRangedUntypedParam(*ps)) ||
                  (caReadFold9 && srlgUntypedSizedLitParam(*ps))) &&
