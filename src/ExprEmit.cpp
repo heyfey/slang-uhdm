@@ -64672,7 +64672,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // stays unbound (tc06).
             if (!nce.isSuperClass && nce.syntax &&
                 nce.syntax->kind == syntax::SyntaxKind::NewClassExpression &&
-                lawOn(411, "R11U411_TYPEDCTOR_OFF")) {
+                (lawOn(411, "R11U411_TYPEDCTOR_OFF") ||
+                 lawOn(561, "R11U561_CTORPREFIX_OFF"))) {
                 auto& ns411 = nce.syntax->as<syntax::NewClassExpressionSyntax>();
                 const syntax::NameSyntax* left411 = nullptr;
                 if (ns411.scopedNew->kind == syntax::SyntaxKind::ScopedName)
@@ -64684,7 +64685,86 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 else if (left411 && left411->kind == syntax::SyntaxKind::ClassName)
                     cn411 = std::string(
                         left411->as<syntax::ClassNameSyntax>().identifier.valueText());
-                if (!cn411.empty() && !sm->isMacroLoc(left411->sourceRange().start())) {
+                // § typedCtorClassPrefix561 (r11u561, R11U561_CTORPREFIX_OFF;
+                // cases tests/probe/r11u561repro/cases/GP) — supersedes
+                // § typedCtorClassArgNet411 and § typedCtorNotProgram411v on
+                // Surelog v1.92.  Surelog 2e69963163 ("Report incompatible
+                // unpacked-array and class-handle assignments") made the class
+                // scope of `C::new` the method_func_call's PREFIX, no longer an
+                // argument: CompileExpression.cpp:2209-2227 (paClass_new) and
+                // CompileHelper.cpp:5232-5241 (`= new` statement) call
+                // classNewPrefix (CompileHelper.cpp:4943-4955), a ref_obj
+                // named by the Class_type's identifier, spanning the
+                // Class_type (the name with its parameter list), no actual,
+                // no fabricated net; the constructor actuals start after the
+                // scope and compile as those of an untyped `new(...)`.  The
+                // golden grid (tools/probe/r11u561repro/README.md) measured it
+                // in modules, programs, tasks, functions, class methods,
+                // package subroutines, generate blocks and interfaces (the
+                // v11u411 residue VT/vt06 converts).  Surelog rejects `C::new`
+                // outside an assignment's right side (a return value, a call
+                // actual: cases/SR, syntax errors), so no other site exists;
+                // a variable DECLARATION's initializer is another emitter
+                // site (ModuleEmit) and is not touched here (residue GP/g09).
+                // § typedCtorScopedPrefix561 (R11U561_CTORSCOPED_OFF; cases
+                // GP/g01 `pk::C::new`, GP/g15 `pk::C#(3)::new(1)`; the
+                // residue tools/probe/r11u561repro/cases/GP/g08
+                // `Outer::Inner::new`) — a
+                // SCOPED class name is one Class_type to Surelog, whose first
+                // child is its FIRST identifier: classNewPrefix
+                // (CompileHelper.cpp:4947-4952) names the ref_obj `pk`
+                // (`Outer`) and spans the whole `pk::C` (`Outer::Inner`).
+                std::string cn561 = cn411;
+                if (cn561.empty() && left411 &&
+                    left411->kind == syntax::SyntaxKind::ScopedName &&
+                    lawOn(561, "R11U561_CTORSCOPED_OFF")) {
+                    const syntax::NameSyntax* h561 = left411;
+                    while (h561->kind == syntax::SyntaxKind::ScopedName)
+                        h561 = h561->as<syntax::ScopedNameSyntax>().left;
+                    if (h561->kind == syntax::SyntaxKind::IdentifierName)
+                        cn561 = std::string(
+                            h561->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                    else if (h561->kind == syntax::SyntaxKind::ClassName)
+                        cn561 = std::string(
+                            h561->as<syntax::ClassNameSyntax>().identifier.valueText());
+                    // § typedCtorScopedPrefix561, verifier fix
+                    // (v11u561, R11V561_CTORUNIT_OFF; case
+                    // tests/probe/v11u561repro/cases/AT/b05) — a class
+                    // reached through `$unit::C::new`: the Class_type's first
+                    // child is the `$unit` keyword, so classNewPrefix
+                    // (CompileHelper.cpp:4947-4952) names the ref_obj `$unit`
+                    // and spans `$unit::C`; the head above read no name there.
+                    else if (h561->kind == syntax::SyntaxKind::UnitScope &&
+                             lawFixOn(561, "R11V561_CTORUNIT_OFF"))
+                        cn561 = "$unit";
+                    if (!cn561.empty())
+                        lawTrace(561, "§ typedCtorScopedPrefix561", cn561);
+                }
+                // § typedCtorMacroPrefix561 (R11U561_CTORMACRO_OFF; cases
+                // GP/g03 the whole `T::new(V)` from a macro, GP/g16 the class
+                // name alone from a macro) — Surelog writes the prefix
+                // whether or not the class name came from a macro expansion
+                // (pass 411 abstained there); setLoc maps its span as for
+                // every macro-expanded expression.
+                const bool macro561 =
+                    !cn561.empty() && sm->isMacroLoc(left411->sourceRange().start());
+                if (macro561 && lawOn(561, "R11U561_CTORMACRO_OFF"))
+                    lawTrace(561, "§ typedCtorMacroPrefix561", cn561);
+                const bool prefix561 = !cn561.empty() &&
+                                       (!macro561 || lawOn(561, "R11U561_CTORMACRO_OFF")) &&
+                                       lawOn(561, "R11U561_CTORPREFIX_OFF");
+                if (prefix561) {
+                    lawTrace(561, "§ typedCtorClassPrefix561", cn561);
+                    auto* p561 = s.MakeRef_obj();
+                    p561->VpiName(cn561);
+                    p561->VpiFullName(joinRef(prefix, cn561));
+                    p561->VpiParent(mfc);
+                    setLoc(p561, left411->sourceRange());
+                    mfc->Prefix(p561);
+                }
+                if (!prefix561 && !cn411.empty() &&
+                    !sm->isMacroLoc(left411->sourceRange().start()) &&
+                    lawOn(411, "R11U411_TYPEDCTOR_OFF")) {
                     lawTrace(411, "typedCtorClassArgNet411", cn411);
                     auto* r411 = s.MakeRef_obj();
                     r411->VpiName(cn411);

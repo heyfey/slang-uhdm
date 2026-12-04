@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3765. Cases in the gate: 37225, tied to one law 35974, listed with `?`
+Laws: 3768. Cases in the gate: 37257, tied to one law 36006, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3093;
-laws with cases in the gate: 2772.
+laws with cases in the gate: 2775.
 
 ## 1. Laws
 
@@ -30154,19 +30154,45 @@ laws with cases in the gate: 2772.
 - commits: c64f995fd
 - pass: r11u411repro (verified by v11u411repro)
 - switches: R11U411_CALLMEMBER_OFF R11U411_ENUMSUBSTDEC_OFF R11U411_GATEDIVSHIFT_OFF R11U411_PKGALIASCAST_OFF R11U411_TYPEDCTOR_OFF
-- source: src/ExprEmit.cpp(1)
+- source: src/ExprEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_path stamped_gen_param
 - cases in the gate (tests/probe/): r11u411repro/cases/TC/tc01 r11u411repro/cases/TC/tc02 r11u411repro/cases/TC/tc03 r11u411repro/cases/TC/tc04 r11u411repro/cases/TC/tc05 r11u411repro/cases/TC/tc06 r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps01? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps02? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps04? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps05? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps06? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps07? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps08? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps09? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps10? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps11? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps12? v11u411repro/cases/VT/vt02 v11u411repro/cases/VT/vt03 v11u411repro/cases/VT/vt04 v11u411repro/cases/VT/vt07 v11u411repro/cases/VT/vt08 v11u411repro/cases/VT/vt09
 - cases in the evidence (tools/probe/): r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs01/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs02/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs04/dut.sv? r11u411repro/evidence/residue_cases/VT_sister_varinit/vt01/dut.sv? v11u411repro/cases/VT/vt05/dut.sv v11u411repro/cases/VT/vt06/dut.sv
+- also mentioned by: r11u561repro
+
+### `typedCtorClassPrefix561`
+- commits: none on this branch
+- pass: r11u561repro (verified by v11u561repro)
+- switches: R11U561_CTORPREFIX_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u411repro/cases/TC/tc01 r11u411repro/cases/TC/tc02 r11u411repro/cases/TC/tc03 r11u411repro/cases/TC/tc04 r11u411repro/cases/TC/tc05 r11u411repro/cases/TC/tc06 r11u561repro/cases/GP/g01 r11u561repro/cases/GP/g02 r11u561repro/cases/GP/g03 r11u561repro/cases/GP/g04 r11u561repro/cases/GP/g05 r11u561repro/cases/GP/g07 r11u561repro/cases/GP/g10 r11u561repro/cases/GP/g12 r11u561repro/cases/GP/g15 r11u561repro/cases/GP/g16 v11u224repro/cases/HX/hx07 v11u411repro/cases/VT/vt01 v11u411repro/cases/VT/vt02 v11u411repro/cases/VT/vt03 v11u411repro/cases/VT/vt04 v11u411repro/cases/VT/vt07 v11u411repro/cases/VT/vt08 v11u411repro/cases/VT/vt09 v11u411repro/cases/VT/vt10 v11u411repro/cases/VT/vt11 v11u561repro/cases/AT/a01 v11u561repro/cases/AT/a02 v11u561repro/cases/AT/a04 v11u561repro/cases/AT/a05 v11u561repro/cases/AT/a07 v11u561repro/cases/AT/a08 v11u561repro/cases/AT/a09 v11u561repro/cases/AT/a10 v11u561repro/cases/AT/a11 v11u561repro/cases/AT/a12 v11u561repro/cases/AT/a13 v11u561repro/cases/AT/a14 v11u561repro/cases/AT/a16 v11u561repro/cases/AT/b01 v11u561repro/cases/AT/b02 v11u561repro/cases/AT/b04 v11u561repro/cases/AT/b05 v11u561repro/cases/AT/b06 v11u561repro/cases/AT/b07 v11u561repro/cases/AT/c01 v11u561repro/cases/AT/c02 v11u561repro/cases/AT/c03
+- cases in the evidence (tools/probe/): v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
+
+### `typedCtorMacroPrefix561`
+- commits: none on this branch
+- pass: r11u561repro (verified by v11u561repro)
+- switches: R11U411_TYPEDCTOR_OFF R11U561_CTORMACRO_OFF R11U561_CTORPREFIX_OFF R11U561_CTORSCOPED_OFF R11U561_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u561repro/cases/GP/g03 r11u561repro/cases/GP/g16 v11u561repro/cases/AT/b02 v11u561repro/cases/AT/c01 v11u561repro/cases/AT/c02 v11u561repro/cases/AT/c03
+- cases in the evidence (tools/probe/): r11u561repro/cases/GP/g06/dut.sv r11u561repro/cases/GP/g08/dut.sv r11u561repro/cases/GP/g09/dut.sv r11u561repro/cases/GP/g14/dut.sv r11u561repro/cases/SR/sr01/dut.sv r11u561repro/cases/SR/sr02/dut.sv v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
 ### `typedCtorNotProgram411v`
 - commits: c64f995fd
 - pass: - (verified by v11u411repro)
 - switches: R11V411_CTORPROG_OFF R11V411_DECZERO_OFF R11V411_GATEMOD_OFF
-- source: src/ExprEmit.cpp(1)
+- source: src/ExprEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_path stamped_gen_param
 - cases in the gate (tests/probe/): v11u411repro/cases/VT/vt01 v11u411repro/cases/VT/vt10 v11u411repro/cases/VT/vt11
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u561repro v11u561repro
+
+### `typedCtorScopedPrefix561`
+- commits: none on this branch
+- pass: r11u561repro (verified by v11u561repro)
+- switches: R11U411_TYPEDCTOR_OFF R11U561_CTORMACRO_OFF R11U561_CTORPREFIX_OFF R11U561_CTORSCOPED_OFF R11U561_OFF R11V561_CTORUNIT_OFF R11V561_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u561repro/cases/GP/g01 r11u561repro/cases/GP/g15 v11u561repro/cases/AT/a14 v11u561repro/cases/AT/b01 v11u561repro/cases/AT/b05 v11u561repro/cases/AT/b07 v11u561repro/cases/AT/c02
+- cases in the evidence (tools/probe/): v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
 ### `typedLitBitWideBinStands427v`
 - commits: 54e2aae2d
@@ -33768,6 +33794,7 @@ lists it under the law).
 | r11u558repro |  | `portExprRefNotPort558` `portExprSelectLowConn558` `portExprTsBareFirst558` | 19 | 4 |
 | r11u559repro |  | `loopRunsAssigns559` `selLhsRootWrite559` `varSelWriteClobbers559` | 10 | 2 |
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
+| r11u561repro |  | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 10 | 6 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34192,6 +34219,7 @@ lists it under the law).
 | v11u557repro | r11u557repro | `repStructPatRebuild557` `requireConstantEval557` `subBodyListUnwrap557` | 18 | 33 |
 | v11u558repro | r11u558repro | `portExprModuleOnly558` `portExprRefNotPort558` `portExprSelectLowConn558` `portExprTsBareFirst558` | 13 | 19 |
 | v11u559repro | r11u559repro | `loopRunsAssigns559` `selLhsRootWrite559` `varSelWriteClobbers559` | 80 | 46 |
+| v11u561repro | r11u561repro | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 22 | 4 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
