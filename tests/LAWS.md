@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3758. Cases in the gate: 37103, tied to one law 35852, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3083;
+Laws with a commit on this branch: 3086;
 laws with cases in the gate: 2766.
 
 ## 1. Laws
@@ -31502,7 +31502,7 @@ laws with cases in the gate: 2766.
 - also mentioned by: r10buvm21repro r10uvm122repro r10uvm64repro
 
 ### `unitTaskListed556`
-- commits: none on this branch
+- commits: 352a67d7d
 - pass: r11u556repro (verified by v11u556repro)
 - switches: R11U556_UNITTASKLISTED_OFF R11U556_UNITVARBIND_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -31594,7 +31594,7 @@ laws with cases in the gate: 2766.
 - cases in the evidence (tools/probe/): none
 
 ### `unitVarImportedSignal556`
-- commits: none on this branch
+- commits: 352a67d7d
 - pass: r11u556repro (verified by v11u556repro)
 - switches: R11U556_UNITVARIMPORT_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -31603,7 +31603,7 @@ laws with cases in the gate: 2766.
 - also mentioned by: r11u555repro
 
 ### `unitVarNamesakeBinds556`
-- commits: none on this branch
+- commits: 352a67d7d
 - pass: r11u556repro (verified by v11u556repro)
 - switches: R11U556_UNITTASKLISTED_OFF R11U556_UNITVARBIND_OFF
 - source: src/ModuleEmit.cpp(5)
