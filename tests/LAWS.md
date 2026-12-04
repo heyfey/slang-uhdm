@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3793. Cases in the gate: 37752, tied to one law 36501, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3117;
+Laws with a commit on this branch: 3120;
 laws with cases in the gate: 2797.
 
 ## 1. Laws
@@ -17350,7 +17350,7 @@ laws with cases in the gate: 2797.
 - also mentioned by: r11u280repro
 
 ### `loopCaParamReadBitLogic568`
-- commits: none on this branch
+- commits: 2438549ad
 - pass: r11u568repro (verified by v11u568repro)
 - switches: R11U568_LOOPBITLOGIC_OFF R11U568_OFF R11U568_OVCATXEXT_OFF R11U568_PATREFCLONE_OFF
 - source: src/ExprEmit.cpp(4)
@@ -20722,7 +20722,7 @@ laws with cases in the gate: 2797.
 - cases in the evidence (tools/probe/): r10earl73repro/g1_shapes73.sv r10earl73repro/g2_hops73.sv r10vearl73repro/v6_v73.sv r10vearl73repro/v7_v73.sv
 
 ### `ovArrCatBinXExtend568`
-- commits: none on this branch
+- commits: 2438549ad
 - pass: r11u568repro (verified by v11u568repro)
 - switches: R11U568_LOOPBITLOGIC_OFF R11U568_OFF R11U568_OVCATXEXT_OFF R11U568_PATREFCLONE_OFF
 - source: src/ParamEmit.cpp(3)
@@ -23434,7 +23434,7 @@ laws with cases in the gate: 2797.
 - cases in the evidence (tools/probe/): r11u195repro/cases/P/p03/dut.sv r11u195repro/cases/P/p05/dut.sv r11u195repro/cases/P/p06/dut.sv r11u195repro/cases/P/p08/dut.sv r11u195repro/cases/P/p10/dut.sv r11u195repro/cases/P/p11/dut.sv r11u195repro/cases/P/p12/dut.sv r11u195repro/cases/P/p13/a.sv r11u195repro/cases/P/p13/dut.sv v11u195repro/cases/P/p01/dut.sv v11u195repro/cases/P/p02/dut.sv v11u195repro/cases/P/p03/dut.sv v11u195repro/cases/P/p04/dut.sv v11u195repro/cases/P/p05/dut.sv v11u195repro/cases/P/p06/dut.sv v11u195repro/cases/P/p07/dut.sv v11u195repro/cases/P/p08/dut.sv v11u195repro/cases/P/p09/dut.sv
 
 ### `pkgPatParamRefCloneRhs568`
-- commits: none on this branch
+- commits: 2438549ad
 - pass: r11u568repro (verified by v11u568repro)
 - switches: R11U568_LOOPBITLOGIC_OFF R11U568_OFF R11U568_OVCATXEXT_OFF R11U568_PATREFCLONE_OFF
 - source: src/ExprEmit.cpp(2) src/UhdmExporter.cpp(1)
