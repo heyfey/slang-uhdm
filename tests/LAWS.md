@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3772. Cases in the gate: 37318, tied to one law 36067, listed with `?`
+Laws: 3773. Cases in the gate: 37378, tied to one law 36127, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3100;
-laws with cases in the gate: 2779.
+laws with cases in the gate: 2780.
 
 ## 1. Laws
 
@@ -17180,6 +17180,7 @@ laws with cases in the gate: 2779.
 - source: src/ExprEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u514repro/cases/LT/t01_named r11u514repro/cases/LT/t02_positional r11u514repro/cases/LT/t03_two_calls r11u514repro/cases/LT/t04_cont v11u514repro/cases/VL/l03_pkg_let v11u514repro/cases/VL/l04_assert v11u514repro/cases/VL/l05_two_in_one v11u514repro/cases/VL/l06_formal_twice v11u514repro/cases/VL/l08_always_comb v11u514repro/cases/VL/l09_expr_actual v11u514repro/cases/VL/l10_if_cond v11u514repro/cases/VL/l11_two_assigns v11u514repro/cases/VL/l12_named_reorder v11u514repro/cases/VL/l13_ternary v11u514repro/cases/VL/l14_sysfunc_body v11u514repro/cases/VL/l18_pkg_two_modules v11u514repro/cases/VL/l19_let_in_func_arg
 - cases in the evidence (tools/probe/): r11u514repro/cases/BT/b03_after_value/dut.sv? r11u514repro/cases/BT/b11_iface_value/dut.sv? r11u514repro/cases/CF/f03_typed_lp/dut.sv? r11u514repro/cases/CF/f07_implicit/dut.sv? r11u514repro/cases/FT/f08_pkg_fwd_after/dut.sv? r11u514repro/cases/GA/g09_unpacked/dut.sv? r11u514repro/cases/GA/g10_int_group/dut.sv? r11u514repro/cases/GA/g12_directed_unpacked/dut.sv? r11u514repro/cases/PF/c05_unimported_first/dut.sv? r11u514repro/cases/PU/u01_bitsel_use/dut.sv? r11u514repro/cases/PU/u02_no_use/dut.sv? r11u514repro/cases/PU/u03_whole_use/dut.sv? r11u514repro/cases/PU/u04_zero_based/dut.sv? r11u514repro/cases/PU/u05_ansi/dut.sv? r11u514repro/cases/RM/r02_randc_arr/dut.sv? r11u514repro/cases/RM/r05_norand_arr/dut.sv? v11u514repro/cases/VC/c01_override/dut.sv? v11u514repro/cases/VC/c02_localparam/dut.sv? v11u514repro/cases/VC/c03_gen_scope/dut.sv? v11u514repro/cases/VC/c04_struct_ret/dut.sv? v11u514repro/cases/VC/c05_shortint/dut.sv? v11u514repro/cases/VC/c06_nested_call_expr/dut.sv? v11u514repro/cases/VC/c07_two_instances/dut.sv? v11u514repro/cases/VC/c08_bit_ret/dut.sv? v11u514repro/cases/VC/c09_signed_logic_ret/dut.sv? v11u514repro/cases/VF/f01_two_types_after/dut.sv? v11u514repro/cases/VF/f02_fwd_after_bit/dut.sv? v11u514repro/cases/VI/i05_real_udp/dut.sv? v11u514repro/cases/VI/i08_mixed_conn/dut.sv? v11u514repro/cases/VK/k04_iface/dut.sv? v11u514repro/cases/VK/k05_typed_default_struct/dut.sv? v11u514repro/cases/VL/l01_default/dut.sv? v11u514repro/cases/VL/l02_nested/dut.sv? v11u514repro/cases/VL/l07_no_args/dut.sv? v11u514repro/cases/VL/l15_gen_block/dut.sv? v11u514repro/cases/VL/l16_default_override/dut.sv? v11u514repro/cases/VL/l17_default_named/dut.sv? v11u514repro/cases/VN/n01_param_sep/dut.sv? v11u514repro/cases/VN/n04_expr_assign/dut.sv? v11u514repro/cases/VP/p01_two_pkgs_imported_second/dut.sv? v11u514repro/cases/VR/r03_rand_packed_struct/dut.sv?
+- also mentioned by: r11u563repro
 
 ### `lhsIdxIpsRvalueSpan550`
 - commits: 2180280a6
@@ -22944,6 +22945,14 @@ laws with cases in the gate: 2779.
 - cases in the evidence (tools/probe/): r11u152repro/evidence/residue/ibex_alu_enum_default_span.sv? r11u159verify/cases/pl/l02_iface_port_import/dut.sv v11u152repro/cases/KY/y01_class_prop_bare_leaf/dut.sv v11u152repro/cases/KY/y02_func_return_bare_leaf/dut.sv v11u152repro/cases/KY/y05_iface_var_bare_leaf/dut.sv
 - also mentioned by: r11u155repro r11u159verify
 
+### `pkgLetCallClones563`
+- commits: none on this branch
+- pass: r11u563repro (verified by v11u563repro)
+- switches: R11U563_OFF R11U563_PKGLETCLONE_OFF
+- source: src/ExprEmit.cpp(7)
+- cases in the gate (tests/probe/): r11u415repro/cases/LT/lt01 r11u415repro/cases/LT/lt02 r11u415repro/cases/LT/lt04 r11u415repro/cases/LT/lt06 r11u415repro/cases/LT/lt08 r11u563repro/cases/PL/p01_gen_if r11u563repro/cases/PL/p02_iface r11u563repro/cases/PL/p03_program r11u563repro/cases/PL/p04_unit_import r11u563repro/cases/PL/p05_named_import r11u563repro/cases/PL/p06_header_import r11u563repro/cases/PL/p07_expr_actual r11u563repro/cases/PL/p08_two_in_one r11u563repro/cases/PL/p09_nested_let r11u563repro/cases/PL/p11_task r11u563repro/cases/PL/p12_always_comb r11u563repro/cases/PL/p13_const_actual r11u563repro/cases/PL/p15_class_method r11u563repro/cases/PL/p16_named_args r11u563repro/cases/PL/p17_two_pkgs r11u563repro/cases/PL/p18_local_and_pkg r11u563repro/cases/PL/p20_vl01_own_pkg r11u563repro/cases/PL/p21_vl17_own_pkg r11u563repro/cases/PL/p22_gen_region r11u563repro/cases/PL/p23_gen_case r11u563repro/cases/PL/p24_formal_twice r11u563repro/cases/PL/p26_sysfunc_actual r11u563repro/cases/PL/p27_two_files_same_line r11u563repro/cases/PL/p28_nested_call_arg r11u563repro/cases/PL/p29_param_inst r11u563repro/cases/PL/p30_always_ff_if r11u563repro/cases/PL/p31_same_args_twice r11u563repro/cases/PL/p32_select_actual v11u415repro/cases/VL/vl02 v11u415repro/cases/VL/vl03 v11u415repro/cases/VL/vl06 v11u415repro/cases/VL/vl08 v11u415repro/cases/VL/vl09 v11u415repro/cases/VL/vl10 v11u415repro/cases/VL/vl13 v11u415repro/cases/VL/vl16 v11u514repro/cases/VL/l03_pkg_let v11u514repro/cases/VL/l18_pkg_two_modules v11u563repro/cases/VP/a01_two_inst v11u563repro/cases/VP/a02_same_actual_two_calls v11u563repro/cases/VP/a03_func_called_twice v11u563repro/cases/VP/a04_local_shadows v11u563repro/cases/VP/a05_local_func_shadows v11u563repro/cases/VP/a08_typed_formals v11u563repro/cases/VP/a11_assert v11u563repro/cases/VP/a12_gen_for v11u563repro/cases/VP/a13_gen_unnamed v11u563repro/cases/VP/a14_macro_whole v11u563repro/cases/VP/a15_macro_arg v11u563repro/cases/VP/a16_body_calls_func v11u563repro/cases/VP/a18_export v11u563repro/cases/VP/a19_two_inst_paramswap v11u563repro/cases/VP/a20_display v11u563repro/cases/VP/a21_case v11u563repro/cases/VP/a22_qualified_and_import v11u563repro/cases/VP/a23_nested_gen v11u563repro/cases/VP/a24_unit_func v11u563repro/cases/VP/a26_cond_ternary v11u563repro/cases/VP/a27_two_inst_func_order v11u563repro/cases/VP/a28_const_two_inst v11u563repro/cases/VP/a29_signed_two_calls v11u563repro/cases/VP/a30_task_body_two_calls v11u563repro/cases/VP/a31_two_modules_same_actual_name v11u563repro/cases/VP/a32_let_formal_name_is_signal v11u563repro/cases/VP/a33_nested_let_two_inst v11u563repro/cases/VP/a34_call_in_func_twice_const v11u563repro/cases/VP/a35_iface_two_inst v11u563repro/cases/VP/a36_export_and_direct v11u563repro/cases/VP/a39_header_named_other_item v11u563repro/cases/VP/a41_other_module_imports_distinct
+- cases in the evidence (tools/probe/): r11u563repro/residue_cases/PL/p10_pkg_param/dut.sv r11u563repro/residue_cases/PL/p14_gen_import_inside/dut.sv v11u563repro/residue_cases/VP/a06_default_arg/dut.sv v11u563repro/residue_cases/VP/a09_param_init/dut.sv v11u563repro/residue_cases/VP/a10_port_conn/dut.sv v11u563repro/residue_cases/VP/a17_concat_cast_call/dut.sv v11u563repro/residue_cases/VP/a25_formal_in_select/dut.sv v11u563repro/residue_cases/VP/a37_export_star/dut.sv v11u563repro/residue_cases/VP/a40_iface_export/dut.sv
+
 ### `pkgLetCallFuncCall415`
 - commits: 1e4b0333d
 - pass: r11u415repro (verified by v11u415repro)
@@ -22951,7 +22960,8 @@ laws with cases in the gate: 2779.
 - source: src/ExprEmit.cpp(1)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u415repro/cases/LT/lt01 r11u415repro/cases/LT/lt02 r11u415repro/cases/LT/lt03 r11u415repro/cases/LT/lt04 r11u415repro/cases/LT/lt05 r11u415repro/cases/LT/lt06 r11u415repro/cases/LT/lt08 r11u415repro/evidence/residue_cases/AI/ai01? r11u415repro/evidence/residue_cases/AI/ai02? r11u415repro/evidence/residue_cases/AI/ai04? r11u415repro/evidence/residue_cases/GL/gl03? r11u415repro/evidence/residue_cases/GL/gl04? r11u415repro/evidence/residue_cases/RG/rg01? r11u415repro/evidence/residue_cases/RG/rg03? v11u415repro/cases/VL/vl02 v11u415repro/cases/VL/vl03 v11u415repro/cases/VL/vl05 v11u415repro/cases/VL/vl06 v11u415repro/cases/VL/vl08 v11u415repro/cases/VL/vl09 v11u415repro/cases/VL/vl10 v11u415repro/cases/VL/vl11 v11u415repro/cases/VL/vl12 v11u415repro/cases/VL/vl13 v11u415repro/cases/VL/vl16
-- cases in the evidence (tools/probe/): r11u415repro/cases/LT/lt07/dut.sv r11u415repro/cases/LT/lt09/dut.sv r11u415repro/evidence/residue_cases/GL/gl01/dut.sv? r11u415repro/evidence/residue_cases/GL/gl02/dut.sv? r11u415repro/evidence/residue_cases/GL/gl05/dut.sv? r11u415repro/evidence/residue_cases/GL/gl06/dut.sv? r11u415repro/evidence/residue_cases/PC/pc01/dut.sv? r11u415repro/evidence/residue_cases/PC/pc03/dut.sv? r11u415repro/evidence/residue_cases/PC/pc05/dut.sv? r11u415repro/evidence/residue_cases/RG/rg04/dut.sv? v11u415repro/cases/VL/vl01/dut.sv v11u415repro/cases/VL/vl04/dut.sv v11u415repro/cases/VL/vl07/dut.sv v11u415repro/cases/VL/vl14/dut.sv v11u415repro/cases/VL/vl15/dut.sv v11u415repro/cases/VL/vl17/dut.sv
+- cases in the evidence (tools/probe/): r11u415repro/cases/LT/lt07/dut.sv r11u415repro/cases/LT/lt09/dut.sv r11u415repro/evidence/residue_cases/GL/gl01/dut.sv? r11u415repro/evidence/residue_cases/GL/gl02/dut.sv? r11u415repro/evidence/residue_cases/GL/gl05/dut.sv? r11u415repro/evidence/residue_cases/GL/gl06/dut.sv? r11u415repro/evidence/residue_cases/PC/pc01/dut.sv? r11u415repro/evidence/residue_cases/PC/pc03/dut.sv? r11u415repro/evidence/residue_cases/PC/pc05/dut.sv? r11u415repro/evidence/residue_cases/RG/rg04/dut.sv? v11u415repro/cases/VL/vl01/dut.sv v11u415repro/cases/VL/vl04/dut.sv v11u415repro/cases/VL/vl07/dut.sv v11u415repro/cases/VL/vl14/dut.sv v11u415repro/cases/VL/vl15/dut.sv v11u415repro/cases/VL/vl17/dut.sv v11u563repro/residue_cases/VP/a38_other_module_imports/dut.sv
+- also mentioned by: r11u563repro v11u563repro
 
 ### `pkgLetOwnPkgAbstain415v`
 - commits: 1e4b0333d
@@ -33833,6 +33843,7 @@ lists it under the law).
 | r11u55repro |  | `caStructParamPatternSubst55` | 1 | 5 |
 | r11u560repro |  | `dpiPureStamped560` `unitDpiImportListed560` `unitImpPkgVarTsNoInst560` `unitOobTaskOnDesign560` | 15 | 18 |
 | r11u561repro |  | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 10 | 6 |
+| r11u563repro |  | `pkgLetCallClones563` | 28 | 2 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34259,6 +34270,7 @@ lists it under the law).
 | v11u559repro | r11u559repro | `loopRunsAssigns559` `selLhsRootWrite559` `varSelWriteClobbers559` | 80 | 46 |
 | v11u560repro | r11u560repro | `dpiPureStamped560` `unitDpiImportListed560` `unitImpPkgVarTsNoInst560` `unitOobTaskOnDesign560` | 46 | 16 |
 | v11u561repro | r11u561repro | `typedCtorClassPrefix561` `typedCtorMacroPrefix561` `typedCtorScopedPrefix561` | 22 | 4 |
+| v11u563repro | r11u563repro | `pkgLetCallClones563` | 32 | 8 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

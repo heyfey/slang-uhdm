@@ -1187,4 +1187,46 @@ inline bool& pkgVarNoInst560() {
     return v;
 }
 
+// --- pass 563 (r11u563) ---
+// § pkgLetCallClones563: the design's package lets (keyed by the body's
+// syntax, a slang::syntax::ExpressionSyntax, to the slang::ast::LetDeclSymbol)
+// and every invocation syntax naming one of them (by the let's name).
+struct PkgLetIndex563 {
+    bool built = false;
+    std::map<const void*, const void*> lets;
+    std::multimap<std::string, const void*> calls;
+};
+inline PkgLetIndex563& pkgLetIndex563() {
+    static PkgLetIndex563 v;
+    return v;
+}
+// One substitution in progress: the let (slang::ast::LetDeclSymbol) and its
+// body syntax, the call's parent, prefix and net map (UhdmExporter::NetMap),
+// per formal (slang::ast::AssertionPortSymbol) the written argument's
+// expression syntax and the actual object emitted for it (one object per
+// formal, shared by every use, as Surelog's rewrite shares it).
+struct LetFrame563 {
+    const void* ld = nullptr;
+    const void* body = nullptr;
+    UHDM::BaseClass* parent = nullptr;
+    const std::string* prefix = nullptr;
+    void* netMap = nullptr;
+    std::map<const void*, const void*> argSyntax;
+    std::map<const void*, UHDM::any*> objs;
+};
+inline std::vector<LetFrame563>& letFrames563() {
+    static std::vector<LetFrame563> v;
+    return v;
+}
+// Expansions (slang::ast::Expression) emitted under a frame, and actuals
+// being emitted at their frame's parent: the re-entered emitExpr skips them.
+inline std::set<const void*>& letExpInFlight563() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::set<const void*>& letActInFlight563() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

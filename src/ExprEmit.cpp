@@ -23090,6 +23090,46 @@ struct LetActualFinder
         visitDefault(t);
     }
 };
+
+// § pkgLetCallClones563: whether syntax @a s lies inside syntax @a outer
+// (same buffer, offsets within).
+inline bool syntaxWithin563(const slang::syntax::SyntaxNode& s,
+                            const slang::syntax::SyntaxNode& outer) {
+    auto r = s.sourceRange(), o = outer.sourceRange();
+    return r.start().buffer() == o.start().buffer() &&
+           r.start().offset() >= o.start().offset() && r.end().offset() <= o.end().offset();
+}
+
+// § pkgLetCallClones563: the first use of each formal of @a ld written in
+// @a ld's own body (an expression whose syntax is an identifier inside the
+// body naming the formal); uses that slang rebound inside a nested let's
+// body are not the let's own and are left to the nested call's frame.
+struct LetUseFinder563
+    : public slang::ast::ASTVisitor<LetUseFinder563, slang::ast::VisitFlags::Expressions |
+                                                         slang::ast::VisitFlags::Bad> {
+    const slang::ast::LetDeclSymbol* ld = nullptr;
+    std::map<const slang::ast::Symbol*, const slang::ast::Expression*> byFormal;
+
+    template<typename T>
+    void handle(const T& t) {
+        if constexpr (std::is_base_of_v<slang::ast::Expression, T>) {
+            if (t.syntax && t.syntax->kind == slang::syntax::SyntaxKind::IdentifierName &&
+                syntaxWithin563(*t.syntax, *ld->exprSyntax)) {
+                auto nm = t.syntax->template as<slang::syntax::IdentifierNameSyntax>()
+                              .identifier.valueText();
+                if (auto* f = nm.empty() ? nullptr : ld->find(nm);
+                    f && f->kind == slang::ast::SymbolKind::AssertionPort)
+                    byFormal.try_emplace(f, static_cast<const slang::ast::Expression*>(&t));
+            }
+        }
+        if constexpr (std::is_same_v<T, slang::ast::InvalidExpression>) {
+            if (t.child)
+                t.child->visit(*this);
+            return;
+        }
+        visitDefault(t);
+    }
+};
 } // namespace
 
 const Symbol* UhdmExporter::pkgSubLastResort514(std::string_view name) {
@@ -28160,6 +28200,79 @@ UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
+    // § pkgLetCallClones563 — a use of a formal of a package let whose call
+    // is being substituted (see the law below): the formal's actual, emitted
+    // once per call at the call's parent and located at the written
+    // argument; a formal written as the argument of a nested let call
+    // resolves through to the enclosing call's actual (Surelog substitutes
+    // the nested call when it compiles the let, then the outer rewrite
+    // replaces the formal there too).
+    if (!letFrames563().empty() && expr.syntax &&
+        expr.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+        !letActInFlight563().count(&expr)) {
+        std::function<UHDM::any*(const syntax::SyntaxNode&, int)> res563 =
+            [&](const syntax::SyntaxNode& sx, int top) -> UHDM::any* {
+            auto nm = sx.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+            for (int i = top; i >= 0; --i) {
+                auto* ld = (const LetDeclSymbol*)letFrames563()[i].ld;
+                if (!syntaxWithin563(sx, *(const syntax::SyntaxNode*)letFrames563()[i].body))
+                    continue;
+                auto* f = nm.empty() ? nullptr : ld->find(nm);
+                if (!f || f->kind != SymbolKind::AssertionPort)
+                    return nullptr;
+                if (auto o = letFrames563()[i].objs.find(f); o != letFrames563()[i].objs.end())
+                    return o->second;  // null while it is being emitted
+                const syntax::SyntaxNode* a = nullptr;
+                if (auto as = letFrames563()[i].argSyntax.find(f);
+                    as != letFrames563()[i].argSyntax.end())
+                    a = (const syntax::SyntaxNode*)as->second;
+                UHDM::any* r = nullptr;
+                if (a && a->kind == syntax::SyntaxKind::IdentifierName && i > 0)
+                    r = res563(*a, i - 1);
+                if (!r) {
+                    letFrames563()[i].objs[f] = nullptr;
+                    auto* pa = letFrames563()[i].parent;
+                    auto* px = letFrames563()[i].prefix;
+                    auto* nmap = (NetMap*)letFrames563()[i].netMap;
+                    // Surelog compiles the WRITTEN argument: the actual is
+                    // emitted with the argument's syntax and range (slang
+                    // gave it the formal's), restored after.
+                    // The shared slang node is put back by a scope guard on
+                    // every way out of the emission (v11u563: a hardening,
+                    // no byte changes).
+                    auto& me563 = const_cast<Expression&>(expr);
+                    struct Restore563 {
+                        Expression& e;
+                        decltype(Expression::syntax) sv;
+                        SourceRange rv;
+                        ~Restore563() {
+                            e.syntax = sv;
+                            e.sourceRange = rv;
+                            letActInFlight563().erase(&e);
+                        }
+                    };
+                    bool swap563 = a && syntax::ExpressionSyntax::isKind(a->kind);
+                    {
+                        Restore563 g563{me563, me563.syntax, me563.sourceRange};
+                        if (swap563) {
+                            me563.syntax = &a->as<syntax::ExpressionSyntax>();
+                            me563.sourceRange = a->sourceRange();
+                        }
+                        letActInFlight563().insert(&expr);
+                        r = emitExpr(expr, pa, *px, *nmap);
+                    }
+                    if (r && a && !swap563)
+                        setLoc(r, a->sourceRange());
+                    lawTrace(563, "§ pkgLetCallClones563", "actual " + std::string(nm));
+                }
+                letFrames563()[i].objs[f] = r;
+                return r;
+            }
+            return nullptr;
+        };
+        if (auto* a563 = res563(*expr.syntax, (int)letFrames563().size() - 1))
+            return a563;
+    }
     // § repStructPatRebuild557 — a struct's replicated pattern is emitted from
     // the v12.1 node (EmitHelpers.h)
     if (auto& rp557 = repPat557(comp, expr); &rp557 != &expr) {
@@ -28875,6 +28988,306 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
         }
     }
+    // § pkgLetCallClones563 (r11u563, R11U563_PKGLETCLONE_OFF) — Surelog
+    // v1.92 substitutes a call of a `let` imported from a package as it
+    // substitutes a local one: compileTfCall looks the let up in the calling
+    // component and then in every package the component imports
+    // (CompileHelper.cpp:4811-4818, added by 36d9a5bcbe; a module's imports
+    // are every import item of its file, CompileModule.cpp:919-931), clones
+    // the let's body and replaces every ref_obj named after a formal with
+    // that formal's actual, compiled at the call's parent from the written
+    // argument (by name for `.x(a)`, by position otherwise) and shared by
+    // every use of the formal (CompileHelper.cpp:4819-4899).  On this matrix
+    // it supersedes pkgLetCallFuncCall415's func_call and the substituted
+    // body the exporter wrote, which located each actual at the formal's use
+    // and parented it at the body's operation (cases/PL, r11u415 LT, v11u415
+    // VL, v11u514 VL l03/l18, a call inside the let's own package too).  A
+    // call inside a generate block (if / case / for) abstains: Surelog
+    // compiles it in a placeholder component that imports nothing
+    // (CompileGenStmt.cpp:145-147), reports it undefined and keeps the
+    // func_call (v11u415 vl11, cases/PL p01, p23); so does a
+    // package-qualified call (`pex::sum2(a, b)`, r11u415 lt03, v11u415 vl12).
+    // The call site is the one invocation of the let's name inside the
+    // parent's span (several: the one whose plain-identifier arguments name
+    // the actuals slang bound); without a unique site the actuals keep the
+    // span slang gave them.
+    if (expr.syntax && !letExpInFlight563().count(&expr) &&
+        lawOn(563, "R11U563_PKGLETCLONE_OFF")) {
+        auto& ix563 = pkgLetIndex563();
+        if (!ix563.built) {
+            ix563.built = true;
+            std::set<std::string_view> names563;
+            for (auto* pk563 : comp.getPackages())
+                for (auto& m563 : pk563->members())
+                    if (m563.kind == SymbolKind::LetDecl) {
+                        auto& l563 = m563.as<LetDeclSymbol>();
+                        ix563.lets[&*l563.exprSyntax] = &l563;
+                        names563.insert(l563.name);
+                    }
+            if (!ix563.lets.empty()) {
+                std::function<void(const syntax::SyntaxNode&)> walk563 =
+                    [&](const syntax::SyntaxNode& n) {
+                        if (n.kind == syntax::SyntaxKind::InvocationExpression) {
+                            auto& iv = n.as<syntax::InvocationExpressionSyntax>();
+                            const syntax::SyntaxNode* l = iv.left.get();
+                            if (l->kind == syntax::SyntaxKind::ScopedName)
+                                l = l->as<syntax::ScopedNameSyntax>().right.get();
+                            if (l->kind == syntax::SyntaxKind::IdentifierName) {
+                                auto nm = l->as<syntax::IdentifierNameSyntax>()
+                                              .identifier.valueText();
+                                if (names563.count(nm))
+                                    ix563.calls.emplace(std::string(nm), &iv);
+                            }
+                        }
+                        for (size_t i = 0; i < n.getChildCount(); i++)
+                            if (auto* c = n.childNode(i))
+                                walk563(*c);
+                    };
+                for (auto& t563 : comp.getSyntaxTrees())
+                    walk563(t563->root());
+            }
+        }
+        auto pl563 = ix563.lets.empty() ? ix563.lets.end() : ix563.lets.find(expr.syntax);
+        auto* pa563 = dynamic_cast<const UHDM::any*>(parent);
+        if (pl563 != ix563.lets.end() && pa563 && pa563->VpiLineNo() > 0) {
+            auto* ld563 = (const LetDeclSymbol*)pl563->second;
+            LetUseFinder563 uf563;
+            uf563.ld = ld563;
+            expr.visit(uf563);
+            auto argOf563 = [](const syntax::SyntaxNode* a) -> const syntax::SyntaxNode* {
+                if (a && a->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                    a = a->as<syntax::SimplePropertyExprSyntax>().expr;
+                if (a && a->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                    a = a->as<syntax::SimpleSequenceExprSyntax>().expr;
+                return a;
+            };
+            // The written argument per formal at one call site.
+            auto args563 = [&](const syntax::InvocationExpressionSyntax& iv) {
+                std::map<const void*, const void*> out;
+                if (!iv.arguments)
+                    return out;
+                size_t pos = 0;
+                for (auto* a : iv.arguments->parameters) {
+                    if (a->kind == syntax::SyntaxKind::NamedArgument) {
+                        auto& na = a->as<syntax::NamedArgumentSyntax>();
+                        for (auto* p : ld563->ports)
+                            if (p->name == na.name.valueText() && na.expr)
+                                out[p] = argOf563(na.expr);
+                    }
+                    else if (a->kind == syntax::SyntaxKind::OrderedArgument &&
+                             pos < ld563->ports.size())
+                        out[ld563->ports[pos]] =
+                            argOf563(a->as<syntax::OrderedArgumentSyntax>().expr.get());
+                    pos++;
+                }
+                return out;
+            };
+            // A site agrees when every plain-identifier argument names the
+            // net or variable slang bound for that formal.
+            auto agrees563 = [&](const syntax::InvocationExpressionSyntax& iv) {
+                for (auto& [fm, as] : args563(iv)) {
+                    auto* a = (const syntax::SyntaxNode*)as;
+                    auto u = uf563.byFormal.find((const Symbol*)fm);
+                    if (!a || a->kind != syntax::SyntaxKind::IdentifierName ||
+                        u == uf563.byFormal.end())
+                        continue;
+                    auto& e = stripImplicitConv(*u->second);
+                    if (e.kind != ExpressionKind::NamedValue ||
+                        e.as<NamedValueExpression>().symbol.name !=
+                            a->as<syntax::IdentifierNameSyntax>().identifier.valueText())
+                        return false;
+                }
+                return true;
+            };
+            // A site Surelog does not substitute: package-qualified, in a
+            // macro, or inside a generate block.
+            auto keeps563 = [&](const syntax::InvocationExpressionSyntax& iv) {
+                if (iv.left->kind != syntax::SyntaxKind::IdentifierName ||
+                    sm->isMacroLoc(iv.sourceRange().start()))
+                    return true;
+                for (const syntax::SyntaxNode* up = iv.parent; up; up = up->parent)
+                    if (up->kind == syntax::SyntaxKind::GenerateBlock ||
+                        up->kind == syntax::SyntaxKind::IfGenerate ||
+                        up->kind == syntax::SyntaxKind::CaseGenerate ||
+                        up->kind == syntax::SyntaxKind::LoopGenerate)
+                        return true;
+                // Not decoded: a package let call written inside another's
+                // arguments (`sum2(sum2(a, b), c)`, cases/PL p28 residue).
+                for (auto& [nm, c] : ix563.calls) {
+                    auto* o = (const syntax::SyntaxNode*)c;
+                    if (o != &iv && (syntaxWithin563(*o, iv) || syntaxWithin563(iv, *o)))
+                        return true;
+                }
+                // v11u563 (R11V563_PKGIMPORT_OFF): Surelog looks the let up
+                // only in the packages the calling component imports itself
+                // (CompileHelper.cpp:4815, getAccessPackages, filled by
+                // importPackage from the import items of the file scope and
+                // of the component, CompileHelper.cpp:126-147,
+                // CompileModule.cpp:919-931) and Package::getLetStmt sees
+                // the package's own lets only (DesignComponent.cpp:276): a
+                // let reached through another package's `export` keeps the
+                // func_call (v11u563 cases/VP a18_export, a41).  A site with
+                // no import of the let's package at file scope or in an
+                // enclosing module, interface, program, package or class
+                // (or the let's own package) abstains.
+                if (fixOn(563, "R11V563_PKGIMPORT_OFF")) {
+                    auto pkg563 = ld563->getParentScope()->asSymbol().name;
+                    auto names563 = [&](const syntax::SyntaxNode& d) {
+                        if (d.kind != syntax::SyntaxKind::PackageImportDeclaration)
+                            return false;
+                        for (auto* it : d.as<syntax::PackageImportDeclarationSyntax>().items)
+                            if (it->package.valueText() == pkg563)
+                                return true;
+                        return false;
+                    };
+                    auto scan563 = [&](const syntax::SyntaxNode& n) {
+                        for (size_t i = 0; i < n.getChildCount(); i++) {
+                            auto* c = n.childNode(i);
+                            if (!c)
+                                continue;
+                            if (names563(*c))
+                                return true;
+                            // (a list's items are the parent's children)
+                            if (c->kind == syntax::SyntaxKind::ModuleHeader ||
+                                c->kind == syntax::SyntaxKind::PackageHeader ||
+                                c->kind == syntax::SyntaxKind::InterfaceHeader ||
+                                c->kind == syntax::SyntaxKind::ProgramHeader)
+                                for (size_t j = 0; j < c->getChildCount(); j++)
+                                    if (auto* g = c->childNode(j); g && names563(*g))
+                                        return true;
+                        }
+                        return false;
+                    };
+                    bool seen563 = false;
+                    for (const syntax::SyntaxNode* up = iv.parent; up && !seen563;
+                         up = up->parent) {
+                        switch (up->kind) {
+                            case syntax::SyntaxKind::PackageDeclaration:
+                                if (up->as<syntax::ModuleDeclarationSyntax>()
+                                        .header->name.valueText() == pkg563) {
+                                    seen563 = true;
+                                    break;
+                                }
+                                [[fallthrough]];
+                            case syntax::SyntaxKind::ModuleDeclaration:
+                            case syntax::SyntaxKind::InterfaceDeclaration:
+                            case syntax::SyntaxKind::ProgramDeclaration:
+                            case syntax::SyntaxKind::ClassDeclaration:
+                            case syntax::SyntaxKind::CompilationUnit:
+                                seen563 = scan563(*up);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    if (!seen563)
+                        return true;
+                }
+                return false;
+            };
+            // The invocations of the let's name inside the parent's span;
+            // when none (a parent whose span is its keyword, `return`), the
+            // design's invocations whose arguments agree.
+            std::vector<const syntax::InvocationExpressionSyntax*> cands563, all563;
+            auto [lo563, hi563] = ix563.calls.equal_range(std::string(ld563->name));
+            for (auto it = lo563; it != hi563; ++it) {
+                auto* iv = (const syntax::InvocationExpressionSyntax*)it->second;
+                all563.push_back(iv);
+                std::string f;
+                uint32_t k[4];
+                locKey497(iv->sourceRange(), f, k);
+                if (f != pa563->VpiFile())
+                    continue;
+                uint32_t pl = pa563->VpiLineNo(), pc = pa563->VpiColumnNo();
+                uint32_t el = pa563->VpiEndLineNo(), ec = pa563->VpiEndColumnNo();
+                if (!((k[0] > pl || (k[0] == pl && k[1] >= pc)) &&
+                      (k[2] < el || (k[2] == el && k[3] <= ec))))
+                    continue;
+                cands563.push_back(iv);
+            }
+            const syntax::InvocationExpressionSyntax* site563 = nullptr;
+            bool abstain563 = false;
+            if (!cands563.empty()) {
+                for (auto* iv : cands563)
+                    if (keeps563(*iv))
+                        abstain563 = true;
+                if (cands563.size() == 1)
+                    site563 = cands563[0];
+                else {
+                    int n = 0;
+                    for (auto* iv : cands563)
+                        if (agrees563(*iv)) {
+                            site563 = iv;
+                            n++;
+                        }
+                    if (n != 1)
+                        site563 = nullptr;
+                }
+            }
+            else {
+                int n = 0;
+                for (auto* iv : all563)
+                    if (agrees563(*iv)) {
+                        site563 = iv;
+                        n++;
+                    }
+                if (n != 1 || keeps563(*site563))
+                    abstain563 = true;
+            }
+            if (abstain563) {
+                lawTrace(563, "§ pkgLetCallClones563",
+                         "abstain " + std::string(ld563->name));
+            }
+            else {
+                lawTrace(563, "§ pkgLetCallClones563",
+                         std::string(ld563->name) + (site563 ? "" : " (no unique site)"));
+                LetFrame563 fr563;
+                fr563.ld = ld563;
+                fr563.body = &*ld563->exprSyntax;
+                fr563.parent = parent;
+                fr563.prefix = &prefix;
+                fr563.netMap = &netMap;
+                if (site563)
+                    fr563.argSyntax = args563(*site563);
+                letFrames563().push_back(std::move(fr563));
+                letExpInFlight563().insert(&expr);
+                auto* r563 = emitExpr(expr, parent, prefix, netMap);
+                letExpInFlight563().erase(&expr);
+                // An actual left unparented (a constant) takes the operation
+                // or call it stands in (CompileHelper.cpp:4875-4893).
+                std::set<UHDM::any*> acts563;
+                for (auto& [fm, o] : letFrames563().back().objs)
+                    if (o)
+                        acts563.insert(o);
+                std::function<void(UHDM::any*)> adopt563 = [&](UHDM::any* n) {
+                    if (!n || acts563.count(n))
+                        return;
+                    if (n->UhdmType() == UHDM::uhdmoperation) {
+                        if (auto* ops = ((UHDM::operation*)n)->Operands())
+                            for (auto* o : *ops) {
+                                if (acts563.count(o) && !o->VpiParent())
+                                    o->VpiParent(n);
+                                adopt563(o);
+                            }
+                    }
+                    else if (auto* tfc = dynamic_cast<UHDM::tf_call*>(n)) {
+                        if (auto* as = tfc->Tf_call_args())
+                            for (auto* o : *as) {
+                                if (acts563.count(o) && !o->VpiParent())
+                                    o->VpiParent(n);
+                                adopt563(o);
+                            }
+                    }
+                };
+                adopt563(r563);
+                letFrames563().pop_back();
+                if (r563) {
+                    r563->VpiParent(parent);
+                    return r563;
+                }
+            }
+        }
+    }
     // § pkgLetCallFuncCall415 (r11u415, R11U415_PKGLET_OFF) — a call to a
     // `let` declared in a PACKAGE is not substituted by Surelog: its
     // compileTfCall finds no let in the calling scope, so an unqualified call
@@ -28893,7 +29306,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
     // net or variable slang substituted for that formal, exactly one call
     // site matching.  Anything else abstains; module-local lets keep
     // emitLetInlined.  The exporter wrote the substituted body.
-    if (expr.syntax && lawOn(415, "R11U415_PKGLET_OFF")) {
+    // (an expansion pkgLetCallClones563 is substituting is not a func_call)
+    if (expr.syntax && !letExpInFlight563().count(&expr) &&
+        lawOn(415, "R11U415_PKGLET_OFF")) {
         static bool init415 = false;
         static std::map<const syntax::SyntaxNode*, const LetDeclSymbol*> pkgLets415;
         static std::multimap<std::string_view, const syntax::InvocationExpressionSyntax*>
