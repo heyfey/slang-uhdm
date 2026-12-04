@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3773. Cases in the gate: 37378, tied to one law 36127, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3100;
+Laws with a commit on this branch: 3101;
 laws with cases in the gate: 2780.
 
 ## 1. Laws
@@ -22946,7 +22946,7 @@ laws with cases in the gate: 2780.
 - also mentioned by: r11u155repro r11u159verify
 
 ### `pkgLetCallClones563`
-- commits: none on this branch
+- commits: d57a7d0da
 - pass: r11u563repro (verified by v11u563repro)
 - switches: R11U563_OFF R11U563_PKGLETCLONE_OFF
 - source: src/ExprEmit.cpp(7)
