@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3779. Cases in the gate: 37530, tied to one law 36279, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3102;
+Laws with a commit on this branch: 3106;
 laws with cases in the gate: 2785.
 
 ## 1. Laws
@@ -29993,7 +29993,7 @@ laws with cases in the gate: 2785.
 - also mentioned by: r11u217verify
 
 ### `typeOpDataTypeIsInner564`
-- commits: none on this branch
+- commits: 24a223d11
 - pass: r11u564repro (verified by v11u564repro)
 - switches: R11U564_OFF R11U564_TYPEOPDT_OFF R11U564_TYPEOPEQ_OFF R11U564_TYPEOPNAME_OFF R11U564_TYPEOPSIGN_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(5)
@@ -30001,7 +30001,7 @@ laws with cases in the gate: 2785.
 - cases in the evidence (tools/probe/): v11u564repro/cases/V/s09_wire_dt/dut.sv v11u564repro/cases/V/s10_dt_enum/dut.sv v11u564repro/cases/V/s15_porttype_dt/dut.sv
 
 ### `typeOpEqualityFolds564`
-- commits: none on this branch
+- commits: 24a223d11
 - pass: r11u564repro (verified by v11u564repro)
 - switches: R11U564_TYPEOPDT_OFF R11U564_TYPEOPEQ_OFF R11V564_FOLDDEFAULTS_OFF R11V564_FOLDINNER_OFF R11V564_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(7) src/ModuleEmit.cpp(2)
@@ -30009,7 +30009,7 @@ laws with cases in the gate: 2785.
 - cases in the evidence (tools/probe/): r11u564repro/cases/A/a03_typedefvar/dut.sv r11u564repro/cases/A/a10_paramval/dut.sv r11u564repro/cases/A/a11_exprop/dut.sv r11u564repro/cases/A/a12_typedefname/dut.sv r11u564repro/cases/A/a13_cast/dut.sv r11u564repro/cases/A/a14_alwaysvar/dut.sv r11u564repro/cases/A/a16_case/dut.sv r11u564repro/cases/A/a20_intexpr/dut.sv r11u564repro/cases/A/a21_shadowgen/dut.sv r11u564repro/cases/A/a22_procif/dut.sv r11u564repro/cases/A/a25_assigncmp/dut.sv r11u564repro/cases/A/a33_ovr_named_samename/dut.sv r11u564repro/cases/A/a35_paramwidth/dut.sv r11u564repro/cases/A/a37_elseif/dut.sv r11u564repro/cases/A/a38_region/dut.sv v11u564repro/cases/V/f04_rangeexpr/dut.sv v11u564repro/cases/V/f05_bitbyte/dut.sv v11u564repro/cases/V/f10_declafter/dut.sv v11u564repro/cases/V/f16_wireport_signed/dut.sv v11u564repro/cases/V/f18_paren/dut.sv v11u564repro/cases/V/f23_unpacked/dut.sv v11u564repro/cases/V/f24_signedwire/dut.sv v11u564repro/cases/V/f29_nodefault/dut.sv v11u564repro/cases/V/m01_wiresigned_vs_unsigned/dut.sv v11u564repro/cases/V/m02_wirelogicsigned/dut.sv v11u564repro/cases/V/m03_trisigned/dut.sv v11u564repro/cases/V/m07_varsigned_noty/dut.sv v11u564repro/cases/V/m08_bit3d/dut.sv v11u564repro/cases/V/m09_logic2d_inner/dut.sv v11u564repro/cases/V/m10_wire2d/dut.sv v11u564repro/cases/V/m11_typedef2d/dut.sv v11u564repro/cases/V/m12_dt2d/dut.sv v11u564repro/cases/V/m14_nonansi_wiresigned/dut.sv v11u564repro/cases/V/m15_typeparam_ovr/dut.sv v11u564repro/cases/V/m19_nonansi_split/dut.sv v11u564repro/cases/V/m20_typedef_of_vec_arr/dut.sv
 
 ### `typeOpNameTakesDeclTs564`
-- commits: none on this branch
+- commits: 24a223d11
 - pass: r11u564repro (verified by v11u564repro)
 - switches: R11U564_TYPEOPNAME_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(3)
@@ -30017,7 +30017,7 @@ laws with cases in the gate: 2785.
 - cases in the evidence (tools/probe/): v11u564repro/cases/V/n01_declafter/dut.sv v11u564repro/cases/V/n05_unpacked/dut.sv v11u564repro/cases/V/n08_wiretype/dut.sv v11u564repro/cases/V/n10_funcret/dut.sv v11u564repro/cases/V/n11_localparam_typed/dut.sv v11u564repro/cases/V/n17_iface/dut.sv v11u564repro/cases/V/n18_genblock/dut.sv v11u564repro/cases/V/n19_shadowgen/dut.sv v11u564repro/cases/V/n21_bitsel/dut.sv v11u564repro/cases/V/n25_nonansi_split/dut.sv
 
 ### `typeOpVarNoSign564`
-- commits: none on this branch
+- commits: 24a223d11
 - pass: r11u564repro (verified by v11u564repro)
 - switches: R11U564_TYPEOPDT_OFF R11U564_TYPEOPSIGN_OFF R11V564_FOLDNETSIGN_OFF
 - source: src/TypeEmit.cpp(2)
