@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3806. Cases in the gate: 38009, tied to one law 36758, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3129;
+Laws with a commit on this branch: 3132;
 laws with cases in the gate: 2808.
 
 ## 1. Laws
@@ -9162,7 +9162,7 @@ laws with cases in the gate: 2808.
 - cases in the evidence (tools/probe/): v11u290repro/cases/VC/vc20_body_clog2/f1.sv v11u290repro/cases/VC/vc20_body_clog2/f_dp.sv v11u290repro/cases/VC/vc20_body_clog2/f_tcm.sv v11u290repro/cases/VC/vc20_body_clog2/f_top.sv v11u290repro/cases/VC/vc22_body_only/f1.sv v11u290repro/cases/VC/vc22_body_only/f_dp.sv v11u290repro/cases/VC/vc22_body_only/f_tcm.sv v11u290repro/cases/VC/vc22_body_only/f_top.sv
 
 ### `elabParamCallCmpPoison12`
-- commits: 49634d2ea
+- commits: ca5df4d1d 49634d2ea
 - pass: r10rgg12repro
 - source: src/ParamEmit.cpp(2)
 - corpus tests: FuncInModule Rggen
@@ -9171,7 +9171,7 @@ laws with cases in the gate: 2808.
 - also mentioned by: r11u559repro r11u573repro v11u573repro
 
 ### `elabParamCallFoldsPoison573`
-- commits: none on this branch
+- commits: ca5df4d1d
 - pass: r11u573repro (verified by v11u573repro)
 - switches: R11U573_OFF R11U573_PARAMPOISON_OFF R11U573_STRUCTCALLREF_OFF R11V573_PARTSEL_OFF
 - source: src/ParamEmit.cpp(3)
@@ -21607,7 +21607,7 @@ laws with cases in the gate: 2808.
 - cases in the evidence (tools/probe/): r10uvm78repro/v11_bounds.sv? r10uvm78repro/v2_pkg.sv? r10uvm78repro/v3_clsinmod.sv? r10uvm78repro/v8_qual.sv? r10uvm78repro/v9_local.sv?
 
 ### `partSelectStillPoisons573`
-- commits: none on this branch
+- commits: ca5df4d1d
 - pass: - (verified by v11u573repro)
 - switches: R11U573_OFF R11U573_PARAMPOISON_OFF R11V573_PARTSEL_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24138,7 +24138,7 @@ laws with cases in the gate: 2808.
 - cases in the evidence (tools/probe/): r11u525repro/cases/W/w06_alias_unp/dut.sv r11u525repro/cases/W/w11_alias_xpkg/dut.sv v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `pkgStructCallRefFolds573`
-- commits: none on this branch
+- commits: ca5df4d1d
 - pass: r11u573repro (verified by v11u573repro)
 - switches: R11U573_STRUCTCALLREF_OFF R11V573_PARTSEL_OFF
 - source: src/ParamEmit.cpp(7)
@@ -30425,7 +30425,7 @@ laws with cases in the gate: 2808.
 - also mentioned by: r11u572repro
 
 ### `typedParamFoldTs519`
-- commits: a66e7b7e0
+- commits: ca5df4d1d a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/TaskFuncEmit.cpp(4)
