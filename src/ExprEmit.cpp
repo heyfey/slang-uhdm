@@ -8102,15 +8102,74 @@ static bool emptyArgPrevHiddenTok441(const slang::SourceManager* sm,
     return tl > 0;
 }
 
+// § leadEmptyArgKept566 (r11u566, R11U566_LEADEMPTYARG_OFF) — Surelog
+// v1.92 KEEPS an empty FIRST argument of a call (`f( , b)`, `f(,)`,
+// `$display(,a)`).  Its grammar (SV3_1aParser.g4:3207 `list_of_arguments :
+// expression? (COMMA argument)* ...`) leaves no node for an empty first
+// slot, so v1.88 shifted the list left (§ emptyArgSlotIntZero24's "the
+// LEADING slot vanishes", § sysCallEmptyArgIsIntZero401's "a LEADING empty
+// argument keeps no object").  Commit 0a9a839f28 (#4306) restores it at the
+// head of `CompileHelper::compileTfCallArguments`
+// (src/DesignCompile/CompileHelper.cpp:4986-4999): when the list's first
+// child is a paArgument (an expression after a comma) that does not start
+// where the list starts, it pushes a constant INT:0, decompile "0", size 64,
+// vpiIntConst, located by populateCoreMembers(Arg_list_node, Arg_list_node)
+// and narrowed to its start (VpiEndLineNo/VpiEndColumnNo = the start): the
+// zero-width position of the list's first token, the first comma; and
+// PARENTED at the call (`c->VpiParent(call)`), where an empty slot after a
+// comma stays unparented.  Every call that reaches compileTfCallArguments
+// takes it: system task and function calls, function and task calls,
+// package-scoped calls, method calls, constructors (grid
+// tools/probe/r11u566repro/cases/EA).  A list with a named argument after
+// the leading comma starts with the name, not a paArgument: no slot
+// (`emptyArgSlots24` refuses a named list, so the caller abstains).  The
+// position abstains (no object) when the first comma is not a token of the
+// list.
+UHDM::constant* UhdmExporter::leadEmptyArg566(
+    const syntax::ArgumentListSyntax* al, UHDM::any* call) {
+    if (!al || al->parameters.getChildCount() < 2 ||
+        !lawOn(566, "R11U566_LEADEMPTYARG_OFF"))
+        return nullptr;
+    auto p0 = al->parameters.getChild(0);
+    auto c1 = al->parameters.getChild(1);
+    if (!p0.isNode() || !p0.node() ||
+        p0.node()->kind != syntax::SyntaxKind::EmptyArgument || !c1.isToken() ||
+        !c1.token() || c1.token().kind != parsing::TokenKind::Comma)
+        return nullptr;
+    SourceLocation at = c1.token().location();
+    if (at == SourceLocation::NoLocation)
+        return nullptr;
+    auto* c = namedSlotFiller4(s);
+    setLoc(c, SourceRange(at, at));
+    c->VpiEndLineNo(c->VpiLineNo());
+    c->VpiEndColumnNo(c->VpiColumnNo());
+    if (call)
+        c->VpiParent(call);
+    lawTrace(566, "§ leadEmptyArgKept566",
+             std::to_string(c->VpiLineNo()) + ":" + std::to_string(c->VpiColumnNo()));
+    return c;
+}
+
 UHDM::constant* UhdmExporter::emptySlotArg24(
     const std::vector<const slang::syntax::ArgumentSyntax*>& slots, size_t i,
-    bool& handled) {
+    bool& handled, UHDM::any* call566) {
     handled = false;
     if (i >= slots.size() || !slots[i])
         return nullptr;
     handled = true;
-    if (i == 0)
-        return nullptr; // the LEADING empty slot contributes NOTHING
+    if (i == 0) {
+        // § leadEmptyArgKept566 — Surelog v1.92 restores the LEADING empty
+        // slot (see leadEmptyArg566 above); it supersedes, on this matrix,
+        // the v1.88 rule of § emptyArgSlotIntZero24 that it contributes
+        // nothing, which the switch brings back.
+        if (auto* c566 = leadEmptyArg566(
+                slots[0]->parent
+                    ? slots[0]->parent->as_if<syntax::ArgumentListSyntax>()
+                    : nullptr,
+                call566))
+            return c566;
+        return nullptr; // the LEADING empty slot contributes NOTHING (v1.88)
+    }
     auto* c24 = namedSlotFiller4(s);
     setLoc(c24, slots[i]->sourceRange());
     // § emptySlotArgEndPrevTok441 — the end at Surelog's token before the slot
@@ -46833,7 +46892,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             size_t esi24 = 0;
                             for (auto arg17 : writtenArgsInOrder4(call, sub, ob17)) {
                                 bool eh24 = false;
-                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc17))
                                     ma17->push_back(ez24);
                                 if (eh24)
                                     continue;
@@ -47533,7 +47592,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                              : writtenArgs16(call)) {
                                     bool eh24 = false;
                                     if (auto* ez24 =
-                                            emptySlotArg24(es24, esi24++, eh24))
+                                            emptySlotArg24(es24, esi24++, eh24, c26))
                                         a26->push_back(ez24);
                                     if (eh24)
                                         continue;
@@ -47740,7 +47799,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             for (auto arg69 : writtenArgs16(call)) {
                                 bool eh24 = false;
                                 if (auto* ez24 =
-                                        emptySlotArg24(es24, esi24++, eh24))
+                                        emptySlotArg24(es24, esi24++, eh24, fc69))
                                     fargs69->push_back(ez24);
                                 if (eh24)
                                     continue;
@@ -47988,7 +48047,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             size_t esi24 = 0;
                             for (auto arg : writtenArgsInOrder4(call, sub, ob11a)) {
                                 bool eh24 = false;
-                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc11))
                                     ma11->push_back(ez24);
                                 if (eh24)
                                     continue;
@@ -48670,7 +48729,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             size_t esi24 = 0;
                             for (auto arg : writtenArgsInOrder4(call, sub, ob11b)) {
                                 bool eh24 = false;
-                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                                if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc11))
                                     margs11->push_back(ez24);
                                 if (eh24)
                                     continue;
@@ -48812,7 +48871,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         size_t esi24 = 0;
                         for (auto arg : writtenArgsInOrder4(call, sub, ob0)) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc0))
                                 margs0->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -48890,7 +48949,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         size_t esi24 = 0;
                         for (auto arg : writtenArgsInOrder4(call, sub, ob2a)) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc))
                                 margs->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -49028,7 +49087,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         size_t esi24 = 0;
                         for (auto arg : writtenArgsInOrder4(call, sub, obH)) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfcH))
                                 argsH->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -49425,7 +49484,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         size_t esi24 = 0;
                         for (auto arg : writtenArgsInOrder4(call, sub, ob2b)) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, mfc))
                                 margs->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -49523,7 +49582,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                              wr415v.data(), wr415v.size());
                     for (auto arg : seq415) {
                         bool eh415 = false;
-                        if (auto* ez415 = emptySlotArg24(es415, esi415++, eh415))
+                        if (auto* ez415 = emptySlotArg24(es415, esi415++, eh415, fc415))
                             uargs415->push_back(ez415);
                         if (eh415)
                             continue;
@@ -49965,7 +50024,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                                 wr207.data(), wr207.size());
                         for (auto arg : argsSeq207) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, fc0))
                                 cargs->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -50031,7 +50090,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         size_t esi24 = 0;
                         for (auto arg : writtenArgs16(call)) {
                             bool eh24 = false;
-                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24))
+                            if (auto* ez24 = emptySlotArg24(es24, esi24++, eh24, fc0))
                                 uargs->push_back(ez24);
                             if (eh24)
                                 continue;
@@ -51030,7 +51089,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         break;
                     if (!haveSlots4) {
                         bool eh24 = false;
-                        if (auto* ez24 = emptySlotArg24(es24, argIdx, eh24))
+                        if (auto* ez24 = emptySlotArg24(es24, argIdx, eh24, fc))
                             args->push_back(ez24);
                         if (eh24) {
                             argIdx++;
@@ -55472,6 +55531,19 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // LEADING empty argument keeps no object (`$display(,1)`,
                 // golden equal).  sv-tests chapter-22/22.5.1--define-
                 // expansion_2, _10 ...; grid cases/EA.
+                // § leadEmptyArgKept566 — the LEADING empty argument of a
+                // system call is Surelog v1.92's restored slot, parented at
+                // the call (supersedes, on this matrix, the "keeps no
+                // object" clause above).
+                if (argE->kind == ExpressionKind::EmptyArgument &&
+                    !call.arguments().empty() && call.arguments().front() == arg) {
+                    auto* iv566 = callInvocation167(call);
+                    if (auto* c566 = leadEmptyArg566(iv566 ? iv566->arguments : nullptr,
+                                                     sc)) {
+                        args->push_back(c566);
+                        continue;
+                    }
+                }
                 if (argE->kind == ExpressionKind::EmptyArgument &&
                     std::find(call.arguments().begin(), call.arguments().end(), arg) !=
                         call.arguments().begin() &&
@@ -65617,7 +65689,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         break;
                     if (ord4.empty()) {
                         bool eh24 = false;
-                        if (auto* ez24 = emptySlotArg24(es24, ai9 - 1, eh24))
+                        if (auto* ez24 = emptySlotArg24(es24, ai9 - 1, eh24, mfc))
                             nargs9->push_back(ez24);
                         if (eh24)
                             continue;

@@ -14225,7 +14225,47 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
         rm->VpiDefName("work@" + std::string(child.getDefinition().name));
         rm->VpiParent(m);
         setLoc(rm, ESC_NAME_SPAN295(child.location, child.name, "ref_module"));
-        if (auto iit = ifaceDefMap.find(&child.getDefinition()); iit != ifaceDefMap.end())
+        // § cfgRefModWrittenDef566 (r11u566, R11U566_CFGREFMOD_OFF) — the
+        // definition view's ref_module names the module WRITTEN at the
+        // instantiation, not the one a configuration binds there
+        // (`instance dut.u_op use work.op_xor;` / `cell op_add use op_xor;`
+        // over `op_add u_op (...)`).  Surelog compiles the def view from the
+        // parse tree: CompileHelper::compileInstantiation
+        // (src/DesignCompile/CompileHelper.cpp:2860-2862, 2906-2908) sets
+        // VpiDefName to `<lib>@<written name>`, and UhdmWriter binds the
+        // stub's vpiActual by that name among the module definitions
+        // (src/DesignCompile/UhdmWriter.cpp:5245-5253); the configuration
+        // applies only to the elaborated tree (DesignElaboration, registered
+        // from a design source since d1dedf1f1d).  slang's instance carries
+        // the bound definition.  Fires only when the written name differs
+        // from the bound definition's, which a config rebind alone causes;
+        // the actual is the written module's def, or none when it has no
+        // def view.  Surelog suite ConfigInDesignSource testflags; grid
+        // tools/probe/r11u566repro/cases/CF.
+        bool cfg566 = false;
+        if (auto* hs566 = child.getSyntax();
+            hs566 && hs566->kind == syntax::SyntaxKind::HierarchicalInstance &&
+            hs566->parent &&
+            hs566->parent->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+            std::string_view wn566 =
+                hs566->parent->as<syntax::HierarchyInstantiationSyntax>().type.valueText();
+            if (!wn566.empty() && wn566 != child.getDefinition().name &&
+                lawOn(566, "R11U566_CFGREFMOD_OFF")) {
+                cfg566 = true;
+                lawTrace(566, "§ cfgRefModWrittenDef566",
+                         std::string(child.name) + " " + std::string(wn566) + " (bound " +
+                             std::string(child.getDefinition().name) + ")");
+                rm->VpiDefName("work@" + std::string(wn566));
+                for (auto& [dp566, di566] : defMap)
+                    if (dp566->name == wn566 && di566.mod) {
+                        rm->Actual_group(di566.mod);
+                        break;
+                    }
+            }
+        }
+        if (cfg566)
+            ;
+        else if (auto iit = ifaceDefMap.find(&child.getDefinition()); iit != ifaceDefMap.end())
             rm->Actual_group(iit->second);
         // § caNestedModRefNoActual99 (LAW B5) — the stub's defname is the
         // BARE `work@innermod` while the definition is filed under

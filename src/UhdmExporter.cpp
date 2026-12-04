@@ -17908,6 +17908,38 @@ UHDM::design* UhdmExporter::exportDesign() {
             unrefDefs.insert(&st->getDefinition());
             collectDefs(st->body, defs);
         }
+    // § cfgUnboundDefListed566 (r11u566, R11U566_CFGUNBOUNDDEF_OFF) — under a
+    // configuration (`--cfg`, a top whose instance carries a resolved
+    // config), a module the configuration rebinds away from every
+    // instantiation (`instance dut.u_op use work.op_xor;` on its only
+    // instance) has no instance, and slang does not count it unreferenced
+    // (its name is instantiated in the text); one it rebinds in a single
+    // instance of a shared parent (`instance dut.m1.u_op use ...` with
+    // m1, m2 of `mid`) is reached only through the parent instance the
+    // def view is not built from.  No producer above lists either.  Surelog lists every module definition in
+    // uhdmallModules (UhdmWriter::writeDesign, the AllModules loop,
+    // src/DesignCompile/UhdmWriter.cpp:5176-5220, which skips unused
+    // library cells only), and the configuration touches only the
+    // elaborated tree.  Listed here as a def-only view, the shape of an
+    // unreferenced definition.  Grid tools/probe/r11u566repro/cases/CF
+    // cf03, cf08.
+    {
+        bool cfgTop566 = false;
+        for (auto* ti566 : orderedTops)
+            if (ti566 && ti566->resolvedConfig)
+                cfgTop566 = true;
+        if (cfgTop566 && lawOn(566, "R11U566_CFGUNBOUNDDEF_OFF"))
+            for (auto* sym566 : comp.getDefinitions()) {
+                if (sym566->kind != SymbolKind::Definition)
+                    continue;
+                auto& d566 = sym566->as<DefinitionSymbol>();
+                if (d566.definitionKind != DefinitionKind::Module ||
+                    defs.count(std::string(d566.name)))
+                    continue;
+                lawTrace(566, "§ cfgUnboundDefListed566", std::string(d566.name));
+                addDefOnlyModule(d566);
+            }
+    }
     // Bound-child display paths (see bindDefDisplay).
     for (auto* ti : orderedTops)
         for (auto& member : ti->body.members()) {

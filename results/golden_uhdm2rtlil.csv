@@ -1602,7 +1602,7 @@ lrm_array_reduction_with,testflags,CMP_NOTEQUAL,decompile:,,
 lrm_assign_pattern_lhs,default,CMP_EQUAL,,,equal
 lrm_assign_pattern_lhs,testflags,CMP_EQUAL,,,equal
 lrm_config_block,default,CMP_EQUAL,,,equal
-lrm_config_block,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_config_block,testflags,CMP_EQUAL,,,equal
 lrm_const_cast,default,CMP_EQUAL,,,equal
 lrm_const_cast,testflags,CMP_EQUAL,,,equal
 lrm_do_while,default,CMP_EQUAL,,,equal

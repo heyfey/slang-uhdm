@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3786. Cases in the gate: 37612, tied to one law 36361, listed with `?`
+Laws: 3789. Cases in the gate: 37648, tied to one law 36397, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3113;
-laws with cases in the gate: 2792.
+laws with cases in the gate: 2793.
 
 ## 1. Laws
 
@@ -3756,6 +3756,22 @@ laws with cases in the gate: 2792.
 - corpus tests: SVSwitch
 - cases in the gate (tests/probe/): r10svs15repro/a2_cbmul
 - cases in the evidence (tools/probe/): r10svs15repro/a1_cbarr.sv r10svs15repro/a3_cbpar.sv r10svs15repro/v1_cbedge.sv r10svs15repro/v2_cborder.sv
+
+### `cfgRefModWrittenDef566`
+- commits: none on this branch
+- pass: r11u566repro (verified by v11u566repro)
+- switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u566repro/cases/XA/xa06_unit/dut.sv? v11u566repro/cases/XA/xa08_let_seq/dut.sv? v11u566repro/cases/XA/xa12_func_body/dut.sv? v11u566repro/cases/XA/xa15_urandom/dut.sv? v11u566repro/cases/XA/xa16_r1_ports/dut.sv? v11u566repro/cases/XA/xa18_pkg_trail/dut.sv? v11u566repro/cases/XA/xa19_pkg_lead/dut.sv? v11u566repro/cases/XA/xa24_lead_mixed_named/dut.sv? v11u566repro/cases/XC/xc01_extra_unref/dut.sv? v11u566repro/cases/XC/xc02_norule_extra/dut.sv? v11u566repro/cases/XC/xc03_leaf_under_rebound/dut.sv? v11u566repro/cases/XC/xc04_unbound_iface/dut.sv? v11u566repro/cases/XC/xc05_array/dut.sv? v11u566repro/cases/XC/xc06_two_level/dut.sv? v11u566repro/cases/XC/xc07_param_override/dut.sv? v11u566repro/cases/XC/xc08_order/dut.sv? v11u566repro/cases/XC/xc09_nested_def/dut.sv? v11u566repro/cases/XC/xc10_two_configs/dut.sv? v11u566repro/cases/XC/xc11_ordered_rebind_mixed/dut.sv? v11u566repro/cases/XC/xc12_gen_rebind/dut.sv? v11u566repro/cases/XC/xc13_param_unbound/dut.sv?
+
+### `cfgUnboundDefListed566`
+- commits: none on this branch
+- pass: r11u566repro (verified by v11u566repro)
+- switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
+- source: src/UhdmExporter.cpp(2)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u566repro/cases/XA/xa06_unit/dut.sv? v11u566repro/cases/XA/xa08_let_seq/dut.sv? v11u566repro/cases/XA/xa12_func_body/dut.sv? v11u566repro/cases/XA/xa15_urandom/dut.sv? v11u566repro/cases/XA/xa16_r1_ports/dut.sv? v11u566repro/cases/XA/xa18_pkg_trail/dut.sv? v11u566repro/cases/XA/xa19_pkg_lead/dut.sv? v11u566repro/cases/XA/xa24_lead_mixed_named/dut.sv? v11u566repro/cases/XC/xc01_extra_unref/dut.sv? v11u566repro/cases/XC/xc02_norule_extra/dut.sv? v11u566repro/cases/XC/xc03_leaf_under_rebound/dut.sv? v11u566repro/cases/XC/xc04_unbound_iface/dut.sv? v11u566repro/cases/XC/xc05_array/dut.sv? v11u566repro/cases/XC/xc06_two_level/dut.sv? v11u566repro/cases/XC/xc07_param_override/dut.sv? v11u566repro/cases/XC/xc08_order/dut.sv? v11u566repro/cases/XC/xc09_nested_def/dut.sv? v11u566repro/cases/XC/xc10_two_configs/dut.sv? v11u566repro/cases/XC/xc11_ordered_rebind_mixed/dut.sv? v11u566repro/cases/XC/xc12_gen_rebind/dut.sv? v11u566repro/cases/XC/xc13_param_unbound/dut.sv?
 
 ### `cgArrDefNetDimEnd436v`
 - commits: 82e1e4587
@@ -9561,11 +9577,11 @@ laws with cases in the gate: 2792.
 ### `emptyArgSlotIntZero24`
 - commits: 50c3880f8 551c0c489
 - pass: r10buvm24repro (verified by r10vbuvm24repro)
-- source: include/UhdmExporter.h(2) src/ExprEmit.cpp(15)
+- source: include/UhdmExporter.h(2) src/ExprEmit.cpp(17)
 - corpus tests: BuildUVMPkg Scoreboard SimpleUVM hier_path
 - cases in the gate (tests/probe/): r10v103repro/v103_c5_slots r10vbuvm24repro/gv24b r10vbuvm24repro/gv24c r10vbuvm24repro/gv24e r10vbuvm24repro/gv24i r10vbuvm24repro/gv24j
 - cases in the evidence (tools/probe/): r10buvm24repro/g24.sv r10vbuvm24repro/gv24a.sv r10vbuvm24repro/gv24h.sv r10vbuvm24repro/slangreject/gv24d.sv r10vbuvm24repro/slangreject/gv24f.sv
-- also mentioned by: r10uvm167repro r10v103repro r10vbuvm31repro r10vbuvm32repro r11u441repro
+- also mentioned by: r10uvm167repro r10v103repro r10vbuvm31repro r10vbuvm32repro r11u441repro r11u566repro
 
 ### `emptyArgSlots24`
 - commits: none on this branch
@@ -17122,6 +17138,14 @@ laws with cases in the gate: 2792.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10earl_repro
 
+### `leadEmptyArgKept566`
+- commits: none on this branch
+- pass: r11u566repro (verified by v11u566repro)
+- switches: R11U566_CFGREFMOD_OFF R11U566_CFGUNBOUNDDEF_OFF R11U566_LEADEMPTYARG_OFF R11U566_OFF
+- source: include/UhdmExporter.h(2) src/ExprEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u566repro/cases/EA/ea01_sys_lead r11u566repro/cases/EA/ea02_sys_lead_space r11u566repro/cases/EA/ea03_sys_two r11u566repro/cases/EA/ea04_sys_newline r11u566repro/cases/EA/ea06_func_lead r11u566repro/cases/EA/ea07_func_two r11u566repro/cases/EA/ea08_task_lead r11u566repro/cases/EA/ea09_pkg_func r11u566repro/cases/EA/ea10_method r11u566repro/cases/EA/ea11_this_super r11u566repro/cases/EA/ea12_ctor r11u566repro/cases/EA/ea13_super_new r11u566repro/cases/EA/ea14_static_scope r11u566repro/cases/EA/ea17_void_cast r11u566repro/cases/EA/ea18_nonlead_only r11u566repro/cases/EA/ea20_nested r11u566repro/cases/EA/ea21_block_comment r11u566repro/cases/EA/ea22_task_in_class_method r11u566repro/cases/EA/ea23_gen_scope r11u566repro/cases/EA/ea24_lead_three v11u566repro/cases/XA/xa01_combos v11u566repro/cases/XA/xa02_multiline v11u566repro/cases/XA/xa03_macro v11u566repro/cases/XA/xa04_hier_iface v11u566repro/cases/XA/xa05_dpi v11u566repro/cases/XA/xa07_covergroup v11u566repro/cases/XA/xa09_operand_nested v11u566repro/cases/XA/xa10_sys_kinds v11u566repro/cases/XA/xa11_class_chain v11u566repro/cases/XA/xa13_task_ctx v11u566repro/cases/XA/xa14_one_formal v11u566repro/cases/XA/xa17_always_comb v11u566repro/cases/XA/xa20_mod_func_lead v11u566repro/cases/XA/xa21_two_inst v11u566repro/cases/XA/xa22_fdisplay v11u566repro/cases/XA/xa23_assert_action
+- cases in the evidence (tools/probe/): r11u566repro/cases/CF/cf01_instance/dut.sv r11u566repro/cases/CF/cf02_cell/dut.sv r11u566repro/cases/CF/cf03_nested/dut.sv r11u566repro/cases/CF/cf04_ordered/dut.sv r11u566repro/cases/CF/cf05_no_rebind/dut.sv r11u566repro/cases/CF/cf06_gen/dut.sv r11u566repro/cases/CF/cf07_params/dut.sv r11u566repro/cases/CF/cf08_both_rebound/dut.sv r11u566repro/cases/EA/ea15_cont_assign/dut.sv r11u566repro/cases/EA/ea16_param/dut.sv r11u566repro/cases/EA/ea19_lead_named/dut.sv r11u566repro/cases/EA/ea25_param_trail/dut.sv r11u566repro/cases/EA/ea26_cont_assign_trail/dut.sv v11u566repro/cases/XA/xa06_unit/dut.sv? v11u566repro/cases/XA/xa08_let_seq/dut.sv? v11u566repro/cases/XA/xa12_func_body/dut.sv? v11u566repro/cases/XA/xa15_urandom/dut.sv? v11u566repro/cases/XA/xa16_r1_ports/dut.sv? v11u566repro/cases/XA/xa18_pkg_trail/dut.sv? v11u566repro/cases/XA/xa19_pkg_lead/dut.sv? v11u566repro/cases/XA/xa24_lead_mixed_named/dut.sv? v11u566repro/cases/XC/xc01_extra_unref/dut.sv? v11u566repro/cases/XC/xc02_norule_extra/dut.sv? v11u566repro/cases/XC/xc03_leaf_under_rebound/dut.sv? v11u566repro/cases/XC/xc04_unbound_iface/dut.sv? v11u566repro/cases/XC/xc05_array/dut.sv? v11u566repro/cases/XC/xc06_two_level/dut.sv? v11u566repro/cases/XC/xc07_param_override/dut.sv? v11u566repro/cases/XC/xc08_order/dut.sv? v11u566repro/cases/XC/xc09_nested_def/dut.sv? v11u566repro/cases/XC/xc10_two_configs/dut.sv? v11u566repro/cases/XC/xc11_ordered_rebind_mixed/dut.sv? v11u566repro/cases/XC/xc12_gen_rebind/dut.sv? v11u566repro/cases/XC/xc13_param_unbound/dut.sv?
+
 ### `leakCopyOpNoTs114`
 - commits: none on this branch
 - pass: r11u114repro (verified by v11u114repro)
@@ -19507,7 +19531,7 @@ laws with cases in the gate: 2792.
 - corpus tests: BuildUVMPkg
 - cases in the gate (tests/probe/): r10buvm4repro/a2_kindgrid r10uvm167repro/g167_b_spell r10uvm167repro/g167_d_decline
 - cases in the evidence (tools/probe/): r10buvm15repro/v7_named_assoc15.sv r10buvm4repro/a3_linkgrid.sv r10v167repro/vH_named.sv r10v167repro/vI_inh.sv r10v167repro/vK_min.sv
-- also mentioned by: r10buvm12repro r10buvm13repro r10buvm24repro r10uvm167repro r10v167repro r10vbuvm24repro r10vbuvm31repro r10vbuvm32repro r11u201repro r11u207repro v11u207repro
+- also mentioned by: r10buvm12repro r10buvm13repro r10buvm24repro r10uvm167repro r10v167repro r10vbuvm24repro r10vbuvm31repro r10vbuvm32repro r11u201repro r11u207repro r11u566repro v11u207repro
 
 ### `namedTy9`
 - commits: none on this branch
@@ -28068,11 +28092,11 @@ laws with cases in the gate: 2792.
 - commits: c51d5b5f4
 - pass: r11u401repro (verified by v11u401repro)
 - switches: R11U401_ANYEDGE_OFF R11U401_ASGEVENT_OFF R11U401_ASGPAREN_OFF R11U401_BITSBLOCKLOCAL_OFF R11U401_CASTSUBRBIND_OFF R11U401_CATRANGESEL_OFF R11U401_CLSENUMPATH_OFF R11U401_DEASSIGN_OFF R11U401_EMPTYARG_OFF R11U401_EVTRIGINV_OFF R11U401_EVWAITINV_OFF R11U401_FORCE_OFF R11U401_IFMEMBERCHAIN_OFF R11U401_KWMETHOD_OFF R11U401_LOGEQUIV_OFF R11U401_OFF R11U401_OWNENUMQUAL_OFF R11U401_PKGENUMFOLD_OFF R11U401_PROCCHECKER_OFF R11U401_RANDCASE_OFF R11U401_RANDSEQ_OFF R11U401_STRMACRO_OFF R11U401_TYPEREFEXPR_OFF R11U401_VARDECLSTMT_OFF
-- source: src/ExprEmit.cpp(2)
+- source: src/ExprEmit.cpp(3)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u401repro/cases/EA/ea01_plain r11u401repro/cases/EA/ea02_two r11u401repro/cases/EA/ea03_lead r11u401repro/cases/EA/ea04_macro r11u401repro/cases/EA/ea05_write r11u401repro/cases/EA/ea06_double r11u401repro/cases/EA/ea07_trail r11u401repro/cases/EA/ea08_trail2 r11u401repro/cases/EA/ea10_spaces r11u401repro/cases/EA/ea11_macro_trail r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx01_unit? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx02_module? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx03_unit_unbased? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx04_pkg? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx05_unit_untyped? r11u401repro/evidence/sister_faces/VI_module_var_init/vi01_castreal? r11u401repro/evidence/sister_faces/VI_module_var_init/vi02_castint? r11u401repro/evidence/sister_faces/VI_module_var_init/vi03_plainop? r11u401repro/evidence/sister_faces/VI_module_var_init/vi04_plain? r11u401repro/evidence/sister_faces/VI_module_var_init/vi05_bitstream? r11u401repro/evidence/withdrawn/ML/ml01_macro_paste_lit? v11u401repro/cases/EA/vs01_fwrite v11u401repro/cases/EA/vs03_func v11u401repro/cases/EA/vs04_two_lead
 - cases in the evidence (tools/probe/): v11u401repro/cases/EA/vs02_nested/dut.sv
-- also mentioned by: r11u441repro
+- also mentioned by: r11u441repro r11u566repro
 
 ### `sysCallInIdxNamedBySel319`
 - commits: fceeb8230
@@ -33954,6 +33978,7 @@ lists it under the law).
 | r11u563repro |  | `pkgLetCallClones563` | 28 | 2 |
 | r11u564repro |  | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 23 | 15 |
 | r11u565repro |  | `unitScopedCallReparents565` `unitScopedTypeNoNetType565` `unitScopedTypePortVar565` `unitScopedTypeVarAliasCopy565` `unitScopedValueRefBare565` | 42 | 19 |
+| r11u566repro |  | `cfgRefModWrittenDef566` `cfgUnboundDefListed566` `leadEmptyArgKept566` | 20 | 13 |
 | r11u56repro |  | `caSubstLeafEncReduceTable56` | 0 | 5 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34384,6 +34409,7 @@ lists it under the law).
 | v11u563repro | r11u563repro | `pkgLetCallClones563` | 32 | 8 |
 | v11u564repro | r11u564repro | `typeOpDataTypeIsInner564` `typeOpEqualityFolds564` `typeOpNameTakesDeclTs564` `typeOpVarNoSign564` | 61 | 34 |
 | v11u565repro | r11u565repro | `unitScopedCallElabAbstains565` `unitScopedCallReparents565` `unitScopedCallShadowSkips565` `unitScopedTypeNoNetType565` `unitScopedTypePortVar565` `unitScopedTypeVarAliasCopy565` `unitScopedValueRefBare565` | 40 | 26 |
+| v11u566repro | r11u566repro | `cfgRefModWrittenDef566` `cfgUnboundDefListed566` `leadEmptyArgKept566` | 16 | 21 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

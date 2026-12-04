@@ -79,6 +79,7 @@ struct IdentifierNameSyntax;
 struct NamedBlockClauseSyntax;
 // § emptyArgSlotIntZero24 — a written actual slot, which may be EMPTY.
 struct ArgumentSyntax;
+struct ArgumentListSyntax; // § leadEmptyArgKept566
 } // namespace slang::syntax
 
 #include <uhdm/uhdm.h>
@@ -3515,9 +3516,14 @@ private:
     /// so `f(,b,c)` has TWO arguments, measured on grid g24.sv:79/81/83);
     /// returns nullptr with `handled` CLEAR for every other slot, which is
     /// every call in the corpus that does not write an empty slot.
+    /// § leadEmptyArgKept566 — `call566` is the call the arguments belong
+    /// to: with the law on, the FIRST empty slot returns Surelog v1.92's
+    /// restored placeholder, parented at `call566`.
     UHDM::constant* emptySlotArg24(
         const std::vector<const slang::syntax::ArgumentSyntax*>& slots,
-        size_t i, bool& handled);
+        size_t i, bool& handled, UHDM::any* call566 = nullptr);
+    UHDM::constant* leadEmptyArg566(const slang::syntax::ArgumentListSyntax* al,
+                                    UHDM::any* call);
     std::string hpCompIdxDecompile23(const slang::ast::Expression& sel);
     /// § hpMixedIdxPkgFold34 / § hpIdxOpPrettyPrint92 — the text a hier_path
     /// component index contributes when the index object RENDERS AS ITSELF

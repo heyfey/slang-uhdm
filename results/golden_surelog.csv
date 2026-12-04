@@ -318,7 +318,7 @@ CondOpPattern,testflags,CMP_EQUAL,,,equal
 CondOpPred,default,CMP_EQUAL,,,equal
 CondOpPred,testflags,CMP_EQUAL,,,equal
 ConfigInDesignSource,default,CMP_EQUAL,,,equal
-ConfigInDesignSource,testflags,CMP_NOTEQUAL,decompile:,,
+ConfigInDesignSource,testflags,CMP_EQUAL,,,equal
 Connection,default,CMP_EQUAL,,,equal
 Connection,testflags,CMP_EQUAL,,,equal
 ConstantBits,default,CMP_EQUAL,,,equal
