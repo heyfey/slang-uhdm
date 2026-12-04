@@ -1178,4 +1178,13 @@ inline std::map<const void*, std::optional<slang::SVInt>>& varSelClobberMemo559(
     return v;
 }
 
+// --- pass 560 (r11u560) ---
+// § unitImpPkgVarTsNoInst560: true while emitPackageVar writes an elaborated
+// package variable whose typespec Surelog compiles in the FileContent's scope
+// (no vpiInstance stamp on its fresh typespecs).
+inline bool& pkgVarNoInst560() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

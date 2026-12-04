@@ -53623,6 +53623,35 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
     if (!dt)
         return;
     auto& ct = dt->getType().getCanonicalType();
+    // § unitImpPkgVarTsNoInst560 (EmitHelpers.h) -- the ELABORATED package's
+    // own variable (or an imported package's variable, in either view of the
+    // importing package), its package imported at file scope in its own
+    // file, directly or through an importing package: the
+    // typespec Surelog compiles fresh in the FileContent's scope carries no
+    // vpiInstance.  A typedef name (the element's, through unpacked
+    // dimensions) resolves to the typedef's typespec and keeps the stamp
+    // (grid PI/pi03: `T t`, `E e`, `S st` keep it; `C h`, `int`, `logic [3:0]`
+    // lose it; PI/pi08: a container's element loses it).
+    bool noInst560 = false;
+    if (stampTsInstance) {
+        auto* ps560 = vs.getParentScope();
+        if (ps560 && ps560->asSymbol().kind == SymbolKind::Package &&
+            (pkgEmitTopView || &ps560->asSymbol() != curPkgEmitSym)) {
+            const Type* bt560 = &dt->getType();
+            while (bt560->isUnpackedArray() && bt560->getArrayElementType())
+                bt560 = bt560->getArrayElementType();
+            if (bt560->kind != SymbolKind::TypeAlias)
+                noInst560 = unitImpPkgVarNoInst560(
+                    ps560->asSymbol().as<PackageSymbol>(), vs);
+        }
+    }
+    struct NoInst560Scope {
+        bool saved;
+        explicit NoInst560Scope(bool on) : saved(pkgVarNoInst560()) {
+            pkgVarNoInst560() = on;
+        }
+        ~NoInst560Scope() { pkgVarNoInst560() = saved; }
+    } noInst560Scope(noInst560);
     // § caPkgListingIsTheSignalVector79 — THE PACKAGE'S OWN LISTING ONLY.
     // `stampTsInstance` is this function's standing discriminator between the
     // two callers (the package listing passes true, the importing MODULE's
@@ -53961,7 +53990,7 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
         // typespec::Compare recurses Instance(), so a missing one is a cmp
         // difference (ApbSlave `const string svunit_version` / the
         // `svunit_testcase current_tc` class handle).
-        if (stampTsInstance && !ts->Instance())
+        if (stampTsInstance && !ts->Instance() && !pkgVarNoInst560())
             ts->Instance(up);
     }
     if (auto* init = dt->getInitializer()) {
@@ -54089,7 +54118,7 @@ bool UhdmExporter::emitPkgArrayVar(const Symbol& vs, UHDM::instance* up,
     // § oobCtorLocalsRideTheImport203 — the MODULE copy re-creates its
     // typespec outside the package's scope and carries NO vpiInstance, the
     // same rule emitPackageVar's scalar arm already takes from the caller.
-    if (stampTsInstance && elemTs && !elemTs->Instance())
+    if (stampTsInstance && elemTs && !elemTs->Instance() && !pkgVarNoInst560())
         elemTs->Instance(up);
     auto* reg = makeReturnVar(s, *elem);
     if (reg) {
@@ -54241,7 +54270,7 @@ bool UhdmExporter::emitPkgArrayVar(const Symbol& vs, UHDM::instance* up,
             // `uvm_random_seed_table_lookup`'s TWO import copies were the only
             // two `string_typespec`s in the database carrying
             // `vpiInstance -> module_inst work@top` against golden's null.
-            if (fresh44 && stampTsInstance)
+            if (fresh44 && stampTsInstance && !pkgVarNoInst560())  // § unitImpPkgVarTsNoInst560
                 its->Instance(up);
             auto* irt = s.MakeRef_typespec();
             irt->VpiParent(ats);
@@ -54382,7 +54411,7 @@ bool UhdmExporter::emitPkgFixedArrayVar79(const Symbol& vs,
             rrt79->VpiParent(reg79);
             rrt79->Actual_typespec(ets79);
             reg79->Typespec(rrt79);
-            if (!ets79->Instance())
+            if (!ets79->Instance() && !pkgVarNoInst560())  // § unitImpPkgVarTsNoInst560
                 ets79->Instance(up);
         }
         auto* rv79 = s.MakeVariablesVec();

@@ -1285,7 +1285,7 @@ generated/black-parrot/bp_multicore_1_cce_ucode.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_multicore_4.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_multicore_4_cce_ucode_cfg.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_unicore.sv,SURELOG_CRASH,,
-generated/easyUVM/top.sv,DIFFERENT,decompile:,
+generated/easyUVM/top.sv,EQUAL,,equal
 generated/encapsulation/8.18--inherited_local_from_inside.sv,SURELOG_ONLY,sv-tests/tests/generated/encapsulation/8.18--inherited_local_from_inside.sv:19:18: error: 'a_loc' is a local member of 'a_cls',
 generated/encapsulation/8.18--inherited_local_from_outside.sv,SURELOG_ONLY,sv-tests/tests/generated/encapsulation/8.18--inherited_local_from_outside.sv:25:20: error: 'a_loc' is a local member of 'a_cls',
 generated/encapsulation/8.18--inherited_prot_from_inside.sv,EQUAL,,equal
@@ -1454,7 +1454,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p556.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p577.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p597.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p599.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p608.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,SURELOG_CRASH,,
 generated/hdlconv_std2017/hdlconvertor_std2017_p623.sv,EQUAL,,equal
@@ -2223,22 +2223,22 @@ generic/member/class_member_test_14.sv,EQUAL,,equal
 generic/member/class_member_test_15.sv,EQUAL,,equal
 generic/member/class_member_test_18.sv,EQUAL,,equal
 generic/member/class_member_test_19.sv,EQUAL,,equal
-generic/member/class_member_test_2.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_2.sv,EQUAL,,equal
 generic/member/class_member_test_25.sv,EQUAL,,equal
 generic/member/class_member_test_26.sv,EQUAL,,equal
 generic/member/class_member_test_27.sv,EQUAL,,equal
-generic/member/class_member_test_3.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_3.sv,EQUAL,,equal
 generic/member/class_member_test_31.sv,EQUAL,,equal
 generic/member/class_member_test_32.sv,EQUAL,,equal
 generic/member/class_member_test_39.sv,EQUAL,,equal
-generic/member/class_member_test_4.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_4.sv,EQUAL,,equal
 generic/member/class_member_test_40.sv,EQUAL,,equal
 generic/member/class_member_test_41.sv,EQUAL,,equal
 generic/member/class_member_test_5.sv,SURELOG_ONLY,sv-tests/tests/generic/member/class_member_test_5.sv:19:19: error: pure virtual methods can only be declared in virtual classes,
-generic/member/class_member_test_6.sv,DIFFERENT,decompile:,
-generic/member/class_member_test_7.sv,DIFFERENT,decompile:,
-generic/member/class_member_test_8.sv,DIFFERENT,decompile:,
-generic/member/class_member_test_9.sv,DIFFERENT,decompile:,
+generic/member/class_member_test_6.sv,EQUAL,,equal
+generic/member/class_member_test_7.sv,EQUAL,,equal
+generic/member/class_member_test_8.sv,EQUAL,,equal
+generic/member/class_member_test_9.sv,EQUAL,,equal
 generic/number/number_test_0.sv,EQUAL,,equal
 generic/number/number_test_1.sv,EQUAL,,equal
 generic/number/number_test_10.sv,EQUAL,,equal

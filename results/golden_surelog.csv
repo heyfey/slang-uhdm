@@ -385,8 +385,8 @@ DefParamIndex,default,CMP_EQUAL,,,equal
 DefParamIndex,testflags,CMP_EQUAL,,,equal
 Delay2Param,default,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
 Delay2Param,testflags,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
-DelayAssign,default,CMP_NOTEQUAL,decompile:,,
-DelayAssign,testflags,CMP_NOTEQUAL,decompile:,,
+DelayAssign,default,CMP_EQUAL,,,equal
+DelayAssign,testflags,CMP_EQUAL,,,equal
 DiffSimpleIncludeAndMacros,default,SURELOG_FAIL,[   NOTE] : 16,,
 DiffSimpleIncludeAndMacros,testflags,UNTRANSLATABLE,UHDM-relevant flag not implemented in slang-uhdm,-diffcompunit,
 Disable,default,CMP_EQUAL,,,equal

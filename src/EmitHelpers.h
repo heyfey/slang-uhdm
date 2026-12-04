@@ -5382,6 +5382,83 @@ inline bool unitImpReachesDef477(const slang::ast::Compilation& comp,
     return true;
 }
 
+// § unitImpPkgVarTsNoInst560 (r11u560, R11U560_PKGVARNOINST_OFF; grid
+// tools/probe/r11u560repro/cases/PI, cases tests/probe/r11u560repro) -- A
+// FILE-SCOPE IMPORT OF A PACKAGE WRITTEN IN THE SAME FILE RE-SCOPES THE
+// PACKAGE'S OWN VARIABLE TYPESPECS.  A file-scope `import p::*` (or
+// `import p::v`) runs CompileHelper::importPackage on the FileContent
+// (Surelog src/DesignCompile/CompileFileContent.cpp:82-92), whose Nets arm
+// (CompileHelper.cpp:183-190) pushes the package's own Signal objects onto
+// the FileContent's signal list.  Surelog v1.92's elabSignal
+// (src/DesignCompile/NetlistElaboration.cpp:2210-2231, commit 7cc46e4a6d)
+// compiles the typespec of any signal found on its own FileContent's list in
+// the FileContent's scope with no instance, so the ELABORATED package
+// (design->getPackage, the topPackages copy; elaboratePackages,
+// NetlistElaboration.cpp:113-130) writes a fresh typespec whose vpiInstance
+// is null where it was the package (CompileType.cpp:2416-2418).  A typedef
+// name resolves to the typedef's own typespec, which keeps the package
+// stamp.  The definition copy (allPackages) holds cloned signals and keeps
+// the stamp.  The same Signal object rides every package that imports `pkg`
+// (importPackage at package scope pushes the pointer), so a file-scope import
+// of such a package (in pkg's file) re-scopes it too, and an importing
+// package lists that shared signal in BOTH of its views (golden
+// v11u465repro VL/vl04: `a::pa` without vpiInstance in allPackages and
+// topPackages, `h::pa` without it in topPackages only).  True when `var`, a
+// member of `pkg`, is pushed by a file-scope import in pkg's root file (the
+// root-file rule of § unitImpRootFileDef477).
+inline bool unitImpPkgVarNoInst560(const PackageSymbol& pkg, const Symbol& var) {
+    if (!lawOn(560, "R11U560_PKGVARNOINST_OFF"))
+        return false;
+    auto& comp = pkg.getCompilation();
+    auto* sm = comp.getSourceManager();
+    auto rootOf = [&](SourceLocation l) {
+        return sm ? unitRootBuf477(*sm, l) : l.buffer();
+    };
+    auto pkgBuf = rootOf(pkg.location);
+    // Does importing package `y` push `var` (a signal of `pkg`)?  `y` is
+    // `pkg` itself, or a package whose own imports (transitively) pushed the
+    // signal onto y's list (importPackage's Nets arm at package scope).
+    auto reaches = [&](const PackageSymbol* y) {
+        std::vector<const PackageSymbol*> work{y};
+        std::set<const PackageSymbol*> seen{y};
+        for (size_t i = 0; i < work.size(); i++) {
+            if (work[i] == &pkg)
+                return true;
+            for (auto& pm : work[i]->members()) {
+                const PackageSymbol* q = nullptr;
+                if (pm.kind == SymbolKind::WildcardImport)
+                    q = pm.as<WildcardImportSymbol>().getPackage();
+                else if (pm.kind == SymbolKind::ExplicitImport &&
+                         pm.as<ExplicitImportSymbol>().importName == var.name)
+                    q = pm.as<ExplicitImportSymbol>().package();
+                if (q && seen.insert(q).second)
+                    work.push_back(q);
+            }
+        }
+        return false;
+    };
+    for (auto* cu : comp.getCompilationUnits())
+        for (auto& m : cu->members()) {
+            bool hit = false;
+            if (m.kind == SymbolKind::WildcardImport) {
+                auto* y = m.as<WildcardImportSymbol>().getPackage();
+                hit = y && reaches(y);
+            }
+            else if (m.kind == SymbolKind::ExplicitImport) {
+                auto& ei = m.as<ExplicitImportSymbol>();
+                auto* y = ei.package();
+                hit = y && ei.importName == var.name && reaches(y);
+            }
+            if (hit && rootOf(m.location) == pkgBuf) {
+                if (lawTraceOn(560))
+                    lawTrace(560, "unitImpPkgVarTsNoInst560",
+                             std::string(pkg.name) + "::" + std::string(var.name));
+                return true;
+            }
+        }
+    return false;
+}
+
 inline std::vector<std::pair<const PackageSymbol*, int>> collectMaterializedPkgs(
     const InstanceBodySymbol& body) {
     std::vector<std::pair<const PackageSymbol*, int>> out;

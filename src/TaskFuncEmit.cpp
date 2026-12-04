@@ -2728,8 +2728,16 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 continue;
             if (unitOob402) {
                 lawTrace(402, "unitOobDefsNotInClass402", std::string(d0->name));
+                // § unitOobTaskOnDesign560 (r11u560, R11U560_UNITOOBTASK_OFF;
+                // grid tools/probe/r11u560repro/cases/UO) -- Surelog v1.92
+                // compiles every file-scope task_declaration
+                // (CompileFileContent.cpp:66, :122-130, commit 36d9a5bcbe),
+                // and an out-of-body `task cls::t` is one, so it joins the
+                // functions on the design's vpiTaskFunc (golden r11u402repro
+                // UO/uo03: `c::t`).  A constructor is still listed nowhere.
                 if (d0->kind == SymbolKind::Subroutine &&
-                    d0->as<SubroutineSymbol>().subroutineKind == SubroutineKind::Function &&
+                    (d0->as<SubroutineSymbol>().subroutineKind == SubroutineKind::Function ||
+                     lawOn(560, "R11U560_UNITOOBTASK_OFF")) &&
                     d0->name != "new")
                     g_unitOobFns402.emplace_back(&body.asSymbol(), d0);
                 continue;
@@ -4197,9 +4205,20 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // the same import inside a module IS emitted (work@m.dtick), and a
         // plain $unit-scope function IS emitted with its call link, so the
         // rule is DPI-import x unit-scope, not "unit scope" (DelayAssign).
+        // § unitDpiImportListed560 (r11u560, R11U560_UNITDPI_OFF; grid
+        // tools/probe/r11u560repro/cases/UD) supersedes that rule on this
+        // matrix: Surelog v1.92 compiles a file-scope `import "DPI-C"`
+        // prototype onto the FileContent (CompileFileContent.cpp:103-120,
+        // commit 36d9a5bcbe: compileFunctionPrototype / compileTaskPrototype,
+        // insertFunction / insertTask), so the design's vpiTaskFunc lists it
+        // in source order with the `$unit` functions and a call links it
+        // (golden v11u416repro VO/vo06: pf, cf, F; `cf(3)` -> function cf).
         if (scopeSym9->kind == SymbolKind::CompilationUnit &&
-            (sub.flags & MethodFlags::DPIImport) != MethodFlags::None)
-            continue;
+            (sub.flags & MethodFlags::DPIImport) != MethodFlags::None) {
+            if (!lawOn(560, "R11U560_UNITDPI_OFF"))
+                continue;
+            lawTrace(560, "unitDpiImportListed560", std::string(sub.name));
+        }
         // An out-of-body DEFINITION is not a method listing: vpiMethod is 0
         // (1 only for `new`, which Surelog still marks a method), the
         // vpiVisibility is the flat default 1 (unset for `new`), there is no
@@ -4468,6 +4487,15 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         bool dpiImport = (sub.flags & MethodFlags::DPIImport) != MethodFlags::None;
         if (dpiImport) {
             tf->VpiAccessType(4);
+            // § dpiPureStamped560 (r11u560, R11U560_DPIPURE_OFF; grid
+            // tools/probe/r11u560repro/cases/UD ud03, ud05) -- the `pure` of a
+            // DPI import is vpiDPIPure: CompileHelper::setFuncTaskQualifiers
+            // walks the DPI header's keywords and its Pure_keyword arm stamps
+            // it (Surelog src/DesignCompile/CompileStmt.cpp:2199-2203), at
+            // module scope and at file scope alike.
+            if (sub.flags.has(MethodFlags::Pure) &&
+                lawOn(560, "R11U560_DPIPURE_OFF"))
+                tf->VpiDPIPure(true);
             if ((sub.flags & MethodFlags::DPIContext) != MethodFlags::None)
                 tf->VpiDPIContext(true);
             tf->VpiDPICStr(2);
@@ -4628,7 +4656,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         bool unitTask556 = designScope && !protoOf && !classScope &&
                            sub.subroutineKind == SubroutineKind::Task &&
                            lawOn(556, "R11U556_UNITTASKLISTED_OFF");
-        if (!unitTask556 &&
+        // § unitDpiImportListed560 -- a file-scope DPI prototype is compiled by
+        // compileFunctionPrototype / compileTaskPrototype, which never set
+        // vpiMethod (golden r11u560repro UD/ud01: function cf, no vpiMethod).
+        const bool unitDpi560 =
+            designScope && !classScope &&
+            sub.flags.has(MethodFlags::DPIImport) &&
+            lawOn(560, "R11U560_UNITDPI_OFF");
+        if (!unitTask556 && !unitDpi560 &&
             (protoOf || ((designScope || classScope) && (!oob || oobCtor))))
             tf->VpiMethod(true);
         if (!genScope && !designScope && !classScope)

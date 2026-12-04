@@ -1,0 +1,8 @@
+package p;
+  int a;
+  logic [3:0] b;
+endpackage
+module top;
+  initial a = 1;
+endmodule
+import p::*;
