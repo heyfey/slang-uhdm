@@ -561,8 +561,8 @@ FuncDef2,default,SLANG_REJECT,third_party/Surelog/tests/FuncDef2/dut.sv:411:3: e
 FuncDef2,testflags,SLANG_REJECT,third_party/Surelog/tests/FuncDef2/dut.sv:411:3: error: use of undeclared identifier 'tnoc_types',,
 FuncDefaultVal,default,SLANG_REJECT,third_party/Surelog/tests/FuncDefaultVal/dut.sv:6:13: error: use of undeclared identifier 'opcode',,
 FuncDefaultVal,testflags,SLANG_REJECT,third_party/Surelog/tests/FuncDefaultVal/dut.sv:6:13: error: use of undeclared identifier 'opcode',,
-FuncInModule,default,CMP_NOTEQUAL,decompile:,,
-FuncInModule,testflags,CMP_NOTEQUAL,decompile:,,
+FuncInModule,default,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
+FuncInModule,testflags,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
 FuncIoTypespec,default,CMP_EQUAL,,,equal
 FuncIoTypespec,testflags,CMP_EQUAL,,,equal
 FuncLocalArrayElemFold,default,CMP_EQUAL,,,equal
@@ -1429,8 +1429,8 @@ StructNetUnionTypespec,default,CMP_EQUAL,,,equal
 StructNetUnionTypespec,testflags,CMP_EQUAL,,,equal
 StructPackedSigned,default,CMP_EQUAL,,,equal
 StructPackedSigned,testflags,CMP_EQUAL,,,equal
-StructParamConstFunction,default,CMP_NOTEQUAL,decompile:,,
-StructParamConstFunction,testflags,CMP_NOTEQUAL,decompile:,,
+StructParamConstFunction,default,CMP_EQUAL,,,equal
+StructParamConstFunction,testflags,CMP_EQUAL,,,equal
 StructParamFieldRange,default,CMP_NOTEQUAL,decompile:,,
 StructParamFieldRange,testflags,CMP_NOTEQUAL,decompile:,,
 StructParamFuncBodyFieldCompare,default,CMP_NOTEQUAL,decompile:,,

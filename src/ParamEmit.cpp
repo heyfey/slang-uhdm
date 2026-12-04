@@ -778,6 +778,57 @@ static bool callWritesResultPart526(const slang::ast::Expression& init) {
     }
     return false;
 }
+// § pkgStructCallRefFolds573 — the init is a direct call of a user function
+// returning a packed struct whose body leaves an ASSIGNMENT PATTERN as the
+// stored return value: one statement besides declarations, `f = '{...};` or
+// `return '{...};` (UHDM templates/ExprEval.cpp:8705-8717, evalFunc folds that
+// pattern over the bound formals with foldPatternToConstant, :2702-2719).
+static bool callReturnsPattern573(const slang::ast::Expression& init) {
+    namespace sa = slang::ast;
+    auto& e = slang_uhdm::stripImplicitConv(init);
+    if (e.kind != sa::ExpressionKind::Call)
+        return false;
+    auto& ce = e.as<sa::CallExpression>();
+    if (ce.isSystemCall())
+        return false;
+    auto* sub = std::get<const sa::SubroutineSymbol*>(ce.subroutine);
+    if (!sub || sub->subroutineKind != sa::SubroutineKind::Function ||
+        sub->getReturnType().getCanonicalType().kind != sa::SymbolKind::PackedStructType)
+        return false;
+    auto isPat = [](const sa::Expression& x) {
+        auto k = slang_uhdm::stripImplicitConv(x).kind;
+        return k == sa::ExpressionKind::StructuredAssignmentPattern ||
+               k == sa::ExpressionKind::SimpleAssignmentPattern;
+    };
+    auto& body = slang_uhdm::body557(*sub);
+    std::vector<const sa::Statement*> items;
+    if (body.kind == sa::StatementKind::List) {
+        for (auto* st : body.as<sa::StatementList>().list)
+            if (st && st->kind != sa::StatementKind::VariableDeclaration)
+                items.push_back(st);
+    }
+    else
+        items.push_back(&body);
+    if (items.size() != 1)
+        return false;
+    auto& st = *items[0];
+    if (st.kind == sa::StatementKind::Return) {
+        auto* re = st.as<sa::ReturnStatement>().expr;
+        return re && isPat(*re);
+    }
+    if (st.kind != sa::StatementKind::ExpressionStatement)
+        return false;
+    auto& x = slang_uhdm::stripImplicitConv(st.as<sa::ExpressionStatement>().expr);
+    if (x.kind != sa::ExpressionKind::Assignment)
+        return false;
+    auto& ax = x.as<sa::AssignmentExpression>();
+    if (ax.isCompound() || ax.isNonBlocking())
+        return false;
+    auto& lhs = slang_uhdm::stripImplicitConv(ax.left());
+    return lhs.kind == sa::ExpressionKind::NamedValue && sub->returnValVar &&
+           &lhs.as<sa::NamedValueExpression>().symbol == sub->returnValVar &&
+           isPat(ax.right());
+}
 // § unkBinCastWildcardImage526 (defined beside unknownBasedCastFold)
 static bool unkBinCastImage526(const slang::ast::Expression& init,
                                const std::function<std::string(slang::SourceRange)>& raw,
@@ -2959,7 +3010,20 @@ static bool isFuncScopeValue(const ValueSymbol& sym, const SubroutineSymbol& sub
     return false;
 }
 
-static bool poisonsEvalFunc(const Expression& e, const SubroutineSymbol& sub) {
+// § partSelectStillPoisons573 (v11u573, R11V573_PARTSEL_OFF): with `v192`, the
+// walk keeps only the selects Surelog v1.92's evaluator still cannot read.
+// UHDM templates/ExprEval.cpp:6755-6766 (UHDM 99071e8 for a formal, 3e54aa9 for
+// a local, both after the pin the poison model was measured on) resolve a
+// function-scope name through the value store in the BIT_SELECT arm only; the
+// part_select (:6921-6934), indexed_part_select (:6964-6977) and var_select
+// (:7015-7026) arms still take getObject's io_decl / variable, which is no
+// constant, and leave the select unreduced.  So a single-index select of a
+// formal or local folds, while a part-select, an indexed part-select or a
+// select with two or more indices of one keeps the call (grid
+// tools/probe/v11u573repro: a01-a11, a15-a18, a20-a21 fold; a12-a14, a23-a25
+// keep).
+static bool poisonsEvalFunc(const Expression& e, const SubroutineSymbol& sub,
+                            bool v192 = false) {
     bool found = false;
     std::function<void(const Expression&, bool)> walk = [&](const Expression& x,
                                                             bool poisonCtx) {
@@ -2971,8 +3035,14 @@ static bool poisonsEvalFunc(const Expression& e, const SubroutineSymbol& sub) {
                 if (poisonCtx) {
                     if (auto* rs = selectRootSym(es.value()))
                         if (isFuncScopeValue(*rs, sub)) {
-                            found = true;
-                            return;
+                            auto vk = es.value().kind == ExpressionKind::Conversion
+                                          ? es.value().as<ConversionExpression>().operand().kind
+                                          : es.value().kind;
+                            if (!v192 || vk == ExpressionKind::ElementSelect ||
+                                vk == ExpressionKind::RangeSelect) {
+                                found = true;
+                                return;
+                            }
                         }
                 }
                 walk(es.value(), poisonCtx);
@@ -3085,19 +3155,19 @@ static bool forLoopCanRun(const ForLoopStatement& fl, Compilation& comp) {
 }
 
 static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub,
-                                Compilation& comp) {
+                                Compilation& comp, bool v192 = false) {
     switch (st.kind) {
         case StatementKind::List:
             for (auto* s : st.as<StatementList>().list)
-                if (stmtPoisonsEvalFunc(*s, sub, comp))
+                if (stmtPoisonsEvalFunc(*s, sub, comp, v192))
                     return true;
             return false;
         case StatementKind::Block:
-            return stmtPoisonsEvalFunc(st.as<BlockStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<BlockStatement>().body, sub, comp, v192);
         case StatementKind::ExpressionStatement: {
             auto& e = st.as<ExpressionStatement>().expr;
             if (e.kind == ExpressionKind::Assignment)
-                return poisonsEvalFunc(e, sub);
+                return poisonsEvalFunc(e, sub, v192);
             return false;
         }
         case StatementKind::Conditional: {
@@ -3114,10 +3184,10 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
                 if (cv && cv.isInteger() && !cv.integer().hasUnknown())
                     taken = cv.isTrue() ? 0 : 1;
             }
-            if (taken != 1 && stmtPoisonsEvalFunc(cs.ifTrue, sub, comp))
+            if (taken != 1 && stmtPoisonsEvalFunc(cs.ifTrue, sub, comp, v192))
                 return true;
             if (taken != 0 && cs.ifFalse &&
-                stmtPoisonsEvalFunc(*cs.ifFalse, sub, comp))
+                stmtPoisonsEvalFunc(*cs.ifFalse, sub, comp, v192))
                 return true;
             return false;
         }
@@ -3125,25 +3195,25 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
             auto& fl = st.as<ForLoopStatement>();
             if (!forLoopCanRun(fl, comp))
                 return false;
-            return stmtPoisonsEvalFunc(fl.body, sub, comp);
+            return stmtPoisonsEvalFunc(fl.body, sub, comp, v192);
         }
         case StatementKind::WhileLoop:
-            return stmtPoisonsEvalFunc(st.as<WhileLoopStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<WhileLoopStatement>().body, sub, comp, v192);
         case StatementKind::DoWhileLoop:
-            return stmtPoisonsEvalFunc(st.as<DoWhileLoopStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<DoWhileLoopStatement>().body, sub, comp, v192);
         case StatementKind::RepeatLoop:
-            return stmtPoisonsEvalFunc(st.as<RepeatLoopStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<RepeatLoopStatement>().body, sub, comp, v192);
         case StatementKind::ForeverLoop:
-            return stmtPoisonsEvalFunc(st.as<ForeverLoopStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<ForeverLoopStatement>().body, sub, comp, v192);
         case StatementKind::ForeachLoop:
-            return stmtPoisonsEvalFunc(st.as<ForeachLoopStatement>().body, sub, comp);
+            return stmtPoisonsEvalFunc(st.as<ForeachLoopStatement>().body, sub, comp, v192);
         case StatementKind::Case: {
             auto& cst = st.as<CaseStatement>();
             for (auto& item : cst.items)
-                if (stmtPoisonsEvalFunc(*item.stmt, sub, comp))
+                if (stmtPoisonsEvalFunc(*item.stmt, sub, comp, v192))
                     return true;
             if (cst.defaultCase)
-                return stmtPoisonsEvalFunc(*cst.defaultCase, sub, comp);
+                return stmtPoisonsEvalFunc(*cst.defaultCase, sub, comp, v192);
             return false;
         }
         default:
@@ -3151,8 +3221,13 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
     }
 }
 
-static bool subroutinePoisonsEvalFunc(const SubroutineSymbol& sub, Compilation& comp) {
-    return stmtPoisonsEvalFunc(body557(sub), sub, comp);
+static bool subroutinePoisonsEvalFunc(const SubroutineSymbol& sub, Compilation& comp,
+                                      bool v192 = false) {
+    return stmtPoisonsEvalFunc(body557(sub), sub, comp, v192);
+}
+// § partSelectStillPoisons573: the poison v1.92 keeps (see poisonsEvalFunc).
+static bool subroutineStillPoisons573(const SubroutineSymbol& sub, Compilation& comp) {
+    return fixOn(573, "R11V573_PARTSEL_OFF") && subroutinePoisonsEvalFunc(sub, comp, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -3441,7 +3516,11 @@ bool UhdmExporter::elabParamCallSymbolic(const ParameterSymbol& ps) {
         return false;
     if (subroutineDeclaresParam(**sp))
         return true;
-    if (subroutinePoisonsEvalFunc(**sp, comp) && elabParamCallCmpPoison12(**sp))
+    // § elabParamCallFoldsPoison573 — the range-bound half (FuncInModule
+    // `logic [NEXT_N-1:0]`): v1.92 folds the bound, see the fold gate in
+    // emitParameters.
+    if (subroutinePoisonsEvalFunc(**sp, comp) && elabParamCallCmpPoison12(**sp) &&
+        (!lawOn(573, "R11U573_PARAMPOISON_OFF") || subroutineStillPoisons573(**sp, comp)))
         return true;
     return false;
 }
@@ -18243,6 +18322,50 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     "'b" + bits3);
                     lawTrace(522, "§ ovRefWideBin522", std::string(ps.name));
                 }
+                // § pkgStructCallRefFolds573 — the override half: an actual that
+                // is a bare reference to a parameter whose elaborated Rhs is the
+                // BIN constant this law wrote (`child #(.Cfg(Cfg))` under
+                // `localparam cfg_t Cfg = p::DefaultCfg`) is that constant's value,
+                // re-rendered `<w>'b<bits>` against the formal as
+                // § elabOvRefAsmBinConst renders a narrower assembled struct;
+                // the parameter carries the BIN value (golden SP sp02, sp08,
+                // StructParamConstFunction `u_c.Cfg`).  The wide HEX arm below
+                // stays the encoding of a value of any other origin.
+                else if (typedParam && iv.getBitWidth() > 64 && boundInit &&
+                         ps.getType().getCanonicalType().kind ==
+                             SymbolKind::PackedStructType &&
+                         lawOn(573, "R11U573_STRUCTCALLREF_OFF") &&
+                         [&] {
+                             auto& bo573 = stripImplicitConv(*boundInit);
+                             if (bo573.kind != ExpressionKind::NamedValue)
+                                 return false;
+                             auto& sy573 = bo573.as<NamedValueExpression>().symbol;
+                             auto it573 = elabParamPa.find(&sy573);
+                             if (it573 == elabParamPa.end() || !it573->second)
+                                 return false;
+                             auto* r573 = it573->second->Rhs();
+                             if (!r573 || !structCallRefConsts573().count(r573) ||
+                                 ((UHDM::constant*)r573)->VpiSize() !=
+                                     (int32_t)iv.getBitWidth())
+                                 return false;
+                             ovRefSrcConst9 = (UHDM::constant*)r573;
+                             return true;
+                         }()) {
+                    std::string_view av573 = ovRefSrcConst9->VpiValue();
+                    auto cp573 = av573.find(':');
+                    std::string bits573(cp573 == std::string_view::npos
+                                            ? av573
+                                            : av573.substr(cp573 + 1));
+                    c->VpiValue("BIN:" + bits573);
+                    c->VpiConstType(vpiBinaryConst);
+                    c->VpiSize(ovRefSrcConst9->VpiSize());
+                    c->VpiDecompile(std::to_string(ovRefSrcConst9->VpiSize()) + "'b" +
+                                    bits573);
+                    up->VpiValue("BIN:" + bits573);
+                    structCallRefConsts573().insert(c);
+                    lawTrace(573, "§ pkgStructCallRefFolds573",
+                             prefix + " " + std::string(ps.name) + " override");
+                }
                 else if (typedParam && iv.getBitWidth() > 64) {
                     // WIDE values overflow the decimal fold — encode HEX at
                     // the value width with a sized-hex decompile (Surelog).
@@ -26377,8 +26500,28 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // A function whose body declares a LOCALPARAM defeats
                     // Surelog's const evaluator — the call stays symbolic
                     // (const_func_block_var). Lifetime is irrelevant.
+                    // § elabParamCallFoldsPoison573 (r11u573,
+                    // R11U573_PARAMPOISON_OFF; cases tests/probe/r11u573repro/
+                    // cases/PO) — Surelog v1.92 folds an elaborated parameter's
+                    // const call whose body reads a select of a function-scope
+                    // value through a comparison, a ternary condition, a
+                    // bitwise or logical operator: golden PO po01 (`acc += ((a[i]
+                    // != 0) ? 1 : 0)`, rggen's get_next_n), po02 (the same on a
+                    // local), po03 (`a[i] & 8'h3`) hold the constant in the
+                    // param_assign, in a range bound reading it and in a
+                    // continuous assignment reading it.  The poison model
+                    // (subroutinePoisonsEvalFunc, the r10rgg8 / r10rgg12
+                    // ablations) was measured on an older Surelog: on v1.92 the
+                    // ablation cell tools/probe/r10rgg12repro/cells/abl1 folds
+                    // every row it kept (va to ve).  The model is dropped for
+                    // the elaborated parameter fold and § elabParamCallCmpPoison12.
                     if (csub9 && !unevalArg9 && !subroutineDeclaresParam(*csub9) &&
-                        !subroutinePoisonsEvalFunc(*csub9, comp)) {
+                        (!subroutinePoisonsEvalFunc(*csub9, comp) ||
+                         (lawOn(573, "R11U573_PARAMPOISON_OFF") &&
+                          !subroutineStillPoisons573(*csub9, comp) &&
+                          (lawTrace(573, "§ elabParamCallFoldsPoison573",
+                                    prefix + " " + std::string(ps.name)),
+                           true)))) {
                         auto& pv9 = psValue459();
                         if (pv9.isInteger() &&
                             !pv9.integer().hasUnknown()) {
@@ -26433,6 +26576,54 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     rhsRt = rt;
                                 }
                                 rhs = c9;
+                            }
+                            // § pkgStructCallRefFolds573 — the direct-call
+                            // half: a module parameter of packed struct type
+                            // wider than 64 bits initialised by a call of a
+                            // function that leaves an assignment pattern over
+                            // its formals as its return value is, in the
+                            // elaborated listing, evalFunc's BIN fold of that
+                            // pattern (UHDM templates/ExprEval.cpp:8705-8717,
+                            // :2702-2719) re-rendered `<W>'b<bits>` at the
+                            // whole call (golden SP sp13; the definition
+                            // listing keeps the func_call).  Ours wrote the
+                            // value's decimal over a UINT:0 at the width.
+                            else if (typedParam && wantTs && !inPackage && !isImported &&
+                                     !funcScope &&
+                                     ps.getType().getCanonicalType().kind ==
+                                         SymbolKind::PackedStructType &&
+                                     slPackedWidth(ps.getType()) > 64 &&
+                                     slPackedWidth(ps.getType()) <= 65536 &&
+                                     callReturnsPattern573(icc9) &&
+                                     !callWritesResultPart526(icc9) &&
+                                     lawOn(573, "R11U573_STRUCTCALLREF_OFF")) {
+                                const uint32_t w573 = (uint32_t)slPackedWidth(ps.getType());
+                                std::string b573;
+                                for (int32_t i = (int32_t)w573 - 1; i >= 0; i--)
+                                    b573 += (i < (int32_t)iv9.getBitWidth() &&
+                                             iv9[i] == slang::logic_t(1))
+                                                ? '1'
+                                                : '0';
+                                auto* c573 = s.MakeConstant();
+                                c573->VpiDecompile(std::to_string(w573) + "'b" + b573);
+                                c573->VpiSize((int32_t)w573);
+                                c573->VpiValue("BIN:" + b573);
+                                c573->VpiConstType(vpiBinaryConst);
+                                c573->VpiParent(pa);
+                                setLoc(c573, icc9.sourceRange);
+                                auto* rt573 = s.MakeRef_typespec();
+                                std::string tp573 = prefix;
+                                if (tp573.size() >= 2 &&
+                                    tp573.compare(tp573.size() - 2, 2, "::") == 0)
+                                    tp573.resize(tp573.size() - 2);
+                                rt573->VpiFullName(tp573);
+                                rt573->VpiParent(c573);
+                                c573->Typespec(rt573);
+                                rhsRt = rt573;
+                                structCallRefConsts573().insert(c573);
+                                lawTrace(573, "§ pkgStructCallRefFolds573",
+                                         prefix + " " + std::string(ps.name) + " direct");
+                                rhs = c573;
                             }
                             // § constCallFoldAdjustSize63 — AN
                             // EXPLICITLY-TYPED INTEGRAL PARAMETER WHOSE
@@ -29704,6 +29895,103 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             unitRefPas552().push_back({pa, &us552, tp552});
                             lawTrace(552, "§ unitParamRefRhsTs552",
                                      std::string(ps.name) + " <- " + std::string(us552.name));
+                        }
+                    }
+                }
+                // § pkgStructCallRefFolds573 (r11u573, R11U573_STRUCTCALLREF_OFF;
+                // cases tests/probe/r11u573repro/cases/SP) — a module parameter
+                // whose value is a read of a PACKAGE parameter of packed struct type
+                // (`parameter p::cfg_t C = p::DC`, or `DC` through an import) takes
+                // the package parameter's complex value
+                // (CompileExpression.cpp:1075, `pack->getComplexValue(varName)`),
+                // and when that value is a call of a function that leaves an
+                // assignment pattern over its formals as its return value, evalFunc
+                // has already folded it to the pattern's BIN constant (UHDM
+                // templates/ExprEval.cpp:8705-8717, foldPatternToConstant
+                // :2702-2719: BIN at the struct width, decompile the bare bits) —
+                // the constant § pkgElabCallFoldWide526 writes in the elaborated
+                // package listing.  Golden SP sp01/sp02/sp08 (and
+                // StructParamConstFunction, pkg_struct_param_const_function,
+                // pkg_struct_param_default_const_function): the definition listing
+                // holds that constant at the read's qualifier span with the bare
+                // bits, the elaborated listing at the whole read with the decompile
+                // `<W>'b<bits>`; the constant's ref_typespec is named by the
+                // listing and binds the parameter's struct typespec, and the
+                // parameter carries the BIN value.  Ours re-emitted the package
+                // initializer (the func_call).  Abstains where the package arm
+                // abstains (64 bits or fewer, a builder writing a member of its
+                // own result: sp04 keeps the call) and for a body that is not one
+                // pattern store (member writes go through the evalFunc leftover
+                // assembly, sp07).  Qualified reads only: an unqualified read
+                // after a wildcard import (sp03) is the import copy's value
+                // (§ elabAggFoldYCopyDefNamed163's copy), a residue, and so is
+                // the elaborated read in a module that also imports the
+                // package (sp12: that copy replaces this constant, and golden's
+                // import copy decompiles `<W>'b<bits>`).  The definition
+                // listing of an overridden parameter is its default.  The
+                // direct-call half (`localparam p::cfg_t L = p::mk(5, 9)`,
+                // sp13) is in the elaborated call fold chain.
+                if (rhs && rhs->UhdmType() == UHDM::uhdmfunc_call && !inPackage &&
+                    !funcScope && (!overridden || !topView) &&
+                    stripImplicitConv(*init).kind == ExpressionKind::NamedValue &&
+                    stripImplicitConv(*init).syntax &&
+                    stripImplicitConv(*init).syntax->kind == syntax::SyntaxKind::ScopedName &&
+                    lawOn(573, "R11U573_STRUCTCALLREF_OFF")) {
+                    auto& rs573 = stripImplicitConv(*init).as<NamedValueExpression>().symbol;
+                    const ParameterSymbol* pp573 =
+                        rs573.kind == SymbolKind::Parameter ? &rs573.as<ParameterSymbol>()
+                                                            : nullptr;
+                    const Expression* pi573 = pp573 ? pp573->getInitializer() : nullptr;
+                    const Scope* ph573 = pp573 ? pp573->getParentScope() : nullptr;
+                    if (pi573 && ph573 && ph573->asSymbol().kind == SymbolKind::Package &&
+                        pp573->getType().getCanonicalType().kind ==
+                            SymbolKind::PackedStructType &&
+                        slPackedWidth(pp573->getType()) > 64 &&
+                        slPackedWidth(pp573->getType()) <= 65536 &&
+                        callReturnsPattern573(*pi573) && !callWritesResultPart526(*pi573)) {
+                        const ConstantValue& v573 = pp573->getValue();
+                        if (v573.isInteger() && !v573.integer().hasUnknown()) {
+                            auto& iv573 = v573.integer();
+                            const uint32_t w573 = (uint32_t)slPackedWidth(pp573->getType());
+                            std::string b573;
+                            for (int32_t i = (int32_t)w573 - 1; i >= 0; i--)
+                                b573 += (i < (int32_t)iv573.getBitWidth() &&
+                                         iv573[i] == slang::logic_t(1))
+                                            ? '1'
+                                            : '0';
+                            auto* c573 = s.MakeConstant();
+                            c573->VpiDecompile(topView ? std::to_string(w573) + "'b" + b573
+                                                       : b573);
+                            c573->VpiSize((int32_t)w573);
+                            c573->VpiValue("BIN:" + b573);
+                            c573->VpiConstType(vpiBinaryConst);
+                            c573->VpiParent(pa);
+                            c573->VpiFile(rhs->VpiFile());
+                            if (topView)
+                                setLoc(c573, stripImplicitConv(*init).sourceRange);
+                            else {
+                                c573->VpiLineNo(rhs->VpiLineNo());
+                                c573->VpiColumnNo(rhs->VpiColumnNo());
+                                c573->VpiEndLineNo(rhs->VpiEndLineNo());
+                                c573->VpiEndColumnNo(rhs->VpiEndColumnNo());
+                            }
+                            auto* rt573 = s.MakeRef_typespec();
+                            std::string tp573 = prefix;
+                            if (tp573.size() >= 2 &&
+                                tp573.compare(tp573.size() - 2, 2, "::") == 0)
+                                tp573.resize(tp573.size() - 2);
+                            rt573->VpiFullName(tp573);
+                            rt573->VpiParent(c573);
+                            if (up->Typespec())
+                                rt573->Actual_typespec(
+                                    (UHDM::typespec*)up->Typespec()->Actual_typespec());
+                            c573->Typespec(rt573);
+                            up->VpiValue("BIN:" + b573);
+                            structCallRefConsts573().insert(c573);
+                            lawTrace(573, "§ pkgStructCallRefFolds573",
+                                     prefix + " " + std::string(ps.name) +
+                                         (topView ? " elab" : " def"));
+                            rhs = c573;
                         }
                     }
                 }

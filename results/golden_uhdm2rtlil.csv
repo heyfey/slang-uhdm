@@ -2197,8 +2197,8 @@ pkg_pattern_param_func_actual_width,default,CMP_EQUAL,,,equal
 pkg_pattern_param_func_actual_width,testflags,CMP_EQUAL,,,equal
 pkg_struct_packed_array_partsel_port_conn,default,CMP_EQUAL,,,equal
 pkg_struct_packed_array_partsel_port_conn,testflags,CMP_EQUAL,,,equal
-pkg_struct_param_const_function,default,CMP_NOTEQUAL,decompile:,,
-pkg_struct_param_const_function,testflags,CMP_NOTEQUAL,decompile:,,
+pkg_struct_param_const_function,default,CMP_EQUAL,,,equal
+pkg_struct_param_const_function,testflags,CMP_EQUAL,,,equal
 pkg_struct_param_default_const_function,default,CMP_NOTEQUAL,decompile:,,
 pkg_struct_param_default_const_function,testflags,CMP_NOTEQUAL,decompile:,,
 pkg_table_flat_multi_index,default,CMP_EQUAL,,,equal

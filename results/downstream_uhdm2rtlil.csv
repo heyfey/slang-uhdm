@@ -231,7 +231,7 @@ const_cast_signext,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 const_fold_func,IDENTICAL,OK,OK,4,4,,
 const_func,IDENTICAL,OK,OK,188,188,,
 const_func_block_var,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-const_func_case_chain,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 1 common constant assignments match
+const_func_case_chain,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 const_func_shadow,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 constmsk_test,IDENTICAL,OK,OK,1,1,,
 ConstSizes,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -466,7 +466,7 @@ func_unpacked_local_elem_partsel,IDENTICAL,OK,OK,17,17,,
 func_unpacked_table_arg_bit_accum,IDENTICAL,OK,OK,110,110,,
 func_unpacked_table_param,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 24 common constant assignments match
 func_unused_local_undriven,IDENTICAL,OK,OK,3,3,,
-func_upto,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 17152 common constant assignments match
+func_upto,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_varsel_trailing_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_width_scope,SLANG_REJECT,,,,,,
 func_zero_arg_reads_signal,EQUIVALENT,OK,OK,10,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/func_zero_arg_reads_signal/equiv/func_zero_arg_reads_signal
@@ -1098,8 +1098,8 @@ pkg_param_elem_select,IDENTICAL,OK,OK,18,18,,
 pkg_param_table_varselect_partsel,IDENTICAL,OK,OK,32,32,,
 pkg_pattern_param_func_actual_width,IDENTICAL,OK,OK,3,3,,
 pkg_struct_packed_array_partsel_port_conn,IDENTICAL,OK,OK,3,3,,
-pkg_struct_param_const_function,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 3 common constant assignments match
-pkg_struct_param_default_const_function,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/pkg_struct_param_default_const_function/equiv/pkg_struct_param_default_const_f
+pkg_struct_param_const_function,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+pkg_struct_param_default_const_function,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pkg_table_flat_multi_index,IDENTICAL,OK,OK,1,1,,
 pkg_table_unqualified_in_pkg_function,IDENTICAL,OK,OK,118,118,,
 pkg_typedef_member_packed_dim,IDENTICAL,NO_GATES,NO_GATES,0,0,,

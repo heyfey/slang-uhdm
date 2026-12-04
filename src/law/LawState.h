@@ -1265,4 +1265,13 @@ inline std::vector<PatRefClone568>& patRefClones568() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 573
+// § pkgStructCallRefFolds573: the constants the law wrote (UHDM::constant) for
+// a module parameter that reads a package struct parameter folded from a
+// pattern-returning call; an override actual reading one inherits its BIN.
+inline std::set<const UHDM::any*>& structCallRefConsts573() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
