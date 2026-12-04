@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3768. Cases in the gate: 37257, tied to one law 36006, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3093;
+Laws with a commit on this branch: 3096;
 laws with cases in the gate: 2775.
 
 ## 1. Laws
@@ -30161,18 +30161,20 @@ laws with cases in the gate: 2775.
 - also mentioned by: r11u561repro
 
 ### `typedCtorClassPrefix561`
-- commits: none on this branch
+- commits: 950963526
 - pass: r11u561repro (verified by v11u561repro)
 - switches: R11U561_CTORPREFIX_OFF
 - source: src/ExprEmit.cpp(2)
+- corpus tests: prefix
 - cases in the gate (tests/probe/): r11u411repro/cases/TC/tc01 r11u411repro/cases/TC/tc02 r11u411repro/cases/TC/tc03 r11u411repro/cases/TC/tc04 r11u411repro/cases/TC/tc05 r11u411repro/cases/TC/tc06 r11u561repro/cases/GP/g01 r11u561repro/cases/GP/g02 r11u561repro/cases/GP/g03 r11u561repro/cases/GP/g04 r11u561repro/cases/GP/g05 r11u561repro/cases/GP/g07 r11u561repro/cases/GP/g10 r11u561repro/cases/GP/g12 r11u561repro/cases/GP/g15 r11u561repro/cases/GP/g16 v11u224repro/cases/HX/hx07 v11u411repro/cases/VT/vt01 v11u411repro/cases/VT/vt02 v11u411repro/cases/VT/vt03 v11u411repro/cases/VT/vt04 v11u411repro/cases/VT/vt07 v11u411repro/cases/VT/vt08 v11u411repro/cases/VT/vt09 v11u411repro/cases/VT/vt10 v11u411repro/cases/VT/vt11 v11u561repro/cases/AT/a01 v11u561repro/cases/AT/a02 v11u561repro/cases/AT/a04 v11u561repro/cases/AT/a05 v11u561repro/cases/AT/a07 v11u561repro/cases/AT/a08 v11u561repro/cases/AT/a09 v11u561repro/cases/AT/a10 v11u561repro/cases/AT/a11 v11u561repro/cases/AT/a12 v11u561repro/cases/AT/a13 v11u561repro/cases/AT/a14 v11u561repro/cases/AT/a16 v11u561repro/cases/AT/b01 v11u561repro/cases/AT/b02 v11u561repro/cases/AT/b04 v11u561repro/cases/AT/b05 v11u561repro/cases/AT/b06 v11u561repro/cases/AT/b07 v11u561repro/cases/AT/c01 v11u561repro/cases/AT/c02 v11u561repro/cases/AT/c03
 - cases in the evidence (tools/probe/): v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
 ### `typedCtorMacroPrefix561`
-- commits: none on this branch
+- commits: 950963526
 - pass: r11u561repro (verified by v11u561repro)
 - switches: R11U411_TYPEDCTOR_OFF R11U561_CTORMACRO_OFF R11U561_CTORPREFIX_OFF R11U561_CTORSCOPED_OFF R11U561_OFF
 - source: src/ExprEmit.cpp(2)
+- corpus tests: prefix
 - cases in the gate (tests/probe/): r11u561repro/cases/GP/g03 r11u561repro/cases/GP/g16 v11u561repro/cases/AT/b02 v11u561repro/cases/AT/c01 v11u561repro/cases/AT/c02 v11u561repro/cases/AT/c03
 - cases in the evidence (tools/probe/): r11u561repro/cases/GP/g06/dut.sv r11u561repro/cases/GP/g08/dut.sv r11u561repro/cases/GP/g09/dut.sv r11u561repro/cases/GP/g14/dut.sv r11u561repro/cases/SR/sr01/dut.sv r11u561repro/cases/SR/sr02/dut.sv v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
@@ -30187,10 +30189,11 @@ laws with cases in the gate: 2775.
 - also mentioned by: r11u561repro v11u561repro
 
 ### `typedCtorScopedPrefix561`
-- commits: none on this branch
+- commits: 950963526
 - pass: r11u561repro (verified by v11u561repro)
 - switches: R11U411_TYPEDCTOR_OFF R11U561_CTORMACRO_OFF R11U561_CTORPREFIX_OFF R11U561_CTORSCOPED_OFF R11U561_OFF R11V561_CTORUNIT_OFF R11V561_OFF
 - source: src/ExprEmit.cpp(3)
+- corpus tests: prefix
 - cases in the gate (tests/probe/): r11u561repro/cases/GP/g01 r11u561repro/cases/GP/g15 v11u561repro/cases/AT/a14 v11u561repro/cases/AT/b01 v11u561repro/cases/AT/b05 v11u561repro/cases/AT/b07 v11u561repro/cases/AT/c02
 - cases in the evidence (tools/probe/): v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
