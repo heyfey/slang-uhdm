@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3765. Cases in the gate: 37225, tied to one law 35974, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3090;
+Laws with a commit on this branch: 3093;
 laws with cases in the gate: 2772.
 
 ## 1. Laws
@@ -17323,7 +17323,7 @@ laws with cases in the gate: 2772.
 - cases in the evidence (tools/probe/): r10v134repro/v134_2homes.sv r10v134repro/v134_3shapes.sv r10v134repro/v134_5inter.sv r10v134repro/v134_6mods.sv
 
 ### `loopRunsAssigns559`
-- commits: none on this branch
+- commits: 70e215987
 - pass: r11u559repro (verified by v11u559repro)
 - switches: R11U559_LOOPRUNS_OFF R11U559_OFF R11U559_SELROOT_OFF R11U559_VARSELCLOB_OFF
 - source: not in the source
@@ -26568,7 +26568,7 @@ laws with cases in the gate: 2772.
 - cases in the evidence (tools/probe/): r11u269repro/cases/S/s05_binop_param/dut.sv r11u269repro/cases/S/s10_member_select/dut.sv v11u269repro/cases/VS/vs05_var_index/dut.sv v11u269repro/cases/VS/vs07_xz_literal/dut.sv v11u269repro/cases/VS/vs10_2d_net/dut.sv v11u269repro/cases/VS/vs14_interface/dut.sv
 
 ### `selLhsRootWrite559`
-- commits: none on this branch
+- commits: 70e215987
 - pass: r11u559repro (verified by v11u559repro)
 - switches: R11U559_LOOPRUNS_OFF R11U559_OFF R11U559_SELROOT_OFF R11U559_VARSELCLOB_OFF R11V559_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -32359,7 +32359,7 @@ laws with cases in the gate: 2772.
 - cases in the evidence (tools/probe/): none
 
 ### `varSelWriteClobbers559`
-- commits: none on this branch
+- commits: 70e215987
 - pass: r11u559repro (verified by v11u559repro)
 - switches: R11U559_LOOPRUNS_OFF R11U559_OFF R11U559_SELROOT_OFF R11U559_VARSELCLOB_OFF R11V559_CLOBSHAPE_OFF R11V559_LOOPSTMT_OFF
 - source: src/ModuleEmit.cpp(3) src/TaskFuncEmit.cpp(10)
