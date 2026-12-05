@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3827. Cases in the gate: 38565, tied to one law 37314, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3148;
+Laws with a commit on this branch: 3153;
 laws with cases in the gate: 2829.
 
 ## 1. Laws
@@ -1815,7 +1815,7 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): none
 
 ### `caConcatUnsizedOperandNoFold578`
-- commits: none on this branch
+- commits: 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -2254,7 +2254,7 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): r11u301repro/cases/CI/c05_const_operand/dut.sv r11u301repro/cases/CI/c10_iface_body/dut.sv r11u301repro/cases/CI/c11_genblock/dut.sv r11u301repro/cases/CI/c21_pkg_param_set/dut.sv r11u301repro/cases/CI/c25_genfor/dut.sv v11u301repro/cases/VI/vi04_param_only_ovr_ctl/dut.sv
 
 ### `caIpsBaseNameRead578`
-- commits: none on this branch
+- commits: 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -2501,7 +2501,7 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): r11u546repro/cases/G/g10_wire_init/dut.sv? r11u546repro/cases/N/n10_nest_formal_unused/dut.sv? r11u546repro/cases/N/n14_pkg_const_inner/dut.sv? r11u546repro/cases/P/p03_wildcard/dut.sv? r11u546repro/cases/P/p05_nda/dut.sv? r11u546repro/cases/P/p08_genblk/dut.sv? v11u546repro/cases/A/a04_nested_writer/dut.sv? v11u546repro/cases/A/a06_nda_in_gen/dut.sv? v11u546repro/cases/A/a11_two_insts/dut.sv? v11u546repro/cases/A/a13_signed_init/dut.sv? v11u546repro/cases/A/a16_nested_lhs_ca/dut.sv? v11u546repro/cases/A/a25_nda_for/dut.sv? v11u546repro/cases/A/a26_nda_logic/dut.sv? v11u546repro/cases/B/b03_port_actual/dut.sv? v11u546repro/cases/B/b07b_bitsel/dut.sv? v11u546repro/cases/B/b14_param_fold/dut.sv? v11u546repro/cases/B/b16_nda_fold/dut.sv? v11u546repro/cases/B/b18_port_fold/dut.sv? v11u546repro/cases/B/b19_param_arg_fold/dut.sv? v11u546repro/cases/B/b20_repl/dut.sv? v11u546repro/cases/B/b24_three_deep_const/dut.sv? v11u546repro/cases/B/b26_op_outer_op_inner/dut.sv? v11u546repro/cases/C/c01_bitsel/dut.sv? v11u546repro/cases/C/c01b_bitsel_direct/dut.sv? v11u546repro/cases/C/c03_cond/dut.sv? v11u546repro/cases/C/c04_concat/dut.sv? v11u546repro/cases/C/c11_nested/dut.sv? v11u546repro/cases/C/c14_and_two/dut.sv? v11u546repro/cases/C/c16_ipsel/dut.sv? v11u546repro/cases/C/c18_bitsel_arg/dut.sv? v11u546repro/cases/C/c20_port_actual/dut.sv? v11u546repro/cases/D/d02_struct/dut.sv? v11u546repro/cases/D/d02b_struct_whole/dut.sv? v11u546repro/cases/D/d03_enum/dut.sv? v11u546repro/cases/D/d04_int_int/dut.sv? v11u546repro/cases/D/d05_narrow_to_wide/dut.sv? v11u546repro/cases/D/d06_wide_to_narrow/dut.sv? v11u546repro/cases/D/d07_port_actual/dut.sv? v11u546repro/cases/D/d09_nested/dut.sv? v11u546repro/cases/D/d10_two_params/dut.sv? v11u546repro/cases/D/d11_untyped/dut.sv? v11u546repro/cases/D/d12_bit4/dut.sv? v11u546repro/cases/D/d13_signed/dut.sv? v11u546repro/cases/D/d14_genfor/dut.sv? v11u546repro/cases/D/d16_explicit_import/dut.sv? v11u546repro/cases/D/d18_select/dut.sv? v11u546repro/cases/D/d20_int_to_vec/dut.sv? v11u546repro/cases/D/d23_pkg_func_pkg_struct/dut.sv? v11u546repro/cases/D/d24_lp_in_pkg_param_dep/dut.sv? v11u546repro/cases/E/e01_modparam/dut.sv? v11u546repro/cases/E/e02_litop/dut.sv? v11u546repro/cases/E/e03_lp_op/dut.sv? v11u546repro/cases/E/e04_pkgparam/dut.sv? v11u546repro/cases/E/e06_lit_lp/dut.sv? v11u546repro/cases/E/e13_lp_nda/dut.sv? v11u546repro/cases/E/e15_lp_sizedlit/dut.sv? v11u546repro/cases/E/e20_pkg_impldim/dut.sv? v11u546repro/cases/E/e21_impldim_samename/dut.sv? v11u546repro/cases/E/e23_logic_sized/dut.sv? v11u546repro/cases/E/e24_int_sized/dut.sv? v11u546repro/cases/E/e25_untyped_hex/dut.sv? v11u546repro/cases/E/e27_ovr_dec/dut.sv? v11u546repro/cases/F/f13_nda_cond/dut.sv? v11u546repro/cases/F/f14_nda_bin_unary/dut.sv? v11u546repro/cases/F/f17_nda_bin_ref_ref/dut.sv?
 
 ### `caOperandScanRead49`
-- commits: cd1e4c0a3 113a51125
+- commits: 553f45819 cd1e4c0a3 113a51125
 - pass: r10earl49repro
 - source: src/ParamEmit.cpp(5)
 - corpus tests: Earlgrey
@@ -2943,7 +2943,7 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): r10earl99repro/g2_ctx99.sv r10earl99repro/g3_home99.sv r10earl99repro/g4_neg99.sv r10vearl99repro/v99_home.sv? r10vearl99repro/v99_types.sv?
 
 ### `caTimeLitRhsLiteral578`
-- commits: none on this branch
+- commits: 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -3872,7 +3872,7 @@ laws with cases in the gate: 2829.
 - also mentioned by: r10earl_repro
 
 ### `childParamIpsDynShares578`
-- commits: none on this branch
+- commits: 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13202,7 +13202,7 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): none
 
 ### `genProcIpsOperandDeclTsClone578`
-- commits: none on this branch
+- commits: 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF
 - source: src/ExprEmit.cpp(2)
