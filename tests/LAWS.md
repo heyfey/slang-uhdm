@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3854. Cases in the gate: 39492, tied to one law 38241, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3177;
+Laws with a commit on this branch: 3181;
 laws with cases in the gate: 2854.
 
 ## 1. Laws
@@ -2969,7 +2969,7 @@ laws with cases in the gate: 2854.
 - cases in the evidence (tools/probe/): r10earl99repro/g2_ctx99.sv r10earl99repro/g3_home99.sv r10earl99repro/g4_neg99.sv r10vearl99repro/v99_home.sv? r10vearl99repro/v99_types.sv?
 
 ### `caTimeLitRhsLiteral578`
-- commits: 553f45819
+- commits: 4c24d4716 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -3907,7 +3907,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r10earl_repro
 
 ### `childParamIpsDynShares578`
-- commits: 553f45819
+- commits: 4c24d4716 553f45819
 - pass: r11u578repro (verified by v11u578repro)
 - switches: R11U578_CATIMELIT_OFF R11U578_CATUNSIZED_OFF R11U578_IPSDYNSHARE_OFF R11U578_IPSOPNDTS_OFF R11U578_IPSREAD_OFF R11U578_OFF R11V578_TIMELHS_OFF R11V578_TIMESELLHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -8853,7 +8853,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r10oth5repro r10rgg9repro r11u301repro r11u475repro r11u489repro r11u522repro r11u533repro r11u572repro
 
 ### `elabCaSysCallRhsKeepsDef577`
-- commits: b64299b5b
+- commits: 4c24d4716 b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
 - source: src/ExprEmit.cpp(2)
@@ -11821,7 +11821,7 @@ laws with cases in the gate: 2854.
 - cases in the evidence (tools/probe/): r10earl94repro/g2_ctx94.sv r10earl94repro/g4_pool94.sv r10earl94repro/g5_fence94.sv r10v94repro/v1_iarr94.sv r10v94repro/v2_kind94.sv r10v94repro/v3_home94.sv r10v94repro/v5_par94.sv r10v94repro/v6_hier94.sv
 
 ### `genCaCastOrphanOperandNames577`
-- commits: b64299b5b
+- commits: 4c24d4716 b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF
 - source: src/ExprEmit.cpp(4)
@@ -11830,7 +11830,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u585repro
 
 ### `genCaCastOrphanPathCallOps585`
-- commits: none on this branch
+- commits: 4c24d4716
 - pass: r11u585repro (verified by v11u585repro)
 - switches: R11U585_CASTORPHANPC_OFF R11U585_NDAREAL_OFF R11U585_NDATIMELIT_OFF R11U585_OFF R11U585_UNSCATOPS_OFF R11V585_OFF R11V585_TIMENET_OFF R11V585_UNSCATCAST_OFF R11V585_UNSCATSTRUCTPAT_OFF
 - source: src/ExprEmit.cpp(3)
@@ -15420,7 +15420,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u111repro r11u115repro r11u1repro r11u36repro r11v4repro
 
 ### `ifacePortViewSuKeyword574`
-- commits: 55fec8ede
+- commits: 4c24d4716 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -20007,7 +20007,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u221verify
 
 ### `ndaRealConstKeepsSize585`
-- commits: none on this branch
+- commits: 4c24d4716
 - pass: r11u585repro (verified by v11u585repro)
 - switches: R11U579_OFF R11U585_CASTORPHANPC_OFF R11U585_NDAREAL_OFF R11U585_NDATIMELIT_OFF R11U585_OFF R11U585_UNSCATOPS_OFF R11V585_OFF R11V585_TIMENET_OFF R11V585_UNSCATCAST_OFF R11V585_UNSCATSTRUCTPAT_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -20046,7 +20046,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u216repro r11u217verify r11u221verify r11u423repro
 
 ### `ndaTimeLitDecompile585`
-- commits: none on this branch
+- commits: 4c24d4716
 - pass: r11u585repro (verified by v11u585repro)
 - switches: R11U585_CASTORPHANPC_OFF R11U585_NDAREAL_OFF R11U585_NDATIMELIT_OFF R11U585_OFF R11U585_UNSCATOPS_OFF R11V585_OFF R11V585_TIMENET_OFF R11V585_UNSCATCAST_OFF R11V585_UNSCATSTRUCTPAT_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -25273,7 +25273,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u166mac r11u170verify r11u246repro r11u268repro r11u477repro v11u477repro
 
 ### `ppNoFormalAllActuals574`
-- commits: 55fec8ede
+- commits: 4c24d4716 55fec8ede
 - pass: r11u574repro (verified by v11u574repro)
 - switches: R11U574_ANSIPORTFULL_OFF R11U574_DEFGENPSBOUND_OFF R11U574_ELSEARMSPAN_OFF R11U574_GATETERMPARENT_OFF R11U574_IFACEFIRSTSEL_OFF R11U574_IPSFIRSTOPND_OFF R11U574_LETELABCLONE_OFF R11U574_OFF R11U574_PKGENUMCLONE_OFF R11U574_PORTSUKW_OFF R11U574_PPALLACTUALS_OFF R11U574_PSBOUNDBS_OFF R11V574_ANSITYPEPARAM_OFF R11V574_ELSEARMSHAPE_OFF R11V574_IFACEUDP_OFF R11V574_OFF R11V574_PORTSUKWGEN_OFF R11V574_PSTERNTHEN_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -26232,7 +26232,7 @@ laws with cases in the gate: 2854.
 - cases in the evidence (tools/probe/): r11u124repro/real/r03_exp/dut.sv r11u124repro/real/r05_trail/dut.sv r11u124repro/real/r06_pkg/dut.sv r11u124repro/real/r07_intparam_real/dut.sv r11u124repro/real/r08_override/dut.sv r11u124repro/real/r10_E/dut.sv r11v124repro/rx/r03_neg/dut.sv r11v124repro/rx/r06_pkgqual/dut.sv r11v124repro/rx/r07_genparam/dut.sv r11v124repro/rx/r08_macroarg/dut.sv r11v124repro/rx/r09_func/dut.sv r11v124repro/rx/r10_exp_under/dut.sv r11v124repro/rx/r11_override_real/dut.sv r11v124repro/rx/r12_localparam_expr/dut.sv r11v124repro/rx/r18_gen_ca/dut.sv
 
 ### `realParamReuseKeepsSize572`
-- commits: 9e0cb53fa 15d76cc61
+- commits: 4c24d4716 9e0cb53fa 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -32746,7 +32746,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u532repro r11u536repro
 
 ### `unsignedConcatArgKept572`
-- commits: 15d76cc61
+- commits: 4c24d4716 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -32755,7 +32755,7 @@ laws with cases in the gate: 2854.
 - also mentioned by: r11u585repro v11u585repro
 
 ### `unsignedConcatParamCastOps585`
-- commits: none on this branch
+- commits: 4c24d4716
 - pass: r11u585repro (verified by v11u585repro)
 - switches: R11U585_CASTORPHANPC_OFF R11U585_NDAREAL_OFF R11U585_NDATIMELIT_OFF R11U585_OFF R11U585_UNSCATOPS_OFF R11V585_OFF R11V585_TIMENET_OFF R11V585_UNSCATCAST_OFF R11V585_UNSCATSTRUCTPAT_OFF
 - source: src/ModuleEmit.cpp(3)
