@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3851. Cases in the gate: 39208, tied to one law 37957, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3174;
+Laws with a commit on this branch: 3177;
 laws with cases in the gate: 2850.
 
 ## 1. Laws
@@ -3091,7 +3091,7 @@ laws with cases in the gate: 2850.
 - cases in the evidence (tools/probe/): r11u113repro/grid/b/b07_typedef_ius/dut.sv? r11u113repro/grid/b/b14_qual_ius/dut.sv? r11u113repro/grid/b/b20_based_ius/dut.sv? r11u113repro/grid/b/b28_var_int_signed_neg/dut.sv? r11u113repro/grid/c/c01_arb/dut.sv? r11u113repro/grid/c/c10_genif_pkqual/dut.sv? r11u113repro/grid/e/e01_lptype_dims/dut.sv? r11u113repro/grid/e/e04_modtd_intenum/dut.sv? r11u113repro/grid/e/e09_modtd_use/dut.sv? r11u113repro/grid/e/e10_union/dut.sv? r11u113repro/grid/q/q10_star_inf0/dut.sv? r11u113repro/grid/q/q11_starplain/dut.sv? r11u113repro/grid/v/v05_genfor_untyped/dut.sv? r11u113repro/grid/v/v06_genfor_qual/dut.sv?
 
 ### `caWholeRealParamCopy582`
-- commits: none on this branch
+- commits: 9e0cb53fa
 - pass: r11u582repro (verified by v11u582repro)
 - switches: R11U582_CAWHOLEREAL_OFF R11U582_OFF R11U582_OVREAL_OFF R11U582_WHOLEREAL_OFF R11V572_REALWHOLE_OFF R11V582_FLOATLHS_OFF R11V582_OFF
 - source: src/ModuleEmit.cpp(8)
@@ -9662,7 +9662,7 @@ laws with cases in the gate: 2850.
 - cases in the evidence (tools/probe/): r10earl101repro/a1_head101.sv r10earl101repro/g1_kind101.sv r10earl101repro/g2_form101.sv r10earl101repro/g3_site101.sv r10earl101repro/g4_home101.sv r10earl101repro/g5_neg101.sv
 
 ### `elabWholeRealParamInt582`
-- commits: none on this branch
+- commits: 9e0cb53fa
 - pass: r11u582repro (verified by v11u582repro)
 - switches: R11U582_CAWHOLEREAL_OFF R11U582_OFF R11U582_OVREAL_OFF R11U582_WHOLEREAL_OFF R11V572_REALWHOLE_OFF R11V582_FLOATLHS_OFF R11V582_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(4)
@@ -21107,7 +21107,7 @@ laws with cases in the gate: 2850.
 - also mentioned by: r11u170verify
 
 ### `ovRealParamValue582`
-- commits: none on this branch
+- commits: 9e0cb53fa
 - pass: r11u582repro (verified by v11u582repro)
 - switches: R11U582_CAWHOLEREAL_OFF R11U582_OFF R11U582_OVREAL_OFF R11U582_WHOLEREAL_OFF R11V582_FLOATLHS_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(4)
@@ -26210,7 +26210,7 @@ laws with cases in the gate: 2850.
 - cases in the evidence (tools/probe/): r11u124repro/real/r03_exp/dut.sv r11u124repro/real/r05_trail/dut.sv r11u124repro/real/r06_pkg/dut.sv r11u124repro/real/r07_intparam_real/dut.sv r11u124repro/real/r08_override/dut.sv r11u124repro/real/r10_E/dut.sv r11v124repro/rx/r03_neg/dut.sv r11v124repro/rx/r06_pkgqual/dut.sv r11v124repro/rx/r07_genparam/dut.sv r11v124repro/rx/r08_macroarg/dut.sv r11v124repro/rx/r09_func/dut.sv r11v124repro/rx/r10_exp_under/dut.sv r11v124repro/rx/r11_override_real/dut.sv r11v124repro/rx/r12_localparam_expr/dut.sv r11v124repro/rx/r18_gen_ca/dut.sv
 
 ### `realParamReuseKeepsSize572`
-- commits: 15d76cc61
+- commits: 9e0cb53fa 15d76cc61
 - pass: r11u572repro (verified by v11u572repro)
 - switches: R11U572_ATOMLIT_OFF R11U572_OFF R11U572_ONEBITLIT_OFF R11U572_REALREUSE_OFF R11U572_UNSCAT_OFF R11V572_ATOMDEFPARAM_OFF R11V572_ATOMTIME_OFF R11V572_REALWHOLE_OFF R11V572_UNSCAT64_OFF
 - source: src/ModuleEmit.cpp(3)
