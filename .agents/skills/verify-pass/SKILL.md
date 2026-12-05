@@ -60,6 +60,19 @@ of the cells where golden shows the behaviour, in how many the law
 reproduces it. A law that fires only on its target test and its own cases
 is examined clause by clause before anything else.
 
+List the axes of your grid in the README, and vary each: where the
+construct stands, how its parts are named, and the FORM of every operand
+or value the law reads (every literal form, the operators, the casts, the
+system functions, a reference, a nested construct). The axis left out is
+where a law is wrong unseen. Judge a cell by what the law ADDS there (the
+objects the patched output has and the pristine output lacks) against
+golden's objects at the same place, not by the cell's verdict: a cell
+that is not equal before and after has the same verdict whether the added
+object is golden's or not, and for a law that converts no row this reading
+is the only evidence. An added object golden lacks, or has with another
+name or pointing elsewhere, is a wider-than-golden cell even when the
+cell was wrong before.
+
 Also run the implementer's own cases with the law switched off
 (`R11U<N>_<LAW>_OFF=1`): the output must equal the pristine binary's byte for
 byte, or the switch does not cover the change.

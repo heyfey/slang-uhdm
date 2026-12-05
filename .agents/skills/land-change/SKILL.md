@@ -52,6 +52,18 @@ building:
   them and what they show to the verifier's README, or send the law back
   when they do not show the boundary. This step is not a formality: of the
   first thirteen pairs rerun this way, four varied more than one property.
+- Sample the axis the verifier's grid varied least (its README lists the
+  axes of the grid; the missing one is usually the form of an operand or a
+  value). Write twenty held-out cells on it from one base case with the
+  one thing changed, and compare what the law ADDS in each (the objects
+  the patched output has and the base output lacks) with golden's objects
+  at the same place. Do not read the verdict for this: a cell that is not
+  equal before and after shows nothing in a verdict, and a law that
+  converts no row is judged by this reading alone. A law that adds an
+  object golden lacks in a held-out cell goes back for another
+  verification round on that axis; do not patch it form by form at
+  landing. (On pass 583 this sample found five such cells in 54 after an
+  accepting verification with three fixes.)
 - The commit message says what the held-out grid read (coverage per law,
   cells right before and wrong after: 0) and what the rerun pairs showed.
 
