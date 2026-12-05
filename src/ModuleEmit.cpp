@@ -35885,6 +35885,171 @@ static void genRegUnbindNonBinary546v(UHDM::any* n,
         genRegUnbindNonBinary546v(o, nets, binOnly && bin);
 }
 
+// § ndaRealConstKeepsSize585 (r11u585, R11U585_NDAREAL_OFF; grid
+// tests/probe/r11u585repro/cases/RE) — the net-declaration half of
+// § realParamReuseKeepsSize572: adjustSize (CompileHelper.cpp:4528) asks
+// ExprEval::get_value first and it answers invalid for a vpiRealConst (UHDM
+// templates/ExprEval.cpp:2245-2248), so a REAL constant keeps its own 64 at a
+// net-declaration assignment too, in a module and in a generate scope (golden
+// `wire [7:0] w = 1.25;`, `= R` with `localparam real R = 1.25`, an `integer`
+// net, a child, a header parameter: size 64; ours wrote the net width; RE g03
+// g21 g22 g24 g25 g31 g33 g34).  Pair: RE/g21 (`= 1.25`, kept 64) vs RE/g35
+// (`= 125`, sized 8).  A parameter whose real value is whole abstains: golden
+// writes it as UINT at the net width (residue R-RE of pass 572, case
+// tools/probe/r11u585repro/cases/RE/g23_param_whole_netdecl).  True when the
+// resize to the net width is to be skipped.
+static bool ndaRealConstKeepsSize585(const UHDM::any* rhs, const DeclaredType* dt,
+                                     const std::string& where) {
+    if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant ||
+        ((const UHDM::constant*)rhs)->VpiConstType() != vpiRealConst || !dt ||
+        !dt->getInitializer() || !dt->getType().isIntegral())
+        return false;
+    auto& in585 = stripImplicitConv(*dt->getInitializer());
+    if (in585.kind == ExpressionKind::NamedValue &&
+        in585.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+        auto& pv585 =
+            in585.as<NamedValueExpression>().symbol.as<ParameterSymbol>().getValue();
+        double d585 = 0;
+        if (pv585.isReal())
+            d585 = double(pv585.real());
+        else if (pv585.isShortReal())
+            d585 = double(float(pv585.shortReal()));
+        else
+            return false;
+        if (std::isfinite(d585) && std::trunc(d585) == d585)
+            return false;
+    }
+    if (!lawOn(585, "R11U585_NDAREAL_OFF"))
+        return false;
+    lawTrace(585, "§ ndaRealConstKeepsSize585", where);
+    return true;
+}
+
+// § ndaTimeLitDecompile585 (r11u585, R11U585_NDATIMELIT_OFF; grid
+// tests/probe/r11u585repro/cases/TL) — the net-declaration half of
+// § caTimeLitRhsLiteral578: a time literal initializer reduces to a UINT that
+// writeCont_assign's adjustSize UINT arm (CompileHelper.cpp:4449-4560) masks
+// to the net and gives its decimal decompile, as at a written `assign` and as
+// an integer initializer already has (golden `wire [63:0] w = 2ns;` decompile
+// `2`; `wire [3:0] w = 20ns;` UINT:4 decompile `4`; `20ps` under `1ns/1ps`
+// decompile `0`; an `integer` net and a generate scope's net alike: TL t02 t13
+// t16 t17 t18 t20; the integer twin `wire [63:0] w = 2;` is TL t21).  Called
+// after the constant took the net width.
+static void ndaTimeLitDecompile585(UHDM::any* rhs, const DeclaredType* dt,
+                                   const std::string& where) {
+    if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant || !dt || !dt->getInitializer() ||
+        !dt->getType().isIntegral())
+        return;
+    auto* c585 = (UHDM::constant*)rhs;
+    const int32_t w585 = (int32_t)dt->getType().getBitWidth();
+    const std::string uv585(c585->VpiValue());
+    if (c585->VpiConstType() != vpiUIntConst || w585 <= 0 || uv585.rfind("UINT:", 0) != 0 ||
+        stripImplicitConv(*dt->getInitializer()).kind != ExpressionKind::TimeLiteral ||
+        !lawOn(585, "R11U585_NDATIMELIT_OFF"))
+        return;
+    // verifier fix (v11u585, R11V585_TIMENET_OFF; pair
+    // tests/probe/v11u585repro/cases/TL/l10_timenet against l25_w64_9ns) — a
+    // net of type `time` keeps the bare UINT in golden, no decompile (`wire
+    // time w = 9ns;` against `wire [63:0] w = 9ns;`, which reads decompile
+    // `9`); a typedef of `time` and several time nets in one declaration
+    // alike (tools/probe/v11u585repro/cases/TL l26 l27): the law abstains.
+    {
+        const Type& ct585v = dt->getType().getCanonicalType();
+        if (ct585v.kind == SymbolKind::PredefinedIntegerType &&
+            ct585v.as<PredefinedIntegerType>().integerKind == PredefinedIntegerType::Time &&
+            fixOn(585, "R11V585_TIMENET_OFF")) {
+            lawTrace(585, "§ ndaTimeLitDecompile585", "abstain time net " + where);
+            return;
+        }
+    }
+    uint64_t n585 = strtoull(uv585.c_str() + 5, nullptr, 10);
+    if (w585 < 64)
+        n585 &= ((1ULL << w585) - 1);
+    c585->VpiValue("UINT:" + std::to_string(n585));
+    c585->VpiDecompile(std::to_string(n585));
+    lawTrace(585, "§ ndaTimeLitDecompile585", where);
+}
+
+// verifier fix (v11u585, R11V585_UNSCATCAST_OFF; cases
+// tests/probe/v11u585repro/cases/UC, residues tools/probe/v11u585repro/cases/UC)
+// — § unsignedConcatParamCastOps585 took every explicit cast as a concat
+// operand; golden folds alike only the casts its cast reduce answers with
+// slang's value (UHDM templates/ExprEval.cpp:5629-5960: a size cast, a logic
+// type, integer, shortint, longint), and keeps the `$unsigned` call or writes
+// other bits for the rest.  Pairs (golden folds alike on the first, not on
+// the second): c49_size8_cast `8'(5)` against c12_cast_byte `byte'(5)` (call
+// kept); c75_logictd6 against c74_bittd6 (a `bit` typedef: golden a 1-bit
+// operand); c77_plaintd4 against c76_enumtd (call kept); c67_integer_cast
+// against c64_int_cast64 (call kept: `int'` reduces to 64 bits); also c72 (a
+// struct typedef: call kept); c53_unsigned_cast4 against c13_cast_signed
+// (`signed'` of a value with its top bit set: golden other bits; c54, top
+// bit clear, golden alike: an abstention); c47_cast_wholeparam `4'(Q)`
+// against c15_cast_sel `4'(Q[5:2])` (call kept; also an indexed part select
+// and a range select inside an operation, c68 c69; a bit select folds, c55).
+// True when the cast is one of those golden folds alike.
+static bool unsCatCastFolds585v(const Expression& o) {
+    auto& cv = o.as<ConversionExpression>();
+    if (cv.syntax && cv.syntax->kind == syntax::SyntaxKind::SignedCastExpression) {
+        if (cv.syntax->as<syntax::SignedCastExpressionSyntax>().signing.kind !=
+            parsing::TokenKind::UnsignedKeyword)
+            return false;
+    }
+    else {
+        if (!o.type)
+            return false;
+        const Type& ct = o.type->getCanonicalType();
+        if (ct.kind == SymbolKind::PredefinedIntegerType) {
+            auto ik = ct.as<PredefinedIntegerType>().integerKind;
+            if (ik != PredefinedIntegerType::Integer && ik != PredefinedIntegerType::ShortInt &&
+                ik != PredefinedIntegerType::LongInt)
+                return false;
+        }
+        else if (ct.kind == SymbolKind::ScalarType) {
+            if (o.type->isAlias() && !ct.isFourState())
+                return false;
+        }
+        else if (ct.kind == SymbolKind::PackedArrayType) {
+            const Type* el = &ct;
+            while (el->kind == SymbolKind::PackedArrayType)
+                el = &el->getArrayElementType()->getCanonicalType();
+            if (el->kind != SymbolKind::ScalarType || (o.type->isAlias() && !ct.isFourState()))
+                return false;
+        }
+        else
+            return false;
+    }
+    bool sel = false;
+    cv.operand().visit(makeVisitor([&](auto&, const RangeSelectExpression&) { sel = true; }));
+    return !sel;
+}
+// verifier fix (v11u585, R11V585_UNSCATSTRUCTPAT_OFF; pair
+// tests/probe/v11u585repro/cases/UC/c87_struct_lit against c88_struct_pat) —
+// a parameter whose value is a STRUCT assignment pattern (written, through
+// another parameter, or as an instance's override: c83 c84) reduces to the
+// pattern, not a constant, so golden keeps the `$unsigned` call; a vector
+// pattern (c86) and a struct parameter given a literal (c87, and c85: a
+// pattern default the instance overrides with a literal) fold.  True when
+// the parameter's value comes from such a pattern.
+static bool unsCatParamStructPat585v(const Expression& o) {
+    const Symbol* sym = &o.as<NamedValueExpression>().symbol;
+    for (int d = 0; d < 16 && sym && sym->kind == SymbolKind::Parameter; d++) {
+        const DeclaredType* dt = sym->as<ParameterSymbol>().getDeclaredType().get();
+        const Expression* in = dt->getInitializer();
+        if (!in)
+            return false;
+        const Expression& e = stripImplicitConv(*in);
+        if (e.kind == ExpressionKind::SimpleAssignmentPattern ||
+            e.kind == ExpressionKind::StructuredAssignmentPattern ||
+            e.kind == ExpressionKind::ReplicatedAssignmentPattern)
+            return e.type && (e.type->getCanonicalType().kind == SymbolKind::PackedStructType ||
+                              e.type->getCanonicalType().kind == SymbolKind::PackedUnionType);
+        if (e.kind != ExpressionKind::NamedValue)
+            return false;
+        sym = &e.as<NamedValueExpression>().symbol;
+    }
+    return false;
+}
+
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -37785,8 +37950,13 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (rhs->UhdmType() == UHDM::uhdmconstant) {
                         auto* c = (UHDM::constant*)rhs;
                         int32_t w = (int32_t)dt->getType().getBitWidth();
-                        if (c->VpiSize() == 64)
+                        const std::string w585 = fullName + "." + std::string(gm.name);
+                        if (ndaRealConstKeepsSize585(rhs, dt, w585)) {
+                        }
+                        else if (c->VpiSize() == 64) {
                             c->VpiSize(w);
+                            ndaTimeLitDecompile585(rhs, dt, w585);
+                        }
                         else if (c->VpiSize() == -1) {
                             // Unbased-unsized ('1/'0) folds to the net width, UINT.
                             ASTContext actx(comp.getRoot(), LookupLocation::max);
@@ -51499,7 +51669,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         }
         if (rhs) {
             // Surelog sizes a bare-decimal RHS (default 64) to the net width.
-            if (rhs->UhdmType() == UHDM::uhdmconstant &&
+            // § ndaRealConstKeepsSize585 (the helper above emitGenScopes).
+            const bool realKeep585 = ndaRealConstKeepsSize585(
+                rhs, dt, prefix + "." + std::string(it.sym->name));
+            if (!realKeep585 && rhs->UhdmType() == UHDM::uhdmconstant &&
                 ((UHDM::expr*)rhs)->VpiSize() == 64) {
                 ((UHDM::expr*)rhs)->VpiSize((int32_t)dt->getType().getBitWidth());
                 // § varInitUintMask414 (the net-declaration half; cases
@@ -51527,6 +51700,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                  "net " + prefix + "." + std::string(it.sym->name));
                     }
                 }
+                // § ndaTimeLitDecompile585 (the helper above emitGenScopes).
+                ndaTimeLitDecompile585(rhs, dt, prefix + "." + std::string(it.sym->name));
             }
             // Unbased-unsized inits: '0 keeps BIN:0 but sizes at the net
             // width; '1 UINT-folds at the width; 'x/'z stay unsized.
@@ -56875,6 +57050,35 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                 uop572 != UnaryOperator::BitwiseNor &&
                                 uop572 != UnaryOperator::BitwiseXnor)
                                 ok572 = false;
+                        }
+                        // § unsignedConcatParamCastOps585 (r11u585,
+                        // R11U585_UNSCATOPS_OFF; grid
+                        // tests/probe/r11u585repro/cases/UC) — the concat
+                        // reduce (UHDM templates/ExprEval.cpp:5344-5360)
+                        // reduces every operand that is not itself a concat
+                        // or a pattern and takes it when it comes back a
+                        // constant: a parameter read (its value constant) and
+                        // a sized cast (`4'(5)`, `4'(P)`) do, like a sized
+                        // literal, so golden folds `$unsigned({P, 4'h3})` to
+                        // BIN at the concat's width with no decompile (u02,
+                        // u18, u21, u23, u24, u27-u31).  A select of a
+                        // parameter (u33 vs u02), a nested concat (u03 vs
+                        // u32) and a binary operation (u04 vs u32) keep the
+                        // call in golden and stay outside.  A value with
+                        // x/z digits fails the evaluation below (u26).
+                        // The two verifier fixes (v11u585; helpers above
+                        // emitGenScopes) narrow it to what golden folds alike.
+                        else if (((o572.kind == ExpressionKind::NamedValue &&
+                                   o572.as<NamedValueExpression>().symbol.kind ==
+                                       SymbolKind::Parameter &&
+                                   !(unsCatParamStructPat585v(o572) &&
+                                     fixOn(585, "R11V585_UNSCATSTRUCTPAT_OFF"))) ||
+                                  (o572.kind == ExpressionKind::Conversion &&
+                                   !o572.as<ConversionExpression>().isImplicit() &&
+                                   (unsCatCastFolds585v(o572) ||
+                                    !fixOn(585, "R11V585_UNSCATCAST_OFF")))) &&
+                                 lawOn(585, "R11U585_UNSCATOPS_OFF")) {
+                            lawTrace(585, "§ unsignedConcatParamCastOps585", prefix);
                         }
                         else
                             ok572 = false;

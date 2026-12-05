@@ -5804,6 +5804,50 @@ static bool castRhsClearable198(UHDM::any* o, UHDM::any* top,
             return castRhsClearable198((UHDM::any*)ips->Base_expr(), top, out, depth + 1) &&
                    castRhsClearable198((UHDM::any*)ips->Width_expr(), top, out, depth + 1);
         }
+        // § genCaCastOrphanPathCallOps585 (r11u585, R11U585_CASTORPHANPC_OFF;
+        // tests/probe/r11u585repro/cases/CO) — a member path (`T'(st.a)`,
+        // `T'(st.b ^ z)`) and a system call (`T'($unsigned(z))`) below the
+        // cast hang off the same orphan as § genCaCastOrphanOperandNames577's
+        // indexed part select: golden reads the path's elements and the
+        // call's arguments by their bare names (`a`, `z`: the chain stops
+        // at the cast; the path and the call names are skipped as
+        // chainNameBelow198 already does), where ours named them by the
+        // generate scope (grid CO o05 o07 o13, against the uncast o16 o17;
+        // the path and the call themselves keep their own fields).  A user function call (o06,
+        // o14) stays declined: its arguments differ in golden first
+        // (a typespec reference golden lacks).
+        case UHDM::uhdmhier_path: {
+            if (!lawOn(585, "R11U585_CASTORPHANPC_OFF"))
+                return false;
+            auto* hp585 = (UHDM::hier_path*)o;
+            if (!hp585->Path_elems())
+                return false;
+            // only a path of plain member names: an element that is a select
+            // (`x.f[s*4 +: 4]`, v11u577 CO d05) reads a stored name in golden
+            // (`x.f[s * 4+:4]`) that the chain name does not give; it keeps
+            // the earlier decline.
+            for (auto* x : *hp585->Path_elems())
+                if (!x || x->UhdmType() != UHDM::uhdmref_obj)
+                    return false;
+            for (auto* x : *hp585->Path_elems())
+                if (!castRhsClearable198(x, top, out, depth + 1))
+                    return false;
+            lawTrace(585, "§ genCaCastOrphanPathCallOps585", "path");
+            return true;
+        }
+        case UHDM::uhdmsys_func_call: {
+            if (!lawOn(585, "R11U585_CASTORPHANPC_OFF"))
+                return false;
+            auto* sc585 = (UHDM::sys_func_call*)o;
+            if (sc585->Typespec())
+                return false;
+            if (auto* as585 = sc585->Tf_call_args())
+                for (auto* x : *as585)
+                    if (!castRhsClearable198(x, top, out, depth + 1))
+                        return false;
+            lawTrace(585, "§ genCaCastOrphanPathCallOps585", "call");
+            return true;
+        }
         case UHDM::uhdmoperation: {
             auto* op = (UHDM::operation*)o;
             // a nested operation's typespec reference would read no name at

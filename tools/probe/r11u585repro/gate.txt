@@ -1,0 +1,19 @@
+Full gate (tests/sweep.sh, all five stages) on the pass binary (md5 f99f1658cabee898068baa050f59b7a1), exit 0.
+
+probe       regressions=0 conversions=1 changes=0 only-fresh=227 only-committed=0
+surelog     regressions=0 conversions=0 changes=0 only-fresh=0 only-committed=0
+uhdm2rtlil  regressions=0 conversions=2 changes=2 only-fresh=0 only-committed=0
+downstream  regressions=0
+svtests     regressions=0 conversions=0 changes=0
+
+This pass's movers: probe r11u204verify/cases/K/k1 STRICT_NOTEQUAL differ:fullname(2) -> EQUAL
+(§ genCaCastOrphanPathCallOps585, predicted by the on/off scan); 132 new probe cases
+r11u585repro (126 EQUAL, 6 STRICT_NOTEQUAL: CO/o14, UC/u03 u04 u11 u22 u33).
+
+Pass 580's movers (on the base, not yet promoted): uhdm2rtlil unit_param_unpacked_port_dim
+default/testflags CMP_NOTEQUAL -> CMP_EQUAL (CONVERSION); net_whole_assign_genscope_inst
+default/testflags CMP_NOTEQUAL -> STRICT_NOTEQUAL differ:line(2) (CHANGE); 95 fresh probe
+cases r11u580repro / v11u580repro.
+
+TIMEOUT rows: surelog Google testflags and sv-tests uvm_tb_build_ss_tb, both TIMEOUT in the
+committed baselines (no change).
