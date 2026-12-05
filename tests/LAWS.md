@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3859. Cases in the gate: 39750, tied to one law 38499, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3182;
+Laws with a commit on this branch: 3185;
 laws with cases in the gate: 2858.
 
 ## 1. Laws
@@ -21060,7 +21060,7 @@ laws with cases in the gate: 2858.
 - cases in the evidence (tools/probe/): v11u290repro/cases/VC/vc05_m03_one_port/f1.sv v11u290repro/cases/VC/vc05_m03_one_port/f_dp.sv v11u290repro/cases/VC/vc05_m03_one_port/f_tcm.sv v11u290repro/cases/VC/vc05_m03_one_port/f_top.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f1.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_dp.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_tcm.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_top.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f1.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_dp.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_tcm.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_top.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f1.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_dp.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_tcm.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_top.sv v11u290repro/cases/VC/vc11_sibling_other/f1.sv v11u290repro/cases/VC/vc11_sibling_other/f_dp.sv v11u290repro/cases/VC/vc11_sibling_other/f_tcm.sv v11u290repro/cases/VC/vc11_sibling_other/f_top.sv v11u290repro/cases/VC/vc14_sibling_bare/f1.sv v11u290repro/cases/VC/vc14_sibling_bare/f_dp.sv v11u290repro/cases/VC/vc14_sibling_bare/f_tcm.sv v11u290repro/cases/VC/vc14_sibling_bare/f_top.sv
 
 ### `ovDefaultWideWidth586`
-- commits: none on this branch
+- commits: afe3fcbf8
 - pass: r11u586repro (verified by v11u586repro)
 - switches: R11U586_OVDEFWIDE_OFF R11U586_PATCASTEVAL_OFF R11V586_BITSUNSIZED_OFF R11V586_CASTOPND_OFF R11V586_CLOG2NEG_OFF R11V586_ENUMALIAS_OFF R11V586_ENUMLIT_OFF R11V586_OFF R11V586_OVCLASS_OFF R11V586_REALDEF_OFF R11V586_WIDENEG_OFF R11V586_WIDTH64_OFF
 - source: src/ParamEmit.cpp(2)
@@ -21217,7 +21217,7 @@ laws with cases in the gate: 2858.
 - cases in the evidence (tools/probe/): r10earl108repro/g2_form108.sv r10earl108repro/g3_src108.sv r10earl108repro/g4_fence108.sv r10vearl108repro/m_defp108.sv r10vearl108repro/m_hier108.sv r10vearl108repro/m_if108.sv r10vearl108repro/m_par108.sv r10vearl108repro/m_par2108.sv r10vearl108repro/v1_types108.sv r10vearl108repro/v2_shape108.sv
 
 ### `ovSysCallSimpleValue586`
-- commits: none on this branch
+- commits: afe3fcbf8
 - pass: r11u586repro (verified by v11u586repro)
 - switches: R11U586_OFF R11U586_OVSYSCALL_OFF R11V586_BITSUNSIZED_OFF R11V586_CASTOPND_OFF R11V586_CLOG2NEG_OFF R11V586_ENUMALIAS_OFF R11V586_ENUMLIT_OFF R11V586_OFF R11V586_OVCLASS_OFF R11V586_REALDEF_OFF R11V586_WIDENEG_OFF R11V586_WIDTH64_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22269,7 +22269,7 @@ laws with cases in the gate: 2858.
 - also mentioned by: v11u261repro
 
 ### `patMemberCastEvalTable586`
-- commits: none on this branch
+- commits: afe3fcbf8
 - pass: r11u586repro (verified by v11u586repro)
 - switches: R11U586_OFF R11U586_OVDEFWIDE_OFF R11U586_PATCASTEVAL_OFF R11V586_BITSUNSIZED_OFF R11V586_CASTOPND_OFF R11V586_CLOG2NEG_OFF R11V586_ENUMALIAS_OFF R11V586_ENUMLIT_OFF R11V586_OFF R11V586_OVCLASS_OFF R11V586_REALDEF_OFF R11V586_WIDENEG_OFF R11V586_WIDTH64_OFF
 - source: src/ExprEmit.cpp(4)
