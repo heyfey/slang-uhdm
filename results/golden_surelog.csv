@@ -19,6 +19,8 @@ AmiqSimpleTestSuite,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/sva
 AmiqSimpleTestSuite,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/AmiqSimpleTestSuite/amiq_svaunit_ex_simple_test_head_sequence.sv:69:15: error: no member named 'fail_i,,
 AnonEnumRanged,default,CMP_EQUAL,,,equal
 AnonEnumRanged,testflags,CMP_EQUAL,,,equal
+AnsiPortNoDirection,default,CMP_NOTEQUAL,decompile:,,
+AnsiPortNoDirection,testflags,CMP_NOTEQUAL,decompile:,,
 ApbSlave,default,CMP_EQUAL,,,equal
 ApbSlave,testflags,CMP_EQUAL,,,equal
 Ariane,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -115,6 +117,8 @@ BitPartSelect,default,CMP_EQUAL,,,equal
 BitPartSelect,testflags,CMP_EQUAL,,,equal
 BitRanges,default,CMP_EQUAL,,,equal
 BitRanges,testflags,CMP_EQUAL,,,equal
+BitsAnonStruct,default,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
+BitsAnonStruct,testflags,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
 BitsArray,default,CMP_EQUAL,,,equal
 BitsArray,testflags,CMP_EQUAL,,,equal
 BitSelect,default,CMP_EQUAL,,,equal
@@ -147,6 +151,8 @@ BitsSelectedPrimaryGenvar,default,CMP_NOTEQUAL,decompile:,,
 BitsSelectedPrimaryGenvar,testflags,CMP_NOTEQUAL,decompile:,,
 BitsStructMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
 BitsStructMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
+BitsTimeReal,default,CMP_NOTEQUAL,decompile:,,
+BitsTimeReal,testflags,CMP_NOTEQUAL,decompile:,,
 BlackBePipeInt,default,CMP_NOTEQUAL,decompile:,,
 BlackBePipeInt,testflags,CMP_NOTEQUAL,decompile:,,
 BlackBox,default,CMP_EQUAL,,,equal
@@ -185,10 +191,12 @@ BlockingAssignRewrite,default,CMP_EQUAL,,,equal
 BlockingAssignRewrite,testflags,CMP_EQUAL,,,equal
 BuildOVMPkg,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 BuildOVMPkg,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
-BuildUVMPkg,default,CMP_EQUAL,,,equal
-BuildUVMPkg,testflags,CMP_EQUAL,,,equal
+BuildUVMPkg,default,CMP_NOTEQUAL,decompile:,,
+BuildUVMPkg,testflags,CMP_NOTEQUAL,decompile:,,
 BuiltInMethod,default,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
 BuiltInMethod,testflags,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
+BuiltinMethodNoParens,default,CMP_EQUAL,,,equal
+BuiltinMethodNoParens,testflags,CMP_EQUAL,,,equal
 CarryAdd,default,CMP_EQUAL,,,equal
 CarryAdd,testflags,CMP_EQUAL,,,equal
 CarryTrans,default,CMP_EQUAL,,,equal
@@ -233,6 +241,8 @@ Checker,default,SLANG_REJECT,third_party/Surelog/tests/Checker/dut.sv:10:3: erro
 Checker,testflags,SLANG_REJECT,third_party/Surelog/tests/Checker/dut.sv:10:3: error: use of undeclared identifier 'coverage_level',,
 CheckerInst,default,CMP_EQUAL,,,equal
 CheckerInst,testflags,CMP_EQUAL,,,equal
+ClassAliasScopeType,default,CMP_NOTEQUAL,decompile:,,
+ClassAliasScopeType,testflags,CMP_NOTEQUAL,decompile:,,
 ClassCons,default,SLANG_REJECT,third_party/Surelog/tests/ClassCons/top.sv:55:4: error: use of undeclared identifier 'D_PKG_UNDEF',,
 ClassCons,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassCons/top.sv:55:4: error: use of undeclared identifier 'D_PKG_UNDEF',,
 ClassExtendParam,default,SLANG_REJECT,third_party/Surelog/tests/ClassExtendParam/dut.sv:16:32: error: implementation not found in parent scope for 'get_full_name' [-Wmember-impl-,,
@@ -249,6 +259,8 @@ ClassMemberFunc,default,SLANG_REJECT,third_party/Surelog/tests/ClassMemberFunc/d
 ClassMemberFunc,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassMemberFunc/dut.sv:12:15: error: use of undeclared identifier 'uvm_sequencer_base',,
 ClassMemberRef,default,SLANG_REJECT,third_party/Surelog/tests/ClassMemberRef/dut.sv:27:27: error: use of undeclared identifier 'en',,
 ClassMemberRef,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassMemberRef/dut.sv:27:27: error: use of undeclared identifier 'en',,
+ClassMemberVisibility,default,SLANG_REJECT,third_party/Surelog/tests/ClassMemberVisibility/dut.sv:19:14: error: 'a_loc' is a local member of 'a_cls',,
+ClassMemberVisibility,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassMemberVisibility/dut.sv:19:14: error: 'a_loc' is a local member of 'a_cls',,
 ClassMethodCall,default,SLANG_REJECT,third_party/Surelog/tests/ClassMethodCall/dut.sv:15:5: error: use of undeclared identifier 'f2',,
 ClassMethodCall,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassMethodCall/dut.sv:15:5: error: use of undeclared identifier 'f2',,
 ClassMini,default,CMP_EQUAL,,,equal
@@ -333,6 +345,12 @@ ConstCapital,default,CMP_EQUAL,,,equal
 ConstCapital,testflags,CMP_EQUAL,,,equal
 ConstExpand,default,CMP_EQUAL,,,equal
 ConstExpand,testflags,CMP_EQUAL,,,equal
+ConstFuncDefaultArg,default,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDefaultArg/dut.sv:10:52: error: reference to non-constant variable 'x' is not allowed in a constant expre,,
+ConstFuncDefaultArg,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDefaultArg/dut.sv:10:52: error: reference to non-constant variable 'x' is not allowed in a constant expre,,
+ConstFuncDisable,default,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDisable/dut.sv:45:26: error: disable statement must specify a task or block name,,
+ConstFuncDisable,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDisable/dut.sv:45:26: error: disable statement must specify a task or block name,,
+ConstFuncNegRangeArray,default,CMP_NOTEQUAL,decompile:,,
+ConstFuncNegRangeArray,testflags,CMP_NOTEQUAL,decompile:,,
 ConstHighConn,default,SLANG_REJECT,third_party/Surelog/tests/ConstHighConn/dut.sv:7:13: error: expression is not assignable,,
 ConstHighConn,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstHighConn/dut.sv:7:13: error: expression is not assignable,,
 ConstPort,default,CMP_EQUAL,,,equal
@@ -391,6 +409,8 @@ DiffSimpleIncludeAndMacros,default,SURELOG_FAIL,[   NOTE] : 16,,
 DiffSimpleIncludeAndMacros,testflags,UNTRANSLATABLE,UHDM-relevant flag not implemented in slang-uhdm,-diffcompunit,
 Disable,default,CMP_EQUAL,,,equal
 Disable,testflags,CMP_EQUAL,,,equal
+DivByZeroWarning,default,CMP_NOTEQUAL,decompile:,,
+DivByZeroWarning,testflags,CMP_NOTEQUAL,decompile:,,
 DollarBits,default,CMP_EQUAL,,,equal
 DollarBits,testflags,CMP_EQUAL,,,equal
 DollarBitsUnary,default,SLANG_REJECT,third_party/Surelog/tests/DollarBitsUnary/dut.sv:8:15: error: use of undeclared identifier 'dr_x'; did you mean 'dr_q'?,,
@@ -413,6 +433,8 @@ Driver,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/uvm-1.2/src/base
 Driver,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/uvm-1.2/src/base/uvm_registry.svh:208:19: error: too many arguments for 'new'; expected 0 but 1 were pro,,
 DynArrayKind,default,CMP_EQUAL,,,equal
 DynArrayKind,testflags,CMP_EQUAL,,,equal
+DynArrayScalarAssign,default,SLANG_REJECT,third_party/Surelog/tests/DynArrayScalarAssign/dut.sv:18:9: error: no implicit conversion from 'bit[7:0]' to 'at' (aka 'bit[3:0]$[]'); expli,,
+DynArrayScalarAssign,testflags,SLANG_REJECT,third_party/Surelog/tests/DynArrayScalarAssign/dut.sv:18:9: error: no implicit conversion from 'bit[7:0]' to 'at' (aka 'bit[3:0]$[]'); expli,,
 Earlgrey,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 Earlgrey,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 Earlgrey_0_1,default,CMP_NOTEQUAL,decompile:,,
@@ -435,6 +457,8 @@ ElabParam,default,CMP_EQUAL,,,equal
 ElabParam,testflags,CMP_EQUAL,,,equal
 ElabSysCall,default,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
 ElabSysCall,testflags,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
+ElseLoopGenerate,default,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
+ElseLoopGenerate,testflags,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
 EmptyAssign,default,CMP_EQUAL,,,equal
 EmptyAssign,testflags,CMP_EQUAL,,,equal
 EnumConcat,default,CMP_EQUAL,,,equal
@@ -447,12 +471,16 @@ EnumConstElab,default,CMP_EQUAL,,,equal
 EnumConstElab,testflags,CMP_EQUAL,,,equal
 EnumImplicitVal,default,CMP_EQUAL,,,equal
 EnumImplicitVal,testflags,CMP_EQUAL,,,equal
+EnumPackedDim,default,CMP_NOTEQUAL,decompile:,,
+EnumPackedDim,testflags,CMP_NOTEQUAL,decompile:,,
 EnumParenType,default,SLANG_REJECT,third_party/Surelog/tests/EnumParenType/dut.sv:9:20: error: expected a declaration name,,
 EnumParenType,testflags,SLANG_REJECT,third_party/Surelog/tests/EnumParenType/dut.sv:9:20: error: expected a declaration name,,
 EnumRangedMembers,default,CMP_EQUAL,,,equal
 EnumRangedMembers,testflags,CMP_EQUAL,,,equal
 EnumVal,default,CMP_EQUAL,,,equal
 EnumVal,testflags,CMP_EQUAL,,,equal
+EnumValueModuleParam,default,SLANG_REJECT,third_party/Surelog/tests/EnumValueModuleParam/dut.sv:9:34: error: use of undeclared identifier 'NOPE',,
+EnumValueModuleParam,testflags,SLANG_REJECT,third_party/Surelog/tests/EnumValueModuleParam/dut.sv:9:34: error: use of undeclared identifier 'NOPE',,
 EnumVar,default,CMP_EQUAL,,,equal
 EnumVar,testflags,CMP_EQUAL,,,equal
 EnumVarNoTypedef,default,SLANG_REJECT,third_party/Surelog/tests/EnumVarNoTypedef/dut.sv:4:20: error: expression width of 4 does not exactly match declared enum type width of 3,,
@@ -461,6 +489,8 @@ EnumWideConcatValue,default,CMP_EQUAL,,,equal
 EnumWideConcatValue,testflags,CMP_EQUAL,,,equal
 Escape,default,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
 Escape,testflags,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
+EscapedIdNewlineEdgePath,default,STRICT_NOTEQUAL,differ:endline(7),,differ:endline(7)
+EscapedIdNewlineEdgePath,testflags,STRICT_NOTEQUAL,differ:endline(6),,differ:endline(6)
 EvalFunc,default,CMP_EQUAL,,,equal
 EvalFunc,testflags,CMP_EQUAL,,,equal
 EvalFuncArray,default,SLANG_REJECT,third_party/Surelog/tests/EvalFuncArray/dut.sv:15:25: error: identifier 'InfoTypes' is declared after the invocation of the current constant,,
@@ -507,8 +537,10 @@ FileResolutionFunction,default,CMP_EQUAL,,,equal
 FileResolutionFunction,testflags,CMP_EQUAL,,,equal
 FileTypespec,default,SLANG_REJECT,third_party/Surelog/tests/FileTypespec/dut.sv:22:23: error: all members of a packed union must have the same width; 'btype_t' has width of 2,,
 FileTypespec,testflags,SLANG_REJECT,third_party/Surelog/tests/FileTypespec/dut.sv:22:23: error: all members of a packed union must have the same width; 'btype_t' has width of 2,,
-ForeachArray,default,CMP_EQUAL,,,equal
-ForeachArray,testflags,CMP_EQUAL,,,equal
+FilterProtectedMacroDef,default,CMP_EQUAL,,,equal
+FilterProtectedMacroDef,testflags,CMP_NOTEQUAL,decompile:,,
+ForeachArray,default,CMP_NOTEQUAL,decompile:,,
+ForeachArray,testflags,CMP_NOTEQUAL,decompile:,,
 ForeachClass,default,SLANG_REJECT,third_party/Surelog/tests/ForeachClass/dut.sv:11:22: error: 'm_mems_by_offset' is a local member of 'uvm_reg_map',,
 ForeachClass,testflags,SLANG_REJECT,third_party/Surelog/tests/ForeachClass/dut.sv:11:22: error: 'm_mems_by_offset' is a local member of 'uvm_reg_map',,
 ForeachClassParent,default,SLANG_REJECT,third_party/Surelog/tests/ForeachClassParent/dut.sv:10:17: error: out-of-block definition of 'get_adjacent_predecessor_nodes' does not match,,
@@ -517,8 +549,12 @@ ForeachForeach,default,SLANG_REJECT,third_party/Surelog/tests/ForeachForeach/dut
 ForeachForeach,testflags,SLANG_REJECT,third_party/Surelog/tests/ForeachForeach/dut.sv:8:17: error: out-of-block definition of 'get_adjacent_predecessor_nodes' does not match any ,,
 ForeachFunction,default,CMP_EQUAL,,,equal
 ForeachFunction,testflags,CMP_EQUAL,,,equal
-ForeachSquare,default,CMP_EQUAL,,,equal
-ForeachSquare,testflags,CMP_EQUAL,,,equal
+ForeachNettypeNone,default,CMP_NOTEQUAL,decompile:,,
+ForeachNettypeNone,testflags,CMP_NOTEQUAL,decompile:,,
+ForeachRealIndex,default,CMP_NOTEQUAL,decompile:,,
+ForeachRealIndex,testflags,CMP_NOTEQUAL,decompile:,,
+ForeachSquare,default,CMP_NOTEQUAL,decompile:,,
+ForeachSquare,testflags,CMP_NOTEQUAL,decompile:,,
 ForElab,default,SLANG_REJECT,third_party/Surelog/tests/ForElab/top.v:57:30: error: no member named 'tl_h2d_t' in package 'tlul_pkg',,
 ForElab,testflags,SLANG_REJECT,third_party/Surelog/tests/ForElab/top.v:57:30: error: no member named 'tl_h2d_t' in package 'tlul_pkg',,
 ForLoop,default,CMP_EQUAL,,,equal
@@ -593,6 +629,8 @@ FuncWidthScope,default,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScope/dut
 FuncWidthScope,testflags,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScope/dut.sv:13:19: error: cannot call a function declared inside a generate block in a constant expressi,,
 FuncWidthScopeOverride,default,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScopeOverride/dut.sv:8:34: error: reference to 'WIDTH_A' by hierarchical name is not allowed in a constan,,
 FuncWidthScopeOverride,testflags,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScopeOverride/dut.sv:8:34: error: reference to 'WIDTH_A' by hierarchical name is not allowed in a constan,,
+GateArrayTerminalWidth,default,SLANG_REJECT,third_party/Surelog/tests/GateArrayTerminalWidth/dut.sv:10:24: error: cannot connect 'int' to each port of type 'logic' in 'ok1',,
+GateArrayTerminalWidth,testflags,SLANG_REJECT,third_party/Surelog/tests/GateArrayTerminalWidth/dut.sv:10:24: error: cannot connect 'int' to each port of type 'logic' in 'ok1',,
 GateLevel,default,SLANG_REJECT,third_party/Surelog/tests/GateLevel/dut.sv:1:53: error: port 'y10' has no I/O member declaration,,
 GateLevel,testflags,SLANG_REJECT,third_party/Surelog/tests/GateLevel/dut.sv:1:53: error: port 'y10' has no I/O member declaration,,
 Gates,default,CMP_EQUAL,,,equal
@@ -623,14 +661,16 @@ GenerateRegion,default,SLANG_REJECT,third_party/Surelog/tests/GenerateRegion/dut
 GenerateRegion,testflags,SLANG_REJECT,third_party/Surelog/tests/GenerateRegion/dut.sv:106:30: error: use of undeclared identifier 'clk',,
 GenerateUnnamed,default,CMP_EQUAL,,,equal
 GenerateUnnamed,testflags,CMP_EQUAL,,,equal
+GenericInterfacePort,default,CMP_NOTEQUAL,decompile:,,
+GenericInterfacePort,testflags,CMP_NOTEQUAL,decompile:,,
 GenFor,default,SLANG_REJECT,third_party/Surelog/tests/GenFor/dut.sv:4:9: error: use of undeclared identifier 'i',,
 GenFor,testflags,SLANG_REJECT,third_party/Surelog/tests/GenFor/dut.sv:4:9: error: use of undeclared identifier 'i',,
 GenForBitsTypeParamNested,default,CMP_EQUAL,,,equal
 GenForBitsTypeParamNested,testflags,CMP_EQUAL,,,equal
 GenForDec,default,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: error: use of undeclared identifier 'i',,
 GenForDec,testflags,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: error: use of undeclared identifier 'i',,
-GenForIfaceLocalparamBound,default,CMP_EQUAL,,,equal
-GenForIfaceLocalparamBound,testflags,CMP_EQUAL,,,equal
+GenForIfaceLocalparamBound,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+GenForIfaceLocalparamBound,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
 GenForIfaceLocalparamNestedGen,default,CMP_NOTEQUAL,decompile:,,
 GenForIfaceLocalparamNestedGen,testflags,CMP_NOTEQUAL,decompile:,,
 GenForStructParamBound,default,CMP_NOTEQUAL,decompile:,,
@@ -665,6 +705,8 @@ GenScopeShadow,default,SLANG_REJECT,third_party/Surelog/tests/GenScopeShadow/dut
 GenScopeShadow,testflags,SLANG_REJECT,third_party/Surelog/tests/GenScopeShadow/dut.sv:3:13: error: port 'out' has no I/O member declaration,,
 GenStructAccess,default,CMP_EQUAL,,,equal
 GenStructAccess,testflags,CMP_EQUAL,,,equal
+GenTypeParamVarDecl,default,CMP_NOTEQUAL,decompile:,,
+GenTypeParamVarDecl,testflags,CMP_NOTEQUAL,decompile:,,
 GenVarRef,default,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
 GenVarRef,testflags,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
 Google,default,SLANG_REJECT,error: no input files,,
@@ -673,6 +715,8 @@ GuardedIncludeCycle,default,CMP_EQUAL,,,equal
 GuardedIncludeCycle,testflags,CMP_EQUAL,,,equal
 Guards,default,CMP_EQUAL,,,equal
 Guards,testflags,CMP_EQUAL,,,equal
+HierBindElabFixes,default,SLANG_REJECT,third_party/Surelog/tests/HierBindElabFixes/dut.sv:52:3: error: use of undeclared identifier 'undefined_t',,
+HierBindElabFixes,testflags,SLANG_REJECT,third_party/Surelog/tests/HierBindElabFixes/dut.sv:52:3: error: use of undeclared identifier 'undefined_t',,
 HierBitSelect,default,SLANG_REJECT,third_party/Surelog/tests/HierBitSelect/dut.sv:3:8: error: use of undeclared identifier 'mido_bytes_in',,
 HierBitSelect,testflags,SLANG_REJECT,third_party/Surelog/tests/HierBitSelect/dut.sv:3:8: error: use of undeclared identifier 'mido_bytes_in',,
 HierBitSlice,default,SLANG_REJECT,third_party/Surelog/tests/HierBitSlice/dut.sv:16:5: error: use of undeclared identifier 'trap_cause_t',,
@@ -747,8 +791,8 @@ IfGen2,default,CMP_EQUAL,,,equal
 IfGen2,testflags,CMP_EQUAL,,,equal
 IfGen3,default,CMP_EQUAL,,,equal
 IfGen3,testflags,CMP_EQUAL,,,equal
-IfGenTypeBinding,default,CMP_EQUAL,,,equal
-IfGenTypeBinding,testflags,CMP_EQUAL,,,equal
+IfGenTypeBinding,default,CMP_NOTEQUAL,decompile:,,
+IfGenTypeBinding,testflags,CMP_NOTEQUAL,decompile:,,
 IllegalZeroValue,default,SLANG_REJECT,third_party/Surelog/tests/IllegalZeroValue/dut.sv:3:13: error: value must be positive,,
 IllegalZeroValue,testflags,SLANG_REJECT,third_party/Surelog/tests/IllegalZeroValue/dut.sv:3:13: error: value must be positive,,
 ImplFuncArg,default,CMP_EQUAL,,,equal
@@ -771,6 +815,8 @@ ImplicitPort,default,CMP_EQUAL,,,equal
 ImplicitPort,testflags,CMP_EQUAL,,,equal
 ImplicitPorts2,default,CMP_EQUAL,,,equal
 ImplicitPorts2,testflags,CMP_EQUAL,,,equal
+ImplicitPortWireLhs,default,SLANG_REJECT,third_party/Surelog/tests/ImplicitPortWireLhs/dut.sv:12:5: error: cannot assign to a net within a procedural context,,
+ImplicitPortWireLhs,testflags,SLANG_REJECT,third_party/Surelog/tests/ImplicitPortWireLhs/dut.sv:12:5: error: cannot assign to a net within a procedural context,,
 ImplicitVarType,default,CMP_EQUAL,,,equal
 ImplicitVarType,testflags,CMP_EQUAL,,,equal
 ImportBinding,default,CMP_EQUAL,,,equal
@@ -779,6 +825,8 @@ ImportedTypespec,default,CMP_EQUAL,,,equal
 ImportedTypespec,testflags,CMP_EQUAL,,,equal
 ImportPackage,default,CMP_EQUAL,,,equal
 ImportPackage,testflags,CMP_EQUAL,,,equal
+ImportPkgVarType,default,CMP_NOTEQUAL,decompile:,,
+ImportPkgVarType,testflags,CMP_NOTEQUAL,decompile:,,
 IncompFunc,default,CMP_EQUAL,,,equal
 IncompFunc,testflags,CMP_EQUAL,,,equal
 IncompTitan,default,SLANG_REJECT,third_party/Surelog/third_party/tests/IncompTitan/src/lowrisc_systems_top_earlgrey_0.1/rtl/autogen/top_earlgrey_rnd_cnst_pkg.sv:124:13: erro,,
@@ -811,20 +859,28 @@ Interconnect,default,SLANG_REJECT,third_party/Surelog/tests/Interconnect/dut.sv:
 Interconnect,testflags,SLANG_REJECT,third_party/Surelog/tests/Interconnect/dut.sv:10:14: error: interconnect nets cannot have an explicit type,,
 InterfaceBinding,default,CMP_EQUAL,,,equal
 InterfaceBinding,testflags,CMP_EQUAL,,,equal
+InterfaceClassRules,default,SLANG_REJECT,third_party/Surelog/tests/InterfaceClassRules/dut.sv:24:25: error: return type 'void' of virtual method 'h' does not match 'int' declared in,,
+InterfaceClassRules,testflags,SLANG_REJECT,third_party/Surelog/tests/InterfaceClassRules/dut.sv:24:25: error: return type 'void' of virtual method 'h' does not match 'int' declared in,,
 InterfaceElab,default,CMP_EQUAL,,,equal
 InterfaceElab,testflags,CMP_EQUAL,,,equal
 InterfaceFuncCall,default,CMP_EQUAL,,,equal
 InterfaceFuncCall,testflags,CMP_EQUAL,,,equal
 InterfaceModExp,default,CMP_EQUAL,,,equal
 InterfaceModExp,testflags,CMP_EQUAL,,,equal
-InterfaceModPort,default,CMP_EQUAL,,,equal
-InterfaceModPort,testflags,CMP_EQUAL,,,equal
+InterfaceModPort,default,CMP_NOTEQUAL,decompile:,,
+InterfaceModPort,testflags,CMP_NOTEQUAL,decompile:,,
 InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
+InterfacePortMethodCall,default,CMP_NOTEQUAL,decompile:,,
+InterfacePortMethodCall,testflags,CMP_NOTEQUAL,decompile:,,
+InterfacePortParamGenerate,default,STRICT_NOTEQUAL,differ:line(4),,differ:line(4)
+InterfacePortParamGenerate,testflags,STRICT_NOTEQUAL,differ:line(4),,differ:line(4)
 InterfaceProcess,default,CMP_EQUAL,,,equal
 InterfaceProcess,testflags,CMP_EQUAL,,,equal
 InterfaceStructMemberPort,default,CMP_EQUAL,,,equal
 InterfaceStructMemberPort,testflags,CMP_EQUAL,,,equal
+InterfaceTypedefAlias,default,CMP_NOTEQUAL,decompile:,,
+InterfaceTypedefAlias,testflags,CMP_NOTEQUAL,decompile:,,
 InterfaceUnpackedStructArrayDim,default,CMP_EQUAL,,,equal
 InterfaceUnpackedStructArrayDim,testflags,CMP_EQUAL,,,equal
 InterfAlways,default,CMP_EQUAL,,,equal
@@ -855,6 +911,8 @@ IODataTypes,default,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:
 IODataTypes,testflags,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:1: error: can't use port declaration in module with ANSI style port list,,
 JKFlipflop,default,CMP_EQUAL,,,equal
 JKFlipflop,testflags,CMP_EQUAL,,,equal
+Keywords1364,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+Keywords1364,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
 Kmac,default,CMP_EQUAL,,,equal
 Kmac,testflags,CMP_EQUAL,,,equal
 LargeConst,default,CMP_EQUAL,,,equal
@@ -879,6 +937,8 @@ LetFormalSubst,default,CMP_EQUAL,,,equal
 LetFormalSubst,testflags,CMP_EQUAL,,,equal
 LetInlined,default,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
 LetInlined,testflags,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
+LetNoPortList,default,CMP_NOTEQUAL,decompile:,,
+LetNoPortList,testflags,CMP_NOTEQUAL,decompile:,,
 LhsHierPath,default,CMP_EQUAL,,,equal
 LhsHierPath,testflags,CMP_EQUAL,,,equal
 LhsOp,default,CMP_EQUAL,,,equal
@@ -887,6 +947,8 @@ LibraryIntercon,default,SLANG_REJECT,third_party/Surelog/tests/LibraryIntercon/c
 LibraryIntercon,testflags,SLANG_REJECT,third_party/Surelog/tests/LibraryIntercon/cmp.sv:2:8: error: design element does not have a time scale defined but others in the design do,,
 LineCommentAtEof,default,CMP_EQUAL,,,equal
 LineCommentAtEof,testflags,CMP_EQUAL,,,equal
+LintForkRealEdge,default,SLANG_REJECT,third_party/Surelog/tests/LintForkRealEdge/dut.sv:15:17: error: expression type 'real' is not integral,,
+LintForkRealEdge,testflags,SLANG_REJECT,third_party/Surelog/tests/LintForkRealEdge/dut.sv:15:17: error: expression type 'real' is not integral,,
 LocalParam,default,CMP_EQUAL,,,equal
 LocalParam,testflags,CMP_EQUAL,,,equal
 LocalParamShadowsImport,default,CMP_NOTEQUAL,decompile:,,
@@ -917,8 +979,8 @@ LoopParam,default,SLANG_REJECT,third_party/Surelog/tests/LoopParam/dut.sv:4:17: 
 LoopParam,testflags,SLANG_REJECT,third_party/Surelog/tests/LoopParam/dut.sv:4:17: error: identifier 'P2' used before its declaration,,
 LoopParamOver,default,SLANG_REJECT,third_party/Surelog/tests/LoopParamOver/dut.sv:3:22: error: identifier 'P2' used before its declaration,,
 LoopParamOver,testflags,SLANG_REJECT,third_party/Surelog/tests/LoopParamOver/dut.sv:3:22: error: identifier 'P2' used before its declaration,,
-LoopVar,default,CMP_EQUAL,,,equal
-LoopVar,testflags,CMP_EQUAL,,,equal
+LoopVar,default,CMP_NOTEQUAL,decompile:,,
+LoopVar,testflags,CMP_NOTEQUAL,decompile:,,
 LowMemBuiltinMacro,default,CMP_EQUAL,,,equal
 LowMemBuiltinMacro,testflags,SURELOG_FAIL,[INF:CM0023] Creating log file "<work>/testflags/LowMemBuiltinMacro-ac752ba2/slpp_all/surelog.log".,,
 LowMemLib,default,CMP_EQUAL,,,equal
@@ -935,14 +997,16 @@ MacroArgPoundPoundDelay,default,CMP_EQUAL,,,equal
 MacroArgPoundPoundDelay,testflags,CMP_EQUAL,,,equal
 MacroNoArgsParenText,default,CMP_EQUAL,,,equal
 MacroNoArgsParenText,testflags,CMP_EQUAL,,,equal
+MacroPasteName,default,CMP_NOTEQUAL,decompile:,,
+MacroPasteName,testflags,CMP_NOTEQUAL,decompile:,,
 MacroReconvergentNoLoop,default,CMP_EQUAL,,,equal
 MacroReconvergentNoLoop,testflags,CMP_EQUAL,,,equal
 MaskNeg,default,SLANG_REJECT,third_party/Surelog/tests/MaskNeg/dut.sv:2:26: error: parameter declaration is missing an initializer,,
 MaskNeg,testflags,SLANG_REJECT,third_party/Surelog/tests/MaskNeg/dut.sv:2:26: error: parameter declaration is missing an initializer,,
 MBadder,default,CMP_EQUAL,,,equal
 MBadder,testflags,CMP_EQUAL,,,equal
-MiniAmiq,default,CMP_EQUAL,,,equal
-MiniAmiq,testflags,CMP_EQUAL,,,equal
+MiniAmiq,default,CMP_NOTEQUAL,decompile:,,
+MiniAmiq,testflags,CMP_NOTEQUAL,decompile:,,
 MinTypMax,default,CMP_EQUAL,,,equal
 MinTypMax,testflags,CMP_EQUAL,,,equal
 ModPortArrayBind,default,SLANG_REJECT,third_party/Surelog/tests/ModPortArrayBind/dut.sv:15:18: error: top-level module 'r5p_bus_dec' has unconnected interface port 'm',,
@@ -977,6 +1041,8 @@ MultiSelect,default,CMP_EQUAL,,,equal
 MultiSelect,testflags,CMP_EQUAL,,,equal
 NameCollisionBind,default,SLANG_REJECT,third_party/Surelog/tests/NameCollisionBind/dut.sv:21:30: error: top-level module 'CSR_Unit' has unconnected interface port 'perfCounter',,
 NameCollisionBind,testflags,SLANG_REJECT,third_party/Surelog/tests/NameCollisionBind/dut.sv:21:30: error: top-level module 'CSR_Unit' has unconnected interface port 'perfCounter',,
+NamedBlockHierRef,default,CMP_EQUAL,,,equal
+NamedBlockHierRef,testflags,CMP_EQUAL,,,equal
 NamedEventHierPath,default,SLANG_REJECT,third_party/Surelog/tests/NamedEventHierPath/dut.sv:6:32: error: use of undeclared identifier 'uvm_object',,
 NamedEventHierPath,testflags,SLANG_REJECT,third_party/Surelog/tests/NamedEventHierPath/dut.sv:6:32: error: use of undeclared identifier 'uvm_object',,
 NegInt,default,CMP_EQUAL,,,equal
@@ -985,12 +1051,24 @@ NegParam,default,SLANG_REJECT,third_party/Surelog/tests/NegParam/dut.sv:4:13: er
 NegParam,testflags,SLANG_REJECT,third_party/Surelog/tests/NegParam/dut.sv:4:13: error: use of undeclared identifier 'bp_proc_param_s',,
 NestedFuncSameFormal,default,CMP_EQUAL,,,equal
 NestedFuncSameFormal,testflags,CMP_EQUAL,,,equal
+NestedGenerateRegion,default,SLANG_REJECT,third_party/Surelog/tests/NestedGenerateRegion/dut.sv:12:5: error: member not allowed in generate block,,
+NestedGenerateRegion,testflags,SLANG_REJECT,third_party/Surelog/tests/NestedGenerateRegion/dut.sv:12:5: error: member not allowed in generate block,,
+NestedModuleImplicitInstance,default,SLANG_REJECT,third_party/Surelog/tests/NestedModuleImplicitInstance/dut.sv:13:20: error: 'inner' cannot be used in an expression,,
+NestedModuleImplicitInstance,testflags,SLANG_REJECT,third_party/Surelog/tests/NestedModuleImplicitInstance/dut.sv:13:20: error: 'inner' cannot be used in an expression,,
+NetDynamicDimension,default,SLANG_REJECT,third_party/Surelog/tests/NetDynamicDimension/dut.sv:9:8: error: 'logic$[]' is not a valid type for a net; only 4-state integral types and u,,
+NetDynamicDimension,testflags,SLANG_REJECT,third_party/Surelog/tests/NetDynamicDimension/dut.sv:9:8: error: 'logic$[]' is not a valid type for a net; only 4-state integral types and u,,
 NetLValue,default,SLANG_REJECT,third_party/Surelog/tests/NetLValue/dut.sv:3:5: error: packed array elements must be of integral type (not 'S'),,
 NetLValue,testflags,SLANG_REJECT,third_party/Surelog/tests/NetLValue/dut.sv:3:5: error: packed array elements must be of integral type (not 'S'),,
+NetSysFuncDimension,default,SLANG_REJECT,third_party/Surelog/tests/NetSysFuncDimension/dut.sv:10:8: error: 'logic$[$:3]' is not a valid type for a net; only 4-state integral types a,,
+NetSysFuncDimension,testflags,SLANG_REJECT,third_party/Surelog/tests/NetSysFuncDimension/dut.sv:10:8: error: 'logic$[$:3]' is not a valid type for a net; only 4-state integral types a,,
 NetType,default,SLANG_REJECT,third_party/Surelog/tests/NetType/dut.sv:18:9: error: use of undeclared identifier 'some_other_type',,
 NetType,testflags,SLANG_REJECT,third_party/Surelog/tests/NetType/dut.sv:18:9: error: use of undeclared identifier 'some_other_type',,
+NoBuiltinClassSysCall,default,SLANG_REJECT,third_party/Surelog/tests/NoBuiltinClassSysCall/dut.sv:10:5: error: unknown system name '$foo_bar' [-Wunknown-sys-name],,
+NoBuiltinClassSysCall,testflags,SLANG_REJECT,third_party/Surelog/tests/NoBuiltinClassSysCall/dut.sv:10:5: error: unknown system name '$foo_bar' [-Wunknown-sys-name],,
 NonAnsiPort,default,CMP_EQUAL,,,equal
 NonAnsiPort,testflags,CMP_EQUAL,,,equal
+NonAnsiPortRedecl,default,SLANG_REJECT,third_party/Surelog/tests/NonAnsiPortRedecl/dut.sv:10:7: error: redefinition of 'x' [-Wredefinition],,
+NonAnsiPortRedecl,testflags,SLANG_REJECT,third_party/Surelog/tests/NonAnsiPortRedecl/dut.sv:10:7: error: redefinition of 'x' [-Wredefinition],,
 NonSynthError,default,CMP_EQUAL,,,equal
 NonSynthError,testflags,CMP_EQUAL,,,equal
 NonSynthUnusedMod,default,CMP_EQUAL,,,equal
@@ -1015,22 +1093,24 @@ OneImport,default,CMP_EQUAL,,,equal
 OneImport,testflags,CMP_EQUAL,,,equal
 OneNet,default,CMP_EQUAL,,,equal
 OneNet,testflags,CMP_EQUAL,,,equal
-OneNetInterf,default,CMP_EQUAL,,,equal
-OneNetInterf,testflags,CMP_EQUAL,,,equal
-OneNetModPort,default,CMP_EQUAL,,,equal
-OneNetModPort,testflags,CMP_EQUAL,,,equal
-OneNetModPortGeneric,default,CMP_EQUAL,,,equal
-OneNetModPortGeneric,testflags,CMP_EQUAL,,,equal
+OneNetInterf,default,CMP_NOTEQUAL,decompile:,,
+OneNetInterf,testflags,CMP_NOTEQUAL,decompile:,,
+OneNetModPort,default,CMP_NOTEQUAL,decompile:,,
+OneNetModPort,testflags,CMP_NOTEQUAL,decompile:,,
+OneNetModPortGeneric,default,CMP_NOTEQUAL,decompile:,,
+OneNetModPortGeneric,testflags,CMP_NOTEQUAL,decompile:,,
 OneNetNonAnsi,default,CMP_EQUAL,,,equal
 OneNetNonAnsi,testflags,CMP_EQUAL,,,equal
-OneNetRange,default,CMP_EQUAL,,,equal
-OneNetRange,testflags,CMP_EQUAL,,,equal
+OneNetRange,default,CMP_NOTEQUAL,decompile:,,
+OneNetRange,testflags,CMP_NOTEQUAL,decompile:,,
 Opentitan,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 Opentitan,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 OpTypespec,default,SLANG_REJECT,third_party/Surelog/tests/OpTypespec/dut.sv:2:16: error: use of undeclared identifier 'Width',,
 OpTypespec,testflags,SLANG_REJECT,third_party/Surelog/tests/OpTypespec/dut.sv:2:16: error: use of undeclared identifier 'Width',,
 OrderedPortUnkownModule,default,SLANG_REJECT,third_party/Surelog/tests/OrderedPortUnkownModule/dut.sv:2:3: error: unknown module 'unkown_module',,
 OrderedPortUnkownModule,testflags,SLANG_REJECT,third_party/Surelog/tests/OrderedPortUnkownModule/dut.sv:2:3: error: unknown module 'unkown_module',,
+OutputPortInitializer,default,CMP_EQUAL,,,equal
+OutputPortInitializer,testflags,CMP_EQUAL,,,equal
 OverriddenTableSelect,default,CMP_NOTEQUAL,decompile:,,
 OverriddenTableSelect,testflags,CMP_NOTEQUAL,decompile:,,
 OVMSwitch,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
@@ -1227,6 +1307,8 @@ PatternAssignWide,default,CMP_EQUAL,,,equal
 PatternAssignWide,testflags,CMP_EQUAL,,,equal
 PatternFieldParamDefault,default,CMP_EQUAL,,,equal
 PatternFieldParamDefault,testflags,CMP_EQUAL,,,equal
+PatternIndexKeyArray,default,CMP_NOTEQUAL,decompile:,,
+PatternIndexKeyArray,testflags,CMP_NOTEQUAL,decompile:,,
 PatternOrder,default,CMP_EQUAL,,,equal
 PatternOrder,testflags,CMP_EQUAL,,,equal
 PkgConcatParamFold,default,CMP_EQUAL,,,equal
@@ -1249,18 +1331,22 @@ PortDefaultValue,default,CMP_EQUAL,,,equal
 PortDefaultValue,testflags,CMP_EQUAL,,,equal
 PortExpr,default,CMP_EQUAL,,,equal
 PortExpr,testflags,CMP_EQUAL,,,equal
-PortInitVal,default,CMP_EQUAL,,,equal
-PortInitVal,testflags,CMP_EQUAL,,,equal
-PortInitVal2,default,CMP_EQUAL,,,equal
-PortInitVal2,testflags,CMP_EQUAL,,,equal
+PortInitVal,default,CMP_NOTEQUAL,decompile:,,
+PortInitVal,testflags,CMP_NOTEQUAL,decompile:,,
+PortInitVal2,default,CMP_NOTEQUAL,decompile:,,
+PortInitVal2,testflags,CMP_NOTEQUAL,decompile:,,
 PortInterface,default,CMP_EQUAL,,,equal
 PortInterface,testflags,CMP_EQUAL,,,equal
 PortMultiDim,default,CMP_EQUAL,,,equal
 PortMultiDim,testflags,CMP_EQUAL,,,equal
+PortNetConstExpr,default,SLANG_REJECT,third_party/Surelog/tests/PortNetConstExpr/dut.sv:5:27: error: reference to non-constant variable 'N' is not allowed in a constant expressio,,
+PortNetConstExpr,testflags,SLANG_REJECT,third_party/Surelog/tests/PortNetConstExpr/dut.sv:5:27: error: reference to non-constant variable 'N' is not allowed in a constant expressio,,
 PortPackage,default,CMP_EQUAL,,,equal
 PortPackage,testflags,CMP_EQUAL,,,equal
 PortRanges,default,CMP_EQUAL,,,equal
 PortRanges,testflags,CMP_EQUAL,,,equal
+PortRepeatedEmpty,default,CMP_NOTEQUAL,decompile:,,
+PortRepeatedEmpty,testflags,CMP_NOTEQUAL,decompile:,,
 PortWildcard,default,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
 PortWildcard,testflags,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
 PositionalConcatPort,default,CMP_NOTEQUAL,decompile:,,
@@ -1299,20 +1385,30 @@ PreprocUhdmCov,default,SLANG_REJECT,third_party/Surelog/tests/PreprocUhdmCov/dut
 PreprocUhdmCov,testflags,SLANG_REJECT,third_party/Surelog/tests/PreprocUhdmCov/dut.sv:30:2: error: unknown module 'prim_subreg',,
 PrimTermExpr,default,CMP_EQUAL,,,equal
 PrimTermExpr,testflags,CMP_EQUAL,,,equal
+ProceduralNameChecks,default,SLANG_REJECT,third_party/Surelog/tests/ProceduralNameChecks/dut.sv:10:7: error: use of undeclared identifier 'no_such_switch',,
+ProceduralNameChecks,testflags,SLANG_REJECT,third_party/Surelog/tests/ProceduralNameChecks/dut.sv:10:7: error: use of undeclared identifier 'no_such_switch',,
 ProcForLoop,default,SLANG_REJECT,third_party/Surelog/tests/ProcForLoop/dut.sv:4:10: error: use of undeclared identifier 'f2',,
 ProcForLoop,testflags,SLANG_REJECT,third_party/Surelog/tests/ProcForLoop/dut.sv:4:10: error: use of undeclared identifier 'f2',,
+ProgramPortTypes,default,CMP_NOTEQUAL,decompile:,,
+ProgramPortTypes,testflags,CMP_NOTEQUAL,decompile:,,
 PropBinding,default,CMP_EQUAL,,,equal
 PropBinding,testflags,CMP_EQUAL,,,equal
+PureVirtualPureConstraint,default,SLANG_REJECT,third_party/Surelog/tests/PureVirtualPureConstraint/dut.sv:14:22: error: 'bad_constraint' cannot inherit from virtual class 'with_pure' with,,
+PureVirtualPureConstraint,testflags,SLANG_REJECT,third_party/Surelog/tests/PureVirtualPureConstraint/dut.sv:14:22: error: 'bad_constraint' cannot inherit from virtual class 'with_pure' with,,
+RandcExternConstraint,default,SLANG_REJECT,third_party/Surelog/tests/RandcExternConstraint/dut.sv:10:23: error: 'randc' variables cannot be used in 'soft' constraints,,
+RandcExternConstraint,testflags,SLANG_REJECT,third_party/Surelog/tests/RandcExternConstraint/dut.sv:10:23: error: 'randc' variables cannot be used in 'soft' constraints,,
 RangeInf,default,CMP_EQUAL,,,equal
 RangeInf,testflags,CMP_EQUAL,,,equal
 RangeSelect,default,CMP_EQUAL,,,equal
 RangeSelect,testflags,CMP_EQUAL,,,equal
-RealLiteralSeparators,default,CMP_EQUAL,,,equal
-RealLiteralSeparators,testflags,CMP_EQUAL,,,equal
+RealLiteralSeparators,default,CMP_NOTEQUAL,decompile:,,
+RealLiteralSeparators,testflags,CMP_NOTEQUAL,decompile:,,
 ReorderPatt,default,CMP_EQUAL,,,equal
 ReorderPatt,testflags,CMP_EQUAL,,,equal
 RepeatStmt,default,CMP_EQUAL,,,equal
 RepeatStmt,testflags,CMP_EQUAL,,,equal
+ReservedKeywordIdent,default,SLANG_REJECT,third_party/Surelog/tests/ReservedKeywordIdent/dut.sv:13:7: error: expected a declaration name,,
+ReservedKeywordIdent,testflags,SLANG_REJECT,third_party/Surelog/tests/ReservedKeywordIdent/dut.sv:13:7: error: expected a declaration name,,
 ReturnVal,default,CMP_EQUAL,,,equal
 ReturnVal,testflags,CMP_EQUAL,,,equal
 RewriteNonConstForLoopCond,default,SLANG_REJECT,third_party/Surelog/tests/RewriteNonConstForLoopCond/dut.sv:11:16: error: use of undeclared identifier 'cond',,
@@ -1325,11 +1421,13 @@ Rom,default,SLANG_REJECT,third_party/Surelog/tests/Rom/dut.sv:15:8: error: assig
 Rom,testflags,SLANG_REJECT,third_party/Surelog/tests/Rom/dut.sv:15:8: error: assignment pattern for 'int$[5]' requires 5 elements but 2 were provided,,
 rp32,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Rp32/hdl/rtl/core/r5p_gpr.sv:111:3: error: unknown module 'gpr32x32',,
 rp32,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Rp32/hdl/rtl/core/r5p_gpr.sv:111:3: error: unknown module 'gpr32x32',,
+RsCaseItemSemicolon,default,CMP_EQUAL,,,equal
+RsCaseItemSemicolon,testflags,CMP_EQUAL,,,equal
 Rsd,default,DEFERRED,late-phase: golden uncacheable on this machine,,
 Rsd,testflags,DEFERRED,late-phase: golden uncacheable on this machine,,
 ScalarParam,default,CMP_EQUAL,,,equal
 ScalarParam,testflags,CMP_EQUAL,,,equal
-Scoreboard,default,CMP_EQUAL,,,equal
+Scoreboard,default,CMP_NOTEQUAL,decompile:,,
 Scoreboard,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Scoreboard/testbench.sv:12:3: error: use of undeclared identifier 'my_scoreboard',,
 Scr1,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Scr1/src/tb/scr1_top_tb_axi.sv:399:40: error: could not resolve hierarchical path name 'i_tracelog',,
 Scr1,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Scr1/src/tb/scr1_top_tb_axi.sv:399:40: error: could not resolve hierarchical path name 'i_tracelog',,
@@ -1343,8 +1441,8 @@ Selects,default,CMP_EQUAL,,,equal
 Selects,testflags,CMP_EQUAL,,,equal
 SelectSelect,default,CMP_EQUAL,,,equal
 SelectSelect,testflags,CMP_EQUAL,,,equal
-SeqDriver,default,CMP_EQUAL,,,equal
-SeqDriver,testflags,CMP_EQUAL,,,equal
+SeqDriver,default,CMP_NOTEQUAL,decompile:,,
+SeqDriver,testflags,CMP_NOTEQUAL,decompile:,,
 SequenceInst,default,CMP_EQUAL,,,equal
 SequenceInst,testflags,CMP_EQUAL,,,equal
 SeqUseNonTemp,default,SLANG_REJECT,third_party/Surelog/tests/SeqUseNonTemp/dut.sv:15:10: error: redefinition of 'p1_count_increment' [-Wredefinition],,
@@ -1355,6 +1453,8 @@ SignedBin,default,CMP_EQUAL,,,equal
 SignedBin,testflags,CMP_EQUAL,,,equal
 SignedBinConst,default,CMP_EQUAL,,,equal
 SignedBinConst,testflags,CMP_EQUAL,,,equal
+SignedDivOverflow,default,CMP_EQUAL,,,equal
+SignedDivOverflow,testflags,CMP_EQUAL,,,equal
 SignedParam,default,CMP_EQUAL,,,equal
 SignedParam,testflags,CMP_EQUAL,,,equal
 SignedPort,default,CMP_EQUAL,,,equal
@@ -1387,8 +1487,8 @@ SimpleParserTestCache,default,SURELOG_FAIL,[   NOTE] : 0,,
 SimpleParserTestCache,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 SimpleTask,default,SLANG_REJECT,third_party/Surelog/tests/SimpleTask/top.v:2:8: error: duplicate definition of 'bus_wr_rd_task' [-Wduplicate-definition],,
 SimpleTask,testflags,SLANG_REJECT,third_party/Surelog/tests/SimpleTask/top.v:2:8: error: duplicate definition of 'bus_wr_rd_task' [-Wduplicate-definition],,
-SimpleUVM,default,CMP_EQUAL,,,equal
-SimpleUVM,testflags,CMP_EQUAL,,,equal
+SimpleUVM,default,CMP_NOTEQUAL,decompile:,,
+SimpleUVM,testflags,CMP_NOTEQUAL,decompile:,,
 SimpleVMM,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/vmm-1.1.1a/sv/std_lib/xvc_xactor.sv:161:18: error: virtual method 'main' is 'public' but declared 'prote,,
 SimpleVMM,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/vmm-1.1.1a/sv/std_lib/xvc_xactor.sv:161:18: error: virtual method 'main' is 'public' but declared 'prote,,
 SimplifyHierPath,default,CMP_EQUAL,,,equal
@@ -1399,6 +1499,8 @@ Sky130Cell,default,SLANG_REJECT,error: no input files,,
 Sky130Cell,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Sky130Cell/batch.txt:1:105: error: expected a declaration name,,
 Sky130Udp,default,SLANG_REJECT,error: no input files,,
 Sky130Udp,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Sky130Udp/batch.txt:1:101: error: expected ';',,
+SpecifyPolarityEdge,default,CMP_EQUAL,,,equal
+SpecifyPolarityEdge,testflags,CMP_EQUAL,,,equal
 SplitFile,default,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:18:8: error: design element does not have a time scale defined but others in the design do,,
 SplitFile,testflags,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:18:8: error: design element does not have a time scale defined but others in the design do,,
 StandardBlock,default,CMP_EQUAL,,,equal
@@ -1455,16 +1557,20 @@ StructVar,default,SLANG_REJECT,third_party/Surelog/tests/StructVar/dut.sv:62:12:
 StructVar,testflags,SLANG_REJECT,third_party/Surelog/tests/StructVar/dut.sv:62:12: error: cannot refer to element 2 of 'pmp_cfg_t$[2]' [-Windex-oob],,
 StructVarImp,default,SLANG_REJECT,third_party/Surelog/tests/StructVarImp/dut.sv:36:43: error: use of undeclared identifier 'MpRegions'; did you mean 'NumRegions'?,,
 StructVarImp,testflags,SLANG_REJECT,third_party/Surelog/tests/StructVarImp/dut.sv:36:43: error: use of undeclared identifier 'MpRegions'; did you mean 'NumRegions'?,,
+SuperRandomizeCallbacks,default,CMP_EQUAL,,,equal
+SuperRandomizeCallbacks,testflags,CMP_EQUAL,,,equal
+SuperRandomizeNoBuiltin,default,CMP_EQUAL,,,equal
+SuperRandomizeNoBuiltin,testflags,CMP_EQUAL,,,equal
 SurelogMacro,default,CMP_EQUAL,,,equal
 SurelogMacro,testflags,CMP_EQUAL,,,equal
 Sv2023SoftUnionTolerance,default,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
 Sv2023SoftUnionTolerance,testflags,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
-SVSwitch,default,CMP_EQUAL,,,equal
-SVSwitch,testflags,CMP_EQUAL,,,equal
+SVSwitch,default,CMP_NOTEQUAL,decompile:,,
+SVSwitch,testflags,CMP_NOTEQUAL,decompile:,,
 SynthFilterDollarError,default,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthFilterDollarError,testflags,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
-SynthForeach,default,CMP_EQUAL,,,equal
-SynthForeach,testflags,CMP_EQUAL,,,equal
+SynthForeach,default,CMP_NOTEQUAL,decompile:,,
+SynthForeach,testflags,CMP_NOTEQUAL,decompile:,,
 SystemCall,default,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
 SystemCall,testflags,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
 SystemCallSize,default,CMP_NOTEQUAL,decompile:,,
@@ -1485,6 +1591,8 @@ TaskDecls,default,CMP_EQUAL,,,equal
 TaskDecls,testflags,CMP_EQUAL,,,equal
 TaskDeclTypes,default,CMP_EQUAL,,,equal
 TaskDeclTypes,testflags,CMP_EQUAL,,,equal
+TaskFuncScopeRef,default,CMP_EQUAL,,,equal
+TaskFuncScopeRef,testflags,CMP_EQUAL,,,equal
 TaskProto,default,CMP_EQUAL,,,equal
 TaskProto,testflags,CMP_EQUAL,,,equal
 TaskProtoDef,default,CMP_EQUAL,,,equal
@@ -1533,8 +1641,8 @@ TranslateOff,default,SURELOG_FAIL,[   NOTE] : 0,,
 TranslateOff,testflags,SLANG_REJECT,third_party/Surelog/tests/TranslateOff/dut.sv:12:12: error: use of undeclared identifier 'b',,
 TypedefAlias,default,CMP_EQUAL,,,equal
 TypedefAlias,testflags,CMP_EQUAL,,,equal
-TypeDefGenScope,default,CMP_EQUAL,,,equal
-TypeDefGenScope,testflags,CMP_EQUAL,,,equal
+TypeDefGenScope,default,CMP_NOTEQUAL,decompile:,,
+TypeDefGenScope,testflags,CMP_NOTEQUAL,decompile:,,
 TypedefPack,default,CMP_EQUAL,,,equal
 TypedefPack,testflags,CMP_EQUAL,,,equal
 TypedefRange,default,CMP_EQUAL,,,equal
@@ -1549,6 +1657,8 @@ Typename,default,SLANG_REJECT,third_party/Surelog/tests/Typename/dut.sv:6:58: er
 Typename,testflags,SLANG_REJECT,third_party/Surelog/tests/Typename/dut.sv:6:58: error: use of undeclared identifier 'a',,
 TypeOperator,default,CMP_EQUAL,,,equal
 TypeOperator,testflags,CMP_EQUAL,,,equal
+TypeOperatorExpr,default,CMP_NOTEQUAL,decompile:,,
+TypeOperatorExpr,testflags,CMP_NOTEQUAL,decompile:,,
 TypeParam,default,CMP_EQUAL,,,equal
 TypeParam,testflags,CMP_EQUAL,,,equal
 TypeParam2,default,SLANG_REJECT,third_party/Surelog/tests/TypeParam2/dut.sv:2:46: error: use of undeclared identifier 'DataWidth',,
@@ -1561,6 +1671,8 @@ TypeParamCastBoundType,default,CMP_EQUAL,,,equal
 TypeParamCastBoundType,testflags,CMP_EQUAL,,,equal
 TypeParamElab,default,CMP_EQUAL,,,equal
 TypeParamElab,testflags,CMP_EQUAL,,,equal
+TypeParamMemberAccess,default,CMP_NOTEQUAL,decompile:,,
+TypeParamMemberAccess,testflags,CMP_NOTEQUAL,decompile:,,
 TypeParamOverride,default,CMP_EQUAL,,,equal
 TypeParamOverride,testflags,CMP_EQUAL,,,equal
 TypeParamPortBits,default,CMP_NOTEQUAL,decompile:,,
@@ -1575,12 +1687,18 @@ TypespecMask,default,CMP_EQUAL,,,equal
 TypespecMask,testflags,CMP_EQUAL,,,equal
 Udp,default,CMP_EQUAL,,,equal
 Udp,testflags,CMP_EQUAL,,,equal
+UdpInitialRegBinding,default,CMP_EQUAL,,,equal
+UdpInitialRegBinding,testflags,CMP_EQUAL,,,equal
+UdpTableEntry,default,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:28:5: error: incorrect number of input fields in table row; have 6 but expect 1,,
+UdpTableEntry,testflags,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:28:5: error: incorrect number of input fields in table row; have 6 but expect 1,,
 UhdmCoverage,default,SLANG_REJECT,third_party/Surelog/tests/UhdmCoverage/dut.sv:102:33: error: invalid target type 'logic' for assignment pattern,,
 UhdmCoverage,testflags,SLANG_REJECT,third_party/Surelog/tests/UhdmCoverage/dut.sv:102:33: error: invalid target type 'logic' for assignment pattern,,
 UnaryPlus,default,CMP_EQUAL,,,equal
 UnaryPlus,testflags,CMP_EQUAL,,,equal
 UnboundForLoop,default,CMP_EQUAL,,,equal
 UnboundForLoop,testflags,CMP_EQUAL,,,equal
+UndefinedProduction,default,SLANG_REJECT,third_party/Surelog/tests/UndefinedProduction/dut.sv:12:17: error: use of undeclared identifier 'nostart',,
+UndefinedProduction,testflags,SLANG_REJECT,third_party/Surelog/tests/UndefinedProduction/dut.sv:12:17: error: use of undeclared identifier 'nostart',,
 UndersVal,default,CMP_EQUAL,,,equal
 UndersVal,testflags,CMP_EQUAL,,,equal
 UnelabPack,default,CMP_EQUAL,,,equal
@@ -1655,6 +1773,8 @@ UnsizedPacked,default,SLANG_REJECT,third_party/Surelog/tests/UnsizedPacked/dut.s
 UnsizedPacked,testflags,SLANG_REJECT,third_party/Surelog/tests/UnsizedPacked/dut.sv:5:5: error: dimension requires a constant range,,
 UnsizedParam,default,CMP_EQUAL,,,equal
 UnsizedParam,testflags,CMP_EQUAL,,,equal
+UnspecializedClassScope,default,SLANG_REJECT,third_party/Surelog/tests/UnspecializedClassScope/dut.sv:24:29: error: cannot refer to generic class with '::' without providing parameter a,,
+UnspecializedClassScope,testflags,SLANG_REJECT,third_party/Surelog/tests/UnspecializedClassScope/dut.sv:24:29: error: cannot refer to generic class with '::' without providing parameter a,,
 UnsupportedTypespecRange,default,CMP_EQUAL,,,equal
 UnsupportedTypespecRange,testflags,CMP_EQUAL,,,equal
 UntypedParamOverrideSize,default,CMP_EQUAL,,,equal

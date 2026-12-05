@@ -67,6 +67,17 @@ do by hand, and the old entries stay valid for the old matrix (a different
 `GOLDEN_CACHE=<dir>` per matrix keeps them apart). A slang-only move leaves
 every golden valid: only our side changes.
 
+The long part need not wait for the old matrix's last landings. A second
+worktree at the branch head, its submodules checked out at the new pins and
+built there, runs the stages against the new Surelog while the main checkout
+still lands on the old pins; the goldens it builds go into the shared cache
+(the key holds the producer's version and commit, not the checkout), so the
+recording sweep of step 4, taken in the main checkout on the final head, is
+a cached one. Its counts are a preview, not the record: the record is the
+sweep on the head the pin-move commit stands on. The goldens of a matrix
+nobody builds any more are the one thing in the cache that may be removed,
+on the user's word.
+
 ## 4. Measure and record what the pin moved
 
     tests/sweep.sh --workdir /tmp/bump > /tmp/bump.log 2>&1

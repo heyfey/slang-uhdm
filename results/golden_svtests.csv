@@ -115,8 +115,8 @@ chapter-12/12.6.2--if_pattern.sv,EQUAL,,equal
 chapter-12/12.6.3--conditional_pattern.sv,EQUAL,,equal
 chapter-12/12.7.1--for.sv,EQUAL,,equal
 chapter-12/12.7.2--repeat.sv,EQUAL,,equal
-chapter-12/12.7.3--foreach-synth.sv,EQUAL,,equal
-chapter-12/12.7.3--foreach.sv,EQUAL,,equal
+chapter-12/12.7.3--foreach-synth.sv,DIFFERENT,decompile:,
+chapter-12/12.7.3--foreach.sv,DIFFERENT,decompile:,
 chapter-12/12.7.4--while.sv,EQUAL,,equal
 chapter-12/12.7.5--dowhile.sv,EQUAL,,equal
 chapter-12/12.7.6--forever.sv,EQUAL,,equal
@@ -137,7 +137,7 @@ chapter-13/13.4.2--function-automatic.sv,EQUAL,,equal
 chapter-13/13.4.2--function-recursive.sv,EQUAL,,equal
 chapter-13/13.4.2--function-static.sv,EQUAL,,equal
 chapter-13/13.4.3--const-function.sv,EQUAL,,equal
-chapter-13/13.4.4--fork-invalid.sv,SURELOG_ONLY,sv-tests/tests/chapter-13/13.4.4--fork-invalid.sv:24:9: error: statements that pass time are not allowed in this context,
+chapter-13/13.4.4--fork-invalid.sv,BOTH_REJECT,sv-tests/tests/chapter-13/13.4.4--fork-invalid.sv:24:9: error: statements that pass time are not allowed in this context,
 chapter-13/13.4.4--fork-valid.sv,EQUAL,,equal
 chapter-14/14.3--clocking-block-signals-error.sv,SURELOG_ONLY,sv-tests/tests/chapter-14/14.3--clocking-block-signals-error.sv:28:9: error: cannot assign to a net within a procedural context,
 chapter-14/14.3--clocking-block-signals.sv,EQUAL,,equal
@@ -150,196 +150,196 @@ chapter-15/15.5.1--named-event-trigger-blocking.sv,EQUAL,,equal
 chapter-15/15.5.1--named-event-trigger-non-blocking.sv,EQUAL,,equal
 chapter-15/15.5.2--named-event-wait.sv,EQUAL,,equal
 chapter-16/16.10--property-local-var-fail.sv,EQUAL,,equal
-chapter-16/16.10--property-local-var-uvm.sv,EQUAL,,equal
+chapter-16/16.10--property-local-var-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.10--property-local-var.sv,EQUAL,,equal
 chapter-16/16.10--sequence-local-var-fail.sv,EQUAL,,equal
-chapter-16/16.10--sequence-local-var-uvm.sv,EQUAL,,equal
+chapter-16/16.10--sequence-local-var-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.10--sequence-local-var.sv,EQUAL,,equal
-chapter-16/16.11--sequence-subroutine-uvm.sv,EQUAL,,equal
+chapter-16/16.11--sequence-subroutine-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.12--property-disable-iff.sv,EQUAL,,equal
 chapter-16/16.12--property-disj.sv,EQUAL,,equal
 chapter-16/16.12--property-iff.sv,EQUAL,,equal
-chapter-16/16.12--property-interface-prec-uvm.sv,EQUAL,,equal
-chapter-16/16.12--property-interface-uvm.sv,EQUAL,,equal
-chapter-16/16.12--property-prec-uvm.sv,EQUAL,,equal
+chapter-16/16.12--property-interface-prec-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.12--property-interface-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.12--property-prec-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.12--property-prec.sv,EQUAL,,equal
-chapter-16/16.12--property-uvm.sv,EQUAL,,equal
+chapter-16/16.12--property-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.12--property.sv,EQUAL,,equal
-chapter-16/16.13--sequence-multiclock-uvm.sv,EQUAL,,equal
-chapter-16/16.14--assume-property-uvm.sv,EQUAL,,equal
+chapter-16/16.13--sequence-multiclock-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.14--assume-property-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.14--assume-property.sv,EQUAL,,equal
 chapter-16/16.15--property-disable-iff-fail.sv,EQUAL,,equal
 chapter-16/16.15--property-disable-iff.sv,EQUAL,,equal
-chapter-16/16.15--property-iff-uvm.sv,EQUAL,,equal
-chapter-16/16.17--expect-uvm.sv,EQUAL,,equal
+chapter-16/16.15--property-iff-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.17--expect-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.17--expect.sv,EQUAL,,equal
-chapter-16/16.2--assert-final-uvm.sv,EQUAL,,equal
+chapter-16/16.2--assert-final-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.2--assert-final.sv,EQUAL,,equal
-chapter-16/16.2--assert-uvm.sv,EQUAL,,equal
+chapter-16/16.2--assert-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.2--assert.sv,EQUAL,,equal
-chapter-16/16.2--assert0-uvm.sv,EQUAL,,equal
+chapter-16/16.2--assert0-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.2--assert0.sv,EQUAL,,equal
 chapter-16/16.2--assume-final.sv,EQUAL,,equal
-chapter-16/16.2--assume-uvm.sv,EQUAL,,equal
+chapter-16/16.2--assume-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.2--assume.sv,EQUAL,,equal
 chapter-16/16.2--assume0.sv,EQUAL,,equal
 chapter-16/16.2--cover-final.sv,EQUAL,,equal
 chapter-16/16.2--cover.sv,EQUAL,,equal
 chapter-16/16.2--cover0.sv,EQUAL,,equal
-chapter-16/16.7--sequence-and-range-uvm.sv,EQUAL,,equal
-chapter-16/16.7--sequence-and-uvm.sv,EQUAL,,equal
-chapter-16/16.7--sequence-intersect-uvm.sv,EQUAL,,equal
-chapter-16/16.7--sequence-or-uvm.sv,EQUAL,,equal
-chapter-16/16.7--sequence-throughout-uvm.sv,EQUAL,,equal
-chapter-16/16.7--sequence-uvm.sv,EQUAL,,equal
+chapter-16/16.7--sequence-and-range-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.7--sequence-and-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.7--sequence-intersect-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.7--sequence-or-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.7--sequence-throughout-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.7--sequence-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.7--sequence.sv,EQUAL,,equal
-chapter-16/16.9--sequence-changed-uvm.sv,EQUAL,,equal
+chapter-16/16.9--sequence-changed-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.9--sequence-cons-repetition.sv,EQUAL,,equal
-chapter-16/16.9--sequence-fell-uvm.sv,EQUAL,,equal
+chapter-16/16.9--sequence-fell-uvm.sv,DIFFERENT,decompile:,
 chapter-16/16.9--sequence-goto-repetition.sv,EQUAL,,equal
 chapter-16/16.9--sequence-noncons-repetition.sv,EQUAL,,equal
-chapter-16/16.9--sequence-past-uvm.sv,EQUAL,,equal
-chapter-16/16.9--sequence-rose-uvm.sv,EQUAL,,equal
-chapter-16/16.9--sequence-stable-uvm.sv,EQUAL,,equal
-chapter-18/18.10--dynamic-constraint-modification_0.sv,EQUAL,,equal
-chapter-18/18.11--in-line-random-variable-control_0.sv,EQUAL,,equal
-chapter-18/18.11--in-line-random-variable-control_1.sv,EQUAL,,equal
-chapter-18/18.11.1--in-line-constraint-checker_0.sv,EQUAL,,equal
-chapter-18/18.11.1--in-line-constraint-checker_1.sv,EQUAL,,equal
+chapter-16/16.9--sequence-past-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.9--sequence-rose-uvm.sv,DIFFERENT,decompile:,
+chapter-16/16.9--sequence-stable-uvm.sv,DIFFERENT,decompile:,
+chapter-18/18.10--dynamic-constraint-modification_0.sv,DIFFERENT,decompile:,
+chapter-18/18.11--in-line-random-variable-control_0.sv,DIFFERENT,decompile:,
+chapter-18/18.11--in-line-random-variable-control_1.sv,DIFFERENT,decompile:,
+chapter-18/18.11.1--in-line-constraint-checker_0.sv,DIFFERENT,decompile:,
+chapter-18/18.11.1--in-line-constraint-checker_1.sv,DIFFERENT,decompile:,
 chapter-18/18.12--randomization-of-scope-variables_0.sv,EQUAL,,equal
-chapter-18/18.12--randomization-of-scope-variables_1.sv,EQUAL,,equal
+chapter-18/18.12--randomization-of-scope-variables_1.sv,DIFFERENT,decompile:,
 chapter-18/18.12.1--adding-constraints-to-scope-variables_0.sv,EQUAL,,equal
-chapter-18/18.12.1--adding-constraints-to-scope-variables_1.sv,EQUAL,,equal
+chapter-18/18.12.1--adding-constraints-to-scope-variables_1.sv,DIFFERENT,decompile:,
 chapter-18/18.13.1--urandom_0.sv,EQUAL,,equal
-chapter-18/18.13.1--urandom_1.sv,EQUAL,,equal
+chapter-18/18.13.1--urandom_1.sv,DIFFERENT,decompile:,
 chapter-18/18.13.1--urandom_2.sv,EQUAL,,equal
-chapter-18/18.13.1--urandom_3.sv,EQUAL,,equal
+chapter-18/18.13.1--urandom_3.sv,DIFFERENT,decompile:,
 chapter-18/18.13.2--urandom_range_0.sv,EQUAL,,equal
-chapter-18/18.13.2--urandom_range_1.sv,EQUAL,,equal
-chapter-18/18.13.2--urandom_range_2.sv,EQUAL,,equal
-chapter-18/18.13.2--urandom_range_3.sv,EQUAL,,equal
-chapter-18/18.13.3--srandom_0.sv,EQUAL,,equal
-chapter-18/18.13.4--get_randstate_0.sv,EQUAL,,equal
-chapter-18/18.13.5--set_randstate_0.sv,EQUAL,,equal
-chapter-18/18.14--random-stability_0.sv,EQUAL,,equal
-chapter-18/18.14--random-stability_1.sv,EQUAL,,equal
-chapter-18/18.14--random-stability_2.sv,EQUAL,,equal
-chapter-18/18.14--random-stability_3.sv,EQUAL,,equal
-chapter-18/18.14.2--thread-stability_0.sv,EQUAL,,equal
-chapter-18/18.14.2--thread-stability_1.sv,EQUAL,,equal
-chapter-18/18.14.3--object-stability_0.sv,EQUAL,,equal
-chapter-18/18.14.3--object-stability_1.sv,EQUAL,,equal
+chapter-18/18.13.2--urandom_range_1.sv,DIFFERENT,decompile:,
+chapter-18/18.13.2--urandom_range_2.sv,DIFFERENT,decompile:,
+chapter-18/18.13.2--urandom_range_3.sv,DIFFERENT,decompile:,
+chapter-18/18.13.3--srandom_0.sv,DIFFERENT,decompile:,
+chapter-18/18.13.4--get_randstate_0.sv,DIFFERENT,decompile:,
+chapter-18/18.13.5--set_randstate_0.sv,DIFFERENT,decompile:,
+chapter-18/18.14--random-stability_0.sv,DIFFERENT,decompile:,
+chapter-18/18.14--random-stability_1.sv,DIFFERENT,decompile:,
+chapter-18/18.14--random-stability_2.sv,DIFFERENT,decompile:,
+chapter-18/18.14--random-stability_3.sv,DIFFERENT,decompile:,
+chapter-18/18.14.2--thread-stability_0.sv,DIFFERENT,decompile:,
+chapter-18/18.14.2--thread-stability_1.sv,DIFFERENT,decompile:,
+chapter-18/18.14.3--object-stability_0.sv,DIFFERENT,decompile:,
+chapter-18/18.14.3--object-stability_1.sv,DIFFERENT,decompile:,
 chapter-18/18.15--manually-seeding-randomize_0.sv,EQUAL,,equal
-chapter-18/18.15--manually-seeding-randomize_1.sv,EQUAL,,equal
+chapter-18/18.15--manually-seeding-randomize_1.sv,DIFFERENT,decompile:,
 chapter-18/18.16--random-weighted-case-randcase_0.sv,EQUAL,,equal
 chapter-18/18.16--random-weighted-case-randcase_2.sv,EQUAL,,equal
 chapter-18/18.17--random-sequence-generation-randsequence_0.sv,EQUAL,,equal
 chapter-18/18.17--random-sequence-generation-randsequence_2.sv,EQUAL,,equal
 chapter-18/18.17.1--random-production-weights_0.sv,EQUAL,,equal
 chapter-18/18.17.2--if-else-production-statements_0.sv,EQUAL,,equal
-chapter-18/18.17.2--if-else-production-statements_0_fail.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_0_fail.sv:23:20: error: use of undeclared identifier 'switch',
+chapter-18/18.17.2--if-else-production-statements_0_fail.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_0_fail.sv:23:20: error: use of undeclared identifier 'switch',
 chapter-18/18.17.2--if-else-production-statements_2.sv,EQUAL,,equal
-chapter-18/18.17.2--if-else-production-statements_2_fail.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_2_fail.sv:23:18: error: use of undeclared identifier 'switch',
-chapter-18/18.17.3--case-production-statements_0.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-18/18.17.3--case-production-statements_0.sv:23:18: Syntax error: extraneous input ';' expecting {''b0'; ''b1'; ''B0'; ''B1';,
+chapter-18/18.17.2--if-else-production-statements_2_fail.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.17.2--if-else-production-statements_2_fail.sv:23:18: error: use of undeclared identifier 'switch',
+chapter-18/18.17.3--case-production-statements_0.sv,EQUAL,,equal
 chapter-18/18.17.3--case-production-statements_0_fail.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.17.3--case-production-statements_0_fail.sv:22:20: error: use of undeclared identifier 'switch',
 chapter-18/18.17.4--repeat-production-statements_0.sv,EQUAL,,equal
 chapter-18/18.17.5--interleaving-productions-rand-join_0.sv,EQUAL,,equal
 chapter-18/18.17.5--interleaving-productions-rand-join_2.sv,EQUAL,,equal
 chapter-18/18.17.6--aborting-productions-break-and-return_0.sv,EQUAL,,equal
 chapter-18/18.17.6--aborting-productions-break-and-return_2.sv,EQUAL,,equal
-chapter-18/18.17.6--aborting-productions-break-and-return_2_fail.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.17.6--aborting-productions-break-and-return_2_fail.sv:23:20: error: use of undeclared identifier 'secondi',
+chapter-18/18.17.6--aborting-productions-break-and-return_2_fail.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.17.6--aborting-productions-break-and-return_2_fail.sv:23:20: error: use of undeclared identifier 'secondi',
 chapter-18/18.17.7--value-passing-between-productions_0.sv,EQUAL,,equal
 chapter-18/18.4.1--rand-modifier.sv,EQUAL,,equal
 chapter-18/18.4.2--randc-modifier.sv,EQUAL,,equal
 chapter-18/18.5--constraint-blocks_0.sv,EQUAL,,equal
-chapter-18/18.5--constraint-blocks_1.sv,EQUAL,,equal
+chapter-18/18.5--constraint-blocks_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.1--explicit-external-constraint_0.sv,EQUAL,,equal
-chapter-18/18.5.1--explicit-external-constraint_1.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.1--explicit-external-constraint_1.sv:20:23: error: implementation not found in parent scope for 'c' [-Wmember-impl-not-found],
-chapter-18/18.5.1--explicit-external-constraint_2.sv,EQUAL,,equal
+chapter-18/18.5.1--explicit-external-constraint_1.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.1--explicit-external-constraint_1.sv:20:23: error: implementation not found in parent scope for 'c' [-Wmember-impl-not-found],
+chapter-18/18.5.1--explicit-external-constraint_2.sv,DIFFERENT,decompile:,
 chapter-18/18.5.1--implicit-external-constraint_0.sv,EQUAL,,equal
 chapter-18/18.5.1--implicit-external-constraint_1.sv,EQUAL,,equal
-chapter-18/18.5.1--implicit-external-constraint_2.sv,EQUAL,,equal
+chapter-18/18.5.1--implicit-external-constraint_2.sv,DIFFERENT,decompile:,
 chapter-18/18.5.10--variable-ordering_0.sv,EQUAL,,equal
-chapter-18/18.5.10--variable-ordering_1.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.10--variable-ordering_1.sv:23:37: error: 'randc' variables cannot be used in 'solve before' constraints,
+chapter-18/18.5.10--variable-ordering_1.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.10--variable-ordering_1.sv:23:37: error: 'randc' variables cannot be used in 'solve before' constraints,
 chapter-18/18.5.11--static-constraint-blocks_0.sv,EQUAL,,equal
-chapter-18/18.5.11--static-constraint-blocks_1.sv,SLANG_ONLY,[  ERROR] : 1,
+chapter-18/18.5.11--static-constraint-blocks_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.12--functions-in-constraint_0.sv,EQUAL,,equal
-chapter-18/18.5.12--functions-in-constraint_1.sv,EQUAL,,equal
+chapter-18/18.5.12--functions-in-constraint_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.13--constraint-guards_0.sv,EQUAL,,equal
-chapter-18/18.5.13--constraint-guards_1.sv,EQUAL,,equal
+chapter-18/18.5.13--constraint-guards_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.14--soft-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.14--soft-constraints_1.sv,EQUAL,,equal
-chapter-18/18.5.14--soft-constraints_2.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.14--soft-constraints_2.sv:23:14: error: 'randc' variables cannot be used in 'soft' constraints,
+chapter-18/18.5.14--soft-constraints_1.sv,DIFFERENT,decompile:,
+chapter-18/18.5.14--soft-constraints_2.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.14--soft-constraints_2.sv:23:14: error: 'randc' variables cannot be used in 'soft' constraints,
 chapter-18/18.5.14.1--soft-constraint-priorities_0.sv,EQUAL,,equal
-chapter-18/18.5.14.1--soft-constraint-priorities_1.sv,EQUAL,,equal
+chapter-18/18.5.14.1--soft-constraint-priorities_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.14.1--soft-constraint-priorities_2.sv,EQUAL,,equal
-chapter-18/18.5.14.1--soft-constraint-priorities_3.sv,EQUAL,,equal
-chapter-18/18.5.14.1--soft-constraint-priorities_4.sv,EQUAL,,equal
+chapter-18/18.5.14.1--soft-constraint-priorities_3.sv,DIFFERENT,decompile:,
+chapter-18/18.5.14.1--soft-constraint-priorities_4.sv,DIFFERENT,decompile:,
 chapter-18/18.5.14.2--discarding-soft-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.14.2--discarding-soft-constraints_1.sv,EQUAL,,equal
+chapter-18/18.5.14.2--discarding-soft-constraints_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.14.2--discarding-soft-constraints_2.sv,EQUAL,,equal
-chapter-18/18.5.14.2--discarding-soft-constraints_3.sv,EQUAL,,equal
-chapter-18/18.5.14.2--discarding-soft-constraints_5.sv,EQUAL,,equal
+chapter-18/18.5.14.2--discarding-soft-constraints_3.sv,DIFFERENT,decompile:,
+chapter-18/18.5.14.2--discarding-soft-constraints_5.sv,DIFFERENT,decompile:,
 chapter-18/18.5.2--constraint-inheritance_0.sv,EQUAL,,equal
-chapter-18/18.5.2--constraint-inheritance_1.sv,EQUAL,,equal
+chapter-18/18.5.2--constraint-inheritance_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.2--pure-constraint_0.sv,EQUAL,,equal
-chapter-18/18.5.2--pure-constraint_1.sv,EQUAL,,equal
-chapter-18/18.5.2--pure-constraint_2.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.2--pure-constraint_2.sv:22:10: error: 'a2' cannot inherit from virtual class 'a' without providing an implementation for pure con,
+chapter-18/18.5.2--pure-constraint_1.sv,DIFFERENT,decompile:,
+chapter-18/18.5.2--pure-constraint_2.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.2--pure-constraint_2.sv:22:10: error: 'a2' cannot inherit from virtual class 'a' without providing an implementation for pure con,
 chapter-18/18.5.2--pure-constraint_3.sv,EQUAL,,equal
 chapter-18/18.5.3--set-membership_0.sv,EQUAL,,equal
-chapter-18/18.5.3--set-membership_1.sv,EQUAL,,equal
+chapter-18/18.5.3--set-membership_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.4--distribution_0.sv,EQUAL,,equal
-chapter-18/18.5.4--distribution_1.sv,EQUAL,,equal
-chapter-18/18.5.4--distribution_2.sv,SURELOG_ONLY,sv-tests/tests/chapter-18/18.5.4--distribution_2.sv:20:20: error: 'randc' variables cannot be used in 'dist' constraints,
+chapter-18/18.5.4--distribution_1.sv,DIFFERENT,decompile:,
+chapter-18/18.5.4--distribution_2.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.4--distribution_2.sv:20:20: error: 'randc' variables cannot be used in 'dist' constraints,
 chapter-18/18.5.5--uniqueness-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.5--uniqueness-constraints_1.sv,EQUAL,,equal
+chapter-18/18.5.5--uniqueness-constraints_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.6--implication_0.sv,EQUAL,,equal
-chapter-18/18.5.6--implication_1.sv,EQUAL,,equal
+chapter-18/18.5.6--implication_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.7--if-else-constraints_0.sv,EQUAL,,equal
 chapter-18/18.5.7--if-else-constraints_1.sv,EQUAL,,equal
 chapter-18/18.5.7--if-else-constraints_2.sv,EQUAL,,equal
 chapter-18/18.5.7--if-else-constraints_3.sv,EQUAL,,equal
-chapter-18/18.5.7--if-else-constraints_4.sv,EQUAL,,equal
+chapter-18/18.5.7--if-else-constraints_4.sv,DIFFERENT,decompile:,
 chapter-18/18.5.8.1--foreach-iterative-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.8.1--foreach-iterative-constraints_1.sv,EQUAL,,equal
+chapter-18/18.5.8.1--foreach-iterative-constraints_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.8.2--array-reduction-iterative-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.8.2--array-reduction-iterative-constraints_1.sv,EQUAL,,equal
+chapter-18/18.5.8.2--array-reduction-iterative-constraints_1.sv,DIFFERENT,decompile:,
 chapter-18/18.5.9--global-constraints_0.sv,EQUAL,,equal
-chapter-18/18.5.9--global-constraints_1.sv,EQUAL,,equal
-chapter-18/18.6.1--randomize-method_0.sv,EQUAL,,equal
+chapter-18/18.5.9--global-constraints_1.sv,DIFFERENT,decompile:,
+chapter-18/18.6.1--randomize-method_0.sv,DIFFERENT,decompile:,
 chapter-18/18.6.2--post-randomize_method_0.sv,EQUAL,,equal
-chapter-18/18.6.2--post-randomize_method_1.sv,EQUAL,,equal
+chapter-18/18.6.2--post-randomize_method_1.sv,DIFFERENT,decompile:,
 chapter-18/18.6.2--pre-randomize-method_0.sv,EQUAL,,equal
-chapter-18/18.6.2--pre-randomize-method_1.sv,EQUAL,,equal
+chapter-18/18.6.2--pre-randomize-method_1.sv,DIFFERENT,decompile:,
 chapter-18/18.6.3--behavior-of-randomization-methods_0.sv,EQUAL,,equal
-chapter-18/18.6.3--behavior-of-randomization-methods_1.sv,EQUAL,,equal
-chapter-18/18.6.3--behavior-of-randomization-methods_2.sv,EQUAL,,equal
-chapter-18/18.6.3--behavior-of-randomization-methods_3.sv,EQUAL,,equal
+chapter-18/18.6.3--behavior-of-randomization-methods_1.sv,DIFFERENT,decompile:,
+chapter-18/18.6.3--behavior-of-randomization-methods_2.sv,DIFFERENT,decompile:,
+chapter-18/18.6.3--behavior-of-randomization-methods_3.sv,DIFFERENT,decompile:,
 chapter-18/18.6.3--behavior-of-randomization-methods_4.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.6.3--behavior-of-randomization-methods_4.sv:22:19: error: cannot override built-in method 'randomize',
 chapter-18/18.6.3--behavior-of-randomization-methods_5.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.6.3--behavior-of-randomization-methods_5.sv:27:19: error: cannot override built-in method 'randomize',
-chapter-18/18.7--in-line-constraints--randomize_0.sv,EQUAL,,equal
+chapter-18/18.7--in-line-constraints--randomize_0.sv,DIFFERENT,decompile:,
 chapter-18/18.7--in-line-constraints--randomize_1.sv,EQUAL,,equal
-chapter-18/18.7--in-line-constraints--randomize_2.sv,EQUAL,,equal
+chapter-18/18.7--in-line-constraints--randomize_2.sv,DIFFERENT,decompile:,
 chapter-18/18.7--in-line-constraints--randomize_3.sv,EQUAL,,equal
-chapter-18/18.7--in-line-constraints--randomize_4.sv,EQUAL,,equal
+chapter-18/18.7--in-line-constraints--randomize_4.sv,DIFFERENT,decompile:,
 chapter-18/18.7--in-line-constraints--randomize_5.sv,EQUAL,,equal
-chapter-18/18.7--in-line-constraints--randomize_6.sv,EQUAL,,equal
+chapter-18/18.7--in-line-constraints--randomize_6.sv,DIFFERENT,decompile:,
 chapter-18/18.7.1--local-scope-resolution_0.sv,EQUAL,,equal
-chapter-18/18.7.1--local-scope-resolution_1.sv,EQUAL,,equal
-chapter-18/18.8--disabling-random-variables-with-rand_mode_0.sv,EQUAL,,equal
-chapter-18/18.8--disabling-random-variables-with-rand_mode_1.sv,EQUAL,,equal
-chapter-18/18.8--disabling-random-variables-with-rand_mode_2.sv,EQUAL,,equal
-chapter-18/18.8--disabling-random-variables-with-rand_mode_3.sv,EQUAL,,equal
+chapter-18/18.7.1--local-scope-resolution_1.sv,DIFFERENT,decompile:,
+chapter-18/18.8--disabling-random-variables-with-rand_mode_0.sv,DIFFERENT,decompile:,
+chapter-18/18.8--disabling-random-variables-with-rand_mode_1.sv,DIFFERENT,decompile:,
+chapter-18/18.8--disabling-random-variables-with-rand_mode_2.sv,DIFFERENT,decompile:,
+chapter-18/18.8--disabling-random-variables-with-rand_mode_3.sv,DIFFERENT,decompile:,
 chapter-18/18.8--disabling-random-variables-with-rand_mode_4.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.8--disabling-random-variables-with-rand_mode_4.sv:20:18: error: cannot override built-in method 'rand_mode',
 chapter-18/18.8--disabling-random-variables-with-rand_mode_5.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.8--disabling-random-variables-with-rand_mode_5.sv:25:18: error: cannot override built-in method 'rand_mode',
-chapter-18/18.9--controlling-constraints-with-constraint_mode_0.sv,EQUAL,,equal
+chapter-18/18.9--controlling-constraints-with-constraint_mode_0.sv,DIFFERENT,decompile:,
 chapter-18/18.9--controlling-constraints-with-constraint_mode_1.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.9--controlling-constraints-with-constraint_mode_1.sv:20:18: error: cannot override built-in method 'constraint_mode',
 chapter-18/18.9--controlling-constraints-with-constraint_mode_2.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.9--controlling-constraints-with-constraint_mode_2.sv:25:18: error: cannot override built-in method 'constraint_mode',
 chapter-20/20.10--error.sv,EQUAL,,equal
 chapter-20/20.10--fatal.sv,EQUAL,,equal
 chapter-20/20.10--info.sv,EQUAL,,equal
 chapter-20/20.10--warning.sv,EQUAL,,equal
-chapter-20/20.14--coverage.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-20/20.14--coverage.sv:28:46: Syntax error: no viable alternative at input 'module top();\n    int unsigned i;\n    real r;\n,
+chapter-20/20.14--coverage.sv,DIFFERENT,decompile:,
 chapter-20/20.15--dist_chi_square.sv,EQUAL,,equal
 chapter-20/20.15--dist_erlang.sv,EQUAL,,equal
 chapter-20/20.15--dist_exponential.sv,EQUAL,,equal
@@ -489,7 +489,7 @@ chapter-22/include_directory/defs.sv,EQUAL,,equal
 chapter-23/23.2--macromodule-definition.sv,EQUAL,,equal
 chapter-23/23.2--module-definition.sv,EQUAL,,equal
 chapter-23/23.2--module-label.sv,EQUAL,,equal
-chapter-24/24.3--program.sv,EQUAL,,equal
+chapter-24/24.3--program.sv,DIFFERENT,decompile:,
 chapter-25/25.3-interface.sv,EQUAL,,equal
 chapter-26/26.2--package-decl.sv,EQUAL,,equal
 chapter-26/26.3--package-ref.sv,EQUAL,,equal
@@ -547,7 +547,7 @@ chapter-6/6.10--implicit_continuous_assignment.sv,EQUAL,,equal
 chapter-6/6.10--implicit_port.sv,EQUAL,,equal
 chapter-6/6.10--implicit_port_connection.sv,EQUAL,,equal
 chapter-6/6.12--real.sv,EQUAL,,equal
-chapter-6/6.12--real_bit_select.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.12--real_bit_select.sv:22:22: error: value of type 'real' cannot be indexed,
+chapter-6/6.12--real_bit_select.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.12--real_bit_select.sv:22:22: error: value of type 'real' cannot be indexed,
 chapter-6/6.12--real_bit_select_idx.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.12--real_bit_select_idx.sv:23:22: error: expression type 'real' is not integral,
 chapter-6/6.12--real_edge.sv,SURELOG_ONLY,sv-tests/tests/chapter-6/6.12--real_edge.sv:20:26: error: expression type 'real' is not integral,
 chapter-6/6.12--realtime.sv,EQUAL,,equal
@@ -611,7 +611,7 @@ chapter-6/6.20.5--specparam_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.20.5--
 chapter-6/6.20.6--const.sv,EQUAL,,equal
 chapter-6/6.23--localparam_type_decl.sv,EQUAL,,equal
 chapter-6/6.23--type_op.sv,EQUAL,,equal
-chapter-6/6.23--type_op_compare.sv,SLANG_ONLY,[SNT:PA0207] sv-tests/tests/chapter-6/6.23--type_op_compare.sv:18:19: Syntax error: no viable alternative at input 'module top #( parameter type T = type(logic[,
+chapter-6/6.23--type_op_compare.sv,DIFFERENT,decompile:,
 chapter-6/6.24.1--cast_op.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_fn.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_task.sv,EQUAL,,equal
@@ -621,7 +621,7 @@ chapter-6/6.5--variable_mixed_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_multiple_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_redeclare.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.5--variable_redeclare.sv:19:14: error: redefinition of 'v' [-Wredefinition],
 chapter-6/6.6.7--nettype.sv,EQUAL,,equal
-chapter-6/6.6.7--nettype_resolution_fn.sv,EQUAL,,equal
+chapter-6/6.6.7--nettype_resolution_fn.sv,DIFFERENT,decompile:,
 chapter-6/6.6.8--interconnect.sv,EQUAL,,equal
 chapter-6/6.9.1--logic_vector.sv,EQUAL,,equal
 chapter-6/6.9.2--vector_scalared.sv,EQUAL,,equal
@@ -736,7 +736,7 @@ chapter-8/8.12--assignment.sv,EQUAL,,equal
 chapter-8/8.12--shallow_copy.sv,EQUAL,,equal
 chapter-8/8.13--inheritance.sv,EQUAL,,equal
 chapter-8/8.14--override_member.sv,EQUAL,,equal
-chapter-8/8.15--super-default-new.sv,EQUAL,,equal
+chapter-8/8.15--super-default-new.sv,DIFFERENT,decompile:,
 chapter-8/8.15--super.sv,EQUAL,,equal
 chapter-8/8.16--cast_func.sv,EQUAL,,equal
 chapter-8/8.17--constructor_const_arg.sv,EQUAL,,equal
@@ -751,26 +751,26 @@ chapter-8/8.22--dynamic_method_lookup.sv,EQUAL,,equal
 chapter-8/8.23--scope_resolution.sv,EQUAL,,equal
 chapter-8/8.24--out_of_block_methods.sv,EQUAL,,equal
 chapter-8/8.25--parametrized_class_extend.sv,EQUAL,,equal
-chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing paramete,
+chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing paramete,
 chapter-8/8.25.1--parametrized_class_scope_resolution.sv,EQUAL,,equal
-chapter-8/8.26.2--implements.sv,EQUAL,,equal
-chapter-8/8.26.2--implements_extends.sv,EQUAL,,equal
-chapter-8/8.26.2--implements_multiple.sv,EQUAL,,equal
-chapter-8/8.26.3--type_access_extends.sv,EQUAL,,equal
-chapter-8/8.26.3--type_access_implements.sv,EQUAL,,equal
-chapter-8/8.26.3--type_access_implements_invalid.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.3--type_access_implements_invalid.sv:25:45: error: use of undeclared identifier 'int_t',
+chapter-8/8.26.2--implements.sv,DIFFERENT,decompile:,
+chapter-8/8.26.2--implements_extends.sv,DIFFERENT,decompile:,
+chapter-8/8.26.2--implements_multiple.sv,DIFFERENT,decompile:,
+chapter-8/8.26.3--type_access_extends.sv,DIFFERENT,decompile:,
+chapter-8/8.26.3--type_access_implements.sv,DIFFERENT,decompile:,
+chapter-8/8.26.3--type_access_implements_invalid.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.3--type_access_implements_invalid.sv:25:45: error: use of undeclared identifier 'int_t',
 chapter-8/8.26.4--illegal_forward_def_implements.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_forward_def_implements.sv:21:32: error: cannot extend or implement an incomplete forward typedef,
-chapter-8/8.26.4--illegal_implements_parameter.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.4--illegal_implements_parameter.sv:24:51: error: cannot extend or implement a type parameter,
-chapter-8/8.26.5--cast_between_interface_classes.sv,SLANG_ONLY,[  ERROR] : 2,
-chapter-8/8.26.5--implemented_class_handle.sv,SLANG_ONLY,[  ERROR] : 1,
-chapter-8/8.26.5--invalid_interface_instantiation.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.5--invalid_interface_instantiation.sv:26:23: error: cannot create instance of interface class 'ihello',
-chapter-8/8.26.6.1--name_conflict_resolved.sv,EQUAL,,equal
-chapter-8/8.26.6.1--name_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in its s,
-chapter-8/8.26.6.2--parameter_type_conflict.sv,EQUAL,,equal
-chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from 'ic1',
-chapter-8/8.26.6.3--diamond_relationship.sv,EQUAL,,equal
-chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from 'ibase',
-chapter-8/8.26.7--partial_implementation.sv,EQUAL,,equal
+chapter-8/8.26.4--illegal_implements_parameter.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_implements_parameter.sv:24:51: error: cannot extend or implement a type parameter,
+chapter-8/8.26.5--cast_between_interface_classes.sv,DIFFERENT,decompile:,
+chapter-8/8.26.5--implemented_class_handle.sv,DIFFERENT,decompile:,
+chapter-8/8.26.5--invalid_interface_instantiation.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.5--invalid_interface_instantiation.sv:26:23: error: cannot create instance of interface class 'ihello',
+chapter-8/8.26.6.1--name_conflict_resolved.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.1--name_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in its s,
+chapter-8/8.26.6.2--parameter_type_conflict.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from 'ic1',
+chapter-8/8.26.6.3--diamond_relationship.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from 'ibase',
+chapter-8/8.26.7--partial_implementation.sv,DIFFERENT,decompile:,
 chapter-8/8.27--forward_declaration.sv,EQUAL,,equal
 chapter-8/8.4--instantiation.sv,EQUAL,,equal
 chapter-8/8.5--parameters.sv,EQUAL,,equal
@@ -795,7 +795,7 @@ chapter-9/9.3.2--parallel_block_join_any.sv,EQUAL,,equal
 chapter-9/9.3.2--parallel_block_join_none.sv,EQUAL,,equal
 chapter-9/9.3.3--block_start_finish.sv,EQUAL,,equal
 chapter-9/9.3.3--event.sv,EQUAL,,equal
-chapter-9/9.3.3--fork_return.sv,SURELOG_ONLY,sv-tests/tests/chapter-9/9.3.3--fork_return.sv:22:25: error: return statement is not allowed in fork-join block,
+chapter-9/9.3.3--fork_return.sv,BOTH_REJECT,sv-tests/tests/chapter-9/9.3.3--fork_return.sv:22:25: error: return statement is not allowed in fork-join block,
 chapter-9/9.3.4--block_names_par.sv,EQUAL,,equal
 chapter-9/9.3.4--block_names_seq.sv,EQUAL,,equal
 chapter-9/9.3.5--statement_labels_par.sv,EQUAL,,equal
@@ -825,10 +825,10 @@ chapter-9/9.6.1--wait_fork.sv,EQUAL,,equal
 chapter-9/9.6.2--disable.sv,EQUAL,,equal
 chapter-9/9.6.2--disable_other.sv,EQUAL,,equal
 chapter-9/9.6.3--disable_fork.sv,EQUAL,,equal
-chapter-9/9.7--process_cls_await.sv,EQUAL,,equal
-chapter-9/9.7--process_cls_kill.sv,EQUAL,,equal
-chapter-9/9.7--process_cls_self.sv,EQUAL,,equal
-chapter-9/9.7--process_cls_suspend_resume.sv,EQUAL,,equal
+chapter-9/9.7--process_cls_await.sv,DIFFERENT,decompile:,
+chapter-9/9.7--process_cls_kill.sv,DIFFERENT,decompile:,
+chapter-9/9.7--process_cls_self.sv,DIFFERENT,decompile:,
+chapter-9/9.7--process_cls_suspend_resume.sv,DIFFERENT,decompile:,
 generated/ariane/cva6_cv32a6_imac_sv32.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/cache_subsystem/cva6_hpdcache_subsystem.sv:179:12: error: 'hpdcache_typedef.svh': No such file or directory,
 generated/ariane/cva6_cv64a6_imafdc_sv39.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/fpu_wrap.sv:59:25: error: unknown class or package 'fpnew_pkg',
 generated/ariane/cva6_cv64a6_imafdc_sv39_hpdcache.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/fpu_wrap.sv:59:25: error: unknown class or package 'fpnew_pkg',
@@ -1211,9 +1211,9 @@ generated/basejump/bsg_noc_BaseJumpSTL_bsg_ready_and_link_async_to_wormhole.sv,E
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_router_crossbar_o_by_i.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_broadcast.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator.sv,EQUAL,,equal
-generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_in.sv,EQUAL,,equal
+generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_in.sv,DIFFERENT,decompile:,
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_out.sv,EQUAL,,equal
-generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router.sv,EQUAL,,equal
+generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router.sv,DIFFERENT,decompile:,
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_adapter_in.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_adapter_out.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_decoder_dor.sv,EQUAL,,equal
@@ -1240,7 +1240,7 @@ generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_dpi_to_fifo.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_dramsim3.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_dramsim3_map.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_dramsim3_unmap.sv,EQUAL,,equal
-generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_modular_inverse.sv,EQUAL,,equal
+generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_modular_inverse.sv,DIFFERENT,decompile:,
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_ramulator_hbm.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_random_gen.sv,EQUAL,,equal
 generated/basejump/bsg_test_BaseJumpSTL_bsg_nonsynth_reset_gen.sv,EQUAL,,equal
@@ -1285,7 +1285,7 @@ generated/black-parrot/bp_multicore_1_cce_ucode.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_multicore_4.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_multicore_4_cce_ucode_cfg.sv,SURELOG_CRASH,,
 generated/black-parrot/bp_unicore.sv,SURELOG_CRASH,,
-generated/easyUVM/top.sv,EQUAL,,equal
+generated/easyUVM/top.sv,DIFFERENT,decompile:,
 generated/encapsulation/8.18--inherited_local_from_inside.sv,SURELOG_ONLY,sv-tests/tests/generated/encapsulation/8.18--inherited_local_from_inside.sv:19:18: error: 'a_loc' is a local member of 'a_cls',
 generated/encapsulation/8.18--inherited_local_from_outside.sv,SURELOG_ONLY,sv-tests/tests/generated/encapsulation/8.18--inherited_local_from_outside.sv:25:20: error: 'a_loc' is a local member of 'a_cls',
 generated/encapsulation/8.18--inherited_prot_from_inside.sv,EQUAL,,equal
@@ -1342,18 +1342,18 @@ generated/hdlconv/hdlconvertor_crc_functions.sv,EQUAL,,equal
 generated/hdlconv/hdlconvertor_mem_base_object.sv,EQUAL,,equal
 generated/hdlconv/hdlconvertor_operator_type.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p102.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p134.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p139.sv,EQUAL,,equal
+generated/hdlconv_std2012/hdlconvertor_std2012_p134.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2012/hdlconvertor_std2012_p139.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p141.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p142.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p147.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p148.sv,EQUAL,,equal
+generated/hdlconv_std2012/hdlconvertor_std2012_p148.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p154_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p154_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p154_2.sv:8:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
-generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,EQUAL,,equal
+generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p49.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p58.sv,SLANG_ONLY,[  ERROR] : 2,
+generated/hdlconv_std2012/hdlconvertor_std2012_p58.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p753_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p753_2.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p84.sv,EQUAL,,equal
@@ -1369,9 +1369,9 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p130.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p137_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p140.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p168.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p170.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p170.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p174.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p175.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p175.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p177.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p178.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p179.sv,EQUAL,,equal
@@ -1379,7 +1379,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p181.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p181_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p183.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p184.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p184_2.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p184_2.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p185.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p185_2.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p186.sv,EQUAL,,equal
@@ -1390,13 +1390,13 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p190.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p190_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p190_2.sv:6:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
 generated/hdlconv_std2017/hdlconvertor_std2017_p193.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p193_2.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p194.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p196.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p194.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p196.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p198.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p198.sv:23:25: error: cannot extend or implement an incomplete forward typedef,
-generated/hdlconv_std2017/hdlconvertor_std2017_p199.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p200.sv:10:20: error: return type 'bit' of virtual method 'funcBase' does not match 'string' decla,
-generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p199.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p200.sv:10:20: error: return type 'bit' of virtual method 'funcBase' does not match 'string' decla,
+generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p203.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p230.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p234.sv,EQUAL,,equal
@@ -1428,13 +1428,13 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,BOTH_REJECT,sv-tests/thir
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p475.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p482.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2017/hdlconvertor_std2017_p488.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p488.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p489.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p490.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p490.sv:7:51: error: use of undeclared identifier 'p',
 generated/hdlconv_std2017/hdlconvertor_std2017_p491.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p493.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p503.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p506.sv,SLANG_ONLY,[  ERROR] : 2,
+generated/hdlconv_std2017/hdlconvertor_std2017_p506.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p508.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p511.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p516.sv,EQUAL,,equal
@@ -1456,14 +1456,14 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p597.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p599.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p608.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,SURELOG_CRASH,,
+generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p623.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p627.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p628.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p629.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p633.sv,SLANG_ONLY,[  ERROR] : 1,
+generated/hdlconv_std2017/hdlconvertor_std2017_p633.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p703.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p703.sv:5:2: error: top-level module 'mymod' has unconnected 'ref' port 'Y',
-generated/hdlconv_std2017/hdlconvertor_std2017_p705.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p705.sv:16:23: error: top-level module 'mh20' has unconnected 'ref' port 'x',
+generated/hdlconv_std2017/hdlconvertor_std2017_p705.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p705.sv:16:23: error: top-level module 'mh20' has unconnected 'ref' port 'x',
 generated/hdlconv_std2017/hdlconvertor_std2017_p707.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p718.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p719.sv,EQUAL,,equal
@@ -1473,19 +1473,19 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p729.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs 'm.n.m.,
-generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p751.sv:40:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p752.sv:16:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p754.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p756.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p757.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p757.sv:29:11: error: duplicate definition of 'simple_bus' [-Wduplicate-definition],
-generated/hdlconv_std2017/hdlconvertor_std2017_p758.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p758.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p759.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p759.sv:8:14: error: cannot read from output clocking signal 'req',
 generated/hdlconv_std2017/hdlconvertor_std2017_p760.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p760.sv:6:24: error: top-level module 'dtype' has unconnected interface port 'ch',
-generated/hdlconv_std2017/hdlconvertor_std2017_p761.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p762.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p765.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p766.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p761.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p762.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p765.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p766.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p770.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p771.sv,SLANG_ONLY,[  ERROR] : 6,
 generated/hdlconv_std2017/hdlconvertor_std2017_p774.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p774.sv:18:12: error: no implicit conversion from 'logic signed[31:0]' to 'choice'; explicit conve,
@@ -1504,7 +1504,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p845.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p847.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p85.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,SLANG_ONLY,[  ERROR] : 2,
+generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,DIFFERENT,decompile:,
 generated/integers/6.11--integer_bit.sv,EQUAL,,equal
 generated/integers/6.11--integer_byte.sv,EQUAL,,equal
 generated/integers/6.11--integer_int.sv,EQUAL,,equal
@@ -1629,7 +1629,7 @@ generated/keywords/5.6.2--keyword_illegal_bins.sv,BOTH_REJECT,sv-tests/tests/gen
 generated/keywords/5.6.2--keyword_implements.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_implements.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_implies.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_implies.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_import.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_import.sv:8:9: error: expected a declaration name,
-generated/keywords/5.6.2--keyword_incdir.sv,SURELOG_ONLY,sv-tests/tests/generated/keywords/5.6.2--keyword_incdir.sv:8:9: error: expected a declaration name,
+generated/keywords/5.6.2--keyword_incdir.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_incdir.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_include.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_include.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_initial.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_initial.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_inout.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_inout.sv:8:9: error: expected a declaration name,
@@ -1644,7 +1644,7 @@ generated/keywords/5.6.2--keyword_intersect.sv,BOTH_REJECT,sv-tests/tests/genera
 generated/keywords/5.6.2--keyword_join.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_join.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_join_any.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_join_any.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_join_none.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_join_none.sv:8:9: error: expected a declaration name,
-generated/keywords/5.6.2--keyword_large.sv,SURELOG_ONLY,sv-tests/tests/generated/keywords/5.6.2--keyword_large.sv:8:9: error: expected a declaration name,
+generated/keywords/5.6.2--keyword_large.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_large.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_let.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_let.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_liblist.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_liblist.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_library.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_library.sv:8:9: error: expected a declaration name,
@@ -1654,7 +1654,7 @@ generated/keywords/5.6.2--keyword_logic.sv,BOTH_REJECT,sv-tests/tests/generated/
 generated/keywords/5.6.2--keyword_longint.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_longint.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_macromodule.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_macromodule.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_matches.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_matches.sv:8:9: error: expected a declaration name,
-generated/keywords/5.6.2--keyword_medium.sv,SURELOG_ONLY,sv-tests/tests/generated/keywords/5.6.2--keyword_medium.sv:8:9: error: expected a declaration name,
+generated/keywords/5.6.2--keyword_medium.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_medium.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_modport.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_modport.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_module.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_module.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_nand.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_nand.sv:8:9: error: expected a declaration name,
@@ -1718,7 +1718,7 @@ generated/keywords/5.6.2--keyword_shortint.sv,BOTH_REJECT,sv-tests/tests/generat
 generated/keywords/5.6.2--keyword_shortreal.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_shortreal.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_showcancelled.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_showcancelled.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_signed.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_signed.sv:8:15: error: expected a declaration name,
-generated/keywords/5.6.2--keyword_small.sv,SURELOG_ONLY,sv-tests/tests/generated/keywords/5.6.2--keyword_small.sv:8:9: error: expected a declaration name,
+generated/keywords/5.6.2--keyword_small.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_small.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_soft.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_soft.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_solve.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_solve.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_specify.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_specify.sv:8:9: error: expected a declaration name,
@@ -1737,7 +1737,7 @@ generated/keywords/5.6.2--keyword_sync_reject_on.sv,BOTH_REJECT,sv-tests/tests/g
 generated/keywords/5.6.2--keyword_table.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_table.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_tagged.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_tagged.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_task.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_task.sv:8:9: error: expected a declaration name,
-generated/keywords/5.6.2--keyword_this.sv,SURELOG_ONLY,sv-tests/tests/generated/keywords/5.6.2--keyword_this.sv:8:9: error: expected a declaration name,
+generated/keywords/5.6.2--keyword_this.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_this.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_throughout.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_throughout.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_time.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_time.sv:8:9: error: expected a declaration name,
 generated/keywords/5.6.2--keyword_timeprecision.sv,BOTH_REJECT,sv-tests/tests/generated/keywords/5.6.2--keyword_timeprecision.sv:8:9: error: expected a declaration name,
@@ -2065,73 +2065,73 @@ generated/utd-sv/utd-sv_tlu_addern_32.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_tlu_incr64.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_tlu_prencoder16.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_unconnected_drive.sv,EQUAL,,equal
-generated/uvm-examples/apb_protocol_monitor.sv,EQUAL,,equal
+generated/uvm-examples/apb_protocol_monitor.sv,DIFFERENT,decompile:,
 generated/uvm-examples/biquad_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uart_example.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uart_example/agents/apb_agent/apb_seq_item.svh:109:14: error: 'knobs' is a local member of 'uvm_printer',
-generated/uvm-examples/uvm_ac_config_db.sv,EQUAL,,equal
+generated/uvm-examples/uvm_ac_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_alu_config_analysis.sv,BOTH_REJECT,error: 'sv-tests/third_party/tests/uvm-examples/uvm_alu_config_analysis/a': No such file or directory,
 generated/uvm-examples/uvm_c_stimulus_bl_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
-generated/uvm-examples/uvm_ef_vif_config_db.sv,EQUAL,,equal
-generated/uvm-examples/uvm_generation_seq_persistence.sv,EQUAL,,equal
-generated/uvm-examples/uvm_generation_seq_poly.sv,EQUAL,,equal
-generated/uvm-examples/uvm_generation_seq_randomization.sv,EQUAL,,equal
-generated/uvm-examples/uvm_id_register.sv,EQUAL,,equal
+generated/uvm-examples/uvm_ef_vif_config_db.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_generation_seq_persistence.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_generation_seq_poly.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_generation_seq_randomization.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_id_register.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_interrupts_parallel_processing.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_parallel_processing/parallel_processing/dsp_con_driver_bfm.sv:47:15: error: use of undeclared identifier ,
 generated/uvm-examples/uvm_interrupts_prioritized.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_prioritized/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking funct,
 generated/uvm-examples/uvm_interrupts_simple.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_simple/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking function ',
-generated/uvm-examples/uvm_many_to_one.sv,EQUAL,,equal
-generated/uvm-examples/uvm_messaging_example.sv,EQUAL,,equal
+generated/uvm-examples/uvm_many_to_one.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_messaging_example.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_overriding.sv,SLANG_ONLY,[  ERROR] : 2,
-generated/uvm-examples/uvm_param_vif_config_db.sv,EQUAL,,equal
-generated/uvm-examples/uvm_priority_arbitration.sv,EQUAL,,equal
-generated/uvm-examples/uvm_priority_grab_lock.sv,EQUAL,,equal
+generated/uvm-examples/uvm_param_vif_config_db.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_priority_arbitration.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_priority_grab_lock.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_register_mem_example.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_register_spi_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_slave_agent.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/uvm-examples/uvm_slave_agent_multi_seq_item.sv,SLANG_ONLY,[  ERROR] : 2,
 generated/uvm-examples/uvm_tb_build_bl_tb.sv,BOTH_REJECT,third_party/Surelog/third_party/UVM/1800.2-2017-1.0/src/uvm_pkg.sv:28:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_tb_build_ss_tb.sv,TIMEOUT,[ERR:EL0514] sv-tests/third_party/tests/uvm-examples/uvm_tb_build_ss_tb/agents/modem_agent/modem_coverage_monitor.svh:43:4: Undefined variable: modem_lines_cg.,
-generated/uvm-examples/uvm_test_init.sv,EQUAL,,equal
-generated/uvm-examples/uvm_use_models_bidir_get_put.sv,EQUAL,,equal
-generated/uvm-examples/uvm_use_models_bidir_item_done.sv,EQUAL,,equal
-generated/uvm-examples/uvm_use_models_pipelined_get_put.sv,EQUAL,,equal
+generated/uvm-examples/uvm_test_init.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_use_models_bidir_get_put.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_use_models_bidir_item_done.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_use_models_pipelined_get_put.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_use_models_pipelined_item_done.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_use_models_pipelined_item_done/pipelined_item_done/top.sv:66:3: error: use of undeclared identifier 'set_config_int',
-generated/uvm-examples/uvm_use_models_unidirectional.sv,EQUAL,,equal
-generated/uvm-examples/uvm_vif_config_db.sv,EQUAL,,equal
+generated/uvm-examples/uvm_use_models_unidirectional.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_vif_config_db.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_virt_seq_find_all.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_virt_seq_find_all/top.sv:175:5: error: use of undeclared identifier 'uvm_top',
 generated/uvm-examples/uvm_wait_for_signal.sv,SLANG_ONLY,[  ERROR] : 2,
-generated/uvm_classes_0/uvm_agent_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_component_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_driver_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_env_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_monitor_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_scoreboard_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_sequencer_class_0.sv,EQUAL,,equal
-generated/uvm_classes_0/uvm_test_class_0.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_agent_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_component_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_driver_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_env_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_monitor_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_scoreboard_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_sequencer_class_1.sv,EQUAL,,equal
-generated/uvm_classes_1/uvm_test_class_1.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_agent_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_component_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_driver_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_env_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_monitor_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_scoreboard_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_sequencer_class_2.sv,EQUAL,,equal
-generated/uvm_classes_2/uvm_test_class_2.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_agent_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_component_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_driver_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_env_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_monitor_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_scoreboard_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_sequencer_class_3.sv,EQUAL,,equal
-generated/uvm_classes_3/uvm_test_class_3.sv,EQUAL,,equal
+generated/uvm_classes_0/uvm_agent_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_component_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_driver_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_env_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_monitor_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_scoreboard_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_sequencer_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_0/uvm_test_class_0.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_agent_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_component_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_driver_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_env_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_monitor_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_scoreboard_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_sequencer_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_1/uvm_test_class_1.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_agent_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_component_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_driver_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_env_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_monitor_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_scoreboard_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_sequencer_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_2/uvm_test_class_2.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_agent_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_component_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_driver_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_env_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_monitor_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_scoreboard_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_sequencer_class_3.sv,DIFFERENT,decompile:,
+generated/uvm_classes_3/uvm_test_class_3.sv,DIFFERENT,decompile:,
 generated/wildcard_const_operators_sim/11.4.6--wildcard_const_operator_0.sv,EQUAL,,equal
 generated/wildcard_const_operators_sim/11.4.6--wildcard_const_operator_1.sv,EQUAL,,equal
 generated/wildcard_const_operators_sim/11.4.6--wildcard_const_operator_2.sv,EQUAL,,equal
@@ -2157,11 +2157,11 @@ generic/class/class_test_17.sv,EQUAL,,equal
 generic/class/class_test_18.sv,EQUAL,,equal
 generic/class/class_test_19.sv,EQUAL,,equal
 generic/class/class_test_21.sv,EQUAL,,equal
-generic/class/class_test_25.sv,EQUAL,,equal
-generic/class/class_test_26.sv,EQUAL,,equal
-generic/class/class_test_27.sv,EQUAL,,equal
-generic/class/class_test_28.sv,EQUAL,,equal
-generic/class/class_test_29.sv,EQUAL,,equal
+generic/class/class_test_25.sv,DIFFERENT,decompile:,
+generic/class/class_test_26.sv,DIFFERENT,decompile:,
+generic/class/class_test_27.sv,DIFFERENT,decompile:,
+generic/class/class_test_28.sv,DIFFERENT,decompile:,
+generic/class/class_test_29.sv,DIFFERENT,decompile:,
 generic/class/class_test_30.sv,EQUAL,,equal
 generic/class/class_test_4.sv,EQUAL,,equal
 generic/class/class_test_48.sv,EQUAL,,equal
@@ -2210,11 +2210,11 @@ generic/empty/empty_test_2.sv,EQUAL,,equal
 generic/empty/empty_test_3.sv,EQUAL,,equal
 generic/empty/empty_test_4.sv,EQUAL,,equal
 generic/empty/empty_test_5.sv,EQUAL,,equal
-generic/iface/iface_class_test_0.sv,EQUAL,,equal
-generic/iface/iface_class_test_1.sv,EQUAL,,equal
-generic/iface/iface_class_test_10.sv,EQUAL,,equal
-generic/iface/iface_class_test_2.sv,EQUAL,,equal
-generic/iface/iface_class_test_9.sv,EQUAL,,equal
+generic/iface/iface_class_test_0.sv,DIFFERENT,decompile:,
+generic/iface/iface_class_test_1.sv,DIFFERENT,decompile:,
+generic/iface/iface_class_test_10.sv,DIFFERENT,decompile:,
+generic/iface/iface_class_test_2.sv,DIFFERENT,decompile:,
+generic/iface/iface_class_test_9.sv,DIFFERENT,decompile:,
 generic/member/class_member_test_0.sv,EQUAL,,equal
 generic/member/class_member_test_10.sv,EQUAL,,equal
 generic/member/class_member_test_11.sv,EQUAL,,equal
@@ -2234,7 +2234,7 @@ generic/member/class_member_test_39.sv,EQUAL,,equal
 generic/member/class_member_test_4.sv,EQUAL,,equal
 generic/member/class_member_test_40.sv,EQUAL,,equal
 generic/member/class_member_test_41.sv,EQUAL,,equal
-generic/member/class_member_test_5.sv,SURELOG_ONLY,sv-tests/tests/generic/member/class_member_test_5.sv:19:19: error: pure virtual methods can only be declared in virtual classes,
+generic/member/class_member_test_5.sv,BOTH_REJECT,sv-tests/tests/generic/member/class_member_test_5.sv:19:19: error: pure virtual methods can only be declared in virtual classes,
 generic/member/class_member_test_6.sv,EQUAL,,equal
 generic/member/class_member_test_7.sv,EQUAL,,equal
 generic/member/class_member_test_8.sv,EQUAL,,equal
@@ -2333,15 +2333,15 @@ generic/typedef/typedef_test_8__bad.sv,BOTH_REJECT,sv-tests/tests/generic/typede
 generic/typedef/typedef_test_9.sv,EQUAL,,equal
 generic/union/union_test_0.sv,EQUAL,,equal
 sanity.sv,BOTH_REJECT,sv-tests/tests/sanity.sv:23:9: error: expected a declaration name,
-testbenches/uvm_agent_active.sv,EQUAL,,equal
-testbenches/uvm_agent_env.sv,EQUAL,,equal
-testbenches/uvm_agent_passive.sv,EQUAL,,equal
-testbenches/uvm_driver_sequencer_env.sv,EQUAL,,equal
-testbenches/uvm_monitor_env.sv,EQUAL,,equal
-testbenches/uvm_resource_db_read_by_name.sv,EQUAL,,equal
-testbenches/uvm_scoreboard_env.sv,EQUAL,,equal
-testbenches/uvm_scoreboard_monitor_agent_env.sv,EQUAL,,equal
-testbenches/uvm_scoreboard_monitor_env.sv,EQUAL,,equal
-testbenches/uvm_sequence.sv,EQUAL,,equal
-testbenches/uvm_test_run_test.sv,EQUAL,,equal
-uvm/uvm_files.sv,EQUAL,,equal
+testbenches/uvm_agent_active.sv,DIFFERENT,decompile:,
+testbenches/uvm_agent_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_agent_passive.sv,DIFFERENT,decompile:,
+testbenches/uvm_driver_sequencer_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_monitor_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_resource_db_read_by_name.sv,DIFFERENT,decompile:,
+testbenches/uvm_scoreboard_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_scoreboard_monitor_agent_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_scoreboard_monitor_env.sv,DIFFERENT,decompile:,
+testbenches/uvm_sequence.sv,DIFFERENT,decompile:,
+testbenches/uvm_test_run_test.sv,DIFFERENT,decompile:,
+uvm/uvm_files.sv,DIFFERENT,decompile:,
