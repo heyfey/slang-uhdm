@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3822. Cases in the gate: 38450, tied to one law 37199, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3146;
+Laws with a commit on this branch: 3148;
 laws with cases in the gate: 2824.
 
 ## 1. Laws
@@ -21381,7 +21381,7 @@ laws with cases in the gate: 2824.
 - also mentioned by: r11u141verify
 
 ### `paramFoldRetTs515`
-- commits: d46347c8e 237803bbb
+- commits: 510f78c34 d46347c8e 237803bbb
 - pass: r11u515repro (verified by v11u515repro)
 - switches: R11U515_OFF R11U515_PARAMFOLDTS_OFF R11V515_CADEFPARAM_OFF R11V515_CAFOLD_OFF R11V515_DEFPARAM_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(8)
@@ -21390,7 +21390,7 @@ laws with cases in the gate: 2824.
 - also mentioned by: r11u519repro r11u553repro r11u575repro v11u516repro v11u575repro
 
 ### `paramFoldSelBin575`
-- commits: none on this branch
+- commits: 510f78c34
 - pass: r11u575repro (verified by v11u575repro)
 - switches: R11U575_CONDPARAM_OFF R11U575_OFF R11U575_PARAMBIN_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -21486,7 +21486,7 @@ laws with cases in the gate: 2824.
 - also mentioned by: r11u170verify
 
 ### `paramRootCondReads575`
-- commits: none on this branch
+- commits: 510f78c34
 - pass: r11u575repro (verified by v11u575repro)
 - switches: R11U575_CONDPARAM_OFF R11U575_OFF R11U575_PARAMBIN_OFF R11V575_DEFPARAM_OFF R11V575_TDEFROOT_OFF
 - source: src/TaskFuncEmit.cpp(5)
@@ -30558,7 +30558,7 @@ laws with cases in the gate: 2824.
 - also mentioned by: r11u572repro
 
 ### `typedParamFoldTs519`
-- commits: ca5df4d1d a66e7b7e0
+- commits: 510f78c34 ca5df4d1d a66e7b7e0
 - pass: r11u519repro (verified by v11u519repro)
 - switches: R11U519_BLKATTR_OFF R11U519_FORDECLLIST_OFF R11U519_NESTRETTS_OFF R11U519_OFF R11U519_RETNAMETS_OFF R11U519_TYPEDPARAMTS_OFF
 - source: src/TaskFuncEmit.cpp(5)
