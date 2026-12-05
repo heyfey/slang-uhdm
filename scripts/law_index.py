@@ -7,7 +7,7 @@ tests it names. One generated document; regenerate it at every landing
 (`tests/sweep.sh` runs `--check` and fails when it is stale).
 
     scripts/law_index.py                 write tests/LAWS.md
-    scripts/law_index.py --check         exit 1 when tests/LAWS.md is stale
+    scripts/law_index.py --check         exit 1 when tests/LAWS.md is stale or a law's clause table is missing or broken
     scripts/law_index.py --law NAME      print one law's record
     scripts/law_index.py --case PATH     print the laws of one probe case (a dir
                                          under tests/probe/ or tools/probe/)
@@ -219,6 +219,57 @@ def build():
                 verifies=verifies, ambiguous=ambiguous, cases=cases, readme=readme_of)
 
 
+# The first pass whose laws need a clause table (the passes before it wrote
+# theirs as prose in the README only).
+CLAUSES_FROM = 588
+
+
+def check_clauses(ix):
+    """The clause table of every law of a pass from CLAUSES_FROM on.
+
+    `tools/probe/<pass>/CLAUSES` (the implementer's or the verifier's pass
+    directory) holds one line per clause of a law's predicate:
+
+        <law> | B | <the clause> | <case> | <case>     a boundary: a minimal golden pair
+        <law> | A | <the clause> | <case> [| <case>]   an abstention: its residue case(s)
+
+    A case is a path from the repository root: a case directory or a file.
+    The check reads what a machine can read: every law with a site in the
+    source has a line, every line names a law with a site, a boundary names
+    two cases and an abstention at least one, and every case exists. Whether
+    a pair is minimal and what golden shows on it stays the verifier's and
+    the master's job (verify-pass 2, land-change 1a)."""
+    errs, seen = [], collections.defaultdict(int)
+    for f in sorted(glob.glob('tools/probe/*/CLAUSES')):
+        pdir = f.split('/')[2]
+        if not pass_number(pdir) or int(pass_number(pdir)) < CLAUSES_FROM:
+            continue
+        for n, line in enumerate(read(f).splitlines(), 1):
+            if not line.strip() or line.lstrip().startswith('#'):
+                continue
+            c = [x.strip() for x in line.split('|')]
+            if len(c) < 4 or c[1] not in ('A', 'B') or not c[2]:
+                errs.append(f'{f}:{n}: not `<law> | A or B | <clause> | <case> [| <case>]`')
+                continue
+            law, kind, cases = c[0].lstrip('§ ').strip('`'), c[1], [x for x in c[3:] if x]
+            if law not in ix['files']:
+                errs.append(f'{f}:{n}: § {law} has no site in the source')
+                continue
+            if kind == 'B' and len(cases) != 2:
+                errs.append(f'{f}:{n}: a boundary of § {law} names two cases (a minimal pair), not {len(cases)}')
+            if kind == 'A' and not cases:
+                errs.append(f'{f}:{n}: an abstention of § {law} names its residue case')
+            for x in cases:
+                if not os.path.exists(x):
+                    errs.append(f'{f}:{n}: case {x} does not exist')
+            seen[law] += 1
+    for law in sorted(ix['files']):
+        num = law_number(law)
+        if num and int(num) >= CLAUSES_FROM and not seen[law]:
+            errs.append(f"§ {law}: no clause table (tools/probe/<pass>/CLAUSES of pass {num})")
+    return errs
+
+
 def render(ix):
     files, primary, commits = ix['files'], ix['primary'], ix['commits']
     cases = ix['cases']
@@ -349,6 +400,11 @@ def main():
         return 0
     text = render(ix)
     if args.check:
+        errs = check_clauses(ix)
+        for e in errs:
+            print('clause table: ' + e)
+        if errs:
+            return 1
         if not os.path.exists('tests/LAWS.md') or read('tests/LAWS.md') != text:
             print('law index STALE: tests/LAWS.md (run scripts/law_index.py)')
             return 1

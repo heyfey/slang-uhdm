@@ -94,7 +94,10 @@ breaks without a fix, or a clause that could not be pinned on golden); the verdi
 given **per law**, and a rejected law is taken out of the verified patch
 (its code, its switch, its cases under `tests/probe/`; its grid and what was
 measured stay under `tools/probe/` for the next pass) so the other laws can
-land; the clause table per law with the coverage; the attack grid table; the
+land; the clause table per law with the coverage, and the same table as
+the `CLAUSES` file the gate reads (fix-one-test §5: the implementer's file
+with your verdicts applied, a rejected law's lines taken out, your fixes'
+clauses added with their pairs); the attack grid table; the
 residues ranked; the switch-off identity check. The final text of the report is the numbers, not
 prose. Your cases that judge EQUAL or STRICT_NOTEQUAL on the verified binary
 move to `tests/probe/v11u<N>repro/...` with a `LAW` file, like the

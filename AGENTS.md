@@ -135,8 +135,11 @@ shape of the test that showed it: every clause of its predicate is a
 boundary golden shows on a minimal pair of cases or a named abstention where
 golden does the same; a clause that is neither keeps the law from landing
 (fix-one-test §5, verify-pass §2). Surelog's source is how a boundary is
-found; golden is what proves it. `python3 scripts/law_index.py` regenerates `tests/LAWS.md`;
-the sweep fails when it is stale. Work is organised in numbered **passes**
+found; golden is what proves it. The clauses and their cases stand in the
+pass directory's `CLAUSES` file (fix-one-test §5).
+`python3 scripts/law_index.py` regenerates `tests/LAWS.md`; the sweep fails
+when it is stale or when a law's clause table is missing or names a case
+that does not exist. Work is organised in numbered **passes**
 (`r11u<N>repro` implementer, `v11u<N>repro` verifier); the next pass number
 is one above the highest under `tools/probe/` and `tests/probe/`
 (`ls tools/probe tests/probe | grep -oE 'r11u[0-9]+' | sort -t u -k 2 -n | tail -n 1`).

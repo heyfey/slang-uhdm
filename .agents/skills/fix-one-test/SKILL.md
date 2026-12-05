@@ -103,6 +103,21 @@ Draw the grid of §4 from the construct's axes, not from the target test,
 and report the law's **coverage**: of the cells where golden shows the
 behaviour, in how many the law reproduces it.
 
+The clauses are also written where the gate reads them: the file `CLAUSES`
+in the pass directory (`tools/probe/<pass>/CLAUSES`), one line per clause
+of every law of the pass,
+
+    <law> | B | <the clause, as in the code> | <case> | <case>
+    <law> | A | <the clause> | <residue case> [| <residue case>]
+
+`B` a boundary with its minimal pair, `A` an abstention with its residue
+case; a case is a path from the repository root (a case directory or a
+file). `scripts/law_index.py --check`, which the sweep runs, fails when a
+law with a site in the source has no line, a line names no such law, a
+boundary does not name two cases, or a case does not exist. The file says
+that every clause has its evidence on disk; whether a pair is minimal and
+what golden shows on it is still read by the verifier and at landing.
+
 ## 5a. Implement the smallest switched change
 
 At the emitter site:
