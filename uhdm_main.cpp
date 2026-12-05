@@ -2157,6 +2157,29 @@ static int realMain(int argc, char** argv) {
             slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
         }
 
+    // § tpRelayCopyRefChainName577 (src/ParamEmit.cpp): the bound references
+    // of a relayed type parameter's copy read through the copy's parent.
+    // A reference several instances share is renamed only when every one of
+    // them settles on the same name.
+    {
+        std::map<UHDM::ref_obj*, std::pair<std::string, bool>> want577;
+        for (auto& r577 : slang_uhdm::tpRelayRefs577()) {
+            const std::string& n577 = r577.caUnparents ? r577.unparented : r577.parented;
+            auto [it577, fresh577] = want577.try_emplace(r577.ref, n577, true);
+            if (!fresh577 && it577->second.first != n577)
+                it577->second.second = false;
+        }
+        for (auto& [ref577, w577] : want577) {
+            if (!w577.second) {
+                slang_uhdm::lawTrace(577, "§ tpRelayCopyRefChainName577 disagree",
+                                     std::string(ref577->VpiName()));
+                continue;
+            }
+            ref577->VpiFullName(w577.first);
+            slang_uhdm::lawTrace(577, "§ tpRelayCopyRefChainName577", w577.first);
+        }
+    }
+
     // UHDM's Serializer::Save opens the output without truncation: an older,
     // larger database at the same path would keep its tail after the new one.
     // Remove it first, so the file is exactly this run's database.

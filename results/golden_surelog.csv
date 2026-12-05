@@ -141,7 +141,7 @@ BitsOfPackedType,default,CMP_EQUAL,,,equal
 BitsOfPackedType,testflags,CMP_EQUAL,,,equal
 BitsOp,default,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error: use of undeclared identifier 'shift_dr',,
 BitsOp,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error: use of undeclared identifier 'shift_dr',,
-BitsSelectedMember,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+BitsSelectedMember,default,CMP_EQUAL,,,equal
 BitsSelectedMember,testflags,CMP_EQUAL,,,equal
 BitsSelectedPrimaryGenvar,default,CMP_NOTEQUAL,decompile:,,
 BitsSelectedPrimaryGenvar,testflags,CMP_NOTEQUAL,decompile:,,
@@ -1177,8 +1177,8 @@ ParamOverloadProp,default,CMP_EQUAL,,,equal
 ParamOverloadProp,testflags,CMP_EQUAL,,,equal
 ParamOverrideNoParensPorts,default,SLANG_REJECT,third_party/Surelog/tests/ParamOverrideNoParensPorts/dut.sv:15:4: error: missing '(' in parameter list,,
 ParamOverrideNoParensPorts,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamOverrideNoParensPorts/dut.sv:15:4: error: missing '(' in parameter list,,
-ParamPortBareType,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
-ParamPortBareType,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+ParamPortBareType,default,CMP_EQUAL,,,equal
+ParamPortBareType,testflags,CMP_EQUAL,,,equal
 ParamRef,default,CMP_EQUAL,,,equal
 ParamRef,testflags,CMP_EQUAL,,,equal
 ParamScope,default,CMP_EQUAL,,,equal

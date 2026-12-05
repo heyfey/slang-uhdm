@@ -12136,6 +12136,118 @@ static bool readInBody530(const slang::ast::Scope& body, std::string_view name) 
     return hit;
 }
 
+// § tpRelayCopyRefChainName577 (r11u577, R11U577_TPRELAYREFS_OFF;
+// tests/probe/r11u577repro/cases/TR) — an elaborated type parameter whose
+// override names ANOTHER type parameter (`leaf #(.addr_t(addr_t))` inside
+// `mid`, whose own `addr_t = logic [W-1:0]` default is in force).  Surelog's
+// ElaborationStep::elabTypeParameter_ (ElaborationStep.cpp:1732-1764, :1761 `spec->VpiParent(uparam)`)
+// compiles the override's type in the PARENT instance (`compileTypespec(..,
+// parent, ..)`), which hands back a copy of that parameter's default
+// typespec, and re-parents it at this instance's type_parameter
+// (`spec->VpiParent(uparam)`).  The copy's bound references store no full
+// name (nothing has read the original's yet), so the reader computes it
+// through the copy: `work@dut.u.u.addr_t.W` (grid TR t02, t03, t04, t05), or
+// `W` alone when a continuous assignment of the instance's definition writes
+// a signal of the type whole (`assign b = ~a;`, `assign b = a;`, a local
+// variable t13, in a generate block t12; not a signal of another type t11) and
+// UhdmWriter::writeCont_assign (UhdmWriter.cpp:2299), writing it for this
+// instance, unparents the copy (t01, t09, t10; § tpDefaultCaLhsUnparented146's
+// mechanism).  The middle instance's own assignments do not reach the leaf's
+// copy (t05).  Ours shares the source parameter's elaborated object, named
+// with its definition's prefix (`work@mid.addr_t.W`, § elabTpDefaultDefNamed163)
+// or, after § 146, the bare name.  The names are recorded here with the path
+// of this type parameter and set just before the database is written
+// (uhdm_main.cpp); an object shared by instances whose names disagree keeps
+// its own (t06's two hops).
+static bool tpCaWritesWhole577(const Scope& body, const TypeParameterSymbol& tps) {
+    for (auto& m : body.members()) {
+        // (an assignment in a generate block counts too: t12)
+        if (m.kind == SymbolKind::GenerateBlock) {
+            if (!m.as<GenerateBlockSymbol>().isUninstantiated &&
+                tpCaWritesWhole577(m.as<GenerateBlockSymbol>(), tps))
+                return true;
+            continue;
+        }
+        if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && !e->isUninstantiated && tpCaWritesWhole577(*e, tps))
+                    return true;
+            continue;
+        }
+        if (m.kind != SymbolKind::ContinuousAssign)
+            continue;
+        auto& ae = m.as<ContinuousAssignSymbol>().getAssignment();
+        if (ae.kind != ExpressionKind::Assignment)
+            continue;
+        auto& l = stripImplicitConv(ae.as<AssignmentExpression>().left());
+        if (l.kind == ExpressionKind::NamedValue &&
+            &l.as<NamedValueExpression>().symbol.getType() == &tps.getTypeAlias())
+            return true;
+    }
+    return false;
+}
+static void noteTpRelayRefs577(const UHDM::typespec* its, const std::string& pfx,
+                               bool caUnparents) {
+    if (!its || its->UhdmType() != UHDM::uhdmlogic_typespec ||
+        !lawOn(577, "R11U577_TPRELAYREFS_OFF"))
+        return;
+    auto tail = [&](const UHDM::any* o) {
+        std::vector<std::string_view> nm;
+        const UHDM::any* child = nullptr;
+        for (const UHDM::any* a = o; a && a != its; child = a, a = a->VpiParent()) {
+            const UHDM::any* ap = a->VpiParent();
+            auto t = a->UhdmType();
+            bool skip = (ap && ap->UhdmType() == UHDM::uhdmref_obj) ||
+                        t == UHDM::uhdmmethod_func_call || t == UHDM::uhdmmethod_task_call ||
+                        t == UHDM::uhdmfunc_call || t == UHDM::uhdmtask_call ||
+                        t == UHDM::uhdmsys_func_call || t == UHDM::uhdmsys_task_call;
+            if (child && child->UhdmType() == UHDM::uhdmref_obj &&
+                (t == UHDM::uhdmbit_select || t == UHDM::uhdmindexed_part_select ||
+                 t == UHDM::uhdmhier_path))
+                skip = true;
+            std::string_view n = a->VpiName().empty() ? a->VpiDefName() : a->VpiName();
+            if (!skip && !n.empty())
+                nm.push_back(n);
+        }
+        std::string out;
+        for (auto it = nm.rbegin(); it != nm.rend(); ++it)
+            out += (out.empty() ? "" : ".") + std::string(*it);
+        return out;
+    };
+    std::function<void(UHDM::any*)> walk = [&](UHDM::any* e) {
+        if (!e)
+            return;
+        switch (e->UhdmType()) {
+            case UHDM::uhdmref_obj: {
+                auto* ro = (UHDM::ref_obj*)e;
+                std::string t = tail(ro);
+                if (!t.empty()) {
+                    tpRelayRefs577().push_back({ro, its, pfx + "." + t, t, caUnparents});
+                    lawTrace(577, "§ tpRelayCopyRefChainName577 note", pfx + "." + t);
+                }
+                break;
+            }
+            case UHDM::uhdmoperation:
+                if (auto* ov = ((UHDM::operation*)e)->Operands())
+                    for (auto* o : *ov)
+                        walk(o);
+                break;
+            case UHDM::uhdmsys_func_call:
+                if (auto* av = ((UHDM::sys_func_call*)e)->Tf_call_args())
+                    for (auto* a : *av)
+                        walk(a);
+                break;
+            default:
+                break;
+        }
+    };
+    if (auto* rs = ((const UHDM::logic_typespec*)its)->Ranges())
+        for (auto* r : *rs) {
+            walk(r->Left_expr());
+            walk(r->Right_expr());
+        }
+}
+
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
                                   NetMap& netMap, bool topView, DefInfo* di, bool inPackage,
                                   bool topShareTs, bool funcScope) {
@@ -33159,6 +33271,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     rt->Actual_typespec(e9->second);
                     tp->Typespec(rt);
                     typeParamElabTs[&tps] = e9->second;
+                    // § tpRelayCopyRefChainName577 (the helper above
+                    // emitParameters): the source parameter's DEFAULT is in
+                    // force, so Surelog's copy is this instance's own.
+                    // (v11u577, R11V577_TPRELAYINST_OFF) — only a parameter
+                    // an INSTANCE overrides with another type parameter
+                    // (the relay of the law's grid); a default naming a type
+                    // parameter of the same module (`type U = T`,
+                    // `localparam type b_t = a_t`: r11u205dec TP/t15,
+                    // v11u278repro VT/vt04, v11u548repro PP/p16) reached only
+                    // an object golden does not have and stays as it was.
+                    if (!srcTp9->isOverridden() &&
+                        (tps.isOverridden() || !fixOn(577, "R11V577_TPRELAYINST_OFF")))
+                        noteTpRelayRefs577(e9->second, joinPath(prefix, tps.name),
+                                           tpCaWritesWhole577(body, tps));
                     currentScope = savedCS;
                     syntaxRefPrefix = savedPfx;
                     paramTsOwnerFull9 = savedPTO20;

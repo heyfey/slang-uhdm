@@ -1300,4 +1300,24 @@ inline bool& genericPortNoMp574() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 577
+// § tpRelayCopyRefChainName577: the bound references of the copy an
+// elaborated type parameter takes when its override names another type
+// parameter, with the name the reader computes through the copy when the copy
+// stays parented at the type parameter (`<type parameter full name>.<tail>`)
+// and when a continuous assignment of the instance's definition unparents it
+// (`<tail>`, caUnparents).  Applied just before the database is written
+// (uhdm_main.cpp).
+struct TpRelayRef577 {
+    UHDM::ref_obj* ref = nullptr;
+    const UHDM::typespec* root = nullptr;
+    std::string parented;
+    std::string unparented;
+    bool caUnparents = false;
+};
+inline std::vector<TpRelayRef577>& tpRelayRefs577() {
+    static std::vector<TpRelayRef577> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3827. Cases in the gate: 38565, tied to one law 37314, listed with `?`
+Laws: 3833. Cases in the gate: 38678, tied to one law 37427, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3153;
-laws with cases in the gate: 2829.
+laws with cases in the gate: 2835.
 
 ## 1. Laws
 
@@ -8771,6 +8771,7 @@ laws with cases in the gate: 2829.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq RangeSelect Rggen Scoreboard Scr1 Scr1SvTests SeqDriver SimpleUVM TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u290repro/cases/H/h01_unary r11u290repro/cases/H/h02_and r11u290repro/cases/H/h03_whole r11u290repro/cases/H/h04_ternary r11u290repro/cases/H/h05_shift_partsel r11u290repro/cases/H/h06_partsel_only r11u290repro/cases/H/h07_func_arg r11u290repro/cases/H/h08_always r11u290repro/cases/H/h09_two_dim r11u290repro/cases/H/h10_idx_op r11u290repro/cases/H/h11_const_idx r11u290repro/cases/H/h12_nested_member r11u290repro/cases/H/h13_gen r11u290repro/cases/H/h17_concat r11u290repro/cases/H/h18_nda v11u290repro/cases/VH/vh01_sub_single v11u290repro/cases/VH/vh02_local_idx v11u290repro/cases/VH/vh03_lhs_const v11u290repro/cases/VH/vh04_param_idx v11u290repro/cases/VH/vh05_nested_idx v11u290repro/cases/VH/vh06_packed_struct_arr v11u290repro/cases/VH/vh07_eq_compare v11u290repro/cases/VH/vh09_iface_member v11u290repro/cases/VH/vh10_partsel_tail v11u290repro/cases/VH/vh11_partsel_tail_whole
 - cases in the evidence (tools/probe/): r11u290repro/cases/H/h14_two_inst/dut.sv r11u290repro/cases/H/h16_iface/dut.sv v11u290repro/cases/VH/vh08_gen_inst/dut.sv v11u290repro/cases/VH/vh12_proc_ctl/dut.sv
+- also mentioned by: r11u577repro
 
 ### `elabCaConstLhsSized191`
 - commits: c029f423b 706ab5216
@@ -8805,6 +8806,14 @@ laws with cases in the gate: 2829.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10oth5repro r10rgg9repro r11u301repro r11u475repro r11u489repro r11u522repro r11u533repro r11u572repro
+
+### `elabCaSysCallRhsKeepsDef577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u577repro/cases/BS/b01_bits_rhs r11u577repro/cases/BS/b02_plain_path_rhs r11u577repro/cases/BS/b03_op_rhs r11u577repro/cases/BS/b04_func_rhs r11u577repro/cases/BS/b07_plain_path_member_idx r11u577repro/cases/BS/b09_plain_path_sub v11u577repro/cases/BS/a01_signed_unsized v11u577repro/cases/BS/a02_signed_plain v11u577repro/cases/BS/a03_countones v11u577repro/cases/BS/a04_unsigned_sized v11u577repro/cases/BS/a05_clog2 v11u577repro/cases/BS/a09_bits_unsized_arg v11u577repro/cases/BS/a10_two_level v11u577repro/cases/BS/a11_lhs_typed_var v11u577repro/cases/BS/a12_delay_lit
+- cases in the evidence (tools/probe/): r11u577repro/cases/BS/b05_bits_in_op/dut.sv r11u577repro/cases/BS/b06_bits_select_lhs/dut.sv r11u577repro/cases/BS/b08_sub_inst/dut.sv r11u577repro/cases/BS/b10_delay_ref/dut.sv v11u577repro/cases/BS/a07_gen_scope/dut.sv v11u577repro/cases/BS/a08_genvar_idx/dut.sv
 
 ### `elabCaTernaryArmInstall92`
 - commits: 6efe8882d 368d0810a 5c6cea7ca
@@ -9495,10 +9504,10 @@ laws with cases in the gate: 2829.
 - commits: 31739f79c 2dcbc596f 576b21fa2
 - pass: r11u163repro (verified by r11v163repro)
 - switches: R11U160_TPUSEDEF_OFF R11U163_FNPNETFILE_OFF R11U163_OFF R11U163_TPDEFNAME_OFF R11U163_TPDIMDEF_OFF
-- source: src/ParamEmit.cpp(1)
+- source: src/ParamEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u163repro/cases/nd/n03 r11u163repro/cases/nd/n07 r11u163repro/cases/nd/n08 r11u170verify/cases/cx/x01 r11u170verify/cases/cx/x02 r11u170verify/cases/cx/x09 r11u170verify/cases/nd/n03 r11u170verify/cases/nd/n04 r11u170verify/cases/nd/n05 r11v163repro/cases/tp/g01 r11v163repro/cases/tp/g02 r11v163repro/cases/tp/g03 r11v163repro/cases/tp/g04 r11v163repro/cases/tp/g07 r11v163repro/cases/tp/g08 r11v163repro/cases/tp/g09 r11v163repro/cases/tp/g10 r11v163repro/cases/tp/g11
 - cases in the evidence (tools/probe/): r11u163repro/cases/nd/n09/dut.sv r11u170verify/cases/cx/x08/dut.sv
-- also mentioned by: r11u169repro r11u170verify
+- also mentioned by: r11u169repro r11u170verify r11u577repro
 
 ### `elabTpNamedElemDimDefNamed163`
 - commits: 576b21fa2
@@ -11747,6 +11756,7 @@ laws with cases in the gate: 2829.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): r11u282repro/cases/I/lp_cast_l_for r11u282repro/cases/I/lp_cast_l_if r11u282repro/cases/I/lp_cast_s_for r11u282repro/cases/I/lp_cast_s_if r11u282repro/cases/I/lp_cast_w_for r11u282repro/cases/I/lp_cast_w_if r11u282repro/cases/I/mp_cast_l_for r11u282repro/cases/I/mp_cast_l_if r11u282repro/cases/I/mp_cast_s_for r11u282repro/cases/I/mp_cast_s_if r11u282repro/cases/I/mp_cast_w_for r11u282repro/cases/I/mp_cast_w_if r11u282repro/cases/I/pk_cast_l_for r11u282repro/cases/I/pk_cast_l_if r11u282repro/cases/I/pk_cast_s_for r11u282repro/cases/I/pk_cast_s_if r11u282repro/cases/I/pk_cast_w_for r11u282repro/cases/I/pk_cast_w_if v11u282repro/cases/VC/vc01_cast_lit_sel v11u282repro/cases/VC/vc02_cast_param_sel_if v11u282repro/cases/VC/vc03_cast_outer_whole v11u282repro/cases/VC/vc04_cast_pkparam_sel v11u282repro/cases/VC/vc05_cast_typedef_sel v11u282repro/cases/VN/vn09_body_netdecl_cast
 - cases in the evidence (tools/probe/): v11u282repro/cases/VC/vc06_cast_signed_sel/dut.sv
+- also mentioned by: r11u577repro
 
 ### `genCaCastOperandParentScopeBind94`
 - commits: d7c6e813b
@@ -11755,6 +11765,14 @@ laws with cases in the gate: 2829.
 - corpus tests: Earlgrey
 - cases in the gate (tests/probe/): r10earl94repro/g1_cast94 r10earl94repro/g3_kind94 r10earl94repro/g6_depth94 r10earl94repro/g7_flat94 r10v94repro/v4_ctx94
 - cases in the evidence (tools/probe/): r10earl94repro/g2_ctx94.sv r10earl94repro/g4_pool94.sv r10earl94repro/g5_fence94.sv r10v94repro/v1_iarr94.sv r10v94repro/v2_kind94.sv r10v94repro/v3_home94.sv r10v94repro/v5_par94.sv r10v94repro/v6_hier94.sv
+
+### `genCaCastOrphanOperandNames577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u577repro/cases/CO/c02_gen_cast_ref r11u577repro/cases/CO/c04_gen_plain_lhs_ctl r11u577repro/cases/CO/c05_gen_cast_partsel r11u577repro/cases/CO/c06_gen_local_lhs r11u577repro/cases/CO/c07_mod_sel_lhs r11u577repro/cases/CO/c08_gen_sub_inst r11u577repro/cases/CO/c09_gen_sel_lhs_ips r11u577repro/cases/CO/c10_mod_sel_lhs_ips_ctl r11u577repro/cases/CO/c11_gen_ips_no_cast_ctl r11u577repro/cases/CO/c12_gen_ips_in_op_cast v11u577repro/cases/CO/d01_minus_colon v11u577repro/cases/CO/d04_var_index_base v11u577repro/cases/CO/d05_member_base_ips v11u577repro/cases/CO/d07_ips_param_width v11u577repro/cases/CO/d08_two_ips_op v11u577repro/cases/CO/d09_namesake_ancestor v11u577repro/cases/CO/d10_nested_gen v11u577repro/cases/CO/d11_if_gen
+- cases in the evidence (tools/probe/): r11u577repro/cases/CO/c01_gen_enum_cast_ips/dut.sv r11u577repro/cases/CO/c03_gen_cast_op/dut.sv v11u577repro/cases/CO/d02_signed_cast/dut.sv v11u577repro/cases/CO/d03_type_cast_typedef/dut.sv v11u577repro/cases/CO/d06_elem_base_ips/dut.sv v11u577repro/cases/CO/d12_unsigned_sys_ctl/dut.sv
 
 ### `genCaCastRhsOwnLocalLhsNoBind118`
 - commits: f7a771435
@@ -11773,7 +11791,7 @@ laws with cases in the gate: 2829.
 - corpus tests: Earlgrey Rggen arb_idx_cast ibex_pmp
 - cases in the gate (tests/probe/): r11u198repro/cases/K/k01_module r11u198repro/cases/K/k02_for_sel r11u198repro/cases/K/k03_for1_whole r11u198repro/cases/K/k04_if_sel r11u198repro/cases/K/k06_for_tparam r11u198repro/cases/K/k07_for_nested r11u198repro/cases/K/k10_for_typedef r11u198repro/cases/K/k11_if_whole r11u198repro/cases/K/k12_for_ifnested_tparam r11u198repro/cases/K/k13_module_sel r11u198repro/cases/K/k14_for_genlocal r11u198repro/cases/K/k15_if_member r11u198repro/cases/K/k16_for_concat r11u198repro/cases/K/k17_for_bitsel r11u198repro/cases/K/k19_for_castcast r11u198repro/cases/K/k20_for_unary r11u198repro/cases/K/k21_for_psel r11u198repro/cases/K/k22_for_genlocal_namesake r11u198repro/cases/K/k23_ancestor_namesake r11u204verify/cases/K/k1 r11u204verify/cases/K/k3 v11u198repro/cases/K/x04_child_depth2 v11u198repro/cases/K/x06_twolevel v11u198repro/cases/K/x08_implicit v11u198repro/cases/K/x09_psel_of_bitsel v11u198repro/cases/K/x11_child_if_depth3 v11u198repro/cases/K/x12_genvar_idx_multi v11u198repro/cases/K/x13_typedef_cast_concat v11u198repro/cases/K/x15_sibling_namesake v11u198repro/cases/K/x16_psel_target v11u198repro/cases/K/x17_hopfold_in_cast
 - cases in the evidence (tools/probe/): r11u198repro/cases/K/k05_for_castop/dut.sv r11u198repro/cases/K/k08_for_signed/dut.sv r11u198repro/cases/K/k09_for_proc/dut.sv r11u198repro/cases/K/k18_for_tern/dut.sv r11u204verify/cases/K/k2/dut.sv v11u198repro/cases/K/x01_delay_param/dut.sv v11u198repro/cases/K/x02_delay_const/dut.sv v11u198repro/cases/K/x03_signed_cast/dut.sv v11u198repro/cases/K/x05_binop_operand/dut.sv v11u198repro/cases/K/x07_netdecl/dut.sv v11u198repro/cases/K/x10_param_operand/dut.sv v11u198repro/cases/K/x14_unsigned_cast_ternary/dut.sv v11u198repro/cases/K/x18_call_in_cast/dut.sv v11u198repro/cases/K/x19_varsel_idx_ref/dut.sv
-- also mentioned by: r11u204verify
+- also mentioned by: r11u204verify r11u577repro
 
 ### `genCaCastTdAliasScopedName304`
 - commits: ad91a30fc
@@ -13823,7 +13841,7 @@ laws with cases in the gate: 2829.
 - corpus tests: hier_path
 - cases in the gate (tests/probe/): r11u178repro/cases/cs/c01_module r11u178repro/cases/cs/c02_class r11u178repro/cases/cs/c03_contassign r11u178repro/cases/hp/h01_mid_class r11u178repro/cases/hp/h02_last_class r11u178repro/cases/hp/h03_first_pkgfn r11u178repro/cases/hp/h04_mid_modfn r11u178repro/cases/hp/h05_mid_module r11u178repro/cases/hp/h07_method_arg_mid r11u178repro/cases/hp/h08_ops_class r11u178repro/cases/hp/h09_nested_idx r11u178repro/cases/hp/m01_module_shapes r11u178repro/cases/hp/m02_contassign r11u178repro/cases/hp/m03_genscope r11u178repro/cases/hp/m06_modtask r11u178repro/cases/hp/m07_idx_kinds r11u178repro/cases/hp/m08_lvalues r11u178repro/cases/hp/m11_first_kinds r11u178repro/cases/hp/m12_lv_first_kinds r11u185verify/cases/HP/h01_three_select_chain r11u185verify/cases/HP/h02_idx_method_call r11u185verify/cases/HP/h04_member_sel_lvalue_nba r11u185verify/cases/HP/h05_const_param_idx r11u185verify/cases/HP/h06_streaming_lvalue r11u185verify/cases/HP/h07_incdec_two_selects r11u185verify/cases/HP/h08_ca_op_two_select r11u185verify/cases/HP/h09_compound_lvalue r11u185verify/cases/X/x05_castclone_twosel_rhs r11v178repro/cases/hd/d01_packed_arr r11v178repro/cases/hd/d03_comb_loop r11v178repro/cases/hd/d04_ff_lvalue r11v178repro/cases/hx/x02_nba_ff r11v178repro/cases/hx/x03_task_out r11v178repro/cases/hx/x04_event_wait r11v178repro/cases/hx/x06_class_chain r11v178repro/cases/hx/x08_genfor r11v178repro/cases/hx/x10_concat_disp r11v178repro/cases/hx/x11_three_level r11v178repro/cases/hx/x12_macro r11v178repro/cases/hx/x13_idx_kinds2 r11v178repro/cases/hx/x14_classarr r11v178repro/cases/hx/x20_sub_inst_port r11v178repro/cases/hx/x22_base_incdec
 - cases in the evidence (tools/probe/): r11u178repro/cases/hp/h06_two_mid_class/dut.sv r11u178repro/cases/hp/h10_contexts/dut.sv r11u178repro/cases/hp/m04_pkgfn/dut.sv r11u178repro/cases/hp/m05_class/dut.sv r11u178repro/cases/hp/m09_net_base/dut.sv r11u178repro/cases/hp/m10_iface/dut.sv r11u185verify/cases/HP/h03_idx_hierpath_with_idx/dut.sv r11u185verify/cases/X/x01_genmp_idx_actual/dut.sv r11u185verify/cases/X/x02_progmp_idx_actual/dut.sv r11v178repro/cases/hx/x05_multidim/dut.sv r11v178repro/cases/hx/x07_foreach/dut.sv r11v178repro/cases/hx/x09_param_idx/dut.sv r11v178repro/cases/hx/x15_pkgfn_ops/dut.sv r11v178repro/cases/hx/x16_iface_task/dut.sv
-- also mentioned by: r11u181repro r11u185verify r11u198repro r11u310repro
+- also mentioned by: r11u181repro r11u185verify r11u198repro r11u310repro r11u577repro
 
 ### `hierPathSelIdxCloneKeepsElem178v`
 - commits: 80a1c2af2
@@ -13833,7 +13851,7 @@ laws with cases in the gate: 2829.
 - corpus tests: hier_path
 - cases in the gate (tests/probe/): r11u185verify/cases/HK/k01_pre_post_incdec r11u185verify/cases/HK/k02_ca_cast_concat_call r11u185verify/cases/HK/k03_compound_comb r11u185verify/cases/HP/h07_incdec_two_selects r11u185verify/cases/HP/h08_ca_op_two_select r11u185verify/cases/HP/h09_compound_lvalue r11u185verify/cases/X/x05_castclone_twosel_rhs r11v178repro/cases/hk/k01_incdec r11v178repro/cases/hk/k03_contassign_ref r11v178repro/cases/hk/k04_ca_rhs_kinds r11v178repro/cases/hk/k05_nested_packed r11v178repro/cases/hk/k06_lvalue_kinds
 - cases in the evidence (tools/probe/): r11v178repro/cases/hk/k02_incdec_ctx/dut.sv
-- also mentioned by: r11u185verify r11u290repro
+- also mentioned by: r11u185verify r11u290repro r11u577repro
 
 ### `hierSelConstWidthSuffices17`
 - commits: none on this branch
@@ -14349,7 +14367,7 @@ laws with cases in the gate: 2829.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq Rggen Scoreboard SeqDriver SimpleUVM hier_path scopes
 - cases in the gate (tests/probe/): r11u244repro/cases/L/i07 r11u244repro/cases/L/l01 r11u244repro/cases/L/l02 r11u244repro/cases/L/l03 r11u244repro/cases/L/l04 r11u244repro/cases/L/l05 r11u244repro/cases/L/l07 r11u244repro/cases/L/l08 r11u244repro/cases/L/l10 r11u244repro/cases/L/l11 r11u244repro/cases/L/l13 r11u244repro/cases/L/l14 r11u244repro/cases/L/l15 r11u244repro/cases/L/l16 r11u244repro/cases/L/l17 r11u244repro/cases/L/l18 r11u244repro/cases/L/m01 r11u244repro/cases/L/m02 r11u244repro/cases/L/m03 r11u244repro/cases/L/m05 r11u244repro/cases/X/x01 r11u244repro/cases/X/x02 r11u244repro/cases/X/x03 r11u244repro/cases/X/x04 v11u244repro/cases/A/a01_firstsel v11u244repro/cases/A/a02_ff_lv v11u244repro/cases/A/a03_nested v11u244repro/cases/A/a04_ips_rv v11u244repro/cases/A/a06_gen v11u244repro/cases/A/a08_constslot v11u244repro/cases/A/a09_cls3 v11u244repro/cases/A/a11_import_copy v11u244repro/cases/A/a12_implicit v11u244repro/cases/A/a13_cls_firstsel v11u244repro/cases/X/x03_named_unlinked
 - cases in the evidence (tools/probe/): r11u244repro/cases/L/l06/dut.sv r11u244repro/cases/L/l09/dut.sv r11u244repro/cases/L/l12/dut.sv r11u244repro/cases/L/l19/dut.sv r11u244repro/cases/L/m04/dut.sv v11u244repro/cases/A/a05_ifc/dut.sv v11u244repro/cases/A/a07_portconn/dut.sv v11u244repro/cases/A/a10_thissuper/dut.sv v11u244repro/cases/A/a14_cls_forms2/dut.sv v11u244repro/cases/A/a15_gen_scopes/dut.sv v11u244repro/cases/X/x01_specbound/dut.sv
-- also mentioned by: r11u306repro v11u258repro
+- also mentioned by: r11u306repro r11u577repro v11u258repro
 
 ### `hpSelIdxPkgFoldTsOwner236`
 - commits: 0a1c70e07
@@ -17046,6 +17064,14 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10earl75repro r11u314repro
 
+### `ipsWidthPathTrailBare577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U574_OFF R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u577repro/cases/WP/w01_fn_width_param_path r11u577repro/cases/WP/w02_always_width_param_path r11u577repro/cases/WP/w03_fn_width_bare_path r11u577repro/cases/WP/w04_fn_base_param_path r11u577repro/cases/WP/w05_fn_width_plain_sel v11u577repro/cases/WP/x01_ca_module v11u577repro/cases/WP/x02_one_level v11u577repro/cases/WP/x03_base_and_width_paths v11u577repro/cases/WP/x04_minus_colon v11u577repro/cases/WP/x05_width_op v11u577repro/cases/WP/x06_elem_base v11u577repro/cases/WP/x07_lhs_width v11u577repro/cases/WP/x08_gen_scope
+- cases in the evidence (tools/probe/): v11u577repro/cases/WP/x09_pkg_param_path/dut.sv
+
 ### `ipsWidthPfxByPathInModule552`
 - commits: ec1944fdc
 - pass: r11u552repro (verified by v11u552repro)
@@ -17784,6 +17810,14 @@ laws with cases in the gate: 2829.
 - cases in the gate (tests/probe/): r11u312repro/cases/LS/ls01_base r11u312repro/cases/LS/ls02_op r11u312repro/cases/LS/ls03_tern r11u312repro/cases/LS/ls04_terfalse r11u312repro/cases/LS/ls05_member r11u312repro/cases/LS/ls06_nba r11u312repro/cases/LS/ls07_compound r11u312repro/cases/LS/ls08_incdec r11u312repro/cases/LS/ls09_trail_ctl r11u312repro/cases/LS/ls10_rvalue_ctl r11u312repro/cases/LS/ls11_callarg r11u312repro/cases/LS/ls12_deep r11u312repro/cases/LS/ls14_args r11u312repro/cases/LS/ls15_selidx r11u312repro/cases/LS/ls16_var_ctl v11u312repro/cases/VQ/vq01_op v11u312repro/cases/VQ/vq02_member_recv v11u312repro/cases/VQ/vq03_2d v11u312repro/cases/VQ/vq04_member2 v11u312repro/cases/VQ/vq05_postinc v11u312repro/cases/VQ/vq06_deep_recv v11u312repro/cases/VQ/vq07_strlen v11u312repro/cases/VQ/vq09_terntrue v11u312repro/cases/VQ/vq10_ternfalse v11u312repro/cases/VQ/vq11_compound v11u312repro/cases/VQ/vq12_harr v11u312repro/cases/VQ/vq13_put v11u312repro/cases/VQ/vq14_fnwrap v11u312repro/cases/VQ/vq15_cast v11u312repro/cases/VQ/vq16_nba_ctl
 - cases in the evidence (tools/probe/): r11u312repro/cases/LS/ls13_concat/dut.sv v11u312repro/cases/VQ/vq08_this/dut.sv
 - also mentioned by: r11u314repro
+
+### `lvMidSelTrailSelDoubled577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u577repro/cases/GS/s01_gen_always_trail_bs r11u577repro/cases/GS/s02_mod_always_trail_bs r11u577repro/cases/GS/s03_gen_always_trail_member r11u577repro/cases/GS/s04_gen_always_short_trail_bs r11u577repro/cases/GS/s05_gen_ff_trail_bs r11u577repro/cases/GS/s06_gen_always_nomid_trail_bs r11u577repro/cases/GS/s07_gen_ca_trail_bs r11u577repro/cases/GS/s08_for_gen_always_trail_bs r11u577repro/cases/GS/s09_gen_initial_trail_bs r11u577repro/cases/GS/s10_mod_ca_trail_bs r11u577repro/cases/GS/s11_mod_ca_nomid_trail_bs r11u577repro/cases/GS/s12_gen_ca_nomid_trail_bs v11u577repro/cases/GS/m03_range_trail_ca v11u577repro/cases/GS/m05_net_base v11u577repro/cases/GS/m06_three_members v11u577repro/cases/GS/m08_nonblocking_gen v11u577repro/cases/GS/m09_port_base_ca v11u577repro/cases/GS/m10_concat_lhs v11u577repro/cases/GS/m11_two_mid_sels v11u577repro/cases/GS/m13_task_lhs v11u577repro/cases/GS/m14_base_sel_ctl v11u577repro/cases/GS/m15_unpacked_mid
+- cases in the evidence (tools/probe/): v11u577repro/cases/GS/m02_part_trail_ca/dut.sv v11u577repro/cases/GS/m07_func_local/dut.sv v11u577repro/cases/GS/m12_param_idx_gen/dut.sv
 
 ### `lvNestShapeMidIdxAtSel310`
 - commits: ad7db986e
@@ -18702,7 +18736,7 @@ laws with cases in the gate: 2829.
 - corpus tests: 1DUnpackedArray BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u317repro/cases/CM/m02_mod_cast_idx_op r11u317repro/cases/CM/m03_mod_cast_ips_base r11u317repro/cases/CM/m04_mod_sel_in_idx_op r11u317repro/cases/CM/m05_mod_2d_op r11u317repro/cases/VR/r12_program_child_idxsel v11u317repro/cases/VD/vd16_cast_in_2d_mod v11u317repro/cases/VE/ve04_mod_top_nested_sel v11u317repro/cases/VE/ve09_mod_two_nested v11u317repro/cases/VE/ve12_mod_nested_concat v11u317repro/cases/VE/ve13_mod_three_level v11u317repro/cases/VE/ve14_mod_opidx_inner v11u317repro/cases/VE/ve20_mod_refidx_inner v11u317repro/cases/VE/ve22_program_nested_op
 - cases in the evidence (tools/probe/): v11u317repro/cases/VE/ve11_mod_param_nested/dut.sv
-- also mentioned by: r11u319repro
+- also mentioned by: r11u319repro r11u577repro
 
 ### `modConnIdxNestedNamesGen317`
 - commits: 0fe8b3bb5
@@ -18751,6 +18785,14 @@ laws with cases in the gate: 2829.
 - cases in the evidence (tools/probe/): v11u319repro/cases/VA/va04_modarr_bs_leaf/dut.sv v11u319repro/cases/VB/vb06_bs_inst_array/dut.sv v11u319repro/cases/VF/vf02_m_bs_member_idx/dut.sv v11u319repro/cases/VF/vf04_m_bs_member_plus/dut.sv v11u319repro/cases/VF/vf08_m_bs_call_plus/dut.sv
 - also mentioned by: r11u457repro
 
+### `modConnVarSelTrailSelName577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u577repro/cases/PS/p01_gen_out r11u577repro/cases/PS/p02_mod_in_sig_idx r11u577repro/cases/PS/p03_mod_const_idx r11u577repro/cases/PS/p05_ips_trail r11u577repro/cases/PS/p06_three_dim r11u577repro/cases/PS/p07_gen_in r11u577repro/cases/PS/p08_gen_sig_idx r11u577repro/cases/PS/p09_op_actual r11u577repro/cases/PS/p10_iface_ctl v11u577repro/cases/PS/q01_minus_colon v11u577repro/cases/PS/q02_three_idx_part v11u577repro/cases/PS/q03_two_insts v11u577repro/cases/PS/q05_ips_expr_base v11u577repro/cases/PS/q06_port_array v11u577repro/cases/PS/q08_iface_port v11u577repro/cases/PS/q09_iface_inst_conn v11u577repro/cases/PS/q11_packed_2d v11u577repro/cases/PS/q12_single_bit_trail v11u577repro/cases/PS/q13_ips_sel_base v11u577repro/cases/PS/q15_ips_cast_base
+- cases in the evidence (tools/probe/): r11u577repro/cases/PS/p04_param_bound/dut.sv v11u577repro/cases/PS/q04_ips_param_width/dut.sv v11u577repro/cases/PS/q07_gen_genvar_ips/dut.sv v11u577repro/cases/PS/q10_part_in_gen_var_idx/dut.sv v11u577repro/cases/PS/q14_ips_op_base_gen/dut.sv
+
 ### `modConnVarSelWholeNames319`
 - commits: fceeb8230
 - pass: r11u319repro (verified by v11u319repro)
@@ -18759,6 +18801,7 @@ laws with cases in the gate: 2829.
 - corpus tests: 1DUnpackedArray BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u319repro/cases/GX/x01_program_vs_whole r11u319repro/cases/GX/x03_forgen_vs_genvar r11u319repro/cases/GX/x07_two_level_mid r11u319repro/cases/GX/x15_vs_unpacked r11u319repro/cases/VS/m01_vs_ref_first r11u319repro/cases/VS/m02_vs_ref_second r11u319repro/cases/VS/m03_vs_two_refs r11u319repro/cases/VS/m04_vs_cast_idx r11u319repro/cases/VS/m05_vs_op_idx r11u319repro/cases/VS/m06_vs_sel_idx r11u319repro/cases/VS/m07_vs_const_ctl r11u319repro/cases/VS/m08_vs_gen_ref r11u319repro/cases/VS/m10_vs_op_ref_idx r11u319repro/cases/VS/m12_vs_unary r11u319repro/cases/VS/m14_vs_nested_two r11u319repro/cases/VS/m15_vs_positional r11u319repro/cases/VS/m16_vs_pkg_qual_ctl v11u319repro/cases/VA/va08_bind_vs v11u319repro/cases/VE/ve17_vs_genvar_scope v11u319repro/cases/VE/ve18_vs_nonansi v11u319repro/cases/VE/ve19_vs_case_gen v11u319repro/cases/VE/ve20_vs_two_children v11u319repro/cases/VN/vn01_vs_prog v11u319repro/cases/VN/vn05m_vs_3d v11u319repro/cases/VN/vn07m_vs_tern v11u319repro/cases/VN/vn09_vs_mid_level v11u319repro/cases/VN/vn10_vs_mid_twice v11u319repro/cases/VN/vn12_vs_sys_mod v11u319repro/cases/VN/vn13_vs_bitsel_idx v11u319repro/cases/VN/vn16_vs_two_refs_sum v11u319repro/cases/VN/vn17_vs_gen_mod v11u319repro/cases/VN/vn18_vs_forgen v11u319repro/cases/VN/vn20_vs_local_wire v11u319repro/cases/VN/vn23_vs_cast_second_m
 - cases in the evidence (tools/probe/): r11u319repro/cases/GX/x09_inst_array_vs/dut.sv v11u319repro/cases/VA/va03_modarr_vs_sys/dut.sv v11u319repro/cases/VE/ve15_vs_struct_idx/dut.sv v11u319repro/cases/VF/vf12_m_vs_call_idx/dut.sv v11u319repro/cases/VN/vn06m_vs_param_second/dut.sv v11u319repro/cases/VN/vn08_vs_positional_mod/dut.sv v11u319repro/cases/VN/vn11m_vs_unpacked/dut.sv
+- also mentioned by: r11u577repro
 
 ### `modCopyImportsFirst453`
 - commits: e10018e37
@@ -25182,7 +25225,7 @@ laws with cases in the gate: 2829.
 - commits: c24699f1f
 - pass: r11u140repro (verified by r11v140repro)
 - switches: R11U140_DEFFILL_OFF R11U140_FEFILE_OFF R11U140_LHSARRTS_OFF R11U140_LVIDX_OFF R11U140_LVTRAIL_OFF R11U140_MULTIDECL_OFF R11U140_OFF R11U140_PATOPSPAN_OFF R11U140_PKGREFMD_OFF R11U140_PKGTDCAST_OFF R11U140_REPLCNTFILE_OFF R11U140_STREAMBRACE_OFF R11U140_SYSUNARY_OFF
-- source: src/ExprEmit.cpp(1)
+- source: src/ExprEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u140repro/plv/l02_packed_arr_base r11u149verify/cases/plt/n01_loopvar_base r11u149verify/cases/plt/n02_deep_chain r11u149verify/cases/plt/n03_if_else r11v140repro/plv/v01_ff_basesel r11v140repro/plv/v02_basesel_mid r11v140repro/plv/v04_basesel_const r11v140repro/plv/v05_task r11v140repro/plv/v07_basesel_opidx r11v140repro/plv/v09_2d_trail r11v140repro/plv/v12_2d_mid_basesel r11v140repro/plv/v16_nb_basesel_opidx
 - cases in the evidence (tools/probe/): r11u140repro/plv/l03_unpacked_2d/dut.sv r11u140repro/plv/l04_unpacked_1d/dut.sv r11u140repro/plv/l10_unp_const_base/dut.sv r11v140repro/plv/v03_basesel_ips/dut.sv r11v140repro/plv/v13_iface_arr/dut.sv r11v140repro/plv/v14_class/dut.sv r11v140repro/plv/v15_unpacked_base/dut.sv
 - also mentioned by: r11u149verify
@@ -29767,10 +29810,10 @@ laws with cases in the gate: 2829.
 - commits: 3e06cad25
 - pass: r11u146repro (verified by v11u146repro)
 - switches: R11U146_CASTKEYFILE_OFF R11U146_CLSTDPKG_OFF R11U146_ESCCOL_OFF R11U146_MODARRBOUND_OFF R11U146_OFF R11U146_PATHBASE_OFF R11U146_PORTEXPRDEF_OFF R11U146_PORTEXPRLOC_OFF R11U146_PORTINIT_OFF R11U146_TFARGTD_OFF R11U146_TPCALHS_OFF R11U146_TPSTRUCTKW_OFF R11U146_UCPIF_OFF R11U146_UCPLOC_OFF R11U148_E2_OFF R11U148_EP_OFF R11U148_EV_OFF R11U148_E_OFF R11U148_I_OFF
-- source: src/TypeEmit.cpp(2)
+- source: src/ParamEmit.cpp(1) src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u146repro/grid/tn/k10_localparam_type r11u146repro/grid/tn/k1_ca r11u146repro/grid/tn/k2_noca r11u146repro/grid/tn/k3_sel_lhs r11u146repro/grid/tn/k4_var r11u146repro/grid/tn/k5_sub_override r11u146repro/grid/tn/k6_sub_default r11u146repro/grid/tn/k7_clog r11u146repro/grid/tn/k8_gen_ca r11u146repro/grid/tn/k9_packed_of_T r11u153verify/cases/tn/j01_two_param_bound r11u153verify/cases/tn/j02_packed_2d r11u153verify/cases/tn/j03_gen_local_net r11u153verify/cases/tn/j05_nonansi r11u153verify/cases/tn/j07_unpacked_of_T r11u153verify/cases/tn/j09_program r11u153verify/cases/tn/j12_genfor_local_net r11u153verify/cases/tn/j13_genlocal_and_module_ctl v11u146repro/cases/tn/k1_mixed v11u146repro/cases/tn/k2_gen v11u146repro/cases/tn/k3_clog v11u146repro/cases/tn/k4_widthover v11u146repro/cases/tn/k5_var v11u146repro/cases/tn/k6_iface v11u146repro/cases/tn/k7_twotp v11u146repro/cases/tn/k8_ifarr v11u146repro/cases/tn/k9_iface_port
 - cases in the evidence (tools/probe/): r11u153verify/cases/tn/j04_typedef_of_tp/dut.sv r11u153verify/cases/tn/j06_elab/dut.sv
-- also mentioned by: r11u153verify
+- also mentioned by: r11u153verify r11u577repro
 
 ### `tpDefaultEndTopTwin149v`
 - commits: 98aa49db1
@@ -30052,6 +30095,14 @@ laws with cases in the gate: 2829.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM hier_path
 - cases in the gate (tests/probe/): r11u281repro/cases/TR/r01_same_type_override r11u281repro/cases/TR/r02_bit_then_logic r11u281repro/cases/TR/r03_same_override_body_net r11u281repro/cases/TR/r04_override_then_default r11u281repro/cases/TR/r05_default_then_override r11u281repro/cases/TR/r07_ordered_same_ctl r11u281repro/cases/TR/r08_macro_override r11u281repro/cases/TR/r09_genblk r11u281repro/cases/TR/r10_nested_parent_override r11u281repro/cases/TR/r11_signed_same v11u281repro/cases/VR/vr01_inst_array_same v11u281repro/cases/VR/vr05_override_in_header v11u281repro/cases/VR/vr06_parent_default_passthrough v11u281repro/cases/VR/vr07_two_level_same v11u281repro/cases/VR/vr08_multiline_override v11u281repro/cases/VR/vr09_same_plus_unpacked_net v11u281repro/cases/VR/vr10_signed_vs_unsigned v11u281repro/cases/VR/vr11_crlf_same v11u281repro/cases/VR/vr12_bind_inst v11u281repro/cases/VR/vr13_parent_named_child_ordered_same v11u281repro/cases/VR/vr14_parent_named_child_unnamed
 - cases in the evidence (tools/probe/): r11u281repro/cases/TR/r06_typedef_override/dut.sv r11u281repro/cases/TR/r12_interface_port/dut.sv r11u281repro/cases/TR/r13_type_ref_ctl/dut.sv v11u281repro/cases/VR/vr02_named_same_then_ordered_diff/dut.sv v11u281repro/cases/VR/vr03_ordered_diff_then_named_same/dut.sv v11u281repro/cases/VR/vr04_pkg_typedef_same/dut.sv
+
+### `tpRelayCopyRefChainName577`
+- commits: none on this branch
+- pass: r11u577repro (verified by v11u577repro)
+- switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF
+- source: src/ParamEmit.cpp(3) uhdm_main.cpp(3)
+- cases in the gate (tests/probe/): r11u577repro/cases/TR/t01_relay_ca r11u577repro/cases/TR/t02_relay_comb r11u577repro/cases/TR/t03_relay_selwrite r11u577repro/cases/TR/t04_noassign r11u577repro/cases/TR/t05_mid_assign r11u577repro/cases/TR/t07_overridden_mid r11u577repro/cases/TR/t08_direct_default r11u577repro/cases/TR/t09_relay_op_bound r11u577repro/cases/TR/t10_two_leaves r11u577repro/cases/TR/t11_leaf_ca_other_type r11u577repro/cases/TR/t12_leaf_ca_in_gen r11u577repro/cases/TR/t13_leaf_local_var v11u577repro/cases/TR/r01_positional v11u577repro/cases/TR/r02_two_mids_diff v11u577repro/cases/TR/r03_two_mids_same v11u577repro/cases/TR/r04_gen_leaf v11u577repro/cases/TR/r07_struct_member_cast_bits v11u577repro/cases/TR/r08_signed_range_op v11u577repro/cases/TR/r09_pkg_param v11u577repro/cases/TR/r11_leaf_overridden_top v11u577repro/cases/TR/r12_ca_concat_lhs v11u577repro/cases/TR/r13_mid_uses_too v11u577repro/cases/TR/r15_two_leaves_one_writes v11u577repro/cases/TR/r16_struct_default v11u577repro/cases/TR/r17_in_module_share
+- cases in the evidence (tools/probe/): r11u577repro/cases/TR/t06_two_hops/dut.sv v11u577repro/cases/TR/r05_local_typedef_default/dut.sv v11u577repro/cases/TR/r06_packed_typedef_arr/dut.sv v11u577repro/cases/TR/r10_net_decl_assign/dut.sv v11u577repro/cases/TR/r14_ca_via_alias/dut.sv
 
 ### `tpRetBindsDefault535`
 - commits: 03e609fab
@@ -34303,6 +34354,7 @@ lists it under the law).
 | r11u573repro |  | `elabParamCallFoldsPoison573` `pkgStructCallRefFolds573` | 16 | 13 |
 | r11u574repro |  | `ansiPortPackedArrFullSpan574` `connIpsBaseFoldFirstOperand574` `defGenPsBoundSel574` `elseArmPromotedKeepsSpan574` `gateTermConstParentGate574` `ifaceFirstOrderedPathSel574` `ifacePortViewSuKeyword574` `letElabCloneActualParent574` `pkgEnumTfArgParamCloneFollows574` `ppNoFormalAllActuals574` `psConstBoundBitSelWhole574` | 102 | 10 |
 | r11u575repro |  | `paramFoldSelBin575` `paramRootCondReads575` | 107 | 96 |
+| r11u577repro |  | `elabCaSysCallRhsKeepsDef577` `genCaCastOrphanOperandNames577` `ipsWidthPathTrailBare577` `lvMidSelTrailSelDoubled577` `modConnVarSelTrailSelName577` `tpRelayCopyRefChainName577` | 54 | 8 |
 | r11u578repro |  | `caConcatUnsizedOperandNoFold578` `caIpsBaseNameRead578` `caTimeLitRhsLiteral578` `childParamIpsDynShares578` `genProcIpsOperandDeclTsClone578` | 40 | 11 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
@@ -34743,6 +34795,7 @@ lists it under the law).
 | v11u573repro | r11u573repro | `elabParamCallFoldsPoison573` `partSelectStillPoisons573` `pkgStructCallRefFolds573` | 26 | 22 |
 | v11u574repro | r11u574repro | `ansiPortPackedArrFullSpan574` `connIpsBaseFoldFirstOperand574` `defGenPsBoundSel574` `elseArmPromotedKeepsSpan574` `gateTermConstParentGate574` `ifaceFirstOrderedPathSel574` `ifacePortViewSuKeyword574` `letElabCloneActualParent574` `pkgEnumTfArgParamCloneFollows574` `ppNoFormalAllActuals574` `psConstBoundBitSelWhole574` | 114 | 33 |
 | v11u575repro | r11u575repro | `paramFoldSelBin575` `paramRootCondReads575` | 53 | 99 |
+| v11u577repro | r11u577repro | `elabCaSysCallRhsKeepsDef577` `genCaCastOrphanOperandNames577` `ipsWidthPathTrailBare577` `lvMidSelTrailSelDoubled577` `modConnVarSelTrailSelName577` `tpRelayCopyRefChainName577` | 59 | 18 |
 | v11u578repro | r11u578repro | `caConcatUnsizedOperandNoFold578` `caIpsBaseNameRead578` `caTimeLitRhsLiteral578` `childParamIpsDynShares578` `genProcIpsOperandDeclTsClone578` | 75 | 20 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |

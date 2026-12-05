@@ -3612,9 +3612,61 @@ static void modConnIdxNestedNames317(UHDM::any* x, const std::string& port) {
         auto* vs = (UHDM::var_select*)x;
         std::string fn = port + "." + std::string(vs->VpiName());
         setR(vs, fn, "var_select");
+        // § modConnVarSelTrailSelName577 (r11u577, R11U577_VSTRAILSEL_OFF;
+        // tests/probe/r11u577repro/cases/PS) — the TRAILING part select or
+        // indexed part select of that select is named through it too.
+        // Surelog stores no full name on either (CompileExpression.cpp:
+        // 5336-5340 stores a part_select's only for a `::` name), so the
+        // reader computes it from the chain: the select itself
+        // `<port>.<select>.<name>` (uhdm2rtlil inst_arr_dyn_read `.q_o(arr[i]
+        // [7:0])` work@inst_arr_dyn_read.g[0].u.q_o.arr.arr, grid PS p01-p08),
+        // an indexed part select's base and width references
+        // `<port>.<select>.<name>` (UHDM's ComputeFullName skips the indexed
+        // part select's name for a ref_obj child, BaseClass.cpp:136-139:
+        // p05 `arr[k][j +: 8]` work@dut.u.d_i.arr.j) and a part select's
+        // bound references through the part select.  Ours kept the names the
+        // select's build stored through the instantiating scope
+        // (work@inst_arr_dyn_read.g[0].arr.arr).
         if (auto* es = vs->Exprs())
-            for (auto* e : *es)
+            for (auto* e : *es) {
+                if (e && (e->UhdmType() == UHDM::uhdmpart_select ||
+                          e->UhdmType() == UHDM::uhdmindexed_part_select) &&
+                    lawOn(577, "R11U577_VSTRAILSEL_OFF")) {
+                    auto* ro = (UHDM::ref_obj*)e;
+                    const std::string sn = fn + "." + std::string(ro->VpiName());
+                    lawTrace(577, "§ modConnVarSelTrailSelName577", sn);
+                    ro->VpiFullName(sn);
+                    if (e->UhdmType() == UHDM::uhdmpart_select) {
+                        auto* ps = (UHDM::part_select*)e;
+                        nest(ps->Left_range(), sn, true);
+                        nest(ps->Right_range(), sn, true);
+                    }
+                    else {
+                        // (v11u577, R11V577_IPSOPBASE_OFF; grid
+                        // tests/probe/v11u577repro/cases/PS) — the skip of
+                        // BaseClass.cpp:136-139 drops the indexed part
+                        // select's name for a ref_obj CHILD only: a base or
+                        // width that is an operation or a select names its
+                        // references through the indexed part select
+                        // (`arr[k][j*4 +: 8]`, `arr[k][j+7 -: 8]`: golden
+                        // `work@dut.u.d_i.arr.arr.j`).
+                        auto* ips = (UHDM::indexed_part_select*)e;
+                        auto via577v = [&](UHDM::any* x) -> const std::string& {
+                            if (x && x->UhdmType() != UHDM::uhdmref_obj &&
+                                x->UhdmType() != UHDM::uhdmconstant &&
+                                fixOn(577, "R11V577_IPSOPBASE_OFF")) {
+                                lawTrace(577, "§ modConnVarSelTrailSelName577 ips operand", sn);
+                                return sn;
+                            }
+                            return fn;
+                        };
+                        nest(ips->Base_expr(), via577v(ips->Base_expr()), true);
+                        nest(ips->Width_expr(), via577v(ips->Width_expr()), true);
+                    }
+                    continue;
+                }
                 nest(e, fn, true);
+            }
         return;
     }
     default:

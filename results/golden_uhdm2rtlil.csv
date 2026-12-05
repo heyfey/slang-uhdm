@@ -677,8 +677,8 @@ ff_shift_indexed_partsel_param_width,default,CMP_EQUAL,,,equal
 ff_shift_indexed_partsel_param_width,testflags,CMP_EQUAL,,,equal
 ff_two_dyn_unpacked_writes_arms,default,CMP_EQUAL,,,equal
 ff_two_dyn_unpacked_writes_arms,testflags,CMP_EQUAL,,,equal
-ff_whole_array_reset_varselect_elem_write,default,STRICT_NOTEQUAL,differ:fullname(32),,differ:fullname(32)
-ff_whole_array_reset_varselect_elem_write,testflags,STRICT_NOTEQUAL,differ:fullname(32),,differ:fullname(32)
+ff_whole_array_reset_varselect_elem_write,default,CMP_EQUAL,,,equal
+ff_whole_array_reset_varselect_elem_write,testflags,CMP_EQUAL,,,equal
 fib,default,SLANG_REJECT,third_party/uhdm2rtlil/test/fib/dut.sv:55:27: error: reference to non-constant variable 'off' is not allowed in a constant expression,,
 fib,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/fib/dut.sv:55:27: error: reference to non-constant variable 'off' is not allowed in a constant expression,,
 fib_initial,default,CMP_EQUAL,,,equal
@@ -801,8 +801,8 @@ func_formal_shadowed_by_genvar,default,CMP_EQUAL,,,equal
 func_formal_shadowed_by_genvar,testflags,CMP_EQUAL,,,equal
 func_formal_shadows_module,default,CMP_EQUAL,,,equal
 func_formal_shadows_module,testflags,CMP_EQUAL,,,equal
-func_formal_struct_field_select_rmw,default,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
-func_formal_struct_field_select_rmw,testflags,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
+func_formal_struct_field_select_rmw,default,CMP_EQUAL,,,equal
+func_formal_struct_field_select_rmw,testflags,CMP_EQUAL,,,equal
 func_if_cond_self_determined,default,CMP_EQUAL,,,equal
 func_if_cond_self_determined,testflags,CMP_EQUAL,,,equal
 func_incomplete_case_default,default,CMP_EQUAL,,,equal
@@ -1105,8 +1105,8 @@ genscope_select_write_scoped_base,default,CMP_EQUAL,,,equal
 genscope_select_write_scoped_base,testflags,CMP_EQUAL,,,equal
 genscope_struct_array_elem_field_case_write,default,CMP_EQUAL,,,equal
 genscope_struct_array_elem_field_case_write,testflags,CMP_EQUAL,,,equal
-genscope_struct_array_elem_member_write,default,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
-genscope_struct_array_elem_member_write,testflags,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
+genscope_struct_array_elem_member_write,default,CMP_EQUAL,,,equal
+genscope_struct_array_elem_member_write,testflags,CMP_EQUAL,,,equal
 genscope_struct_member,default,CMP_EQUAL,,,equal
 genscope_struct_member,testflags,CMP_EQUAL,,,equal
 genscope_two_procs_same_reg,default,CMP_EQUAL,,,equal
@@ -1461,8 +1461,8 @@ initval,default,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: er
 initval,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: error: redefinition of 'foo' [-Wredefinition],,
 inside_wildcard_pattern_member,default,CMP_NOTEQUAL,decompile:,,
 inside_wildcard_pattern_member,testflags,CMP_NOTEQUAL,decompile:,,
-inst_arr_dyn_read,default,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
-inst_arr_dyn_read,testflags,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
+inst_arr_dyn_read,default,CMP_EQUAL,,,equal
+inst_arr_dyn_read,testflags,CMP_EQUAL,,,equal
 inst_array_port_slice,default,CMP_EQUAL,,,equal
 inst_array_port_slice,testflags,CMP_EQUAL,,,equal
 inst_name_module_prefix_boundary,default,CMP_EQUAL,,,equal
@@ -2031,8 +2031,8 @@ param_packed_3d_elem_override,default,CMP_NOTEQUAL,decompile:,,
 param_packed_3d_elem_override,testflags,CMP_NOTEQUAL,decompile:,,
 param_packed_array_subst,default,CMP_EQUAL,,,equal
 param_packed_array_subst,testflags,CMP_EQUAL,,,equal
-param_port_bare_type,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
-param_port_bare_type,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+param_port_bare_type,default,CMP_EQUAL,,,equal
+param_port_bare_type,testflags,CMP_EQUAL,,,equal
 param_shadows_wildcard_import,default,CMP_NOTEQUAL,decompile:,,
 param_shadows_wildcard_import,testflags,CMP_NOTEQUAL,decompile:,,
 param_struct_field_bitsel,default,CMP_EQUAL,,,equal

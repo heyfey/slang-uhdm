@@ -5230,6 +5230,7 @@ void drainHpSelIdxTrail244(UHDM::Serializer& s) {
     if (!lawOn(244, "R11U244_HPIDXTRAIL_OFF"))
         return;
     std::vector<UHDM::ref_obj*> hits;
+    std::set<const UHDM::ref_obj*> widthHits577;  // § ipsWidthPathTrailBare577
     std::function<void(UHDM::any*, int)> walk = [&](UHDM::any* e, int d) {
         if (!e || d > 8)
             return;
@@ -5278,7 +5279,31 @@ void drainHpSelIdxTrail244(UHDM::Serializer& s) {
             // `s.d[t.k +: 2]`, golden `work@top.s.d[+:2].d.k`)
             else if (el && el->UhdmType() == UHDM::uhdmindexed_part_select) {
                 walk((UHDM::any*)((UHDM::indexed_part_select*)el)->Base_expr(), 0);
+                // § ipsWidthPathTrailBare577 (r11u577, R11U577_IPSWIDTHBARE_OFF;
+                // tests/probe/r11u577repro/cases/WP) — the WIDTH keeps the
+                // path's trailing reference bare.  Golden names a parameter
+                // path written as the width (`r.id[0 +: C.u.w-1]`, `[0 +:
+                // C.u.w]`; in a function and in an always block, grid WP
+                // w01-w03; uhdm2rtlil func_formal_struct_field_select_rmw
+                // `Cfg.u.memIdWidth`) `w` alone, where the same path as the
+                // base reads the chain (w04 `work@dut.f.r.id[+:4].id.w`).
+                // Ours read the chain in both.  Surelog's
+                // compileSelectExpression builds a member path storing every
+                // element's bare name (CompileExpression.cpp:1700-1710
+                // `r1->VpiFullName(name)`, :1796-1799
+                // `r2->VpiFullName(field_name)`).  Traced (v11u577, gdb on
+                // ref_obj::VpiFullName(string_view), WP w03 against w04): the
+                // width is a constant_expression, compiled through
+                // compileSelectExpression (`ps_parameter_identifier
+                // constant_select`), which stores `C`, `u`, `w`; the base is
+                // an expression, compiled through compileComplexFuncCall,
+                // which stores `C` and `u` but not the last element, so its
+                // name is read from the chain.
+                size_t w577 = hits.size();
                 walk((UHDM::any*)((UHDM::indexed_part_select*)el)->Width_expr(), 0);
+                if (lawOn(577, "R11U577_IPSWIDTHBARE_OFF"))
+                    for (size_t k = w577; k < hits.size(); k++)
+                        widthHits577.insert(hits[k]);
             }
         }
     }
@@ -5304,6 +5329,10 @@ void drainHpSelIdxTrail244(UHDM::Serializer& s) {
     int set258 = 0;
     for (auto* r : hits) {
         std::string want = chainFullName175(r);
+        if (widthHits577.count(r)) {
+            want = std::string(r->VpiName());
+            lawTrace(577, "§ ipsWidthPathTrailBare577", want);
+        }
         std::string have(r->VpiFullName());
         if (want.empty() || have == want) {
             lawTrace(244, "hpSelIdxPathTrailByChain244_same");
@@ -5704,6 +5733,26 @@ static bool castRhsClearable198(UHDM::any* o, UHDM::any* top,
             auto* ps = (UHDM::part_select*)o;
             return castRhsClearable198((UHDM::any*)ps->Left_range(), top, out, depth + 1) &&
                    castRhsClearable198((UHDM::any*)ps->Right_range(), top, out, depth + 1);
+        }
+        case UHDM::uhdmindexed_part_select: {
+            // § genCaCastOrphanOperandNames577 (r11u577,
+            // R11U577_CASTORPHANOPS_OFF; tests/probe/r11u577repro/cases/CO)
+            // — an INDEXED part select below the cast is the same orphan's
+            // (`assign q[...] = T'(x[j*8 +: 8])`, `T'(x[s*8 +: 8] ^ z)`):
+            // golden reads its name alone (`x`), the references in its base
+            // `x.s` (UHDM keeps the select's name above an operation), a
+            // reference beside it its bare name (uhdm2rtlil
+            // ff_whole_array_reset_varselect_elem_write `we_flat`,
+            // `we_flat.s`; grid CO c06 c08 c09 c12): UhdmWriter.cpp:2243
+            // hands the clone these operands without re-parenting them.
+            // Before, the law declined the whole cast and ours named every
+            // object by the generate scope.
+            if (!lawOn(577, "R11U577_CASTORPHANOPS_OFF"))
+                return false;
+            out.push_back(o);
+            auto* ips = (UHDM::indexed_part_select*)o;
+            return castRhsClearable198((UHDM::any*)ips->Base_expr(), top, out, depth + 1) &&
+                   castRhsClearable198((UHDM::any*)ips->Width_expr(), top, out, depth + 1);
         }
         case UHDM::uhdmoperation: {
             auto* op = (UHDM::operation*)o;
@@ -21263,11 +21312,29 @@ UHDM::hier_path* UhdmExporter::emitMixedHierPath(const Expression& expr,
          lawOn(181, "R11U181_LVCLASS_OFF") && (lawTrace(181, "LVCLASS"), true));
     // § hierPathSelIdxCloneKeepsElem178v — the inc/dec operand and the
     // elaborated cont-assign clone keep the index at its bit_select.
+    // § elabCaSysCallRhsKeepsDef577 (r11u577, R11U577_SYSCALLCA_OFF;
+    // tests/probe/r11u577repro/cases/BS) — the clone is the operation arm's
+    // only: UhdmWriter::writeCont_assign (UhdmWriter.cpp:2094-2300) clones
+    // the assignment when its RHS is an operation, and for a system call
+    // RHS (`assign w = $bits(a[k].strb)`) it only adds the call's typespec
+    // and keeps the definition's object, whose index hangs at the path
+    // (golden `k` reads `work@dut.k`, BitsSelectedMember `app_id`
+    // `work@dut.app_id`; ours `work@dut.a[k].strb.k`).  Such an elaborated
+    // assignment parents its path indices as the definition view does.
+    bool sysCallCa577 = false;
+    if (contAssignView == 2 && caRhs516()) {
+        const Expression& r577 = stripImplicitConv(*caRhs516());
+        if (r577.kind == ExpressionKind::Call && r577.as<CallExpression>().isSystemCall() &&
+            lawOn(577, "R11U577_SYSCALLCA_OFF")) {
+            sysCallCa577 = true;
+            lawTrace(577, "§ elabCaSysCallRhsKeepsDef577");
+        }
+    }
     const bool keep178v =
         (fixOn(178, "R11V178_INCDEC_OFF") &&
          (incDecOperand124() == &expr ||
           incDecOperand124() == &stripImplicitConv(expr))) ||
-        (fixOn(178, "R11V178_ELABCA_OFF") && contAssignView == 2);
+        (fixOn(178, "R11V178_ELABCA_OFF") && contAssignView == 2 && !sysCallCa577);
     std::vector<Comp> comps;
     const Expression* cur = &expr;
     std::vector<Sel> pendingSels; // collected outer-to-inner
@@ -21721,6 +21788,7 @@ UHDM::hier_path* UhdmExporter::emitMixedHierPath(const Expression& expr,
                     bool keepElem290 = false;
                     if (((UHDM::any*)ix)->UhdmType() == UHDM::uhdmref_obj &&
                         !selIdx79 && mid79 && !inLhs && contAssignView == 2 &&
+                        !sysCallCa577 &&
                         fixOn(178, "R11V178_ELABCA_OFF") &&
                         lawOn(178, "R11U178_MIDIDX_OFF")) {
                         if (lawOn(290, "R11U290_BASEIDXELEM_OFF")) {
@@ -22063,6 +22131,39 @@ UHDM::hier_path* UhdmExporter::emitMixedHierPath(const Expression& expr,
                 (void)bs->VpiFullName();
                 if (!streamOrIdx181 || nestRd181v)
                     noteLvSelChain181(bs);
+                if (auto* ix =
+                        emitExpr(*sel.sel, bs, prefix + "." + dotted, netMap))
+                    bs->VpiIndex((UHDM::expr*)ix);
+            }
+            else if (inLhs && lastMember && !baseSelMode &&
+                     std::any_of(comps.begin() + 1, comps.begin() + i,
+                                 [](const Comp& c) { return !c.sels.empty(); }) &&
+                     lawOn(577, "R11U577_LVMIDSELTRAIL_OFF")) {
+                // § lvMidSelTrailSelDoubled577 (r11u577; grid
+                // tests/probe/r11u577repro/cases/GS) — an lvalue path whose
+                // trailing member is selected AFTER a selected member
+                // (`l.ops[1].e[1] = a`): golden spans the member through its
+                // index and reads the chain (`work@dut.l.ops[1].e[1].e`
+                // 6:19-23) in a continuous assignment at module scope (s10)
+                // and in a generate scope (s07), and in a process of a
+                // generate scope (s01 s05 s08 s09; uhdm2rtlil
+                // genscope_struct_array_elem_member_write), as the module
+                // body's process does (s02, the process arm above).  Ours
+                // took the arm below (index span, dotted name `l.ops[1].e[1]`),
+                // which golden keeps where no member before the trailing one
+                // is selected (s06 s11 s12, unchanged) and for a selected
+                // base (§ procLvBaseSelTrailAtIdx140's shape).  Surelog stores
+                // the dotted name only where CompileHelper.cpp:2723-2741 pops a
+                // trailing ref_obj of a net assignment's path; the chain name
+                // golden shows is UHDM's ComputeFullName (BaseClass.cpp:100-161)
+                // on a bit_select with none stored.  Why the mid select moves
+                // the path off that arm is not traced: the rule is the grid's.
+                // (No name is frozen here: a generate scope's process is
+                // emitted before its block reaches the scope, so the chain
+                // is read when the database is read, as golden's is; a
+                // frozen name read `work@dut.l.ops[1].e[1].e`, s01.)
+                lawTrace(577, "§ lvMidSelTrailSelDoubled577", dottedAt);
+                setLoc(bs, SourceRange(comp.nameSpan.start(), sel.selEnd));
                 if (auto* ix =
                         emitExpr(*sel.sel, bs, prefix + "." + dotted, netMap))
                     bs->VpiIndex((UHDM::expr*)ix);
@@ -29969,6 +30070,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             break;
                         case UHDM::uhdmpart_select:
                             ((UHDM::part_select*)o)->VpiFullName(fn198);
+                            break;
+                        case UHDM::uhdmindexed_part_select:  // § genCaCastOrphanOperandNames577
+                            ((UHDM::indexed_part_select*)o)->VpiFullName(fn198);
+                            lawTrace(577, "§ genCaCastOrphanOperandNames577", fn198);
                             break;
                         default:
                             break;
