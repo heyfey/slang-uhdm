@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3839. Cases in the gate: 38779, tied to one law 37528, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3159;
+Laws with a commit on this branch: 3166;
 laws with cases in the gate: 2839.
 
 ## 1. Laws
@@ -20542,7 +20542,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): r11u299repro/cases/NA/n05_td_arr/dut.sv v11u299repro/cases/VN/vn01_explicit_portexpr/dut.sv v11u299repro/cases/VN/vn03_iface/dut.sv v11u299repro/cases/VN/vn06_body_redecl/dut.sv v11u299repro/cases/VN/vn13_ansi_ctl/dut.sv
 
 ### `nonReduceOpArgBare201`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u201repro (verified by v11u201repro)
 - switches: R11U175_FULLNAME_OFF R11U200_FOLDDEPTH_OFF R11U200_GENBITS_OFF R11U200_NEWARRHP_OFF R11U200_OFF R11U200_UNITFOLD_OFF R11U201_CLSBOUND_OFF R11U201_MARGNEST_OFF R11U201_NEWARRLAST_OFF R11U201_NONRED_OFF R11U201_OFF R11U201_OPARG_OFF R11U201_SELIDXCALL_OFF R11U201_SYSARG_OFF R11V198_VSSYS_OFF
 - source: src/ExprEmit.cpp(1)
@@ -21826,7 +21826,7 @@ laws with cases in the gate: 2839.
 - also mentioned by: r11u170verify r11u416repro
 
 ### `patArgConstAbstain576v`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/ExprEmit.cpp(2)
@@ -23766,7 +23766,7 @@ laws with cases in the gate: 2839.
 - also mentioned by: r11u180repro r11u185verify r11u192repro r11u227repro
 
 ### `pkgPatternCallArgTs576`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/ExprEmit.cpp(3)
@@ -24220,7 +24220,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): r11u492repro/cases/Q/q15_unpacked_formal/dut.sv r11u492repro/cases/Q/q27_byte_td/dut.sv r11u492repro/cases/Q/q33_clone_in_writer/dut.sv r11u492repro/cases/Q/q34_clone_in_other_importer/dut.sv r11u492repro/cases/Q/q35_clone_no_import_writer/dut.sv r11u492repro/cases/RC/rc07_nested_expr/dut.sv
 
 ### `pkgRetTopCallArgFormalTs8`
-- commits: 79efb6474
+- commits: 36438646b 79efb6474
 - pass: r10buvm8repro
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(7) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(3)
 - corpus tests: BuildUVMPkg
@@ -28705,7 +28705,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): v11u409repro/cases/VI/vi02/dut.sv v11u409repro/cases/VI/vi14/dut.sv
 
 ### `tdElemMultiDimAbstain576v`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/TypeEmit.cpp(3)
@@ -28713,7 +28713,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): r11u576repro/cases/AD/ad01/dut.sv? r11u576repro/cases/AD/ad02/dut.sv? r11u576repro/cases/AD/ad03/dut.sv? r11u576repro/cases/AD/ad04/dut.sv? r11u576repro/cases/AD/ad05/dut.sv? r11u576repro/cases/AD/ad06/dut.sv? r11u576repro/cases/AD/ad07/dut.sv? r11u576repro/cases/AD/ad08/dut.sv? r11u576repro/cases/EX/ex02/dut.sv? r11u576repro/cases/EX/ex03/dut.sv? r11u576repro/cases/EX/ex04/dut.sv? r11u576repro/cases/PA/pa01/dut.sv? r11u576repro/cases/PA/pa02/dut.sv? r11u576repro/cases/PA/pa03/dut.sv? r11u576repro/cases/PA/pa04/dut.sv? r11u576repro/cases/PA/pa05/dut.sv? r11u576repro/cases/PA/pa06/dut.sv? r11u576repro/cases/PA/pa07/dut.sv? r11u576repro/cases/PA/pa08/dut.sv? r11u576repro/cases/PA/pa09/dut.sv? r11u576repro/cases/PA/pa10/dut.sv? r11u576repro/cases/PA/pa11/dut.sv? r11u576repro/cases/PA/pa12/dut.sv? r11u576repro/cases/TD/td01/dut.sv? r11u576repro/cases/TD/td02/dut.sv? r11u576repro/cases/TD/td04/dut.sv? r11u576repro/cases/TD/td05/dut.sv? r11u576repro/cases/TD/td06/dut.sv? r11u576repro/cases/TD/td07/dut.sv? v11u576repro/cases/OP/andc/dut.sv? v11u576repro/cases/OP/ashla/dut.sv? v11u576repro/cases/OP/ashlb/dut.sv? v11u576repro/cases/OP/ashlc/dut.sv? v11u576repro/cases/OP/ashra/dut.sv? v11u576repro/cases/OP/ashrb/dut.sv? v11u576repro/cases/OP/ashrc/dut.sv? v11u576repro/cases/OP/ceqc/dut.sv? v11u576repro/cases/OP/cnec/dut.sv? v11u576repro/cases/OP/conda/dut.sv? v11u576repro/cases/OP/condb/dut.sv? v11u576repro/cases/OP/condc/dut.sv? v11u576repro/cases/OP/eqa/dut.sv? v11u576repro/cases/OP/eqb/dut.sv? v11u576repro/cases/OP/eqc/dut.sv? v11u576repro/cases/OP/insidea/dut.sv? v11u576repro/cases/OP/insideb/dut.sv? v11u576repro/cases/OP/insidec/dut.sv? v11u576repro/cases/OP/moda/dut.sv? v11u576repro/cases/OP/modb/dut.sv? v11u576repro/cases/OP/modc/dut.sv? v11u576repro/cases/OP/powa/dut.sv? v11u576repro/cases/OP/powb/dut.sv? v11u576repro/cases/OP/powc/dut.sv? v11u576repro/cases/OP/rxnora/dut.sv? v11u576repro/cases/OP/rxnorb/dut.sv? v11u576repro/cases/OP/rxnorc/dut.sv? v11u576repro/cases/OP/rxora/dut.sv? v11u576repro/cases/OP/rxorb/dut.sv? v11u576repro/cases/OP/rxorc/dut.sv? v11u576repro/cases/OP/shla/dut.sv? v11u576repro/cases/OP/shlb/dut.sv? v11u576repro/cases/OP/shlc/dut.sv? v11u576repro/cases/OP/streamc/dut.sv? v11u576repro/cases/OP/uminusa/dut.sv? v11u576repro/cases/OP/uminusb/dut.sv? v11u576repro/cases/OP/uminusc/dut.sv? v11u576repro/cases/OP/uplusc/dut.sv? v11u576repro/cases/OP/weqc/dut.sv? v11u576repro/cases/OP/wnec/dut.sv? v11u576repro/cases/OP/xnor1c/dut.sv? v11u576repro/cases/OP/xnor2c/dut.sv? v11u576repro/cases/TD/k2gen/dut.sv v11u576repro/cases/TD/k2genfor/dut.sv v11u576repro/cases/TD/k2param/dut.sv? v11u576repro/cases/TD/k2unpacked/dut.sv? v11u576repro/cases/TD/pk2tdtarget/dut.sv?
 
 ### `tdElemMultiDimCutWriteNets576v`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/TypeEmit.cpp(2)
@@ -28721,7 +28721,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): r11u576repro/cases/AD/ad01/dut.sv? r11u576repro/cases/AD/ad02/dut.sv? r11u576repro/cases/AD/ad03/dut.sv? r11u576repro/cases/AD/ad04/dut.sv? r11u576repro/cases/AD/ad05/dut.sv? r11u576repro/cases/AD/ad06/dut.sv? r11u576repro/cases/AD/ad07/dut.sv? r11u576repro/cases/AD/ad08/dut.sv? r11u576repro/cases/EX/ex02/dut.sv? r11u576repro/cases/EX/ex03/dut.sv? r11u576repro/cases/EX/ex04/dut.sv? r11u576repro/cases/PA/pa01/dut.sv? r11u576repro/cases/PA/pa02/dut.sv? r11u576repro/cases/PA/pa03/dut.sv? r11u576repro/cases/PA/pa04/dut.sv? r11u576repro/cases/PA/pa05/dut.sv? r11u576repro/cases/PA/pa06/dut.sv? r11u576repro/cases/PA/pa07/dut.sv? r11u576repro/cases/PA/pa08/dut.sv? r11u576repro/cases/PA/pa09/dut.sv? r11u576repro/cases/PA/pa10/dut.sv? r11u576repro/cases/PA/pa11/dut.sv? r11u576repro/cases/PA/pa12/dut.sv? r11u576repro/cases/TD/td01/dut.sv? r11u576repro/cases/TD/td02/dut.sv? r11u576repro/cases/TD/td04/dut.sv? r11u576repro/cases/TD/td05/dut.sv? r11u576repro/cases/TD/td06/dut.sv? r11u576repro/cases/TD/td07/dut.sv? v11u576repro/cases/OP/andc/dut.sv? v11u576repro/cases/OP/ashla/dut.sv? v11u576repro/cases/OP/ashlb/dut.sv? v11u576repro/cases/OP/ashlc/dut.sv? v11u576repro/cases/OP/ashra/dut.sv? v11u576repro/cases/OP/ashrb/dut.sv? v11u576repro/cases/OP/ashrc/dut.sv? v11u576repro/cases/OP/ceqc/dut.sv? v11u576repro/cases/OP/cnec/dut.sv? v11u576repro/cases/OP/conda/dut.sv? v11u576repro/cases/OP/condb/dut.sv? v11u576repro/cases/OP/condc/dut.sv? v11u576repro/cases/OP/eqa/dut.sv? v11u576repro/cases/OP/eqb/dut.sv? v11u576repro/cases/OP/eqc/dut.sv? v11u576repro/cases/OP/insidea/dut.sv? v11u576repro/cases/OP/insideb/dut.sv? v11u576repro/cases/OP/insidec/dut.sv? v11u576repro/cases/OP/moda/dut.sv? v11u576repro/cases/OP/modb/dut.sv? v11u576repro/cases/OP/modc/dut.sv? v11u576repro/cases/OP/powa/dut.sv? v11u576repro/cases/OP/powb/dut.sv? v11u576repro/cases/OP/powc/dut.sv? v11u576repro/cases/OP/rxnora/dut.sv? v11u576repro/cases/OP/rxnorb/dut.sv? v11u576repro/cases/OP/rxnorc/dut.sv? v11u576repro/cases/OP/rxora/dut.sv? v11u576repro/cases/OP/rxorb/dut.sv? v11u576repro/cases/OP/rxorc/dut.sv? v11u576repro/cases/OP/shla/dut.sv? v11u576repro/cases/OP/shlb/dut.sv? v11u576repro/cases/OP/shlc/dut.sv? v11u576repro/cases/OP/streamc/dut.sv? v11u576repro/cases/OP/uminusa/dut.sv? v11u576repro/cases/OP/uminusb/dut.sv? v11u576repro/cases/OP/uminusc/dut.sv? v11u576repro/cases/OP/uplusc/dut.sv? v11u576repro/cases/OP/weqc/dut.sv? v11u576repro/cases/OP/wnec/dut.sv? v11u576repro/cases/OP/xnor1c/dut.sv? v11u576repro/cases/OP/xnor2c/dut.sv? v11u576repro/cases/TD/k2func/dut.sv v11u576repro/cases/TD/k2ifc/dut.sv v11u576repro/cases/TD/k2member/dut.sv v11u576repro/cases/TD/k2param/dut.sv? v11u576repro/cases/TD/k2portnonansi/dut.sv v11u576repro/cases/TD/k2tdtarget/dut.sv v11u576repro/cases/TD/k2unpacked/dut.sv? v11u576repro/cases/TD/k2varkw/dut.sv v11u576repro/cases/TD/k2wirenoinit/dut.sv v11u576repro/cases/TD/pk2tdtarget/dut.sv?
 
 ### `tdElemMultiDimTs576`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/TypeEmit.cpp(4)
@@ -33294,7 +33294,7 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): none
 
 ### `xorCallArgReduces576`
-- commits: none on this branch
+- commits: 36438646b
 - pass: r11u576repro (verified by v11u576repro)
 - switches: R11U576_OFF R11U576_PKGPATARG_OFF R11U576_TDMULTIDIM_OFF R11U576_XORARG_OFF R11V576_OFF R11V576_PATPARAM_OFF R11V576_TDCUT_OFF R11V576_TDGEN_OFF R11V576_TDPKGNET_OFF
 - source: src/ExprEmit.cpp(2)
