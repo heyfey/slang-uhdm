@@ -51079,8 +51079,101 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             if (auto cIt0 = pkgImportCloneTs.find(&member);
                 cIt0 != pkgImportCloneTs.end())
                 share0 = cIt0->second;
-            else if (auto dIt0 = typedefTs.find(&ta); dIt0 != typedefTs.end())
+            else if (auto dIt0 = typedefTs.find(&ta); dIt0 != typedefTs.end()) {
                 share0 = dIt0->second;
+                // § pkgShadowedTdTopOwn587 (r11u587,
+                // R11U587_SHADOWTDTOP_OFF) — a typedef that an importing
+                // package's OWN typedef of the same name shadows (the import
+                // builds no copy of it, § pkgLocalTdBeatsImport541) is not
+                // the definition object in this package's elaborated
+                // listing: golden lists the elaborated typedef, its bounds
+                // reduced, as it does for the typedef of a package nobody
+                // imports.  Surelog's wildcard import emplaces the home
+                // package's datatypes into the importer's map before the
+                // local typedef overwrites the name
+                // (DesignComponent.cpp:108-117, CompileHelper.cpp:163-168,
+                // :686-692), so the home package's datatype was compiled in
+                // the importer's elaboration like every other one.  Golden
+                // grid tools/probe/r11u587repro/cases/e: a struct whose
+                // member is an enum (e02) or a vector typedef (e08), a
+                // vector (e11), an enum (e13) shadowed in the importer:
+                // `logic [2-1:0]` reads constant INT:1 in the elaborated
+                // listing, ours the definition's `2-1` operation;
+                // unshadowed (e06) the importer's copy already carries it.
+                // Falls through to the fresh elaborated build below.
+                // An ENUM abstains: the fresh build below keeps the
+                // definition's unreduced base there (residue cases e/e10,
+                // e/e13 of the README).
+                if (ta.getCanonicalType().kind != SymbolKind::EnumType &&
+                    lawOn(587, "R11U587_SHADOWTDTOP_OFF"))
+                    for (auto* ip587 : comp.getPackages())
+                        if (ip587 && ip587 != &pkg &&
+                            pkgLocalTdNamed541(*ip587, member)) {
+                            bool imports587 = false;
+                            for (auto& im587 : ip587->members())
+                                if (im587.kind == SymbolKind::WildcardImport &&
+                                    im587.as<WildcardImportSymbol>()
+                                            .getPackage() == &pkg)
+                                    imports587 = true;
+                            if (!imports587)
+                                continue;
+                            // A package that a MODULE, INTERFACE or PROGRAM
+                            // also wildcard-imports abstains: that import
+                            // re-parents the shared object, which golden
+                            // keeps (probe v11u259repro VM/vm02_local_shadow_td:
+                            // q::f's `slice.path` reads
+                            // `work@ifc.p::slice_t.path`; cases e/e15*
+                            // against e/e14).
+                            bool designImp587 = false;
+                            for (auto& tree587 : comp.getSyntaxTrees()) {
+                                std::function<void(const syntax::SyntaxNode&, bool)> w587 =
+                                    [&](const syntax::SyntaxNode& n, bool inDesign) {
+                                        if (designImp587)
+                                            return;
+                                        auto k = n.kind;
+                                        if (k == syntax::SyntaxKind::ModuleDeclaration ||
+                                            k == syntax::SyntaxKind::InterfaceDeclaration ||
+                                            k == syntax::SyntaxKind::ProgramDeclaration)
+                                            inDesign = true;
+                                        else if (k == syntax::SyntaxKind::PackageDeclaration ||
+                                                 k == syntax::SyntaxKind::ClassDeclaration)
+                                            inDesign = false;
+                                        if (k == syntax::SyntaxKind::PackageImportItem) {
+                                            auto& it587 =
+                                                n.as<syntax::PackageImportItemSyntax>();
+                                            if (inDesign &&
+                                                it587.package.valueText() == pkg.name &&
+                                                it587.item.kind == parsing::TokenKind::Star)
+                                                designImp587 = true;
+                                            return;
+                                        }
+                                        for (size_t i = 0; i < n.getChildCount(); i++)
+                                            if (auto* c = n.childNode(i))
+                                                w587(*c, inDesign);
+                                    };
+                                // § pkgShadowedTdTopOwn587, the verifier's
+                                // clause (v11u587, R11V587_UNITIMP_OFF): a
+                                // wildcard import at COMPILATION-UNIT level
+                                // reaches every design element after it and
+                                // abstains like one inside a module: golden
+                                // re-parents the shared member there too
+                                // (v11u587repro VS/s20_unit_imp_func reads
+                                // `work@top.p::slice_t.path`; VS/s21, the
+                                // same without the unit import, reads
+                                // `p::p::slice_t::path` and the law acts).
+                                w587(tree587->root(),
+                                     fixOn(587, "R11V587_UNITIMP_OFF"));
+                            }
+                            if (designImp587)
+                                break;
+                            lawTrace(587, "§ pkgShadowedTdTopOwn587",
+                                     std::string(pkg.name) + "::" +
+                                         std::string(ta.name) + " shadowed in " +
+                                         std::string(ip587->name));
+                            share0 = nullptr;
+                            break;
+                        }
+            }
             // NOTE § pkgImportClassTdClone50 — THIS is the `continue` that keeps a
             // CLASS-HANDLE typedef of an imported package away from the class-
             // handle listing arm at :18999 (traced on arm a7: `share17672

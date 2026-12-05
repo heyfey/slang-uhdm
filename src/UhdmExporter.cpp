@@ -22518,6 +22518,8 @@ UHDM::design* UhdmExporter::exportDesign() {
     // so an instance-view array_var's typespec wins over the port's — and only
     // an array whose leaf is a NET (no array_var) falls back to the port's.
     // Both are minted after the statement, hence the deferred bind.
+    std::map<std::string, const UHDM::module_inst*> elabInstByDef587;
+    bool elabInstByDef587Built = false;
     for (auto& pf : pendingForeachArrayTs) {
         if (pf.rt->Actual_typespec())
             continue;
@@ -22531,6 +22533,118 @@ UHDM::design* UhdmExporter::exportDesign() {
                     pt->Typespec()->Actual_typespec()->UhdmType() ==
                         UHDM::uhdmarray_typespec)
                     act = pt->Typespec()->Actual_typespec();
+        // § foreachElabDeclTs587 (R11U587_FEELABDECL_OFF; the predicate and
+        // the measurement are at the StmtEmit site): no array_typespec
+        // found, the reference binds what the ELABORATED instance declares
+        // under the name (Surelog UhdmWriter.cpp lateTypedefBinding, the
+        // module_inst arm: Variables, found even with no typespec, then a
+        // Net, then a Port, each with a typespec: golden binds the net's
+        // element typespec T of `input T [3:0] d`, not the port's whole
+        // declaration, although the writer's source reads Ports first, grid
+        // FG/inport_tdpk), the definition's statement the first elaborated
+        // instance's in depth-first order.
+        auto fe587 = foreachElabDeclRefs587().find(pf.rt);
+        if (!act && fe587 != foreachElabDeclRefs587().end() && pf.mod) {
+            if (!elabInstByDef587Built) {
+                elabInstByDef587Built = true;
+                std::function<void(UHDM::module_inst*)> walk587;
+                std::function<void(UHDM::gen_scope*)> walkGs587 =
+                    [&](UHDM::gen_scope* g) {
+                        if (auto* ms = g->Modules())
+                            for (auto* m : *ms)
+                                walk587(m);
+                        if (auto* gas = g->Gen_scope_arrays())
+                            for (auto* ga : *gas)
+                                if (auto* gss = ga->Gen_scopes())
+                                    for (auto* gs : *gss)
+                                        walkGs587(gs);
+                    };
+                walk587 = [&](UHDM::module_inst* m) {
+                    elabInstByDef587.emplace(std::string(m->VpiDefName()), m);
+                    if (auto* ms = m->Modules())
+                        for (auto* c : *ms)
+                            walk587(c);
+                    if (auto* gas = m->Gen_scope_arrays())
+                        for (auto* ga : *gas)
+                            if (auto* gss = ga->Gen_scopes())
+                                for (auto* gs : *gss)
+                                    walkGs587(gs);
+                };
+                // The elaborated tops (d->TopModules() is set from this
+                // vector after the drains).
+                for (auto* t : *topMods)
+                    if (t && t->UhdmType() == UHDM::uhdmmodule_inst)
+                        walk587(t);
+            }
+            const UHDM::module_inst* ei587 = nullptr;
+            bool defView587 = false;
+            if (auto* am587 = d->AllModules())
+                for (auto* dm : *am587)
+                    if (dm == pf.mod)
+                        defView587 = true;
+            if (!defView587)
+                ei587 = (const UHDM::module_inst*)pf.mod;
+            else if (auto e587 = elabInstByDef587.find(
+                         std::string(pf.mod->VpiDefName()));
+                     e587 != elabInstByDef587.end())
+                ei587 = e587->second;
+            bool found587 = false;
+            const UHDM::typespec* ts587 = nullptr;
+            const UHDM::ref_typespec* decl587 = nullptr;
+            if (ei587) {
+                const std::string_view nm587 = pf.sym->name;
+                if (auto* vs = ei587->Variables())
+                    for (auto* v : *vs)
+                        if (v->VpiName() == nm587 &&
+                            v->UhdmType() != UHDM::uhdmref_var &&
+                            v->UhdmType() != UHDM::uhdmref_obj) {
+                            found587 = true;
+                            if (auto* rt = v->Typespec()) {
+                                decl587 = rt;
+                                ts587 = rt->Actual_typespec();
+                            }
+                            break;
+                        }
+                if (!found587)
+                    if (auto* ns = ei587->Nets())
+                        for (auto* n : *ns)
+                            if (n->VpiName() == nm587 && n->Typespec()) {
+                                found587 = true;
+                                ts587 = n->Typespec()->Actual_typespec();
+                                decl587 = n->Typespec();
+                                break;
+                            }
+                if (!found587)
+                    if (auto* ps = ei587->Ports())
+                        for (auto* p : *ps)
+                            if (p->VpiName() == nm587 && p->Typespec()) {
+                                found587 = true;
+                                ts587 = p->Typespec()->Actual_typespec();
+                                decl587 = p->Typespec();
+                                break;
+                            }
+            }
+            if (found587) {
+                lawTrace(587, "§ foreachElabDeclTs587",
+                         std::string(pf.mod->VpiDefName()) + "." +
+                             std::string(pf.sym->name) +
+                             (ts587 ? "" : " (no typespec)"));
+                if (ts587)
+                    pf.rt->Actual_typespec(const_cast<UHDM::typespec*>(ts587));
+                if (decl587)
+                    foreachElabDeclSync587().push_back({pf.rt, decl587});
+                continue;
+            }
+            // Nothing elaborated under the name: § foreachPackedRefDeclTs443's
+            // binding, as without this law.
+            if (auto* pk443 = fe587->second) {
+                if (pk443->Actual_typespec())
+                    pf.rt->Actual_typespec(pk443->Actual_typespec());
+                else
+                    pendingLoopVarTs9.push_back({pf.rt, pk443});
+                continue;
+            }
+        }
         pf.rt->Actual_typespec(act ? act : s.MakeArray_typespec());
     }
     pendingForeachArrayTs.clear();
@@ -33695,8 +33809,22 @@ UHDM::design* UhdmExporter::exportDesign() {
         unitScopedCallReparent565(d420, s, elab565);
         return d420;
     };
+    // § foreachElabDeclTs587: the foreach reference bound in the
+    // pendingForeachArrayTs drain follows the elaborated declaration's
+    // reference to its FINAL actual (a later pass rebinds the declaration of
+    // an overridden type parameter: uhdm2rtlil
+    // foreach_typeparam_packed_array_elems, `element_t = p::data_t`, whose
+    // declaration reads `p::data_t` in the written database while the drain
+    // saw the type parameter's local `data_t` wrapper).
+    auto sync587 = [&](UHDM::design* d587) -> UHDM::design* {
+        for (auto& [rt587, decl587] : foreachElabDeclSync587())
+            if (decl587->Actual_typespec() &&
+                decl587->Actual_typespec() != rt587->Actual_typespec())
+                rt587->Actual_typespec(const_cast<UHDM::typespec*>(decl587->Actual_typespec()));
+        return d587;
+    };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))
-        return final287(finish241());
+        return sync587(final287(finish241()));
     // § tfArgQualOutsideWriter176 (r11u176) — a PACKAGE-QUALIFIED argument
     // type (`ibex_pkg::pmp_cfg_t region_csr_pmp_cfg`) is a writer like a bare
     // name: compileTfPortList runs the same populateCoreMembers(type, type,
@@ -33775,7 +33903,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             portConnOpLeafChain209(s);
             modportOpOrphanReparent209(s, d);
         }
-        return final287(finish241());
+        return sync587(final287(finish241()));
     }
     struct Writer {
         const Symbol* td;
@@ -34023,9 +34151,34 @@ UHDM::design* UhdmExporter::exportDesign() {
                                           (ps && ps->asSymbol().kind ==
                                                      SymbolKind::Package &&
                                            ps->asSymbol().name == qual);
+                                // § pkgShadowedTdTopOwn587 (R11U587_SHADOWTDTOP_OFF):
+                                // a bare name written in a PACKAGE that
+                                // declares its own typedef of that name
+                                // names the package's own typedef, not the
+                                // wildcard-imported one of the same name
+                                // (probe v11u541repro PL/pl15_func_return_in_pkg:
+                                // `input t v` in b, b's own `typedef logic
+                                // [7:0] t` beside `import a::*`; golden's
+                                // a::t keeps 2:11-2:58 in every listing).
+                                // Without the law the elaborated a::t was
+                                // the definition object and the move skipped
+                                // it.
+                                bool own587 = false;
+                                if (ok && qual.empty() && unit &&
+                                    unit->kind == syntax::SyntaxKind::PackageDeclaration &&
+                                    lawOn(587, "R11U587_SHADOWTDTOP_OFF"))
+                                    for (auto* up587 : comp.getPackages())
+                                        if (up587 && up587->getSyntax() == unit &&
+                                            td->getParentScope() != up587 &&
+                                            pkgLocalTdNamed541(*up587, *td)) {
+                                            own587 = true;
+                                            lawTrace(587, "§ pkgShadowedTdTopOwn587",
+                                                     "writer " + tname + " in " +
+                                                         std::string(up587->name));
+                                        }
                                 if (!ok)
                                     poisoned.insert(td);
-                                else {
+                                else if (!own587) {
                                     writers[td].push_back(
                                         {td, tok, cls ? cls : unit, unit, cls,
                                          ++seq176});
@@ -35005,7 +35158,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // every name stamp (laws and decodes at the functions).
     portConnOpLeafChain209(s);
     modportOpOrphanReparent209(s, d);
-    return final287(finish241());
+    return sync587(final287(finish241()));
 }
 
 

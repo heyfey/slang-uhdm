@@ -1,0 +1,10 @@
+package p;
+  typedef enum logic [2-1:0] {A = 2'b00, B = 2'b01} e_t;
+endpackage
+package q;
+  import p::*;
+  typedef logic [11:0] e_t;
+endpackage
+module dut(input q::e_t x, output logic y);
+  assign y = x[0];
+endmodule

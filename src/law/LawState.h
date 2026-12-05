@@ -24,6 +24,7 @@
 #include <uhdm/uhdm_forward_decl.h>
 #include <uhdm/uhdm_types.h>
 #include <unistd.h>
+#include <unordered_map>
 #include <unordered_set>
 #include <tuple>
 #include <utility>
@@ -1355,6 +1356,26 @@ inline std::vector<WholeRealCopyTs582>& wholeRealCopyTs582() {
 // typedef of an enum typedef as an operation.
 inline bool& pkgDefListing586() {
     static bool v = false;
+    return v;
+}
+
+// ---------------------------------------------------------------- pass 587
+// § foreachElabDeclTs587: the iterated references of foreach statements in a
+// module's processes over a member of that module, bound in the
+// pendingForeachArrayTs drain (UhdmExporter) to the typespec of the
+// elaborated instance's declaration of the name; each with the declaration
+// reference § foreachPackedRefDeclTs443 would have read (null when none), the
+// binding kept when the elaborated instance declares nothing of the name.
+inline std::unordered_map<const void*, UHDM::ref_typespec*>& foreachElabDeclRefs587() {
+    static std::unordered_map<const void*, UHDM::ref_typespec*> v;
+    return v;
+}
+// The bound references with the elaborated declaration's reference they
+// read, re-read at the end of the export (the declaration's actual can be
+// rebound after the drain).
+inline std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>>&
+foreachElabDeclSync587() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>> v;
     return v;
 }
 

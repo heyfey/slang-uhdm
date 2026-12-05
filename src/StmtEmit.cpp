@@ -5917,6 +5917,84 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                                 break;
                             }
+                    // § foreachElabDeclTs587 (r11u587, R11U587_FEELABDECL_OFF)
+                    // — THE ITERATED REFERENCE OF A FOREACH IN A MODULE'S
+                    // ALWAYS / INITIAL PROCESS OVER A MEMBER OF THAT MODULE
+                    // (a variable, a net, a port) BINDS THE TYPESPEC OF THE
+                    // ELABORATED INSTANCE'S DECLARATION OF THE NAME.  Surelog
+                    // compiles the name to a ref_var over an
+                    // unsupported_typespec (CompileStmt.cpp paFOREACH ->
+                    // CompileType.cpp compileVariable -> the
+                    // compileDatastructureTypespec tail) and its late typedef
+                    // binding (UhdmWriter.cpp lateTypedefBinding, the
+                    // module_inst arm) looks the name up in the instance's
+                    // Variables (found even without a typespec), then a net
+                    // or port with a typespec, and binds what it finds (golden
+                    // binds the elaborated NET's T for `input T [3:0] d`, not
+                    // the port's whole declaration: the drain reads Nets
+                    // before Ports); the definition's own statement takes the
+                    // FIRST elaborated instance's declaration.  Golden grid
+                    // tools/probe/r11u587repro/cases/FG (home x declared
+                    // type): a variable or a port `T [3:0] d` binds T's
+                    // typespec, `logic [3:0][3:0]` the whole logic_typespec, a
+                    // packed array of a struct or enum typedef nothing (the
+                    // elaborated packed_array_var has no typespec); ours
+                    // minted a bare array_typespec for every port and bound
+                    // the definition's declaration (§ foreachPackedRefDeclTs443)
+                    // for a variable.  Cases FI: two instances, the definition
+                    // binds the first.  Abstains in a subroutine, a generate
+                    // block, an interface or program, for a module net that is
+                    // no port, and for a name declared outside the module's
+                    // own body (the residues of the README).
+                    auto feElabDecl587 = [&](const Symbol* sy587) -> bool {
+                        if (!sy587 || !inProcessEmit || inGenScopeProc ||
+                            currentTf || !implicitNetModule ||
+                            implicitNetModule->UhdmType() !=
+                                UHDM::uhdmmodule_inst ||
+                            (sy587->kind != SymbolKind::Variable &&
+                             sy587->kind != SymbolKind::Net))
+                            return false;
+                        const Scope* hs587 = sy587->getParentScope();
+                        if (!hs587 ||
+                            hs587->asSymbol().kind != SymbolKind::InstanceBody ||
+                            hs587->asSymbol()
+                                    .as<slang::ast::InstanceBodySymbol>()
+                                    .getDefinition()
+                                    .definitionKind !=
+                                slang::ast::DefinitionKind::Module)
+                            return false;
+                        // A NET that is no port abstains: our elaborated
+                        // listing writes it as a variable (golden a net), so
+                        // the lookup would read the wrong declaration (the
+                        // residues FG/net_* of the README).
+                        if (sy587->kind == SymbolKind::Net) {
+                            bool port587 = false;
+                            for (auto* pp587 : hs587->asSymbol()
+                                                   .as<slang::ast::InstanceBodySymbol>()
+                                                   .getPortList())
+                                if (pp587 && pp587->kind == SymbolKind::Port &&
+                                    pp587->as<slang::ast::PortSymbol>().internalSymbol ==
+                                        sy587)
+                                    port587 = true;
+                            if (!port587)
+                                return false;
+                        }
+                        // § foreachElabDeclTs587, the verifier's clause
+                        // (v11u587, R11V587_HIERREF_OFF): a HIERARCHICAL
+                        // name (`foreach (u.x[i])`, a child instance's
+                        // member) abstains.  Golden writes it as a
+                        // hier_path with no typespec (Surelog's late binder
+                        // looks the whole dotted name up and finds nothing);
+                        // the drain's lookup by the bare name read the
+                        // ENCLOSING instance's own `x` and bound its
+                        // declaration, an object golden lacks there (cases
+                        // v11u587repro VF/f09_hier_child_same against
+                        // VF/f10_hier_child_only).
+                        if (arrRef134->kind == ExpressionKind::HierarchicalValue &&
+                            fixOn(587, "R11V587_HIERREF_OFF"))
+                            return false;
+                        return lawOn(587, "R11U587_FEELABDECL_OFF");
+                    };
                     // § foreachPackedRefDeclTs443: the declaration's own
                     // typespec reference for a non-array iterated name.
                     auto foreachPackedDeclRt443 =
@@ -6019,7 +6097,9 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else
                             pendingLoopVarTs9.push_back({art, cgrt437});
                     }
-                    else if (auto* pk443 = foreachPackedDeclRt443(arrSym, netMap)) {
+                    else if (auto* pk443 = !feElabDecl587(arrSym)
+                                               ? foreachPackedDeclRt443(arrSym, netMap)
+                                               : nullptr) {
                         // § foreachPackedRefDeclTs443 (r11u443) — THE
                         // ITERATED REFERENCE OF A FOREACH OVER A PACKED OR
                         // STRING VARIABLE, NET OR PORT BINDS THAT
@@ -6046,9 +6126,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else
                             pendingLoopVarTs9.push_back({art, pk443});
                     }
-                    else
+                    else {
+                        // § foreachElabDeclTs587: the reference takes the
+                        // drain's elaborated-declaration lookup (UhdmExporter).
+                        if (feElabDecl587(arrSym))
+                            foreachElabDeclRefs587()[art] =
+                                foreachPackedDeclRt443(arrSym, netMap);
                         pendingForeachArrayTs.push_back(
                             {art, arrSym, implicitNetModule});
+                    }
                 }
                 // § classPropIterThisRefVar21 — an EXPLICIT `this.` prefix
                 // leaves the reference typespec-LESS.  Golden's `this.p_q` is

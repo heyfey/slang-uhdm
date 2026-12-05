@@ -713,8 +713,8 @@ for_loop_nonconst_bound,default,CMP_EQUAL,,,equal
 for_loop_nonconst_bound,testflags,CMP_EQUAL,,,equal
 foreach_comb,default,CMP_NOTEQUAL,decompile:,,
 foreach_comb,testflags,CMP_NOTEQUAL,decompile:,,
-foreach_index_signed_shift,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-foreach_index_signed_shift,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+foreach_index_signed_shift,default,CMP_EQUAL,,,equal
+foreach_index_signed_shift,testflags,CMP_EQUAL,,,equal
 foreach_member_update_range,default,CMP_EQUAL,,,equal
 foreach_member_update_range,testflags,CMP_EQUAL,,,equal
 foreach_struct_member_array,default,CMP_EQUAL,,,equal
@@ -2309,10 +2309,10 @@ rom_named_begin_readmemh,default,CMP_EQUAL,,,equal
 rom_named_begin_readmemh,testflags,CMP_EQUAL,,,equal
 rotate,default,CMP_EQUAL,,,equal
 rotate,testflags,CMP_EQUAL,,,equal
-rp32_r5p_alu,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_r5p_alu,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_r5p_bru,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_r5p_bru,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+rp32_r5p_alu,default,CMP_EQUAL,,,equal
+rp32_r5p_alu,testflags,CMP_EQUAL,,,equal
+rp32_r5p_bru,default,CMP_EQUAL,,,equal
+rp32_r5p_bru,testflags,CMP_EQUAL,,,equal
 rp32_r5p_csr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_csr_pkg.sv:324:16: error: no implicit conversion from 'bit[0:0]' to 'csr_vector_t'; explicit con,,
 rp32_r5p_csr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_csr_pkg.sv:324:16: error: no implicit conversion from 'bit[0:0]' to 'csr_vector_t'; explicit con,,
 rp32_r5p_degu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
@@ -2323,16 +2323,16 @@ rp32_r5p_gpr_1r1w,default,CMP_EQUAL,,,equal
 rp32_r5p_gpr_1r1w,testflags,CMP_EQUAL,,,equal
 rp32_r5p_hamster,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/hamster/r5p_hamster.sv:267:22: error: no member named 'alu' in 'dec_t',,
 rp32_r5p_hamster,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/hamster/r5p_hamster.sv:267:22: error: no member named 'alu' in 'dec_t',,
-rp32_r5p_mdu,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_r5p_mdu,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+rp32_r5p_mdu,default,CMP_EQUAL,,,equal
+rp32_r5p_mdu,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse,default,CMP_EQUAL,,,equal
 rp32_r5p_mouse,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,default,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
 rp32_r5p_mouse_soc_top,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
-rp32_r5p_wbu,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-rp32_r5p_wbu,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+rp32_r5p_wbu,default,CMP_EQUAL,,,equal
+rp32_r5p_wbu,testflags,CMP_EQUAL,,,equal
 rp32_soc_vfriendly,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
 rp32_soc_vfriendly,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
 rsp_gen_minimal,default,CMP_EQUAL,,,equal
