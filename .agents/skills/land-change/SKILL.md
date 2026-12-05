@@ -30,6 +30,31 @@ the two in `src/law/`; the surface is production files plus
 `tools/probe/r11u<N>repro/`, `tools/probe/v11u<N>repro/` and the cases moved
 into `tests/probe/`.
 
+## 1a. Check the laws, not only the patch
+
+The gate reads regressions. It does not read whether a law is a general
+rule of golden or the shape of its target test (fix-one-test §5,
+verify-pass §2). That check is the verifier's, and the master's before
+building:
+
+- The verifier's README gives a verdict **per law**. A rejected law is not
+  in the patch (`grep` its switch in the applied tree: 0).
+- Every clause of every law that lands is listed there as a boundary, with
+  the two case paths of its minimal pair, or as an abstention, with its
+  residue case, and each law has its coverage on the held-out grid. A law
+  without that table does not land: send the patch back.
+- Rerun at least one pair per law yourself. `diff` the two sources: the
+  diff must show the property the clause names and nothing else. Run both
+  cases through `scripts/converge.sh` on the base binary and on the
+  verified one: golden must differ across the pair as stated. A pair that
+  varies more than its property counts as not measured; write the two
+  cells that differ in that property alone, read golden on them, and add
+  them and what they show to the verifier's README, or send the law back
+  when they do not show the boundary. This step is not a formality: of the
+  first thirteen pairs rerun this way, four varied more than one property.
+- The commit message says what the held-out grid read (coverage per law,
+  cells right before and wrong after: 0) and what the rerun pairs showed.
+
 ## 2. Build and freeze
 
     cmake --build build -j <N> 2>&1 | grep -E ' error |Built target slang_uhdm$'
