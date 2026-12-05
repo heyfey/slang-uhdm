@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3833. Cases in the gate: 38678, tied to one law 37427, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3153;
+Laws with a commit on this branch: 3159;
 laws with cases in the gate: 2835.
 
 ## 1. Laws
@@ -8764,7 +8764,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: v11u261repro
 
 ### `elabCaBaseSelRefIdxAtElem290`
-- commits: fc30ffe86
+- commits: b64299b5b fc30ffe86
 - pass: r11u290repro (verified by v11u290repro)
 - switches: R11U178_MIDIDX_OFF R11U290_BASEIDXELEM_OFF R11U290_CONNBOUNDCHAIN_OFF R11U290_MISEVALSHARE_OFF R11U290_OVCLONECHAIN_OFF R11U290_OVFILE_OFF R11U290_OVSPLICETOP_OFF R11U290_PKGTDPACKED_OFF R11U290_SPLICECHAIN_OFF R11U290_SPLICEDECLTS_OFF R11U290_UNITENUMSHARE_OFF R11V178_ELABCA_OFF
 - source: src/ExprEmit.cpp(3)
@@ -8808,7 +8808,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r10oth5repro r10rgg9repro r11u301repro r11u475repro r11u489repro r11u522repro r11u533repro r11u572repro
 
 ### `elabCaSysCallRhsKeepsDef577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
 - source: src/ExprEmit.cpp(2)
@@ -11767,7 +11767,7 @@ laws with cases in the gate: 2835.
 - cases in the evidence (tools/probe/): r10earl94repro/g2_ctx94.sv r10earl94repro/g4_pool94.sv r10earl94repro/g5_fence94.sv r10v94repro/v1_iarr94.sv r10v94repro/v2_kind94.sv r10v94repro/v3_home94.sv r10v94repro/v5_par94.sv r10v94repro/v6_hier94.sv
 
 ### `genCaCastOrphanOperandNames577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF
 - source: src/ExprEmit.cpp(3)
@@ -11784,7 +11784,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r11u25repro
 
 ### `genCaCastRhsRefUnnamed198`
-- commits: cffb131f0
+- commits: b64299b5b cffb131f0
 - pass: r11u198repro (verified by v11u198repro)
 - switches: R11U198_CASTRHS_OFF R11U198_GSOWNER_OFF R11U198_HOPSEL_OFF R11U198_LVCALLARG_OFF R11U198_MARGOP_OFF R11U198_OFF R11U198_OVRBOUND_OFF R11U198_VSARG_OFF
 - source: src/ExprEmit.cpp(2)
@@ -14360,7 +14360,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r10earl111repro r10earl112repro r10earl113repro
 
 ### `hpSelIdxPathTrailByChain244`
-- commits: 08d31c79b
+- commits: b64299b5b 08d31c79b
 - pass: r11u244repro (verified by v11u244repro)
 - switches: R11U244_HPIDXTRAIL_OFF R11U244_NEWARRPARENT_OFF R11U244_OFF R11V244_OFF R11V244_TDARR_OFF
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(2)
@@ -17065,7 +17065,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r10earl75repro r11u314repro
 
 ### `ipsWidthPathTrailBare577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U574_OFF R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
 - source: src/ExprEmit.cpp(3)
@@ -17812,7 +17812,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r11u314repro
 
 ### `lvMidSelTrailSelDoubled577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
 - source: src/ExprEmit.cpp(2)
@@ -18786,7 +18786,7 @@ laws with cases in the gate: 2835.
 - also mentioned by: r11u457repro
 
 ### `modConnVarSelTrailSelName577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF R11V577_TPRELAYINST_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -18794,7 +18794,7 @@ laws with cases in the gate: 2835.
 - cases in the evidence (tools/probe/): r11u577repro/cases/PS/p04_param_bound/dut.sv v11u577repro/cases/PS/q04_ips_param_width/dut.sv v11u577repro/cases/PS/q07_gen_genvar_ips/dut.sv v11u577repro/cases/PS/q10_part_in_gen_var_idx/dut.sv v11u577repro/cases/PS/q14_ips_op_base_gen/dut.sv
 
 ### `modConnVarSelWholeNames319`
-- commits: fceeb8230
+- commits: b64299b5b fceeb8230
 - pass: r11u319repro (verified by v11u319repro)
 - switches: R11U319_DEFGENIDXTRIM_OFF R11U319_DEFGENMODPOW_OFF R11U319_DEFGENSYSIDX_OFF R11U319_DEFGENVSIDX_OFF R11U319_GENIFVSUNBIND_OFF R11U319_IFSELWHOLELEAF_OFF R11U319_IFVSWHOLE_OFF R11U319_MODIDXOP_OFF R11U319_MODSELWHOLELEAF_OFF R11U319_MODVSWHOLE_OFF R11U319_SYSIDXNAME_OFF R11U319_VSIDXLEAF_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -30097,7 +30097,7 @@ laws with cases in the gate: 2835.
 - cases in the evidence (tools/probe/): r11u281repro/cases/TR/r06_typedef_override/dut.sv r11u281repro/cases/TR/r12_interface_port/dut.sv r11u281repro/cases/TR/r13_type_ref_ctl/dut.sv v11u281repro/cases/VR/vr02_named_same_then_ordered_diff/dut.sv v11u281repro/cases/VR/vr03_ordered_diff_then_named_same/dut.sv v11u281repro/cases/VR/vr04_pkg_typedef_same/dut.sv
 
 ### `tpRelayCopyRefChainName577`
-- commits: none on this branch
+- commits: b64299b5b
 - pass: r11u577repro (verified by v11u577repro)
 - switches: R11U577_CASTORPHANOPS_OFF R11U577_IPSWIDTHBARE_OFF R11U577_LVMIDSELTRAIL_OFF R11U577_OFF R11U577_SYSCALLCA_OFF R11U577_TPRELAYREFS_OFF R11U577_VSTRAILSEL_OFF R11V577_IPSOPBASE_OFF R11V577_OFF
 - source: src/ParamEmit.cpp(3) uhdm_main.cpp(3)
