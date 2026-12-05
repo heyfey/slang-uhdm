@@ -18887,6 +18887,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // the unsized INT a based actual leaves behind).
                     bool bareDecOv8 = false;
                     bool castOv532 = false;
+                    bool sgnOv586 = false;
                     if (overridden && boundInit) {
                         auto& bo8 = stripImplicitConv(*boundInit);
                         if (bo8.kind == ExpressionKind::IntegerLiteral)
@@ -18914,17 +18915,225 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             castOv532 = true;
                             lawTrace(532, "castOvSimpleValue532", std::string(ps.name));
                         }
+                        // § ovSysCallSimpleValue586 (r11u586, R11U586_OVSYSCALL_OFF;
+                        // tests/probe/r11u586repro/cases/OV, Surelog test
+                        // ParamDefaultRefsComplexOverride `.AW($clog2(...))`) — a
+                        // SYSTEM CALL actual is reduced by Surelog like any other
+                        // (DesignElaboration.cpp:2317-2344: compileExpression
+                        // Reduce::Yes, then `fromVpiValue(c->VpiValue(),
+                        // c->VpiSize())`), so its Value is the encoding UHDM's
+                        // ExprEval::reduceExpr gives the call (templates/
+                        // ExprEval.cpp:6336-6488): `$clog2` `$bits` `$size` `$high`
+                        // `$low` `$left` `$right` a fresh UINT size 64; `$unsigned`
+                        // hands back its operand's constant (a UINT for a bare
+                        // decimal operand); `$signed` of a UINT an INT of the
+                        // operand's size.  A UINT then takes the bare-decimal path
+                        // (the default literal's width, masked; size 64 without a
+                        // typespec), golden v02 v05 v11 v12 v14 v24 v35 v36 v42;
+                        // an INT is sized by the same adjustSize but never masked
+                        // (v04 32, v31 size 1 value 13, v32 64).  Abstains: any
+                        // other call (`$countones` v06 and `$increment` v59 stay
+                        // calls in golden), an operand that is a based literal
+                        // (v08 v45: golden keeps the operand's own encoding /
+                        // value) or a parameter (v50 v51, not modelled).
+                        else if (bo8.kind == ExpressionKind::Call &&
+                                 lawOn(586, "R11U586_OVSYSCALL_OFF")) {
+                            ASTContext vx586(comp.getRoot(), LookupLocation::max);
+                            std::function<int(const Expression&)> enc586 =
+                                [&](const Expression& x0) -> int {
+                                auto& x = stripImplicitConv(x0);
+                                // Verifier fix (v11u586, R11V586_OVCLASS_OFF;
+                                // tests/probe/v11u586repro/cases/AO b01-b16) —
+                                // the encoding ExprEval gives a reduced
+                                // OPERATION over bare decimals depends on the
+                                // operator: `+ << >> & | ^` a UINT (b07 b01 b10
+                                // b05 b12 b18, `$unsigned(3 + 4)` UINT:7), `- * /
+                                // % **` an INT (b03 b02 b04 b11 b06,
+                                // `$unsigned(3 * 4)` INT:12 size 32).  Any
+                                // other operator, or an operand that is not a
+                                // literal leaf (b19 `1 + 2 + 3`), is not
+                                // measured: abstain.
+                                if (x.kind == ExpressionKind::BinaryOp &&
+                                    fixOn(586, "R11V586_OVCLASS_OFF")) {
+                                    if (rawText(x.sourceRange).find('\'') !=
+                                        std::string_view::npos)
+                                        return 0;
+                                    auto& bx586 = x.as<BinaryExpression>();
+                                    if (stripImplicitConv(bx586.left()).kind !=
+                                            ExpressionKind::IntegerLiteral ||
+                                        stripImplicitConv(bx586.right()).kind !=
+                                            ExpressionKind::IntegerLiteral)
+                                        return 0;
+                                    switch (bx586.op) {
+                                        case BinaryOperator::Add:
+                                        case BinaryOperator::LogicalShiftLeft:
+                                        case BinaryOperator::LogicalShiftRight:
+                                        case BinaryOperator::BinaryAnd:
+                                        case BinaryOperator::BinaryOr:
+                                        case BinaryOperator::BinaryXor:
+                                            return 1;
+                                        case BinaryOperator::Subtract:
+                                        case BinaryOperator::Multiply:
+                                        case BinaryOperator::Divide:
+                                        case BinaryOperator::Mod:
+                                        case BinaryOperator::Power:
+                                            return 2;
+                                        default:
+                                            return 0;
+                                    }
+                                }
+                                // ...and a unary operator is measured over a
+                                // literal only (`-5` o08, `~5` b13, `!5` b14).
+                                if (x.kind == ExpressionKind::UnaryOp &&
+                                    stripImplicitConv(x.as<UnaryExpression>().operand())
+                                            .kind != ExpressionKind::IntegerLiteral &&
+                                    fixOn(586, "R11V586_OVCLASS_OFF"))
+                                    return 0;
+                                if (x.kind == ExpressionKind::IntegerLiteral ||
+                                    x.kind == ExpressionKind::BinaryOp ||
+                                    x.kind == ExpressionKind::UnaryOp)
+                                    return rawText(x.sourceRange).find('\'') ==
+                                                   std::string_view::npos
+                                               ? 1
+                                               : 0;
+                                if (x.kind != ExpressionKind::Call)
+                                    return 0;
+                                auto& cx = x.as<CallExpression>();
+                                if (!cx.isSystemCall())
+                                    return 0;
+                                std::string nm(cx.getSubroutineName());
+                                if (!nm.empty() && nm[0] != '$')
+                                    nm.insert(nm.begin(), '$');
+                                // Verifier fix (v11u586, R11V586_WIDTH64_OFF;
+                                // cases/AO o01 o03 o04 o25 o26 o40 o42 o43 o48
+                                // a11 against o02 o41 o47 a12) — ExprEval
+                                // reduces the argument in 64-bit arithmetic:
+                                // where slang's narrower value differs
+                                // (`$clog2(1 << 40)` golden 40, slang 0) the
+                                // call abstains (width64Differs586).
+                                // (`$clog2` and `$unsigned` read the value
+                                // unsigned: o41 `$clog2(1 << 31)` golden 31.)
+                                if (cx.arguments().size() == 1 &&
+                                    fixOn(586, "R11V586_WIDTH64_OFF") &&
+                                    width64Differs586(vx586, *cx.arguments()[0], 0,
+                                                      nm == "$clog2" || nm == "$unsigned"))
+                                    return 0;
+                                if (nm == "$clog2" && cx.arguments().size() == 1 &&
+                                    fixOn(586, "R11V586_CLOG2NEG_OFF")) {
+                                    // Verifier fix (v11u586, R11V586_CLOG2NEG_OFF;
+                                    // cases/AO o05 a15 against o06) — `$clog2`
+                                    // of a NEGATIVE value is 0 to ExprEval
+                                    // (golden `$clog2(-1)` UINT:0), 32 to
+                                    // slang: abstain.
+                                    // A value negative only in slang's 32 bits
+                                    // (`1 << 31`, 2^31 to ExprEval: golden 31,
+                                    // o41) is not negative.
+                                    auto ac586 = tryEval557(vx586, *cx.arguments()[0]);
+                                    if (!ac586 || !ac586.isInteger() ||
+                                        (ac586.integer().isSigned() &&
+                                         ac586.integer().isNegative() &&
+                                         !width64Differs586(vx586, *cx.arguments()[0])))
+                                        return 0;
+                                }
+                                if (nm == "$bits" && cx.arguments().size() == 1 &&
+                                    fixOn(586, "R11V586_BITSUNSIZED_OFF")) {
+                                    // Verifier fix (v11u586, R11V586_BITSUNSIZED_OFF;
+                                    // cases/AO a02 a03 o10 against a01 a05 a16
+                                    // a04) — `$bits` of a value written with an
+                                    // UNSIZED decimal literal is 64 to ExprEval
+                                    // (golden `$bits(3)` UINT:64, `$bits(4'd3)`
+                                    // 4, `$bits(vv)` 12), 32 to slang: abstain.
+                                    bool uns586 = false;
+                                    std::function<void(const Expression&)> scan586 =
+                                        [&](const Expression& y0) {
+                                            auto& y = stripImplicitConv(y0);
+                                            if (y.kind == ExpressionKind::IntegerLiteral &&
+                                                y.as<IntegerLiteral>().isDeclaredUnsized)
+                                                uns586 = true;
+                                            else if (y.kind == ExpressionKind::UnaryOp)
+                                                scan586(y.as<UnaryExpression>().operand());
+                                            else if (y.kind == ExpressionKind::BinaryOp) {
+                                                scan586(y.as<BinaryExpression>().left());
+                                                scan586(y.as<BinaryExpression>().right());
+                                            }
+                                        };
+                                    scan586(*cx.arguments()[0]);
+                                    if (uns586)
+                                        return 0;
+                                }
+                                if (nm == "$clog2" || nm == "$bits" || nm == "$size" ||
+                                    nm == "$high" || nm == "$low" || nm == "$left" ||
+                                    nm == "$right")
+                                    return 1;
+                                // `$unsigned` keeps its operand's encoding, an
+                                // INT one too (v11u586 b02 `$unsigned(3 * 4)`
+                                // INT:12, o45 `$unsigned($signed(13))` INT:13);
+                                // `$signed` of either is an INT (b08 b09).
+                                if ((nm == "$unsigned" || nm == "$signed") &&
+                                    cx.arguments().size() == 1) {
+                                    int a586 = enc586(*cx.arguments()[0]);
+                                    if (a586 == 1 ||
+                                        (a586 == 2 && fixOn(586, "R11V586_OVCLASS_OFF")))
+                                        return nm == "$unsigned" ? a586 : 2;
+                                }
+                                return 0;
+                            };
+                            int e586 = enc586(bo8);
+                            // Verifier fix (v11u586, R11V586_REALDEF_OFF;
+                            // cases/AO o20 against o19) — over a REAL default
+                            // golden sizes the value by the real_typespec
+                            // (UINT:3 size 32 with a typespec), which this
+                            // path does not model: abstain.
+                            if (e586 && defaultInit && defaultInit->type &&
+                                defaultInit->type->isFloating() &&
+                                fixOn(586, "R11V586_REALDEF_OFF"))
+                                e586 = 0;
+                            if (e586 == 1)
+                                bareDecOv8 = true;
+                            else if (e586 == 2 && defaultInit)
+                                sgnOv586 = true;
+                            if (e586)
+                                lawTrace(586, "§ ovSysCallSimpleValue586",
+                                         std::string(ps.name) + " enc " +
+                                             std::to_string(e586));
+                        }
                     }
                     int32_t dw8 = -1;
-                    if (bareDecOv8 && !decBasedInit && defaultInit) {
+                    if ((bareDecOv8 || sgnOv586) && !decBasedInit && defaultInit) {
                         auto& dl8 = stripImplicitConv(*defaultInit);
+                        // § ovDefaultWideWidth586 (r11u586, R11U586_OVDEFWIDE_OFF;
+                        // moves the 64-bit bound of the bare-decimal override
+                        // path, § castOvSimpleValue532's host) — adjustSize
+                        // sizes the override to the default literal's width at
+                        // ANY width: golden `parameter P = 65'h1` overridden
+                        // with 13 -> UINT:13 size 65 (OV/v29 against v49 at 64;
+                        // v64 128, v65 100, v62 an INT at 65).
                         if (dl8.kind == ExpressionKind::IntegerLiteral &&
                             dl8.type && dl8.type->isIntegral() &&
                             dl8.type->getBitWidth() > 0 &&
-                            dl8.type->getBitWidth() <= 64)
+                            (dl8.type->getBitWidth() <= 64 ||
+                             (lawOn(586, "R11U586_OVDEFWIDE_OFF") &&
+                              // Verifier fix (v11u586, R11V586_WIDENEG_OFF;
+                              // cases/AO o30 o35 a13 against o27 a14) — a
+                              // NEGATIVE value is golden's INT:-1 at the
+                              // default's width (o30), where this path
+                              // sign-extends it to a 128-bit UINT: abstain
+                              // (the INT of `$signed(-5)` is right, a09).
+                              (!(iv.isSigned() && iv.isNegative()) || sgnOv586 ||
+                               !fixOn(586, "R11V586_WIDENEG_OFF"))))) {
                             dw8 = (int32_t)dl8.type->getBitWidth();
+                            if (dw8 > 64)
+                                lawTrace(586, "§ ovDefaultWideWidth586",
+                                         std::string(ps.name) + " " + std::to_string(dw8));
+                        }
                     }
-                    if (dw8 > 0) {
+                    if (sgnOv586) {
+                        c->VpiValue("INT:" + digits);
+                        c->VpiDecompile(digits);
+                        c->VpiConstType(vpiIntConst);
+                        c->VpiSize(dw8 > 0 ? dw8 : 64);
+                    }
+                    else if (dw8 > 0) {
                         slang::SVInt sv532 = iv;
                         // § castOvSimpleValue532, the value: the cast operand
                         // as UHDM's ExprEval reduces it (below); a shape it
@@ -27387,6 +27596,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     inPackage && !topView && !isImported &&
                     lawOn(236, "R11U236_PKGDEFSHARE_OFF");
                 pkgDefPatShareScope236() = &body;
+                pkgDefListing586() = inPackage && !topView && !isImported;
                 // § pkgTopWidePatReplTsName210: the elaborated package
                 // listing of a wide struct-pattern parameter.
                 // Only a parameter some other scope reads by its qualified
@@ -28707,6 +28917,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 paramInitPkg = false;
                 pkgDefPatShare236() = false;
                 pkgDefPatShareScope236() = nullptr;
+                pkgDefListing586() = false;
                 pkgTopWidePat210().clear();
                 pkgPatNoExpand34 = false;
                 paramInitDef = false;

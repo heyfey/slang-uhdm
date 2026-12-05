@@ -1349,4 +1349,13 @@ inline std::vector<WholeRealCopyTs582>& wholeRealCopyTs582() {
     return v;
 }
 
+// § patMemberCastEvalTable586, verifier fix (v11u586, R11V586_ENUMALIAS_OFF):
+// set while the DECLARING package's definition listing (uhdmallPackages) of a
+// parameter is emitted, the one listing where golden keeps a cast to a
+// typedef of an enum typedef as an operation.
+inline bool& pkgDefListing586() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

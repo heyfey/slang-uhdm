@@ -1,0 +1,6 @@
+package pk;
+  parameter int W = 33;
+endpackage
+module dut import pk::*; #(parameter logic [W:0] P = 0) (output logic [7:0] o);
+  assign o = 8'(P);
+endmodule

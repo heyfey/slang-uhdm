@@ -1129,8 +1129,8 @@ ParamConst,default,CMP_EQUAL,,,equal
 ParamConst,testflags,CMP_EQUAL,,,equal
 ParamConstPush,default,CMP_EQUAL,,,equal
 ParamConstPush,testflags,CMP_EQUAL,,,equal
-ParamDefaultRefsComplexOverride,default,CMP_NOTEQUAL,decompile:,,
-ParamDefaultRefsComplexOverride,testflags,CMP_NOTEQUAL,decompile:,,
+ParamDefaultRefsComplexOverride,default,CMP_EQUAL,,,equal
+ParamDefaultRefsComplexOverride,testflags,CMP_EQUAL,,,equal
 ParamElab,default,SLANG_REJECT,third_party/Surelog/tests/ParamElab/dut.sv:15:9: error: use of undeclared identifier 'i',,
 ParamElab,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamElab/dut.sv:15:9: error: use of undeclared identifier 'i',,
 ParamElabMulti,default,CMP_EQUAL,,,equal

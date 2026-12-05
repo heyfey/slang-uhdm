@@ -63511,6 +63511,105 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             tc7->VpiSize(tw7);
                             tc7->VpiValue("BIN:" + tb7);
                             tc7->VpiConstType(vpiBinaryConst);
+                            // § patMemberCastEvalTable586 (r11u586,
+                            // R11U586_PATCASTEVAL_OFF; tests/probe/r11u586repro/
+                            // cases/EC) — the member value is what UHDM's
+                            // ExprEval::reduceExpr vpiCastOp arm writes for the
+                            // cast's TARGET typespec (templates/ExprEval.cpp:
+                            // 5713-5951), not a constant at the member width:
+                            // `int'` `longint'` UINT size 64, `integer'` UINT 32,
+                            // `shortint'` UINT 16, `bit'` BIN of bit 0 size 1,
+                            // `logic'` UINT size 1 (golden e25 e31 e32 e28 e29
+                            // e33, member `logic [3:0]`; the old BIN at the
+                            // member width was right only where the two widths
+                            // agree, RVC's 1-bit `bit'`).  Abstains: `byte'`
+                            // (golden keeps the cast operation, e30), a negative
+                            // value (ExprEval prints the signed truncation, not
+                            // measured), any other keyword.
+                            ConstantValue ccv586;
+                            if (cv7.type && lawOn(586, "R11U586_PATCASTEVAL_OFF"))
+                                ccv586 = tryEval557(tctx7, cv7);
+                            // Verifier fix (v11u586, R11V586_CASTOPND_OFF;
+                            // tests/probe/v11u586repro/cases/AE) — the table
+                            // is ExprEval's value of the OPERAND, so it holds
+                            // only where that value is slang's: abstain on an
+                            // operand with x / z digits (golden `int'(4'b1x01)`
+                            // UINT:1, the digits before the x; slang 9: x05,
+                            // x41), wider than 64 bits (golden keeps the cast:
+                            // x06), whose 64-bit arithmetic differs (x07
+                            // against `int'((1 << 40) >> 20)`, width64Differs586),
+                            // and a `logic'` of a negative non-literal operand
+                            // (golden keeps the cast, x15; `logic'(4'sb1111)`
+                            // folds, x31).
+                            if (ccv586 && fixOn(586, "R11V586_CASTOPND_OFF")) {
+                                auto& op586 = cv7.as<ConversionExpression>().operand();
+                                auto oc586 = tryEval557(tctx7, op586);
+                                auto& ct0586 = cv7.type->getCanonicalType();
+                                if (!oc586 || !oc586.isInteger() ||
+                                    oc586.integer().hasUnknown() ||
+                                    oc586.integer().getBitWidth() > 64 ||
+                                    (fixOn(586, "R11V586_WIDTH64_OFF") &&
+                                     width64Differs586(tctx7, op586)) ||
+                                    (ct0586.kind == SymbolKind::ScalarType &&
+                                     ct0586.as<ScalarType>().scalarKind ==
+                                         ScalarType::Logic &&
+                                     oc586.integer().isSigned() &&
+                                     oc586.integer().isNegative() &&
+                                     stripImplicitConv(op586).kind !=
+                                         ExpressionKind::IntegerLiteral))
+                                    ccv586 = ConstantValue();
+                            }
+                            if (ccv586 && ccv586.isInteger() &&
+                                !ccv586.integer().hasUnknown() &&
+                                !(ccv586.integer().isSigned() &&
+                                  ccv586.integer().isNegative()) &&
+                                ccv586.integer().getBitWidth() <= 64) {
+                                auto& ct586 = cv7.type->getCanonicalType();
+                                int32_t sz586 = 0;
+                                bool bin586 = false;
+                                if (ct586.kind == SymbolKind::PredefinedIntegerType) {
+                                    switch (ct586.as<PredefinedIntegerType>().integerKind) {
+                                        case PredefinedIntegerType::Int:
+                                        case PredefinedIntegerType::LongInt:
+                                            sz586 = 64;
+                                            break;
+                                        case PredefinedIntegerType::Integer:
+                                            sz586 = 32;
+                                            break;
+                                        case PredefinedIntegerType::ShortInt:
+                                            sz586 = 16;
+                                            break;
+                                        default:
+                                            break;
+                                    }
+                                }
+                                else if (ct586.kind == SymbolKind::ScalarType &&
+                                         ct586.getBitWidth() == 1) {
+                                    sz586 = 1;
+                                    bin586 = ct586.as<ScalarType>().scalarKind ==
+                                             ScalarType::Bit;
+                                    if (!bin586 && ct586.as<ScalarType>().scalarKind !=
+                                                       ScalarType::Logic)
+                                        sz586 = 0;
+                                }
+                                if (sz586 > 0) {
+                                    // the CAST's own value (the setter
+                                    // carries the member conversion on top)
+                                    auto u586 = ccv586.integer();
+                                    u586.setSigned(false);
+                                    std::string d586 =
+                                        bin586 ? std::string(u586[0] == slang::logic_t(1)
+                                                                 ? "1"
+                                                                 : "0")
+                                               : u586.toString(LiteralBase::Decimal, false);
+                                    tc7->VpiSize(sz586);
+                                    tc7->VpiValue((bin586 ? "BIN:" : "UINT:") + d586);
+                                    tc7->VpiConstType(bin586 ? vpiBinaryConst
+                                                             : vpiUIntConst);
+                                    lawTrace(586, "§ patMemberCastEvalTable586",
+                                             "kw " + std::to_string(sz586) + " " + d586);
+                                }
+                            }
                             preE = tc7;
                         }
                     }
@@ -63590,6 +63689,83 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             sc7c->VpiSize((int32_t)sc7.type->getBitWidth());
                             sc7c->VpiValue("UINT:" + dg7);
                             sc7c->VpiConstType(vpiUIntConst);
+                            // § patMemberCastEvalTable586 — a cast to an ENUM
+                            // type: ExprEval's enum_typespec arm (templates/
+                            // ExprEval.cpp:5943-5950) writes the operand's
+                            // value UNMASKED at size 64 (golden e22 `key_sel_e'
+                            // ('0)` UINT:0 size 64 against e21 `t3'('0)` at
+                            // the cast's 3 bits; e27 `key_sel_e'(9)` UINT:9,
+                            // e34 `'1` UINT:1, e38 `-1` UINT:18446744073709551615).
+                            // Abstains on an operand slang cannot fold.
+                            if (sc7.type->getCanonicalType().kind ==
+                                    SymbolKind::EnumType &&
+                                lawOn(586, "R11U586_PATCASTEVAL_OFF")) {
+                                ASTContext ex586(comp.getRoot(), LookupLocation::max);
+                                auto ov586 = tryEval557(
+                                    ex586, sc7.as<ConversionExpression>().operand());
+                                // Verifier fixes (v11u586; tests/probe/
+                                // v11u586repro/cases/AE): R11V586_WIDTH64_OFF —
+                                // an operand whose 64-bit arithmetic differs
+                                // from slang's abstains (golden `key_sel_e'(1
+                                // << 40)` UINT:1099511627776, slang 0: y02 y12
+                                // y13 against y20 `1 << 20`); R11V586_ENUMALIAS_OFF
+                                // — a cast to a typedef OF an enum typedef
+                                // abstains in the declaring package's
+                                // definition listing (golden keeps the cast
+                                // operation there and folds it in the other
+                                // listings: y21 `sel2_e'(2)` against y01).
+                                auto& tgt586 = *sc7.type;
+                                bool alias586 =
+                                    tgt586.kind == SymbolKind::TypeAlias &&
+                                    tgt586.as<TypeAliasType>().targetType.getType().kind ==
+                                        SymbolKind::TypeAlias;
+                                if (ov586 &&
+                                    ((fixOn(586, "R11V586_WIDTH64_OFF") &&
+                                      width64Differs586(
+                                          ex586, sc7.as<ConversionExpression>().operand())) ||
+                                     (alias586 && pkgDefListing586() &&
+                                      fixOn(586, "R11V586_ENUMALIAS_OFF"))))
+                                    ov586 = ConstantValue();
+                                if (ov586 && ov586.isInteger() &&
+                                    !ov586.integer().hasUnknown() &&
+                                    ov586.integer().getBitWidth() <= 64) {
+                                    auto oi586 = ov586.integer();
+                                    // Verifier fix (v11u586, R11V586_ENUMLIT_OFF):
+                                    // a SIZED LITERAL operand is its own bits
+                                    // (golden `key_sel_e'(4'sb1110)` UINT:14,
+                                    // y15, as `4'd14` y19); a signed expression
+                                    // sign-extends (`-2` y04, `-4'sd2` y18:
+                                    // UINT:18446744073709551614).
+                                    bool lit586 =
+                                        stripImplicitConv(
+                                            sc7.as<ConversionExpression>().operand())
+                                                .kind == ExpressionKind::IntegerLiteral &&
+                                        fixOn(586, "R11V586_ENUMLIT_OFF");
+                                    if (lit586) {
+                                        oi586 = stripImplicitConv(
+                                                    sc7.as<ConversionExpression>().operand())
+                                                    .as<IntegerLiteral>()
+                                                    .getValue();
+                                        oi586.setSigned(false);
+                                    }
+                                    uint64_t u586 =
+                                        oi586.isSigned()
+                                            ? (uint64_t)oi586.as<int64_t>().value_or(0)
+                                            : oi586.as<uint64_t>().value_or(0);
+                                    // an unbased unsized fill is ONE bit to
+                                    // ExprEval (`'1` UINT:1, e34), where slang
+                                    // fills it to the cast's width
+                                    auto& uo586 = stripImplicitConv(
+                                        sc7.as<ConversionExpression>().operand());
+                                    if (uo586.kind ==
+                                        ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                                        u586 &= 1u;
+                                    sc7c->VpiSize(64);
+                                    sc7c->VpiValue("UINT:" + std::to_string(u586));
+                                    lawTrace(586, "§ patMemberCastEvalTable586",
+                                             "enum " + std::to_string(u586));
+                                }
+                            }
                             preE = sc7c;
                         }
                     }

@@ -18809,4 +18809,123 @@ inline const Type& tfArgWriterCanon548(const slang::ast::FormalArgumentSymbol& a
     return *t;
 }
 
+// Verifier fix (v11u586, R11V586_WIDTH64_OFF; tests/probe/v11u586repro/cases):
+// UHDM's ExprEval reduces a constant operand in 64-bit arithmetic, slang in
+// the operand's own width (32 bits for unsized decimals), so a value that
+// overflows the narrower width differs (golden `$clog2(1 << 40)` UINT:40,
+// `key_sel_e'(1 << 40)` UINT:1099511627776, `$unsigned(2 ** 40)` 2^40, where
+// slang's value is 0; `$clog2(5000000000)` 33, where slang truncates the
+// literal).  True when some arithmetic node of the operand, recomputed on its
+// operands' values extended to 64 bits, differs from slang's value of the node
+// extended the same way, or an unsized decimal literal holds more than 31 bits.
+// With zextTop the top node's value also matches as its own bits zero-extended
+// (a reader that takes the value unsigned: `$clog2(1 << 31)` golden 31, as slang).
+inline bool width64Differs586(const ASTContext& cx, const Expression& e0, int depth = 0,
+                              bool zextTop = false) {
+    using slang::ast::BinaryExpression;
+    using slang::ast::BinaryOperator;
+    using slang::ast::ConditionalExpression;
+    using slang::ast::ExpressionKind;
+    using slang::ast::UnaryExpression;
+    if (depth > 32)
+        return true;
+    auto& e = stripImplicitConv(e0);
+    auto v64 = [&](const Expression& x) -> std::optional<slang::SVInt> {
+        auto cv = tryEval557(cx, x);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
+            cv.integer().getBitWidth() > 64)
+            return std::nullopt;
+        auto v = cv.integer();
+        return v.extend(64, v.isSigned());
+    };
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral: {
+            auto& il = e.as<slang::ast::IntegerLiteral>();
+            if (!il.isDeclaredUnsized || !e.syntax)
+                return false;
+            std::string_view raw = e.syntax->getFirstToken().rawText();
+            uint64_t acc = 0;
+            for (char ch : raw) {
+                if (ch == '_')
+                    continue;
+                if (ch < '0' || ch > '9')
+                    return false;
+                acc = acc * 10 + (uint64_t)(ch - '0');
+                if (acc > 0x7fffffffull)
+                    return true;
+            }
+            return false;
+        }
+        case ExpressionKind::UnaryOp:
+            return width64Differs586(cx, e.as<UnaryExpression>().operand(), depth + 1);
+        case ExpressionKind::Call: {
+            // a nested call's own argument (`$clog2($clog2(1 << 40))` golden 6)
+            auto& ce = e.as<slang::ast::CallExpression>();
+            if (!ce.isSystemCall())
+                return false;
+            for (auto* a : ce.arguments())
+                if (a && width64Differs586(cx, *a, depth + 1))
+                    return true;
+            return false;
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e.as<ConditionalExpression>();
+            for (auto& cd : c.conditions)
+                if (width64Differs586(cx, *cd.expr, depth + 1))
+                    return true;
+            return width64Differs586(cx, c.left(), depth + 1) ||
+                   width64Differs586(cx, c.right(), depth + 1);
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            if (width64Differs586(cx, b.left(), depth + 1) ||
+                width64Differs586(cx, b.right(), depth + 1))
+                return true;
+            switch (b.op) {
+                case BinaryOperator::Add:
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::ArithmeticShiftLeft:
+                case BinaryOperator::Power:
+                    break;
+                default:
+                    return false;
+            }
+            auto l = v64(b.left()), r = v64(b.right()), n = v64(e);
+            if (!l || !r || !n)
+                return true;
+            uint64_t a = l->as<uint64_t>().value_or(0), c = r->as<uint64_t>().value_or(0), m = 0;
+            switch (b.op) {
+                case BinaryOperator::Add: m = a + c; break;
+                case BinaryOperator::Subtract: m = a - c; break;
+                case BinaryOperator::Multiply: m = a * c; break;
+                case BinaryOperator::Power: {
+                    m = 1;
+                    for (uint64_t k = 0; k < c && k < 128; k++)
+                        m *= a;
+                    if (c >= 128 && a > 1)
+                        return true;
+                    break;
+                }
+                default: m = c < 64 ? a << c : 0; break;
+            }
+            if (m == n->as<uint64_t>().value_or(0))
+                return false;
+            if (zextTop && depth == 0) {
+                auto z = tryEval557(cx, e);
+                if (z && z.isInteger()) {
+                    auto zi = z.integer();
+                    zi.setSigned(false);
+                    if (m == zi.extend(64, false).as<uint64_t>().value_or(0))
+                        return false;
+                }
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
 } // namespace slang_uhdm
