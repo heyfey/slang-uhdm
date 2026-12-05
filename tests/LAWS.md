@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3855. Cases in the gate: 39560, tied to one law 38309, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3181;
+Laws with a commit on this branch: 3182;
 laws with cases in the gate: 2855.
 
 ## 1. Laws
@@ -9472,7 +9472,7 @@ laws with cases in the gate: 2855.
 - also mentioned by: r11u262repro r11u419repro r11u60repro
 
 ### `elabRealExprParamValue584`
-- commits: none on this branch
+- commits: 8555dad09
 - pass: r11u584repro (verified by v11u584repro)
 - switches: R11U584_OFF R11U584_REALEXPR_OFF
 - source: src/ParamEmit.cpp(4)
