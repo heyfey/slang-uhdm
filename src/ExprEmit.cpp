@@ -38666,6 +38666,39 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     ->getTypeSyntax()
                                     ->kind != syntax::SyntaxKind::ImplicitType)
                             declTs9 = makeTypespec(psym);
+                        // § genProcIpsOperandDeclTsClone578 (r11u578,
+                        // R11U578_IPSOPNDTS_OFF) — a parameter folded as an
+                        // OPERAND of an indexed part select's base inside a
+                        // generate-scope process (`a[i*W +: W]`'s `W`, the
+                        // arm `prefix == selectBasePrefix` that never takes
+                        // § genProcParamFold's paSrc9 copy) carries, in
+                        // golden, the parameter's DECLARED typespec, cloned
+                        // and parented at the constant's ref_typespec: the
+                        // process is deep-cloned by the elaborator with
+                        // uniquifyTypespec() on, and ref_typespec::DeepCopy
+                        // clones its actual under the clone
+                        // (UHDM scripts/classes.py:186, the generated
+                        // ref_typespec::DeepCopy:
+                        // `clone->Actual_typespec(obj->DeepClone(clone, ..))`).
+                        // Ours minted an unsigned int_typespec at the whole
+                        // parameter declaration, golden's shape for an
+                        // UNTYPED parameter only (grid cases/IT it05 keeps
+                        // it).  Grid tests/probe/r11u578repro/cases/IT.
+                        bool ipsOpnd578 = false;
+                        if (!declTs9 && !paSrc9 && genPsBound9 &&
+                            prefix == selectBasePrefix &&
+                            parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                            psym.getDeclaredType() &&
+                            psym.getDeclaredType()->getTypeSyntax() &&
+                            psym.getDeclaredType()->getTypeSyntax()->kind !=
+                                syntax::SyntaxKind::ImplicitType &&
+                            lawOn(578, "R11U578_IPSOPNDTS_OFF")) {
+                            declTs9 = makeTypespec(psym);
+                            ipsOpnd578 = declTs9 != nullptr;
+                            if (ipsOpnd578)
+                                lawTrace(578, "§ genProcIpsOperandDeclTsClone578",
+                                         std::string(psym.name));
+                        }
                         // SL carries the folded param's type as a ref_typespec
                         // whose fullname is the enclosing (function) scope.
                         UHDM::typespec* its = declTs9;
@@ -38864,6 +38897,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     }
                             }
                         }
+                        if (ipsOpnd578 && !its->VpiParent())
+                            its->VpiParent(rt);
                         rt->Actual_typespec(its);
                         c->Typespec(rt);
                         return c;

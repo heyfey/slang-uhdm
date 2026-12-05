@@ -52229,6 +52229,19 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 lhsSyms->insert(&lhsCore.as<NamedValueExpression>().symbol);
         }
         bool literalRhs = isLiteralExpr(ae.right());
+        // § caTimeLitRhsLiteral578 (r11u578, R11U578_CATIMELIT_OFF) — a right
+        // side that IS a time literal (`assign t = 1ns;`) is a literal of the
+        // continuous assign like an integer one: the definition's constant
+        // is parented at its cont_assign (CompileHelper's
+        // compileContinuousAssignment parents the Rhs it compiled), and the
+        // elaborated cont_assign of a whole-signal Lhs is writeCont_assign's
+        // fresh one whose reduced constant is sized at the Lhs and carries
+        // the scaled value as its decompile (golden TimeLiteralScaling,
+        // grid tests/probe/r11u578repro/cases/TL).  A select Lhs is left
+        // as it was (cases/TL tl05).
+        const bool timeLitRhs578 =
+            stripImplicitConv(ae.right()).kind == ExpressionKind::TimeLiteral &&
+            lawOn(578, "R11U578_CATIMELIT_OFF");
         // Evaluable $bits RHS behaves like a literal in the def view
         // (parented fold).
         bool bitsRhs = false;
@@ -52580,6 +52593,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     b0p.as<NamedValueExpression>().symbol.kind ==
                         SymbolKind::Parameter)
                     paramPartSelRhs = true;
+                // § childParamIpsDynShares578 (r11u578,
+                // R11U578_IPSDYNSHARE_OFF) — an INDEXED part select whose
+                // base does not fold (`P[x +: 2]`) does not fold either:
+                // reduceExpr's indexed_part_select arm leaves invalidValue set
+                // (UHDM templates/ExprEval.cpp:6979-6984), so writeCont_assign
+                // never clones the cell (UhdmWriter.cpp:2269-2283) and the
+                // child's elaborated listing shares the definition's
+                // cont_assign, its names the definition's (golden
+                // indexed_partsel_param_unsized_init `work@sel.p`; grid
+                // tests/probe/r11u578repro/cases/IR ir09).
+                if (paramPartSelRhs &&
+                    rc0p.as<RangeSelectExpression>().getSelectionKind() !=
+                        RangeSelectionKind::Simple &&
+                    lawOn(578, "R11U578_IPSDYNSHARE_OFF")) {
+                    ASTContext ctx578(comp.getRoot(), LookupLocation::max);
+                    if (!tryEval557(ctx578, rc0p)) {
+                        paramPartSelRhs = false;
+                        lawTrace(578, "§ childParamIpsDynShares578", prefix);
+                    }
+                }
             }
         }
         // Argument-less user calls returning a literal fold in the top view
@@ -54193,7 +54226,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
               !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
               !modParamSel520 && !modParamOp520) ||
              (plainLhs &&
-              (!containsOperation(ae.right()) || share428w) && !literalRhs && !enumRhs && !cfr &&
+              (!containsOperation(ae.right()) || share428w) && !literalRhs && !timeLitRhs578 && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
               !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
               !paramPartSelRhs && !structParamSetter)));
@@ -57152,6 +57185,42 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             paramConcat = true;
                         v.visitDefault(nv);
                     }));
+            // § caConcatUnsizedOperandNoFold578 (r11u578,
+            // R11U578_CATUNSIZED_OFF) — a concatenation of two or more
+            // operands, one of them an UNSIZED decimal literal (`{1, 2}`,
+            // `{1'b1, 2}`, `{-1, 2}`), is not folded: Surelog compiles the
+            // literal as a 64-bit vpiUIntConst, and ExprEval::reduceExpr's
+            // vpiConcatOp arm aborts the whole fold (`c1 = nullptr`) on a
+            // 64-bit vpiIntConst / vpiUIntConst operand of a concatenation
+            // of more than one operand that carries no typespec of its own
+            // (UHDM templates/ExprEval.cpp:5439-5486; a continuous assign's
+            // concatenation has none).  The operation stays.  Grid
+            // tests/probe/r11u578repro/cases/CC.
+            if (!paramConcat && topView &&
+                stripImplicitConv(ae.right()).kind ==
+                    ExpressionKind::Concatenation &&
+                lawOn(578, "R11U578_CATUNSIZED_OFF")) {
+                auto& cc578 =
+                    stripImplicitConv(ae.right()).as<ConcatenationExpression>();
+                auto unsizedDec578 = [&](const Expression& e0) {
+                    const Expression* e = &stripImplicitConv(e0);
+                    if (e->kind == ExpressionKind::UnaryOp &&
+                        (e->as<UnaryExpression>().op == UnaryOperator::Minus ||
+                         e->as<UnaryExpression>().op == UnaryOperator::Plus))
+                        e = &stripImplicitConv(e->as<UnaryExpression>().operand());
+                    return e->kind == ExpressionKind::IntegerLiteral &&
+                           e->as<IntegerLiteral>().isDeclaredUnsized &&
+                           rawText(e->sourceRange).find('\'') == std::string::npos;
+                };
+                if (cc578.operands().size() > 1)
+                    for (auto* o578 : cc578.operands())
+                        if (o578 && unsizedDec578(*o578)) {
+                            paramConcat = true;  // keep the operation
+                            lawTrace(578, "§ caConcatUnsizedOperandNoFold578",
+                                     prefix);
+                            break;
+                        }
+            }
             rhs = (topView && !paramConcat &&
                    stripImplicitConv(ae.right()).kind !=
                        ExpressionKind::UnbasedUnsizedIntegerLiteral &&
@@ -57159,6 +57228,62 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                        ExpressionKind::ReplicatedAssignmentPattern)
                       ? tryFoldConst(ae.right())
                       : nullptr;
+            // § caTimeLitRhsLiteral578 — the elaborated whole-signal fold:
+            // adjustSize's uniquified clone of the literal's constant (its
+            // span), sized at the Lhs, the scaled value as its decompile,
+            // parented at the cell (UhdmWriter.cpp:2269-2283,
+            // CompileHelper.cpp:4529-4543).
+            if (topView && timeLitRhs578 && rhs &&
+                rhs->UhdmType() == UHDM::uhdmconstant) {
+                auto* tc578 = (UHDM::constant*)rhs;
+                std::string tv578(tc578->VpiValue());
+                // § caTimeLitRhsLiteral578, verifier fix (v11u578,
+                // R11V578_TIMELHS_OFF) — a `time` / `realtime` left side is
+                // Surelog's time_typespec, which ExprEval::size() does not
+                // know (its default arm sets invalidValue, UHDM templates/
+                // ExprEval.cpp size()), so CompileHelper::adjustSize returns
+                // the reduced constant untouched (CompileHelper.cpp:4469-4474
+                // and its `if (!invalidValue)` arms): no clone, no resize, no
+                // decompile.  writeCont_assign still clones the cell and
+                // `res->VpiParent(assign)` re-parents the DEFINITION's
+                // constant at it (UhdmWriter.cpp:2269-2283).  Grid
+                // tools/probe/v11u578repro (TT tt04, tt13, tt25).  A SELECT
+                // left side (R11V578_TIMESELLHS_OFF) is the same arm: no
+                // bindVariable, adjustSize sizes nothing, the definition's
+                // constant is the elaborated Rhs (TL tl05, TT tt23).
+                bool timeLhs578 = false;
+                const bool selLhs578 =
+                    !plainLhs && fixOn(578, "R11V578_TIMESELLHS_OFF");
+                if (plainLhs && ae.left().type &&
+                    fixOn(578, "R11V578_TIMELHS_OFF")) {
+                    auto& lct578 = ae.left().type->getCanonicalType();
+                    timeLhs578 =
+                        (lct578.kind == SymbolKind::PredefinedIntegerType &&
+                         lct578.as<PredefinedIntegerType>().integerKind ==
+                             PredefinedIntegerType::Time) ||
+                        (lct578.kind == SymbolKind::FloatingType &&
+                         lct578.as<FloatingType>().floatKind ==
+                             FloatingType::RealTime);
+                }
+                if ((timeLhs578 || selLhs578) && defInfo &&
+                    myIdx < defInfo->contAssigns.size() &&
+                    defInfo->contAssigns[myIdx]->Rhs() &&
+                    defInfo->contAssigns[myIdx]->Rhs()->UhdmType() ==
+                        UHDM::uhdmconstant) {
+                    rhs = defInfo->contAssigns[myIdx]->Rhs();
+                    rhs->VpiParent(ca);
+                    lawTrace(578, "§ caTimeLitRhsLiteral578",
+                             prefix + (selLhs578 ? " select lhs" : " time lhs"));
+                }
+                else if (plainLhs && tv578.rfind("UINT:", 0) == 0 && ae.left().type &&
+                    ae.left().type->getBitWidth() > 0) {
+                    tc578->VpiDecompile(tv578.substr(5));
+                    tc578->VpiSize((int32_t)ae.left().type->getBitWidth());
+                    setLoc(tc578, stripImplicitConv(ae.right()).sourceRange);
+                    tc578->VpiParent(ca);
+                    lawTrace(578, "§ caTimeLitRhsLiteral578", prefix + " " + tv578);
+                }
+            }
             // An element select of an UNPACKED-ARRAY param reduces to the
             // pattern's own leaf: Surelog's constant CLAIMS that leaf's
             // source span and re-parents at the reading cont_assign.
@@ -57844,7 +57969,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
             bool forceSaved = forceConstParent;
-            if (literalRhs || bitsRhs)
+            if (literalRhs || bitsRhs || timeLitRhs578)
                 forceConstParent = true;
             // DEF-view NESTED assignment-pattern RHS ('{'{0,1},..}): leaf
             // constants stay UNPARENTED (only the nested pattern operations

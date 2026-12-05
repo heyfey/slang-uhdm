@@ -1517,8 +1517,8 @@ TfPortSignedImplicit,default,CMP_NOTEQUAL,decompile:,,
 TfPortSignedImplicit,testflags,CMP_NOTEQUAL,decompile:,,
 ThisHier,default,SLANG_REJECT,third_party/Surelog/tests/ThisHier/dut.sv:4:29: error: use of undeclared identifier 'uvm_phase',,
 ThisHier,testflags,SLANG_REJECT,third_party/Surelog/tests/ThisHier/dut.sv:4:29: error: use of undeclared identifier 'uvm_phase',,
-TimeLiteralScaling,default,CMP_NOTEQUAL,decompile:,,
-TimeLiteralScaling,testflags,CMP_NOTEQUAL,decompile:,,
+TimeLiteralScaling,default,CMP_EQUAL,,,equal
+TimeLiteralScaling,testflags,CMP_EQUAL,,,equal
 TimeUnit,default,SLANG_REJECT,third_party/Surelog/tests/TimeUnit/top.v:13:8: error: design element does not have a time scale defined but others in the design do,,
 TimeUnit,testflags,SLANG_REJECT,error: '50': No such file or directory,,
 Tnoc,default,CMP_NOTEQUAL,decompile:,,

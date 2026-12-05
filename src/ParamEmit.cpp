@@ -40748,6 +40748,36 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                 // above this function for the mechanism and the measured grid.
                 // This REPLACES § caTernOperandRead1, which arm cells E1 and
                 // E4 refute in both directions.
+                //
+                // § caIpsBaseNameRead578 (r11u578, R11U578_IPSREAD_OFF) — a
+                // right side that IS an indexed part select of a parameter
+                // (`assign y = p[11 + x -: 5]`) reads the parameter even when
+                // its base does not fold: ExprEval::reduceExpr's
+                // indexed_part_select arm calls getObject on the select's NAME
+                // before it reduces the base (UHDM templates/ExprEval.cpp:
+                // 6964-6976), so CompileHelper::setRange rewrites the value
+                // typespec (CompileExpression.cpp:331-338, CompileHelper.cpp:
+                // 6382-6404).  A BIT select reduces its index first and stops
+                // (`p[x]` keeps the located typespec, grid cases/IR ir05).
+                // Grid tests/probe/r11u578repro/cases/IR.
+                if (lawOn(578, "R11U578_IPSREAD_OFF")) {
+                    auto& r578 = stripImplicitConv(rhs);
+                    if (r578.kind == ExpressionKind::RangeSelect) {
+                        auto& rs578 = r578.as<RangeSelectExpression>();
+                        auto sk578 = rs578.getSelectionKind();
+                        auto& v578 = stripImplicitConv(rs578.value());
+                        if ((sk578 == RangeSelectionKind::IndexedUp ||
+                             sk578 == RangeSelectionKind::IndexedDown) &&
+                            v578.kind == ExpressionKind::NamedValue) {
+                            auto& sy578 = v578.as<NamedValueExpression>().symbol;
+                            if (sy578.kind == SymbolKind::Parameter &&
+                                srlgOwningBody49(sy578) == body &&
+                                names.insert(sy578.name).second)
+                                lawTrace(578, "§ caIpsBaseNameRead578",
+                                         std::string(sy578.name));
+                        }
+                    }
+                }
                 srlgCaOperandScan49(rhs, names, body, ctx, 0, genScope);
             }
         };
