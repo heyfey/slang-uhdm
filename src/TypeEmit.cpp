@@ -13159,6 +13159,51 @@ static UHDM::VectorOfrange* cloneRangeVecUnbound190(
     return rv;
 }
 
+// § unitPortDimBind580 — the design-level parameter a dimension ref of a
+// module definition's port or subroutine argument binds: Surelog's
+// UhdmWriter::lateBinding walks the late-bound ref's parent chain and, at the
+// design, takes the FIRST of `design->Parameters()` whose name is the ref's
+// (UhdmWriter.cpp:3438-3447).  A name search, so a module parameter of the
+// same name does not shadow it (grid UD/ud07); a name no design parameter
+// carries stays dangling (ud05, ud06).  Our design list is the one every
+// $unit parameter's parent holds.
+static UHDM::parameter* unitParamByName580(
+    const std::map<const slang::ast::Symbol*, UHDM::parameter*>& m,
+    std::string_view nm) {
+    if (m.empty() || nm.empty())
+        return nullptr;
+    const UHDM::design* d = nullptr;
+    for (auto& [sy, up] : m)
+        if (up && up->VpiParent() &&
+            up->VpiParent()->UhdmType() == UHDM::uhdmdesign) {
+            d = (const UHDM::design*)up->VpiParent();
+            break;
+        }
+    if (!d || !d->Parameters())
+        return nullptr;
+    for (auto* a : *d->Parameters())
+        if (a && a->UhdmType() == UHDM::uhdmparameter && a->VpiName() == nm)
+            return (UHDM::parameter*)a;
+    return nullptr;
+}
+
+// § unitPortDimBind580 (v11u580 fix, R11V580_UNITDIMCLASS_OFF) — a CLASS
+// method's argument is outside the law: golden leaves its `$unit` dimension
+// ref dangling in the class definition (tools/probe/v11u580repro VD: vd11 a
+// function argument `int v [N]`, vd22 a task argument; the same argument of
+// a module, interface, program or generate-block function binds: vd13, vd21,
+// vd24, vd23).
+static bool inClassScope580(const slang::ast::Symbol& sym) {
+    if (!fixOn(580, "R11V580_UNITDIMCLASS_OFF"))
+        return false;
+    for (auto* sc = sym.getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == slang::ast::SymbolKind::ClassType ||
+            sc->asSymbol().kind == slang::ast::SymbolKind::GenericClassDef)
+            return true;
+    return false;
+}
+
 // Shared enum_typespec builder: base typespec (when the syntax declares
 // one) + enum constants with Surelog value encodings.
 UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
@@ -34511,6 +34556,32 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                     lawTrace(436, "ifaceDefArrNetDimSym436",
                                              "unit " + std::string(ro->VpiFullName()));
                                 }
+                    // § unitPortDimBind580 (r11u580, R11U580_UNITPORTDIM_OFF)
+                    // — the same late binding reaches a MODULE definition's
+                    // PORT: the port typespec is compiled with the module as
+                    // its component, so the size ref joins the module's
+                    // late-binding list and UhdmWriter::lateBinding binds the
+                    // design's parameter of that NAME (UhdmWriter.cpp:
+                    // 3438-3447, the parent walk; a module parameter of the same name does not
+                    // shadow it, ud07).  A name no compilation-unit parameter
+                    // carries stays dangling (ud05, ud06; ArrayExprFuncArg),
+                    // in the same file or another (uhdm2rtlil
+                    // unit_param_unpacked_port_dim, `input
+                    // logic x [W]` with W in another file; grid
+                    // tests/probe/r11u580repro/cases/UD).  A port array_typespec
+                    // and a subroutine argument's io_decl (ud10); a local
+                    // unpacked net folds its size, and the parameter parent
+                    // differs in more than the binding (residue ud13).
+                    if (!ro->Actual_group() && !ifcArr436 &&
+                        (parent->UhdmType() == UHDM::uhdmarray_typespec ||
+                         parent->UhdmType() == UHDM::uhdmio_decl) &&
+                        lawOn(580, "R11U580_UNITPORTDIM_OFF") &&
+                        !inClassScope580(sym))
+                        if (auto* up580 = unitParamByName580(unitParamMap, nm)) {
+                            ro->Actual_group(up580);
+                            lawTrace(580, "§ unitPortDimBind580",
+                                     std::string(ro->VpiFullName()));
+                        }
                     ops->push_back(ro);
                     auto* one = s.MakeConstant();
                     one->VpiSize(64);
@@ -35596,6 +35667,17 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                         ro->VpiFullName(defDimRefPrefix + "." + nm);
                         ro->VpiParent(rp);
                         setLoc(ro, is.sourceRange());
+                        // § unitPortDimBind580 — the RANGE spelling of the
+                        // same port dimension (`x [W-1:0]`): its bound ref
+                        // joins the same late-binding list.
+                        if (parent->UhdmType() == UHDM::uhdmarray_typespec &&
+                            lawOn(580, "R11U580_UNITPORTDIM_OFF") &&
+                            !inClassScope580(sym))
+                            if (auto* up580 = unitParamByName580(unitParamMap, nm)) {
+                                ro->Actual_group(up580);
+                                lawTrace(580, "§ unitPortDimBind580",
+                                         "range " + std::string(ro->VpiFullName()));
+                            }
                         return ro;
                     };
                     if (es->kind == syntax::SyntaxKind::IdentifierName)

@@ -1889,8 +1889,8 @@ net_decl_init_child,default,CMP_EQUAL,,,equal
 net_decl_init_child,testflags,CMP_EQUAL,,,equal
 net_types,default,CMP_EQUAL,,,equal
 net_types,testflags,CMP_EQUAL,,,equal
-net_whole_assign_genscope_inst,default,CMP_NOTEQUAL,decompile:,,
-net_whole_assign_genscope_inst,testflags,CMP_NOTEQUAL,decompile:,,
+net_whole_assign_genscope_inst,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+net_whole_assign_genscope_inst,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
 netdecl_init_sibling_paramod,default,CMP_EQUAL,,,equal
 netdecl_init_sibling_paramod,testflags,CMP_EQUAL,,,equal
 no_modules_empty_design,default,CMP_EQUAL,,,equal
@@ -2841,8 +2841,8 @@ unique_case_precase_default,default,CMP_EQUAL,,,equal
 unique_case_precase_default,testflags,CMP_EQUAL,,,equal
 unit_enum_const_child_ref,default,CMP_EQUAL,,,equal
 unit_enum_const_child_ref,testflags,CMP_EQUAL,,,equal
-unit_param_unpacked_port_dim,default,CMP_NOTEQUAL,decompile:,,
-unit_param_unpacked_port_dim,testflags,CMP_NOTEQUAL,decompile:,,
+unit_param_unpacked_port_dim,default,CMP_EQUAL,,,equal
+unit_param_unpacked_port_dim,testflags,CMP_EQUAL,,,equal
 unit_scope_param_slice,default,CMP_NOTEQUAL,decompile:,,
 unit_scope_param_slice,testflags,CMP_NOTEQUAL,decompile:,,
 unit_struct_member_pkg_type,default,CMP_NOTEQUAL,decompile:,,

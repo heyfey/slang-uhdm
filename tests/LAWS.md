@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3839. Cases in the gate: 38779, tied to one law 37528, listed with `?`
+Laws: 3842. Cases in the gate: 38874, tied to one law 37623, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3166;
-laws with cases in the gate: 2839.
+laws with cases in the gate: 2842.
 
 ## 1. Laws
 
@@ -7954,6 +7954,14 @@ laws with cases in the gate: 2839.
 - cases in the evidence (tools/probe/): r11u162verify/cases/cx/x10_pkg_struct_iface_and_tp_ovr/dut.sv r11u162verify/cases/cx/x14_unpacked_pkg_param_and_tp_ovr/dut.sv r11u162verify/cases/dps/d01_module_override/dut.sv r11u162verify/cases/dps/d05_module_unpacked_pkgdef/dut.sv r11u162verify/cases/dps/d07_imported_unpacked/dut.sv r11v154repro/dp/l4/dut.sv r11v154repro/dp/l5/dut.sv r11v154repro/dp/l7/dut.sv r11v154repro/dp/l8/dut.sv
 - also mentioned by: r11u162verify
 
+### `defPortLowConnRepNet580`
+- commits: none on this branch
+- pass: r11u580repro (verified by v11u580repro)
+- switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u580repro/cases/LC/lc01_gen_then_direct r11u580repro/cases/LC/lc02_gen_then_direct_innergen r11u580repro/cases/LC/lc03_direct_then_gen r11u580repro/cases/LC/lc04_genif_then_direct r11u580repro/cases/LC/lc05_gen_default_then_direct r11u580repro/cases/LC/lc06_gen_then_direct_override r11u580repro/cases/LC/lc07_gen_only r11u580repro/cases/LC/lc08_direct_only r11u580repro/cases/LC/lc09_nonansi r11u580repro/cases/LC/lc10_body_redecl r11u580repro/cases/LC/lc11_nested_gen r11u580repro/cases/LC/lc12_two_levels r11u580repro/cases/LC/lc13_explicit_port v11u580repro/cases/VL/va01_two_parents v11u580repro/cases/VL/va02_case_then_direct v11u580repro/cases/VL/va03_nonansi_reg v11u580repro/cases/VL/va04_iface_port v11u580repro/cases/VL/va05_genblk_shadow v11u580repro/cases/VL/va06_two_specs v11u580repro/cases/VL/va07_child_conn_net v11u580repro/cases/VL/va08_child_conn_sel v11u580repro/cases/VL/va09_inst_array v11u580repro/cases/VL/va10_implicit_port v11u580repro/cases/VL/va11_bind v11u580repro/cases/VL/va12_func_local v11u580repro/cases/VL/va13_array_gen_then_direct v11u580repro/cases/VL/va14_proc_reads_port v11u580repro/cases/VL/va16_iface_gen_then_direct_def v11u580repro/cases/VL/va17_var_port_ref
+- cases in the evidence (tools/probe/): r11u580repro/cases/GX/gx02_generic_iface_port/dut.sv v11u580repro/cases/VD/vd32_two_files/a.sv v11u580repro/cases/VL/va15_explicit_concat/dut.sv v11u580repro/cases/VL/va18_concat_direct_only/dut.sv
+
 ### `defPortPackedTsKeepsWholeSpan200`
 - commits: none on this branch
 - pass: -
@@ -8476,6 +8484,7 @@ laws with cases in the gate: 2839.
 - corpus tests: YosysVerx
 - cases in the gate (tests/probe/): r10yos1repro/v3_bind_outside r10yos1repro/v4_dotted_top_plus_iface r10yos1repro/w11_rich r10yos1repro/w12_bind r10yos1repro/w17_hierref
 - cases in the evidence (tools/probe/): r10yos1repro/grid/a_simple.v r10yos1repro/grid/b_escaped.v r10yos1repro/grid/c_multitop.v r10yos1repro/grid/d_escnodot.v r10yos1repro/grid/e_escdot_nochild.v r10yos1repro/grid/f_escbracket.v r10yos1repro/grid/g_escdollar.v r10yos1repro/grid/h_dotchild.v r10yos1repro/grid/i_multitop_onedot.v r10yos1repro/grid/j_plainfirst_dotsecond.v r10yos1repro/vgrid/v1_pkgonly.sv r10yos1repro/vgrid/v2_genoff_dotted.v r10yos1repro/vgrid/v5_dotted_uninst_only.v r10yos1repro/vgrid/w10_dotend.v r10yos1repro/vgrid/w13_pkg.sv r10yos1repro/vgrid/w14_dotted_child.v r10yos1repro/vgrid/w15_ifaceport.sv r10yos1repro/vgrid/w16_threetop.v r10yos1repro/vgrid/w18_macromodule.v r10yos1repro/vgrid/w19_dotdot.v r10yos1repro/vgrid/w1_shared_child.v r10yos1repro/vgrid/w20_unrefdef.v r10yos1repro/vgrid/w2_two_dotted.v r10yos1repro/vgrid/w3_paramnet.v r10yos1repro/vgrid/w4_paramchild.v r10yos1repro/vgrid/w5_iface.v r10yos1repro/vgrid/w6_prog.v r10yos1repro/vgrid/w7_deep.v r10yos1repro/vgrid/w8_gen.v r10yos1repro/vgrid/w9_dotstart.v r10yos1repro/vgrid/x1_plainfirst_shared.v r10yos1repro/vgrid/x2_plainonly.v r10yos1repro/vgrid/x3_ownchildren.v r10yos1repro/vgrid/x4_twoplain_shared.v r10yos1repro/vgrid/x5_threetop_plain.v r10yos1repro/vgrid/y1_secondtop_fills.v r10yos1repro/vgrid/y2_firsttop_fills.v
+- also mentioned by: r11u580repro
 
 ### `dpConstUintForm489`
 - commits: 8b8f04bc0
@@ -12689,6 +12698,7 @@ laws with cases in the gate: 2839.
 - source: src/ExprEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u580repro
 
 ### `genIfUnitMisevalFalse`
 - commits: f3c36d9a8 6da448bb3 a35132c96
@@ -12698,6 +12708,14 @@ laws with cases in the gate: 2839.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u532repro/cases/XG/g01_eq/a.sv r11u532repro/cases/XG/g02_expr_rhs/a.sv r11u532repro/cases/XG/g03_chain_like_scr1/a.sv r11u532repro/cases/XG/g04_concat_rhs/a.sv r11u532repro/cases/XG/g05_child/a.sv r11u532repro/cases/XG/g06_ne/a.sv r11u532repro/cases/XG/g07_localparam_chain/a.sv r11u532repro/cases/XG/g08_noelse/a.sv r11u532repro/cases/XG/g09_param_value/a.sv r11u532repro/cases/XG/g10_same_file_control/a.sv
 - also mentioned by: r10rgg7repro r10vrgg7repro r11u532repro
+
+### `genIfUnitParamBindTop580`
+- commits: none on this branch
+- pass: r11u580repro (verified by v11u580repro)
+- switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u580repro/cases/GU/gu01 r11u580repro/cases/GU/gu02 r11u580repro/cases/GU/gu03 r11u580repro/cases/GU/gu04 r11u580repro/cases/GU/gu05 r11u580repro/cases/GU/gu06 r11u580repro/cases/GU/gu07 r11u580repro/cases/GU/gu08 r11u580repro/cases/GU/gu09 r11u580repro/cases/GU/gu10 r11u580repro/cases/GU/gu11 r11u580repro/cases/GU/gu12 r11u580repro/cases/GU/gu13 r11u580repro/cases/GU/gu14 r11u580repro/cases/GU/gu15 r11u580repro/cases/GU/gu16_case_selector r11u580repro/cases/GU/gu17_if_in_case_arm r11u580repro/cases/GU/gu18_loop_bound v11u580repro/cases/VG/vg01_bare_noelse v11u580repro/cases/VG/vg02_bare_else_nobegin v11u580repro/cases/VG/vg03_region_first v11u580repro/cases/VG/vg04_region_second v11u580repro/cases/VG/vg06_pkg_scoped v11u580repro/cases/VG/vg07_module_param v11u580repro/cases/VG/vg08_unit_localparam v11u580repro/cases/VG/vg10_select v11u580repro/cases/VG/vg11_two_unit v11u580repro/cases/VG/vg13_inst_twice v11u580repro/cases/VG/vg15_case_sel v11u580repro/cases/VG/vg16_for_bound v11u580repro/cases/VG/vg17_elseif_chain_noelse v11u580repro/cases/VG/vg18_if_in_region_in_block v11u580repro/cases/VG/vg19_unlabelled v11u580repro/cases/VG/vg20_program v11u580repro/cases/VG/vg21_typed_unit_param v11u580repro/cases/VG/vg22_uninst_two_tops v11u580repro/cases/VG/vg23_pkg_named_import v11u580repro/cases/VG/vg24_unit_shadowed_by_modparam
+- cases in the evidence (tools/probe/): v11u580repro/cases/VD/vd32_two_files/b.sv v11u580repro/cases/VG/vg05_pkg_wild/dut.sv v11u580repro/cases/VG/vg09_func_call/dut.sv v11u580repro/cases/VG/vg12_interface/dut.sv v11u580repro/cases/VG/vg14_nested_if_noblock/dut.sv
 
 ### `genIfUnvaluedFuncParam7`
 - commits: f3c36d9a8
@@ -13393,7 +13411,7 @@ laws with cases in the gate: 2839.
 - source: src/ModuleEmit.cpp(1)
 - cases in the gate (tests/probe/): r10earl_repro/qa23
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r10earl_repro
+- also mentioned by: r10earl_repro r11u580repro
 
 ### `genScopeEnumVar23`
 - commits: none on this branch
@@ -14891,7 +14909,8 @@ laws with cases in the gate: 2839.
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(3)
 - corpus tests: BlackBePipeInt BuildUVMPkg CrossFunc Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u436repro/cases/IU/iu07 r11u436repro/cases/IU/iu11 r11u436repro/cases/IU/iu14 r11u436repro/cases/IU/iu15 r11u436repro/cases/IU/iu16 v11u436repro/cases/VD/vd01 v11u436repro/cases/VD/vd02 v11u436repro/cases/VD/vd04 v11u436repro/cases/VD/vd05 v11u436repro/cases/VD/vd06 v11u436repro/cases/VD/vd07 v11u436repro/cases/VD/vd08 v11u436repro/cases/VD/vd10 v11u436repro/cases/VD/vd11 v11u436repro/cases/VD/vd12 v11u436repro/cases/VD/vd13 v11u436repro/cases/VD/vd15
-- cases in the evidence (tools/probe/): r11u436repro/cases/IU/iu10/dut.sv r11u436repro/cases/IU/iu17/dut.sv v11u436repro/cases/VD/vd03/dut.sv v11u436repro/cases/VD/vd09/dut.sv v11u436repro/cases/VD/vd14/dut.sv v11u436repro/cases/VD/vd16/dut.sv
+- cases in the evidence (tools/probe/): r11u436repro/cases/IU/iu10/dut.sv r11u436repro/cases/IU/iu17/dut.sv v11u436repro/cases/VD/vd03/dut.sv v11u436repro/cases/VD/vd09/dut.sv v11u436repro/cases/VD/vd14/dut.sv v11u436repro/cases/VD/vd16/dut.sv v11u580repro/cases/VD/vd32_two_files/a.sv
+- also mentioned by: r11u580repro v11u580repro
 
 ### `ifaceDefArrayNetIsAnyUnpacked`
 - commits: none on this branch
@@ -32003,6 +32022,14 @@ laws with cases in the gate: 2839.
 - cases in the gate (tests/probe/): r11u442repro/cases/PA/pa01 r11u442repro/cases/PA/pa02 r11u442repro/cases/PA/pa03 v11u442repro/cases/VA/va04 v11u442repro/cases/VA/va05 v11u442repro/cases/VA/va07
 - cases in the evidence (tools/probe/): r11u442repro/cases/PA/pa04/dut.sv r11u442repro/cases/PA/pa05/dut.sv v11u442repro/cases/VA/va06/dut.sv
 
+### `unitPortDimBind580`
+- commits: none on this branch
+- pass: r11u580repro (verified by v11u580repro)
+- switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
+- source: src/TypeEmit.cpp(6)
+- cases in the gate (tests/probe/): r11u580repro/cases/UD/ud01 r11u580repro/cases/UD/ud02 r11u580repro/cases/UD/ud03 r11u580repro/cases/UD/ud04 r11u580repro/cases/UD/ud05 r11u580repro/cases/UD/ud06 r11u580repro/cases/UD/ud07 r11u580repro/cases/UD/ud08 r11u580repro/cases/UD/ud09 r11u580repro/cases/UD/ud10 v11u580repro/cases/VD/vd01_unpacked_size v11u580repro/cases/VD/vd02_unpacked_range v11u580repro/cases/VD/vd03_packed v11u580repro/cases/VD/vd04_pkg_import_same v11u580repro/cases/VD/vd05_nonansi v11u580repro/cases/VD/vd08_task_arg v11u580repro/cases/VD/vd09_func_ret_range v11u580repro/cases/VD/vd12_child_inst v11u580repro/cases/VD/vd13_func_arg_size v11u580repro/cases/VD/vd14_unit_localparam v11u580repro/cases/VD/vd16_modparam_ansi_header v11u580repro/cases/VD/vd17_output_port v11u580repro/cases/VD/vd18_local_net v11u580repro/cases/VD/vd19_modport_port v11u580repro/cases/VD/vd21_iface_func v11u580repro/cases/VD/vd24_program_func v11u580repro/cases/VD/vd26_class_no_unit_control v11u580repro/cases/VD/vd30_module_var_unpacked
+- cases in the evidence (tools/probe/): r11u580repro/cases/GX/gx01_else_nested_if/dut.sv r11u580repro/cases/GX/gx03_iface_port_unit_dim/dut.sv r11u580repro/cases/UD/ud12/dut.sv r11u580repro/cases/UD/ud13/dut.sv v11u580repro/cases/VD/vd06_nonansi_modparam_after/dut.sv v11u580repro/cases/VD/vd07_typedef_port/dut.sv v11u580repro/cases/VD/vd10_iface_port_unpacked/dut.sv v11u580repro/cases/VD/vd11_class_method/dut.sv v11u580repro/cases/VD/vd11m_class_method_min/dut.sv v11u580repro/cases/VD/vd13m_module_func_min/dut.sv v11u580repro/cases/VD/vd15_expr_size/dut.sv v11u580repro/cases/VD/vd22_class_task/dut.sv v11u580repro/cases/VD/vd23_genblk_func/dut.sv v11u580repro/cases/VD/vd25_class_range/dut.sv v11u580repro/cases/VD/vd27_iface_port_size/dut.sv v11u580repro/cases/VD/vd28_class_property/dut.sv v11u580repro/cases/VD/vd29_func_local_var/dut.sv v11u580repro/cases/VD/vd31_iface_modport_port/dut.sv v11u580repro/cases/VD/vd32_two_files/a.sv v11u580repro/cases/VD/vd32_two_files/b.sv
+
 ### `unitPredefAliasOfAlias245`
 - commits: bb338b49d
 - pass: r11u245repro (verified by v11u245repro)
@@ -34407,6 +34434,7 @@ lists it under the law).
 | r11u577repro |  | `elabCaSysCallRhsKeepsDef577` `genCaCastOrphanOperandNames577` `ipsWidthPathTrailBare577` `lvMidSelTrailSelDoubled577` `modConnVarSelTrailSelName577` `tpRelayCopyRefChainName577` | 54 | 8 |
 | r11u578repro |  | `caConcatUnsizedOperandNoFold578` `caIpsBaseNameRead578` `caTimeLitRhsLiteral578` `childParamIpsDynShares578` `genProcIpsOperandDeclTsClone578` | 40 | 11 |
 | r11u57repro |  | `bitsOfTypeParamInExpr57` | 0 | 8 |
+| r11u580repro |  | `defPortLowConnRepNet580` `genIfUnitParamBindTop580` `unitPortDimBind580` | 41 | 5 |
 | r11u58repro |  | `pkgElabPatMemberStamp58` | 0 | 8 |
 | r11u59repro |  | `patElabNoMask59` | 0 | 6 |
 | r11u5repro |  |  | 2 | 1 |
@@ -34848,6 +34876,7 @@ lists it under the law).
 | v11u576repro | r11u576repro | `patArgConstAbstain576v` `pkgPatternCallArgTs576` `tdElemMultiDimAbstain576v` `tdElemMultiDimCutWriteNets576v` `tdElemMultiDimTs576` `xorCallArgReduces576` | 68 | 84 |
 | v11u577repro | r11u577repro | `elabCaSysCallRhsKeepsDef577` `genCaCastOrphanOperandNames577` `ipsWidthPathTrailBare577` `lvMidSelTrailSelDoubled577` `modConnVarSelTrailSelName577` `tpRelayCopyRefChainName577` | 59 | 18 |
 | v11u578repro | r11u578repro | `caConcatUnsizedOperandNoFold578` `caIpsBaseNameRead578` `caTimeLitRhsLiteral578` `childParamIpsDynShares578` `genProcIpsOperandDeclTsClone578` | 75 | 20 |
+| v11u580repro | r11u580repro | `defPortLowConnRepNet580` `genIfUnitParamBindTop580` `unitPortDimBind580` | 54 | 22 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

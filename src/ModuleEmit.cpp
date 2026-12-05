@@ -237,6 +237,27 @@ static bool selLowConn558() {
     static const bool on = lawOn(558, "R11U558_SELLOWCONN_OFF");
     return on;
 }
+
+// § genIfUnitParamBindTop580 (r11u580, R11U580_GENIFUNIT_OFF) — which
+// if-generate condition of the DEFINITION view binds a reference to a $unit
+// (compilation-unit) parameter.  Surelog compiles a module-level generate
+// item with the MODULE as its component (CompileModule.cpp:1355-1378 ->
+// CompileHelper::compileGenStmt), so the condition's ref_obj joins the
+// module's late-binding list and UhdmWriter::lateBinding binds it to the
+// design's parameter of that name (the parent walk, UhdmWriter.cpp:3438-3447).  A generate
+// REGION's items (CompileGenStmt.cpp:66-71) and every branch of an
+// if-generate (CompileGenStmt.cpp:143-147: `component = subComponent`, a
+// GENERATE_STMT_PLACEHOLDER definition no writer late-binds) are compiled
+// under a placeholder component, so an else-if link and an if nested in a
+// generate block or a loop never bind.  The earlier rule here bound exactly
+// the conditions WITHOUT an else clause; the grid
+// (tests/probe/r11u580repro/cases/GU) has a top-level if-else that binds
+// (uhdm2rtlil unit_scope_param_slice), a region if without else that does
+// not, and an else-if `gen_if` link and nested ifs that do not.
+static bool genIfUnitBind580() {
+    static const bool on = lawOn(580, "R11U580_GENIFUNIT_OFF");
+    return on;
+}
 static UHDM::expr* portRefSelect558(
     UHDM::Serializer& s, const syntax::PortReferenceSyntax& prs,
     std::string_view name,
@@ -14251,6 +14272,59 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
     currentScope = &body;
     auto* m = info.mod;
     TsCache& defTs = info.defTs;
+    // § defPortLowConnRepNet580 (r11u580, R11U580_DEFLCREP_OFF; keyed by the
+    // verifier v11u580) — the DEFINITION view binds the definition's own net
+    // of a name in every reader of this phase: a port's LowConn (Surelog
+    // UhdmWriter::writeNets, UhdmWriter.cpp:846-855, binds by the net's NAME,
+    // for every port of every definition) and the HighConn of a ref_module
+    // stub, of an instance array and of an interface instance
+    // (tools/probe/v11u580repro VL: vl07-vl09, vl16).  DefInfo::nets is keyed
+    // by the symbols of the REPRESENTATIVE body collectDefs chose (the first
+    // instance in member order, generate blocks included), but this phase
+    // runs from the instance the elaboration walk reaches first (emitInstance's
+    // `!filled` fill, direct instances before generate blocks): a definition
+    // instantiated in a generate block and then directly had every lookup of
+    // this phase miss and golden's actual read null (uhdm2rtlil
+    // fill_const_instance_port, net_whole_assign_genscope_inst; Tnoc's
+    // `i_select`).  For the length of the phase, each direct member of this
+    // body that misses is keyed to the representative member's object of the
+    // same declaration syntax, name and kind (a direct member's declarator is
+    // unique in its body; an ambiguous key is left alone); removed on return.
+    // A body that is the representative itself, or a lookup that hits, is
+    // untouched.
+    std::vector<const Symbol*> alias580;
+    if (lawOn(580, "R11U580_DEFLCREP_OFF")) {
+        std::map<std::tuple<const syntax::SyntaxNode*, std::string_view, SymbolKind>,
+                 UHDM::any*> idx580;
+        std::set<std::tuple<const syntax::SyntaxNode*, std::string_view, SymbolKind>> amb580;
+        for (auto& [k580, v580] : info.nets) {
+            if (!k580 || !v580 || !k580->getSyntax() || k580->name.empty())
+                continue;
+            auto* ps580 = k580->getParentScope();
+            if (!ps580 || ps580->asSymbol().kind != SymbolKind::InstanceBody ||
+                &ps580->asSymbol() == &body ||
+                &ps580->asSymbol().as<InstanceBodySymbol>().getDefinition() != &def)
+                continue;
+            auto key = std::make_tuple(k580->getSyntax(), k580->name, k580->kind);
+            auto [it, fresh] = idx580.emplace(key, v580);
+            if (!fresh && it->second != v580)
+                amb580.insert(key);
+        }
+        for (auto& mem : body.members()) {
+            if (!mem.getSyntax() || mem.name.empty() || info.nets.count(&mem))
+                continue;
+            auto key = std::make_tuple(mem.getSyntax(), mem.name, mem.kind);
+            if (amb580.count(key))
+                continue;
+            if (auto it = idx580.find(key); it != idx580.end()) {
+                info.nets[&mem] = it->second;
+                alias580.push_back(&mem);
+            }
+        }
+        if (!alias580.empty())
+            lawTrace(580, "§ defPortLowConnRepNet580",
+                     prefix + " alias " + std::to_string(alias580.size()));
+    }
 
     // Def-view ports share one typespec object per declaration (Surelog's
     // TypespecCache behavior), with no parent set; their param-dim bounds
@@ -15335,6 +15409,8 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
     if (m)
         emitImportArtifacts(body, m);
 
+    for (auto* a580 : alias580) // § defPortLowConnRepNet580 — the phase's aliases go
+        info.nets.erase(a580);
     return m;
 }
 
@@ -73660,7 +73736,12 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 ng0->VpiParent(b);
                 syntaxRefPrefix = branchPrefix;
                 bool savedGC1 = noUnitParamActual;
-                noUnitParamActual = nIf.elseClause != nullptr;
+                // § genIfUnitParamBindTop580 — a NESTED if-generate (an
+                // else-if link, or an if inside a generate block) is compiled
+                // under the placeholder component: never bound.
+                noUnitParamActual = genIfUnitBind580()
+                                        ? true
+                                        : nIf.elseClause != nullptr;
                 bool savedGF1 = genCondImportFold9;
                 genCondImportFold9 = true;
                 auto* c1gc = emitSyntaxExpr(*nIf.condition, ng0);
@@ -74140,7 +74221,12 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 // Scr1SvTests' `if (SCR1_MTVEC_BASE_WR_BITS > 0) ... else`
                 // does not — one purpose-built file carries both shapes).
                 bool savedGC0 = noUnitParamActual;
-                noUnitParamActual = ifSyn->elseClause != nullptr;
+                // § genIfUnitParamBindTop580 — the head of a module-level
+                // if-generate binds its $unit parameters whether or not it
+                // has an else clause; inside a generate region it never does.
+                noUnitParamActual = genIfUnitBind580()
+                                        ? memRegion != nullptr
+                                        : ifSyn->elseClause != nullptr;
                 bool savedGF0 = genCondImportFold9;
                 genCondImportFold9 = true;
                 UHDM::any* c0gc = nullptr;
