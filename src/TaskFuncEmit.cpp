@@ -10683,6 +10683,10 @@ struct Emu497 {
     // § paramActInstVal521: the call being run at the top is reached from a
     // PARAMETER initializer (its actuals read the instance's values)
     bool paramRoot521 = false;
+    // § paramRootCondReads575 verifier fix (R11V575_TDEFROOT_OFF): the call
+    // being run is a typedef dimension's that Surelog does not run with the
+    // instance (conditions keep parameters off)
+    bool condSkip575 = false;
     // § evalFuncEnumCond521: a condition, case expression or case item is
     // being read (enum values hold their value)
     bool enums521 = false;
@@ -11221,9 +11225,57 @@ struct Emu497 {
             return std::nullopt;
         return cv;
     }
+    // § paramRootCondReads575 (r11u575, R11U575_CONDPARAM_OFF) — A CONDITION
+    // OF A CALL RUN FROM A PARAMETER INITIALIZER, A DECLARED RANGE OR A
+    // GENERATE HEADER READS PARAMETERS.  Surelog runs such a call through
+    // CompileHelper::EvalFunc (third_party/Surelog/src/DesignCompile/
+    // EvalFunc.cpp:48-85; CompileExpression.cpp:4251, Reduce::Yes) whose
+    // getValue functor reads the instance; evalStmt reduces every condition
+    // with reduceExpr (third_party/Surelog/third_party/UHDM/templates/
+    // ExprEval.cpp: case :8099-8104, if :8142-8147 through reduceStmtExpr
+    // :8045, repeat :8192-8200, for :8234-8244, while :8291-8298, do-while
+    // :8321-8343), whose ref_obj arm takes getValue (:6527), which walks
+    // evalFunc's scope (its param_assigns are cloned from the caller
+    // m_exprEvalPlaceHolder, emptied at EvalFunc.cpp:74-81) and ends at that
+    // functor (:495-497).  So a module parameter, a module localparam, an
+    // overridden parameter (the instance's value: golden x01 x03), a package
+    // parameter, an interface parameter and a package function's own package
+    // parameter all hold their value in a for stop condition, a while, a
+    // do-while, a repeat count, an `if` and a `case` expression, and the run
+    // goes on: golden tests/probe/r11u575repro/cases PM PK PI pm_* / pk_* /
+    // pi_* (the fold binds the function local's typespec, § typedParamFoldTs519)
+    // and X x1p x1r x1g (a literal stored after the condition is stamped, in
+    // a parameter, range and generate-header call).  A continuous
+    // assignment's call is not run this way: an operation over a module or
+    // interface parameter, or over a package function's own unqualified
+    // package parameter, stops it (r11u497 d01 d03 d11 d12 c08; this grid's
+    // CM / CI / CK fs wh dw if tn fp cells and x1c: golden keeps the call,
+    // nothing after the condition stamped), and those runs keep params off.
+    // (In that context golden still runs past a bare parameter as a repeat
+    // count or case expression, and past a package-qualified `p::K` in any
+    // condition: CM rp cs and *_pp, CK *_xp; a residue of the 497 replay,
+    // not this law.)  The split is a rule of time (v11u575): a continuous
+    // assignment's call is reduced in UhdmWriter::writeCont_assign
+    // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2261, through
+    // CompileHelper::reduceExpr), after writeModule / writePackage have set
+    // the function's Instance() and that instance's Parameters()
+    // (UhdmWriter.cpp:1493-1516, 1254-1277); evalFunc copies them into its
+    // scope (ExprEval.cpp:8389-8393), so getValue finds the DEFINITION's
+    // `parameter` object before the functor; get_uvalue rejects a parameter
+    // (ExprEval.cpp:2267-2282: an operation stops), get_value reads its
+    // declared value (:2168-2170: a bare repeat / case reads the definition
+    // literal), and `p::K` misses that scope and reaches the functor.  A
+    // parameter initializer, range or generate header is reduced during
+    // elaboration, before Instance() is set, so the functor reads the
+    // instance.
+    static bool condParamOn575() {
+        static const bool on = lawOn(575, "R11U575_CONDPARAM_OFF");
+        return on;
+    }
+    bool condParams575() const { return paramRoot521 && !condSkip575 && condParamOn575(); }
     std::optional<slang::ConstantValue> evalCond521(Frame& f, const Expression& e) {
         enums521 = enumCondOn521();
-        auto v = eval(f, e);
+        auto v = eval(f, e, condParams575());
         enums521 = false;
         return v;
     }
@@ -11902,7 +11954,7 @@ struct Emu497 {
             }
             for (;;) {
                 if (fl.stopExpr) {
-                    auto c = eval(f, *fl.stopExpr);
+                    auto c = eval(f, *fl.stopExpr, condParams575());
                     if (!c) {
                         f.invalid = true;
                         return;
@@ -11943,7 +11995,7 @@ struct Emu497 {
                      : st.as<slang::ast::WhileLoopStatement>().body;
             for (bool first = true;; first = false) {
                 if (!(isDo && first)) {
-                    auto c = eval(f, cond);
+                    auto c = eval(f, cond, condParams575());
                     if (!c) {
                         f.invalid = true;
                         return;
@@ -11971,7 +12023,7 @@ struct Emu497 {
         }
         case SK::RepeatLoop: {
             auto& rl = st.as<slang::ast::RepeatLoopStatement>();
-            auto c = eval(f, rl.count);
+            auto c = eval(f, rl.count, condParams575());
             if (!c) {
                 f.invalid = true;
                 return;
@@ -12391,12 +12443,68 @@ struct Trig497
     // declaring scope after emission.
     std::vector<std::pair<const slang::syntax::ExpressionSyntax*, const slang::ast::Scope*>> syn;
     std::set<std::pair<const slang::syntax::SyntaxNode*, const slang::ast::Scope*>> seen;
+    // § paramRootCondReads575 verifier fix (v11u575, R11V575_TDEFROOT_OFF) —
+    // the typedef a dimension call was found in, and the typedefs that are the
+    // declared type of a variable or a parameter
+    const slang::ast::TypeAliasType* curAlias575 = nullptr;
+    std::map<std::pair<const slang::syntax::SyntaxNode*, const slang::ast::Scope*>,
+             const slang::ast::TypeAliasType*>
+        synAlias575;
+    std::set<const slang::ast::Type*> aliasUsed575;
+    void noteAlias575(const slang::ast::Type& t) {
+        if (t.isAlias())
+            aliasUsed575.insert(&t);
+    }
+    // the dimension call of a typedef runs with parameters off when the call
+    // is inside a struct or union member, or when no variable or parameter is
+    // declared with that typedef: golden keeps such a call's body unstamped
+    // past a parameter condition (tools/probe/v11u575repro/cases R
+    // if_r08, S s01 s05 s10 s11, T t01 t04: a struct member, a union member,
+    // a typedef used only by a struct member, unused, used only by a net),
+    // and runs it when a variable or a typed parameter has the type (R
+    // if_r07, T t02 t03 t08).  Measured; the Surelog site is not decoded
+    // (with a literal condition golden does not run these either, s02 t05
+    // t07, where the replay already stamps: a residue of laws 497 / 521).
+    bool synNoParam575(const slang::syntax::SyntaxNode* n, const slang::ast::Scope* sc) const {
+        static const bool fix = lawFixOn(575, "R11V575_TDEFROOT_OFF");
+        if (!fix)
+            return false;
+        auto it = synAlias575.find(std::make_pair(n, sc));
+        if (it == synAlias575.end())
+            return false;
+        for (const slang::syntax::SyntaxNode* q = n->parent; q; q = q->parent) {
+            if (q->kind == slang::syntax::SyntaxKind::StructUnionMember)
+                return true;
+            if (q->kind == slang::syntax::SyntaxKind::TypedefDeclaration)
+                break;
+        }
+        return !aliasUsed575.count(it->second);
+    }
+    // a defparam overrides a parameter of this instance body: Surelog runs the
+    // call with the DEFINITION values (golden v11u575 I i10, as v11u521 p01
+    // for actuals), so the instance's values would take another arm
+    static bool defparamBody575(const slang::ast::Scope& sc) {
+        static const bool fix = lawFixOn(575, "R11V575_DEFPARAM_OFF");
+        if (!fix || sc.asSymbol().kind != SymbolKind::InstanceBody)
+            return false;
+        auto* n = sc.asSymbol().as<slang::ast::InstanceBodySymbol>().hierarchyOverrideNode;
+        if (!n)
+            return false;
+        for (auto& kv : n->paramOverrides)
+            if (kv.second.defparam)
+                return true;
+        return false;
+    }
+    std::set<const Expression*> defpRoots575;
     void scanSyn(const slang::syntax::SyntaxNode* n, const slang::ast::Scope* sc) {
         if (!n || !sc)
             return;
         if (n->kind == slang::syntax::SyntaxKind::InvocationExpression) {
-            if (seen.emplace(n, sc).second)
+            if (seen.emplace(n, sc).second) {
                 syn.emplace_back(&n->as<slang::syntax::ExpressionSyntax>(), sc);
+                if (curAlias575)
+                    synAlias575.emplace(std::make_pair(n, sc), curAlias575);
+            }
             return;
         }
         for (size_t i = 0; i < n->getChildCount(); i++)
@@ -12414,6 +12522,8 @@ struct Trig497
                 scanSyn(d, sc);
     }
     void handle(const slang::ast::VariableSymbol& v) {
+        if (v.kind == SymbolKind::Variable)
+            noteAlias575(v.getType());
         scanDecl(v);
         if (auto* i = v.getInitializer()) {
             gateRoot(*i);
@@ -12480,7 +12590,9 @@ struct Trig497
         }));
     }
     void handle(const slang::ast::TypeAliasType& v) {
+        curAlias575 = &v;
         scanDecl(v);
+        curAlias575 = nullptr;
         visitDefault(v);
     }
     void genHeader(const slang::ast::Symbol& b) {
@@ -12577,14 +12689,18 @@ struct Trig497
         return hit;
     }
     void handle(const slang::ast::ParameterSymbol& p) {
+        noteAlias575(p.getType());
         if (auto* i = p.getInitializer()) {
             gateRoot(*i);
             // a module / interface / program parameter (a generate block's
             // abstains: golden PA a16 types its stamp otherwise)
             if (auto* psc = p.getParentScope();
                 psc && psc->asSymbol().kind == SymbolKind::InstanceBody &&
-                !readsDefparam521(*i, *psc))
+                !readsDefparam521(*i, *psc)) {
                 paramRoots.insert(i);
+                if (defparamBody575(*psc))
+                    defpRoots575.insert(i);
+            }
             auto& r = stripImplicitConv(*i);
             const slang::syntax::DataTypeSyntax* ts =
                 p.getDeclaredType() ? p.getDeclaredType()->getTypeSyntax() : nullptr;
@@ -12813,6 +12929,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // § paramActInstVal521: the calls of a module's declared range or
     // generate header (bound again below)
     std::set<const CallExpression*> synCalls521;
+    // § paramRootCondReads575 verifier fix: the typedef dimension calls whose
+    // conditions keep parameters off
+    std::set<const CallExpression*> synNoPar575;
+    std::set<const Expression*> defpRoots575;
     {
         Trig497 t(calls);
         comp.getRoot().visit(t);
@@ -12821,6 +12941,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         pasT519 = std::move(t.pasT519);
         rootOf = std::move(t.rootOf);
         paramRoots521 = std::move(t.paramRoots);
+        defpRoots575 = std::move(t.defpRoots575);
         pkgRet521 = std::move(t.pkgRet521);
         rootCalls = std::move(t.rootCalls);
         calls.erase(std::remove_if(calls.begin(), calls.end(),
@@ -12831,9 +12952,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             auto& e = slang::ast::Expression::bind(*sx, cx);
             const bool inst521 = sc->asSymbol().kind == SymbolKind::InstanceBody &&
                                  !Trig497::readsDefparam521(e, *sc);
+            const bool noPar575 = t.synNoParam575(sx, sc) || Trig497::defparamBody575(*sc);
             e.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
                 if (!ce.isSystemCall() && topReach497(e, ce)) {
                     calls.push_back(&ce);
+                    if (noPar575)
+                        synNoPar575.insert(&ce);
                     if (inst521)
                         synCalls521.insert(&ce);
                 }
@@ -12922,6 +13046,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::map<std::pair<Key, std::string>,
              std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>>
         foldsT519;
+    // § paramFoldSelBin575 — per parameter (its name's location) and
+    // elaborated scope, the BIN width of the folded call's returned constant
+    static const bool bin575 = lawOn(575, "R11U575_PARAMBIN_OFF");
+    std::map<std::pair<Key, std::string>, int> binPa575;
     // § paramFoldRetTs515 instPath (v11u515) — the same fold per elaborated
     // scope: instances of one definition share the parameter's location, and
     // the value one instance folded is not another's (an override replaces
@@ -12992,6 +13120,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                                          synCalls521.count(ce));
             if (emu.paramRoot521)
                 lawTrace(521, "§ paramActInstVal521", std::string(ce->getSubroutineName()));
+            emu.condSkip575 = synNoPar575.count(ce) > 0 ||
+                              (rp != rootOf.end() && defpRoots575.count(rp->second));
         }
         pkgRun521 = pkgRet521.count(ce) > 0;
         emu.recSteps521 = 0;   // R11V521_RECBUDGET_OFF: a root call's own budget
@@ -13028,6 +13158,16 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                                                      scopePath515(*ps)),
                                       std::make_pair(*sp, it->second));
                 }
+        if (bin575 && Emu497::selBinOn553() && emu.retBin553.count(ce))
+            for (auto* pv : {&pas515, &pasT519})
+                for (auto& [ps, c] : *pv)
+                    if (c == ce) {
+                        uint32_t l = 0, cc = 0;
+                        locLineCol(ps->location, l, cc);
+                        binPa575.emplace(std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
+                                                        scopePath515(*ps)),
+                                         emu.retBin553[ce]);
+                    }
         for (auto& [ae, c] : cas)
             if (c == ce) {
                 auto it = emu.retOwner.find(ce);
@@ -13044,7 +13184,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     binFolds553.emplace(Key{f, k[0], k[1], k[2], k[3]}, emu.retBin553[ce]);
             }
     }
-    if (keys.empty() && folds.empty() && folds515.empty() && foldsT519.empty())
+    if (keys.empty() && folds.empty() && folds515.empty() && foldsT519.empty() &&
+        binPa575.empty())
         return;
     auto keyOf = [](const UHDM::any* o) {
         return Key{std::string(o->VpiFile()), o->VpiLineNo(), o->VpiColumnNo(),
@@ -13618,7 +13759,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         if (cs)
             for (auto* ca : *cs)
                 elabCas.emplace_back(ca, o);
-        if ((law515 && !folds515.empty()) || !foldsT519.empty()) {
+        if ((law515 && !folds515.empty()) || !foldsT519.empty() || !binPa575.empty()) {
             UHDM::VectorOfparam_assign* pv = nullptr;
             if (o->UhdmType() == UHDM::uhdmmodule_inst ||
                 o->UhdmType() == UHDM::uhdminterface_inst)
@@ -13658,7 +13799,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // fold the replay did not reach, or whose Rhs we keep as a call,
     // abstains.  R11U497_FOLDRETTS_OFF.
     int nf497 = 0;
-    if ((!folds.empty() && fold497) || (!folds515.empty() && law515) || !foldsT519.empty()) {
+    if ((!folds.empty() && fold497) || (!folds515.empty() && law515) || !foldsT519.empty() ||
+        !binPa575.empty()) {
         auto tfOf = [&](const SubroutineSymbol& sub) -> const UHDM::task_func* {
             uint32_t l = 0, c = 0;
             locLineCol(sub.location, l, c);
@@ -13997,6 +14139,66 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             rt2->Actual_typespec(const_cast<UHDM::typespec*>(ts));
             c->Typespec(rt2);
             lawTrace(519, "§ typedParamFoldTs519",
+                     std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
+        }
+        // § paramFoldSelBin575 (r11u575, R11U575_PARAMBIN_OFF) — A PARAMETER
+        // FOLDED FROM A CALL WHOSE LAST STORE OF THE FUNCTION'S VALUE WAS A
+        // SELECT WRITE IS THE BIN-FORM CONSTANT THAT WRITE LEFT, WRITTEN
+        // `<w>'b<bits>`.  The select arm of ExprEval::setValueInInstance stores
+        // `BIN:<bits>` at the variable's width with the bare bits as its
+        // decompile (third_party/Surelog/third_party/UHDM/templates/
+        // ExprEval.cpp:7600-7606, 6941-6946; § evalFuncSelBinForm553, which
+        // writes it on a folded continuous assignment), evalFunc hands that
+        // object back (ExprEval.cpp:8615-8703) and the instance's parameter
+        // keeps it: golden tests/probe/r11u575repro/cases/A a01 (`[2:0]`
+        // parameter: `3'b001`, size 3, vpiBinaryConst), a02 and a04 (a wider
+        // `[7:0]` / `int` parameter keeps the stored width 3), a03 (a narrower
+        // `[1:0]` truncates: `2'b01`, size 2), a05 (untyped), a07 (a loop
+        // whose condition reads parameters, § paramRootCondReads575), a08 (a
+        // top module), a09 (a `return t` local); uhdm2rtlil func_upto (512
+        // instances, `3'b000` .. `3'b001`).  A last whole store (a06) stays an
+        // integer.  Only a non-negative integer constant our emission folded
+        // is rewritten; a value wider than 64 bits abstains.
+        for (auto& [pa, sc] : elabPas515) {
+            if (binPa575.empty())
+                break;
+            auto* lhs = pa->Lhs();
+            auto* r = pa->Rhs();
+            if (!lhs || !r || r->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            auto at = binPa575.find(std::make_pair(
+                Key{std::string(lhs->VpiFile()), lhs->VpiLineNo(), lhs->VpiColumnNo(), 0, 0},
+                std::string(((const UHDM::scope*)sc)->VpiFullName())));
+            if (at == binPa575.end())
+                continue;
+            auto* c = (UHDM::constant*)r;
+            if (c->VpiConstType() != vpiUIntConst && c->VpiConstType() != vpiIntConst)
+                continue;
+            int w = std::min(at->second, c->VpiSize());
+            if (w <= 0 || w > 64)
+                continue;
+            std::string_view v = c->VpiValue();
+            uint64_t u = 0;
+            if (v.rfind("UINT:", 0) == 0)
+                u = std::strtoull(std::string(v.substr(5)).c_str(), nullptr, 10);
+            else if (v.rfind("INT:", 0) == 0 && v.size() > 4 && v[4] != '-')
+                u = std::strtoull(std::string(v.substr(4)).c_str(), nullptr, 10);
+            else
+                continue;
+            std::string bits((size_t)w, '0');
+            for (int i = 0; i < w; i++)
+                if ((u >> i) & 1)
+                    bits[(size_t)(w - 1 - i)] = '1';
+            // a generate block's parameter object carries the value too
+            // (golden A a12: `parameter C` BIN:001)
+            if (lhs->UhdmType() == UHDM::uhdmparameter &&
+                ((const UHDM::parameter*)lhs)->VpiValue() == v)
+                ((UHDM::parameter*)lhs)->VpiValue("BIN:" + bits);
+            c->VpiValue("BIN:" + bits);
+            c->VpiDecompile(std::to_string(w) + "'b" + bits);
+            c->VpiConstType(vpiBinaryConst);
+            c->VpiSize(w);
+            lawTrace(575, "§ paramFoldSelBin575",
                      std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
         }
     }

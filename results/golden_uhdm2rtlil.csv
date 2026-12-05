@@ -933,8 +933,8 @@ func_unpacked_table_param,default,CMP_NOTEQUAL,decompile:,,
 func_unpacked_table_param,testflags,CMP_NOTEQUAL,decompile:,,
 func_unused_local_undriven,default,CMP_EQUAL,,,equal
 func_unused_local_undriven,testflags,CMP_EQUAL,,,equal
-func_upto,default,CMP_NOTEQUAL,decompile:,,
-func_upto,testflags,CMP_NOTEQUAL,decompile:,,
+func_upto,default,CMP_EQUAL,,,equal
+func_upto,testflags,CMP_EQUAL,,,equal
 func_varsel_trailing_partsel,default,CMP_EQUAL,,,equal
 func_varsel_trailing_partsel,testflags,CMP_EQUAL,,,equal
 func_width_scope,default,SLANG_REJECT,third_party/uhdm2rtlil/test/func_width_scope/dut.sv:21:31: error: cannot call a function declared inside a generate block in a constant expr,,

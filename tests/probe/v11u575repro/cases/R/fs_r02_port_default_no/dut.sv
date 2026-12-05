@@ -1,0 +1,12 @@
+module m #(parameter int N = 3, parameter int Q = f(2)) ();
+  function automatic int f(int x);
+    int r;
+    r = 0;
+    for (int i = 0; i < N; i++) r = r + x;
+    return r;
+  endfunction
+  logic [Q:0] o;
+endmodule
+module top;
+  m u();
+endmodule

@@ -1,0 +1,12 @@
+// pass 575 grid cell X/x1c_if_store
+module dut #(parameter int N = 4)(output int y);
+  function automatic int f(int x);
+    int r;
+    int u;
+    r = 0;
+    if (N > 2) r = 5; else r = 6;
+    u = 7;
+    return r + u;
+  endfunction
+  assign y = f(2);
+endmodule
