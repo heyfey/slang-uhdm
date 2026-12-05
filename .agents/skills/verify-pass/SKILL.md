@@ -43,22 +43,22 @@ every cell:
 
 A right-to-wrong cell finds a law that is too wide. It does not find a law
 shaped on its target test, which is right wherever it fires and fires almost
-nowhere else. So audit the condition too (fix-one-test §5). For each law
-write Surelog's condition, clause by clause with `file:line`, next to the
-predicate in the code, and classify every clause of ours:
+nowhere else. So audit the predicate too (fix-one-test §5). The judge is
+golden, not Surelog's source: a cited line is a lead to check on cells, and
+a missing citation is not a fault. Classify every clause of the predicate:
 
-| our clause | what you establish | result |
+| the clause | what you establish on golden | result |
 |---|---|---|
-| transcribes a clause of Surelog's | read the source yourself | kept |
-| narrower, and golden does the same just outside it | a golden cell outside the clause | a gap: named, its case kept as a residue; extend the law if the same code path covers it |
-| narrower, and golden does something else just outside it, with the Surelog reason found | the reason, `file:line` | kept; the clause is rewritten to state that reason |
-| narrower, golden differs outside it, reason not found | - | **the boundary is not decoded: the law is rejected** |
-| wider than Surelog's | a right-to-wrong cell, or an object golden lacks | a break: fix it |
+| a boundary | a minimal pair: golden differs across it, nothing else varies | kept |
+| narrower than golden: golden does the same just outside it | the cell outside | a gap: named, its case kept as a residue; extend the law when the same code covers it |
+| not measured: no pair, or the pair varies two properties at once | write the pairs that separate the candidates | kept, moved to where the pairs put it, or, when you cannot pin it, **the law is rejected** |
+| wider than golden | a right-to-wrong cell, or an object golden lacks | a break: fix it |
 
-Build your grid from Surelog's condition, without looking at the target
-tests, and report the coverage: of the cells where golden applies the rule,
-in how many the law fires. A law that fires only on its target test and its
-own cases is examined clause by clause before anything else.
+Build your grid from the construct's axes without looking at the target
+tests or the implementer's cases (a held-out grid), and report the coverage:
+of the cells where golden shows the behaviour, in how many the law
+reproduces it. A law that fires only on its target test and its own cases
+is examined clause by clause before anything else.
 
 Also run the implementer's own cases with the law switched off
 (`R11U<N>_<LAW>_OFF=1`): the output must equal the pristine binary's byte for
@@ -77,10 +77,10 @@ of the fixed tree.
 
 `tools/probe/v11u<N>repro/README.md`: ACCEPT, ACCEPT-WITH-FIX (what broke,
 the fix, the re-run numbers) or REJECT (what could not be reproduced, what
-breaks without a fix, or a boundary that is not decoded); the verdict is
+breaks without a fix, or a clause that could not be pinned on golden); the verdict is
 given **per law**, and a rejected law is taken out of the verified patch
 (its code, its switch, its cases under `tests/probe/`; its grid and what was
-decoded stay under `tools/probe/` for the next pass) so the other laws can
+measured stay under `tools/probe/` for the next pass) so the other laws can
 land; the clause table per law with the coverage; the attack grid table; the
 residues ranked; the switch-off identity check. The final text of the report is the numbers, not
 prose. Your cases that judge EQUAL or STRICT_NOTEQUAL on the verified binary

@@ -130,11 +130,12 @@ golden grid, a guard `lawOn(<pass>, "R11U<pass>_<LAW>_OFF")` from
 `src/law/LawSwitch.h` so a reviewer can switch the law off and get the earlier
 bytes back, optional `lawTrace(<pass>, "§ name", detail)` tracing, state in
 `src/law/LawState.h`, and the cases that prove it under `tests/probe/<pass>/`
-with a `LAW` file. A law's condition is Surelog's condition: every clause of
-its predicate transcribes a clause of Surelog's source or is a named
-abstention where golden does the same; a clause shaped on the target test,
-with no reason found in Surelog, keeps the law from landing (fix-one-test
-§5, verify-pass §2). `python3 scripts/law_index.py` regenerates `tests/LAWS.md`;
+with a `LAW` file. A law states a general rule of Surelog's output, not the
+shape of the test that showed it: every clause of its predicate is a
+boundary golden shows on a minimal pair of cases or a named abstention where
+golden does the same; a clause that is neither keeps the law from landing
+(fix-one-test §5, verify-pass §2). Surelog's source is how a boundary is
+found; golden is what proves it. `python3 scripts/law_index.py` regenerates `tests/LAWS.md`;
 the sweep fails when it is stale. Work is organised in numbered **passes**
 (`r11u<N>repro` implementer, `v11u<N>repro` verifier); the next pass number
 is one above the highest under `tools/probe/` and `tests/probe/`
