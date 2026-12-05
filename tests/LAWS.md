@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3842. Cases in the gate: 38874, tied to one law 37623, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3166;
+Laws with a commit on this branch: 3169;
 laws with cases in the gate: 2842.
 
 ## 1. Laws
@@ -7955,7 +7955,7 @@ laws with cases in the gate: 2842.
 - also mentioned by: r11u162verify
 
 ### `defPortLowConnRepNet580`
-- commits: none on this branch
+- commits: 89c8ff134
 - pass: r11u580repro (verified by v11u580repro)
 - switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -12710,7 +12710,7 @@ laws with cases in the gate: 2842.
 - also mentioned by: r10rgg7repro r10vrgg7repro r11u532repro
 
 ### `genIfUnitParamBindTop580`
-- commits: none on this branch
+- commits: 89c8ff134
 - pass: r11u580repro (verified by v11u580repro)
 - switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -32023,7 +32023,7 @@ laws with cases in the gate: 2842.
 - cases in the evidence (tools/probe/): r11u442repro/cases/PA/pa04/dut.sv r11u442repro/cases/PA/pa05/dut.sv v11u442repro/cases/VA/va06/dut.sv
 
 ### `unitPortDimBind580`
-- commits: none on this branch
+- commits: 89c8ff134
 - pass: r11u580repro (verified by v11u580repro)
 - switches: R11U580_DEFLCREP_OFF R11U580_GENIFUNIT_OFF R11U580_UNITPORTDIM_OFF R11V580_UNITDIMCLASS_OFF
 - source: src/TypeEmit.cpp(6)
