@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3846. Cases in the gate: 38984, tied to one law 37733, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3169;
+Laws with a commit on this branch: 3173;
 laws with cases in the gate: 2846.
 
 ## 1. Laws
@@ -1754,7 +1754,7 @@ laws with cases in the gate: 2846.
 - also mentioned by: r10rggen9repro
 
 ### `caBitTableCallWordFold579`
-- commits: none on this branch
+- commits: 69bef7706
 - pass: r11u579repro (verified by v11u579repro)
 - switches: R11U579_BITCALLWORD_OFF R11U579_ELEMSELVAL_OFF R11U579_MEMBERBS_OFF R11U579_MEMBERPS_OFF R11U579_OFF R11V579_CALLWORDNARROW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -2323,7 +2323,7 @@ laws with cases in the gate: 2846.
 - cases in the evidence (tools/probe/): none
 
 ### `caMemberBitSelFold579`
-- commits: none on this branch
+- commits: 69bef7706
 - pass: r11u579repro (verified by v11u579repro)
 - switches: R11U579_BITCALLWORD_OFF R11U579_ELEMSELVAL_OFF R11U579_MEMBERBS_OFF R11U579_MEMBERPS_OFF R11U579_OFF R11V579_CALLWORDNARROW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -2331,7 +2331,7 @@ laws with cases in the gate: 2846.
 - cases in the evidence (tools/probe/): r11u579repro/cases/B/b03_bit_literal/dut.sv? r11u579repro/cases/B/b05_logic_call/dut.sv? r11u579repro/cases/B/b06_bit_pat_default/dut.sv? r11u579repro/cases/B/b11_genscope/dut.sv? r11u579repro/cases/B/b14_bit_pat_pos/dut.sv? r11u579repro/cases/B/b18_logic_pat_typedef/dut.sv? r11u579repro/cases/B/b19_bit_call_branch/dut.sv? r11u579repro/cases/B/b22_logic_pat_two_inst/dut.sv? r11u579repro/cases/B/b24_logic_ref_pattern/dut.sv? r11u579repro/cases/B/b25_override_ref_pattern/dut.sv? r11u579repro/cases/B/b26_override_pattern/dut.sv? r11u579repro/cases/B/b27_logic_lit_narrow_lhs/dut.sv? r11u579repro/cases/B/b28_three_range_two_index/dut.sv? r11u579repro/cases/B/b29_nested_pattern/dut.sv? r11u579repro/cases/M/m04_ctrl_dyn/dut.sv? r11u579repro/cases/M/m06_genscope/dut.sv? r11u579repro/cases/M/m20_two_instances/dut.sv? v11u579repro/cases/C/c01_cond_last_write/dut.sv? v11u579repro/cases/C/c12_select_lhs/dut.sv? v11u579repro/cases/C/c14_three_ranges/dut.sv? v11u579repro/cases/C/c15_var_index_write/dut.sv? v11u579repro/cases/C/c16_overridden_table/dut.sv? v11u579repro/cases/C/c17_ascending_outer/dut.sv? v11u579repro/cases/C/c18_nonzero_outer/dut.sv? v11u579repro/cases/C/c19_loop_body/dut.sv? v11u579repro/cases/E/e02_pat_wide_elem_narrow_lhs/dut.sv? v11u579repro/cases/E/e04_pat_keyed_index/dut.sv? v11u579repro/cases/E/e05_pat_replicated/dut.sv? v11u579repro/cases/E/e06_concat_of_params/dut.sv? v11u579repro/cases/E/e07_multiconcat/dut.sv? v11u579repro/cases/E/e08_param_expr/dut.sv? v11u579repro/cases/E/e09_pkg_pat/dut.sv? v11u579repro/cases/E/e10_implicit_type/dut.sv? v11u579repro/cases/E/e11_interface/dut.sv? v11u579repro/cases/E/e12_defparam/dut.sv? v11u579repro/cases/E/e14_x_other_elem/dut.sv? v11u579repro/cases/E/e18_unbased_fill/dut.sv? v11u579repro/cases/E/e20_select_lhs/dut.sv? v11u579repro/cases/E/e21_net_decl_assign/dut.sv? v11u579repro/cases/E/e22_cast_init/dut.sv? v11u579repro/cases/E/e23_cond_init/dut.sv? v11u579repro/cases/E/e29_pat_of_params/dut.sv? v11u579repro/cases/E/e30_lit_narrow_lhs_ctrl/dut.sv? v11u579repro/cases/E/e31_own_ts_other_table/dut.sv? v11u579repro/cases/E/e33_three_range_lit_two_index/dut.sv? v11u579repro/cases/E/e34_call_logic_table/dut.sv? v11u579repro/cases/E/e37_bit_table_pattern/dut.sv? v11u579repro/cases/E/e40_lit_80/dut.sv? v11u579repro/cases/E/e41_mul_expr/dut.sv? v11u579repro/cases/E/e42_param_ref_int/dut.sv? v11u579repro/cases/E/e43_implicit_lit/dut.sv? v11u579repro/cases/E/e44_add_expr/dut.sv? v11u579repro/cases/E/e45_shift_lit/dut.sv? v11u579repro/cases/E/e47_pat_elem65/dut.sv? v11u579repro/cases/E/e48_implicit_pat_plain/dut.sv? v11u579repro/cases/E/e49_val_ref_3range_2idx/dut.sv? v11u579repro/cases/E/e50_val_ref_3range_1idx/dut.sv? v11u579repro/cases/E/e54_pat_call_elem/dut.sv? v11u579repro/cases/E/e56_r3_zero_lit_idx/dut.sv? v11u579repro/cases/E/e57_r3_ones_lit_idx/dut.sv? v11u579repro/cases/E/e58_r3_zero_param_idx/dut.sv? v11u579repro/cases/E/e61_two_range_zero/dut.sv? v11u579repro/cases/E/e63_pkg_r2_zero_param_idx/dut.sv? v11u579repro/cases/E/e64_r2_lit_param_idx/dut.sv? v11u579repro/cases/P/p07_concat_value/dut.sv? v11u579repro/cases/P/p08_override_pattern_actual/dut.sv? v11u579repro/cases/P/p13_unpacked_struct/dut.sv? v11u579repro/cases/P/p15_interface/dut.sv? v11u579repro/cases/P/p22_func_value/dut.sv? v11u579repro/cases/P/p29_x_in_selected/dut.sv? v11u579repro/cases/P/p30_int_lhs/dut.sv? v11u579repro/cases/S/s03_override_pattern/dut.sv? v11u579repro/cases/S/s06_unpacked_struct/dut.sv? v11u579repro/cases/S/s12_interface/dut.sv? v11u579repro/cases/S/s15_select_lhs/dut.sv? v11u579repro/cases/S/s18_nonzero_lsb_member/dut.sv? v11u579repro/cases/S/s22_func_built/dut.sv? v11u579repro/cases/S/s25_byte_member/dut.sv? v11u579repro/cases/S/s26_multidim_member/dut.sv? v11u579repro/cases/S/s29_x_bit/dut.sv? v11u579repro/cases/S/s30_x_bit_plain/dut.sv?
 
 ### `caMemberPartSelFold579`
-- commits: none on this branch
+- commits: 69bef7706
 - pass: r11u579repro (verified by v11u579repro)
 - switches: R11U579_BITCALLWORD_OFF R11U579_ELEMSELVAL_OFF R11U579_MEMBERBS_OFF R11U579_MEMBERPS_OFF R11U579_OFF R11V579_CALLWORDNARROW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -21385,7 +21385,7 @@ laws with cases in the gate: 2846.
 - cases in the evidence (tools/probe/): r11u512repro/cases/EN/e06_xz_typedef/dut.sv? r11u512repro/cases/IFF/c03_param/dut.sv? r11u512repro/cases/IFF/c05_paramimply/dut.sv? r11u512repro/cases/IK/k04_param/dut.sv? r11u512repro/cases/IK/k07_struct/dut.sv? r11u512repro/cases/PR/p01_implicit_range/dut.sv? r11u512repro/cases/SS/s05_param/dut.sv? r11u512repro/cases/UX/u02_logic8_z1/dut.sv? r11u512repro/cases/UX/u06_localparam_read/dut.sv?
 
 ### `packedTableElemFold516`
-- commits: d46347c8e
+- commits: 69bef7706 d46347c8e
 - pass: r11u516repro (verified by v11u516repro)
 - switches: R11U516_BITSSTRIP_OFF R11U516_CAOPARG_OFF R11U516_OFF R11U516_PARAMFOLD_OFF R11U516_RETFILLRUN_OFF R11U516_TABLESEL_OFF R11U516_UNSIZEDFILL_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -21493,7 +21493,7 @@ laws with cases in the gate: 2846.
 - also mentioned by: r11u496repro
 
 ### `paramElemSelValueFold579`
-- commits: none on this branch
+- commits: 69bef7706
 - pass: r11u579repro (verified by v11u579repro)
 - switches: R11U579_BITCALLWORD_OFF R11U579_ELEMSELVAL_OFF R11U579_MEMBERBS_OFF R11U579_MEMBERPS_OFF R11U579_OFF R11V579_CALLWORDNARROW_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -21528,7 +21528,7 @@ laws with cases in the gate: 2846.
 - also mentioned by: r11u519repro r11u553repro r11u575repro v11u516repro v11u575repro
 
 ### `paramFoldSelBin575`
-- commits: 510f78c34
+- commits: 69bef7706 510f78c34
 - pass: r11u575repro (verified by v11u575repro)
 - switches: R11U575_CONDPARAM_OFF R11U575_OFF R11U575_PARAMBIN_OFF
 - source: src/TaskFuncEmit.cpp(3)
