@@ -41,6 +41,25 @@ every cell:
 | right | right | not a test of the law unless the mechanism is the law's |
 | right | wrong | **a break**: fix it |
 
+A right-to-wrong cell finds a law that is too wide. It does not find a law
+shaped on its target test, which is right wherever it fires and fires almost
+nowhere else. So audit the condition too (fix-one-test §5). For each law
+write Surelog's condition, clause by clause with `file:line`, next to the
+predicate in the code, and classify every clause of ours:
+
+| our clause | what you establish | result |
+|---|---|---|
+| transcribes a clause of Surelog's | read the source yourself | kept |
+| narrower, and golden does the same just outside it | a golden cell outside the clause | a gap: named, its case kept as a residue; extend the law if the same code path covers it |
+| narrower, and golden does something else just outside it, with the Surelog reason found | the reason, `file:line` | kept; the clause is rewritten to state that reason |
+| narrower, golden differs outside it, reason not found | - | **the boundary is not decoded: the law is rejected** |
+| wider than Surelog's | a right-to-wrong cell, or an object golden lacks | a break: fix it |
+
+Build your grid from Surelog's condition, without looking at the target
+tests, and report the coverage: of the cells where golden applies the rule,
+in how many the law fires. A law that fires only on its target test and its
+own cases is examined clause by clause before anything else.
+
 Also run the implementer's own cases with the law switched off
 (`R11U<N>_<LAW>_OFF=1`): the output must equal the pristine binary's byte for
 byte, or the switch does not cover the change.
@@ -57,9 +76,13 @@ of the fixed tree.
 ## 4. Verdict
 
 `tools/probe/v11u<N>repro/README.md`: ACCEPT, ACCEPT-WITH-FIX (what broke,
-the fix, the re-run numbers) or REJECT (what could not be reproduced or what
-breaks without a fix); the attack grid table; the residues ranked; the
-switch-off identity check. The final text of the report is the numbers, not
+the fix, the re-run numbers) or REJECT (what could not be reproduced, what
+breaks without a fix, or a boundary that is not decoded); the verdict is
+given **per law**, and a rejected law is taken out of the verified patch
+(its code, its switch, its cases under `tests/probe/`; its grid and what was
+decoded stay under `tools/probe/` for the next pass) so the other laws can
+land; the clause table per law with the coverage; the attack grid table; the
+residues ranked; the switch-off identity check. The final text of the report is the numbers, not
 prose. Your cases that judge EQUAL or STRICT_NOTEQUAL on the verified binary
 move to `tests/probe/v11u<N>repro/...` with a `LAW` file, like the
 implementer's.

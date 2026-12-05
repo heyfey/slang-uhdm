@@ -70,7 +70,38 @@ cell. Calibrate: a census or scorer that compares golden to golden must read
 predicate; a case that agrees with golden by a different mechanism is not a
 case that tests the law.
 
-## 5. Implement the smallest switched change
+## 5. The condition is Surelog's, not the test's
+
+The fix is the smallest correct change for the **root cause**: the branch
+of Surelog's source that produces the object. It is not the smallest change
+that makes the target test equal. Before coding, write in the pass README,
+for each law, Surelog's condition (the `if` chain that leads to the object,
+`file:line` per clause) and next to it the predicate you will write. Every
+clause of your predicate is one of two things, and the README says which:
+
+- **Surelog's clause**: it transcribes a clause of Surelog's condition, with
+  its `file:line`.
+- **An abstention**: Surelog's condition holds there and golden does what the
+  law does, but the law does not implement it yet (name the machinery that is
+  missing). Proven by a golden cell just outside the clause where golden
+  shows the same behaviour; that cell is kept as a residue case and the
+  README lists it as a gap.
+
+A clause that is neither, such as "exactly two ranges" or "no nested pattern"
+added because another test regressed without it, marks a boundary that is not
+decoded: golden behaves differently just outside it and nobody knows why.
+Such a law does not land. Decode the boundary in Surelog's source (what makes
+that function return its input unchanged there?) or deliver the README and
+the cases without the code. A predicate keyed on the target test's shape
+(its dimension count, its declaration style, the form of its initializer) is
+the usual sign; so is a law whose only mover is its target test.
+
+Draw the grid of §4 from Surelog's condition, not from the target test: for
+each clause of Surelog's condition, cells on both sides of it. Report the
+law's **coverage**: of the grid cells where golden applies the rule, in how
+many the law fires.
+
+## 5a. Implement the smallest switched change
 
 At the emitter site:
 
@@ -125,9 +156,12 @@ on sources outside the grid is a mover you must predict.
 - Surelog's naming is context-dependent (`pkg::pkg::` in one context, not in
   another). Do not "fix" names uniformly; the goldens of earlier passes break.
 - `any_cast` in UHDM is IS-A: dispatch on `UhdmType()`.
-- A law that helps test Y and regresses test X has found the missing
-  distinguisher: X and Y differ in exactly the property the predicate lacks.
-  `diff` the two sources, add the condition, re-gate. Revert-and-refine, never
-  revert-and-abandon.
+- A law that helps test Y and regresses test X has found a missing
+  distinguisher: X and Y differ in a property the predicate lacks. The `diff`
+  of the two sources says where to look; the distinguisher itself is read in
+  Surelog's source (the branch that treats X and Y differently), never taken
+  from the diff: "X has three ranges, Y has two" is a symptom, and a clause
+  written from it is a boundary that is not decoded (§5). Revert-and-refine,
+  never revert-and-abandon.
 - Difficulty is layers, not dump lines: a 100-line dump diff has decomposed
   into three rules more than once. Fix the first divergence, re-run, repeat.
