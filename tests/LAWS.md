@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3861. Cases in the gate: 39813, tied to one law 38562, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3185;
+Laws with a commit on this branch: 3187;
 laws with cases in the gate: 2860.
 
 ## 1. Laws
@@ -11179,7 +11179,7 @@ laws with cases in the gate: 2860.
 - also mentioned by: r11u238repro
 
 ### `foreachElabDeclTs587`
-- commits: none on this branch
+- commits: 628ddf873
 - pass: r11u587repro (verified by v11u587repro)
 - switches: R11U587_FEELABDECL_OFF R11U587_OFF R11U587_SHADOWTDTOP_OFF R11V587_HIERREF_OFF R11V587_OFF R11V587_UNITIMP_OFF
 - source: src/StmtEmit.cpp(3) src/UhdmExporter.cpp(3)
@@ -24496,7 +24496,7 @@ laws with cases in the gate: 2860.
 - cases in the evidence (tools/probe/): v11u260repro/cases/VX/vx10_gen_func/dut.sv
 
 ### `pkgShadowedTdTopOwn587`
-- commits: none on this branch
+- commits: 628ddf873
 - pass: r11u587repro (verified by v11u587repro)
 - switches: R11U587_FEELABDECL_OFF R11U587_OFF R11U587_SHADOWTDTOP_OFF R11V587_HIERREF_OFF R11V587_OFF R11V587_UNITIMP_OFF
 - source: src/ParamEmit.cpp(3) src/UhdmExporter.cpp(2)
