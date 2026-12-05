@@ -3885,6 +3885,56 @@ static bool callArgVarSelStamp198On() {
 }
 // ...and a select whose index list holds a RANGE (`p[1][3:0]`) under an
 // operation is bare in every view (v24; the whole-Rhs call stamps it, v28).
+// § pkgPatternCallArgTs576 (r11u576, R11U576_PKGPATARG_OFF) — the walk:
+// is a user call reached from an element of an assignment pattern, through
+// operations (not a conditional), tagged patterns and calls only?  Surelog's
+// compileAssignmentPattern forces Reduce::Yes for every element when the
+// component is a Package (third_party/Surelog/src/DesignCompile/
+// CompileExpression.cpp:4680-4684) and threads it into compileExpression,
+// whose user-call arm then runs EvalFunc (:4228-4256); evalFunc stamps the
+// callee formal's typespec on each actual reduceExpr hands back
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8427-8470).
+static bool callUnderPattern576(const UHDM::any* parent) {
+    int d = 0;
+    for (const UHDM::any* q = parent; q && d < 32; q = q->VpiParent(), d++) {
+        const auto t = q->UhdmType();
+        if (t == UHDM::uhdmoperation) {
+            const int ot = ((const UHDM::operation*)q)->VpiOpType();
+            if (ot == vpiAssignmentPatternOp || ot == vpiMultiAssignmentPatternOp)
+                return true;
+            if (ot == vpiConditionOp)
+                return false;
+            continue;
+        }
+        if (t == UHDM::uhdmtagged_pattern || t == UHDM::uhdmfunc_call)
+            continue;
+        return false;
+    }
+    return false;
+}
+// § patArgConstAbstain576v (v11u576, R11V576_PATPARAM_OFF) — a ref_obj
+// actual naming a PARAMETER (or an enum constant / specparam) is never the
+// object evalFunc stamps: reduceExpr hands back the parameter's VALUE (a
+// different object, ExprEval.cpp getValue), so the stamp lands on that
+// value and the written ref_obj stays bare; with every actual known the
+// call folds away entirely (golden `low7(KK)`, KK a package localparam:
+// a BIN constant).  Grid tests/probe/v11u576repro/cases/PP p07.
+static bool patArgConstSym576v(const Expression& e) {
+    const Expression* x = &e;
+    while (x->kind == ExpressionKind::Conversion)
+        x = &x->as<ConversionExpression>().operand();
+    if (x->kind != ExpressionKind::NamedValue)
+        return false;
+    const auto k = x->as<NamedValueExpression>().symbol.kind;
+    if (k != SymbolKind::Parameter && k != SymbolKind::EnumValue &&
+        k != SymbolKind::Specparam)
+        return false;
+    if (!fixOn(576, "R11V576_PATPARAM_OFF"))
+        return false;
+    lawTrace(576, "§ patArgConstAbstain576v",
+             std::string(x->as<NamedValueExpression>().symbol.name));
+    return true;
+}
 static bool varSelRangeIdx198(const UHDM::var_select* vs) {
     if (!vs || !vs->Exprs())
         return false;
@@ -51687,7 +51737,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     const int ot201 = op201->VpiOpType();
                                     if (ot201 == vpiConditionOp)
                                         stop201 = true;
-                                    else if (ot201 == vpiBitXorOp ||
+                                    // § xorCallArgReduces576 (r11u576,
+                                    // R11U576_XORARG_OFF) — v1.92's reduceExpr
+                                    // HAS a `case vpiBitXorOp` (third_party/
+                                    // Surelog/third_party/UHDM/templates/
+                                    // ExprEval.cpp:4638-4667) that reduces both
+                                    // operands like `&` (:4609-4636), so a user
+                                    // call under `^` is evaluated and evalFunc
+                                    // stamps its actuals (:8464-8470): `^` is
+                                    // no longer a non-reducing operator here,
+                                    // it takes the path of `+` / `&` (the
+                                    // definition listing's op-root clone stays
+                                    // bare by § opCtxRefArgBare201; the
+                                    // elaborated listing and a call root stamp).
+                                    // Grid tools/probe/r11u576repro/cases/EX
+                                    // (ex01 ex10 ex11 ex14 ex16 stamped in
+                                    // golden, ex09 `a ^ f(a)` bare, ex12 `~^`,
+                                    // ex13 `===` bare); r11u201 Q/q01 q09 q10.
+                                    else if ((ot201 == vpiBitXorOp &&
+                                              !(lawOn(576, "R11U576_XORARG_OFF") &&
+                                                (lawTrace(576, "§ xorCallArgReduces576"),
+                                                 true))) ||
                                              ot201 == vpiBitXnorOp ||
                                              ot201 == vpiCaseEqOp ||
                                              ot201 == vpiCaseNeqOp ||
@@ -52500,6 +52570,31 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             pkgScopeInst && linked4 && calleeDeclFirst8v &&
                             (refArg || a->UhdmType() == UHDM::uhdmconstant ||
                              a->UhdmType() == UHDM::uhdmoperation);
+                        // § pkgPatternCallArgTs576 (r11u576,
+                        // R11U576_PKGPATARG_OFF) — a call inside an element of
+                        // an assignment pattern in a PACKAGE subroutine body is
+                        // reduced in EVERY listing of that body, the home
+                        // package's unelaborated twin included: Surelog's
+                        // compileAssignmentPattern forces Reduce::Yes when the
+                        // component is a Package (CompileExpression.cpp:
+                        // 4680-4684), whatever the statement (a `return`, an
+                        // assignment `r = '{...}`), so the user-call arm runs
+                        // EvalFunc (:4228-4256) and evalFunc stamps the callee
+                        // formal's typespec (the shared object) on each actual
+                        // reduceExpr hands back unchanged (UHDM templates/
+                        // ExprEval.cpp:8427-8470): a reference with no value.
+                        // A module function is compiled with Reduce::No and
+                        // stays bare; a concatenation or a bare `return f(c)`
+                        // is not a pattern.  Grid tools/probe/r11u576repro/
+                        // cases/FA: fa01 fa03 fa06 fa08 fa10 stamped in both
+                        // listings, fa04 fa05 fa09 fa11 fa12 bare (controls).
+                        const bool pkgPatArg576 =
+                            !pkgRetArgTs8 && currentTf && pkgScopeInst && linked4 &&
+                            calleeDeclFirst8v && refArg &&
+                            a->UhdmType() == UHDM::uhdmref_obj &&
+                            callUnderPattern576(parent) &&
+                            lawOn(576, "R11U576_PKGPATARG_OFF") &&
+                            !patArgConstSym576v(*arg);
                         // The name-shadow REDIRECT of
                         // § pkgRetArgTsFormalNameShadow8v, computed here because
                         // it decides whether THIS position gets an object at
@@ -52633,6 +52728,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                               !currentSubSym &&
                               caOpConstArgBare516(expr, contAssignView)) &&
                             (argCtxOk || pkgRetArgTs8 ||
+                             (pkgPatArg576 &&
+                              (lawTrace(576, "§ pkgPatternCallArgTs576", prefix), true)) ||
                              // § evalFuncExecCallArgTs191 (the law's header
                              // is at the top of this file)
                              ((a->UhdmType() == UHDM::uhdmpart_select ||

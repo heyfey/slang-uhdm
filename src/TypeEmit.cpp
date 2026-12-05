@@ -3569,6 +3569,37 @@ const Symbol* typeOpReferent564(const Symbol& decl, const syntax::SyntaxNode* ts
     return r;
 }
 
+// § tdElemMultiDimCutWriteNets576v (v11u576, R11V576_TDCUT_OFF) — the cut
+// of § tdElemMultiDimTs576's span to the FIRST packed dim is golden's only on
+// a plain data declaration (no `var` keyword) of a module or interface body.
+// Pairs (golden, tools/probe/v11u576repro/cases/TD): k2var (cut) against
+// k2varkw (`var` alone: whole span), k2wirenoinit (`wire` alone: whole),
+// k2portnonansi (a non-ANSI port alone: whole), k2tdtarget (a typedef's
+// target: whole), k2member (a struct member: whole), k2func (a function
+// return: whole); k2ifc (interface body: cut).  Surelog read: the cut is
+// UhdmWriter::writeNets' end-only populate (third_party/Surelog/src/
+// DesignCompile/UhdmWriter.cpp:873-886, the END moved to the first dim),
+// compileTypespec spans to the last dim (CompileType.cpp:2190-2200).
+static bool tdCutDeclShape576v(const Symbol& declSymbol, const PortSymbol* portCtx) {
+    if (!fixOn(576, "R11V576_TDCUT_OFF"))
+        return true;
+    bool ok = false;
+    if (!portCtx && declSymbol.kind == SymbolKind::Variable &&
+        declSymbol.getParentScope() &&
+        declSymbol.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody)
+        if (auto* ds = declSymbol.getSyntax();
+            ds && ds->parent && ds->parent->kind == syntax::SyntaxKind::DataDeclaration) {
+            ok = true;
+            for (auto tk : ds->parent->as<syntax::DataDeclarationSyntax>().modifiers)
+                if (tk.kind == parsing::TokenKind::VarKeyword)
+                    ok = false;
+        }
+    if (!ok)
+        lawTrace(576, "§ tdElemMultiDimCutWriteNets576v",
+                 "keep " + std::string(declSymbol.name));
+    return ok;
+}
+
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
@@ -6699,9 +6730,90 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         // to the SHARED typedef ts and the ARRAY dim as its range (Surelog).
         // (A write-phase PORT recompile passes portCtx with tfContext set —
         // it still needs the full elem+range form, not a bare shell.)
-        if ((!tfContext || portCtx) &&
+        // § tdElemMultiDimAbstain576v (v11u576) — two shapes where golden has
+        // no object of this law's form, so the law keeps pristine's bytes.
+        // (1) R11V576_TDGEN_OFF: a declaration inside a GENERATE block.  Pair
+        // (golden): tools/probe/v11u576repro/cases/TD k2var (module body:
+        // anonymous logic_typespec, Elem + Ranges) against k2gen (the same
+        // declaration inside `if (1) begin : g`: an unsupported_typespec)
+        // and k2genfor (a for-generate `wire`: the SHARED e_t typedef).
+        // (2) R11V576_TDPKGNET_OFF: a module-level net / variable written
+        // with a PACKAGE-SCOPED element typedef (`pkg::t [1:0][7:0] x`).
+        // Pair: pki2var (`import tk::*; e_t [1:0][1:0] v`, the law's form,
+        // equal) against pk2var (`tk::e_t [1:0][1:0] v`: golden's object
+        // is span-less, the r11u290 cluster); ours re-points that net at the
+        // shared typedef (§ pkgTdPackedDimsDefNetShares290, ModuleEmit.cpp),
+        // so the object built here is orphaned: LogicTypespec d/t,
+        // r11u290repro T, v11u290repro VT changed unreachable bytes only.  A
+        // port or a subroutine argument written that way keeps the law
+        // (pk2port, pk2func move toward equal).
+        bool abst576v = false;
+        if (declared->getType().kind == SymbolKind::PackedArrayType &&
+            declared->getType().as<PackedArrayType>().elementType.kind ==
+                SymbolKind::PackedArrayType) {
+            for (auto* sc576v = declSymbol.getParentScope(); sc576v;
+                 sc576v = sc576v->asSymbol().getParentScope()) {
+                const auto k576v = sc576v->asSymbol().kind;
+                if (k576v == SymbolKind::GenerateBlock) {
+                    if (fixOn(576, "R11V576_TDGEN_OFF")) {
+                        abst576v = true;
+                        lawTrace(576, "§ tdElemMultiDimAbstain576v",
+                                 "gen " + std::string(declSymbol.name));
+                    }
+                    break;
+                }
+                if (k576v == SymbolKind::InstanceBody || k576v == SymbolKind::Package ||
+                    k576v == SymbolKind::CompilationUnit ||
+                    k576v == SymbolKind::Subroutine)
+                    break;
+            }
+            const syntax::SyntaxNode* ts576v = declared->getTypeSyntax();
+            const syntax::SyntaxNode* ds576v = declSymbol.getSyntax();
+            if (!abst576v && ts576v && ds576v && ds576v->parent &&
+                ts576v->kind == syntax::SyntaxKind::NamedType &&
+                ts576v->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName &&
+                (declSymbol.kind == SymbolKind::Net ||
+                 declSymbol.kind == SymbolKind::Variable) &&
+                (ds576v->parent->kind == syntax::SyntaxKind::DataDeclaration ||
+                 ds576v->parent->kind == syntax::SyntaxKind::NetDeclaration) &&
+                declSymbol.getParentScope() &&
+                declSymbol.getParentScope()->asSymbol().kind ==
+                    SymbolKind::InstanceBody &&
+                fixOn(576, "R11V576_TDPKGNET_OFF")) {
+                abst576v = true;
+                lawTrace(576, "§ tdElemMultiDimAbstain576v",
+                         "pkgnet " + std::string(declSymbol.name));
+            }
+        }
+        const bool multi576 =
+            declared->getType().kind == SymbolKind::PackedArrayType &&
+            declared->getType().as<PackedArrayType>().elementType.kind ==
+                SymbolKind::PackedArrayType &&
+            !abst576v && lawOn(576, "R11U576_TDMULTIDIM_OFF");
+        if ((!tfContext || portCtx || multi576) &&
             declared->getType().kind == SymbolKind::PackedArrayType) {
-            auto& et9 = declared->getType().as<PackedArrayType>().elementType;
+            // § tdElemMultiDimTs576 (r11u576, R11U576_TDMULTIDIM_OFF) — the
+            // same form for TWO OR MORE packed dims over a vector typedef
+            // (`p_t [1:0][0:0] x`): Surelog's compileTypespec builds one
+            // logic_typespec whose Elem is the typedef and whose Ranges are
+            // EVERY written dim (CompileType.cpp, the paPacked_dimension loop
+            // over the named type's dims), its span ending at the FIRST dim
+            // like every multi-dim packed typespec.  We fell to the bare
+            // dim-less shell at the end of this function (span to the last
+            // dim, no Elem, no Ranges).  Grid tests/probe/r11u576repro/cases/
+            // TD td03 (2-dim net), td08 (1-dim control); residues (an element
+            // typedef of a typedef) tools/probe/r11u576repro/cases/TD.
+            std::vector<ConstantRange> dims576{
+                declared->getType().as<PackedArrayType>().range};
+            const Type* et576 = &declared->getType().as<PackedArrayType>().elementType;
+            if (et576->kind == SymbolKind::PackedArrayType && multi576) {
+                while (et576->kind == SymbolKind::PackedArrayType) {
+                    dims576.push_back(et576->as<PackedArrayType>().range);
+                    et576 = &et576->as<PackedArrayType>().elementType;
+                }
+            }
+            auto& et9 = *et576;
             if (et9.kind == SymbolKind::TypeAlias) {
                 if (auto tit9 = typedefTs.find(&et9);
                     tit9 != typedefTs.end() &&
@@ -6748,6 +6860,50 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             elemAct9 = ecl9;
                         }
                     }
+                    // § tdElemMultiDimTs576 — the ELABORATED net's (the
+                    // write-phase tf-context call) Elem points at a fresh
+                    // per-use NAMED alias clone of the element typedef
+                    // (Typedef_alias -> the shared base, Instance = the
+                    // base's), as the def-view vector-typedef array path
+                    // does (ModuleEmit § defElemCloneSharedName); golden
+                    // td03 lists that clone after the anonymous typespec.
+                    if (dims576.size() >= 2 && tfContext && !portCtx &&
+                        elemAct9 == tit9->second) {
+                        auto& eta576 = et9.as<TypeAliasType>();
+                        const syntax::SyntaxNode* etSyn576 = nullptr;
+                        if (auto as576 = eta576.getSyntax())
+                            if (as576->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                etSyn576 = as576->as<syntax::TypedefDeclarationSyntax>().type;
+                        // Only an element typedef WRITTEN with a keyword
+                        // type (`typedef logic [31:0] p_t`): one written over
+                        // a type parameter keeps the shared object (golden
+                        // pair tools/probe/v11u576repro/cases/TD k2var: a
+                        // Typedef_alias clone, against tp2var `typedef T e_t`:
+                        // no clone, Elem -> e_t itself; r11u525repro
+                        // T/t05_tp_two_hop_2d).  One written over another
+                        // typedef (c2var, td01) is an abstention: golden
+                        // clones the INNER typedef there (residue).
+                        UHDM::typespec* cl576 = nullptr;
+                        if (etSyn576 && syntax::IntegerTypeSyntax::isKind(etSyn576->kind)) {
+                            bool sv576 = bypassTypedefShare;
+                            bypassTypedefShare = true;
+                            cl576 = makeTypespec(eta576, etSyn576);
+                            bypassTypedefShare = sv576;
+                        }
+                        if (cl576 && cl576->UhdmType() == UHDM::uhdmlogic_typespec) {
+                            std::string cn576(tit9->second->VpiName());
+                            if (cn576.empty())
+                                cn576 = std::string(eta576.name);
+                            cl576->VpiName(cn576);
+                            auto* al576 = s.MakeRef_typespec();
+                            al576->VpiFullName(cn576);
+                            al576->VpiParent(cl576);
+                            al576->Actual_typespec(tit9->second);
+                            ((UHDM::logic_typespec*)cl576)->Typedef_alias(al576);
+                            cl576->Instance(tit9->second->Instance());
+                            elemAct9 = cl576;
+                        }
+                    }
                     ert9->Actual_typespec(elemAct9);
                     lts->Elem_typespec(ert9);
                     auto pr9 =
@@ -6763,9 +6919,25 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     SourceRange(tS9, declSymbol.location))),
                                 tS9);
                     }
+                    auto* rvec9 = s.MakeRangeVec();
+                    if (dims576.size() >= 2) {
+                        lawTrace(576, "§ tdElemMultiDimTs576",
+                                 std::string(declSymbol.name));
+                        // The cut to the first dim is a DECLARATION's
+                        // (td03's net); a typedef's own target keeps its
+                        // whole span (golden r11u525repro T/t05, entry_t
+                        // 3:11-3:28).
+                        if (!spans9.empty() && declSymbol.kind != SymbolKind::TypeAlias &&
+                            tdCutDeclShape576v(declSymbol, portCtx))
+                            setLoc(lts, SourceRange(range.start(),
+                                                    spans9[0].range.end()));
+                    }
+                    for (size_t i576 = 0; i576 < dims576.size(); i576++) {
+                    pr9 = dims576[i576];
                     auto* rng9 = s.MakeRange();
                     rng9->VpiParent(lts);
-                    const DimSpan* ds9 = spans9.empty() ? nullptr : &spans9[0];
+                    const DimSpan* ds9 =
+                        spans9.size() > i576 ? &spans9[i576] : nullptr;
                     if (ds9)
                         setLoc(rng9, ds9->range);
                     // The ARRAY dim of a vector-typedef packed array keeps an
@@ -6778,9 +6950,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     // not on the type syntax, so they are read from there.
                     auto dsyn9 = namedTypeDimBounds(declared->getTypeSyntax());
                     const syntax::ExpressionSyntax* dl9 =
-                        dsyn9.empty() ? nullptr : dsyn9[0].first;
+                        dsyn9.size() > i576 ? dsyn9[i576].first : nullptr;
                     const syntax::ExpressionSyntax* dr9 =
-                        dsyn9.empty() ? nullptr : dsyn9[0].second;
+                        dsyn9.size() > i576 ? dsyn9[i576].second : nullptr;
                     auto mk9 = [&](int64_t v, const SourceRange* loc,
                                    const syntax::ExpressionSyntax* bs9)
                         -> UHDM::expr* {
@@ -6803,8 +6975,8 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         mk9(pr9.left, ds9 ? &ds9->left : nullptr, dl9));
                     rng9->Right_expr(
                         mk9(pr9.right, ds9 ? &ds9->right : nullptr, dr9));
-                    auto* rvec9 = s.MakeRangeVec();
                     rvec9->push_back(rng9);
+                    }
                     lts->Ranges(rvec9);
                     return lts;
                 }

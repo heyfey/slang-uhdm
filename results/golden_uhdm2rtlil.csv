@@ -911,8 +911,8 @@ func_struct_array_member_cond_write,default,CMP_NOTEQUAL,decompile:,,
 func_struct_array_member_cond_write,testflags,CMP_NOTEQUAL,decompile:,,
 func_struct_local_return_comb,default,CMP_NOTEQUAL,decompile:,,
 func_struct_local_return_comb,testflags,CMP_NOTEQUAL,decompile:,,
-func_struct_pattern_return_comb,default,CMP_NOTEQUAL,decompile:,,
-func_struct_pattern_return_comb,testflags,CMP_NOTEQUAL,decompile:,,
+func_struct_pattern_return_comb,default,CMP_EQUAL,,,equal
+func_struct_pattern_return_comb,testflags,CMP_EQUAL,,,equal
 func_struct_repro,default,CMP_EQUAL,,,equal
 func_struct_repro,testflags,CMP_EQUAL,,,equal
 func_struct_return,default,CMP_NOTEQUAL,decompile:,,
@@ -1633,8 +1633,8 @@ lrm_operators_signed,default,CMP_EQUAL,,,equal
 lrm_operators_signed,testflags,CMP_EQUAL,,,equal
 lrm_operators_unsigned,default,CMP_EQUAL,,,equal
 lrm_operators_unsigned,testflags,CMP_EQUAL,,,equal
-lrm_package_export,default,CMP_NOTEQUAL,decompile:,,
-lrm_package_export,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_package_export,default,STRICT_NOTEQUAL,differ:name(1),,differ:name(1)
+lrm_package_export,testflags,STRICT_NOTEQUAL,differ:name(1),,differ:name(1)
 lrm_param_override_positional,default,CMP_EQUAL,,,equal
 lrm_param_override_positional,testflags,CMP_EQUAL,,,equal
 lrm_parameter_signed,default,CMP_EQUAL,,,equal
@@ -2683,8 +2683,8 @@ two_state_unpacked_array_zero,default,CMP_EQUAL,,,equal
 two_state_unpacked_array_zero,testflags,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
-typaram_pav_dims,default,CMP_NOTEQUAL,decompile:,,
-typaram_pav_dims,testflags,CMP_NOTEQUAL,decompile:,,
+typaram_pav_dims,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+typaram_pav_dims,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
 typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
