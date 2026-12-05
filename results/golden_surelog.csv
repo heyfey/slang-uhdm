@@ -373,8 +373,8 @@ DefaultPatternInt,default,CMP_EQUAL,,,equal
 DefaultPatternInt,testflags,CMP_EQUAL,,,equal
 DefaultPatternModule,default,CMP_EQUAL,,,equal
 DefaultPatternModule,testflags,CMP_EQUAL,,,equal
-DefaultPatternPackedWords,default,CMP_NOTEQUAL,decompile:,,
-DefaultPatternPackedWords,testflags,CMP_NOTEQUAL,decompile:,,
+DefaultPatternPackedWords,default,CMP_EQUAL,,,equal
+DefaultPatternPackedWords,testflags,CMP_EQUAL,,,equal
 DefaultTag,default,CMP_EQUAL,,,equal
 DefaultTag,testflags,CMP_EQUAL,,,equal
 DeferAssert,default,CMP_EQUAL,,,equal
@@ -643,8 +643,8 @@ GenIfIfaceParamStructField,default,CMP_EQUAL,,,equal
 GenIfIfaceParamStructField,testflags,CMP_EQUAL,,,equal
 GenIfNamed,default,SLANG_REJECT,third_party/Surelog/tests/GenIfNamed/dut.sv:4:8: error: use of undeclared identifier 'i',,
 GenIfNamed,testflags,SLANG_REJECT,third_party/Surelog/tests/GenIfNamed/dut.sv:4:8: error: use of undeclared identifier 'i',,
-GenIfStructParamPartSelect,default,CMP_NOTEQUAL,decompile:,,
-GenIfStructParamPartSelect,testflags,CMP_NOTEQUAL,decompile:,,
+GenIfStructParamPartSelect,default,CMP_EQUAL,,,equal
+GenIfStructParamPartSelect,testflags,CMP_EQUAL,,,equal
 GenModHierPath,default,SLANG_REJECT,third_party/Surelog/tests/GenModHierPath/dut.sv:17:5: error: too few arguments for '$readmemh'; expected 2 but 1 were provided,,
 GenModHierPath,testflags,SLANG_REJECT,third_party/Surelog/tests/GenModHierPath/dut.sv:17:5: error: too few arguments for '$readmemh'; expected 2 but 1 were provided,,
 GenNet,default,CMP_EQUAL,,,equal

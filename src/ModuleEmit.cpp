@@ -52483,7 +52483,137 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                     litInit516 = false;
                         }
                     }
-                    if (topView && litInit516 && !isOverriddenParam(bsym.as<ParameterSymbol>()) &&
+                    bool lit516 = litInit516 && !isOverriddenParam(bsym.as<ParameterSymbol>());
+                    // § paramElemSelValueFold579 (r11u579, R11U579_ELEMSELVAL_OFF;
+                    // verified v11u579; grids tests/probe/r11u579repro/cases/B,
+                    // tests/probe/v11u579repro/cases) — the reducer slices the
+                    // table's VALUE, however it was written.  The bit_select /
+                    // var_select arms of UHDM's reduceExpr (third_party/Surelog/
+                    // third_party/UHDM/templates/ExprEval.cpp:6728-6918,
+                    // :7015-7110, v1.92) reduce the param_assign's Rhs and hand
+                    // a constant to reducePackedElemSelect (:2728-2822) with
+                    // the DECLARED typespec as fallback (:6745-6749): the
+                    // element, typed by the declared typespec minus its outer
+                    // range.  516 took a literal (or literal concatenation)
+                    // table only; golden folds the same way for a table
+                    // given by a positional assignment pattern or a `default:`
+                    // pattern (b01, b02, b16; v11u579 e13 e15-e17 e26 e29
+                    // e38 e39 e46 e52), a parameter reference (b07, e19, e42),
+                    // a cast (e22), `'1` (e18), and any of those as an
+                    // override actual (b13, e24, e36), several indices
+                    // included (e49).  Each clause below is a boundary golden
+                    // shows with a pair of cells that differ in that property
+                    // alone (tools/probe/v11u579repro/README.md): a four-state
+                    // table (`bit`: e37 / e52, golden the pattern operand), an
+                    // explicit data type (implicit `[3:0][7:0]`: e10 / e52,
+                    // golden the operand), elements of 64 bits or fewer (e47 /
+                    // e46, golden the operand), no defparam (e12 / b12, golden
+                    // reads the default), and the value written as one of the forms
+                    // above: not a replicated pattern (e05 / e55, golden keeps
+                    // the select), not a pattern keyed by index (e04 / e53,
+                    // golden 0), not a pattern of patterns (b29 / b02), not a
+                    // conditional (e23 / e52, golden the operand), not `'0`
+                    // (e56 / e57, e61 / e18), not a call
+                    // (b05 / e52: golden types the element by the function's
+                    // local), not an override written as a pattern (b26 / b13:
+                    // golden the operand), not a binary operation (e41 `*`,
+                    // e45 `<<`: golden 0; e44 `+` folds right: a gap).
+                    bool val579 = false;
+                    if (!lit516 && init516 && topView) {
+                        auto& pt579 = bsym.getType().getCanonicalType();
+                        auto& ps579 = bsym.as<ParameterSymbol>();
+                        auto& ie579 = stripImplicitConv(*init516);
+                        int pats579 = 0;
+                        bool bad579 = false;
+                        init516->visit(makeVisitor(
+                            [&](auto& v, const SimpleAssignmentPatternExpression& pe) {
+                                pats579++;
+                                v.visitDefault(pe);
+                            },
+                            [&](auto& v, const StructuredAssignmentPatternExpression& pe) {
+                                pats579++;
+                                if (!pe.indexSetters.empty() || !pe.memberSetters.empty())
+                                    bad579 = true;
+                                v.visitDefault(pe);
+                            },
+                            [&](auto& v, const ReplicatedAssignmentPatternExpression& pe) {
+                                pats579++;
+                                bad579 = true;
+                                v.visitDefault(pe);
+                            },
+                            [&](auto& v, const CallExpression& ce) {
+                                bad579 = true;
+                                v.visitDefault(ce);
+                            }));
+                        bool isPat579 = ie579.kind == ExpressionKind::SimpleAssignmentPattern ||
+                                        ie579.kind == ExpressionKind::StructuredAssignmentPattern;
+                        bool form579 =
+                            (isPat579 && pats579 == 1 && !isOverriddenParam(ps579)) ||
+                            (!isPat579 && pats579 == 0 &&
+                             (ie579.kind == ExpressionKind::NamedValue ||
+                              ie579.kind == ExpressionKind::IntegerLiteral ||
+                              ie579.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+                              ie579.kind == ExpressionKind::Concatenation ||
+                              (ie579.kind == ExpressionKind::Conversion &&
+                               !ie579.as<ConversionExpression>().isImplicit())));
+                        // `'0` (e56 / e57, e61 / e18: golden keeps the
+                        // select of a three-range table and writes the
+                        // literal's one bit for a two-range one; `'1` folds)
+                        if (ie579.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                            ie579.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue() ==
+                                logic_t(0))
+                            form579 = false;
+                        bool explicit579 = false;
+                        if (auto d0 = ps579.getDeclaredType())
+                            if (auto t0 = d0->getTypeSyntax())
+                                explicit579 = t0->kind != syntax::SyntaxKind::ImplicitType;
+                        bool defparam579 = ps579.isOverridden() && !isOverriddenParam(ps579);
+                        for (const syntax::SyntaxNode* sy = init516->syntax; sy; sy = sy->parent)
+                            if (sy->kind == syntax::SyntaxKind::DefParamAssignment)
+                                defparam579 = true;
+                        // a value with an x or z bit (e14 / e52: golden the
+                        // pattern operand), a typedef'd element (b18: golden
+                        // types it by the typedef, a gap), a reference to
+                        // another multi-range table (b24 / e42: golden types
+                        // the element by THAT table, a gap)
+                        ASTContext xv579(comp.getRoot(), LookupLocation::max);
+                        ConstantValue cvv579 = tryEval557(xv579, *selBase);
+                        // a defparam replaces the VALUE and leaves the
+                        // initializer: golden reads the initializer (e12)
+                        {
+                            ConstantValue iv579 = tryEval557(xv579, *init516);
+                            const ConstantValue& pv579 = ps579.getValue();
+                            if (!iv579 || !pv579 || iv579.toString() != pv579.toString())
+                                defparam579 = true;
+                        }
+                        bool xz579 = !cvv579 || !cvv579.isInteger() ||
+                                     cvv579.integer().hasUnknown();
+                        bool tdElem579 =
+                            bsym.getType().kind == SymbolKind::PackedArrayType &&
+                            bsym.getType().as<PackedArrayType>().elementType.kind ==
+                                SymbolKind::TypeAlias;
+                        bool refTbl579 = false;
+                        if (ie579.kind == ExpressionKind::NamedValue) {
+                            auto& q = ie579.as<NamedValueExpression>().symbol;
+                            if (q.kind == SymbolKind::Parameter) {
+                                auto& qc = q.as<ParameterSymbol>().getType().getCanonicalType();
+                                refTbl579 = qc.kind == SymbolKind::PackedArrayType &&
+                                            qc.as<PackedArrayType>().elementType.getCanonicalType().kind ==
+                                                SymbolKind::PackedArrayType;
+                            }
+                        }
+                        bool elem64579 =
+                            pt579.kind == SymbolKind::PackedArrayType &&
+                            pt579.as<PackedArrayType>().elementType.getBitWidth() <= 64;
+                        if (form579 && !bad579 && explicit579 && !defparam579 && elem64579 &&
+                            !xz579 && !tdElem579 && !refTbl579 &&
+                            pt579.isFourState() && lawOn(579, "R11U579_ELEMSELVAL_OFF")) {
+                            val579 = true;
+                            lawTrace(579, "§ paramElemSelValueFold579",
+                                     prefix + " " + std::string(bsym.name));
+                        }
+                    }
+                    if (topView && (lit516 || val579) &&
                         bsym.getType().getCanonicalType().kind == SymbolKind::PackedArrayType &&
                         lawOn(516, "R11U516_TABLESEL_OFF")) {
                         bool ok516 = true;
@@ -52596,6 +52726,592 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 rc.kind == ExpressionKind::BinaryOp &&
                 lawOn(520, "R11U520_MODPARAMOP_OFF")) {
                 modParamOp520 = modParamBitOp520(rc);
+            }
+        }
+        // § caMemberPartSelFold579 / § caMemberBitSelFold579 (r11u579,
+        // R11U579_MEMBERPS_OFF / R11U579_MEMBERBS_OFF; verified v11u579,
+        // grids tests/probe/r11u579repro/cases/M, tests/probe/v11u579repro/
+        // cases) — A CONSTANT SELECT OF A STRUCT PARAMETER'S MEMBER folds in
+        // the elaborated view.  writeCont_assign's trailing reduceExpr
+        // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2249-2285)
+        // hands the hier_path `P.F[a:b]` / `P.F[k]` to ExprEval::
+        // decodeHierPath (third_party/Surelog/third_party/UHDM/templates/
+        // ExprEval.cpp:2824-2985, v1.92).  Its base object is the instance's
+        // param_assign Rhs (:2833-2860, getObject), the value as elaborated:
+        // we read OUR elaborated param_assign (emitted before the continuous
+        // assignments), which is Surelog's wherever our parameter values are.
+        // hierarchicalSelector (:2987-4109) walks it member by member:
+        //  - an assignment-pattern operation: the tagged_pattern whose
+        //    typespec is named after the member, else the positional operand
+        //    at the member's index, else the `default:` pattern; a constant
+        //    pattern is the member's value, an operation is walked on
+        //    (:3530-3660);
+        //  - a constant typed by the struct: the member's bits are sliced
+        //    (MSB-first member order), an unlocated BIN typed by the member
+        //    (:3029-3093);
+        //  - anything else (a cast operation, v11u579 p05 / s24) returns
+        //    nothing, and a walk that ENDS on an operation (a member that is
+        //    itself a pattern: its tagged typespec is the member-name
+        //    typespec, so foldPatternToConstant finds no struct, :3007-3018;
+        //    v11u579 p20 / s01) returns no constant: golden keeps the path.
+        // A walk that ends on a constant then
+        //  - PS: a trailing part_select (:2905-2979) slices its toBinary
+        //    string (the HEX / OCT digits through hexToBin, padded to the
+        //    constant's size: v11u579 p02 octal) from the LSB end, both bounds
+        //    ordered by value, `0 <= lsb`, `msb < size of that string`: a
+        //    fresh BIN, bare-bit decompile, no typespec, at the hier_path;
+        //  - BS: the `[k]` path element (:2898-2905) reaches reduceBitSelect
+        //    (:2054-2153) over the member constant typed by the member: word
+        //    size 1, bit k counted from the LSB end when the member's last
+        //    range is descending (whatever its base: v11u579 s19 `[11:4]`)
+        //    and from the MSB end when ascending (s20); `BIN:<b>`, `1'b<b>`,
+        //    at the member constant's line / column / end line and end column
+        //    column + 1 (an unlocated sliced member: column 0, end column 1).
+        // adjustSize (CompileHelper.cpp:4449-4660) then sizes the BIN to the
+        // Lhs: a narrower logic Lhs keeps the low bits when the value has 64
+        // bits or fewer (get_value, ExprEval.cpp:2156-2170); a bit or struct
+        // Lhs, or a wider value, keeps it whole (v11u579 p16, p17, p01).
+        // A value our elaboration holds as a struct_var when the parameter's
+        // initializer is a call, a reference or a call met by the walk: the
+        // member's bits are slang's value (golden m12, p22, s05, s22).
+        // Abstains (golden cells kept, gaps): a multi-dimensional, byte /
+        // shortint / longint member (another select or word size), a child
+        // given a pattern actual (s03), an x/z bit, an out-of-range bit
+        // (golden `1'b0`), an int-typed Lhs, a select Lhs (s15), an interface
+        // (s12, p15) or generate scope (m06), an indexed part select (m04).
+        auto paRhs579 = [&](std::string_view nm) -> const UHDM::any* {
+            const UHDM::any* r = nullptr;
+            if (m && m->Param_assigns())
+                for (auto* pa : *m->Param_assigns())
+                    if (pa && pa->Lhs() && pa->Lhs()->VpiName() == nm)
+                        r = pa->Rhs();
+            return r;
+        };
+        // ExprEval::toBinary (ExprEval.cpp, v1.92) on a constant
+        auto toBin579 = [](const UHDM::constant* c) -> std::string {
+            std::string_view v = c->VpiValue();
+            int32_t sz = c->VpiSize();
+            auto pad = [&](std::string r) {
+                if (sz >= 0 && r.size() < (size_t)sz)
+                    r.insert(r.begin(), (size_t)sz - r.size(), '0');
+                return r;
+            };
+            auto num = [&](uint64_t val) {
+                std::string tmp;
+                for (int i = 63; i >= 0; i--)
+                    tmp += ((val >> i) & 1) ? '1' : '0';
+                int32_t s2 = sz;
+                if (s2 <= 0) {
+                    s2 = 0;
+                    for (int i = 0; i < 64; i++)
+                        if (tmp[i] == '1') {
+                            s2 = 64 - i;
+                            break;
+                        }
+                }
+                if (s2 < 64)
+                    return tmp.substr((size_t)(64 - s2));
+                return std::string((size_t)(s2 - 64), '0') + tmp;
+            };
+            auto hex = [](std::string_view s2) {
+                std::string out;
+                for (char i : s2) {
+                    if (i == 'x' || i == 'X' || i == 'z' || i == 'Z' || i == '?') {
+                        out.append(4, 'x');
+                        continue;
+                    }
+                    if (i == '_')
+                        continue;
+                    int n = (i <= '9' && i >= '0') ? i - '0'
+                            : (i >= 'a' && i <= 'f') ? 10 + i - 'a'
+                                                     : 10 + i - 'A';
+                    for (int j = 3; j >= 0; --j)
+                        out.push_back((n & (1 << j)) ? '1' : '0');
+                }
+                return out;
+            };
+            if (v.rfind("BIN:", 0) == 0)
+                return pad(std::string(v.substr(4)));
+            if (v.rfind("HEX:", 0) == 0 || v.rfind("OCT:", 0) == 0)
+                return pad(hex(v.substr(4)));
+            if (v.rfind("UINT:", 0) == 0) {
+                char* e = nullptr;
+                std::string t(v.substr(5));
+                uint64_t u = std::strtoull(t.c_str(), &e, 10);
+                return (e && *e == 0 && !t.empty()) ? num(u) : std::string();
+            }
+            if (v.rfind("INT:", 0) == 0 || v.rfind("DEC:", 0) == 0) {
+                char* e = nullptr;
+                std::string t(v.substr(4));
+                int64_t u = std::strtoll(t.c_str(), &e, 10);
+                return (e && *e == 0 && !t.empty()) ? num((uint64_t)u) : std::string();
+            }
+            return {};
+        };
+        // hierarchicalSelector's member walk over our elaborated value:
+        // the member's constant, `sliced579` when it came from slicing a
+        // struct-typed constant (unlocated)
+        bool sliced579 = false;
+        std::string walkBits579;  // the member value's toBinary string
+        // the walk met a reference or a call (Surelog reduces it to its
+        // value: golden v11u579 s05, s13, m12, s22): the member's bits are
+        // then the evaluated member's
+        const UHDM::any* opaque579 = nullptr;
+        auto walk579 = [&](const UHDM::any* v,
+                           const std::vector<const FieldSymbol*>& path) -> const UHDM::constant* {
+            sliced579 = false;
+            opaque579 = nullptr;
+            walkBits579.clear();
+            std::string slice;  // the bits of a sliced member
+            // a value our elaboration holds as a struct_var at this point
+            // (a function's result, v11u579 m12 p22 s22): opaque
+            if (v && v->UhdmType() == UHDM::uhdmstruct_var) {
+                opaque579 = v;
+                return nullptr;
+            }
+            for (auto* f : path) {
+                if (!v && slice.empty())
+                    return nullptr;
+                if (!slice.empty() || v->UhdmType() == UHDM::uhdmconstant) {
+                    // the struct-typed constant arm
+                    std::string bin;
+                    if (slice.empty()) {
+                        auto* c = (const UHDM::constant*)v;
+                        if (c->Typespec() && c->Typespec()->Actual_typespec() &&
+                            c->Typespec()->Actual_typespec()->UhdmType() !=
+                                UHDM::uhdmstruct_typespec)
+                            return nullptr;
+                        bin = toBin579(c);
+                    }
+                    else
+                        bin = slice;
+                    auto* ps = f->getParentScope();
+                    if (!ps || ps->asSymbol().kind != SymbolKind::PackedStructType)
+                        return nullptr;
+                    auto& st = ps->asSymbol().as<PackedStructType>();
+                    size_t total = (size_t)st.getBitWidth();
+                    size_t mw = (size_t)f->getType().getBitWidth();
+                    size_t off = total - ((size_t)f->bitOffset + mw);
+                    if (bin.empty() || mw == 0 || off + mw > total)
+                        return nullptr;
+                    if (bin.size() < total)
+                        bin.insert(bin.begin(), total - bin.size(), '0');
+                    else if (bin.size() > total)
+                        bin = bin.substr(bin.size() - total);
+                    slice = bin.substr(off, mw);
+                    for (char ch : slice)
+                        if (ch != '0' && ch != '1')
+                            return nullptr;
+                    v = nullptr;
+                    continue;
+                }
+                if (v->UhdmType() == UHDM::uhdmref_obj ||
+                    v->UhdmType() == UHDM::uhdmfunc_call) {
+                    opaque579 = v;
+                    return nullptr;
+                }
+                if (v->UhdmType() != UHDM::uhdmoperation ||
+                    ((const UHDM::operation*)v)->VpiOpType() != vpiAssignmentPatternOp ||
+                    !((const UHDM::operation*)v)->Operands())
+                    return nullptr;
+                const UHDM::any* next = nullptr;
+                const UHDM::any* dflt = nullptr;
+                size_t ind = 0;
+                for (auto* o : *((const UHDM::operation*)v)->Operands()) {
+                    if (o->UhdmType() == UHDM::uhdmtagged_pattern) {
+                        auto* tp = (const UHDM::tagged_pattern*)o;
+                        const UHDM::typespec* tts =
+                            tp->Typespec() ? tp->Typespec()->Actual_typespec() : nullptr;
+                        if (tts && tts->VpiName() == "default")
+                            dflt = tp->Pattern();
+                        if (tts && tts->VpiName() == f->name) {
+                            next = tp->Pattern();
+                            break;
+                        }
+                    }
+                    else if ((o->UhdmType() == UHDM::uhdmconstant ||
+                              o->UhdmType() == UHDM::uhdmoperation) &&
+                             ind == (size_t)f->fieldIndex) {
+                        next = o;
+                        break;
+                    }
+                    ind++;
+                }
+                if (!next)
+                    next = dflt;
+                if (next && next->UhdmType() == UHDM::uhdmref_obj) {
+                    opaque579 = next;  // the member's value is a reference
+                    return nullptr;
+                }
+                if (!next || (next->UhdmType() != UHDM::uhdmconstant &&
+                              next->UhdmType() != UHDM::uhdmoperation))
+                    return nullptr;
+                v = next;
+            }
+            if (v && v->UhdmType() == UHDM::uhdmref_obj) {
+                opaque579 = v;
+                return nullptr;
+            }
+            if (!slice.empty()) {
+                sliced579 = true;
+                walkBits579 = slice;
+                return nullptr;
+            }
+            if (v && v->UhdmType() == UHDM::uhdmconstant) {
+                walkBits579 = toBin579((const UHDM::constant*)v);
+                return (const UHDM::constant*)v;
+            }
+            return nullptr;
+        };
+        // the evaluated member's bits (MSB first), for an opaque walk
+        auto memberBits579 = [&](const Expression& mv) -> std::string {
+            ASTContext xc(comp.getRoot(), LookupLocation::max);
+            ConstantValue cv = tryEval557(xc, mv);
+            std::string r;
+            if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                return r;
+            auto& iv = cv.integer();
+            for (int32_t i = (int32_t)iv.getBitWidth() - 1; i >= 0; i--)
+                r += iv[i] == slang::logic_t(1) ? '1' : '0';
+            return r;
+        };
+        // a struct_var stands for a function's result only when the
+        // parameter's value is a call
+        auto opaqueOk579 = [&](const ParameterSymbol& p) {
+            if (opaque579->UhdmType() != UHDM::uhdmstruct_var)
+                return true;
+            auto* in = p.getInitializer();
+            return in && stripImplicitConv(*in).kind == ExpressionKind::Call;
+        };
+        // the member path of `P.a.b` (outermost first) and the parameter
+        auto memberPath579 = [&](const Expression& e, std::vector<const FieldSymbol*>& path)
+            -> const ParameterSymbol* {
+            const Expression* b = &stripImplicitConv(e);
+            if (b->kind != ExpressionKind::MemberAccess)
+                return nullptr;
+            while (b->kind == ExpressionKind::MemberAccess) {
+                auto& mem = b->as<MemberAccessExpression>().member;
+                if (mem.kind != SymbolKind::Field)
+                    return nullptr;
+                path.insert(path.begin(), &mem.as<FieldSymbol>());
+                b = &stripImplicitConv(b->as<MemberAccessExpression>().value());
+            }
+            if (b->kind != ExpressionKind::NamedValue ||
+                b->as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                return nullptr;
+            auto& pt = b->as<NamedValueExpression>().symbol.getType().getCanonicalType();
+            if (pt.kind != SymbolKind::PackedStructType && pt.kind != SymbolKind::UnpackedStructType)
+                return nullptr;
+            return &b->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+        };
+        // adjustSize's arms for a BIN without typespec into a named Lhs:
+        // 1 truncate (logic Lhs, value <= 64 bits), 0 keep, -1 abstain
+        auto lhsAdjust579 = [&](int64_t w) -> int {
+            const Type* lt = ae.left().type;
+            if (!lt || !lt->isIntegral())
+                return -1;
+            auto& lc = lt->getCanonicalType();
+            if (lc.kind == SymbolKind::PredefinedIntegerType || lt->isFloating())
+                return -1;
+            int64_t lw = (int64_t)lt->getBitWidth();
+            if (lw >= w)
+                return 0;
+            const Type* el = &lc;
+            while (el->kind == SymbolKind::PackedArrayType)
+                el = &el->as<PackedArrayType>().elementType.getCanonicalType();
+            bool logicTs = el->kind == SymbolKind::ScalarType && el->isFourState();
+            return (logicTs && w <= 64) ? 1 : 0;
+        };
+        std::string memberPs579;  // the selected bits, MSB first
+        if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue) {
+            auto& rc579 = stripImplicitConv(ae.right());
+            if (rc579.kind == ExpressionKind::RangeSelect &&
+                rc579.as<RangeSelectExpression>().getSelectionKind() ==
+                    RangeSelectionKind::Simple) {
+                auto& rs579 = rc579.as<RangeSelectExpression>();
+                std::vector<const FieldSymbol*> path579;
+                const ParameterSymbol* p579 = memberPath579(rs579.value(), path579);
+                if (p579)
+                    walk579(paRhs579(p579->name), path579);
+                std::string bin579 = p579 ? walkBits579 : std::string();
+                if (p579 && opaque579 && opaqueOk579(*p579))
+                    bin579 = memberBits579(rs579.value());
+                ASTContext x579(comp.getRoot(), LookupLocation::max);
+                ConstantValue l579, r579;
+                if (!bin579.empty()) {
+                    l579 = tryEval557(x579, rs579.left());
+                    r579 = tryEval557(x579, rs579.right());
+                }
+                if (l579 && r579 && l579.isInteger() && r579.isInteger() && !bin579.empty() &&
+                    !l579.integer().hasUnknown() && !r579.integer().hasUnknown()) {
+                    auto lo = l579.integer().as<int64_t>();
+                    auto ro = r579.integer().as<int64_t>();
+                    int64_t w579 = (int64_t)bin579.size();
+                    if (lo && ro) {
+                        int64_t msb = std::max(*lo, *ro), lsb = std::min(*lo, *ro);
+                        if (lsb >= 0 && msb < w579) {
+                            std::string sel = bin579.substr((size_t)(w579 - 1 - msb),
+                                                            (size_t)(msb - lsb + 1));
+                            bool ok = true;
+                            for (char ch : sel)
+                                if (ch != '0' && ch != '1')
+                                    ok = false;
+                            int adj = lhsAdjust579((int64_t)sel.size());
+                            if (ok && adj >= 0 && lawOn(579, "R11U579_MEMBERPS_OFF")) {
+                                if (adj == 1)
+                                    sel = sel.substr(sel.size() -
+                                                     (size_t)ae.left().type->getBitWidth());
+                                memberPs579 = sel;
+                                lawTrace(579, "§ caMemberPartSelFold579",
+                                         prefix + " " + memberPs579);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        std::string memberBs579;
+        const UHDM::any* memberBsAt579 = nullptr;  // the member's object (location)
+        bool bsSliced579 = false;  // the member was sliced: unlocated
+        if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst && memberPs579.empty() &&
+            stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue) {
+            auto& rc579 = stripImplicitConv(ae.right());
+            if (rc579.kind == ExpressionKind::ElementSelect) {
+                auto& es579 = rc579.as<ElementSelectExpression>();
+                std::vector<const FieldSymbol*> path579;
+                const ParameterSymbol* p579 = memberPath579(es579.value(), path579);
+                const UHDM::constant* mc579 =
+                    p579 ? walk579(paRhs579(p579->name), path579) : nullptr;
+                std::string bin579 = p579 ? walkBits579 : std::string();
+                if (p579 && opaque579 && opaqueOk579(*p579))
+                    bin579 = memberBits579(es579.value());
+                // a call's value is unlocated, a reference's at the reference
+                const UHDM::any* at579 = mc579 ? (const UHDM::any*)mc579 : nullptr;
+                bool unloc579 = sliced579;
+                if (opaque579) {
+                    at579 = opaque579->UhdmType() == UHDM::uhdmref_obj ? opaque579 : nullptr;
+                    unloc579 = !at579;
+                }
+                // a child given a PATTERN actual: golden locates the bit at
+                // the actual's element (v11u579 s03): abstain (a gap)
+                if (p579 && isOverriddenParam(*p579) && p579->getInitializer()) {
+                    auto k = stripImplicitConv(*p579->getInitializer()).kind;
+                    if (k == ExpressionKind::SimpleAssignmentPattern ||
+                        k == ExpressionKind::StructuredAssignmentPattern ||
+                        k == ExpressionKind::ReplicatedAssignmentPattern)
+                        bin579.clear();
+                }
+                bool have579 = !bin579.empty() && (at579 || unloc579);
+                // the member's type decides reduceBitSelect's word size (1)
+                // and its index direction (the last range)
+                const Type* mt579 = have579 ? &path579.back()->getType().getCanonicalType() : nullptr;
+                bool word1 = false;
+                int64_t lr579 = 0, rr579 = 0;
+                if (mt579) {
+                    if (mt579->kind == SymbolKind::PackedArrayType) {
+                        auto& pa = mt579->as<PackedArrayType>();
+                        word1 = pa.elementType.getCanonicalType().kind == SymbolKind::ScalarType;
+                        lr579 = pa.range.left;
+                        rr579 = pa.range.right;
+                    }
+                    else if (mt579->kind == SymbolKind::EnumType)
+                        word1 = true;  // enum_typespec: word 1, no range (LSB end)
+                    else if (mt579->kind == SymbolKind::PredefinedIntegerType) {
+                        auto ik = mt579->as<PredefinedIntegerType>().integerKind;
+                        word1 = ik == PredefinedIntegerType::Int ||
+                                ik == PredefinedIntegerType::Integer;
+                    }
+                }
+                ASTContext x579(comp.getRoot(), LookupLocation::max);
+                ConstantValue k579;
+                if (word1)
+                    k579 = tryEval557(x579, es579.selector());
+                if (k579 && k579.isInteger() && !k579.integer().hasUnknown() &&
+                    !bin579.empty() && lhsAdjust579(1) >= 0) {
+                    auto kv = k579.integer().as<int64_t>();
+                    if (kv && *kv >= 0 && *kv < (int64_t)bin579.size()) {
+                        size_t at = lr579 >= rr579 ? bin579.size() - 1 - (size_t)*kv
+                                                   : (size_t)*kv;
+                        char b = bin579[at];
+                        if ((b == '0' || b == '1') && lawOn(579, "R11U579_MEMBERBS_OFF")) {
+                            memberBs579 = std::string(1, b);
+                            memberBsAt579 = at579;
+                            bsSliced579 = unloc579;
+                            lawTrace(579, "§ caMemberBitSelFold579", prefix + " " + memberBs579);
+                        }
+                    }
+                }
+            }
+        }
+        // § caBitTableCallWordFold579 (r11u579, R11U579_BITCALLWORD_OFF; grid
+        // tests/probe/r11u579repro/cases/B) — an element select of a 2-state
+        // two-dimensional table `bit [N-1:0][W-1:0] P = f(..)`.  The
+        // elaborated param_assign keeps the func_call (golden b04), so the
+        // bit_select arm of reduceExpr (ExprEval.cpp:6728-6918) reduces it
+        // through evalFunc, which hands back the object the run stored last:
+        // after a select write, setValueInInstance's fresh unlocated BIN of
+        // the whole variable, typed by the variable's declaration (§
+        // paramFoldSelBin575's decode).  reducePackedElemSelect takes no
+        // bit_typespec (:2745-2772), so reduceBitSelect (:2054-2140) slices
+        // a word of getWordSize (:1953-1967, a bit_typespec with two ranges:
+        // the last range's width) counted from the LSB end: `BIN:<word>`,
+        // decompile `<W>'b<word>`, size W, no typespec, no location but an
+        // end column 1 (the stored object has none; :2137-2139).  Golden b04 (`mk(2)[0]`), b08 (three
+        // words, `[1]`), b17 (a wider Lhs: the size stays W),
+        // packed_param_array_elem_if_arm.  Taken: a module instance's
+        // plain-Lhs assignment; a parameter declared `bit [hi:0][w:0]` (both
+        // ranges descending to 0), not overridden, initialized by a call of
+        // a function whose return type matches, whose body is straight-line
+        // (declarations, expression statements, returns) and returns a local
+        // of the same type whose LAST write is a constant select write.
+        // Abstains: a logic table (b05, the element typespec is the local's:
+        // not taken), a loop or branch in the body (packed_func_formal_elem
+        // _width's gsl: which write runs last is the run's), a bit literal
+        // (b03), a bit pattern (b14).  Verifier v11u579 (golden pairs,
+        // tools/probe/v11u579repro/README.md): the last write a select write
+        // against a whole write is a boundary golden shows (b21 / b20); the
+        // other clauses are abstentions where golden folds too (gaps: a branch
+        // c01, a loop c19, a variable index write c15, three ranges c14, an
+        // overridden table c16, an ascending or non-zero-based outer range
+        // c17 / c18, a select Lhs c12).  adjustSize (CompileHelper.cpp:4449-
+        // 4660) truncates the BIN, which has no typespec, by the Lhs's: a
+        // narrower logic Lhs keeps the low bits and the bare-bit decompile
+        // (golden v11u579 c08), a bit Lhs keeps it whole (c09).
+        std::string bitCallWord579;
+        bool bitCallTrunc579 = false;
+        if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst && memberPs579.empty() &&
+            memberBs579.empty() &&
+            stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue) {
+            auto& rc579 = stripImplicitConv(ae.right());
+            const Expression* bs579 = rc579.kind == ExpressionKind::ElementSelect
+                                          ? &stripImplicitConv(
+                                                rc579.as<ElementSelectExpression>().value())
+                                          : nullptr;
+            const ParameterSymbol* tp579 =
+                bs579 && bs579->kind == ExpressionKind::NamedValue &&
+                        bs579->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter
+                    ? &bs579->as<NamedValueExpression>().symbol.as<ParameterSymbol>()
+                    : nullptr;
+            const Type* t0 = tp579 ? &tp579->getType() : nullptr;
+            const Type* t1 = t0 && t0->kind == SymbolKind::PackedArrayType
+                                 ? &t0->as<PackedArrayType>().elementType
+                                 : nullptr;
+            const Type* t2 = t1 && t1->kind == SymbolKind::PackedArrayType
+                                 ? &t1->as<PackedArrayType>().elementType
+                                 : nullptr;
+            bool shape579 = t2 && t2->kind == SymbolKind::ScalarType &&
+                            t2->as<ScalarType>().scalarKind == ScalarType::Bit &&
+                            t0->as<PackedArrayType>().range.right == 0 &&
+                            t0->as<PackedArrayType>().range.left > 0 &&
+                            t1->as<PackedArrayType>().range.right == 0 &&
+                            t1->as<PackedArrayType>().range.left > 0 &&
+                            !isOverriddenParam(*tp579) && tp579->getInitializer();
+            const SubroutineSymbol* sub579 = nullptr;
+            if (shape579) {
+                auto& ie = stripImplicitConv(*tp579->getInitializer());
+                if (ie.kind == ExpressionKind::Call && !ie.as<CallExpression>().isSystemCall())
+                    if (auto sp = std::get_if<const SubroutineSymbol*>(
+                            &ie.as<CallExpression>().subroutine);
+                        sp && *sp)
+                        sub579 = *sp;
+            }
+            if (sub579 && sub579->getReturnType().isMatching(tp579->getType())) {
+                // the straight-line body and its returned local
+                const VariableSymbol* ret579 = nullptr;
+                bool ok579 = true;
+                const Expression* lastW579 = nullptr;  // the last write to the local
+                std::vector<std::pair<const Symbol*, const Expression*>> writes579;
+                std::function<void(const Statement&)> walk = [&](const Statement& st) {
+                    if (!ok579)
+                        return;
+                    switch (st.kind) {
+                        case StatementKind::Empty:
+                        case StatementKind::VariableDeclaration:
+                            return;
+                        case StatementKind::Block:
+                            walk(st.as<BlockStatement>().body);
+                            return;
+                        case StatementKind::List:
+                            for (auto* it : st.as<StatementList>().list)
+                                walk(*it);
+                            return;
+                        case StatementKind::Return: {
+                            auto* rv = st.as<ReturnStatement>().expr;
+                            const Expression* r = rv ? &stripImplicitConv(*rv) : nullptr;
+                            if (!r || r->kind != ExpressionKind::NamedValue ||
+                                r->as<NamedValueExpression>().symbol.kind != SymbolKind::Variable ||
+                                ret579) {
+                                ok579 = false;
+                                return;
+                            }
+                            ret579 = &r->as<NamedValueExpression>().symbol.as<VariableSymbol>();
+                            return;
+                        }
+                        case StatementKind::ExpressionStatement: {
+                            auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+                            if (e.kind != ExpressionKind::Assignment) {
+                                ok579 = false;
+                                return;
+                            }
+                            auto& ax = e.as<AssignmentExpression>();
+                            const Expression* l = &stripImplicitConv(ax.left());
+                            while (l->kind == ExpressionKind::ElementSelect ||
+                                   l->kind == ExpressionKind::RangeSelect)
+                                l = l->kind == ExpressionKind::ElementSelect
+                                        ? &stripImplicitConv(l->as<ElementSelectExpression>().value())
+                                        : &stripImplicitConv(l->as<RangeSelectExpression>().value());
+                            if (ret579 || l->kind != ExpressionKind::NamedValue) {
+                                ok579 = false;
+                                return;
+                            }
+                            writes579.emplace_back(&l->as<NamedValueExpression>().symbol,
+                                                   &ax.left());
+                            return;
+                        }
+                        default:
+                            ok579 = false;
+                            return;
+                    }
+                };
+                walk(body557(*sub579));
+                for (auto& [ws, we] : writes579)
+                    if (ws == ret579)
+                        lastW579 = we;
+                // the last write named the returned local, through a select
+                // with a constant index
+                bool sel579 = false;
+                if (ok579 && ret579 && lastW579 &&
+                    ret579->getType().isMatching(tp579->getType())) {
+                    auto& lw = stripImplicitConv(*lastW579);
+                    if (lw.kind == ExpressionKind::ElementSelect) {
+                        auto& lb = stripImplicitConv(lw.as<ElementSelectExpression>().value());
+                        sel579 = lb.kind == ExpressionKind::NamedValue &&
+                                 &lb.as<NamedValueExpression>().symbol == ret579 &&
+                                 lw.as<ElementSelectExpression>().selector().kind ==
+                                     ExpressionKind::IntegerLiteral;
+                    }
+                }
+                if (sel579) {
+                    ASTContext x579(comp.getRoot(), LookupLocation::max);
+                    ConstantValue v579 = tryEval557(x579, rc579);
+                    int adj579 = lhsAdjust579((int64_t)t1->getBitWidth());
+                    if (v579 && v579.isInteger() && !v579.integer().hasUnknown() &&
+                        (int32_t)v579.integer().getBitWidth() ==
+                            (int32_t)t1->getBitWidth() && adj579 >= 0 &&
+                        lawOn(579, "R11U579_BITCALLWORD_OFF")) {
+                        auto& iv = v579.integer();
+                        for (int32_t i = (int32_t)iv.getBitWidth() - 1; i >= 0; i--)
+                            bitCallWord579 += iv[i] == slang::logic_t(1) ? '1' : '0';
+                        if (adj579 == 1 && fixOn(579, "R11V579_CALLWORDNARROW_OFF")) {
+                            bitCallWord579 = bitCallWord579.substr(
+                                bitCallWord579.size() - (size_t)ae.left().type->getBitWidth());
+                            bitCallTrunc579 = true;
+                        }
+                        lawTrace(579, "§ caBitTableCallWordFold579",
+                                 prefix + " " + std::string(tp579->name));
+                    }
+                }
             }
         }
         // § caAsmMemberSliceFold (r11u16) — A BARE MEMBER SELECT OF AN
@@ -54357,7 +55073,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !timeLitRhs578 && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
               !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
-              !paramPartSelRhs && !structParamSetter)));
+              !paramPartSelRhs && !structParamSetter && memberPs579.empty() &&
+              memberBs579.empty() && bitCallWord579.empty())));
         // § caInsideRhsClonesCell301 — the cell this branch would share is
         // cloned instead (the law at insideRhs301).
         const bool insideClone301 = shareCell301 && insideRhs301;
@@ -55591,6 +56308,23 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 std::string b516s;
                 for (int32_t i = w516 - 1; i >= 0; i--)
                     b516s += (iv516[i] == slang::logic_t(1)) ? '1' : '0';
+                // § paramElemSelValueFold579 — writeCont_assign's adjustSize
+                // (CompileHelper.cpp:4544-4588) truncates a BIN whose own
+                // typespec is a logic_typespec to a NARROWER Lhs (whatever the
+                // Lhs type: v11u579 e03 a `bit` Lhs): the low bits, decompile
+                // the bits (golden b23 `1111` of 8'h1F into `logic [3:0]`, b27
+                // the same for a literal table) — when get_value reads the
+                // value, 64 bits or fewer (ExprEval.cpp:2156-2170; v11u579 e01
+                // keeps a 72-bit element whole).  A select Lhs has no typespec
+                // and adjustSize returns at once (:4456).
+                if (stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                    ae.left().type && ets516->UhdmType() == UHDM::uhdmlogic_typespec &&
+                    w516 <= 64 && (int32_t)ae.left().type->getBitWidth() < w516 &&
+                    lawOn(579, "R11U579_ELEMSELVAL_OFF")) {
+                    w516 = (int32_t)ae.left().type->getBitWidth();
+                    b516s = b516s.substr(b516s.size() - (size_t)w516);
+                    lawTrace(579, "§ paramElemSelValueFold579", prefix + " narrow");
+                }
                 auto* c516 = s.MakeConstant();
                 c516->VpiValue("BIN:" + b516s);
                 c516->VpiDecompile(b516s);
@@ -55605,6 +56339,53 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 lawTrace(516, "§ packedTableElemFold516", prefix + " " + std::string(tp516->name));
                 rhs = c516;
             }
+        }
+        // § caMemberPartSelFold579 — the fold itself (the decode is at the
+        // predicate above): decodeHierPath's trailing part-select constant.
+        if (!rhs && topView && !memberPs579.empty()) {
+            auto* c579 = s.MakeConstant();
+            c579->VpiValue("BIN:" + memberPs579);
+            c579->VpiDecompile(memberPs579);
+            c579->VpiSize((int32_t)memberPs579.size());
+            c579->VpiConstType(vpiBinaryConst);
+            c579->VpiParent(ca);
+            setLoc(c579, stripImplicitConv(ae.right()).sourceRange);
+            rhs = c579;
+        }
+        // § caMemberBitSelFold579 — the fold (decode at the predicate):
+        // reduceBitSelect's constant at the member constant's line, column
+        // and end line, end column its column + 1 (ExprEval.cpp:2146-2150).
+        if (!rhs && topView && !memberBs579.empty() && (memberBsAt579 || bsSliced579)) {
+            auto* c579 = s.MakeConstant();
+            c579->VpiValue("BIN:" + memberBs579);
+            c579->VpiDecompile("1'b" + memberBs579);
+            c579->VpiSize(1);
+            c579->VpiConstType(vpiBinaryConst);
+            c579->VpiParent(ca);
+            if (!bsSliced579) {
+                c579->VpiFile(memberBsAt579->VpiFile());
+                c579->VpiLineNo(memberBsAt579->VpiLineNo());
+                c579->VpiColumnNo(memberBsAt579->VpiColumnNo());
+                c579->VpiEndLineNo(memberBsAt579->VpiEndLineNo());
+            }
+            c579->VpiEndColumnNo((bsSliced579 ? 0 : memberBsAt579->VpiColumnNo()) + 1);
+            rhs = c579;
+        }
+        // § caBitTableCallWordFold579 — the fold (decode at the predicate).
+        if (!rhs && topView && !bitCallWord579.empty()) {
+            auto* c579 = s.MakeConstant();
+            c579->VpiValue("BIN:" + bitCallWord579);
+            c579->VpiDecompile(bitCallTrunc579 ? bitCallWord579
+                                               : std::to_string(bitCallWord579.size()) + "'b" +
+                                                     bitCallWord579);
+            c579->VpiSize((int32_t)bitCallWord579.size());
+            c579->VpiConstType(vpiBinaryConst);
+            c579->VpiParent(ca);
+            // reduceBitSelect copies the unlocated stored object's line and
+            // column (0) and writes `VpiEndColumnNo(op->VpiColumnNo() + 1)`:
+            // end column 1 alone (golden b04, strict `endcol`)
+            c579->VpiEndColumnNo(1);
+            rhs = c579;
         }
         // § modParamBitOpFold520 (r11u520, R11U520_MODPARAMOP_OFF; grid
         // tests/probe/r11u520repro/cases/PB b01; sv-tests utd-sv ctu_jtag_id,

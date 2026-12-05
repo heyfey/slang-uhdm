@@ -982,7 +982,7 @@ packed_array_struct,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 3 c
 packed_array_struct_port_sel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_dim_index_is_part_select,IDENTICAL,OK,OK,28,28,,
 packed_func_formal_elem_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 7 common constant assignments match
-packed_param_array_elem_if_arm,EQUIVALENT,OK,OK,2,2,nohier,✅ Formal equivalence check PASSED for <work>/packed_param_array_elem_if_arm/equiv/packed_param_array_elem_if_arm
+packed_param_array_elem_if_arm,IDENTICAL,OK,OK,2,2,,
 packed_range_inlined_localparam,IDENTICAL,OK,OK,174,174,,
 packed_single_row_range,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_struct_2d_row_actual,IDENTICAL,OK,OK,433,433,,

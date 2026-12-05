@@ -1965,8 +1965,8 @@ packed_dim_index_is_part_select,default,CMP_EQUAL,,,equal
 packed_dim_index_is_part_select,testflags,CMP_EQUAL,,,equal
 packed_func_formal_elem_width,default,CMP_NOTEQUAL,decompile:,,
 packed_func_formal_elem_width,testflags,CMP_NOTEQUAL,decompile:,,
-packed_param_array_elem_if_arm,default,CMP_NOTEQUAL,decompile:,,
-packed_param_array_elem_if_arm,testflags,CMP_NOTEQUAL,decompile:,,
+packed_param_array_elem_if_arm,default,CMP_EQUAL,,,equal
+packed_param_array_elem_if_arm,testflags,CMP_EQUAL,,,equal
 packed_range_inlined_localparam,default,CMP_EQUAL,,,equal
 packed_range_inlined_localparam,testflags,CMP_EQUAL,,,equal
 packed_single_row_range,default,CMP_EQUAL,,,equal
@@ -2037,8 +2037,8 @@ param_shadows_wildcard_import,default,CMP_NOTEQUAL,decompile:,,
 param_shadows_wildcard_import,testflags,CMP_NOTEQUAL,decompile:,,
 param_struct_field_bitsel,default,CMP_EQUAL,,,equal
 param_struct_field_bitsel,testflags,CMP_EQUAL,,,equal
-param_struct_field_partsel,default,CMP_NOTEQUAL,decompile:,,
-param_struct_field_partsel,testflags,CMP_NOTEQUAL,decompile:,,
+param_struct_field_partsel,default,CMP_EQUAL,,,equal
+param_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 param_struct_pattern_cast_child_const,default,CMP_EQUAL,,,equal
 param_struct_pattern_cast_child_const,testflags,CMP_EQUAL,,,equal
 param_table_elem_partsel,default,CMP_EQUAL,,,equal
