@@ -1545,6 +1545,206 @@ static int32_t wholeRealBits582(const slang::ast::Type& t) {
     return 0;
 }
 
+// § elabRealExprParamValue584 — the operand walk: an expression UHDM
+// ExprEval::reduceExpr reduces on its real (long double) arms
+// (ExprEval.cpp:4509-4575 add, 4708-4779 unary minus and sub, 4780-4815
+// mult, 5066-5103 power, 5104-5135 div): real and integer literals, a
+// parameter whose own initializer reduces, under unary minus and binary
+// + - * / **, through implicit conversions.  A unary plus (the vpiPlusOp arm
+// takes two operands only), a cast, a system call, `!` and `&&` stop it:
+// golden keeps the operation (grid RX x22, x12, x11, x60, x59).
+static bool realReducible584(const slang::ast::Expression& e, int depth) {
+    using namespace slang::ast;
+    if (depth > 16)
+        return false;
+    switch (e.kind) {
+        case ExpressionKind::RealLiteral:
+            return true;
+        case ExpressionKind::IntegerLiteral:
+            return !e.as<IntegerLiteral>().getValue().hasUnknown();
+        case ExpressionKind::Conversion: {
+            auto& cv = e.as<ConversionExpression>();
+            return cv.isImplicit() && realReducible584(cv.operand(), depth + 1);
+        }
+        case ExpressionKind::UnaryOp: {
+            auto& u = e.as<UnaryExpression>();
+            return u.op == UnaryOperator::Minus &&
+                   realReducible584(u.operand(), depth + 1);
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            switch (b.op) {
+                case BinaryOperator::Add:
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                case BinaryOperator::Divide:
+                case BinaryOperator::Power:
+                    return realReducible584(b.left(), depth + 1) &&
+                           realReducible584(b.right(), depth + 1);
+                default:
+                    return false;
+            }
+        }
+        case ExpressionKind::NamedValue: {
+            auto& sym = e.as<NamedValueExpression>().symbol;
+            if (sym.kind != SymbolKind::Parameter)
+                return false;
+            auto* in = sym.as<ParameterSymbol>().getInitializer();
+            return in && realReducible584(*in, depth + 1);
+        }
+        default:
+            return false;
+    }
+}
+
+// § elabRealExprParamValue584, verifier fix (v11u584, R11V584_ARMS_OFF;
+// grid and residues tools/probe/v11u584repro, cases
+// tests/probe/v11u584repro/cases/VA) — the arm UHDM ExprEval::reduceExpr
+// takes at each node (ExprEval.cpp:4509-4575 add, 4708-4815 minus, sub, mult,
+// 5066-5160 power, div: the integer arm when get_value reads both operands,
+// the long double arm otherwise), as golden shows it.  A module's real
+// parameter operand whose Value is whole is an INTEGER constant for Surelog
+// (`localparam real Q = 2.0` is UINT:2), so a node whose operands are all
+// integers takes the integer arm: `Q * 2`, `Q - 1`, `-Q` with Q = -2.0 are
+// INT (INT:4, INT:1, INT:2; pairs VA a01/a02, a05/a06), `Q + 1` stays UINT
+// (both operands unsigned: vpiAddOp's unsignedOperation; pair a03/a04), and
+// an integer `/` or `**` truncates (`Q / 2` with Q = 3.0 golden INT:1,
+// `(Q / 2) + 0.5` REAL:1.500000: abstain, residues a08 a09).  A qualified
+// PACKAGE parameter operand and a `$unit` one stay REAL (`pk::Q * 2` golden
+// UINT:4: the real arm), a wildcard import's reads the integer Value
+// (`Q * 2` golden INT:4).  A based literal under an
+// integer arm abstains (`-8'd2 * 1.0` golden INT:-2, slang 254; `Q + 8'd1`
+// golden INT:4).  A real arm's result is the constant `REAL:<%Lf>`
+// (std::to_string), so each intermediate result is rounded to six decimals
+// before the next node reads it (`1.0 / 3.0 * 3.0` golden REAL:0.999999,
+// residue r10): abstain when an intermediate real value, or a real
+// parameter operand's value, does not survive the `%f` text.
+// Returns 'R' (real arm), 'U' / 'I' (integer arm, unsigned / signed), 'u'
+// (an integer whose Surelog constant kind is not measured) or 0 (abstain).
+static char surelogArm584(slang::ast::Compilation& comp,
+                          const slang::ast::Expression& e, bool root, int depth) {
+    using namespace slang::ast;
+    if (depth > 16)
+        return 0;
+    auto roundTrips = [](double v) {
+        char b[512];
+        snprintf(b, sizeof(b), "%f", v);
+        return std::isfinite(v) && strtod(b, nullptr) == v;
+    };
+    auto nodeValue = [&](const Expression& x) -> std::optional<double> {
+        ASTContext cx(comp.getRoot(), LookupLocation::max);
+        ConstantValue cv = tryEval557(cx, x);
+        if (cv.isReal())
+            return double(cv.real());
+        if (cv.isShortReal())
+            return double(float(cv.shortReal()));
+        if (cv.isInteger() && !cv.integer().hasUnknown())
+            if (auto i = cv.integer().as<int64_t>())
+                return double(*i);
+        return std::nullopt;
+    };
+    auto realNode = [&](const Expression& x) -> char {
+        if (root)
+            return 'R';
+        auto v = nodeValue(x);
+        return (v && roundTrips(*v)) ? 'R' : 0;
+    };
+    auto intNode = [&](const Expression& x, char k) -> char {
+        auto v = nodeValue(x);
+        return (v && std::trunc(*v) == *v && std::fabs(*v) < 2147483648.0) ? k
+                                                                          : 0;
+    };
+    switch (e.kind) {
+        case ExpressionKind::RealLiteral:
+            return 'R';
+        case ExpressionKind::IntegerLiteral:
+            if (e.as<IntegerLiteral>().getValue().hasUnknown())
+                return 0;
+            return (e.syntax &&
+                    e.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                       ? 'U'
+                       : 'u';
+        case ExpressionKind::Conversion: {
+            auto& cv = e.as<ConversionExpression>();
+            return cv.isImplicit()
+                       ? surelogArm584(comp, cv.operand(), root, depth + 1)
+                       : 0;
+        }
+        case ExpressionKind::NamedValue: {
+            auto& sym = e.as<NamedValueExpression>().symbol;
+            if (sym.kind != SymbolKind::Parameter)
+                return 0;
+            auto& ps = sym.as<ParameterSymbol>();
+            const Scope* sc = ps.getParentScope();
+            // `pk::Q` (qualified) and a `$unit` parameter read REAL
+            // (`pk::Q * 2` golden UINT:4, Q = 2.0, 1.0 + 1.0 or -2.0; `$unit`
+            // measured with a real literal); a wildcard import's `Q` reads
+            // the integer Value like a module's own (`Q * 2` golden INT:4:
+            // pair VA p01/p02).
+            const bool qualPkg =
+                sc && sc->asSymbol().kind == SymbolKind::Package && e.syntax &&
+                e.syntax->kind == syntax::SyntaxKind::ScopedName;
+            const bool unit =
+                sc && sc->asSymbol().kind == SymbolKind::CompilationUnit;
+            auto& v = ps.getValue();
+            std::optional<double> d;
+            if (v.isReal())
+                d = double(v.real());
+            else if (v.isShortReal())
+                d = double(float(v.shortReal()));
+            if (d) {
+                if (!std::isfinite(*d) || std::fabs(*d) >= 9007199254740992.0)
+                    return 0;
+                if (unit) {
+                    auto* in = ps.getInitializer();
+                    if (!in || stripImplicitConv(*in).kind !=
+                                   ExpressionKind::RealLiteral)
+                        return 0;
+                }
+                if (qualPkg || unit)
+                    return (std::trunc(*d) == *d || roundTrips(*d)) ? 'R' : 0;
+                if (std::trunc(*d) == *d)
+                    return *d < 0 ? 'I' : 'U';
+                return roundTrips(*d) ? 'R' : 0;
+            }
+            if (v.isInteger() && !v.integer().hasUnknown())
+                return 'u';
+            return 0;
+        }
+        case ExpressionKind::UnaryOp: {
+            auto& u = e.as<UnaryExpression>();
+            char o = surelogArm584(comp, u.operand(), false, depth + 1);
+            if (!o || o == 'u')
+                return 0;
+            if (o == 'R')
+                return realNode(e);
+            return intNode(e, 'I');
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            char l = surelogArm584(comp, b.left(), false, depth + 1);
+            char r = surelogArm584(comp, b.right(), false, depth + 1);
+            if (!l || !r)
+                return 0;
+            if (l == 'R' || r == 'R')
+                return realNode(e);
+            if (l == 'u' || r == 'u')
+                return 0;
+            switch (b.op) {
+                case BinaryOperator::Add:
+                    return intNode(e, (l == 'I' || r == 'I') ? 'I' : 'U');
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                    return intNode(e, 'I');
+                default:
+                    return 0;  // an integer `/` or `**` truncates
+            }
+        }
+        default:
+            return 0;
+    }
+}
+
 // ExprBuilder::fromString + UhdmWriter, reproduced from a measured 12-value
 // pair matrix (Surelog alone, one `parameter A = 1;` top, -PA=<value>):
 //
@@ -27539,6 +27739,149 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     c7->Typespec(rt7);
                     rhsRt = rt7;
                     rhs = c7;
+                }
+                // § elabRealExprParamValue584 (r11u584, R11U584_REALEXPR_OFF;
+                // grid tests/probe/r11u584repro/cases/RX, residues
+                // tools/probe/r11u584repro/cases/RX) — the elaborated
+                // param_assign Rhs of a parameter that is not overridden is
+                // the constant NetlistElaboration::elab_parameters_ mints from
+                // the instance's Value (NetlistElaboration.cpp:521-560), and
+                // the Value of a REAL-valued initializer is what
+                // ExprEval::reduceExpr computes on its long double arms
+                // (realReducible584 above); LValue::set(double)
+                // (Value.cpp:1104-1119) stores a whole result as an integer.
+                // § elabWholeRealParamInt582 abstained here ("a real
+                // expression we emit as an operation"): this law moves that
+                // boundary.  Golden: `-2.0` INT:-2 size 32, `1.5 + 0.5`
+                // UINT:2 size 32, `1.5 + 0.25` REAL:1.750000 size 64
+                // decompile "1.750000", `-0.0` UINT:0, the typespec ref of
+                // the parameter, the span of the whole initializer; size the
+                // typespec's Bits (real 32, realtime 64, an integral type its
+                // width; the unsigned value masked to it, a negative one
+                // not), an untyped parameter 64 without a typespec.  The
+                // value is the initializer's own (real) value, not the
+                // parameter's converted one (`int R = 1.5 + 0.25` is
+                // REAL:1.750000).  Abstains: a package listing and an import
+                // copy (other producers; residues x19, x38), an overridden
+                // parameter (the override road), a ranged or signed untyped
+                // parameter (unmeasured), a non-finite or out-of-range value
+                // (`1.0 / 0.0` golden keeps the operation; `1.0e20 * 1.0`
+                // golden UINT:0: residue x28).
+                if (!rhs && topView && !inPackage && !isImported &&
+                    !overridden && init &&
+                    lawOn(584, "R11U584_REALEXPR_OFF")) {
+                    auto& se584 = stripImplicitConv(*init);
+                    bool plainUntyped584 = false;
+                    if (!typedParam)
+                        if (auto d584 = ps.getDeclaredType())
+                            if (auto t584 = d584->getTypeSyntax();
+                                t584 &&
+                                t584->kind == syntax::SyntaxKind::ImplicitType) {
+                                auto& im584 =
+                                    t584->as<syntax::ImplicitTypeSyntax>();
+                                plainUntyped584 = !im584.signing.valid() &&
+                                                  im584.dimensions.empty();
+                            }
+                    const int32_t bits584 =
+                        typedParam ? wholeRealBits582(ps.getType())
+                                   : (plainUntyped584 ? 64 : 0);
+                    if (bits584 > 0 && se584.type && se584.type->isFloating() &&
+                        (se584.kind == ExpressionKind::UnaryOp ||
+                         se584.kind == ExpressionKind::BinaryOp) &&
+                        realReducible584(se584, 0)) {
+                        ASTContext cx584(comp.getRoot(), LookupLocation::max);
+                        ConstantValue cv584 = tryEval557(cx584, se584);
+                        std::optional<double> d584;
+                        if (cv584.isReal())
+                            d584 = double(cv584.real());
+                        else if (cv584.isShortReal())
+                            d584 = double(float(cv584.shortReal()));
+                        // Verifier fix (v11u584, R11V584_ARMS_OFF): the arm
+                        // Surelog's ExprEval takes (surelogArm584) and the
+                        // six-decimal text of a real arm's result: the
+                        // whole test reads the `%f` text (`1.0e-7 * 1.0`
+                        // golden UINT:0, `1.0000001 * 1.0` UINT:1,
+                        // `-1.0e-7` UINT:0: pairs VA r01/r02, r03/r04); a
+                        // value at a rounding tie of the sixth decimal
+                        // abstains (Surelog rounds the long double:
+                        // `0.5e-6 * 1.0` golden REAL:0.000001, residue
+                        // r09); an integer arm is INT unless both operands
+                        // of an add are unsigned; an UNTYPED parameter on
+                        // an integer arm abstains (its size follows the
+                        // operands' sizes: `-Q` golden size 32 when
+                        // `real Q = 2`, 64 when `real Q = 2.0`: residue
+                        // a13).
+                        char arm584 = 'R';
+                        if (d584 && std::isfinite(*d584) &&
+                            lawFixOn(584, "R11V584_ARMS_OFF")) {
+                            arm584 = surelogArm584(comp, se584, true, 0);
+                            if (arm584 == 'R') {
+                                char t584[512];
+                                snprintf(t584, sizeof(t584), "%f", *d584);
+                                double sc584 = std::fabs(*d584) * 1e6;
+                                double fr584 = sc584 - std::floor(sc584);
+                                if (std::fabs(fr584 - 0.5) < 1e-6)
+                                    d584.reset();
+                                else
+                                    d584 = strtod(t584, nullptr);
+                            }
+                            else if ((arm584 != 'U' && arm584 != 'I') ||
+                                     !typedParam)
+                                d584.reset();
+                            else if (std::trunc(*d584) != *d584 ||
+                                     std::fabs(*d584) >= 9007199254740992.0)
+                                d584.reset();
+                        }
+                        if (d584 && std::isfinite(*d584) &&
+                            *d584 > -9.2e18 && *d584 < 1.8e19) {
+                            auto* c584 = s.MakeConstant();
+                            std::string dg584;
+                            if (std::trunc(*d584) == *d584) {
+                                if (*d584 < 0 || arm584 == 'I') {
+                                    dg584 = std::to_string((int64_t)*d584);
+                                    c584->VpiValue("INT:" + dg584);
+                                    c584->VpiConstType(vpiIntConst);
+                                }
+                                else {
+                                    uint64_t u584 = (uint64_t)*d584;
+                                    if (bits584 < 64)
+                                        u584 &= (1ull << bits584) - 1;
+                                    dg584 = std::to_string(u584);
+                                    c584->VpiValue("UINT:" + dg584);
+                                    c584->VpiConstType(vpiUIntConst);
+                                }
+                                c584->VpiSize(bits584);
+                            }
+                            else {
+                                char b584[64];
+                                snprintf(b584, sizeof(b584), "%f", *d584);
+                                dg584 = b584;
+                                c584->VpiValue("REAL:" + dg584);
+                                c584->VpiConstType(vpiRealConst);
+                                c584->VpiSize(64);
+                            }
+                            c584->VpiDecompile(dg584);
+                            c584->VpiParent(pa);
+                            setLoc(c584, init->sourceRange);
+                            if (typedParam) {
+                                auto* rt584 = s.MakeRef_typespec();
+                                std::string tsPfx584 = prefix;
+                                if (tsPfx584.size() >= 2 &&
+                                    tsPfx584.compare(tsPfx584.size() - 2, 2,
+                                                     "::") == 0)
+                                    tsPfx584.resize(tsPfx584.size() - 2);
+                                rt584->VpiFullName(tsPfx584);
+                                rt584->VpiParent(c584);
+                                c584->Typespec(rt584);
+                                rhsRt = rt584;
+                            }
+                            rhs = c584;
+                            lawTrace(584, "§ elabRealExprParamValue584",
+                                     std::string(ps.name) + " " + dg584 +
+                                         " size " +
+                                         std::to_string(c584->VpiSize()));
+                        }
+                    }
                 }
                 if (!rhs) {
                     bool savedPSE9 = patSubstElab;
