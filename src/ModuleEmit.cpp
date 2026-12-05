@@ -46231,6 +46231,29 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
     }
     pendingCastAggTs.clear();
 
+    // § caWholeRealParamCopy582 — the copy's typespec is adjustSize's
+    // uniquify clone of the one the parameter's constant carries (a located
+    // real_typespec for `real R`, the location-less one CompileHelper.cpp:4292
+    // gives an untyped `R = 2.0`); any other actual takes the typed-parameter
+    // arm's clone below.
+    for (auto& w582 : wholeRealCopyTs582()) {
+        const UHDM::typespec* a582 =
+            w582.src->Typespec() ? w582.src->Typespec()->Actual_typespec() : nullptr;
+        if (a582 && a582->UhdmType() == UHDM::uhdmreal_typespec) {
+            auto* t582 = s.MakeReal_typespec();
+            if (!a582->VpiFile().empty())
+                t582->VpiFile(std::string(a582->VpiFile()));
+            t582->VpiLineNo(a582->VpiLineNo());
+            t582->VpiColumnNo(a582->VpiColumnNo());
+            t582->VpiEndLineNo(a582->VpiEndLineNo());
+            t582->VpiEndColumnNo(a582->VpiEndColumnNo());
+            t582->VpiParent(w582.rt);
+            w582.rt->Actual_typespec(t582);
+        }
+        else
+            pendingParamCloneTs.push_back({w582.rt, w582.ps});
+    }
+    wholeRealCopyTs582().clear();
     // Param-clone typespecs for param-backed call folds (very end).
     // VECTOR params clone a LOC-LESS bare typespec instead (parented bounds,
     // clone parented at the ref).
@@ -53734,6 +53757,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A plain ref to a TYPED, non-overridden param folds (top view) to a
         // constant carrying a ref to the param's typespec, like an override.
         const Symbol* typedParamRhs = nullptr;
+        UHDM::constant* wholeRealRd582 = nullptr;  // § caWholeRealParamCopy582
         // A plain ref to a constant-initialized, never-written module variable
         // folds (top view) to its init value.
         const Symbol* constVarRhs = nullptr;
@@ -54000,6 +54024,59 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § caWholeRealParamCopy582 (r11u582, R11U582_CAWHOLEREAL_OFF; grid
+        // tests/probe/r11u582repro/cases/WR and OR) — a real-typed parameter
+        // whose elaborated Rhs is an integer constant (UINT / INT: the
+        // instance Value of a whole value, § elabWholeRealParamInt582,
+        // § ovRealParamValue582, or an integer literal `real R = 2`, w08) is
+        // read by writeCont_assign's reduce-to-constant arm like any other
+        // integer value: adjustSize(<Lhs typespec>, c, uniquify=true)
+        // (CompileHelper.cpp:4530-4544) clones a UINT, masks it and sizes it
+        // at the Lhs, and an INT takes the Lhs size (golden: `localparam real
+        // R = 300.0; assign o8 = R;` a fresh UINT:44 size 8 at the literal's
+        // span with a ref to a clone of the real_typespec, the param_assign
+        // keeping UINT:300 size 32; `#(.R(2.0))` the same copy).  Ours shared
+        // the definition's cont_assign (default) or minted the slang REAL
+        // value (override).  Only a whole-name integral Lhs: a select's
+        // typespec is none, so adjustSize returns the parameter's own object,
+        // which § caSelLhsParamReuseAnyEnc301 already shares (w36).
+        if (topView) {
+            auto& rc582 = stripImplicitConv(ae.right());
+            auto& lf582 = stripImplicitConv(ae.left());
+            if (rc582.kind == ExpressionKind::NamedValue &&
+                rc582.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                lf582.kind == ExpressionKind::NamedValue && lf582.type &&
+                (lf582.type->isIntegral() ||
+                 // § caWholeRealParamCopy582, verifier fix (v11u582,
+                 // R11V582_FLOATLHS_OFF; grid tests/probe/v11u582repro/cases/FL)
+                 // — a whole-name real / shortreal / realtime Lhs reads the
+                 // integer value the same way: golden `real a; assign a = P;`
+                 // (`real P = 3.0`) a copy UINT:3 size 32 (adjustSize at the
+                 // real typespec's Bits) with the cloned real_typespec, a
+                 // shortreal or realtime Lhs the parameter's own object,
+                 // re-parented at the cont_assign (the arm before the copy
+                 // below).  Without it the integer Rhs
+                 // left the read unclassified and the elaborated cont_assign
+                 // fell back to the definition's whole object (no Rhs, no Lhs).
+                 (lf582.type->getCanonicalType().kind == SymbolKind::FloatingType &&
+                  lawFixOn(582, "R11V582_FLOATLHS_OFF")))) {
+                auto& sym582 = rc582.as<NamedValueExpression>().symbol;
+                if (ovParamRhs == &sym582 || (!ovParamRhs && !typedParamRhs && !noDefOvRhs))
+                    if (auto pit582 = elabParamPa.find(&sym582);
+                        pit582 != elabParamPa.end() && pit582->second)
+                        if (auto* pr582 = pit582->second->Rhs();
+                            pr582 && pr582->UhdmType() == UHDM::uhdmconstant &&
+                            (((const UHDM::constant*)pr582)->VpiConstType() == vpiUIntConst ||
+                             ((const UHDM::constant*)pr582)->VpiConstType() == vpiIntConst) &&
+                            sym582.as<ParameterSymbol>().getType().getCanonicalType().kind ==
+                                SymbolKind::FloatingType &&
+                            lawOn(582, "R11U582_CAWHOLEREAL_OFF")) {
+                            wholeRealRd582 = (UHDM::constant*)pr582;
+                            typedParamRhs = &sym582;
+                            ovParamRhs = nullptr;
+                        }
+            }
+        }
         // --disable-feature=parametersubstitution (hard no-op without the
         // flag): every fold above needs the referenced parameter's VALUE, and
         // with substitution disabled there is none — Surelog's reduce fails
@@ -54033,6 +54110,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         if (elabReadNoValue9) {
             ovParamRhs = nullptr;
             typedParamRhs = nullptr;
+            wholeRealRd582 = nullptr;
             noDefOvRhs = nullptr;
             constVarRhs = nullptr;
             constVarInit = nullptr;
@@ -56034,6 +56112,68 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
                 }
             }
+        }
+        // § caWholeRealParamCopy582, verifier fix (R11V582_FLOATLHS_OFF) — a
+        // shortreal or realtime Lhs takes no copy: golden installs the
+        // parameter's own constant, re-parented at the cont_assign (grid
+        // tests/probe/v11u582repro/cases/FL: fl_shortreal_*, fl_realtime_*;
+        // only a `real` Lhs copies).
+        if (!rhs && topView && wholeRealRd582) {
+            const auto& lk582 = stripImplicitConv(ae.left()).type->getCanonicalType();
+            if (lk582.kind == SymbolKind::FloatingType &&
+                lk582.as<FloatingType>().floatKind != FloatingType::Real) {
+                wholeRealRd582->VpiParent(ca);
+                lawTrace(582, "§ caWholeRealParamCopy582",
+                         prefix + " share " + std::string(wholeRealRd582->VpiValue()));
+                rhs = wholeRealRd582;
+            }
+        }
+        // § caWholeRealParamCopy582 — the copy (gate above).
+        if (!rhs && topView && wholeRealRd582) {
+            auto* src582 = wholeRealRd582;
+            const auto& lt582 = stripImplicitConv(ae.left()).type->getCanonicalType();
+            // a `real` Lhs: its typespec's Bits, 32 (R11V582_FLOATLHS_OFF
+            // above; shortreal and realtime share instead)
+            const int32_t w582 = lt582.kind == SymbolKind::FloatingType
+                                     ? 32
+                                     : (int32_t)lt582.getBitWidth();
+            auto* c582 = s.MakeConstant();
+            std::string_view v582 = src582->VpiValue();
+            if (v582.rfind("UINT:", 0) == 0) {
+                uint64_t u582 = std::strtoull(std::string(v582.substr(5)).c_str(), nullptr, 10);
+                if (w582 < 64)
+                    u582 &= (1ull << w582) - 1;
+                c582->VpiValue("UINT:" + std::to_string(u582));
+                c582->VpiDecompile(std::to_string(u582));
+                c582->VpiConstType(vpiUIntConst);
+            }
+            else {
+                c582->VpiValue(std::string(v582));
+                c582->VpiDecompile(std::string(src582->VpiDecompile()));
+                c582->VpiConstType(src582->VpiConstType());
+            }
+            c582->VpiSize(w582);
+            if (!src582->VpiFile().empty())
+                c582->VpiFile(std::string(src582->VpiFile()));
+            c582->VpiLineNo(src582->VpiLineNo());
+            c582->VpiColumnNo(src582->VpiColumnNo());
+            c582->VpiEndLineNo(src582->VpiEndLineNo());
+            c582->VpiEndColumnNo(src582->VpiEndColumnNo());
+            // adjustSize's uniquify clone: a ref to a clone of the
+            // parameter's typespec (the typed-parameter arm's mechanism).
+            if (src582->Typespec()) {
+                auto* rt582 = s.MakeRef_typespec();
+                rt582->VpiFullName(prefix);
+                rt582->VpiParent(c582);
+                c582->Typespec(rt582);
+                wholeRealCopyTs582().push_back(
+                    {rt582, src582, &typedParamRhs->as<ParameterSymbol>()});
+            }
+            c582->VpiParent(ca);
+            lawTrace(582, "§ caWholeRealParamCopy582",
+                     prefix + " " + std::string(c582->VpiValue()) + " size " +
+                         std::to_string(w582));
+            rhs = c582;
         }
         // Typed non-overridden param ref: folded default constant + a ref to
         // the param's typespec (cloned at the end of the write phase). Located

@@ -1,0 +1,6 @@
+module top (output logic [31:0] q);
+  localparam real P = 3.5;
+  real r;
+  assign r = P;
+  assign q = 0;
+endmodule

@@ -1307,8 +1307,8 @@ RangeInf,default,CMP_EQUAL,,,equal
 RangeInf,testflags,CMP_EQUAL,,,equal
 RangeSelect,default,CMP_EQUAL,,,equal
 RangeSelect,testflags,CMP_EQUAL,,,equal
-RealLiteralSeparators,default,CMP_NOTEQUAL,decompile:,,
-RealLiteralSeparators,testflags,CMP_NOTEQUAL,decompile:,,
+RealLiteralSeparators,default,CMP_EQUAL,,,equal
+RealLiteralSeparators,testflags,CMP_EQUAL,,,equal
 ReorderPatt,default,CMP_EQUAL,,,equal
 ReorderPatt,testflags,CMP_EQUAL,,,equal
 RepeatStmt,default,CMP_EQUAL,,,equal

@@ -1,0 +1,4 @@
+module dut (output logic [31:0] o);
+  localparam real R = 1.5 + 0.25;
+  assign o = R;
+endmodule

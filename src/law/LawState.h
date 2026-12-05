@@ -1334,4 +1334,19 @@ inline std::unordered_set<const void*>& unitTdKeptBound581() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 582
+// § caWholeRealParamCopy582: the typespec references of the copies a
+// continuous assignment takes of a real-typed parameter's integer constant,
+// each with the constant it copies, bound once the parameters' typespecs exist
+// (the drain before the pendingParamCloneTs loop of ModuleEmit).
+struct WholeRealCopyTs582 {
+    UHDM::ref_typespec* rt = nullptr;
+    const UHDM::constant* src = nullptr;
+    const slang::ast::ParameterSymbol* ps = nullptr;
+};
+inline std::vector<WholeRealCopyTs582>& wholeRealCopyTs582() {
+    static std::vector<WholeRealCopyTs582> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

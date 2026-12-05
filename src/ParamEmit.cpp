@@ -1528,6 +1528,23 @@ bool UhdmExporter::cliOverridden(const ParameterSymbol& ps) const {
     return false;
 }
 
+// § elabWholeRealParamInt582 / § ovRealParamValue582 — the width
+// CompileHelper::adjustSize gives the instance Value's integer: Bits() of the
+// parameter's typespec (UHDM ExprEval::size: real / shortreal 32, a
+// realtime's time_typespec 64, an integral type its width); 0 = no width
+// (abstain).
+static int32_t wholeRealBits582(const slang::ast::Type& t) {
+    auto& ct = t.getCanonicalType();
+    if (ct.kind == slang::ast::SymbolKind::FloatingType)
+        return ct.as<slang::ast::FloatingType>().floatKind ==
+                       slang::ast::FloatingType::RealTime
+                   ? 64
+                   : 32;
+    if (ct.isIntegral())
+        return (int32_t)ct.getBitWidth();
+    return 0;
+}
+
 // ExprBuilder::fromString + UhdmWriter, reproduced from a measured 12-value
 // pair matrix (Surelog alone, one `parameter A = 1;` top, -PA=<value>):
 //
@@ -18907,6 +18924,54 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 c->VpiSize(32);
                 c->VpiValue("UINT:" + digits);
                 c->VpiConstType(vpiUIntConst);
+                // § ovRealParamValue582 (r11u582, R11U582_OVREAL_OFF; grid
+                // tests/probe/r11u582repro/cases/OR) — the arm above is
+                // § elabWholeRealParamInt582's rule on the override road and
+                // only right for a whole, non-negative value under 2^32: the
+                // overridden instance's Value is LValue::set(double)'s
+                // (Value.cpp:1104-1119), so a value with a fraction stays a
+                // Double (golden `#(.R(2.5))`: REAL:2.500000, decompile
+                // "2.500000", size 64, vpiRealConst, where the arm truncated
+                // to UINT:2 size 32), a negative whole value is Integer
+                // (`-2.0`: INT:-2 size 32; the arm wrote UINT:-2) and an
+                // unsigned one is masked by adjustSize to the typespec's Bits
+                // (`real`: `1.0e10` -> UINT:1410065408 size 32; `realtime`:
+                // UINT:10000000000 size 64, where the arm wrote 32: o07, o08).
+                // Abstains outside the 64-bit range (the conversion is
+                // undefined; golden reads 0 there).
+                const int32_t bits582 = wholeRealBits582(ps.getType());
+                if (bits582 > 0 && lawOn(582, "R11U582_OVREAL_OFF")) {
+                    const double d582 = double(cvo.real());
+                    if (std::isfinite(d582) && std::trunc(d582) == d582 &&
+                        d582 > -9.2e18 && d582 < 1.8e19) {
+                        if (d582 < 0) {
+                            std::string dg582 = std::to_string((int64_t)d582);
+                            c->VpiValue("INT:" + dg582);
+                            c->VpiDecompile(dg582);
+                            c->VpiConstType(vpiIntConst);
+                        }
+                        else {
+                            uint64_t u582 = (uint64_t)d582;
+                            if (bits582 < 64)
+                                u582 &= (1ull << bits582) - 1;
+                            c->VpiValue("UINT:" + std::to_string(u582));
+                            c->VpiDecompile(std::to_string(u582));
+                        }
+                        c->VpiSize(bits582);
+                    }
+                    else if (std::isfinite(d582) && std::trunc(d582) != d582) {
+                        char b582[64];
+                        snprintf(b582, sizeof(b582), "%f", d582);
+                        c->VpiValue(std::string("REAL:") + b582);
+                        c->VpiDecompile(b582);
+                        c->VpiSize(64);
+                        c->VpiConstType(vpiRealConst);
+                    }
+                    lawTrace(582, "§ ovRealParamValue582",
+                             std::string(ps.name) + " " + std::string(c->VpiValue()) +
+                                 " bits " + std::to_string(bits582) + " type " +
+                                 ps.getType().toString());
+                }
                 c->VpiParent(pa);
                 if (defaultInit)
                     setLoc(c, stripImplicitConv(*defaultInit).sourceRange);
@@ -27543,6 +27608,75 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
                 importedInitPkgInst = savedImpInst0;
                 reemitting = savedReemit0;
+                // § elabWholeRealParamInt582 (r11u582, R11U582_WHOLEREAL_OFF;
+                // grid tests/probe/r11u582repro/cases/WR, residues
+                // tools/probe/r11u582repro/cases) — the elaborated
+                // param_assign Rhs of a parameter that is not overridden is
+                // the constant NetlistElaboration::elab_parameters_ mints from
+                // the instance's Value (NetlistElaboration.cpp:521-560:
+                // uhdmValue / decompiledValue / vpiValType, then adjustSize
+                // with the parameter's typespec), and LValue::set(double)
+                // (Value.cpp:1104-1119) stores a WHOLE double as an integer:
+                // Unsigned (`u_int = val`) when not negative, Integer when
+                // negative.  So golden writes `localparam real R = 2.0` as
+                // UINT:2 decompile "2" vpiUIntConst, sized by adjustSize to
+                // the typespec's Bits (real / shortreal 32, realtime 64, an
+                // integral type its width) and masked to it when unsigned
+                // (`1.0e10` -> 1410065408), INT:<v> unmasked when negative;
+                // a value with a fraction stays REAL:%f size 64.  Ours wrote
+                // the real literal's REAL constant either way (pairs w01/w02,
+                // w03/w30, w07/w26; widths w34/w35, w07/w29).  Abstains: a
+                // package and a package parameter's import copy (golden
+                // keeps the literal there, decompile as written, size 32:
+                // residues w39, w27; the module twin w38 converts), an
+                // overridden parameter (§ ovRealParamValue582), a real
+                // expression we do not fold (`1.5 + 0.5`, `-2.0`: an
+                // operation here; residues w09, w10, w18), a value outside
+                // the 64-bit range (an undefined conversion; golden reads 0:
+                // residue w42).  The negative (Integer) encoding is measured
+                // on the override road (o03): no negative real reaches this
+                // road as a constant.
+                if (topView && !inPackage && !isImported && rhs &&
+                    rhs->UhdmType() == UHDM::uhdmconstant &&
+                    ((UHDM::constant*)rhs)->VpiConstType() == vpiRealConst &&
+                    lawOn(582, "R11U582_WHOLEREAL_OFF")) {
+                    std::optional<double> d582;
+                    auto& cv582 = ps.getValue();
+                    if (cv582.isReal())
+                        d582 = double(cv582.real());
+                    else if (cv582.isShortReal())
+                        d582 = double(float(cv582.shortReal()));
+                    else if (emitInit9 && stripImplicitConv(*emitInit9).kind ==
+                                              ExpressionKind::RealLiteral)
+                        d582 = stripImplicitConv(*emitInit9)
+                                   .as<RealLiteral>()
+                                   .getValue();
+                    const int32_t bits582 = wholeRealBits582(ps.getType());
+                    if (d582 && bits582 > 0 && std::isfinite(*d582) &&
+                        std::trunc(*d582) == *d582 && *d582 > -9.2e18 &&
+                        *d582 < 1.8e19) {
+                        auto* c582 = (UHDM::constant*)rhs;
+                        std::string dg582;
+                        if (*d582 < 0) {
+                            dg582 = std::to_string((int64_t)*d582);
+                            c582->VpiValue("INT:" + dg582);
+                            c582->VpiConstType(vpiIntConst);
+                        }
+                        else {
+                            uint64_t u582 = (uint64_t)*d582;
+                            if (bits582 < 64)
+                                u582 &= (1ull << bits582) - 1;
+                            dg582 = std::to_string(u582);
+                            c582->VpiValue("UINT:" + dg582);
+                            c582->VpiConstType(vpiUIntConst);
+                        }
+                        c582->VpiDecompile(dg582);
+                        c582->VpiSize(bits582);
+                        lawTrace(582, "§ elabWholeRealParamInt582",
+                                 std::string(ps.name) + " " + dg582 + " size " +
+                                     std::to_string(bits582));
+                    }
+                }
                 // A DEF-view materialized UNTYPED integral import's Rhs constant
                 // is sized at the param's type width (Surelog: 32 for a plain
                 // int import) — matching its elab view, not the 64-bit default.
