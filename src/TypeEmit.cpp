@@ -19,6 +19,8 @@
 #include "slang/ast/ASTVisitor.h"
 
 namespace slang_uhdm {
+static int32_t mapSyntaxUnaryOp(syntax::SyntaxKind k);  // § unitTdPkgBoundKept581
+static int32_t mapSyntaxBinOp(syntax::SyntaxKind k);    // § unitTdPkgBoundKept581
 static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* scope);  // § clsScopedRangeKept474
 // § elabParamClsScopedSubst474 — true while ModuleEmit's emitInterfaceInstance
 // emits an ELABORATED interface body (written there, read only by the law)
@@ -8197,6 +8199,310 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         return cl426;
                                     }
                             }
+                        }
+                        // § unitTdPkgBoundKept581 (r11u581, R11U581_UNITTDPKG_OFF;
+                        // tests/probe/r11u581repro/cases) — a $unit typedef's
+                        // packed bound that reads a PACKAGE symbol (`p::W`, a
+                        // name imported from a package into $unit, `$bits(p::T)`)
+                        // is not reduced: Surelog compiles the file-level data
+                        // declarations in the declOnly pass
+                        // (CompileFileContent.cpp:132-138, Reduce::Yes) which
+                        // CompileDesign.cpp:1720-1731 runs BEFORE the packages
+                        // are compiled and before the file's imports are
+                        // processed (CompileFileContent.cpp:84-92, the
+                        // non-declOnly pass), so the package value is unknown
+                        // and the bound keeps the written tree; its references
+                        // stay unbound, named `<typedef>.<written name>`.  Golden
+                        // (grid tools/probe/r11u581repro/cases/UT): `[p::W-1:0]`
+                        // operation - over ref_obj word_t.p::W, `[p::W:0]` the
+                        // ref_obj, `[$clog2(p::W):0]` the sys call; `[8-1:0]`
+                        // and a $unit parameter `[W-1:0]` fold (ours already).
+                        // Abstains (residues, unmeasured or not reproduced): a
+                        // compound subtree without a package symbol, which golden
+                        // reduces inside the kept tree (`p::W-1+(2*3)` keeps
+                        // INT:6 at the `2`), a $unit parameter beside the
+                        // package one (`p::W-K`: golden clones K's value).
+                        // The typedef is found from the bound's own syntax: the
+                        // listing and every copy a port, net or variable of
+                        // the type takes (its range built here with that
+                        // declaration as declSymbol) hold the same tree
+                        // (golden u01: the four alias copies keep it too).
+                        const syntax::TypedefDeclarationSyntax* td581s = nullptr;
+                        const Scope* sc581 = nullptr;
+                        // Abstention (pairs c04/c07, b18/d02, e01/e02, b06): the
+                        // ELABORATED copy a VARIABLE of a module's or an
+                        // interface's body takes (not a port, not a subroutine
+                        // formal or block-local variable, not the definition
+                        // view) is compiled again once the packages are known,
+                        // and golden folds it (INT:7, unlocated and unparented);
+                        // a body NET's copy and a port's keep the tree.  The law
+                        // leaves the pristine fold there (the unlocated form is
+                        // not reproduced: residue b16, b18 STRICT_NOTEQUAL).
+                        bool var581 = unitTdVarPlainClone581();
+                        if (!var581 && declSymbol.kind == SymbolKind::Variable &&
+                            (elabInstanceTs || g474IfaceElab) &&
+                            declSymbol.getParentScope() &&
+                            declSymbol.getParentScope()->asSymbol().kind ==
+                                SymbolKind::InstanceBody) {
+                            var581 = true;
+                            for (auto* p = declSymbol.getSyntax(); p; p = p->parent)
+                                if (p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                    p->kind == syntax::SyntaxKind::PortDeclaration) {
+                                    var581 = false;
+                                    break;
+                                }
+                        }
+                        // Verifier fix (v11u581, R11V581_NONANSI_OFF; pair
+                        // tests/probe/v11u581repro/cases/N/n1_portdecl against
+                        // N/n2_redecl_var) — a non-ANSI port whose type is
+                        // given by a separate BODY declaration (`output b;
+                        // word_t b;`, `wire word_t b;`): golden keeps no copy
+                        // of the tree for it (listing only), in any view; the
+                        // law kept two.  Abstain for that symbol's copies.
+                        if (!var581 &&
+                            (declSymbol.kind == SymbolKind::Variable ||
+                             declSymbol.kind == SymbolKind::Net) &&
+                            declSymbol.getParentScope() &&
+                            declSymbol.getParentScope()->asSymbol().kind ==
+                                SymbolKind::InstanceBody &&
+                            fixOn(581, "R11V581_NONANSI_OFF")) {
+                            bool inPortSyn581 = false;
+                            for (auto* p = declSymbol.getSyntax(); p; p = p->parent)
+                                if (p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                    p->kind == syntax::SyntaxKind::PortDeclaration) {
+                                    inPortSyn581 = true;
+                                    break;
+                                }
+                            if (!inPortSyn581)
+                                for (auto* pb : declSymbol.getParentScope()
+                                                    ->asSymbol()
+                                                    .as<InstanceBodySymbol>()
+                                                    .getPortList())
+                                    if (pb->kind == SymbolKind::Port &&
+                                        pb->as<PortSymbol>().internalSymbol == &declSymbol) {
+                                        var581 = true;
+                                        lawTrace(581, "unitTdPkgBoundKept581 nonansi-abstain",
+                                                 std::string(declSymbol.name));
+                                        break;
+                                    }
+                        }
+                        if (bsyn && !var581 && lawOn(581, "R11U581_UNITTDPKG_OFF")) {
+                            const syntax::SyntaxNode* q = bsyn->parent;
+                            while (q && q->kind != syntax::SyntaxKind::TypedefDeclaration &&
+                                   q->kind != syntax::SyntaxKind::CompilationUnit &&
+                                   q->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                                   q->kind != syntax::SyntaxKind::PackageDeclaration &&
+                                   q->kind != syntax::SyntaxKind::InterfaceDeclaration &&
+                                   q->kind != syntax::SyntaxKind::ProgramDeclaration &&
+                                   q->kind != syntax::SyntaxKind::ClassDeclaration &&
+                                   q->kind != syntax::SyntaxKind::StructType &&
+                                   q->kind != syntax::SyntaxKind::UnionType &&
+                                   q->kind != syntax::SyntaxKind::EnumType)
+                                q = q->parent;
+                            if (q && q->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                                q->parent &&
+                                q->parent->kind == syntax::SyntaxKind::CompilationUnit) {
+                                sc581 = comp.getCompilationUnit(
+                                    q->parent->as<syntax::CompilationUnitSyntax>());
+                                if (sc581)
+                                    td581s = &q->as<syntax::TypedefDeclarationSyntax>();
+                            }
+                        }
+                        if (td581s) {
+                            // The single argument of a `$name(<arg>)` call.
+                            auto arg581 = [](const syntax::InvocationExpressionSyntax& iv)
+                                -> const syntax::ExpressionSyntax* {
+                                if (!iv.left || iv.left->kind != syntax::SyntaxKind::SystemName ||
+                                    !iv.arguments || iv.arguments->parameters.size() != 1)
+                                    return nullptr;
+                                auto* a = iv.arguments->parameters[0];
+                                if (a->kind != syntax::SyntaxKind::OrderedArgument)
+                                    return nullptr;
+                                const syntax::SyntaxNode* x =
+                                    a->as<syntax::OrderedArgumentSyntax>().expr.get();
+                                if (x->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                                    x = x->as<syntax::SimplePropertyExprSyntax>().expr.get();
+                                if (x && x->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                                    x = x->as<syntax::SimpleSequenceExprSyntax>().expr.get();
+                                if (x && x->kind == syntax::SyntaxKind::NamedType)
+                                    x = x->as<syntax::NamedTypeSyntax>().name.get();
+                                if (!x || !syntax::ExpressionSyntax::isKind(x->kind))
+                                    return nullptr;
+                                return &x->as<syntax::ExpressionSyntax>();
+                            };
+                            // 1: holds a package symbol; 0: reduces (a literal);
+                            // -1: a shape the law does not reproduce.
+                            std::function<int(const syntax::ExpressionSyntax*)> pk581 =
+                                [&](const syntax::ExpressionSyntax* e) -> int {
+                                if (!e)
+                                    return -1;
+                                switch (e->kind) {
+                                    case syntax::SyntaxKind::IntegerLiteralExpression:
+                                    case syntax::SyntaxKind::IntegerVectorExpression:
+                                        return 0;
+                                    case syntax::SyntaxKind::ParenthesizedExpression:
+                                        return pk581(e->as<syntax::ParenthesizedExpressionSyntax>()
+                                                         .expression);
+                                    case syntax::SyntaxKind::ScopedName: {
+                                        auto& sn = e->as<syntax::ScopedNameSyntax>();
+                                        if (sn.separator.kind != parsing::TokenKind::DoubleColon ||
+                                            !sn.left ||
+                                            sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+                                            !sn.right ||
+                                            sn.right->kind != syntax::SyntaxKind::IdentifierName)
+                                            return -1;
+                                        std::string_view pn = sn.left->as<syntax::IdentifierNameSyntax>()
+                                                                  .identifier.valueText();
+                                        return comp.getPackage(pn) ? 1 : -1;
+                                    }
+                                    case syntax::SyntaxKind::IdentifierName: {
+                                        auto* sy = Lookup::unqualified(
+                                            *sc581, e->as<syntax::IdentifierNameSyntax>()
+                                                        .identifier.valueText());
+                                        return sy && sy->getParentScope() &&
+                                                       sy->getParentScope()->asSymbol().kind ==
+                                                           SymbolKind::Package
+                                                   ? 1
+                                                   : -1;
+                                    }
+                                    case syntax::SyntaxKind::InvocationExpression: {
+                                        // the argument a package name, written (a03,
+                                        // a04) or imported (b01)
+                                        auto* x = arg581(e->as<syntax::InvocationExpressionSyntax>());
+                                        return x &&
+                                                       (x->kind == syntax::SyntaxKind::ScopedName ||
+                                                        x->kind == syntax::SyntaxKind::IdentifierName) &&
+                                                       pk581(x) == 1
+                                                   ? 1
+                                                   : -1;
+                                    }
+                                    default:
+                                        break;
+                                }
+                                if (syntax::BinaryExpressionSyntax::isKind(e->kind)) {
+                                    if (!mapSyntaxBinOp(e->kind))
+                                        return -1;
+                                    auto& be = e->as<syntax::BinaryExpressionSyntax>();
+                                    int l = pk581(be.left), rr = pk581(be.right);
+                                    if (l < 0 || rr < 0 || (l == 0 && rr == 0))
+                                        return -1;
+                                    return 1;
+                                }
+                                if (syntax::PrefixUnaryExpressionSyntax::isKind(e->kind) &&
+                                    mapSyntaxUnaryOp(e->kind))
+                                    return pk581(e->as<syntax::PrefixUnaryExpressionSyntax>()
+                                                     .operand) == 1
+                                               ? 1
+                                               : -1;
+                                return -1;
+                            };
+                            // The written tree, built from the syntax alone (the
+                            // emitter's expression builder binds and substitutes
+                            // by the scope of the declaration being emitted).
+                            std::string td581(td581s->name.valueText());
+                            std::function<UHDM::expr*(const syntax::ExpressionSyntax*,
+                                                      UHDM::BaseClass*, bool)>
+                                bld581 = [&](const syntax::ExpressionSyntax* e,
+                                             UHDM::BaseClass* par, bool callArg) -> UHDM::expr* {
+                                if (e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    return bld581(
+                                        e->as<syntax::ParenthesizedExpressionSyntax>().expression,
+                                        par, callArg);
+                                if (e->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+                                    auto v = e->as<syntax::LiteralExpressionSyntax>()
+                                                 .literal.intValue()
+                                                 .as<int64_t>();
+                                    return v ? makeBoundConst(e, *v, par) : nullptr;
+                                }
+                                // a sized or based literal: compileConst's constant
+                                // (golden b02 `1'b1` BIN:1 size 1, as
+                                // § boundSizedLitKept424 builds it)
+                                if (e->kind == syntax::SyntaxKind::IntegerVectorExpression)
+                                    return (UHDM::expr*)emitSyntaxExpr(*e, par);
+                                if (e->kind == syntax::SyntaxKind::ScopedName ||
+                                    e->kind == syntax::SyntaxKind::IdentifierName) {
+                                    std::string nm;
+                                    size_t pre = 0;
+                                    if (e->kind == syntax::SyntaxKind::ScopedName) {
+                                        auto& sn = e->as<syntax::ScopedNameSyntax>();
+                                        std::string l(sn.left->as<syntax::IdentifierNameSyntax>()
+                                                          .identifier.valueText());
+                                        pre = l.size() + 2;
+                                        nm = l + "::" +
+                                             std::string(sn.right->as<syntax::IdentifierNameSyntax>()
+                                                             .identifier.valueText());
+                                    }
+                                    else
+                                        nm = std::string(
+                                            e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                                    auto* ro = s.MakeRef_obj();
+                                    ro->VpiParent(par);
+                                    ro->VpiName(nm);
+                                    ro->VpiFullName(td581 + "." + nm);
+                                    // a call's package-name argument spans the
+                                    // package prefix `p::` alone (golden a03
+                                    // `$clog2(p::W)` 5:23-5:26, a04 `$bits(p::n_t)`)
+                                    if (callArg && pre)
+                                        setLoc(ro, SourceRange(e->sourceRange().start(),
+                                                               e->sourceRange().start() + pre));
+                                    else
+                                        setLoc(ro, e->sourceRange());
+                                    return ro;
+                                }
+                                if (e->kind == syntax::SyntaxKind::InvocationExpression) {
+                                    auto& iv = e->as<syntax::InvocationExpressionSyntax>();
+                                    auto* x = arg581(iv);
+                                    auto* sf = s.MakeSys_func_call();
+                                    sf->VpiParent(par);
+                                    sf->VpiName(std::string(rawText(iv.left->sourceRange())));
+                                    setLoc(sf, e->sourceRange());
+                                    auto* a = x ? bld581(x, sf, true) : nullptr;
+                                    if (!a)
+                                        return nullptr;
+                                    auto* as = s.MakeAnyVec();
+                                    as->push_back(a);
+                                    sf->Tf_call_args(as);
+                                    return sf;
+                                }
+                                int32_t opT = 0;
+                                std::vector<const syntax::ExpressionSyntax*> kids;
+                                if (syntax::BinaryExpressionSyntax::isKind(e->kind)) {
+                                    opT = mapSyntaxBinOp(e->kind);
+                                    kids = {e->as<syntax::BinaryExpressionSyntax>().left,
+                                            e->as<syntax::BinaryExpressionSyntax>().right};
+                                }
+                                else if (syntax::PrefixUnaryExpressionSyntax::isKind(e->kind)) {
+                                    opT = mapSyntaxUnaryOp(e->kind);
+                                    kids = {e->as<syntax::PrefixUnaryExpressionSyntax>().operand};
+                                }
+                                if (!opT)
+                                    return nullptr;
+                                auto* op = s.MakeOperation();
+                                op->VpiParent(par);
+                                op->VpiOpType(opT);
+                                setLoc(op, e->sourceRange());
+                                auto* ops = s.MakeAnyVec();
+                                for (auto* k : kids) {
+                                    auto* o = bld581(k, op, false);
+                                    if (!o)
+                                        return nullptr;
+                                    ops->push_back(o);
+                                }
+                                op->Operands(ops);
+                                return op;
+                            };
+                            if (pk581(bsyn) == 1)
+                                if (auto* e581 = bld581(bsyn, r, false)) {
+                                    lawTrace(581, "unitTdPkgBoundKept581",
+                                             td581 + " " + std::string(rawText(bsyn->sourceRange())) +
+                                                 " decl=" + std::string(declSymbol.name) + " kind=" +
+                                                 std::string(toString(declSymbol.kind)) +
+                                                 (bareCloneComputedBounds ? " bare" : "") +
+                                                 (elabInstanceTs ? " elab" : "") +
+                                                 (bypassTypedefShare ? " bypass" : ""));
+                                    unitTdKeptBound581().insert(e581);
+                                    return e581;
+                                }
                         }
                         // § unitParamBoundKeepsTs520 (r11u520, R11U520_UNITBOUND_OFF;
                         // tests/probe/r11u520repro/cases/UA c01) — the DEFINITION
@@ -37871,7 +38177,9 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
             if (asyn0->kind == syntax::SyntaxKind::TypedefDeclaration)
                 tgtSyn0 = asyn0->as<syntax::TypedefDeclarationSyntax>().type;
         bypassTypedefShare = true;
+        unitTdVarPlainClone581() = true;  // § unitTdPkgBoundKept581
         plainCl = makeTypespec(elAl0, tgtSyn0);
+        unitTdVarPlainClone581() = false;
         bypassTypedefShare = false;
         plainCl->VpiName(elAl0.name);
         // ...except when the typedef lives in a PACKAGE: Surelog resolved the

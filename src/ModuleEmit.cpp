@@ -15434,6 +15434,16 @@ UHDM::typespec* UhdmExporter::pkgVectorFoldTwin(const slang::ast::Symbol& taSym,
     auto& ict0 = taSym.as<TypeAliasType>().getCanonicalType();
     if (!symR0 || ict0.kind != SymbolKind::PackedArrayType)
         return nullptr;
+    // Verifier fix (v11u581, R11V581_UNITTWIN_OFF; cases
+    // tests/probe/v11u581repro/cases/M) — a $unit typedef whose bound
+    // § unitTdPkgBoundKept581 kept is no package typedef: golden mints no
+    // folded twin for an aggregate member written with it (the member's
+    // alias binds the listing, as before the law).
+    if (unitTdKeptBound581().count(symR0->Left_expr()) &&
+        fixOn(581, "R11V581_UNITTWIN_OFF")) {
+        lawTrace(581, "unitTdPkgBoundKept581 no-twin", std::string(lt0->VpiName()));
+        return nullptr;
+    }
     auto clKeyV = std::make_pair((const Symbol*)&taSym, std::string());
     if (auto vit0 = vectorTdFoldClone.find(clKeyV);
         vit0 != vectorTdFoldClone.end())

@@ -2175,8 +2175,8 @@ pico_count_cycle,default,CMP_EQUAL,,,equal
 pico_count_cycle,testflags,CMP_EQUAL,,,equal
 pipe_elem_whole_and_field_arms,default,CMP_EQUAL,,,equal
 pipe_elem_whole_and_field_arms,testflags,CMP_EQUAL,,,equal
-pkg_class_only,default,CMP_NOTEQUAL,decompile:,,
-pkg_class_only,testflags,CMP_NOTEQUAL,decompile:,,
+pkg_class_only,default,CMP_EQUAL,,,equal
+pkg_class_only,testflags,CMP_EQUAL,,,equal
 pkg_concat_param_default,default,CMP_EQUAL,,,equal
 pkg_concat_param_default,testflags,CMP_EQUAL,,,equal
 pkg_func_case_return_by_name,default,CMP_EQUAL,,,equal

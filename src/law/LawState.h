@@ -1320,4 +1320,18 @@ inline std::vector<TpRelayRef577>& tpRelayRefs577() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 581
+// § unitTdPkgBoundKept581: set while emitVectorTypedefArrayVar builds the
+// per-variable plain copy of a vector typedef (golden folds its bound).
+inline bool& unitTdVarPlainClone581() {
+    static bool v = false;
+    return v;
+}
+// Verifier fix R11V581_UNITTWIN_OFF: the bounds the law kept (read by
+// pkgVectorFoldTwin, which mints no folded twin for them).
+inline std::unordered_set<const void*>& unitTdKeptBound581() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
