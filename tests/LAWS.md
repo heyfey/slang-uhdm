@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3918. Cases in the gate: 41851, tied to one law 40600, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3236;
+Laws with a commit on this branch: 3240;
 laws with cases in the gate: 2912.
 
 ## 1. Laws
@@ -5200,7 +5200,7 @@ laws with cases in the gate: 2912.
 - also mentioned by: r11u248repro r11u250repro v11u248repro
 
 ### `cloneBareBuiltinIsMethodCall605`
-- commits: none on this branch
+- commits: a6798d09d
 - pass: r11u605repro (verified by v11u605repro)
 - switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -25723,7 +25723,7 @@ laws with cases in the gate: 2912.
 - cases in the evidence (tools/probe/): v11u251repro/cases/SC/v10_escaped_quote/dut.sv
 
 ### `predLateExprOperand605v`
-- commits: none on this branch
+- commits: a6798d09d
 - pass: - (verified by v11u605repro)
 - switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -25731,7 +25731,7 @@ laws with cases in the gate: 2912.
 - cases in the evidence (tools/probe/): v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
 
 ### `predWalkRandcaseBreaks605v`
-- commits: none on this branch
+- commits: a6798d09d
 - pass: - (verified by v11u605repro)
 - switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -25739,7 +25739,7 @@ laws with cases in the gate: 2912.
 - cases in the evidence (tools/probe/): v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
 
 ### `predWalkThroughEarlyParented605`
-- commits: none on this branch
+- commits: a6798d09d
 - pass: r11u605repro (verified by v11u605repro)
 - switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
 - source: src/ExprEmit.cpp(2)
