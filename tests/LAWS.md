@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3907. Cases in the gate: 41448, tied to one law 40197, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3227;
+Laws with a commit on this branch: 3230;
 laws with cases in the gate: 2902.
 
 ## 1. Laws
@@ -16845,7 +16845,7 @@ laws with cases in the gate: 2902.
 - also mentioned by: r10svs8repro
 
 ### `incDecBindSym21`
-- commits: none on this branch
+- commits: ccd57a721
 - pass: -
 - source: not in the source
 - cases in the gate (tests/probe/): none
@@ -16862,7 +16862,7 @@ laws with cases in the gate: 2902.
 - also mentioned by: r11u190verify
 
 ### `incDecBlkLocalInOpaqueBody598`
-- commits: none on this branch
+- commits: ccd57a721
 - pass: r11u598repro (verified by v11u598repro)
 - switches: R11U598_INCDECBLK_OFF R11U598_METHRECVIDX_OFF
 - source: src/ExprEmit.cpp(4) src/StmtEmit.cpp(1)
@@ -18837,7 +18837,7 @@ laws with cases in the gate: 2902.
 - cases in the evidence (tools/probe/): r11u312repro/cases/MI/mi09_opidx/dut.sv r11u312repro/cases/MI/mi16_twod/dut.sv r11u312repro/cases/MI/mi26_this/dut.sv v11u312repro/cases/VI/vi21_pkgidx/dut.sv
 
 ### `methRecvIdxBare598`
-- commits: none on this branch
+- commits: ccd57a721
 - pass: r11u598repro (verified by v11u598repro)
 - switches: R11U598_INCDECBLK_OFF R11U598_METHRECVIDX_OFF
 - source: src/ExprEmit.cpp(4)
