@@ -2418,6 +2418,59 @@ static bool genericPortBoundByConn596(const slang::ast::InterfacePortSymbol& ip)
     lawTrace(596, "§ genericPortBoundByConn596", std::string(ip.name));
     return true;
 }
+// § genericMpHeaderIsGeneric600 (r11u600) — the header form `interface.mp p`
+// (LRM 25.7: a GENERIC port restricted to a modport) is a generic port to
+// Surelog wherever the port's compile-time objects are written: the module
+// DEFINITION lists the port's logic_net in the port-first position, the
+// definition port's LowConn binds that net, and the port's vpiTypedef (in
+// the definition and in the elaborated instance) is the unsupported_typespec
+// named and spanned by the port, exactly as for `interface p`; only the
+// elaborated view binds the modport (LowConn -> the view's modport).
+// Surelog v1.94 NetlistElaboration.cpp:878-903 (genericInterfacePortDef: a
+// header whose first child is a StringConst, the modport name, is a generic
+// port; `my_if.mp p` carries an Interface_identifier and is a typed port).
+// Golden pair tools/probe/r11u600repro/cases/GM gm01_named (`interface.mp
+// bus`) vs gm07_typed_twin (`intf.mp bus`: interface_typespec `mp`, LowConn
+// the definition's modport); gm01 against the plain generic `interface bus`
+// differs only in the elaborated LowConn (the modport) and the module's
+// vpiInterface listing.  ABSTAINS when the port's NAME is an interface
+// definition's (gm05_name_matches_def: golden takes § genericIfacePortName
+// Match's name-bound road there).  Switch R11U600_GENMPHDR_OFF.
+static bool genericMpHeader600(const slang::ast::Compilation& comp,
+                               const slang::ast::InterfacePortSymbol& ip) {
+    if (ip.modport.empty() || isGenericIfacePort(ip))
+        return false;
+    bool kw600 = false;
+    for (auto sy = ip.getSyntax(); sy; sy = sy->parent) {
+        const syntax::InterfacePortHeaderSyntax* iph = nullptr;
+        if (sy->kind == syntax::SyntaxKind::InterfacePortHeader)
+            iph = &sy->as<syntax::InterfacePortHeaderSyntax>();
+        else if (sy->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+            const syntax::PortHeaderSyntax* h =
+                sy->as<syntax::ImplicitAnsiPortSyntax>().header;
+            if (h && h->kind == syntax::SyntaxKind::InterfacePortHeader)
+                iph = &h->as<syntax::InterfacePortHeaderSyntax>();
+        }
+        if (iph) {
+            kw600 = iph->modport &&
+                    iph->nameOrKeyword.kind == parsing::TokenKind::InterfaceKeyword;
+            break;
+        }
+        if (sy->kind == syntax::SyntaxKind::ImplicitAnsiPort)
+            break;
+    }
+    if (!kw600)
+        return false;
+    for (auto sym : comp.getDefinitions())
+        if (sym->kind == SymbolKind::Definition &&
+            sym->as<DefinitionSymbol>().definitionKind == DefinitionKind::Interface &&
+            sym->name == ip.name)
+            return false;
+    if (!lawOn(600, "R11U600_GENMPHDR_OFF"))
+        return false;
+    lawTrace(600, "§ genericMpHeaderIsGeneric600", std::string(ip.name));
+    return true;
+}
 namespace {
 struct CastClone176 {
     std::vector<UHDM::cont_assign*>* cas;
@@ -11224,7 +11277,8 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
         if (portBase->kind != SymbolKind::InterfacePort)
             continue;
         auto& ip0 = portBase->as<InterfacePortSymbol>();
-        if (!isGenericIfacePort(ip0) || m->UhdmType() == UHDM::uhdmprogram)
+        if (!(isGenericIfacePort(ip0) || genericMpHeader600(comp, ip0)) ||
+            m->UhdmType() == UHDM::uhdmprogram)
             continue;
         auto* n0 = s.MakeLogic_net();
         n0->VpiName(ip0.name);
@@ -11737,11 +11791,13 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
         // work@TESTBENCH lists no vpiNet at all, while the sibling module
         // work@middle -- same ConnectTB.<mp> port -- does). A GENERIC port
         // does get one: Surelog never saw it as an interface port at all.
-        if (m->UhdmType() == UHDM::uhdmprogram && !isGenericIfacePort(ip))
+        if (m->UhdmType() == UHDM::uhdmprogram &&
+            !(isGenericIfacePort(ip) || genericMpHeader600(comp, ip)))
             continue;
         // A module's GENERIC port already took its net in the port-first
         // pre-pass above.
-        if (m->UhdmType() != UHDM::uhdmprogram && isGenericIfacePort(ip))
+        if (m->UhdmType() != UHDM::uhdmprogram &&
+            (isGenericIfacePort(ip) || genericMpHeader600(comp, ip)))
             continue;
         auto* n = s.MakeLogic_net();
         n->VpiName(ip.name);
@@ -26469,7 +26525,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // § genericIfacePortNameMatch — unless the port NAME matches
                 // an interface definition, in which case it mints the ordinary
                 // interface_typespec (named by the port).
-                if (isUnboundGenericIfacePort(ip)) {
+                if (isUnboundGenericIfacePort(ip) || genericMpHeader600(comp, ip)) {
                     auto* utsg = s.MakeUnsupported_typespec();
                     utsg->VpiName(ip.name);
                     setLocNamed(utsg, ip);
@@ -47970,7 +48026,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             if (!topView && m->UhdmType() == UHDM::uhdmprogram) {
                 // A GENERIC port still binds its net (it is an ordinary port
                 // to Surelog); a typed one has no net to bind.
-                if (isGenericIfacePort(ip)) {
+                if (isGenericIfacePort(ip) || genericMpHeader600(comp, ip)) {
                     if (auto nit = netMap.find(portBase); nit != netMap.end())
                         lc->Actual_group(nit->second);
                 }
@@ -48027,7 +48083,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                     if (arr589) {
                         arr589->VpiParent(p);
                         rt589->Actual_typespec(arr589);
-                    } else if (isUnboundGenericIfacePort(ip)) {
+                    } else if (isUnboundGenericIfacePort(ip) || genericMpHeader600(comp, ip)) {
                         auto* ut589 = s.MakeUnsupported_typespec();
                         ut589->VpiName(ip.name);
                         setLocNamed(ut589, ip);
@@ -48058,10 +48114,48 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             // port (LowConn -> the def interface_inst, interface_typespec) —
             // r10imex_repro/t2's `module sub (interface I)` against its
             // `module other (interface gen)` twin.
-            if (isUnboundGenericIfacePort(ip)) {
-                if (auto nit = netMap.find(portBase); nit != netMap.end())
+            if (isUnboundGenericIfacePort(ip) || genericMpHeader600(comp, ip)) {
+                // r11v600 (verifier of § genericMpHeaderIsGeneric600) — two
+                // cells where the law's generic road writes an object golden
+                // lacks.  (1) R11V600_GENMPMODNAME_OFF: when a MODULE
+                // definition is named like the port, golden's definition
+                // LowConn binds that module (`vpiActual` work@bus), not the
+                // port's net, while net and typedef stay generic (golden pair
+                // tools/probe/v11u600repro/cases/L3/k10_name_module, module
+                // `bus`, against tests/probe/v11u600repro/cases/L3/
+                // k11_name_program, program `bus`: LowConn the net): the law
+                // leaves the LowConn unbound there, as before it.  (2)
+                // R11V600_GENMPIFOWNER_OFF: an INTERFACE owning the port
+                // (`interface wrap (interface.mp bus)`) carries no vpiTypedef
+                // on its definition port in golden (k08_iface_owner against
+                // the module twin k20_module_owner_twin).  The plain generic
+                // port shares both gaps (k19_name_module_plain,
+                // k18_iface_owner_plain: older laws, residues), so the cells
+                // are cut on the law's own road only.
+                const bool mp600v = !isUnboundGenericIfacePort(ip);
+                bool modNamed600v = false;
+                if (mp600v && fixOn(600, "R11V600_GENMPMODNAME_OFF"))
+                    for (auto sym : comp.getDefinitions())
+                        if (sym->kind == SymbolKind::Definition &&
+                            sym->as<DefinitionSymbol>().definitionKind ==
+                                DefinitionKind::Module &&
+                            sym->name == ip.name) {
+                            modNamed600v = true;
+                            lawTrace(600, "r11v600 genMpModName", std::string(ip.name));
+                            break;
+                        }
+                const bool ifOwner600v = mp600v &&
+                                         m->UhdmType() == UHDM::uhdminterface_inst &&
+                                         fixOn(600, "R11V600_GENMPIFOWNER_OFF");
+                if (auto nit = netMap.find(portBase);
+                    nit != netMap.end() && !modNamed600v)
                     lc->Actual_group(nit->second);
                 p->Low_conn(lc);
+                if (ifOwner600v) {
+                    lawTrace(600, "r11v600 genMpIfOwner", std::string(ip.name));
+                    ports->push_back(p);
+                    continue;
+                }
                 auto* rtg = s.MakeRef_typespec();
                 rtg->VpiParent(p);
                 rtg->VpiFullName(prefix + "." + std::string(ip.name));
@@ -67659,7 +67753,34 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                               ifaceTdThroughPort402(comp, def);
     if (tdThrough402)
         lawTrace(402, "uninstIfaceTdThroughPortSkip402", "portview " + std::string(def.name));
-    if (portView && !tdThrough402 && (arrElemPortView9 ||
+    // § pvMultiParamFoldsDefault600 (r11u600) — the MULTI-parameterized and
+    // the TEXT-multi exceptions above are gone at v1.94: a port view of an
+    // interface whose definition is instantiated with several values (or
+    // several override texts) folds at the DEFAULT like any other port view.
+    // Surelog v1.94 NetlistElaboration.cpp:3215-3231 (elab_ports_nets_, the
+    // interface-typed port): the view is elab_interface_ on a FRESH
+    // `new ModuleInstance(orig_interf, ...)` that is handed no parameter
+    // value of the connected instance; the modport-port arm (3183-3205) copies
+    // the values only from the instance `getInterfaceInstance_` finds for a
+    // NAMED connection.  Golden grid tools/probe/r11u600repro/cases/PV: pv02
+    // (`bif #(.W(6)) M(); bif #(.W(8)) N();`, `s d1(.bus(M)); s d2(.bus(N))`)
+    // writes W = 4 and `d` [3:0] in both views, ours 6 / 8 and [5:0] / [7:0];
+    // pv07 (N not connected), pv13 (same value, other text), pv14 (same
+    // text, other values through a wrapper), pv09 (positional), pv16
+    // (positional modport port), pv05 / pv10 (generic port, sv-tests
+    // hdlconvertor p766) alike; the named connection of a modport-qualified
+    // port keeps the connected values (pv04, namedModportPortView9).
+    // Abstains where the older guard's other exceptions stand (a generate in
+    // the interface pv18, an aggregate parameter pv20, a typedef through an
+    // interface port pv21: golden folds at the default there too; residues).
+    // Switch R11U600_PVMULTIDEF_OFF.
+    const bool multiDef600 = (multiParamIface || textMultiIface9) && portView &&
+                             !tdThrough402 && !arrElemPortView9 && !aggOvPortView &&
+                             !ifaceHasGen9 && !namedModportPortView9 &&
+                             lawOn(600, "R11U600_PVMULTIDEF_OFF");
+    if (multiDef600)
+        lawTrace(600, "§ pvMultiParamFoldsDefault600", prefix);
+    if (portView && !tdThrough402 && (arrElemPortView9 || multiDef600 ||
                      (!multiParamIface && !textMultiIface9 && !aggOvPortView &&
                       !ifaceHasGen9 && !namedModportPortView9))) {
         ifaceDefaultScope = ifacePortViewFoldScope(def, portView);
@@ -69313,6 +69434,9 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // (clk/rst), keyed by member name so the header-port LowConn below can
     // share the same object as vpiActual (Surelog reuses one net).
     std::map<std::string, UHDM::logic_net*> ifacePortMemberNet;
+    // § pvHdrPortNetOncePerView600: the header port's net of this view, by
+    // the port's internal symbol (the first modport that names it mints it).
+    std::map<const Symbol*, UHDM::any*> hdrNet600;
     // Elab-view modports (fresh objects parented to this interface_inst). Each
     // modport's Interface_inst self-references this view. A reference-style port
     // view additionally carries a vpiExpr on each io_decl (pointing at this
@@ -69385,6 +69509,48 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                                 mpp.internalSymbol) {
                             portBacked9 = true;
                             break;
+                        }
+                    // § pvHdrPortNetOncePerView600 (r11u600) — a header
+                    // port of the interface named by SEVERAL modports of one
+                    // port view has ONE net in that view: the first modport
+                    // of the listing mints it (parented at its io_decl, so
+                    // its full name runs through that modport), every later
+                    // modport's io_decl names the same object, and the
+                    // view's port Low_conn binds it.  Surelog v1.94
+                    // NetlistElaboration.cpp:2040-2060 (elab_interface_):
+                    // `bind_net_(interf_instance, sigName)` returns the
+                    // view's one net of the signal and
+                    // `setParentNoOverride(net, io)` parents it at the first
+                    // io_decl only.  Golden grid
+                    // tools/probe/r11u600repro/cases/MS (ms01 `work@top.u.p.
+                    // m.clk.clk` under both `m` and `s`, ours a second net
+                    // `work@top.u.p.s.clk.clk`; ms04 minted at `s`, the first
+                    // modport naming it; ms05 the listing order, not the
+                    // source order; ms13 a struct header port alike).
+                    // Switch R11U600_PVHDRONCE_OFF.
+                    // r11v600 (verifier) — a BODY net of the interface
+                    // (`wire w;`) named by several modports of one port view
+                    // has one net in that view too: golden's later io_decl
+                    // names `work@top.u.p.m.w.w`, the first modport's (pair
+                    // tests/probe/v11u600repro/cases/L1/h26_body_net, `wire w`,
+                    // against tests/probe/v11u600repro/cases/L1/
+                    // h35_body_var_two_typed, `logic [3:0] v`: a variable's
+                    // io_decls name the view's one variable already).  Switch
+                    // R11V600_PVBODYNETONCE_OFF.
+                    const bool bodyNet600v =
+                        !portBacked9 && mpp.internalSymbol &&
+                        mpp.internalSymbol->kind == SymbolKind::Net &&
+                        fixOn(600, "R11V600_PVBODYNETONCE_OFF");
+                    if ((portBacked9 || bodyNet600v) && mpp.internalSymbol)
+                        if (auto o600 = hdrNet600.find(mpp.internalSymbol);
+                            o600 != hdrNet600.end() &&
+                            lawOn(600, "R11U600_PVHDRONCE_OFF")) {
+                            lawTrace(600, "§ pvHdrPortNetOncePerView600",
+                                     prefix + "." + std::string(mp.name) + "." +
+                                         std::string(mpp.name));
+                            io->Expr((UHDM::expr*)o600->second);
+                            iodecls->push_back(io);
+                            continue;
                         }
                     if (auto nit = netMap.find(mpp.internalSymbol);
                         !portBacked9 && nit != netMap.end())
@@ -69727,6 +69893,10 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                             }
                         }
                     }
+                    // § pvHdrPortNetOncePerView600 — the first mint of a
+                    // header port's net in this view (see above).
+                    if ((portBacked9 || bodyNet600v) && mpp.internalSymbol && io->Expr())
+                        hdrNet600.emplace(mpp.internalSymbol, io->Expr());
                 }
                 iodecls->push_back(io);
             }

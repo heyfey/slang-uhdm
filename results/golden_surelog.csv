@@ -661,8 +661,8 @@ GenerateRegion,default,SLANG_REJECT,third_party/Surelog/tests/GenerateRegion/dut
 GenerateRegion,testflags,SLANG_REJECT,third_party/Surelog/tests/GenerateRegion/dut.sv:106:30: error: use of undeclared identifier 'clk',,
 GenerateUnnamed,default,CMP_EQUAL,,,equal
 GenerateUnnamed,testflags,CMP_EQUAL,,,equal
-GenericInterfacePort,default,CMP_NOTEQUAL,decompile:,,
-GenericInterfacePort,testflags,CMP_NOTEQUAL,decompile:,,
+GenericInterfacePort,default,CMP_EQUAL,,,equal
+GenericInterfacePort,testflags,CMP_EQUAL,,,equal
 GenFor,default,SLANG_REJECT,third_party/Surelog/tests/GenFor/dut.sv:4:9: error: use of undeclared identifier 'i',,
 GenFor,testflags,SLANG_REJECT,third_party/Surelog/tests/GenFor/dut.sv:4:9: error: use of undeclared identifier 'i',,
 GenForBitsTypeParamNested,default,CMP_EQUAL,,,equal

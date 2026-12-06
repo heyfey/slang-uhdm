@@ -1155,8 +1155,8 @@ generate_test,default,CMP_EQUAL,,,equal
 generate_test,testflags,CMP_EQUAL,,,equal
 generic_iface_port_member_dir,default,CMP_EQUAL,,,equal
 generic_iface_port_member_dir,testflags,CMP_EQUAL,,,equal
-generic_interface_port,default,CMP_NOTEQUAL,decompile:,,
-generic_interface_port,testflags,CMP_NOTEQUAL,decompile:,,
+generic_interface_port,default,CMP_EQUAL,,,equal
+generic_interface_port,testflags,CMP_EQUAL,,,equal
 genfor_local_unpacked_array_pattern_assign,default,CMP_NOTEQUAL,decompile:,,
 genfor_local_unpacked_array_pattern_assign,testflags,CMP_NOTEQUAL,decompile:,,
 genfor_unit_param_bound,default,CMP_EQUAL,,,equal
