@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3882. Cases in the gate: 40745, tied to one law 39494, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3203;
+Laws with a commit on this branch: 3208;
 laws with cases in the gate: 2881.
 
 ## 1. Laws
@@ -1434,7 +1434,7 @@ laws with cases in the gate: 2881.
 - also mentioned by: r11u159verify
 
 ### `blockLocalSameCtrlDepthArgBinds57`
-- commits: 575f51d14 266d3a664 5f528bbe3
+- commits: 9130f22c6 575f51d14 266d3a664 5f528bbe3
 - pass: r10uvm57repro
 - source: include/UhdmExporter.h(2) src/ExprEmit.cpp(7) src/StmtEmit.cpp(3)
 - cases in the gate (tests/probe/): r10buvm15repro/a1_collargs15 r10uvm57repro/a1_witness r10uvm57repro/a2_named r10uvm57repro/a3_scope r10uvm57repro/a4_nested r10uvm57repro/a6_multi r10uvm57repro/a7_forkfor r10uvm57repro/a8_negctrl r10uvm57repro/b2_shape r10uvm57repro/b3_bound r10uvm57repro/b4_open r10uvm57repro/v1_prodcell r10uvm57repro/v2_loopvar r10uvm57repro/v3_exprsib
@@ -3483,7 +3483,7 @@ laws with cases in the gate: 2881.
 - cases in the evidence (tools/probe/): none
 
 ### `castOperandBareInCallArg594v`
-- commits: none on this branch
+- commits: 9130f22c6
 - pass: - (verified by v11u594repro)
 - switches: R11U594_CTRLEARLY_OFF R11U594_DROPBLK_OFF R11U594_LOOPCOND_OFF R11U594_OFF R11V594_CASTARG_OFF R11V594_IPSBASE_OFF R11V594_OFF
 - source: src/ExprEmit.cpp(2)
@@ -7014,7 +7014,7 @@ laws with cases in the gate: 2881.
 - cases in the evidence (tools/probe/): r11u246repro/cases/LN/n03_basesel/dut.sv r11u246repro/cases/LN/n04_inoutport/dut.sv r11u246repro/cases/X/x01_ifacebody/dut.sv v11u246repro/cases/LN/v02_twolevel/dut.sv v11u246repro/cases/LN/v03_outport_fnidx/dut.sv v11u246repro/cases/LN/v04_ifcbody/dut.sv v11u246repro/cases/X/v02_ctx_mod/dut.sv
 
 ### `controlBodyNoBind28`
-- commits: 28f373aab 575f51d14 266d3a664 5f528bbe3
+- commits: 9130f22c6 28f373aab 575f51d14 266d3a664 5f528bbe3
 - pass: r10uvm28repro
 - source: include/UhdmExporter.h(9) src/ExprEmit.cpp(12) src/StmtEmit.cpp(5)
 - corpus tests: SeqDriver
@@ -7173,7 +7173,7 @@ laws with cases in the gate: 2881.
 - also mentioned by: r10uvm164repro r10v164repro
 
 ### `ctrlStmtParentedEarly594`
-- commits: none on this branch
+- commits: 9130f22c6
 - pass: r11u594repro (verified by v11u594repro)
 - switches: R11U594_CTRLEARLY_OFF R11U594_DROPBLK_OFF R11U594_LOOPCOND_OFF R11U594_OFF R11V594_CASTARG_OFF R11V594_IPSBASE_OFF R11V594_OFF
 - source: src/ExprEmit.cpp(1) src/StmtEmit.cpp(8)
@@ -8689,7 +8689,7 @@ laws with cases in the gate: 2881.
 - cases in the evidence (tools/probe/): v11u449repro/cases/VT/vt02/dut.sv v11u449repro/cases/VT/vt09/dut.sv v11u449repro/cases/VT/vt10/dut.sv v11u449repro/cases/VT/vt13/dut.sv
 
 ### `droppedArgBlockLocalBinds594`
-- commits: none on this branch
+- commits: 9130f22c6
 - pass: r11u594repro (verified by v11u594repro)
 - switches: R11U594_CTRLEARLY_OFF R11U594_DROPBLK_OFF R11U594_LOOPCOND_OFF R11U594_OFF R11V594_CASTARG_OFF R11V594_IPSBASE_OFF R11V594_OFF
 - source: src/StmtEmit.cpp(2)
@@ -8706,7 +8706,7 @@ laws with cases in the gate: 2881.
 - also mentioned by: r10buvm1repro r10buvm26repro r10uvm103repro r10uvm158repro r10uvm160repro r10uvm162repro r10uvm165repro r10uvm172repro r10uvm55repro r10uvm59repro r10v165repro r11u594repro
 
 ### `droppedCallArgTakesTheOrdinaryWindow165`
-- commits: 39f286ef7
+- commits: 9130f22c6 39f286ef7
 - pass: r10uvm165repro (verified by r10v165repro)
 - source: include/UhdmExporter.h(1) src/StmtEmit.cpp(2)
 - corpus tests: BuildUVMPkg
@@ -10366,7 +10366,7 @@ laws with cases in the gate: 2881.
 - also mentioned by: r10uvm161repro
 
 ### `evCtrlOperandBinds108`
-- commits: 28f373aab
+- commits: 9130f22c6 28f373aab
 - pass: r10uvm108repro
 - source: include/UhdmExporter.h(4) src/ExprEmit.cpp(1) src/StmtEmit.cpp(5)
 - corpus tests: SeqDriver
@@ -17226,7 +17226,7 @@ laws with cases in the gate: 2881.
 - cases in the evidence (tools/probe/): v11u312repro/cases/VP/vp11_clsscope/dut.sv v11u312repro/cases/VP/vp20_harr/dut.sv v11u312repro/cases/VP/vp31_mod_genfor/dut.sv
 
 ### `ipsBoundOperandBare594v`
-- commits: none on this branch
+- commits: 9130f22c6
 - pass: - (verified by v11u594repro)
 - switches: R11U594_CTRLEARLY_OFF R11U594_DROPBLK_OFF R11U594_LOOPCOND_OFF R11U594_OFF R11V594_CASTARG_OFF R11V594_IPSBASE_OFF R11V594_OFF
 - source: src/ExprEmit.cpp(5)
@@ -17735,7 +17735,7 @@ laws with cases in the gate: 2881.
 - also mentioned by: r11u169repro r11u266repro r11u568repro
 
 ### `loopCondIsWindow594`
-- commits: none on this branch
+- commits: 9130f22c6
 - pass: r11u594repro (verified by v11u594repro)
 - switches: R11U594_CTRLEARLY_OFF R11U594_DROPBLK_OFF R11U594_LOOPCOND_OFF R11U594_OFF R11V594_CASTARG_OFF R11V594_IPSBASE_OFF R11V594_OFF
 - source: src/StmtEmit.cpp(5)
@@ -26656,7 +26656,7 @@ laws with cases in the gate: 2881.
 - cases in the evidence (tools/probe/): none
 
 ### `refVarLocalWindowBinds5`
-- commits: 5011fd97f 94ad375b7
+- commits: 9130f22c6 5011fd97f 94ad375b7
 - pass: r10buvm5repro
 - source: include/UhdmExporter.h(8) src/ExprEmit.cpp(7) src/StmtEmit.cpp(11)
 - corpus tests: BuildUVMPkg Scoreboard SimpleUVM
