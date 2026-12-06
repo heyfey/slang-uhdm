@@ -18766,6 +18766,47 @@ inline bool lifetimeChainAutomatic494(const UHDM::any* p) {
     return false;
 }
 
+// § ctrlParentedEarlyLifetime597 (r11u597, switch R11U597_CTRLCHAIN_OFF; grid
+// tools/probe/r11u597repro, cases tests/probe/r11u597repro).  Surelog v1.94's
+// 9d6a2c15d6 ("Set loop/if parents early", #4317) parents an if / if-else /
+// while / do-while / forever / repeat statement at `pstmt` BEFORE its body is
+// compiled (CompileStmt.cpp:536, :688, :707, :726, :1466, :1484), so the walk
+// of compileDataDeclaration (CompileStmt.cpp:1213-1222) now passes those six
+// kinds on its way to the subroutine: a block local without a written
+// lifetime inside such a body takes the subroutine's own VpiAutomatic, where
+// v1.92 stopped at the parentless statement (static; the chain of
+// § subroutineLifetimeLocal494, which this law extends and does not edit).
+// `for` / `foreach` / `case` / `randcase` / delay / `wait` are still parented
+// by their caller after the body (CompileStmt.cpp:3255, :549, :1538) and
+// still stop the walk.  Same walk as lifetimeChainAutomatic494 plus the six.
+inline bool lifetimeChainAutomatic597(const UHDM::any* p) {
+    for (; p != nullptr; p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+            case UHDM::uhdmfunction:
+            case UHDM::uhdmtask:
+                return static_cast<const UHDM::task_func*>(p)->VpiAutomatic();
+            case UHDM::uhdmbegin:
+            case UHDM::uhdmnamed_begin:
+            case UHDM::uhdmfork_stmt:
+            case UHDM::uhdmnamed_fork:
+            case UHDM::uhdmevent_control:
+            case UHDM::uhdmimmediate_assert:
+            case UHDM::uhdmimmediate_assume:
+            case UHDM::uhdmimmediate_cover:
+            case UHDM::uhdmif_stmt:
+            case UHDM::uhdmif_else:
+            case UHDM::uhdmwhile_stmt:
+            case UHDM::uhdmdo_while:
+            case UHDM::uhdmforever_stmt:
+            case UHDM::uhdmrepeat:
+                continue;
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
 // § tfArgUnpackedFormalWrites548 (r11u548, R11U548_UNPKFORMAL_OFF) — a
 // subroutine formal written `<typedef> name [dims]` relocates the typedef's
 // shared object like a plain `<typedef> name`: Surelog's

@@ -3462,6 +3462,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // § blockDeclAutomaticIsWrittenKw80 — computed ONCE per
                     // declaration and read at all FOUR factories below.
                     bool auto80 = writtenAutomaticKw80(bm);
+                    bool tdArrFlag597 = false;
                     // § subroutineLifetimeLocal494, SITE 1 of 2 — the BLOCK
                     // local: with no lifetime written it takes the enclosing
                     // subroutine's, through the chain Surelog sees (law and
@@ -3473,6 +3474,37 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         auto80 = true;
                         lawTrace(494, "subroutineLifetimeLocal494",
                                  "block " + std::string(bm.name));
+                    }
+                    // § ctrlParentedEarlyLifetime597 — the same walk, also
+                    // through an if / if-else / while / do-while / forever /
+                    // repeat that v1.94 parents before its body (law and
+                    // citations at lifetimeChainAutomatic597, EmitHelpers.h).
+                    // Takes over § subroutineLifetimeLocal494's static cell
+                    // there (fa20, fb02, va01, va19).
+                    else if (!auto80 && !writtenStaticKw494(bm) &&
+                             lawOn(494, "R11U494_SUBLIFE_OFF") &&
+                             lifetimeChainAutomatic597(b) &&
+                             lawOn(597, "R11U597_CTRLCHAIN_OFF")) {
+                        auto80 = true;
+                        lawTrace(597, "§ ctrlParentedEarlyLifetime597",
+                                 "block " + std::string(bm.name));
+                        // § ctrlParentedEarlyLifetime597 (v11u597 VERIFIER
+                        // FIX, switch R11V597_TDARRFLAG_OFF; pair
+                        // tests/probe/v11u597repro/cases/P/i597_anon_q against
+                        // tools/probe/v11u597repro/residue/P/i597_q) — golden
+                        // writes the flag on compileVariable's result
+                        // (CompileStmt.cpp:1331): for a queue / dynamic /
+                        // associative local whose shape comes from a typedef
+                        // (no dimension on the declarator: `q_t t;`) that
+                        // result is the array_var, not an element.  Only for
+                        // the flag this law sets; a written `automatic` and
+                        // § subroutineLifetimeLocal494 keep the element
+                        // (residue P/w494_q, P/b494_q).
+                        if (const syntax::SyntaxNode* ds597 = bm.getSyntax();
+                            ds597 && ds597->kind == syntax::SyntaxKind::Declarator &&
+                            ds597->as<syntax::DeclaratorSyntax>().dimensions.empty() &&
+                            lawFixOn(597, "R11V597_TDARRFLAG_OFF"))
+                            tdArrFlag597 = true;
                     }
                     // Package/class scopes keep `::` all the way down: a body
                     // local of svunit_testsuite::report is
@@ -3517,13 +3549,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 // is why — the flag is written on
                                 // compileVariable's result, BEFORE the
                                 // unpacked-dimension wrapper is minted).
-                                if (auto80)
+                                if (auto80 && !tdArrFlag597)
                                     qr->VpiAutomatic(true);
                                 vars->push_back(qr);
                                 // § cloneBlockArrElemOwnCopy244 (queue / dynamic)
                                 recordBlkElemCopy244(pkgImportCloneEmit, vars, b,
                                                      bm.getSyntax(), bfull);
                             }
+                        if (tdArrFlag597)  // § ctrlParentedEarlyLifetime597 fix
+                            qav->VpiAutomatic(true);
                         vars->push_back(qav);
                         blockMap[&bm] = qav;
                         continue;
@@ -3539,13 +3573,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             for (auto* ar : *aregs) {
                                 // § blockDeclAutomaticIsWrittenKw80, SITE 2 of
                                 // 4 (arm c2 f_asc).
-                                if (auto80)
+                                if (auto80 && !tdArrFlag597)
                                     ar->VpiAutomatic(true);
                                 vars->push_back(ar);
                                 // § cloneBlockArrElemOwnCopy244 (associative)
                                 recordBlkElemCopy244(pkgImportCloneEmit, vars, b,
                                                      bm.getSyntax(), bfull);
                             }
+                        if (tdArrFlag597)  // § ctrlParentedEarlyLifetime597 fix
+                            aav->VpiAutomatic(true);
                         vars->push_back(aav);
                         blockMap[&bm] = aav;
                         continue;

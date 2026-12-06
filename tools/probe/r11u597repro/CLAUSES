@@ -1,0 +1,31 @@
+# Clause table of pass 597 (tools/probe/r11u597repro/README.md).  Each pair: the
+# first case golden v1.94 writes vpiAutomatic:1 on the block local t, the
+# second it does not (or the reverse where the line says so).
+ctrlParentedEarlyLifetime597 | B | the walk passes an if_stmt (if without else, then arm) | tests/probe/r11u597repro/cases/K/k01_if | tests/probe/r11u597repro/cases/K/k02_for_as_if
+ctrlParentedEarlyLifetime597 | B | the walk passes a while_stmt | tests/probe/r11u597repro/cases/K/k03_while | tests/probe/r11u597repro/cases/K/k02_for_as_if
+ctrlParentedEarlyLifetime597 | B | the walk passes a do_while | tests/probe/r11u597repro/cases/K/k04_do_while | tests/probe/r11u597repro/cases/K/k02_for_as_if
+ctrlParentedEarlyLifetime597 | B | the walk passes a repeat | tests/probe/r11u597repro/cases/K/k05_repeat | tests/probe/r11u597repro/cases/K/k06_for_as_repeat
+ctrlParentedEarlyLifetime597 | B | the walk passes a forever_stmt | tests/probe/r11u597repro/cases/K/k07_forever | tests/probe/r11u597repro/cases/K/k08_for_as_forever
+ctrlParentedEarlyLifetime597 | B | the walk passes an if_else (else arm; a case default arm stops it) | tests/probe/r11u597repro/cases/K/k09_else | tests/probe/r11u597repro/cases/K/k10_case_as_else
+ctrlParentedEarlyLifetime597 | B | the walk passes an if_else (then arm) | tests/probe/r11u597repro/cases/K/k11_then_of_ifelse | tests/probe/r11u597repro/cases/K/k10_case_as_else
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk (default: false): foreach | tests/probe/r11u597repro/cases/K/k12_foreach | tests/probe/r11u597repro/cases/K/k03_while
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk (default: false): delay control | tests/probe/r11u597repro/cases/K/k13_delay | tests/probe/r11u597repro/cases/K/k07_forever
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk (default: false): wait | tests/probe/r11u597repro/cases/K/k14_wait | tests/probe/r11u597repro/cases/K/k07_forever
+ctrlParentedEarlyLifetime597 | B | the walk stops at the FIRST kind outside the list, a passing kind above it does not help (if under for against if under while) | tests/probe/r11u597repro/cases/S/s10_if_in_for | tests/probe/r11u597repro/cases/S/s09_if_in_while
+ctrlParentedEarlyLifetime597 | B | the answer is the subroutine's own VpiAutomatic: automatic function against plain function | tests/probe/r11u597repro/cases/L/l01_func_auto | tests/probe/r11u597repro/cases/L/l02_func_plain
+ctrlParentedEarlyLifetime597 | B | the answer is the subroutine's own VpiAutomatic: automatic task against plain task | tests/probe/r11u597repro/cases/L/l04_task_auto | tests/probe/r11u597repro/cases/L/l05_task_plain
+ctrlParentedEarlyLifetime597 | B | the answer is the subroutine's own VpiAutomatic: a class method only when written automatic | tests/probe/r11u597repro/cases/L/l08_class_method_auto | tests/probe/r11u597repro/cases/L/l07_class_method
+ctrlParentedEarlyLifetime597 | B | no written lifetime on the local (!writtenStaticKw494): a written static keeps it static | tests/probe/r11u597repro/cases/L/l01_func_auto | tests/probe/r11u597repro/cases/L/l06_written_static
+# Verifier v11u597repro (held-out pairs; flag on the first case, none on the second unless the line says otherwise).
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk under a passing if: for (while under if against for under if) | tests/probe/v11u597repro/cases/Z/z01_if_while | tests/probe/v11u597repro/cases/Z/z02_if_for
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk under a passing if: foreach | tests/probe/v11u597repro/cases/Z/z01_if_while | tests/probe/v11u597repro/cases/Z/z03_if_foreach
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk under a passing if: case | tests/probe/v11u597repro/cases/Z/z01_if_while | tests/probe/v11u597repro/cases/Z/z04_if_case
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk under a passing if: delay control (event control passes, § 494's kind) | tests/probe/v11u597repro/cases/Z/z06_if_evctl | tests/probe/v11u597repro/cases/Z/z05_if_delay
+ctrlParentedEarlyLifetime597 | B | any other kind stops the walk under a passing if: wait | tests/probe/v11u597repro/cases/Z/z06_if_evctl | tests/probe/v11u597repro/cases/Z/z07_if_wait
+ctrlParentedEarlyLifetime597 | B | the answer is the subroutine's own VpiAutomatic: under a module automatic header a plain function stays static, a written automatic one flags | tests/probe/v11u597repro/cases/C/c19_mod_auto_hdr_func_auto | tests/probe/v11u597repro/cases/C/c18_mod_auto_hdr_func
+ctrlParentedEarlyLifetime597 | B | the answer is the subroutine's own VpiAutomatic: automatic against static task | tests/probe/v11u597repro/cases/C/c01b_task_auto | tests/probe/v11u597repro/cases/C/c01_task_static
+ctrlParentedEarlyLifetime597 | B | (fix R11V597_TDARRFLAG_OFF) a queue local with no declarator dimension (shape from a typedef) takes the flag on its array_var; with a written dimension, on its element (the flag of the second case sits on the element) | tools/probe/v11u597repro/residue/F/f01_if_td_q | tests/probe/v11u597repro/cases/F/f02_if_anon_q
+ctrlParentedEarlyLifetime597 | B | (fix R11V597_TDARRFLAG_OFF) the same for a dynamic array | tools/probe/v11u597repro/residue/F/f03_if_td_dyn | tests/probe/v11u597repro/cases/F/f04_if_anon_dyn
+ctrlParentedEarlyLifetime597 | B | (fix R11V597_TDARRFLAG_OFF) the same for an associative array | tools/probe/v11u597repro/residue/F/f05_if_td_as | tests/probe/v11u597repro/cases/F/f06_if_anon_as
+ctrlParentedEarlyLifetime597 | A | the subroutine's flag is read from OUR task_func: a function named by an export "DPI-C" loses its own vpiAutomatic in our output (golden keeps it), so its block locals stay static | tools/probe/v11u597repro/residue/C/c22_dpi_export
+ctrlParentedEarlyLifetime597 | A | (fix R11V597_TDARRFLAG_OFF) only the flag this law sets moves to the array_var: a written automatic (§ blockDeclAutomaticIsWrittenKw80) and § subroutineLifetimeLocal494 keep the element for a typedef'd queue / dynamic / associative local, golden flags the array_var there too | tools/probe/v11u597repro/residue/P/w494_q | tools/probe/v11u597repro/residue/P/b494_q
