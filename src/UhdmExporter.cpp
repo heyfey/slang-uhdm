@@ -25645,6 +25645,75 @@ UHDM::design* UhdmExporter::exportDesign() {
             r182->Actual_group(fc182);
             return true;
         };
+        // § cloneBareBuiltinIsMethodCall605 (r11u605, R11U605_BAREBUILTIN_OFF)
+        // — a built-in method read WITHOUT parentheses (`q.max`, `s.len`,
+        // `e.num`) in a clone body becomes a `method_func_call`.
+        //
+        // UHDM b96740a (#1214, "hier_path: built-in methods without
+        // parentheses", in v1.94) gave `hier_path::DeepClone`
+        // (templates/clone_tree.cpp:1369-1398) a step BEFORE its actual-kind
+        // switch: when the cloned element is a `ref_obj`, the preceding one
+        // is a `ref_obj`, the element is the path's LAST, and the preceding
+        // element's actual is an `enum_var` / `string_var` / `array_var`
+        // (isBuiltinNoArgMethod, :37-92, with its per-type name lists), the
+        // element is REPLACED in the cloned vector by a `method_func_call`
+        // named after it, parented at the cloned path, carrying the
+        // element's span, with no actual; the switch is then skipped (no
+        // § 182 mint, no struct-member scan).  `CompileHelper::importPackage`
+        // runs that clone over every imported subroutine, so the copy an
+        // importing package lists is where it shows; the home listing is not
+        // cloned and keeps its bare `ref_obj`.
+        //
+        // Golden v1.94, grid tools/probe/r11u605repro (B, 111 + 21 cells):
+        // fixed / queue / dynamic / associative arrays, strings and enums,
+        // in a right side, a condition and a call argument, of a free
+        // package function and of an out-of-body method, convert.  Stay: the
+        // home listing (no clone), the parenthesised form (already a
+        // method_func_call), a receiver that is a select (`q[0].size`), a
+        // formal (its actual is an io_decl), a package variable or a class
+        // property (unbound in the clone), a struct (`s.size` names its
+        // member), a foreach loop variable (bound to a ref_var).  The name
+        // lists are not read: on a receiver of these three kinds every legal
+        // parenthesis-less member read is a built-in call (slang types it so).
+        auto bareBuiltin605 = [&](UHDM::any* e605, const UHDM::any* prev605,
+                                  UHDM::BaseClass* hp605,
+                                  UHDM::VectorOfany* es605) -> bool {
+            if (!lawOn(605, "R11U605_BAREBUILTIN_OFF"))
+                return false;
+            if (!e605 || !prev605 || e605->UhdmType() != UHDM::uhdmref_obj ||
+                prev605->UhdmType() != UHDM::uhdmref_obj)
+                return false;
+            auto* tf605 = ownerTf9(hp605);
+            if (!tf605 || !pkgCloneBodyLocals9.count(tf605))
+                return false;
+            const UHDM::any* a605 =
+                ((const UHDM::ref_obj*)prev605)->Actual_group();
+            if (!a605)
+                return false;
+            switch (a605->UhdmType()) {
+                case UHDM::uhdmenum_var:
+                case UHDM::uhdmstring_var:
+                case UHDM::uhdmarray_var:
+                    break;
+                default:
+                    return false;
+            }
+            auto* r605 = (UHDM::ref_obj*)e605;
+            auto* mc605 = s.MakeMethod_func_call();
+            mc605->VpiName(r605->VpiName());
+            mc605->VpiParent(hp605);
+            mc605->VpiFile(r605->VpiFile());
+            mc605->VpiLineNo(r605->VpiLineNo());
+            mc605->VpiColumnNo(r605->VpiColumnNo());
+            mc605->VpiEndLineNo(r605->VpiEndLineNo());
+            mc605->VpiEndColumnNo(r605->VpiEndColumnNo());
+            es605->back() = mc605;
+            lawTrace(605, "§ cloneBareBuiltinIsMethodCall605",
+                     std::string(tf605->VpiFullName()) + " " +
+                         std::string(r605->VpiName()) + "@" +
+                         std::to_string(r605->VpiLineNo()));
+            return true;
+        };
         for (auto& kv9 : s.AllObjects()) {
             auto* o9 = (UHDM::BaseClass*)kv9.first;
             if (!o9)
@@ -25666,6 +25735,12 @@ UHDM::design* UhdmExporter::exportDesign() {
                         // wins — arm C cell C2) and before `bind9` (a body
                         // local of the name is not looked up at all and loses —
                         // arm C cell C3).
+                        // § cloneBareBuiltinIsMethodCall605 runs FIRST: in
+                        // DeepClone the conversion precedes every arm (the
+                        // struct-member scan and the § 182 mint included).
+                        if (prev10 && e0 == es9->back() &&
+                            bareBuiltin605(e0, prev10, o9, es9))
+                            break;
                         if (!prev10 ||
                             (!bindMember10(e0, prev10, o9) &&
                              !bindBuiltin182(e0, prev10, o9)))

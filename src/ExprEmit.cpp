@@ -27360,8 +27360,86 @@ static bool condPredEarlyBound81(const slang::syntax::SyntaxNode* n) {
     // Set while walking up OUT OF a `case` item's EXPRESSION list (never out of
     // its statement clause) — read one step later, at the CaseStatement.
     bool viaCaseItemExpr = false;
+    // § predWalkThroughEarlyParented605 (r11u605, R11U605_PREDWALK_OFF) — the
+    // v1.94 shape of this walk.  Surelog 9d6a2c15d6 ("Set loop/if parents
+    // early", #4317) gives an `if` / `if_else` (CompileStmt.cpp:1466, :1484),
+    // a `while` (:707), a `do-while` (:726), a `repeat` (:688) and a `forever`
+    // (:536) their `VpiParent(pstmt)` BEFORE their condition and body are
+    // compiled.  Two consequences, both measured on golden v1.94 (grid
+    // tools/probe/r11u605repro, 600 + 88 cells, package function / task /
+    // TF-item local / out-of-body method):
+    //   * a `while` / `do-while` condition and a `repeat` count are compiled
+    //     with that now-parented loop as `pexpr`: they are early-bound
+    //     predicates like an `if` predicate (keep the formal);
+    //   * above a predicate, an `if` / `if_else` arm (an `else` clause, an
+    //     `else if`), a `while` / `do-while` / `repeat` / `forever` body no
+    //     longer breaks the chain; a `for` (:3255), a `foreach` (:549) and a
+    //     `case` item (:1545) still do (they are parented after their body).
+    // The same grid shows two breakers this walk never had: a `wait` body
+    // (the wait_stmt is parented by its caller after the body, :745-766) and
+    // a `#` delay-controlled body (compileProceduralTimingControlStmt,
+    // CompileHelper.cpp:3346-3363: delay_control unparented while its
+    // statement is compiled); an `@` event control is parented first
+    // (:1514) and stays transparent.  A `for` condition, a `wait`
+    // condition, an assignment and a ternary stay late (not predicates).
+    const bool on605 = lawOn(605, "R11U605_PREDWALK_OFF");
+    // § predLateExprOperand605v (v11u605, R11V605_LATEEXPR_OFF) — below the
+    // predicate, an operand of a CAST (`int'(x)`, `signed'(x)`, `8'(x)`,
+    // `t'(x)`) or of a bare CONCATENATION (`{x}`; not the inner list of a
+    // replication `{2{x}}`) binds late, whatever predicate holds it:
+    // Surelog compiles the cast operand with `pexpr = nullptr`
+    // (CompileExpression.cpp:3401) and a primary concatenation's operands
+    // before the operation is parented (:4176-4193); a replication is
+    // parented first (:4210-4220).  Golden v1.94, grid
+    // tools/probe/v11u605repro (an `if` predicate, a `while` condition, a
+    // `repeat` count, at the top and in an else arm).
+    const bool late605v = on605 && fixOn(605, "R11V605_LATEEXPR_OFF");
+    // § predWalkRandcaseBreaks605v (v11u605, R11V605_RANDCASE_OFF) — above a
+    // predicate a `randcase` item breaks the chain like a `case` item:
+    // `compileRandcaseStmt` (CompileStmt.cpp:1531-1566) compiles every item
+    // statement under a case_stmt that is not parented yet.
+    const bool rc605v = on605 && fixOn(605, "R11V605_RANDCASE_OFF");
     while (p) {
-        if (!inPred) {
+        if (!inPred && late605v &&
+            (p->kind == SyntaxKind::CastExpression ||
+             p->kind == SyntaxKind::SignedCastExpression ||
+             (p->kind == SyntaxKind::ConcatenationExpression &&
+              !(p->parent &&
+                p->parent->kind == SyntaxKind::MultipleConcatenationExpression)))) {
+            lawTrace(605, "§ predLateExprOperand605v", "late operand");
+            return false;
+        }
+        if (inPred && rc605v && p->kind == SyntaxKind::RandCaseStatement) {
+            lawTrace(605, "§ predWalkRandcaseBreaks605v", "randcase item");
+            return false;
+        }
+        if (!inPred && on605 &&
+            ((p->kind == SyntaxKind::LoopStatement &&
+              prev == (const slang::syntax::SyntaxNode*)
+                          &*p->as<slang::syntax::LoopStatementSyntax>().expr) ||
+             (p->kind == SyntaxKind::DoWhileStatement &&
+              prev == (const slang::syntax::SyntaxNode*)
+                          &*p->as<slang::syntax::DoWhileStatementSyntax>().expr))) {
+            lawTrace(605, "§ predWalkThroughEarlyParented605", "loop condition");
+            inPred = true;
+        }
+        else if (inPred && on605) {
+            switch (p->kind) {
+                case SyntaxKind::ForLoopStatement:
+                case SyntaxKind::ForeachLoopStatement:
+                case SyntaxKind::CaseStatement:
+                case SyntaxKind::WaitStatement:
+                    return false;
+                case SyntaxKind::TimingControlStatement:
+                    if (p->as<slang::syntax::TimingControlStatementSyntax>()
+                            .timingControl->kind == SyntaxKind::DelayControl)
+                        return false;
+                    break;
+                default:
+                    break;
+            }
+        }
+        else if (!inPred) {
             if (p->kind == SyntaxKind::StandardCaseItem) {
                 // `compileCaseStmt` compiles an item's EXPRESSIONS with pstmt
                 // (CompileStmt.cpp:1505) and its CLAUSE with the case_item

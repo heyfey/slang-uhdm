@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3914. Cases in the gate: 41661, tied to one law 40410, listed with `?`
+Laws: 3918. Cases in the gate: 41851, tied to one law 40600, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3236;
-laws with cases in the gate: 2908.
+laws with cases in the gate: 2912.
 
 ## 1. Laws
 
@@ -1610,7 +1610,7 @@ laws with cases in the gate: 2908.
 - corpus tests: SeqDriver
 - cases in the gate (tests/probe/): r10v182repro/v182_g_names
 - cases in the evidence (tools/probe/): r10uvm182repro/g182_b_ctx.sv r10uvm182repro/g182_c_edges.sv r10uvm182repro/g182_d_parens.sv r10uvm191repro/g191_a_face.sv r10v182repro/v182_h_scope.sv r10v191repro/v191_d_ret.sv
-- also mentioned by: r10uvm191repro
+- also mentioned by: r10uvm191repro r11u605repro
 
 ### `builtinClassElemNotInClass404v`
 - commits: 22bc000f7
@@ -5199,6 +5199,14 @@ laws with cases in the gate: 2908.
 - cases in the evidence (tools/probe/): r10uvm193repro/g193_a_recvkind.sv r10uvm193repro/g193_b_method.sv r10v193repro/gv193_a_elemkind.sv r10v193repro/gv193_b_recvface.sv r10v193repro/gv193_c_pushface.sv r10v193repro/gv193_d_listing.sv
 - also mentioned by: r11u248repro r11u250repro v11u248repro
 
+### `cloneBareBuiltinIsMethodCall605`
+- commits: none on this branch
+- pass: r11u605repro (verified by v11u605repro)
+- switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
+- source: src/UhdmExporter.cpp(3)
+- cases in the gate (tests/probe/): r11u605repro/cases/BB/bb_enm_num r11u605repro/cases/BB/bb_enmformal_num r11u605repro/cases/BB/bb_fe_key_len r11u605repro/cases/BB/bb_formal_size r11u605repro/cases/BB/bb_homeonly_size r11u605repro/cases/BB/bb_loc_and_local r11u605repro/cases/BB/bb_loc_exists r11u605repro/cases/BB/bb_loc_num_asc r11u605repro/cases/BB/bb_loc_parens r11u605repro/cases/BB/bb_loc_size r11u605repro/cases/BB/bb_ooblocal_size r11u605repro/cases/BB/bb_oobprop_size r11u605repro/cases/BB/bb_qstruct_mbr r11u605repro/cases/BB/bb_qstruct_size r11u605repro/cases/BB/bb_str_len r11u605repro/cases/BB/bb_strformal_len r11u605repro/cases/BB/bb_struct_max r11u605repro/cases/BB/bb_struct_size r11u605repro/cases/BB/fn_enm_first_arg r11u605repro/cases/BB/fn_enm_first_cond r11u605repro/cases/BB/fn_enm_first_rhs r11u605repro/cases/BB/fn_enm_last_arg r11u605repro/cases/BB/fn_enm_last_cond r11u605repro/cases/BB/fn_enm_last_rhs r11u605repro/cases/BB/fn_enm_name_arg r11u605repro/cases/BB/fn_enm_name_rhs r11u605repro/cases/BB/fn_enm_next_arg r11u605repro/cases/BB/fn_enm_next_cond r11u605repro/cases/BB/fn_enm_next_rhs r11u605repro/cases/BB/fn_enm_num_arg r11u605repro/cases/BB/fn_enm_num_cond r11u605repro/cases/BB/fn_enm_num_rhs r11u605repro/cases/BB/fn_str_atoi_arg r11u605repro/cases/BB/fn_str_atoi_cond r11u605repro/cases/BB/fn_str_atoi_rhs r11u605repro/cases/BB/fn_str_len_arg r11u605repro/cases/BB/fn_str_len_cond r11u605repro/cases/BB/fn_str_len_rhs r11u605repro/cases/BB/fn_str_toupper_arg r11u605repro/cases/BB/fn_str_toupper_rhs r11u605repro/cases/BB/oob_enm_first_rhs r11u605repro/cases/BB/oob_enm_last_rhs r11u605repro/cases/BB/oob_enm_name_rhs r11u605repro/cases/BB/oob_enm_next_rhs r11u605repro/cases/BB/oob_enm_num_rhs r11u605repro/cases/BB/oob_str_atoi_rhs r11u605repro/cases/BB/oob_str_len_rhs r11u605repro/cases/BB/oob_str_toupper_rhs
+- cases in the evidence (tools/probe/): r11u605repro/cases/BB/bb_enm_next_name/dut.sv? r11u605repro/cases/BB/bb_pkgv_size/dut.sv? r11u605repro/cases/BB/bb_q2_sel_size/dut.sv? r11u605repro/cases/BB/bb_str_upper_len/dut.sv? r11u605repro/cases/BB/fn_dyn_sum_rhs/dut.sv? r11u605repro/cases/BB/fn_que_size_rhs/dut.sv? r11u605repro/cases/C/c1_unit_import_ctorlocal/dut.sv? r11u605repro/cases/C/c2_unit_import_pkgvar/dut.sv? v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
+
 ### `cloneBitSelMemberBind265`
 - commits: 7d6db9cad
 - pass: r11u265repro (verified by v11u265repro)
@@ -7141,6 +7149,7 @@ laws with cases in the gate: 2908.
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(4)
 - cases in the gate (tests/probe/): r10uvm152repro/g152_a_mech r10v152repro/v152_e_pos r10v152repro/v152_h_prop
 - cases in the evidence (tools/probe/): r10uvm152repro/g152_b_first.sv r10uvm152repro/g152_c_home.sv r10uvm152repro/g152_e_shape.sv r10v152repro/arms/v152_a_collide.sv r10v152repro/arms/v152_b_faces.sv r10v152repro/arms/v152_c_homes.sv r10v152repro/arms/v152_d_shape.sv r10v152repro/arms/v152_f_clone.sv r10v152repro/arms/v152_g_edge.sv r10v152repro/arms/v152_i_iface.sv
+- also mentioned by: r11u605repro
 
 ### `ctorFirstBodyItemIsUnlistedNoBind144`
 - commits: 59e2cdcae
@@ -23208,7 +23217,7 @@ laws with cases in the gate: 2908.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq RangeSelect Rggen Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10uvm191repro/g191_a_face.sv r10v182repro/v182_h_scope.sv r10v191repro/v191_d_ret.sv
-- also mentioned by: r10uvm191repro r10v191repro r11u258repro r11u260repro v11u258repro
+- also mentioned by: r10uvm191repro r10v191repro r11u258repro r11u260repro r11u605repro v11u258repro
 
 ### `pkgCloneParamRefStaysBare178`
 - commits: 87074d427
@@ -24941,7 +24950,7 @@ laws with cases in the gate: 2908.
 - corpus tests: Earlgrey SVSwitch
 - cases in the gate (tests/probe/): r10uvm148repro/g148_e_early r10uvm81repro/c4_pkgbind81 r10uvm81repro/c5_bindpos81 r10uvm81repro/c6_condshape81 r10uvm81repro/c7_uvminit81 r10uvm81repro/v81d_earlybound r10uvm88repro/g88_a2_bound
 - cases in the evidence (tools/probe/): r10uvm148repro/g148_c_home.sv r10uvm81repro/c8_impclone81.sv r10uvm81repro/v81a_pkgvarkinds.sv r10uvm81repro/v81b_scopekinds.sv r10uvm81repro/v81c_positions.sv r10uvm81repro/v81f_home.sv r10uvm81repro/v81g_caseedge.sv r10uvm81repro/v81h_lvbase.sv
-- also mentioned by: r10earl66repro r10earl94repro r10uvm148repro r10uvm179repro r10uvm88repro
+- also mentioned by: r10earl66repro r10earl94repro r10uvm148repro r10uvm179repro r10uvm88repro r11u605repro
 
 ### `pkgSubstAbstainSeesParens78v`
 - commits: none on this branch
@@ -25712,6 +25721,30 @@ laws with cases in the gate: 2908.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq Rggen Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): r11u251repro/cases/SC/s01_two_str r11u251repro/cases/SC/s02_long_f r11u251repro/cases/SC/s03_no_paste r11u251repro/cases/SC/s04_one_str_paste r11u251repro/cases/SC/s05_long_t r11u251repro/cases/SC/s06_nested2 r11u251repro/cases/SC/s07_nested3 r11u251repro/cases/SC/s08_nested2_short r11u251repro/cases/SC/s09_nested4 r11u251repro/cases/SC/s10_uvmbody r11u251repro/cases/SC/s11_space_bs r11u251repro/cases/SC/s12_no_comments r11u251repro/cases/SC/s13_no_prev_line r11u251repro/cases/SC/s14_no_blank_bs r11u251repro/cases/SC/s15_ident_between r11u251repro/cases/SC/s16_twolines r11u251repro/cases/SC/s_x01 r11u251repro/cases/SC/s_x03 r11u251repro/cases/SC/s_x04 r11u251repro/cases/SC/s_x05 r11u251repro/cases/SC/s_x06 r11u251repro/cases/SC/s_x07 r11u251repro/cases/SC/s_x08 r11u251repro/cases/SC/s_x09 r11u251repro/cases/SC/s_x12 r11u251repro/cases/SC/s_x13 r11u251repro/cases/SC/s_x14 r11u251repro/cases/SC/s_x15 r11u251repro/cases/SC/s_x16 r11u251repro/cases/SC/s_x17 v11u251repro/cases/SC/v01_ref_after v11u251repro/cases/SC/v02_ref_after_short v11u251repro/cases/SC/v03_multiline v11u251repro/cases/SC/v04_two_lits_paste v11u251repro/cases/SC/v05_nested_arg v11u251repro/cases/SC/v06_include v11u251repro/cases/SC/v07_crlf v11u251repro/cases/SC/v08_inactive v11u251repro/cases/SC/v09_assign_lhs
 - cases in the evidence (tools/probe/): v11u251repro/cases/SC/v10_escaped_quote/dut.sv
+
+### `predLateExprOperand605v`
+- commits: none on this branch
+- pass: - (verified by v11u605repro)
+- switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u605repro/cases/q_bare_asrt_top v11u605repro/cases/q_bare_ifp_top v11u605repro/cases/q_bare_whc_else v11u605repro/cases/q_bare_whc_top v11u605repro/cases/q_castcat_casec_top v11u605repro/cases/q_cat_whc_else v11u605repro/cases/q_cint_asrt_top v11u605repro/cases/q_cint_ifp_top v11u605repro/cases/q_cint_whc_top v11u605repro/cases/q_rep_whc_else v11u605repro/cases/x_cdeep_else_if v11u605repro/cases/x_csgn_top_wh v11u605repro/cases/x_cw_top_rep
+- cases in the evidence (tools/probe/): v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
+
+### `predWalkRandcaseBreaks605v`
+- commits: none on this branch
+- pass: - (verified by v11u605repro)
+- switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u605repro/cases/r_blk2_ifp v11u605repro/cases/r_blk2_whilec v11u605repro/cases/r_ifinrc_ifp v11u605repro/cases/r_rc_ifp v11u605repro/cases/r_rc_whilec v11u605repro/cases/r_rcnb_doc v11u605repro/cases/r_rcwhile_repc
+- cases in the evidence (tools/probe/): v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
+
+### `predWalkThroughEarlyParented605`
+- commits: none on this branch
+- pass: r11u605repro (verified by v11u605repro)
+- switches: R11U605_BAREBUILTIN_OFF R11U605_OFF R11U605_PREDWALK_OFF R11V605_LATEEXPR_OFF R11V605_RANDCASE_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u605repro/cases/PW/pf_blk_asg r11u605repro/cases/PW/pf_blk_forc r11u605repro/cases/PW/pf_blk_ifp r11u605repro/cases/PW/pf_blk_whilec r11u605repro/cases/PW/pf_case_asg r11u605repro/cases/PW/pf_case_forc r11u605repro/cases/PW/pf_case_ifp r11u605repro/cases/PW/pf_case_whilec r11u605repro/cases/PW/pf_do_asg r11u605repro/cases/PW/pf_do_forc r11u605repro/cases/PW/pf_do_ifp r11u605repro/cases/PW/pf_do_whilec r11u605repro/cases/PW/pf_else_asg r11u605repro/cases/PW/pf_else_forc r11u605repro/cases/PW/pf_else_ifp r11u605repro/cases/PW/pf_else_whilec r11u605repro/cases/PW/pf_for_asg r11u605repro/cases/PW/pf_for_assert r11u605repro/cases/PW/pf_for_casec r11u605repro/cases/PW/pf_for_casei r11u605repro/cases/PW/pf_for_doc r11u605repro/cases/PW/pf_for_elsif r11u605repro/cases/PW/pf_for_forc r11u605repro/cases/PW/pf_for_ifp r11u605repro/cases/PW/pf_for_repc r11u605repro/cases/PW/pf_for_whilec r11u605repro/cases/PW/pf_foreach_asg r11u605repro/cases/PW/pf_foreach_forc r11u605repro/cases/PW/pf_foreach_ifp r11u605repro/cases/PW/pf_foreach_whilec r11u605repro/cases/PW/pf_forever_asg r11u605repro/cases/PW/pf_forever_forc r11u605repro/cases/PW/pf_forever_ifp r11u605repro/cases/PW/pf_forever_whilec r11u605repro/cases/PW/pf_forinif_asg r11u605repro/cases/PW/pf_forinif_forc r11u605repro/cases/PW/pf_forinif_ifp r11u605repro/cases/PW/pf_forinif_whilec r11u605repro/cases/PW/pf_if_asg r11u605repro/cases/PW/pf_if_forc r11u605repro/cases/PW/pf_if_ifp r11u605repro/cases/PW/pf_if_whilec r11u605repro/cases/PW/pf_ifincase_asg r11u605repro/cases/PW/pf_ifincase_forc r11u605repro/cases/PW/pf_ifincase_ifp r11u605repro/cases/PW/pf_ifincase_whilec r11u605repro/cases/PW/pf_ifinfor_asg r11u605repro/cases/PW/pf_ifinfor_forc r11u605repro/cases/PW/pf_ifinfor_ifp r11u605repro/cases/PW/pf_ifinfor_whilec r11u605repro/cases/PW/pf_ifinwhile_asg r11u605repro/cases/PW/pf_ifinwhile_forc r11u605repro/cases/PW/pf_ifinwhile_ifp r11u605repro/cases/PW/pf_ifinwhile_whilec r11u605repro/cases/PW/pf_repeat_asg r11u605repro/cases/PW/pf_repeat_assert r11u605repro/cases/PW/pf_repeat_casec r11u605repro/cases/PW/pf_repeat_casei r11u605repro/cases/PW/pf_repeat_doc r11u605repro/cases/PW/pf_repeat_elsif r11u605repro/cases/PW/pf_repeat_forc r11u605repro/cases/PW/pf_repeat_ifp r11u605repro/cases/PW/pf_repeat_repc r11u605repro/cases/PW/pf_repeat_whilec r11u605repro/cases/PW/pf_top_asg r11u605repro/cases/PW/pf_top_assert r11u605repro/cases/PW/pf_top_casec r11u605repro/cases/PW/pf_top_casei r11u605repro/cases/PW/pf_top_doc r11u605repro/cases/PW/pf_top_elsif r11u605repro/cases/PW/pf_top_forc r11u605repro/cases/PW/pf_top_ifp r11u605repro/cases/PW/pf_top_repc r11u605repro/cases/PW/pf_top_whilec r11u605repro/cases/PW/pf_while_asg r11u605repro/cases/PW/pf_while_forc r11u605repro/cases/PW/pf_while_ifp r11u605repro/cases/PW/pf_while_whilec r11u605repro/cases/PW/pl_else_doc r11u605repro/cases/PW/pl_else_ifp r11u605repro/cases/PW/pl_for_doc r11u605repro/cases/PW/pl_for_ifp r11u605repro/cases/PW/pl_forever_doc r11u605repro/cases/PW/pl_forever_ifp r11u605repro/cases/PW/pl_top_doc r11u605repro/cases/PW/pl_top_ifp r11u605repro/cases/PW/pl_while_doc r11u605repro/cases/PW/pl_while_ifp r11u605repro/cases/PW/po_else_doc r11u605repro/cases/PW/po_else_ifp r11u605repro/cases/PW/po_for_doc r11u605repro/cases/PW/po_for_ifp r11u605repro/cases/PW/po_forever_doc r11u605repro/cases/PW/po_forever_ifp r11u605repro/cases/PW/po_top_doc r11u605repro/cases/PW/po_top_ifp r11u605repro/cases/PW/po_while_doc r11u605repro/cases/PW/po_while_ifp r11u605repro/cases/PW/pt_else_doc r11u605repro/cases/PW/pt_else_ifp r11u605repro/cases/PW/pt_for_doc r11u605repro/cases/PW/pt_for_ifp r11u605repro/cases/PW/pt_forever_doc r11u605repro/cases/PW/pt_forever_ifp r11u605repro/cases/PW/pt_top_doc r11u605repro/cases/PW/pt_top_ifp r11u605repro/cases/PW/pt_while_doc r11u605repro/cases/PW/pt_while_ifp r11u605repro/cases/PW/tk_casedef_ifp r11u605repro/cases/PW/tk_delay_ifp r11u605repro/cases/PW/tk_elsif2_ifp r11u605repro/cases/PW/tk_evctl_ifp r11u605repro/cases/PW/tk_fork_ifp r11u605repro/cases/PW/tk_ifinrep_ifp r11u605repro/cases/PW/tk_nmd_ifp r11u605repro/cases/PW/tk_top_caseins r11u605repro/cases/PW/tk_top_ifp r11u605repro/cases/PW/tk_top_ternp r11u605repro/cases/PW/tk_top_waitc r11u605repro/cases/PW/tk_uniqif_ifp r11u605repro/cases/PW/tk_wait_ifp r11u605repro/cases/PW/tk_whilefor_ifp
+- cases in the evidence (tools/probe/): r11u605repro/cases/BB/bb_enm_next_name/dut.sv? r11u605repro/cases/BB/bb_pkgv_size/dut.sv? r11u605repro/cases/BB/bb_q2_sel_size/dut.sv? r11u605repro/cases/BB/bb_str_upper_len/dut.sv? r11u605repro/cases/BB/fn_dyn_sum_rhs/dut.sv? r11u605repro/cases/BB/fn_que_size_rhs/dut.sv? r11u605repro/cases/C/c1_unit_import_ctorlocal/dut.sv? r11u605repro/cases/C/c2_unit_import_pkgvar/dut.sv? v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w01_two_formals_two_preds/dut.sv? v11u605repro/cases/landing/w02_pred_then_assign_same_name/dut.sv? v11u605repro/cases/landing/w03_task_do_repeat_forever/dut.sv? v11u605repro/cases/landing/w04_if_in_for_in_if/dut.sv? v11u605repro/cases/landing/w05_while_in_case_in_else/dut.sv? v11u605repro/cases/landing/w06_nested_function_calls/dut.sv? v11u605repro/cases/landing/w07_ternary_and_logical_in_pred/dut.sv? v11u605repro/cases/landing/w08_class_method_in_body/dut.sv? v11u605repro/cases/landing/w09_class_method_out_of_body/dut.sv? v11u605repro/cases/landing/w10_class_handle_formal/dut.sv? v11u605repro/cases/landing/w11_uvm_init_shape/dut.sv? v11u605repro/cases/landing/w12_static_and_automatic/dut.sv? v11u605repro/cases/landing/w13_two_packages_same_names/dut.sv? v11u605repro/cases/landing/w14_module_function_twin/dut.sv? v11u605repro/cases/landing/w15_two_builtins_one_expr/dut.sv? v11u605repro/cases/landing/w16_builtin_in_if_and_loop/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/landing/w18_enum_methods_chain_stmt/dut.sv? v11u605repro/cases/landing/w19_dyn_and_assoc/dut.sv? v11u605repro/cases/landing/w20_paren_and_bare_side_by_side/dut.sv? v11u605repro/cases/landing/w21_two_importers/dut.sv? v11u605repro/cases/landing/w22_class_method_importer/dut.sv? v11u605repro/cases/landing/w23_both_steps_one_function/dut.sv? v11u605repro/cases/landing/w24_both_steps_class_out_of_body/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
 
 ### `procAsgRhsPkgFoldTs471`
 - commits: 01d7233b5
@@ -29870,7 +29903,7 @@ laws with cases in the gate: 2908.
 - corpus tests: MiniAmiq SeqDriver
 - cases in the gate (tests/probe/): r10uvm148repro/g148_a_prod r10uvm148repro/g148_b_scope r10uvm148repro/g148_d_kind r10v148repro/v148_b_shadow r10v148repro/v148_d_kind r10v148repro/v148_e_early r10v148repro/v148_g_corpus
 - cases in the evidence (tools/probe/): r10v148repro/v148_a_role.sv r10v148repro/v148_c_home.sv r10v148repro/v148_f_edge.sv
-- also mentioned by: r10uvm151repro r10uvm152repro r10uvm154repro r10uvm179repro r11u238repro v11u238repro
+- also mentioned by: r10uvm151repro r10uvm152repro r10uvm154repro r10uvm179repro r11u238repro r11u605repro v11u238repro
 
 ### `tfItemLocalSpecAtName209`
 - commits: none on this branch
@@ -35097,6 +35130,7 @@ lists it under the law).
 | r11u600repro |  | `genericMpHeaderIsGeneric600` `pvHdrPortNetOncePerView600` `pvMultiParamFoldsDefault600` | 44 | 8 |
 | r11u602repro |  | `paramTsBoundKeptWritten602` `procLocalUnpackedBoundKept602` | 21 | 42 |
 | r11u603repro |  | `spliceConnPath603` | 18 | 5 |
+| r11u605repro |  | `cloneBareBuiltinIsMethodCall605` `predWalkThroughEarlyParented605` | 170 | 8 |
 | r11u60repro |  | `modDefImportPkgSelFlat60` | 2 | 6 |
 | r11u61repro |  | `elabModOwnEnumBinFold61` `elabUnpStructOperandWidth61` | 1 | 5 |
 | r11u62repro |  | `ovStructActualOwnEnc62` | 0 | 3 |
@@ -35559,6 +35593,7 @@ lists it under the law).
 | v11u600repro | r11u600repro | `genericMpHeaderIsGeneric600` `pvHdrPortNetOncePerView600` `pvMultiParamFoldsDefault600` | 50 | 52 |
 | v11u602repro | r11u602repro | `paramTsBoundKeptWritten602` `procLocalUnpackedBoundKept602` | 27 | 94 |
 | v11u603repro | r11u603repro | `spliceConnPath603` | 53 | 37 |
+| v11u605repro | r11u605repro | `cloneBareBuiltinIsMethodCall605` `predLateExprOperand605v` `predWalkRandcaseBreaks605v` `predWalkThroughEarlyParented605` | 20 | 27 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
