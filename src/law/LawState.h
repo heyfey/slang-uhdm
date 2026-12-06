@@ -1397,4 +1397,15 @@ inline std::unordered_map<const void*, UHDM::typespec*>& defGenBlockTdTs590() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 588
+// § foreachLoopVarReadBindsListed588: the object each open foreach lists in
+// its vpiLoopVars for a named loop variable (the iterator symbol), whatever
+// arm wrote it (a resolved variable, the ref_var placeholder, a re-listed
+// enclosing object); registered while the foreach body is emitted, restored
+// when it closes.
+inline std::map<const void*, UHDM::any*>& foreachListedLoopVar588() {
+    static std::map<const void*, UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

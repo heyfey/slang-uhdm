@@ -8062,6 +8062,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // the unresolved and nested-relist arms deliberately return null.
             std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>
                 lvSaved9;
+            std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>
+                lvSaved588;
             for (auto* sel : foldedIdx) {
                 auto& esy = sel->as<syntax::ElementSelectSyntax>();
                 const syntax::ExpressionSyntax* ie =
@@ -8170,9 +8172,21 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     dimIdx++;
                     continue;
                 }
-                if (auto* lvo9 = declLoopVar(
-                        ld.loopVar->name,
-                        nameSpan(ld.loopVar->location, ld.loopVar->name))) {
+                const size_t nLv588 = lvars->size();
+                auto* lvo9 = declLoopVar(
+                    ld.loopVar->name,
+                    nameSpan(ld.loopVar->location, ld.loopVar->name));
+                // § foreachLoopVarReadBindsListed588 — remember the object
+                // this foreach LISTS for the loop variable, whichever arm of
+                // declLoopVar wrote it (ExprEmit binds the reads to it).
+                if (lvars->size() == nLv588 + 1) {
+                    auto& reg588 = foreachListedLoopVar588();
+                    auto pit588 = reg588.find(ld.loopVar);
+                    lvSaved588.push_back(
+                        {ld.loopVar, pit588 == reg588.end() ? nullptr : pit588->second});
+                    reg588[ld.loopVar] = lvars->back();
+                }
+                if (lvo9) {
                     auto pit9 = foreachLoopVarObjs9.find(ld.loopVar);
                     lvSaved9.push_back(
                         {ld.loopVar, pit9 == foreachLoopVarObjs9.end()
@@ -8215,6 +8229,12 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     foreachLoopVarObjs9[sy9] = prev9;
                 else
                     foreachLoopVarObjs9.erase(sy9);
+            }
+            for (auto& [sy588, prev588] : lvSaved588) {
+                if (prev588)
+                    foreachListedLoopVar588()[sy588] = prev588;
+                else
+                    foreachListedLoopVar588().erase(sy588);
             }
             return fs;
         }

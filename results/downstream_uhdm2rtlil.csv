@@ -418,7 +418,7 @@ foreach_index_signed_shift,IDENTICAL,OK,OK,302,302,,
 foreach_member_update_range,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 foreach_nettype_none,IDENTICAL,OK,OK,6,6,,
 foreach_struct_member_array,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-foreach_typeparam_packed_array_elems,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier,✅ All 4 common constant assignments match
+foreach_typeparam_packed_array_elems,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 Forever,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 forgen01,IDENTICAL,OK,OK,13,13,,
 forgen02,IDENTICAL,OK,OK,40,40,,

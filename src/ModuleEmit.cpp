@@ -63626,6 +63626,31 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
                                 for (auto it456 = lv456.rbegin(); it456 != lv456.rend();
                                      ++it456)
                                     if (it456->first == r9->VpiName()) {
+                                        // § foreachLoopVarReadBindsListed588
+                                        // (R11U588_LVLISTED_OFF), the
+                                        // interface-subroutine site: the
+                                        // innermost foreach that lists the
+                                        // name as the ref_var placeholder
+                                        // stops Surelog v1.94's lateBinding
+                                        // walk, so the read stays unbound and
+                                        // no subroutine local or formal of the
+                                        // name is reached (golden v1.94
+                                        // v11u456 VS/vs01-vs05, VW/vw01,
+                                        // vw05: no actual where v1.92 bound
+                                        // the int_var / io_decl).
+                                        if (it456->second &&
+                                            (it456->second->UhdmType() ==
+                                                 UHDM::uhdmref_var ||
+                                             it456->second->UhdmType() ==
+                                                 UHDM::uhdmref_obj) &&
+                                            lawOn(588, "R11U588_LVLISTED_OFF")) {
+                                            lawTrace(588,
+                                                     "foreachLoopVarReadBindsListed588",
+                                                     "ifc-task " +
+                                                         std::string(r9->VpiName()) +
+                                                         " unbound");
+                                            return;
+                                        }
                                         // § loopVarShadowedByTfDecl456v
                                         // (v11u456, R11V456_LVSHADOW_OFF;
                                         // cases tools/probe/v11u456repro/

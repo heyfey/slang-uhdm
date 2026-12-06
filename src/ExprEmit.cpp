@@ -70,6 +70,56 @@ static const slang::ast::Symbol* loopVarModuleDecl439(const slang::ast::Symbol& 
 // out from a foreach loop variable finds under its name (statement blocks
 // and subroutines, then the instance body), whatever its kind; null when the
 // walk leaves those scopes first.
+// § foreachLoopVarReadBindsListed588's abstention: a loop variable named
+// like a PORT of the enclosing module.  Golden lists the ref_var placeholder
+// over the port's typespec there and leaves the read unbound (cases S/s04,
+// s18, s19, kept under tools/probe/r11u588repro); our listing writes the
+// resolved variable (a module port; an interface port is listed as the
+// placeholder already, S/s17), so binding the listed object would add an
+// actual golden lacks.  Where the listing is resolved the read keeps the
+// earlier arms (the minted net) until the listing is fixed.
+// The unresolved placeholder a foreach lists for a loop variable (or none).
+static bool lvPlaceholder588(const UHDM::any* lv) {
+    return !lv || lv->UhdmType() == UHDM::uhdmref_var ||
+           lv->UhdmType() == UHDM::uhdmref_obj;
+}
+static bool loopVarNamesPort588(const slang::ast::Symbol& it) {
+    using namespace slang::ast;
+    for (const Scope* sc = it.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+            for (auto* p : sc->asSymbol().as<InstanceBodySymbol>().getPortList())
+                if (p && p->name == it.name)
+                    return true;
+            return false;
+        }
+    return false;
+}
+// § foreachLoopVarReadBindsListed588's second abstention (verifier v11u588,
+// R11V588_LVTYPEPARAM_OFF): a loop variable named like a TYPEDEF or a
+// PARAMETER the foreach's scope can see (declared in the module, an
+// interface, a program, $unit, or imported from a package, explicitly or by
+// wildcard).  Golden lists the ref_var placeholder for the module, $unit,
+// imported and program typedefs and for the imported parameters and leaves
+// the read unbound (or, for an imported parameter, folds it to the
+// parameter's constant); our listing writes the resolved int_var there
+// (declLoopVar's shadow arms reach neither), so binding the listed object
+// added an actual golden lacks (residues tools/probe/v11u588repro/residue/
+// N/n12, n14, N2/m02-m04, m08, m12, X/x02; boundary pair X/x01_genvar, a
+// genvar of the name: golden binds the int_var, the law fires).  Where the
+// listing is resolved the read keeps the earlier arms (pristine's bytes).
+// The abstention is wider than golden: a $unit parameter (N2/m07) and a
+// subroutine-local typedef (N2/m16) list the int_var and bind it in golden.
+static bool loopVarNamesTypeOrParam588v(const slang::ast::Symbol& it) {
+    using namespace slang::ast;
+    const Scope* sc = it.getParentScope();
+    while (sc && sc->asSymbol().kind == SymbolKind::StatementBlock)
+        sc = sc->asSymbol().getParentScope();
+    if (!sc)
+        return false;
+    const Symbol* sy = Lookup::unqualified(*sc, it.name);
+    return sy && (sy->kind == SymbolKind::Parameter ||
+                  sy->kind == SymbolKind::TypeAlias);
+}
 static const slang::ast::Symbol* loopVarFirstDecl445(const slang::ast::Symbol& it) {
     using namespace slang::ast;
     const Scope* sc = it.getParentScope();
@@ -40595,6 +40645,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // work@top.p.i listed in the program's nets).  Grid
                 // tools/probe/r11u443repro/cases/PF.  Switch
                 // R11U443_PROGLVBIND_OFF.
+                // § foreachLoopVarReadBindsListed588 (r11u588,
+                // R11U588_LVLISTED_OFF) — a read of a foreach loop variable
+                // in the definition listing of a module, an interface or a
+                // program binds the object the declaring foreach lists in
+                // its vpiLoopVars, and nothing when that object is the
+                // unresolved ref_var placeholder; no implicit net is minted
+                // and no declaration of the same name is reached.  Surelog
+                // v1.94's UhdmWriter::lateBinding (UhdmWriter.cpp:3449,
+                // 3612-3628, 3833) stops its parent walk at the first foreach
+                // that lists the name as a ref_var or ref_obj and skips the
+                // module search and the implicit-net mint for it (Surelog
+                // bc4bb7bf9d); v1.92 walked on.  Takes over, for the
+                // iterator, § implicitNetOnePerName405's and the mint arm
+                // below, § loopVarReadBindsModuleDecl439,
+                // § ifaceLoopVarReadBindsDecl445 and
+                // § elabProgLoopVarReadBinds443's shadow abstention.  Grid
+                // tools/probe/r11u588repro.
+                else if (nv.symbol.kind == SymbolKind::Iterator &&
+                         (implicitNetModule || elabProgProc443() ||
+                          elabIfaceProc443()) &&
+                         foreachListedLoopVar588().count(&nv.symbol) &&
+                         !(loopVarNamesPort588(nv.symbol) &&
+                           !lvPlaceholder588(foreachListedLoopVar588()[&nv.symbol])) &&
+                         !(!lvPlaceholder588(foreachListedLoopVar588()[&nv.symbol]) &&
+                           loopVarNamesTypeOrParam588v(nv.symbol) &&
+                           fixOn(588, "R11V588_LVTYPEPARAM_OFF")) &&
+                         lawOn(588, "R11U588_LVLISTED_OFF")) {
+                    auto* lv588 = foreachListedLoopVar588()[&nv.symbol];
+                    const bool ph588 = lvPlaceholder588(lv588);
+                    if (!ph588)
+                        ref->Actual_group(lv588);
+                    lawTrace(588, "foreachLoopVarReadBindsListed588",
+                             std::string(nv.symbol.name) + (ph588 ? " unbound" : " bound"));
+                }
                 else if (elabProgProc443() &&
                          nv.symbol.kind == SymbolKind::Iterator &&
                          foreachLoopVarObjs9.count(&nv.symbol) &&

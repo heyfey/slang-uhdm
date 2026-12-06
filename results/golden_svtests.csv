@@ -115,8 +115,8 @@ chapter-12/12.6.2--if_pattern.sv,EQUAL,,equal
 chapter-12/12.6.3--conditional_pattern.sv,EQUAL,,equal
 chapter-12/12.7.1--for.sv,EQUAL,,equal
 chapter-12/12.7.2--repeat.sv,EQUAL,,equal
-chapter-12/12.7.3--foreach-synth.sv,DIFFERENT,decompile:,
-chapter-12/12.7.3--foreach.sv,DIFFERENT,decompile:,
+chapter-12/12.7.3--foreach-synth.sv,EQUAL,,equal
+chapter-12/12.7.3--foreach.sv,EQUAL,,equal
 chapter-12/12.7.4--while.sv,EQUAL,,equal
 chapter-12/12.7.5--dowhile.sv,EQUAL,,equal
 chapter-12/12.7.6--forever.sv,EQUAL,,equal
@@ -621,7 +621,7 @@ chapter-6/6.5--variable_mixed_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_multiple_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_redeclare.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.5--variable_redeclare.sv:19:14: error: redefinition of 'v' [-Wredefinition],
 chapter-6/6.6.7--nettype.sv,EQUAL,,equal
-chapter-6/6.6.7--nettype_resolution_fn.sv,DIFFERENT,decompile:,
+chapter-6/6.6.7--nettype_resolution_fn.sv,EQUAL,,equal
 chapter-6/6.6.8--interconnect.sv,EQUAL,,equal
 chapter-6/6.9.1--logic_vector.sv,EQUAL,,equal
 chapter-6/6.9.2--vector_scalared.sv,EQUAL,,equal
@@ -825,10 +825,10 @@ chapter-9/9.6.1--wait_fork.sv,EQUAL,,equal
 chapter-9/9.6.2--disable.sv,EQUAL,,equal
 chapter-9/9.6.2--disable_other.sv,EQUAL,,equal
 chapter-9/9.6.3--disable_fork.sv,EQUAL,,equal
-chapter-9/9.7--process_cls_await.sv,DIFFERENT,decompile:,
-chapter-9/9.7--process_cls_kill.sv,DIFFERENT,decompile:,
-chapter-9/9.7--process_cls_self.sv,DIFFERENT,decompile:,
-chapter-9/9.7--process_cls_suspend_resume.sv,DIFFERENT,decompile:,
+chapter-9/9.7--process_cls_await.sv,EQUAL,,equal
+chapter-9/9.7--process_cls_kill.sv,EQUAL,,equal
+chapter-9/9.7--process_cls_self.sv,EQUAL,,equal
+chapter-9/9.7--process_cls_suspend_resume.sv,EQUAL,,equal
 generated/ariane/cva6_cv32a6_imac_sv32.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/cache_subsystem/cva6_hpdcache_subsystem.sv:179:12: error: 'hpdcache_typedef.svh': No such file or directory,
 generated/ariane/cva6_cv64a6_imafdc_sv39.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/fpu_wrap.sv:59:25: error: unknown class or package 'fpnew_pkg',
 generated/ariane/cva6_cv64a6_imafdc_sv39_hpdcache.sv,BOTH_REJECT,sv-tests/third_party/cores/ariane/core/fpu_wrap.sv:59:25: error: unknown class or package 'fpnew_pkg',
