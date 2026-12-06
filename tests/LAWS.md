@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3904. Cases in the gate: 41119, tied to one law 39868, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3224;
+Laws with a commit on this branch: 3225;
 laws with cases in the gate: 2898.
 
 ## 1. Laws
@@ -7182,7 +7182,7 @@ laws with cases in the gate: 2898.
 - also mentioned by: r10uvm164repro r10v164repro
 
 ### `ctrlParentedEarlyLifetime597`
-- commits: none on this branch
+- commits: 9e8c15f2c
 - pass: r11u597repro (verified by v11u597repro)
 - switches: R11U597_CTRLCHAIN_OFF R11U597_OFF R11V597_TDARRFLAG_OFF
 - source: src/StmtEmit.cpp(5)
@@ -28762,7 +28762,7 @@ laws with cases in the gate: 2898.
 - cases in the evidence (tools/probe/): r11u404repro/cases/BC/bc02/dut.sv r11u404repro/cases/BC/bc03/dut.sv v11u404repro/cases/VB/vb01/dut.sv v11u404repro/cases/VB/vb03/dut.sv
 
 ### `subroutineLifetimeLocal494`
-- commits: 0e15fe801
+- commits: 9e8c15f2c 0e15fe801
 - pass: r11u494repro (verified by v11u494repro)
 - switches: R11U494_OFF R11U494_SUBLIFE_OFF
 - source: src/StmtEmit.cpp(4) src/TaskFuncEmit.cpp(2)
