@@ -78074,7 +78074,29 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         // § patMemberReadDimTs530: true while a parameter's own declared
         // packed dimensions are scanned (a VariableDimension is entered)
         bool dims530 = false;
+        // § sizeQueryMemberTs607: true while the declaration a size query
+        // names is scanned; the typedefs already entered
+        bool type607 = false;
+        std::set<const syntax::SyntaxNode*> seen607;
         auto scan = [&](auto&& self, const syntax::SyntaxNode& n, bool inPar) -> void {
+            // § sizeQueryMemberTs607 — a type name inside the walked
+            // declaration: the typedef it names is sized too (m09, the
+            // struct member `t f` of `$bits(s_t)`; bits_cfg_struct)
+            if (type607 && n.kind == syntax::SyntaxKind::IdentifierName) {
+                auto nm607 = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                const Symbol* ts607 = at498 ? at498->lookupName(nm607) : is.body.find(nm607);
+                if (ts607 && ts607->kind == SymbolKind::TypeAlias &&
+                    (ts607->getParentScope() == &is.body || ts607->getParentScope() == at498))
+                    if (auto* tsx607 = ts607->getSyntax();
+                        tsx607 && tsx607->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                        seen607.insert(tsx607).second) {
+                        auto& td607 = tsx607->as<syntax::TypedefDeclarationSyntax>();
+                        self(self, *td607.type, inPar);
+                        for (auto* dm607 : td607.dimensions)
+                            self(self, *dm607, inPar);
+                    }
+                return;
+            }
             switch (n.kind) {
                 case syntax::SyntaxKind::ParameterDeclaration:
                     inPar = true;
@@ -78113,6 +78135,146 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             ie.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() ==
                                 "$bits")
                             return;
+                    }
+                    // § sizeQueryMemberTs607 (r11u607, R11U607_SIZEQUERYMEMBERTS_OFF)
+                    // — a size or bound query in a parameter initializer,
+                    // `$bits(t)` / `$size(x)` / `$high(x)` (and `$low`
+                    // `$left` `$right`), whose argument is a bare name of a
+                    // typedef, a variable or a net of the instance: UHDM
+                    // ExprEval's reduceExpr arm for these six names
+                    // (templates/ExprEval.cpp:6258-6401) sizes the named
+                    // object's typespec through ExprEval::size, which reduces
+                    // every range bound against the instance, and a member
+                    // read `P.m` in a bound goes through hierarchicalSelector
+                    // (:4021-4033), which types the instance's positional
+                    // operand in place, as § patMemberReadDimTs530 does for
+                    // a parameter's own dimensions.  The declaration's
+                    // packed and unpacked dimensions are walked, and the
+                    // typedefs its type names, recursively (struct members
+                    // included).  Grid tools/probe/r11u607repro/cases/mem:
+                    // typed m06 (typedef) m09 (through a struct member) m11
+                    // (a variable) m15 (an unpacked dimension) m16 (inside an
+                    // operation) m20 ($size) m21 (a variable of the typedef)
+                    // m22 ($high) m13b m13c m13d; bare: m12 (the query in a
+                    // continuous assignment: not a parameter initializer),
+                    // m23 (`$dimensions`, not a size query), m13 (the
+                    // parameter overridden by an assignment pattern literal:
+                    // abstains, below), m01 m04 m05 (no query).
+                    if (!dims530 && !type607 && inPar &&
+                        lawOn(607, "R11U607_SIZEQUERYMEMBERTS_OFF")) {
+                        auto& ie = n.as<syntax::InvocationExpressionSyntax>();
+                        std::string_view fn607;
+                        if (ie.left->kind == syntax::SyntaxKind::SystemName)
+                            fn607 = ie.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText();
+                        if ((fn607 == "$bits" || fn607 == "$size" || fn607 == "$high" ||
+                             fn607 == "$low" || fn607 == "$left" || fn607 == "$right") &&
+                            ie.arguments && ie.arguments->parameters.size() == 1) {
+                            auto* a607 = ie.arguments->parameters[0];
+                            auto ft607 = a607->getFirstToken();
+                            auto lt607 = a607->getLastToken();
+                            const Symbol* q607 = nullptr;
+                            if (ft607.kind == parsing::TokenKind::Identifier &&
+                                ft607.location() == lt607.location()) {
+                                auto nm607 = ft607.valueText();
+                                q607 = at498 ? at498->lookupName(nm607) : is.body.find(nm607);
+                                if (q607 && q607->getParentScope() != &is.body &&
+                                    q607->getParentScope() != at498)
+                                    q607 = nullptr;
+                            }
+                            const syntax::SyntaxNode* ty607 = nullptr;
+                            std::vector<const syntax::SyntaxNode*> dims607;
+                            if (q607 && q607->kind == SymbolKind::TypeAlias && q607->getSyntax() &&
+                                q607->getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                                auto& td = q607->getSyntax()->as<syntax::TypedefDeclarationSyntax>();
+                                ty607 = td.type.get();
+                                for (auto* dm : td.dimensions)
+                                    dims607.push_back(dm);
+                                seen607.insert(q607->getSyntax());
+                            } else if (q607 && (q607->kind == SymbolKind::Variable ||
+                                                q607->kind == SymbolKind::Net) &&
+                                       q607->getSyntax() &&
+                                       q607->getSyntax()->kind == syntax::SyntaxKind::Declarator) {
+                                auto& dcl = q607->getSyntax()->as<syntax::DeclaratorSyntax>();
+                                for (auto* dm : dcl.dimensions)
+                                    dims607.push_back(dm);
+                                if (const syntax::SyntaxNode* dp = dcl.parent) {
+                                    if (dp->kind == syntax::SyntaxKind::DataDeclaration)
+                                        ty607 = dp->as<syntax::DataDeclarationSyntax>().type.get();
+                                    else if (dp->kind == syntax::SyntaxKind::NetDeclaration)
+                                        ty607 = dp->as<syntax::NetDeclarationSyntax>().type.get();
+                                }
+                            }
+                            // § sizeQueryMemberTs607, verifier fix
+                            // (v11u607): a bound query (`$high` `$low`
+                            // `$left` `$right`) reads the FIRST packed
+                            // dimension only: `logic [1:0][K.b-1:0] x` z32,
+                            // z32i `$low`, a typedef z32g, `logic [1:0] x
+                            // [K.b]` z32c leave the operand bare;
+                            // `logic [K.b-1:0][1:0] x` z32b, `logic
+                            // [K.b-1:0] x [2]` z32u, `t x [2]` z32h type it
+                            // (`$size` z32e and `$bits` z32d: every
+                            // dimension).  A typedef with an unpacked
+                            // dimension, a struct or a selected type name
+                            // abstains.  Switch R11V607_BOUNDFIRST_OFF.
+                            if (fn607 != "$bits" && fn607 != "$size" &&
+                                (ty607 || !dims607.empty()) &&
+                                fixOn(607, "R11V607_BOUNDFIRST_OFF")) {
+                                const syntax::SyntaxNode* fd607 = nullptr;
+                                const syntax::SyntaxNode* t607 = ty607;
+                                if (q607->kind == SymbolKind::TypeAlias && !dims607.empty())
+                                    t607 = nullptr;
+                                for (int k = 0; t607 && k < 8; ++k) {
+                                    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* pd = nullptr;
+                                    if (syntax::IntegerTypeSyntax::isKind(t607->kind))
+                                        pd = &t607->as<syntax::IntegerTypeSyntax>().dimensions;
+                                    else if (t607->kind == syntax::SyntaxKind::ImplicitType)
+                                        pd = &t607->as<syntax::ImplicitTypeSyntax>().dimensions;
+                                    if (pd) {
+                                        if (!pd->empty())
+                                            fd607 = (*pd)[0];
+                                        break;
+                                    }
+                                    if (t607->kind != syntax::SyntaxKind::NamedType ||
+                                        t607->as<syntax::NamedTypeSyntax>().name->kind !=
+                                            syntax::SyntaxKind::IdentifierName)
+                                        break;
+                                    auto tn607 = t607->as<syntax::NamedTypeSyntax>()
+                                                     .name->as<syntax::IdentifierNameSyntax>()
+                                                     .identifier.valueText();
+                                    const Symbol* ta607 = at498 ? at498->lookupName(tn607)
+                                                                : is.body.find(tn607);
+                                    t607 = nullptr;
+                                    if (ta607 && ta607->kind == SymbolKind::TypeAlias &&
+                                        (ta607->getParentScope() == &is.body ||
+                                         ta607->getParentScope() == at498) &&
+                                        ta607->getSyntax() &&
+                                        ta607->getSyntax()->kind ==
+                                            syntax::SyntaxKind::TypedefDeclaration) {
+                                        auto& td = ta607->getSyntax()
+                                                       ->as<syntax::TypedefDeclarationSyntax>();
+                                        if (td.dimensions.empty())
+                                            t607 = td.type.get();
+                                    }
+                                }
+                                ty607 = nullptr;
+                                dims607.clear();
+                                if (fd607)
+                                    dims607.push_back(fd607);
+                            }
+                            if (ty607 || !dims607.empty()) {
+                                bool sd607 = dims530;
+                                dims530 = true;
+                                type607 = true;
+                                if (ty607)
+                                    self(self, *ty607, true);
+                                for (auto* dm : dims607)
+                                    self(self, *dm, true);
+                                type607 = false;
+                                dims530 = sd607;
+                                lawTrace(607, "§ sizeQueryMemberTs607",
+                                         full + " " + std::string(fn607));
+                            }
+                        }
                     }
                     break;
                 default:
@@ -78217,9 +78379,27 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                     if (sym && sym->kind == SymbolKind::Parameter) {
                         auto& ps = sym->as<ParameterSymbol>();
                         auto& ct = ps.getType().getCanonicalType();
+                        // § sizeQueryMemberTs607, verifier fix
+                        // (v11u607): a struct parameter overridden by the
+                        // name of a compilation-unit parameter
+                        // (`#(.K(D1))`, D1 a `$unit` localparam) keeps the
+                        // operand bare under a size query (z26a; the same
+                        // D1 declared in the parent module, z26m: typed).
+                        // Switch R11V607_UNITOVERRIDE_OFF.
+                        bool unit607 = false;
+                        if (type607 && ps.isOverridden() &&
+                            fixOn(607, "R11V607_UNITOVERRIDE_OFF"))
+                            if (auto* in607 = ps.getInitializer()) {
+                                auto& x607 = stripImplicitConv(*in607);
+                                if (x607.kind == ExpressionKind::NamedValue) {
+                                    auto* sc607 = x607.as<NamedValueExpression>().symbol.getParentScope();
+                                    unit607 = sc607 && sc607->asSymbol().kind ==
+                                                           SymbolKind::CompilationUnit;
+                                }
+                            }
                         if ((ct.kind == SymbolKind::PackedStructType ||
                              ct.kind == SymbolKind::UnpackedStructType) &&
-                            patValued(ps)) {
+                            patValued(ps) && !unit607) {
                             int idx = 0, at = -1;
                             for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
                                 if (f.name == mem)

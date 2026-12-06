@@ -578,6 +578,224 @@ struct ElabCallScan
     }
 };
 
+// § omittedDefaultTs607 (r11u607) — the scan half: every call an
+// elaboration / continuous expression makes (the ElabCallScan window above:
+// symbols and expressions, no statements), and of each, the formals it leaves
+// to their default.  Surelog's ExprEval::evalFunc (UHDM templates/
+// ExprEval.cpp:8626-8646) appends, for a call with fewer actuals than
+// formals, `reduceExpr(io->Expr())` of every trailing formal, and its "set
+// args" loop (:8650-8700) gives each actual the formal's typespec in place:
+// a literal default reduces to ITSELF, so the io_decl's own default constant
+// is typed.  Only the TRAILING formals of a POSITIONAL call: a named call or
+// an empty slot (`g(.p(i))`, `g(i, )`, `g(, i)`) gets compileTfCallArguments'
+// INT:0 placeholder (Surelog CompileHelper.cpp:5045-5135) and the io_decl's
+// default stays bare (grid tools/probe/r11u607repro/cases/dflt d15 d16 d20).
+struct OmitDefaultScan607
+    : slang::ast::ASTVisitor<OmitDefaultScan607, slang::ast::VisitFlags::Symbols |
+                                                     slang::ast::VisitFlags::Expressions> {
+    std::set<const void*>& out;
+    // the verifier fixes' switches, read once
+    const bool uninst607 = fixOn(607, "R11V607_UNINST_OFF");
+    const bool varInit607 = fixOn(607, "R11V607_VARINIT_OFF");
+    const bool subBody607 = fixOn(607, "R11V607_SUBBODY_OFF");
+    const bool operands607 = fixOn(607, "R11V607_OPERANDS_OFF");
+    explicit OmitDefaultScan607(std::set<const void*>& o) : out(o) {}
+    // § omittedDefaultTs607, verifier fixes (v11u607).  Golden types the
+    // default only where Surelog's evaluator reaches the call:
+    // (1) not in a generate branch that is not elaborated (grid
+    //     tools/probe/v11u607repro cases o06 `if (0)`, o47 a case branch:
+    //     bare; o06b `if (1)`: typed).  Switch R11V607_UNINST_OFF.
+    void handle(const slang::ast::GenerateBlockSymbol& gb) {
+        if (gb.isUninstantiated && uninst607)
+            return;
+        visitDefault(gb);
+    }
+    // (2) not in a variable's initializer (`int v = g(1)` o16, in a
+    //     generate block o16g, in a package o16p, `logic [31:0] w = g(i)`
+    //     p10: bare; the net declaration assignment `wire [31:0] w = g(i)`
+    //     p09 / d19: typed).  Switch R11V607_VARINIT_OFF.
+    void handle(const slang::ast::VariableSymbol& vs) {
+        if (vs.kind == SymbolKind::Variable && varInit607)
+            return;
+        visitDefault(vs);
+    }
+    // the VariableSymbol subclasses keep their own traversal
+    void handle(const slang::ast::FormalArgumentSymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::ClassPropertySymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::FieldSymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::ClockVarSymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::LocalAssertionVarSymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::IteratorSymbol& s) { visitDefault(s); }
+    void handle(const slang::ast::PatternVarSymbol& s) { visitDefault(s); }
+    // (3) not inside a subroutine: a localparam of a function body (o18,
+    //     p11) or a formal's own default (o18d) stays bare when the
+    //     function is called from a continuous assignment (the localparam
+    //     moved to the module, o18m: typed).  Switch R11V607_SUBBODY_OFF.
+    void handle(const SubroutineSymbol& sub) {
+        if (subBody607)
+            return;
+        visitDefault(sub);
+    }
+    // (4) every operation enclosing the call has only operands ExprEval's
+    //     reduceExpr takes as reducible (UHDM templates/ExprEval.cpp
+    //     4425-4448, the constantOperands test: a name must have a value, a
+    //     part select or another kind ends it): `g(i) + i` p05, `g(1) + i`
+    //     p06, `i + g()` p04, `(g(i) + 1) + i` c06, `(g(i) + i) + 1` c07,
+    //     `h(g(i)) + i` c08, `g(i) + v[1:0]` c11, `i ? g(i) : 0` c12,
+    //     `g(i) << i` c24, the net declaration c15: bare; `g(i) + 1` d17,
+    //     `g(i) + P` c05, an enum constant c16, `v[0]` c10, `s.f` c14,
+    //     `int'(i)` c20, `{i}` c22, `1 ? g(i) : 0` c13, `~g(i)` c01: typed.
+    //     Switch R11V607_OPERANDS_OFF.
+    bool live607 = true;
+    static bool operandOk607(const slang::ast::Expression& e0) {
+        using EK = slang::ast::ExpressionKind;
+        const slang::ast::Expression* e = &e0;
+        while (e->kind == EK::Conversion &&
+               e->as<slang::ast::ConversionExpression>().isImplicit())
+            e = &e->as<slang::ast::ConversionExpression>().operand();
+        switch (e->kind) {
+            case EK::NamedValue: {
+                auto k = e->as<slang::ast::NamedValueExpression>().symbol.kind;
+                return k == SymbolKind::Parameter || k == SymbolKind::EnumValue;
+            }
+            case EK::IntegerLiteral:
+            case EK::RealLiteral:
+            case EK::TimeLiteral:
+            case EK::UnbasedUnsizedIntegerLiteral:
+            case EK::StringLiteral:
+            case EK::UnaryOp:
+            case EK::BinaryOp:
+            case EK::ConditionalOp:
+            case EK::Inside:
+            case EK::Concatenation:
+            case EK::Replication:
+            case EK::Conversion:
+            case EK::Call:
+            case EK::ElementSelect:
+            case EK::MemberAccess:
+            case EK::HierarchicalValue:
+            case EK::SimpleAssignmentPattern:
+            case EK::StructuredAssignmentPattern:
+            case EK::ReplicatedAssignmentPattern:
+                return true;
+            default:
+                return false;
+        }
+    }
+    template<typename T, typename F>
+    void gate607(const T& e, F&& operands) {
+        bool sv = live607;
+        if (operands607)
+            operands([&](const slang::ast::Expression& o) {
+                if (!operandOk607(o))
+                    live607 = false;
+            });
+        visitDefault(e);
+        live607 = sv;
+    }
+    void handle(const slang::ast::BinaryExpression& e) {
+        gate607(e, [&](auto&& f) {
+            f(e.left());
+            f(e.right());
+        });
+    }
+    void handle(const slang::ast::UnaryExpression& e) {
+        gate607(e, [&](auto&& f) { f(e.operand()); });
+    }
+    void handle(const slang::ast::ConditionalExpression& e) {
+        gate607(e, [&](auto&& f) {
+            for (auto& c : e.conditions)
+                f(*c.expr);
+            f(e.left());
+            f(e.right());
+        });
+    }
+    void handle(const slang::ast::InsideExpression& e) {
+        gate607(e, [&](auto&& f) {
+            f(e.left());
+            for (auto* r : e.rangeList())
+                f(*r);
+        });
+    }
+    void handle(const slang::ast::ConcatenationExpression& e) {
+        gate607(e, [&](auto&& f) {
+            for (auto* o : e.operands())
+                f(*o);
+        });
+    }
+    void handle(const slang::ast::ReplicationExpression& e) {
+        gate607(e, [&](auto&& f) {
+            f(e.count());
+            f(e.concat());
+        });
+    }
+    void handle(const slang::ast::ConversionExpression& e) {
+        if (e.isImplicit()) {
+            visitDefault(e);
+            return;
+        }
+        gate607(e, [&](auto&& f) { f(e.operand()); });
+    }
+    void handle(const slang::ast::CallExpression& ce) {
+        if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine); sp && *sp && live607) {
+            size_t given = 0;
+            bool positional = true;
+            if (ce.syntax && ce.syntax->kind == syntax::SyntaxKind::InvocationExpression) {
+                auto& ie = ce.syntax->as<syntax::InvocationExpressionSyntax>();
+                if (ie.arguments)
+                    for (auto* a : ie.arguments->parameters) {
+                        if (a->kind != syntax::SyntaxKind::OrderedArgument)
+                            positional = false;
+                        ++given;
+                    }
+            } else if (ce.syntax) {
+                positional = false;  // a call spelled another way: abstain
+            }
+            auto fs = (*sp)->getArguments();
+            auto as = ce.arguments();
+            // evalFunc gives up on the whole call, before it reaches the
+            // defaults, when a given actual is a call whose reduction still
+            // names one of THAT callee's formals (ExprEval.cpp:8668-8684, the
+            // selfRef return): `gd(flip(inp))` with flip's formal `inp` and
+            // the module's net `inp` leaves gd's default bare (probe
+            // v11u546repro b12_default_arg), `gd(flip(a))` types it
+            // (cases/dflt e1).  Modelled on the nested call's own actuals:
+            // a non-parameter name among them spelled like a formal of the
+            // nested callee.
+            for (size_t i = 0; positional && i < given && i < as.size(); i++) {
+                const slang::ast::Expression* a0 = as[i];
+                while (a0 && a0->kind == slang::ast::ExpressionKind::Conversion)
+                    a0 = &a0->as<slang::ast::ConversionExpression>().operand();
+                if (!a0 || a0->kind != slang::ast::ExpressionKind::Call)
+                    continue;
+                auto& nc = a0->as<slang::ast::CallExpression>();
+                auto* ns = std::get_if<const SubroutineSymbol*>(&nc.subroutine);
+                if (!ns || !*ns)
+                    continue;
+                std::set<std::string_view> fn;
+                for (auto* f : (*ns)->getArguments())
+                    if (f)
+                        fn.insert(f->name);
+                for (auto* na : nc.arguments())
+                    if (na)
+                        na->visit(slang::ast::makeVisitor(
+                            [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                                if (nv.symbol.kind != SymbolKind::Parameter &&
+                                    nv.symbol.kind != SymbolKind::EnumValue &&
+                                    fn.count(nv.symbol.name))
+                                    positional = false;
+                                v.visitDefault(nv);
+                            }));
+            }
+            if (positional)
+                for (size_t i = given; i < fs.size() && i < as.size(); i++)
+                    if (fs[i] && as[i] && as[i] == fs[i]->getDefaultValue())
+                        out.insert(fs[i]);
+        }
+        visitDefault(ce);
+    }
+};
+
 // § unpackedTdElem9 — the ELEMENT type of an unpacked-array formal when that
 // element is a vector TYPEDEF whose typespec we already minted, and nullptr
 // otherwise.  Surelog gives such a formal a fresh per-formal element typespec
@@ -7921,6 +8139,56 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     }
                 }
             io->Typespec(rt);
+            // § omittedDefaultTs607 (r11u607, R11U607_OMITDEFAULTTS_OFF) — a
+            // formal's literal DEFAULT VALUE that a call Surelog's evaluator
+            // makes leaves in place is typed with the formal's typespec:
+            // ExprEval::evalFunc reduces the trailing io_decls' Expr() into the
+            // argument list (UHDM templates/ExprEval.cpp:8626-8646; a constant
+            // reduces to itself) and its "set args" loop stamps
+            // `exparg->Typespec()->Actual_typespec(tps)` on each (:8686-8690),
+            // a ref_typespec with no name parented at the constant.  The call
+            // is one an elaboration or continuous expression makes (the scan
+            // OmitDefaultScan607: a continuous assignment d01, nested in an
+            // operation d17, a generate block d18, a net declaration
+            // assignment d19, a parameter initializer d12 and
+            // func_default_args; an always_comb call stays bare, d09) and
+            // leaves the formal to its default (d01 typed, d02 every actual
+            // given: bare; d14 the last of two defaults).  Listing: a
+            // package-scope subroutine's ELABORATED listing only (the
+            // evaluator runs the TopPackages copy; d05 and d22: the
+            // AllPackages listing bare), a module's def listing; class
+            // methods, $unit subroutines and every import clone abstain.  A
+            // default that is not a constant (d06 an operation, d11 a name)
+            // is not typed in golden either.  Abstains: a call from inside an
+            // evaluated body (d10: golden typed, residue).  The constant's
+            // vpiSize (golden truncates to a logic formal's width, d03) is
+            // pass 601's ground and is not written here.
+            if (auto* dc607 = io->Expr(); dc607 && dc607->UhdmType() == UHDM::uhdmconstant &&
+                    !((UHDM::constant*)dc607)->Typespec() && rt->Actual_typespec() &&
+                    !classScope && !pkgImportCloneEmit && !importCloneEmit &&
+                    !importCopyTsInst && sub.getParentScope() &&
+                    lawOn(607, "R11U607_OMITDEFAULTTS_OFF")) {
+                auto pk607 = sub.getParentScope()->asSymbol().kind;
+                bool listing607 = pk607 == SymbolKind::Package
+                                      ? pkgTopEmit
+                                      : (pk607 == SymbolKind::InstanceBody ||
+                                         pk607 == SymbolKind::GenerateBlock);
+                if (listing607) {
+                    if (!omittedDefault607()) {
+                        omittedDefault607().emplace();
+                        OmitDefaultScan607 sc607(*omittedDefault607());
+                        comp.getRoot().visit(sc607);
+                    }
+                    if (omittedDefault607()->count(arg)) {
+                        auto* crt607 = s.MakeRef_typespec();
+                        crt607->VpiParent(dc607);
+                        crt607->Actual_typespec(rt->Actual_typespec());
+                        ((UHDM::constant*)dc607)->Typespec(crt607);
+                        lawTrace(607, "§ omittedDefaultTs607",
+                                 std::string(sub.name) + "." + std::string(arg->name));
+                    }
+                }
+            }
             // § inlineAggFormalTypeSpan299 (r11u299, probe
             // v11u93b107repro/brk/p18_func_arg) — a formal written with an
             // INLINE struct or union type is located where compileTfPortList

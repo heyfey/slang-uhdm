@@ -1574,4 +1574,13 @@ inline std::map<std::pair<uint32_t, size_t>, uint32_t>& escNlEnd604() {
     return m;
 }
 
+// ---------------------------------------------------------------- pass 607
+// § omittedDefaultTs607: the formals (FormalArgumentSymbol*) whose default
+// value a call Surelog's ExprEval evaluates leaves to that default (a
+// positional call that stops before the formal); built once, lazily.
+inline std::optional<std::set<const void*>>& omittedDefault607() {
+    static std::optional<std::set<const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

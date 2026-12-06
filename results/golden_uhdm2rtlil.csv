@@ -205,8 +205,8 @@ bit_typed_memory_genscope,default,CMP_NOTEQUAL,decompile:,,
 bit_typed_memory_genscope,testflags,CMP_NOTEQUAL,decompile:,,
 bits_anon_struct,default,CMP_EQUAL,,,equal
 bits_anon_struct,testflags,CMP_EQUAL,,,equal
-bits_cfg_struct,default,CMP_NOTEQUAL,decompile:,,
-bits_cfg_struct,testflags,CMP_NOTEQUAL,decompile:,,
+bits_cfg_struct,default,CMP_EQUAL,,,equal
+bits_cfg_struct,testflags,CMP_EQUAL,,,equal
 bits_hier_ref_assert,default,CMP_EQUAL,,,equal
 bits_hier_ref_assert,testflags,CMP_EQUAL,,,equal
 bits_of_anonymous_packed_type,default,CMP_EQUAL,,,equal
