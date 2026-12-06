@@ -145,7 +145,7 @@ BitsOfPackedType,default,CMP_EQUAL,,,equal
 BitsOfPackedType,testflags,CMP_EQUAL,,,equal
 BitsOp,default,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error: use of undeclared identifier 'shift_dr',,
 BitsOp,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error: use of undeclared identifier 'shift_dr',,
-BitsSelectedMember,default,CMP_EQUAL,,,equal
+BitsSelectedMember,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
 BitsSelectedMember,testflags,CMP_EQUAL,,,equal
 BitsSelectedPrimaryGenvar,default,CMP_NOTEQUAL,decompile:,,
 BitsSelectedPrimaryGenvar,testflags,CMP_NOTEQUAL,decompile:,,
@@ -191,8 +191,8 @@ BlockingAssignRewrite,default,CMP_EQUAL,,,equal
 BlockingAssignRewrite,testflags,CMP_EQUAL,,,equal
 BuildOVMPkg,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 BuildOVMPkg,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
-BuildUVMPkg,default,CMP_EQUAL,,,equal
-BuildUVMPkg,testflags,CMP_EQUAL,,,equal
+BuildUVMPkg,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+BuildUVMPkg,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
 BuiltInMethod,default,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
 BuiltInMethod,testflags,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
 BuiltinMethodNoParens,default,CMP_EQUAL,,,equal
@@ -489,8 +489,8 @@ EnumWideConcatValue,default,CMP_EQUAL,,,equal
 EnumWideConcatValue,testflags,CMP_EQUAL,,,equal
 Escape,default,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
 Escape,testflags,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
-EscapedIdNewlineEdgePath,default,STRICT_NOTEQUAL,differ:endline(7),,differ:endline(7)
-EscapedIdNewlineEdgePath,testflags,STRICT_NOTEQUAL,differ:endline(6),,differ:endline(6)
+EscapedIdNewlineEdgePath,default,STRICT_NOTEQUAL,differ:endline(9),,differ:endline(9)
+EscapedIdNewlineEdgePath,testflags,STRICT_NOTEQUAL,differ:endline(8),,differ:endline(8)
 EvalFunc,default,CMP_EQUAL,,,equal
 EvalFunc,testflags,CMP_EQUAL,,,equal
 EvalFuncArray,default,SLANG_REJECT,third_party/Surelog/tests/EvalFuncArray/dut.sv:15:25: error: identifier 'InfoTypes' is declared after the invocation of the current constant,,
@@ -1749,7 +1749,7 @@ UnitThisNew,default,SLANG_REJECT,third_party/Surelog/tests/UnitThisNew/dut.sv:16
 UnitThisNew,testflags,SLANG_REJECT,third_party/Surelog/tests/UnitThisNew/dut.sv:16:10: error: use of undeclared identifier 'this_type',,
 UnpackedTypespec,default,CMP_EQUAL,,,equal
 UnpackedTypespec,testflags,CMP_EQUAL,,,equal
-UnpackPort,default,CMP_EQUAL,,,equal
+UnpackPort,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
 UnpackPort,testflags,CMP_EQUAL,,,equal
 UnsignedParam,default,CMP_NOTEQUAL,decompile:,,
 UnsignedParam,testflags,CMP_NOTEQUAL,decompile:,,

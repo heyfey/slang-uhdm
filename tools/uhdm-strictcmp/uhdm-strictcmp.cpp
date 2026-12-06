@@ -8,6 +8,16 @@
 // expressions decompile, size, value and constant type. Child order is part
 // of the walk, so a reordering is a difference too.
 //
+// A reference's target (field `actual`). The listener enters an object once:
+// a reference whose target the walk has already visited (the declaration
+// earlier in the same scope, almost always) adds no record for it, so two
+// databases whose references bind different objects listed the same. Every
+// object that holds a target (a ref_obj and the selects derived from it, a
+// ref_var, a ref_module, a chandle_var) therefore records it on its own
+// record: the target's kind, name, file basename and span, `-` for none. A
+// ref_typespec is not in the list: its typespec is walked under it at every
+// reference and compared there (identity canonicalisation, below).
+//
 //   uhdm-strictcmp [--max N] [--no-canon] [--canon-fullname 0|1|2|3|4] [--dump-a FILE --dump-b FILE] <golden.uhdm> <ours.uhdm>
 //
 // Identity canonicalisation (default on, --no-canon for the raw walk): the
@@ -71,10 +81,11 @@ namespace {
 
 const char* kFields[] = {"depth",  "type",  "name",  "defname",  "fullname",
                          "file",   "line",  "col",   "endline",  "endcol",
-                         "decompile", "size", "value", "consttype"};
+                         "decompile", "size", "value", "consttype", "actual"};
+const int kNumFields = 15;
 
 struct Record {
-  std::string fields[14];
+  std::string fields[kNumFields];
   std::string rawFull;  // mode 4: the full name as read, before the in-copy rewrite
   bool refRoot = false;  // mode 4: a named root reached through a ref_typespec
   bool root = false;     // mode 4: a named typespec at a subtree root (any path)
@@ -84,13 +95,31 @@ struct Record {
   }
   std::string joined() const {
     std::string s;
-    for (int i = 0; i < 14; ++i) {
+    for (int i = 0; i < kNumFields; ++i) {
       if (i) s += '\t';
       s += fields[i];
     }
     return s;
   }
 };
+
+// The target a reference holds: kind, name, file basename and span.
+bool refTarget(const UHDM::any* o, std::string& out) {
+  const UHDM::any* t = nullptr;
+  if (auto* r = dynamic_cast<const UHDM::ref_obj*>(o)) t = r->Actual_group();
+  else if (auto* r = dynamic_cast<const UHDM::ref_var*>(o)) t = r->Actual_group();
+  else if (auto* r = dynamic_cast<const UHDM::ref_module*>(o)) t = r->Actual_group();
+  else if (auto* r = dynamic_cast<const UHDM::chandle_var*>(o)) t = r->Actual_group();
+  else return false;
+  if (!t) { out = "-"; return true; }
+  std::string f(t->VpiFile());
+  auto pos = f.find_last_of("/\\");
+  out = UHDM::UhdmName(t->UhdmType()) + "|" + std::string(t->VpiName()) + "|" +
+        (pos == std::string::npos ? f : f.substr(pos + 1)) + ":" + std::to_string(t->VpiLineNo()) + "." +
+        std::to_string(t->VpiColumnNo()) + "-" + std::to_string(t->VpiEndLineNo()) + "." +
+        std::to_string(t->VpiEndColumnNo());
+  return true;
+}
 
 bool canonRoot(const UHDM::any* o) {
   return dynamic_cast<const UHDM::typespec*>(o) != nullptr ||
@@ -317,6 +346,7 @@ class Lister : public UHDM::VpiListener {
       if (const UHDM::constant* c = dynamic_cast<const UHDM::constant*>(o))
         r.fields[13] = std::to_string(c->VpiConstType());
     }
+    refTarget(o, r.fields[14]);
     recs.push_back(std::move(r));
   }
 };
@@ -462,14 +492,14 @@ int main(int argc, char** argv) {
   if (fullnameMode >= 4) ctx = std::make_unique<PairCtx>(lA.recs, lB.recs);
   int shown = 0;
   std::string firstField;
-  size_t tally[14] = {0};
+  size_t tally[kNumFields] = {0};
   size_t diffObjects = 0;
   bool structural = false;
   for (size_t i = 0; i < n; ++i) {
     const Record& a = lA.recs[i];
     const Record& b = lB.recs[i];
     int first = -1;
-    for (int k = 0; k < 14; ++k)
+    for (int k = 0; k < kNumFields; ++k)
       if (fieldDiffers(a, b, k, fullnameMode, ctx.get())) {
         if (first < 0) first = k;
         ++tally[k];
@@ -502,7 +532,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   std::cout << "fields:";
-  for (int k = 0; k < 14; ++k)
+  for (int k = 0; k < kNumFields; ++k)
     if (tally[k]) std::cout << ' ' << kFields[k] << '=' << tally[k];
   std::cout << " objects_differing=" << diffObjects << (structural ? " (walk diverged)" : "") << '\n';
   std::cout << "STRICT_NOTEQUAL " << firstField << '\n';

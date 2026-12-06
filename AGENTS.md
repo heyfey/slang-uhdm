@@ -20,7 +20,7 @@ A test is EQUAL only when the gate says so: `tests/sweep.sh` builds Surelog's
 golden database for the test (cached), runs slang-uhdm on the same sources,
 and both `uhdm-cmp` (UHDM's structural comparison) and `tools/uhdm-strictcmp`
 (every field uhdm-cmp ignores: names, files, spans, decompile, size, value,
-child order) read the pair equal. The committed baselines under `results/`
+child order, the object every reference is bound to) read the pair equal. The committed baselines under `results/`
 record every row's status **for the pin set of this branch**. A row that
 leaves EQUAL fails the gate. A row that reaches EQUAL is promoted into the
 baseline by the commit that earned it. See `.agents/skills/claim-equal/SKILL.md`.
@@ -171,7 +171,10 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   read as conversions, in the commit that lands the fix. Never edit a row to
   make a gate pass. The one other change is the record of a pin move: the
   commit that moves a pin copies the csvs of the full sweep it measured over
-  `results/` and names the rows the pin moved (bump-matrix skill).
+  `results/` and names the rows the pin moved (bump-matrix skill). A change
+  of what equal means is the user's decision; its commit measures the
+  baselines again the same way and names the rows it opened
+  (`results/opened_by_reference_target.txt` is the one so far).
 - **The four fenced tests** (`tests/FENCED.md`): never run, open, copy, debug
   or spell them, and never print their names. `scripts/fence.py` filters
   any list (it reads the names from the `FENCED=` line of

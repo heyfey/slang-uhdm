@@ -438,7 +438,7 @@ the other said "failing", for the same test. The division of labour now:
 | Tool | Role |
 |---|---|
 | `scripts/verify_golden.py` | THE harness: classification, both corpora, all modes, the `strict` column (uhdm-strictcmp; the `dump` column until 2026-09-24) |
-| `tools/uhdm-strictcmp` | uhdm-cmp's own Compare first (so nothing it rejects can pass), then every judge-blind field per object in walk order: name, def name, full name, file basename, spans, decompile, size, value, const type, child order |
+| `tools/uhdm-strictcmp` | uhdm-cmp's own Compare first (so nothing it rejects can pass), then every judge-blind field per object in walk order: name, def name, full name, file basename, spans, decompile, size, value, const type, child order, and (since 2026-12-06) the target of every reference |
 | `tests/sweep.sh` | the gate: the probe cases, both corpora in both modes, the downstream uhdm2rtlil flow and the sv-tests suite, every row's status against the committed baselines `results/golden_{probe,surelog,uhdm2rtlil,svtests}.csv` and `results/downstream_uhdm2rtlil.csv` (`scripts/compare_results.py`), then the downstream gate |
 | `scripts/converge.sh` | single-test dev microscope; produces `dump.diff` for inspection; same artifact policy |
 | `scripts/run_corpus.sh` | **deprecated** — kept only to reproduce phase-1 CSVs |
@@ -531,6 +531,30 @@ canonicalised by the comparator and is not part of the contract, and the
 identity residue is zero: every `STRICT_NOTEQUAL` row names an emitter site.
 The relabelling changed no uhdm-cmp verdict and no strict verdict (proof and
 gates: `tools/probe/r11u135flip`).
+
+**A reference's target is part of the strict contract (2026-12-06, the
+user's decision).** The listener enters an object once, so a reference
+whose target the walk had already visited (its declaration, almost always)
+added no record for the target, and two databases whose references bind
+different objects read `STRICT_EQUAL`: measured on the equal rows of the
+head, a `ref_obj` bound to a `part_select` where golden binds the variable,
+to an `array_net` where golden binds the `struct_net`, to a `bit_select`
+where golden binds the `bit_var` (every UVM row). A reference bound to
+another object is another database, so the comparator now writes the target
+on the reference's own record (field `actual`: kind, name, file basename
+and span; `-` for none) for every object that holds one: a `ref_obj` and the
+selects derived from it, a `ref_var`, a `ref_module`, a `chandle_var`. A
+`ref_typespec` is not in the list: its typespec is walked under it at every
+reference and compared there, with the copy rule of the paragraphs above.
+The baselines were measured again with the comparator and the head's
+binary, the one change of `results/` that is neither a promotion nor a pin
+move: 291 row-modes left equality on the
+new field and on nothing else (`results/opened_by_reference_target.txt`):
+in the default mode 3 tests of the Surelog suite (BitsSelectedMember,
+BuildUVMPkg, UnpackPort), 8 of uhdm2rtlil, the 148 UVM rows of sv-tests
+that read equal, and 123 probe cases; 57 rows that were already open name
+the new field first or count more objects. Every one of those rows was a difference before the
+comparator read it; no database changed.
 
 Historical: the `dump` column carried run_corpus's byte-identity distinction forward:
 phase-1 `PASS` ≡ `CMP_EQUAL`+`match`, `CMP_ONLY` ≡ `CMP_EQUAL`+`differ`,

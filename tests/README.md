@@ -29,7 +29,8 @@ only when `uhdm-cmp` finds no difference between the two databases AND
 uhdm-cmp's own comparison first (so nothing uhdm-cmp rejects can pass) and
 then walks both databases in the same order comparing the fields uhdm-cmp
 never reads (name, definition name, full name, file basename, the four span
-fields, decompile, size, value, constant type, child order). The `strict`
+fields, decompile, size, value, constant type, child order, and the target
+of every reference: its kind, name, file and span, field `actual`). The `strict`
 column holds its verdict on every pair uhdm-cmp reads equal: `equal`, or
 `differ:<first differing field>(<objects differing>)` (`differ:stage1`,
 `timeout`). Typespec identity (Surelog copies a typespec per use where we

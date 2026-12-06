@@ -949,8 +949,8 @@ func_local_array,default,CMP_EQUAL,,,equal
 func_local_array,testflags,CMP_EQUAL,,,equal
 func_local_array_elem_fold,default,CMP_EQUAL,,,equal
 func_local_array_elem_fold,testflags,CMP_EQUAL,,,equal
-func_local_bitwrite_return,default,CMP_EQUAL,,,equal
-func_local_bitwrite_return,testflags,CMP_EQUAL,,,equal
+func_local_bitwrite_return,default,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
+func_local_bitwrite_return,testflags,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
 func_local_compound_partselect,default,CMP_EQUAL,,,equal
 func_local_compound_partselect,testflags,CMP_EQUAL,,,equal
 func_local_compound_xor,default,CMP_EQUAL,,,equal
@@ -965,8 +965,8 @@ func_local_localparam_inlined,default,CMP_EQUAL,,,equal
 func_local_localparam_inlined,testflags,CMP_EQUAL,,,equal
 func_local_nested_struct_field_write,default,CMP_EQUAL,,,equal
 func_local_nested_struct_field_write,testflags,CMP_EQUAL,,,equal
-func_local_packed2d_outer_partselect,default,CMP_EQUAL,,,equal
-func_local_packed2d_outer_partselect,testflags,CMP_EQUAL,,,equal
+func_local_packed2d_outer_partselect,default,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
+func_local_packed2d_outer_partselect,testflags,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
 func_local_read_before_write_loop,default,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,testflags,CMP_EQUAL,,,equal
 func_local_shadows_genvar,default,CMP_EQUAL,,,equal
@@ -999,8 +999,8 @@ func_nested_case_no_default,default,CMP_NOTEQUAL,decompile:,,
 func_nested_case_no_default,testflags,CMP_NOTEQUAL,decompile:,,
 func_nested_loop_init_outer_var,default,CMP_EQUAL,,,equal
 func_nested_loop_init_outer_var,testflags,CMP_EQUAL,,,equal
-func_noarg_nested,default,CMP_EQUAL,,,equal
-func_noarg_nested,testflags,CMP_EQUAL,,,equal
+func_noarg_nested,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+func_noarg_nested,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
 func_nonansi_local_init,default,CMP_EQUAL,,,equal
 func_nonansi_local_init,testflags,CMP_EQUAL,,,equal
 func_nonansi_local_partsel_write,default,CMP_EQUAL,,,equal
@@ -1317,8 +1317,8 @@ ibex_alu,default,CMP_EQUAL,,,equal
 ibex_alu,testflags,CMP_EQUAL,,,equal
 ibex_branch_predict,default,CMP_EQUAL,,,equal
 ibex_branch_predict,testflags,CMP_EQUAL,,,equal
-ibex_compressed_decoder,default,CMP_EQUAL,,,equal
-ibex_compressed_decoder,testflags,CMP_EQUAL,,,equal
+ibex_compressed_decoder,default,STRICT_NOTEQUAL,differ:actual(14),,differ:actual(14)
+ibex_compressed_decoder,testflags,STRICT_NOTEQUAL,differ:actual(14),,differ:actual(14)
 ibex_controller,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_controller,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_core,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
@@ -1407,12 +1407,12 @@ iface_array_member_struct_one,default,CMP_EQUAL,,,equal
 iface_array_member_struct_one,testflags,CMP_EQUAL,,,equal
 iface_array_modport_drive,default,CMP_EQUAL,,,equal
 iface_array_modport_drive,testflags,CMP_EQUAL,,,equal
-iface_array_of_one_port_passthrough,default,CMP_EQUAL,,,equal
-iface_array_of_one_port_passthrough,testflags,CMP_EQUAL,,,equal
+iface_array_of_one_port_passthrough,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+iface_array_of_one_port_passthrough,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
 iface_array_port,default,CMP_EQUAL,,,equal
 iface_array_port,testflags,CMP_EQUAL,,,equal
-iface_array_port_elem_count_deep,default,CMP_EQUAL,,,equal
-iface_array_port_elem_count_deep,testflags,CMP_EQUAL,,,equal
+iface_array_port_elem_count_deep,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+iface_array_port_elem_count_deep,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
 iface_array_port_elem_member_elem_read,default,CMP_NOTEQUAL,decompile:,,
 iface_array_port_elem_member_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_port_param_size,default,CMP_EQUAL,,,equal
@@ -2925,8 +2925,8 @@ type_param_override_elem_sel,default,CMP_EQUAL,,,equal
 type_param_override_elem_sel,testflags,CMP_EQUAL,,,equal
 type_param_packed_dim,default,CMP_EQUAL,,,equal
 type_param_packed_dim,testflags,CMP_EQUAL,,,equal
-type_param_unpacked_port,default,CMP_EQUAL,,,equal
-type_param_unpacked_port,testflags,CMP_EQUAL,,,equal
+type_param_unpacked_port,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+type_param_unpacked_port,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
 typed_named_pattern,default,CMP_EQUAL,,,equal
 typed_named_pattern,testflags,CMP_EQUAL,,,equal
 typed_net_packed_struct_array,default,CMP_EQUAL,,,equal
@@ -3113,8 +3113,8 @@ unpacked_array_slice_shift_ff,default,CMP_EQUAL,,,equal
 unpacked_array_slice_shift_ff,testflags,CMP_EQUAL,,,equal
 unpacked_array_typedef_packed_elem,default,CMP_EQUAL,,,equal
 unpacked_array_typedef_packed_elem,testflags,CMP_EQUAL,,,equal
-unpacked_asc_field,default,CMP_EQUAL,,,equal
-unpacked_asc_field,testflags,CMP_EQUAL,,,equal
+unpacked_asc_field,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+unpacked_asc_field,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
 unpacked_elem_indexed_slice_lhs,default,CMP_EQUAL,,,equal
 unpacked_elem_indexed_slice_lhs,testflags,CMP_EQUAL,,,equal
 unpacked_elem_packed_row_range_write,default,CMP_EQUAL,,,equal

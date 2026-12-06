@@ -18,7 +18,8 @@ databases are equal. "Equal" is measured, never asserted.
   database. Surelog, UHDM and slang are never patched.
 - **Two comparators must agree.** `uhdm-cmp` (UHDM's own structural compare)
   and `uhdm-strictcmp` (ours), which also compares full names, file names,
-  spans, decompiled text, sizes, values and child order. A pair is EQUAL only
+  spans, decompiled text, sizes, values, child order and the object every
+  reference is bound to. A pair is EQUAL only
   when both say so.
 - **A gated baseline.** `tests/sweep.sh` runs five stages and fails on any row
   that leaves equality against the committed csvs in `results/`. Every commit
@@ -52,7 +53,9 @@ Compatibility matrix below.
 | probe cases, strict | 39813 | 39813 | 35550 | 89.3% |
 
 Counts of the default mode, measured at the commit that recorded the
-baselines of this pin set.
+baselines of this pin set. Since then the strict comparator also compares
+the object every reference is bound to; the rows that opened are recorded
+in `results/opened_by_reference_target.txt` and count as open.
 
 Not claimed:
 
