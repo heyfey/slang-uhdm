@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3896. Cases in the gate: 40921, tied to one law 39670, listed with `?`
+Laws: 3903. Cases in the gate: 40952, tied to one law 39701, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3221;
-laws with cases in the gate: 2894.
+laws with cases in the gate: 2897.
 
 ## 1. Laws
 
@@ -13809,6 +13809,22 @@ laws with cases in the gate: 2894.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r11u185verify r11u190verify
 
+### `genericBoundActualHead596v`
+- commits: none on this branch
+- pass: - (verified by v11u596repro)
+- switches: R11U596_GENBOUND_OFF R11U596_OFF R11V596_HEAD_OFF R11V596_IFACEOWNER_OFF R11V596_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): v11u596repro/cases/VB/v01_head_is_inst v11u596repro/cases/VB/v04_pos_head_is_scope v11u596repro/cases/VB/v07_pos_head_is_inst
+- cases in the evidence (tools/probe/): v11u596repro/cases/VB/a09_mixed_order/dut.sv? v11u596repro/cases/VB/a10_bound_and_unbound/dut.sv? v11u596repro/cases/VB/a12_iface_array_whole/dut.sv? v11u596repro/cases/VB/a14_iface_deeper_gen/dut.sv? v11u596repro/cases/VB/a17_sibling_gen/dut.sv? v11u596repro/cases/VB/a19_wrapper_twice_params/dut.sv? v11u596repro/cases/VB/a20_bind/dut.sv? v11u596repro/cases/VB/a25_three_levels/dut.sv? v11u596repro/cases/VB/a30_generic_port_array/dut.sv? v11u596repro/cases/VB/a31_typed_and_generic_same_inst/dut.sv? v11u596repro/cases/VB/a32_genfor_hier_head/dut.sv? v11u596repro/cases/landing/g01_two_modules_same_iface/dut.sv? v11u596repro/cases/landing/g02_same_module_two_ifaces/dut.sv? v11u596repro/cases/landing/g03_same_module_two_instances_one_type/dut.sv? v11u596repro/cases/landing/g04_two_generic_ports/dut.sv? v11u596repro/cases/landing/g05_generic_and_plain_ports/dut.sv? v11u596repro/cases/landing/g06_passed_down/dut.sv? v11u596repro/cases/landing/g07_param_iface_override/dut.sv? v11u596repro/cases/landing/g08_iface_with_ports/dut.sv? v11u596repro/cases/landing/g09_iface_task/dut.sv? v11u596repro/cases/landing/g10_generate_scope_instance/dut.sv? v11u596repro/cases/landing/g11_generate_owner_outer_iface/dut.sv? v11u596repro/cases/landing/g12_for_generate/dut.sv? v11u596repro/cases/landing/g13_iface_array_element/dut.sv? v11u596repro/cases/landing/g14_positional/dut.sv? v11u596repro/cases/landing/g15_dot_star/dut.sv? v11u596repro/cases/landing/g16_modport_actual/dut.sv? v11u596repro/cases/landing/g17_unused_port/dut.sv? v11u596repro/cases/landing/g18_member_reads/dut.sv? v11u596repro/cases/landing/g19_nonansi/dut.sv? v11u596repro/cases/landing/g20_owner_in_submodule/dut.sv? v11u596repro/cases/landing/g21_iface_in_iface_actual/dut.sv? v11u596repro/cases/landing/g22_program_owner/dut.sv? v11u596repro/cases/landing/g23_iface_struct_member/dut.sv? v11u596repro/cases/landing/g24_uninstantiated_owner/dut.sv? v11u596repro/cases/landing/t06_passed_down_typed_mid/dut.sv? v11u596repro/cases/landing/t06b_passed_down_all_typed/dut.sv? v11u596repro/cases/landing/t06c_mid_generic_no_leaf/dut.sv? v11u596repro/cases/landing/t07_param_iface_typed/dut.sv? v11u596repro/cases/landing/t07b_param_iface_generic_default/dut.sv?
+
+### `genericBoundModuleOwner596v`
+- commits: none on this branch
+- pass: - (verified by v11u596repro)
+- switches: R11U596_GENBOUND_OFF R11U596_OFF R11V596_HEAD_OFF R11V596_IFACEOWNER_OFF R11V596_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): v11u596repro/cases/VB/v06_owner_module
+- cases in the evidence (tools/probe/): v11u596repro/cases/VB/a09_mixed_order/dut.sv? v11u596repro/cases/VB/a10_bound_and_unbound/dut.sv? v11u596repro/cases/VB/a12_iface_array_whole/dut.sv? v11u596repro/cases/VB/a14_iface_deeper_gen/dut.sv? v11u596repro/cases/VB/a17_sibling_gen/dut.sv? v11u596repro/cases/VB/a19_wrapper_twice_params/dut.sv? v11u596repro/cases/VB/a20_bind/dut.sv? v11u596repro/cases/VB/a25_three_levels/dut.sv? v11u596repro/cases/VB/a30_generic_port_array/dut.sv? v11u596repro/cases/VB/a31_typed_and_generic_same_inst/dut.sv? v11u596repro/cases/VB/a32_genfor_hier_head/dut.sv? v11u596repro/cases/landing/g01_two_modules_same_iface/dut.sv? v11u596repro/cases/landing/g02_same_module_two_ifaces/dut.sv? v11u596repro/cases/landing/g03_same_module_two_instances_one_type/dut.sv? v11u596repro/cases/landing/g04_two_generic_ports/dut.sv? v11u596repro/cases/landing/g05_generic_and_plain_ports/dut.sv? v11u596repro/cases/landing/g06_passed_down/dut.sv? v11u596repro/cases/landing/g07_param_iface_override/dut.sv? v11u596repro/cases/landing/g08_iface_with_ports/dut.sv? v11u596repro/cases/landing/g09_iface_task/dut.sv? v11u596repro/cases/landing/g10_generate_scope_instance/dut.sv? v11u596repro/cases/landing/g11_generate_owner_outer_iface/dut.sv? v11u596repro/cases/landing/g12_for_generate/dut.sv? v11u596repro/cases/landing/g13_iface_array_element/dut.sv? v11u596repro/cases/landing/g14_positional/dut.sv? v11u596repro/cases/landing/g15_dot_star/dut.sv? v11u596repro/cases/landing/g16_modport_actual/dut.sv? v11u596repro/cases/landing/g17_unused_port/dut.sv? v11u596repro/cases/landing/g18_member_reads/dut.sv? v11u596repro/cases/landing/g19_nonansi/dut.sv? v11u596repro/cases/landing/g20_owner_in_submodule/dut.sv? v11u596repro/cases/landing/g21_iface_in_iface_actual/dut.sv? v11u596repro/cases/landing/g22_program_owner/dut.sv? v11u596repro/cases/landing/g23_iface_struct_member/dut.sv? v11u596repro/cases/landing/g24_uninstantiated_owner/dut.sv? v11u596repro/cases/landing/t06_passed_down_typed_mid/dut.sv? v11u596repro/cases/landing/t06b_passed_down_all_typed/dut.sv? v11u596repro/cases/landing/t06c_mid_generic_no_leaf/dut.sv? v11u596repro/cases/landing/t07_param_iface_typed/dut.sv? v11u596repro/cases/landing/t07b_param_iface_generic_default/dut.sv?
+
 ### `genericClassNoDefaultListed408`
 - commits: 2aa103d14
 - pass: r11u408repro (verified by v11u408repro)
@@ -13819,12 +13835,29 @@ laws with cases in the gate: 2894.
 - cases in the evidence (tools/probe/): r11u408repro/cases/GC/gc04/dut.sv v11u408repro/cases/VG/vg02/dut.sv v11u408repro/cases/VG/vg07/dut.sv v11u408repro/cases/VG/vg08/dut.sv v11u408repro/cases/VG/vg11/dut.sv v11u408repro/cases/VG/vg14/dut.sv v11u408repro/cases/VG/vg16/dut.sv
 - also mentioned by: r11u436repro
 
+### `genericIfacePort`
+- commits: none on this branch
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+- also mentioned by: r11u596repro
+
 ### `genericIfacePortNameMatch`
 - commits: none on this branch
 - pass: r10imex_repro
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(7)
 - cases in the gate (tests/probe/): r10imex_repro/t2 r10imex_repro/t3? r10imex_repro/t4 r10imex_repro/t5
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u596repro
+
+### `genericIfacePortPositional`
+- commits: none on this branch
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+- also mentioned by: r11u596repro
 
 ### `genericIfacePortPositionalNoView`
 - commits: none on this branch
@@ -13841,6 +13874,7 @@ laws with cases in the gate: 2894.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u412repro/cases/GI/gi01 r11u412repro/cases/GI/gi02 r11u412repro/cases/GI/gi03 r11u412repro/cases/GI/gi04 r11u412repro/cases/GI/gi06 v11u412repro/cases/VG/vg01 v11u412repro/cases/VG/vg02 v11u412repro/cases/VG/vg04
 - cases in the evidence (tools/probe/): r11u412repro/cases/GI/gi05/dut.sv v11u412repro/cases/VG/vg03/dut.sv
+- also mentioned by: r11u596repro
 
 ### `genericIfcPortRunSharedTs454`
 - commits: 7b76f0685
@@ -13868,7 +13902,23 @@ laws with cases in the gate: 2894.
 - source: src/ModuleEmit.cpp(4) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u176repro/cases/PG/g05_generic_pos r11u176repro/cases/PG/g10_mod_generic_pos r11u176repro/cases/PG/g17_mod_generic_named_plain r11u176repro/cases/PG/g18_mod_generic_named_plain_two r11u185verify/cases/GV/v03_pos_array_elem r11u185verify/cases/GV/v14_two_generic_control v11u176repro/cases/GV/v01_generic_named_plain v11u176repro/cases/GV/v03_generic_param_iface v11u176repro/cases/GV/v04_two_views_one_inst v11u176repro/cases/GV/v05_nets_and_vars v11u176repro/cases/GV/v06_generic_plain_positional v11u176repro/cases/GV/v07_generic_plain_procedural v11u176repro/cases/GV/v09_generic_plain_gen_inside v11u176repro/cases/GV/v10_typed_plain_named v11u176repro/cases/GV/v11_generic_shorthand
 - cases in the evidence (tools/probe/): r11u176repro/cases/PG/g19_generic_named_in_genblock/dut.sv r11u176repro/cases/PG/g20_generic_named_two_levels/dut.sv r11u185verify/cases/GV/v01_named_array_elem/dut.sv r11u185verify/cases/GV/v02_named_array_elem_mp/dut.sv r11u185verify/cases/GV/v04_param_iface_named_plain/dut.sv r11u185verify/cases/GV/v06_named_plain_nets_param/dut.sv r11u185verify/cases/GV/v07_typed_then_generic/dut.sv r11u185verify/cases/GV/v08_modport_then_generic/dut.sv r11u185verify/cases/GV/v09_chain_through_generic/dut.sv r11u185verify/cases/GV/v10_prog_typed_then_generic/dut.sv r11u185verify/cases/GV/v11_typed_then_generic_mpconn/dut.sv r11u185verify/cases/GV/v12_generic_typed_generic/dut.sv r11u185verify/cases/GV/v13_logic_between_control/dut.sv r11u185verify/cases/GV/v15_typed_then_generic_multiline/dut.sv
-- also mentioned by: r11u185verify
+- also mentioned by: r11u185verify r11u596repro
+
+### `genericPortBoundByConn596`
+- commits: none on this branch
+- pass: r11u596repro (verified by v11u596repro)
+- switches: R11U596_GENBOUND_OFF R11U596_OFF R11V596_HEAD_OFF R11V596_IFACEOWNER_OFF R11V596_OFF
+- source: src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u596repro/cases/GB/gb01_named_plain r11u596repro/cases/GB/gb02_named_mpconn r11u596repro/cases/GB/gb03_pos_plain r11u596repro/cases/GB/gb04_pos_mpconn r11u596repro/cases/GB/gb07_implicit r11u596repro/cases/GB/gb10_both_in_gen r11u596repro/cases/GB/gb13_two_insts r11u596repro/cases/GB/gb15_run_two r11u596repro/cases/GB/gb16_typed_ctl r11u596repro/cases/GB/gb17_two_levels_bound r11u596repro/cases/GB/gb18_genfor_both v11u596repro/cases/VB/a03_param_default v11u596repro/cases/VB/a04_param_override v11u596repro/cases/VB/a05_generic_and_typed v11u596repro/cases/VB/a06_same_inst_two_ports v11u596repro/cases/VB/a07_same_inst_two_mods v11u596repro/cases/VB/a08_rich_iface v11u596repro/cases/VB/a15_inst_deeper_gen_iface_in_gen v11u596repro/cases/VB/a16_unnamed_gen v11u596repro/cases/VB/a18_case_gen v11u596repro/cases/VB/a21_modport_task v11u596repro/cases/VB/a22_never_used v11u596repro/cases/VB/a23_pos_mixed_bound_unbound v11u596repro/cases/VB/a27_two_tops v11u596repro/cases/VB/a28_genfor_iface_outside v11u596repro/cases/VB/a29_pos_modport_conn_snk v11u596repro/cases/VB/a33_iface_param_generic_and_typed
+- cases in the evidence (tools/probe/): r11u596repro/cases/GB/gb05_mpport_named/dut.sv r11u596repro/cases/GB/gb06_mpport_pos/dut.sv r11u596repro/cases/GB/gb09_inst_in_gen/dut.sv r11u596repro/cases/GB/gb11_passthrough/dut.sv r11u596repro/cases/GB/gb12_array_elem/dut.sv r11u596repro/cases/GB/gb14_program/dut.sv r11u596repro/cases/GB/gb19_hier_actual/dut.sv v11u596repro/cases/VB/a02_hier_down/dut.sv v11u596repro/cases/VB/a09_mixed_order/dut.sv? v11u596repro/cases/VB/a10_bound_and_unbound/dut.sv? v11u596repro/cases/VB/a11_inst_array_owner/dut.sv v11u596repro/cases/VB/a12_iface_array_whole/dut.sv? v11u596repro/cases/VB/a13_iface_in_iface/dut.sv v11u596repro/cases/VB/a14_iface_deeper_gen/dut.sv? v11u596repro/cases/VB/a17_sibling_gen/dut.sv? v11u596repro/cases/VB/a19_wrapper_twice_params/dut.sv? v11u596repro/cases/VB/a20_bind/dut.sv? v11u596repro/cases/VB/a25_three_levels/dut.sv? v11u596repro/cases/VB/a30_generic_port_array/dut.sv? v11u596repro/cases/VB/a31_typed_and_generic_same_inst/dut.sv? v11u596repro/cases/VB/a32_genfor_hier_head/dut.sv? v11u596repro/cases/VB/v02_head_is_scope/dut.sv v11u596repro/cases/VB/v03_root_head/dut.sv v11u596repro/cases/VB/v05_owner_iface/dut.sv v11u596repro/cases/landing/g01_two_modules_same_iface/dut.sv? v11u596repro/cases/landing/g02_same_module_two_ifaces/dut.sv? v11u596repro/cases/landing/g03_same_module_two_instances_one_type/dut.sv? v11u596repro/cases/landing/g04_two_generic_ports/dut.sv? v11u596repro/cases/landing/g05_generic_and_plain_ports/dut.sv? v11u596repro/cases/landing/g06_passed_down/dut.sv? v11u596repro/cases/landing/g07_param_iface_override/dut.sv? v11u596repro/cases/landing/g08_iface_with_ports/dut.sv? v11u596repro/cases/landing/g09_iface_task/dut.sv? v11u596repro/cases/landing/g10_generate_scope_instance/dut.sv? v11u596repro/cases/landing/g11_generate_owner_outer_iface/dut.sv? v11u596repro/cases/landing/g12_for_generate/dut.sv? v11u596repro/cases/landing/g13_iface_array_element/dut.sv? v11u596repro/cases/landing/g14_positional/dut.sv? v11u596repro/cases/landing/g15_dot_star/dut.sv? v11u596repro/cases/landing/g16_modport_actual/dut.sv? v11u596repro/cases/landing/g17_unused_port/dut.sv? v11u596repro/cases/landing/g18_member_reads/dut.sv? v11u596repro/cases/landing/g19_nonansi/dut.sv? v11u596repro/cases/landing/g20_owner_in_submodule/dut.sv? v11u596repro/cases/landing/g21_iface_in_iface_actual/dut.sv? v11u596repro/cases/landing/g22_program_owner/dut.sv? v11u596repro/cases/landing/g23_iface_struct_member/dut.sv? v11u596repro/cases/landing/g24_uninstantiated_owner/dut.sv? v11u596repro/cases/landing/t06_passed_down_typed_mid/dut.sv? v11u596repro/cases/landing/t06b_passed_down_all_typed/dut.sv? v11u596repro/cases/landing/t06c_mid_generic_no_leaf/dut.sv? v11u596repro/cases/landing/t07_param_iface_typed/dut.sv? v11u596repro/cases/landing/t07b_param_iface_generic_default/dut.sv?
+
+### `genericPortNoMp574`
+- commits: none on this branch
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+- also mentioned by: r11u596repro
 
 ### `genvarCastTgtUnsupTs411`
 - commits: c64f995fd
@@ -19784,6 +19834,14 @@ laws with cases in the gate: 2894.
 - cases in the gate (tests/probe/): r10uvm215repro/a_kinds r10uvm215repro/e_virtual
 - cases in the evidence (tools/probe/): r10uvm215repro/grid215/b_views.sv r10uvm215repro/grid215/c_topology.sv r10v215repro/armsv215/v1_generic.sv
 - also mentioned by: r10uvm217repro
+
+### `modportNeedsSimplePortNo`
+- commits: none on this branch
+- pass: -
+- source: not in the source
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+- also mentioned by: r11u596repro
 
 ### `modportNeedsSimplePortNoGenericFallback215v`
 - commits: 48199935c
@@ -34929,6 +34987,7 @@ lists it under the law).
 | r11u593repro |  | `progKeepsContAssigns593` | 96 | 22 |
 | r11u594repro |  | `ctrlStmtParentedEarly594` `droppedArgBlockLocalBinds594` `loopCondIsWindow594` | 78 | 7 |
 | r11u595repro |  | `classImplementsList595` `foreachIfaceClassIsClass595` `ifaceBodyGenericClassListed595` `ifaceClassExtendsBase595` `ifaceClassListed595` `ifaceClsRetVarAtType595` `ifaceMethodProto595` `ifaceProtoFormalWriter595` `ifaceScopedTdResolves595` | 50 | 10 |
+| r11u596repro |  | `genericPortBoundByConn596` | 11 | 7 |
 | r11u59repro |  | `patElabNoMask59` | 0 | 6 |
 | r11u5repro |  |  | 2 | 1 |
 | r11u60repro |  | `modDefImportPkgSelFlat60` | 2 | 6 |
@@ -35385,6 +35444,7 @@ lists it under the law).
 | v11u593repro | r11u593repro | `progFillUnsized593` `progKeepsContAssigns593` `progTopDeclOrder593` | 58 | 45 |
 | v11u594repro | r11u594repro | `castOperandBareInCallArg594v` `ctrlStmtParentedEarly594` `droppedArgBlockLocalBinds594` `ipsBoundOperandBare594v` `loopCondIsWindow594` | 135 | 32 |
 | v11u595repro | r11u595repro | `classImplementsList595` `foreachIfaceClassIsClass595` `ifaceBodyGenericClassListed595` `ifaceClassExtendsBase595` `ifaceClassListed595` `ifaceClsRetVarAtType595` `ifaceMethodProto595` `ifaceProtoFormalWriter595` `ifaceScopedTdResolves595` `ifaceScopedTdTarget595v` | 75 | 57 |
+| v11u596repro | r11u596repro | `genericBoundActualHead596v` `genericBoundModuleOwner596v` `genericPortBoundByConn596` | 20 | 46 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

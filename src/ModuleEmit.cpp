@@ -2311,6 +2311,113 @@ static const slang::ast::InterfacePortSymbol* genericRunHead454(
         return nullptr;
     return &ports[0]->as<InterfacePortSymbol>();
 }
+// § genericPortBoundByConn596 — Surelog v1.94 (1ad92b5d21, NetlistElaboration
+// .cpp genericInterfacePortDef + getInterfaceInstance_(…, positional=true))
+// binds a GENERIC interface port (`interface p`, `interface.mp p`) in each
+// ELABORATED instance to the interface instance that instance connects, and
+// elaborates it through the typed-interface-port (or typed-modport) branch:
+// the elaborated module lists no net for it, its LowConn binds the port view,
+// the view is a fresh interface instance with its own members, the connected
+// instance lists its members once.  The compile-time objects are untouched:
+// the definition view keeps the net-backed port, and the elaborated port's
+// vpiTypedef keeps the unsupported_typespec named by the port.  The predicate
+// is the elaborated connection: the actual names an interface INSTANCE
+// declared in the instantiating scope itself (getAllSubInstances of the
+// parent: named `.p(i)`, `.p(i.mp)`, positional `(i)`, implicit `.p`); an
+// interface declared in an enclosing scope, an element of an interface array
+// and a port of the instantiating module are not sub-instances of the parent
+// and keep the old form.  Called only where the port is an unbound generic
+// port of ours (no modport in the header, no name match).  ABSTAINS on the
+// `interface.mp p` form (its definition view already differs, GB gb05/gb06).
+// Grid tools/probe/r11u596repro (CLAUSES).  Switch R11U596_GENBOUND_OFF.
+static bool genericPortBoundByConn596(const slang::ast::InterfacePortSymbol& ip) {
+    using namespace slang::ast;
+    if (!lawOn(596, "R11U596_GENBOUND_OFF"))
+        return false;
+    auto* sc = ip.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto* owner = sc->asSymbol().as<InstanceBodySymbol>().parentInstance;
+    if (!owner)
+        return false;
+    auto conn = ip.getConnection();
+    if (!conn.first || conn.first->kind != SymbolKind::Instance)
+        return false;
+    if (conn.first->getParentScope() != owner->getParentScope())
+        return false;
+    // § genericBoundModuleOwner596v (verifier of pass 596) — an INTERFACE
+    // instance owning the generic port (`interface w (interface inner)`) is
+    // not bound: golden keeps the elaborated net `work@top.w.inner` and the
+    // connected instance's doubled variable list, as on the base (pair
+    // tests/probe/v11u596repro/cases/VB/v06_owner_module, bound, against
+    // tools/probe/v11u596repro/cases/VB/v05_owner_iface, unbound: the two
+    // sources differ in the `module`/`interface` keyword alone).
+    // Switch R11V596_IFACEOWNER_OFF.
+    if (fixOn(596, "R11V596_IFACEOWNER_OFF") &&
+        owner->getDefinition().definitionKind == DefinitionKind::Interface)
+        return false;
+    // § genericBoundActualHead596v (verifier of pass 596) — the actual AS
+    // WRITTEN must name the connected instance by its first identifier:
+    // `i`, `i.mp`, the implicit `.p`.  A hierarchical path whose head is
+    // another name (`top.i`, `$root.top.i`, named or positional) resolves to
+    // the same instance in slang but golden leaves the port unbound (net,
+    // no view, doubled list), as on the base (pair
+    // tests/probe/v11u596repro/cases/VB/v01_head_is_inst against
+    // tools/probe/v11u596repro/cases/VB/v02_head_is_scope: `.p(c0)` /
+    // `.p(top.c0)`; positional v04_pos_head_is_scope was EQUAL on the base).
+    // Switch R11V596_HEAD_OFF.
+    if (fixOn(596, "R11V596_HEAD_OFF")) {
+        auto* isyn = owner->getSyntax();
+        if (!isyn || isyn->kind != syntax::SyntaxKind::HierarchicalInstance)
+            return false;
+        auto& hi = isyn->as<syntax::HierarchicalInstanceSyntax>();
+        const syntax::ExpressionSyntax* ax = nullptr;
+        bool implicitName = false;
+        size_t pidx = 0, k = 0;
+        bool found = false;
+        for (auto* pb : owner->body.getPortList()) {
+            if (pb == &ip) {
+                found = true;
+                break;
+            }
+            pidx++;
+        }
+        for (auto* c : hi.connections) {
+            if (c->kind == syntax::SyntaxKind::NamedPortConnection) {
+                auto& npc = c->as<syntax::NamedPortConnectionSyntax>();
+                if (npc.name.valueText() == ip.name) {
+                    ax = connActualSyntax(npc.expr);
+                    implicitName = !npc.expr;
+                    break;
+                }
+            }
+            else if (c->kind == syntax::SyntaxKind::OrderedPortConnection ||
+                     c->kind == syntax::SyntaxKind::EmptyPortConnection) {
+                if (found && k == pidx) {
+                    if (c->kind == syntax::SyntaxKind::OrderedPortConnection)
+                        ax = connActualSyntax(
+                            c->as<syntax::OrderedPortConnectionSyntax>().expr);
+                    break;
+                }
+                k++;
+            }
+        }
+        std::string_view head;
+        if (implicitName)
+            head = ip.name;
+        else if (ax) {
+            const syntax::SyntaxNode* n = ax;
+            while (n && n->kind == syntax::SyntaxKind::ScopedName)
+                n = n->as<syntax::ScopedNameSyntax>().left;
+            if (n && n->kind == syntax::SyntaxKind::IdentifierName)
+                head = n->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+        }
+        if (head != conn.first->name)
+            return false;
+    }
+    lawTrace(596, "§ genericPortBoundByConn596", std::string(ip.name));
+    return true;
+}
 namespace {
 struct CastClone176 {
     std::vector<UHDM::cont_assign*>* cas;
@@ -22748,7 +22855,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         // § genericIfacePortNameMatch — a name-MATCHED generic port is a real
         // interface port in the elab view: no net at all (r10imex_repro/t4
         // work@top.u_np lists none, while the unmatched work@top.u_gp does).
-        if (!isUnboundGenericIfacePort(ipg))
+        if (!(isUnboundGenericIfacePort(ipg) && !genericPortBoundByConn596(ipg)))
             continue;
         std::string gfull = prefix + "." + std::string(ipg.name);
         auto* ng = s.MakeLogic_net();
@@ -25713,7 +25820,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // § genericAfterTypedIfacePortTyped185v: a port Surelog
                 // types from its predecessor takes neither generic leg.
                 const bool inh185 = genericInheritsIfaceType185v(ip);
-                if (isUnboundGenericIfacePort(ip) && !inh185 &&
+                if ((isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) && !inh185 &&
                     lawOn(176, "R11U176_GENMPLOC_OFF") &&
                     findConnSyntax(inst, ip.name)) {
                     auto gconn176 = ip.getConnection();
@@ -25729,7 +25836,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // OneNetModPortGeneric `obs` 19:16-19:29; grid PG g17).
                 // Switch R11U176_GENPLAINLOC_OFF.
                 bool genPlainNamed176 = false;
-                if (!genMpNamed176 && isUnboundGenericIfacePort(ip) && !inh185 &&
+                if (!genMpNamed176 && (isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) && !inh185 &&
                     lawOn(176, "R11U176_GENPLAINLOC_OFF")) {
                     auto gconn176 = ip.getConnection();
                     genPlainNamed176 = gconn176.first && !gconn176.second &&
@@ -25765,7 +25872,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // its LowConn is NAMED by the port and binds the module's own
                 // logic_net (r10imex_repro/t7 u_pp/u_mp; the named twins bind
                 // the port view / the modport and carry no name).
-                if (isUnboundGenericIfacePort(ip) &&
+                if ((isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) &&
                     !findConnSyntax(inst, ip.name)) {
                     lc->VpiName(ip.name);
                     if (auto nit9 = topNets.find(portBase);
@@ -26398,7 +26505,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // pairs plain/modport actuals against positional/named connections
             // in one file: `.gen(inst)` and `.gen(inst.A)` each get a view,
             // `(inst)` and `(inst.A)` get none and keep the net LowConn.
-            if (isUnboundGenericIfacePort(ip) && !findConnSyntax(inst, ip.name))
+            if ((isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) && !findConnSyntax(inst, ip.name))
                 continue;
             if (conn.first && conn.first->kind == SymbolKind::Instance) {
                 // A GENERIC port declares no modport, so the RESTRICTION rides
@@ -26424,7 +26531,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // which Surelog compiled at rc=4 (`Undefined type "if.mpc"`).
                 bool connMpFromConn9 = false;
                 if (connMp9.empty() && conn.second &&
-                    isUnboundGenericIfacePort(ip)) {
+                    (isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip))) {
                     connMp9 = std::string(conn.second->name);
                     connMpFromConn9 = true;
                 }
@@ -26463,7 +26570,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     return umod;
                 };
                 const bool savedGen574 = genericPortNoMp574();
-                genericPortNoMp574() = isUnboundGenericIfacePort(ip) && connMp9.empty();
+                genericPortNoMp574() = (isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) && connMp9.empty();
                 auto* ii = emitInterfaceInstance(
                     conn.first->as<InstanceSymbol>(),
                     prefix + "." + std::string(portBase->name), m, &topNets, &instRefs,
@@ -26485,7 +26592,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // A name-MATCHED generic port takes the PLAIN-port arm below
                 // instead (double listing, LowConn -> the view, parent
                 // dropped) — r10imex_repro/t4+t5.
-                bool genericPort9 = isUnboundGenericIfacePort(ip);
+                bool genericPort9 = (isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip));
                 // § genericPlainNamedView176, the VARIABLES face (r11u176) —
                 // for a GENERIC port connected BY NAME to a plain interface
                 // instance, NetlistElaboration hands elab_interface_ the
@@ -30123,7 +30230,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         // Only the UNBOUND form is a net to
                                         // Surelog (§ genericIfacePortNameMatch).
                                         if (bip9 &&
-                                            isUnboundGenericIfacePort(*bip9)) {
+                                            (isUnboundGenericIfacePort(*bip9) && !genericPortBoundByConn596(*bip9))) {
                                             if (parentNets)
                                                 if (auto nig9 =
                                                         parentNets->find(bs9);
@@ -66914,7 +67021,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             // (r10imex_repro/t4: work@top.u_np.I reads the `np u_np (inst.A)`
             // line 27, work@top.u_gn.gen reads `module gn` line 21).
             if (c8.first == &inst && c8.second &&
-                isUnboundGenericIfacePort(ip9))
+                (isUnboundGenericIfacePort(ip9) && !genericPortBoundByConn596(ip9)))
                 genPort9 = &ip9;
         }
         // § ifaceIfaceTypedPort — a view materialised INSIDE an interface (an
@@ -68823,7 +68930,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             // name-matched `interface I` port with a plain `.I(inst)`
             // connection lists its variables ONCE on both views).
             if (c9.first == &inst && !c9.second &&
-                isUnboundGenericIfacePort(ip9))
+                (isUnboundGenericIfacePort(ip9) && !genericPortBoundByConn596(ip9)))
                 dblVars9 = true;
         }
     }
@@ -68839,7 +68946,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         bool posSeen412 = false;
         dblVars9 = boundToPlainGenericIfacePort(
             inst, [this, posOnce412, &posSeen412](const InterfacePortSymbol& ip9) {
-                if (!isUnboundGenericIfacePort(ip9))
+                if (!(isUnboundGenericIfacePort(ip9) && !genericPortBoundByConn596(ip9)))
                     return false;
                 if (posOnce412)
                     if (auto* ps412 = ip9.getParentScope();

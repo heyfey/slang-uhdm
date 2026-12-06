@@ -1,0 +1,17 @@
+# Clause table of pass 596 (tools/probe/r11u596repro/README.md, "Clauses").
+# Cases under tests/probe/r11u596repro read STRICT_EQUAL on the pass binary;
+# cases under tools/probe/r11u596repro are residues (golden's side of a pair).
+genericPortBoundByConn596 | B | the connection is an interface instance declared in the instantiating scope itself (conn.first->getParentScope() == owner->getParentScope()): an interface declared in an enclosing scope keeps the unbound form | tests/probe/r11u596repro/cases/GB/gb10_both_in_gen | tools/probe/r11u596repro/cases/GB/gb09_inst_in_gen
+genericPortBoundByConn596 | B | an element of an interface array is not an instance of the instantiating scope (its parent scope is the array) | tests/probe/r11u596repro/cases/GB/gb01_named_plain | tools/probe/r11u596repro/cases/GB/gb12_array_elem
+genericPortBoundByConn596 | B | a port of the instantiating module (pass-through) is not an instance of the scope; a local interface instance at the same depth is | tests/probe/r11u596repro/cases/GB/gb17_two_levels_bound | tools/probe/r11u596repro/cases/GB/gb11_passthrough
+genericPortBoundByConn596 | A | the `interface.mp p` header form (not an unbound generic port of ours; its definition view already differs) | tools/probe/r11u596repro/cases/GB/gb05_mpport_named | tools/probe/r11u596repro/cases/GB/gb06_mpport_pos
+genericPortBoundByConn596 | A | a hierarchical actual into a generate block (`.p(g.i)`): golden binds the port to the generate scope itself (defName work@top.g) | tools/probe/r11u596repro/cases/GB/gb19_hier_actual
+# Verifier of pass 596 (tools/probe/v11u596repro/README.md): two clauses the
+# held-out grid found missing (each a pristine-right, patched-wrong cell), and
+# two abstentions the implementer's table did not name.
+genericBoundActualHead596v | B | the actual as written names the connected instance by its first identifier (`i`, `i.mp`, implicit `.p`); a hierarchical path with another head (`top.i`, `$root.top.i`) stays unbound | tests/probe/v11u596repro/cases/VB/v01_head_is_inst | tools/probe/v11u596repro/cases/VB/v02_head_is_scope
+genericBoundActualHead596v | B | the same head rule on a positional actual: `(c0, ...)` binds, `(top.c0, ...)` stays unbound (EQUAL on the base, broken by the unfixed law) | tests/probe/v11u596repro/cases/VB/v07_pos_head_is_inst | tests/probe/v11u596repro/cases/VB/v04_pos_head_is_scope
+genericBoundActualHead596v | B | the same head rule on `$root`: `.p(c0)` binds, `.p($root.top.c0)` stays unbound | tests/probe/v11u596repro/cases/VB/v01_head_is_inst | tools/probe/v11u596repro/cases/VB/v03_root_head
+genericBoundModuleOwner596v | B | the instance owning the generic port is not an interface (`interface w (interface p)` stays unbound) | tests/probe/v11u596repro/cases/VB/v06_owner_module | tools/probe/v11u596repro/cases/VB/v05_owner_iface
+genericPortBoundByConn596 | A | a hierarchical actual whose head names ANOTHER instance of the scope (a module instance `.p(h.i)`, an interface instance `.p(o.i)`, a generate scope `.p(g.i)`): golden binds the port to the instance the head names (defName work@holder / work@outer / work@top.g); the law keeps the base | tools/probe/v11u596repro/cases/VB/a02_hier_down | tools/probe/v11u596repro/cases/VB/a13_iface_in_iface
+genericPortBoundByConn596 | A | the owner is an element of an instance array (`sink s [2] (.p(i))`): golden binds each element; the law (owner's parent scope is the array) keeps the base | tools/probe/v11u596repro/cases/VB/a11_inst_array_owner
