@@ -23,9 +23,23 @@ if [ -n "${SWEEP_LANDING:-}" ]; then
     touch "$D/landing.wait"
     exec flock "$D/heavy.lock" sh -c 'rm -f "$0/landing.wait"; exec "$@"' "$D" "$@"
 fi
+# The pollers go in the order they came: each leaves a ticket named by its
+# arrival time, and only the oldest ticket of a live process tries the lock.
+# Without it the lock went to whichever poller woke first (measured: one
+# gate waited 60 minutes while three later ones ran).
+Q="$D/queue"; mkdir -p "$Q"
+T="$(date +%s%N).$$"; : > "$Q/$T"; trap 'rm -f "$Q/$T"' EXIT
 exec 9>>"$D/heavy.lock"
 while :; do
     while [ -n "$(find "$D/landing.wait" -mmin -120 2>/dev/null)" ]; do sleep 20; done
-    if flock -n 9; then "$@"; exit $?; fi   # the command's own status, whatever it is
-    sleep $((5 + RANDOM % 10))
+    first=
+    for t in $(ls "$Q" | sort); do
+        if kill -0 "${t##*.}" 2>/dev/null; then first=$t; break; fi
+        rm -f "$Q/$t"   # its process is gone
+    done
+    if [ "$first" = "$T" ] && flock -n 9; then
+        rm -f "$Q/$T"
+        "$@"; exit $?   # the command's own status, whatever it is
+    fi
+    sleep 5
 done
