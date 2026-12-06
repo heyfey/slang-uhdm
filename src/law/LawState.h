@@ -1468,4 +1468,19 @@ inline int& ipsBoundDepth594v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 595
+// § classImplementsList595 / § ifaceClassExtendsBase595: every class_defn
+// emitted for a class whose header writes an `implements` list (or an
+// interface class whose header writes an `extends` list), with its slang
+// class, in emission order; drained after every class_defn exists
+// (UhdmExporter::drainPendingExtends).
+struct PendingImpl595 {
+    UHDM::class_defn* cd;
+    const void* cls;  // const slang::ast::ClassType*
+};
+inline std::vector<PendingImpl595>& pendingImpl595() {
+    static std::vector<PendingImpl595> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

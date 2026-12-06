@@ -1,0 +1,23 @@
+# Clause table of pass 595 (tools/probe/r11u595repro/README.md, "Clauses").
+# Cases under tests/probe/r11u595repro read STRICT_EQUAL on the pass binary;
+# cases under tools/probe/r11u595repro are residues (golden does the same just
+# outside the clause, or a later cluster).
+ifaceClassListed595 | B | cls.isInterface: the class_defn of an `interface class` is listed (package, module, $unit, interface, program), vpiVirtual, no start line/column, where a `virtual class` keeps its start | tests/probe/r11u595repro/cases/L/l01_unit | tests/probe/r11u595repro/cases/L/l06_virtual_twin
+ifaceClassListed595 | B | cls.isInterface: vpiVirtual on the interface class, none on a plain class | tests/probe/r11u595repro/cases/L/l01_unit | tests/probe/r11u595repro/cases/L/l07_plain_twin
+ifaceMethodProto595 | B | the prototype's class is an interface class: spans `function`/`task` to `)`, no vpiVirtual, no vpiDPIPure | tests/probe/r11u595repro/cases/M/m01_iface | tests/probe/r11u595repro/cases/M/m02_virtual_twin
+classImplementsList595 | B | the class header writes an implements list (an interface class: an extends list) | tests/probe/r11u595repro/cases/I/i01_one | tests/probe/r11u595repro/cases/I/i16_no_implements_twin
+classImplementsList595 | B | one extends per name in the WRITTEN order | tests/probe/r11u595repro/cases/I/i02_two | tests/probe/r11u595repro/cases/I/i03_two_reversed
+classImplementsList595 | B | the span is the name's FIRST identifier (the package's for a scoped name), the name is the identifiers joined by `::` | tests/probe/r11u595repro/cases/I/i05_scoped_long | tests/probe/r11u595repro/cases/I/i17_imported_long
+classImplementsList595 | B | a parameter assignment is dropped from the name and the span | tests/probe/r11u595repro/cases/I/i07_param | tests/probe/r11u595repro/cases/I/i18_param_default
+classImplementsList595 | B | only the class's own clause: a class that extends an implementing base lists nothing | tests/probe/r11u595repro/cases/I/i08_base_only | tests/probe/r11u595repro/cases/I/i09_extends_and_implements
+ifaceClassExtendsBase595 | B | an interface class's extends list also gives vpiExtends and vpiDerivedClasses on each extended class | tests/probe/r11u595repro/cases/E/e01_one | tests/probe/r11u595repro/cases/E/e08_no_extends_twin
+ifaceClassExtendsBase595 | B | vpiExtends keeps the last name in written-name order, not the written order | tests/probe/r11u595repro/cases/E/e02_KJ | tests/probe/r11u595repro/cases/E/e03_JK
+ifaceClassExtendsBase595 | B | not the declaration order of the extended classes | tests/probe/r11u595repro/cases/E/e03_JK | tests/probe/r11u595repro/cases/E/e04_JK_Jfirst
+ifaceClsRetVarAtType595 | A | the return's scoped prefix is an INTERFACE class (inherited from § ifaceClsScopedArgUnsup414's gate); golden spans the class_var over the written `vc::T` and binds unsupported_typespec for a virtual class too | tools/probe/r11u595repro/cases/R/r02_virtual_ret
+ifaceProtoFormalWriter595 | B | an interface class's pure prototype formal written as a $unit struct typedef writes the typedef's span | tests/probe/r11u595repro/cases/W/w01_iface_proto_writer | tests/probe/r11u595repro/cases/W/w02_iface_no_proto
+foreachIfaceClassIsClass595 | B | a foreach array named like an interface class binds the class (class_var over class_typespec) | tests/probe/r11u595repro/cases/F/f01_iface_named_array | tests/probe/r11u595repro/cases/F/f02_no_class_twin
+ifaceBodyGenericClassListed595 | B | a parameterized class of an INTERFACE body is listed at the design root (a module's stays in the module) | tests/probe/r11u595repro/cases/Q/q01_param_class_in_iface | tests/probe/r11u595repro/cases/Q/q02_param_class_in_module
+ifaceClassListed595 | B | no vpiEndLabel for `endclass : <name>` of an interface class (a virtual class keeps it) | tests/probe/r11u595repro/cases/L/l08_endlabel_iface | tests/probe/r11u595repro/cases/L/l09_endlabel_virtual
+ifaceScopedTdResolves595 | B | the interface class of a written `ic::T` (formal or return) is declared in a PACKAGE, not in $unit: 414's unsupported_typespec stands down and the name binds the typedef's own object | tests/probe/r11u595repro/cases/S/s02_pkg | tests/probe/r11u595repro/cases/S/s01_unit
+ifaceScopedTdResolves595 | A | a MODULE home: golden resolves there too (int_typespec (T) 3:11-3:14), ours keeps 414's unsupported_typespec (the module class's typedef object is not in typedefTs when the method is emitted) | tools/probe/r11u595repro/cases/S/s03_mod | tools/probe/r11u595repro/cases/S/s06_mod_noimpl
+ifaceScopedTdResolves595 | A | only an INTERFACE class's typedef (414's gate): golden binds unsupported_typespec for a $unit virtual class's `vc::T` too, which ours resolves | tools/probe/r11u595repro/cases/S/s04_unit_vc

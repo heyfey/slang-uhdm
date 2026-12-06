@@ -2477,7 +2477,16 @@ static const slang::ast::Type* foreachArrNamesClass417(
             // binds no class_typespec to it: golden keeps the ref_var over
             // the array_typespec, pristine's bytes (v11u417repro VC/vc02:
             // pristine STRICT_EQUAL, the law NOT_EQUAL).
-            if (sy->as<ClassType>().isInterface &&
+            // § foreachIfaceClassIsClass595 (r11u595, R11U595_IFACEFOREACH_OFF;
+            // v11u417repro VC/vc02) takes this cell over: Surelog v1.94
+            // registers an interface class as a class (ResolveSymbols.cpp
+            // createFastLookup lists paInterface_class_declaration beside
+            // paClass_declaration), so the foreach name binds it like any
+            // class (golden vc02: class_var over class_typespec (b)).
+            static const bool ifaceIsCls595 = lawOn(595, "R11U595_IFACEFOREACH_OFF");
+            if (sy->as<ClassType>().isInterface && ifaceIsCls595)
+                lawTrace(595, "§ foreachIfaceClassIsClass595", std::string(nm));
+            if (sy->as<ClassType>().isInterface && !ifaceIsCls595 &&
                 fixOn(417, "R11V417_IFCLASS_OFF")) {
                 lawTrace(417, "foreachIfaceClassAbstain417v", std::string(nm));
                 notFound417v = true;

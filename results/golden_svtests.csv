@@ -753,24 +753,24 @@ chapter-8/8.24--out_of_block_methods.sv,EQUAL,,equal
 chapter-8/8.25--parametrized_class_extend.sv,EQUAL,,equal
 chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing paramete,
 chapter-8/8.25.1--parametrized_class_scope_resolution.sv,EQUAL,,equal
-chapter-8/8.26.2--implements.sv,DIFFERENT,decompile:,
-chapter-8/8.26.2--implements_extends.sv,DIFFERENT,decompile:,
-chapter-8/8.26.2--implements_multiple.sv,DIFFERENT,decompile:,
+chapter-8/8.26.2--implements.sv,EQUAL,,equal
+chapter-8/8.26.2--implements_extends.sv,EQUAL,,equal
+chapter-8/8.26.2--implements_multiple.sv,EQUAL,,equal
 chapter-8/8.26.3--type_access_extends.sv,DIFFERENT,decompile:,
 chapter-8/8.26.3--type_access_implements.sv,DIFFERENT,decompile:,
 chapter-8/8.26.3--type_access_implements_invalid.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.3--type_access_implements_invalid.sv:25:45: error: use of undeclared identifier 'int_t',
 chapter-8/8.26.4--illegal_forward_def_implements.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_forward_def_implements.sv:21:32: error: cannot extend or implement an incomplete forward typedef,
 chapter-8/8.26.4--illegal_implements_parameter.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_implements_parameter.sv:24:51: error: cannot extend or implement a type parameter,
-chapter-8/8.26.5--cast_between_interface_classes.sv,DIFFERENT,decompile:,
-chapter-8/8.26.5--implemented_class_handle.sv,DIFFERENT,decompile:,
+chapter-8/8.26.5--cast_between_interface_classes.sv,EQUAL,,equal
+chapter-8/8.26.5--implemented_class_handle.sv,EQUAL,,equal
 chapter-8/8.26.5--invalid_interface_instantiation.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.5--invalid_interface_instantiation.sv:26:23: error: cannot create instance of interface class 'ihello',
-chapter-8/8.26.6.1--name_conflict_resolved.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.1--name_conflict_resolved.sv,EQUAL,,equal
 chapter-8/8.26.6.1--name_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in its s,
 chapter-8/8.26.6.2--parameter_type_conflict.sv,DIFFERENT,decompile:,
 chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from 'ic1',
-chapter-8/8.26.6.3--diamond_relationship.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.3--diamond_relationship.sv,EQUAL,,equal
 chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from 'ibase',
-chapter-8/8.26.7--partial_implementation.sv,DIFFERENT,decompile:,
+chapter-8/8.26.7--partial_implementation.sv,EQUAL,,equal
 chapter-8/8.27--forward_declaration.sv,EQUAL,,equal
 chapter-8/8.4--instantiation.sv,EQUAL,,equal
 chapter-8/8.5--parameters.sv,EQUAL,,equal
@@ -1350,8 +1350,8 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p147.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p148.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p154_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p154_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2012/p154_2.sv:8:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
-generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,EQUAL,,equal
+generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p49.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p58.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2012/hdlconvertor_std2012_p753_1.sv,EQUAL,,equal
@@ -1390,13 +1390,13 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p190.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p190_2.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p190_2.sv:6:22: error: method argument 'x' is of type 'C::T' (aka 'real') which differs from 'T' (,
 generated/hdlconv_std2017/hdlconvertor_std2017_p193.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p193_2.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p194.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2017/hdlconvertor_std2017_p196.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p194.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p196.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p198.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p198.sv:23:25: error: cannot extend or implement an incomplete forward typedef,
-generated/hdlconv_std2017/hdlconvertor_std2017_p199.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p199.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p200.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p200.sv:10:20: error: return type 'bit' of virtual method 'funcBase' does not match 'string' decla,
-generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p200_2.sv,EQUAL,,equal
+generated/hdlconv_std2017/hdlconvertor_std2017_p202.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p203.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p230.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p234.sv,EQUAL,,equal
@@ -2157,11 +2157,11 @@ generic/class/class_test_17.sv,EQUAL,,equal
 generic/class/class_test_18.sv,EQUAL,,equal
 generic/class/class_test_19.sv,EQUAL,,equal
 generic/class/class_test_21.sv,EQUAL,,equal
-generic/class/class_test_25.sv,DIFFERENT,decompile:,
-generic/class/class_test_26.sv,DIFFERENT,decompile:,
-generic/class/class_test_27.sv,DIFFERENT,decompile:,
-generic/class/class_test_28.sv,DIFFERENT,decompile:,
-generic/class/class_test_29.sv,DIFFERENT,decompile:,
+generic/class/class_test_25.sv,EQUAL,,equal
+generic/class/class_test_26.sv,EQUAL,,equal
+generic/class/class_test_27.sv,EQUAL,,equal
+generic/class/class_test_28.sv,EQUAL,,equal
+generic/class/class_test_29.sv,EQUAL,,equal
 generic/class/class_test_30.sv,EQUAL,,equal
 generic/class/class_test_4.sv,EQUAL,,equal
 generic/class/class_test_48.sv,EQUAL,,equal
@@ -2210,11 +2210,11 @@ generic/empty/empty_test_2.sv,EQUAL,,equal
 generic/empty/empty_test_3.sv,EQUAL,,equal
 generic/empty/empty_test_4.sv,EQUAL,,equal
 generic/empty/empty_test_5.sv,EQUAL,,equal
-generic/iface/iface_class_test_0.sv,DIFFERENT,decompile:,
-generic/iface/iface_class_test_1.sv,DIFFERENT,decompile:,
-generic/iface/iface_class_test_10.sv,DIFFERENT,decompile:,
-generic/iface/iface_class_test_2.sv,DIFFERENT,decompile:,
-generic/iface/iface_class_test_9.sv,DIFFERENT,decompile:,
+generic/iface/iface_class_test_0.sv,EQUAL,,equal
+generic/iface/iface_class_test_1.sv,EQUAL,,equal
+generic/iface/iface_class_test_10.sv,EQUAL,,equal
+generic/iface/iface_class_test_2.sv,EQUAL,,equal
+generic/iface/iface_class_test_9.sv,EQUAL,,equal
 generic/member/class_member_test_0.sv,EQUAL,,equal
 generic/member/class_member_test_10.sv,EQUAL,,equal
 generic/member/class_member_test_11.sv,EQUAL,,equal

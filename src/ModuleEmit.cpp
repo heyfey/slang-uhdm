@@ -11045,7 +11045,10 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                                  });
         }
         // § ifaceClassNotListed408 — a module's interface class is not listed.
-        if (lawOn(408, "R11U408_IFACECLASS_OFF"))
+        // § ifaceClassListed595 takes this cell over: v1.94 lists an
+        // interface class (switch R11U595_IFACELISTED_OFF).
+        if (lawOn(408, "R11U408_IFACECLASS_OFF") &&
+            !lawOn(595, "R11U595_IFACELISTED_OFF"))
             clist95.erase(std::remove_if(clist95.begin(), clist95.end(),
                                          [&](const ClassType* c408) {
                                              if (!c408->isInterface)

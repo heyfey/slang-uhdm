@@ -24,6 +24,45 @@
 
 namespace slang_uhdm {
 
+// § ifaceScopedTdResolves595 (r11u595, R11U595_IFACESCOPEDTD_OFF; cases
+// tests/probe/r11u595repro/cases/S) — Surelog v1.94 registers a package's or
+// module's interface class as a class of that scope (CompilePackage.cpp /
+// CompileModule.cpp collect paInterface_class_declaration), so a name
+// `ic::T` written there resolves to the class's typedef object (golden
+// s02_pkg / s03_mod int_typespec (T) 3:11-3:14); a $unit interface class is
+// still not found (s01_unit: unsupported_typespec `ic::`), the cell
+// § ifaceClsScopedArgUnsup414 keeps.  True when 414 stands down: a PACKAGE
+// home only — a module home abstains (tools/probe/r11u595repro/cases/S
+// s03_mod, s06_mod_noimpl: the typedef's object of a module class is not
+// in typedefTs when the subroutine is emitted, so 414's bytes stay).
+static bool ifaceTdResolves595(const slang::ast::Scope* ic, const slang::ast::Type* td) {
+    if (!ic || !lawOn(595, "R11U595_IFACESCOPEDTD_OFF"))
+        return false;
+    auto* home = ic->asSymbol().getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::Package)
+        return false;
+    // § ifaceScopedTdTarget595v (v11u595, R11V595_TDTARGET_OFF; cases
+    // tests/probe/v11u595repro/cases/S) — the package home resolves only a
+    // typedef whose target is written as a type of its own (a keyword
+    // type, a vector, a struct): golden v1.94 keeps the unsupported_typespec
+    // `ic::T` when the class's `typedef base_t T` names another typedef
+    // (pair S/k01_int, S/k02_tdtd: the base_t's package typedef, the class's
+    // own and a logic vector alike), the bytes 414 writes.  An enum target
+    // (golden binds the enum typedef, ours has no class enum typedef object)
+    // and a `type(...)` target (golden binds a copy named `sp::T`) abstain
+    // to the same bytes (residues tools/probe/v11u595repro/cases/S).
+    if (td && td->kind == slang::ast::SymbolKind::TypeAlias &&
+        fixOn(595, "R11V595_TDTARGET_OFF"))
+        if (auto* ts = td->as<slang::ast::TypeAliasType>().targetType.getTypeSyntax();
+            ts && (ts->kind == slang::syntax::SyntaxKind::NamedType ||
+                   ts->kind == slang::syntax::SyntaxKind::TypeReference ||
+                   ts->kind == slang::syntax::SyntaxKind::EnumType)) {
+            lawTrace(595, "§ ifaceScopedTdTarget595v", std::string(td->name));
+            return false;
+        }
+    return true;
+}
+
 // r11u412: a return type naming a TYPEDEF (a typedef declaration), never a
 // type parameter (slang models `type T` as a TypeAliasType of the class too;
 // probe r10uvm52repro/a1 c3_typeparam, the UVM generic classes).
@@ -3828,6 +3867,30 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                                cmp137->prototype->sourceRange().end()));
                 }
             }
+            // § ifaceMethodProto595 (r11u595, R11U595_IFACEMETHOD_OFF; cases
+            // tests/probe/r11u595repro/cases/M) — a method of an INTERFACE
+            // class is compiled from its Interface_class_method node
+            // (Surelog v1.94 CompileClass.cpp compile(): `case
+            // paInterface_class_method: compile_class_method_`), whose
+            // task/function is anchored at the prototype itself: it spans the
+            // `function`/`task` keyword to the prototype's `)` (golden
+            // 4:16-4:41 / 5:16-5:24 where the `virtual class` twin reads
+            // 4:3-4:15 / 5:3-5:24, grid g0 vc/ic) and carries neither
+            // vpiVirtual nor vpiDPIPure (the twin carries both).
+            if (auto* ps595 = mp.getParentScope();
+                ps595 && ps595->asSymbol().kind == SymbolKind::ClassType &&
+                ps595->asSymbol().as<ClassType>().isInterface &&
+                lawOn(595, "R11U595_IFACEMETHOD_OFF")) {
+                const syntax::SyntaxNode* pr595 = mp.getSyntax();
+                if (pr595 && pr595->kind == syntax::SyntaxKind::ClassMethodPrototype)
+                    pr595 = pr595->as<syntax::ClassMethodPrototypeSyntax>().prototype;
+                if (pr595) {
+                    lawTrace(595, "§ ifaceMethodProto595", std::string(mp.name));
+                    pt->VpiVirtual(false);
+                    pt->VpiDPIPure(false);
+                    setLoc(pt, pr595->sourceRange());
+                }
+            }
             // § pureVirtRet10 — a PURE VIRTUAL function prototype still
             // carries its Return variable, anchored at the return-type token
             // with a ref_typespec to that type, exactly as a defined function
@@ -6138,9 +6201,34 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                                 .identifier.valueText()));
                             setLoc(u414, SourceRange(rr414.start(),
                                                      sn414.right->sourceRange().start()));
+                            if (ifaceTdResolves595(tsc414, &sub.getReturnType())) {
+                                // binds the typedef's own object (golden
+                                // S/s03_mod class_var -> int_typespec (T)
+                                // 3:11-3:14), no twin.
+                                if (auto tit595 = typedefTs.find(&sub.getReturnType());
+                                    tit595 != typedefTs.end() && tit595->second)
+                                    rv->Typespec()->Actual_typespec(tit595->second);
+                                lawTrace(595, "§ ifaceScopedTdResolves595",
+                                         "ret " + std::string(sub.name));
+                            }
+                            else {
                             rv->Typespec()->Actual_typespec(u414);
                             lawTrace(414, "ifaceClsScopedArgUnsup414",
                                      "ret " + std::string(sub.name));
+                            }
+                            // § ifaceClsRetVarAtType595 (r11u595,
+                            // R11U595_IFACERETLOC_OFF; IT/it03, VI/vi10) —
+                            // the return variable spans the whole written
+                            // `ic::T` (golden class_var 7:12-7:19): it
+                            // copied the typedef's typespec span, which
+                            // became the interface class's typedef object
+                            // (3:11-3:14) once § ifaceClassListed595 lists
+                            // the class and emits its typedefs.
+                            if (lawOn(595, "R11U595_IFACERETLOC_OFF")) {
+                                setLoc(rv, rr414);
+                                lawTrace(595, "§ ifaceClsRetVarAtType595",
+                                         std::string(sub.name));
+                            }
                         }
                     }
             // A packed-array-of-VECTOR return (word[1:0], element a named
@@ -7726,7 +7814,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 lawOn(414, "R11U414_IFCLSARG_OFF"))
                 if (auto* asc414b = adt414b->getType().getParentScope();
                     asc414b && asc414b->asSymbol().kind == SymbolKind::ClassType &&
-                    asc414b->asSymbol().as<ClassType>().isInterface) {
+                    asc414b->asSymbol().as<ClassType>().isInterface &&
+                    !ifaceTdResolves595(asc414b, &adt414b->getType())) {
                     auto& sn414 = argTsyn->as<syntax::NamedTypeSyntax>()
                                       .name->as<syntax::ScopedNameSyntax>();
                     if (sn414.left->kind == syntax::SyntaxKind::IdentifierName &&
@@ -7751,6 +7840,24 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         lawTrace(414, "ifaceClsScopedArgUnsup414", std::string(arg->name));
                     }
                 }
+            // § ifaceScopedTdResolves595, the formal half — the formal binds
+            // the typedef's own object (golden S/s03_mod io_decl a ->
+            // int_typespec (T) 3:11-3:14), no use-site copy.
+            if (auto adt595 = arg->getDeclaredType();
+                adt595 && adt595->getType().kind == SymbolKind::TypeAlias && argTsyn &&
+                argTsyn->kind == syntax::SyntaxKind::NamedType &&
+                argTsyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName &&
+                lawOn(414, "R11U414_IFCLSARG_OFF"))
+                if (auto* asc595 = adt595->getType().getParentScope();
+                    asc595 && asc595->asSymbol().kind == SymbolKind::ClassType &&
+                    asc595->asSymbol().as<ClassType>().isInterface &&
+                    ifaceTdResolves595(asc595, &adt595->getType()))
+                    if (auto tit595 = typedefTs.find(&adt595->getType());
+                        tit595 != typedefTs.end() && tit595->second) {
+                        rt->Actual_typespec(tit595->second);
+                        lawTrace(595, "§ ifaceScopedTdResolves595", std::string(arg->name));
+                    }
             // § tpPackedFormalWrap535 — a subroutine FORMAL written as a
             // module / interface TYPE PARAMETER with packed dimensions
             // (`T [N-1:0] d` under `parameter type T = logic [7:0]`) is

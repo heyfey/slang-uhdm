@@ -12210,6 +12210,30 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
     // class) all read ABSENT on both sides.
     if (cls.isAbstract || hasVirtualIfaceSyntax6(cls.getSyntax()))
         cd->VpiVirtual(true);
+    // § ifaceClassListed595 (r11u595, R11U595_IFACELISTED_OFF; cases
+    // tests/probe/r11u595repro/cases/L) — Surelog v1.94 compiles an
+    // `interface class` as a class (commit "sv-tests: interface classes":
+    // ResolveSymbols.cpp createFastLookup and CompilePackage/CompileModule/
+    // CompileProgram collect paInterface_class_declaration beside
+    // paClass_declaration), so its class_defn is listed wherever a class's
+    // is (the cell § ifaceClassNotListed408 dropped, taken over at its three
+    // sites).  Two marks differ from a class's: the class_defn is abstract
+    // (CompileClass.cpp compile_class_parameters_: VpiVirtual(true) for an
+    // Interface_class_declaration) and it carries its file and its END
+    // (the `endclass`) but no start line or column (golden 0:0-2:9 on every
+    // interface class of the grid, $unit, package, module, interface and
+    // program scope, where the `virtual class` twin reads 2:9-6:9; uhdm-dump
+    // prints neither end when the start is 0).
+    if (cls.isInterface && lawOn(595, "R11U595_IFACELISTED_OFF")) {
+        lawTrace(595, "§ ifaceClassListed595", fullName);
+        cd->VpiVirtual(true);
+        cd->VpiLineNo(0);
+        cd->VpiColumnNo(0);
+        // ...and no vpiEndLabel for `endclass : <name>` (golden
+        // generic/iface/iface_class_test_1, L/l08 against the virtual class
+        // twin L/l09, which keeps § endBlockLabelAllOwners62's label).
+        cd->VpiEndLabel("");
+    }
     // Parameters BEFORE typedefs: Surelog compiles the class header first, so
     // a formal's typespec is the older object (arena order — VirtualClass's
     // type_parameter logic_typespec precedes the typedefs' own objects).
@@ -12265,6 +12289,21 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
     // `extends` needs every class_defn in the design to exist first.
     if (cls.getBaseClass())
         pendingExtends.push_back({cd, &cls});
+    // § classImplementsList595 / § ifaceClassExtendsBase595 — so does an
+    // `implements` list (an interface class's `extends` list is the same
+    // clause in slang's syntax).  An interface class with an extends list
+    // also joins the extends pass: Surelog files those names as its base
+    // classes too (CompileClass.cpp compile_interface_class_type_).
+    if (auto* syn595 = cls.getSyntax();
+        syn595 && syn595->kind == syntax::SyntaxKind::ClassDeclaration)
+        if (auto* ic595 = syn595->as<syntax::ClassDeclarationSyntax>().implementsClause;
+            ic595 && !ic595->interfaces.empty()) {
+            if (lawOn(595, "R11U595_IMPLEMENTS_OFF"))
+                pendingImpl595().push_back({cd, &cls});
+            if (cls.isInterface && !cls.getBaseClass() &&
+                lawOn(595, "R11U595_IFACEEXTENDS_OFF"))
+                pendingExtends.push_back({cd, &cls});
+        }
     return cd;
 }
 
@@ -13923,7 +13962,10 @@ void UhdmExporter::emitPackageClasses(const PackageSymbol& pkg, UHDM::package* u
         }
     }
     // § ifaceClassNotListed408 — a package's interface class is not listed.
-    if (lawOn(408, "R11U408_IFACECLASS_OFF"))
+    // § ifaceClassListed595 takes this cell over: v1.94 lists an
+    // interface class (switch R11U595_IFACELISTED_OFF).
+    if (lawOn(408, "R11U408_IFACECLASS_OFF") &&
+        !lawOn(595, "R11U595_IFACELISTED_OFF"))
         pcls.erase(std::remove_if(pcls.begin(), pcls.end(),
                                   [&](const auto& e) {
                                       if (!e.second->isInterface)
@@ -13998,6 +14040,32 @@ void UhdmExporter::emitPackageClasses(const PackageSymbol& pkg, UHDM::package* u
 //                           loc-less and named after the parameter, its
 //                           vpiClassDefn copied from the type_parameter's own
 //                           class_typespec, and the base gains NO derived entry.
+// § classImplementsList595 — a name of an `implements` list (or of an
+// interface class's `extends` list) as Surelog's
+// CompileClass.cpp compile_interface_class_type_ reads it: the identifiers of
+// the (scoped) name joined by `::`, any parameter assignment dropped, and the
+// span of its FIRST identifier (golden 5:20-5:23 for `pkg::Iface`).
+static std::pair<std::string, SourceRange> implementsName595(const syntax::NameSyntax& n) {
+    switch (n.kind) {
+        case syntax::SyntaxKind::IdentifierName: {
+            auto t = n.as<syntax::IdentifierNameSyntax>().identifier;
+            return {std::string(t.valueText()), t.range()};
+        }
+        case syntax::SyntaxKind::ClassName: {
+            auto t = n.as<syntax::ClassNameSyntax>().identifier;
+            return {std::string(t.valueText()), t.range()};
+        }
+        case syntax::SyntaxKind::ScopedName: {
+            auto& sn = n.as<syntax::ScopedNameSyntax>();
+            auto l = implementsName595(*sn.left);
+            auto r = implementsName595(*sn.right);
+            return {l.first + "::" + r.first, l.second};
+        }
+        default:
+            return {std::string(n.getFirstToken().valueText()), n.getFirstToken().range()};
+    }
+}
+
 void UhdmExporter::drainPendingExtends() {
     for (auto& [cts, ty] : pendingClassTsLink) {
         if (cts->Class_defn())
@@ -14070,6 +14138,59 @@ void UhdmExporter::drainPendingExtends() {
     }
     for (auto& pe : pend) {
         auto* base = pe.cls->getBaseClass();
+        // § ifaceClassExtendsBase595 (r11u595, R11U595_IFACEEXTENDS_OFF;
+        // cases tests/probe/r11u595repro/cases/E) — Surelog v1.94 files every
+        // name of an interface class's `extends` list as a BASE class too
+        // (CompileClass.cpp compile_interface_class_type_: insertBaseClass
+        // when the class is an Interface_class_declaration), so the walk of
+        // TestbenchElaboration.cpp bindBaseClasses_ gives it a vpiExtends per
+        // name, each extended class lists it in vpiDerivedClasses, and the
+        // class keeps the LAST one written in its base-class map, a
+        // std::map keyed by the written name (golden `extends K, J` and
+        // `extends J, K` both keep K; e02/e11/e17).  The extends and its
+        // class_typespec are named and spanned as the implements list's
+        // (§ classImplementsList595).  Registered only under the switch.
+        if (!base && pe.cls->isInterface) {
+            auto& cs595 = pe.cls->getSyntax()->as<syntax::ClassDeclarationSyntax>();
+            auto decl595 = pe.cls->getDeclaredInterfaces();
+            if (cs595.implementsClause->interfaces.size() != decl595.size())
+                continue;
+            std::map<std::string, std::pair<SourceRange, const Type*>> bases595;
+            size_t i595 = 0;
+            for (auto* nm : cs595.implementsClause->interfaces) {
+                auto w595 = implementsName595(*nm);
+                bases595.emplace(w595.first, std::make_pair(w595.second, decl595[i595]));
+                i595++;
+            }
+            for (auto& [written595, sp595] : bases595) {
+                auto* bcd595 = classDefnFor(sp595.second->getCanonicalType());
+                if (!bcd595)
+                    continue;
+                auto* ext = s.MakeExtends();
+                auto* rt = s.MakeRef_typespec();
+                auto* cts = s.MakeClass_typespec();
+                ext->VpiParent(pe.cd);
+                setLoc(ext, sp595.first);
+                rt->VpiParent(ext);
+                rt->Actual_typespec(cts);
+                ext->Class_typespec(rt);
+                cts->VpiName(written595);
+                setLoc(cts, sp595.first);
+                cts->Class_defn(bcd595);
+                auto* der = bcd595->Deriveds();
+                if (!der) {
+                    bcd595->Deriveds(s.MakeClass_defnVec());
+                    der = bcd595->Deriveds();
+                }
+                der->push_back(pe.cd);
+                pe.cd->Extends(ext);
+                lawTrace(595, "§ ifaceClassExtendsBase595",
+                         std::string(pe.cd->VpiFullName().empty() ? pe.cd->VpiName()
+                                                                 : pe.cd->VpiFullName()) +
+                             " extends " + written595);
+            }
+            continue;
+        }
         if (!base)
             continue;
         // The base name AS WRITTEN (Surelog names the class_typespec after the
@@ -14203,6 +14324,51 @@ void UhdmExporter::drainPendingExtends() {
                     }
         }
         pe.cd->Extends(ext);
+    }
+    // § classImplementsList595 (r11u595, R11U595_IMPLEMENTS_OFF; cases
+    // tests/probe/r11u595repro/cases/I) — UHDM v1.94 gives class_defn a
+    // vpiImplements list (model/class_defn.yaml `implements`, card any) and
+    // Surelog fills it in TestbenchElaboration.cpp bindImplements_, after
+    // the base classes: one extends per name of a class's `implements` list
+    // (an interface class's `extends` list), in the order WRITTEN (golden
+    // `implements K, J` lists K then J, e03), parented at the class, spanned
+    // at the name's FIRST identifier (the package's for `pkg::Iface`:
+    // 5:20-5:23, e12) with a class_typespec of the same span named as
+    // written without its parameter assignment (`ic#(logic)` -> `ic`,
+    // `p::I` -> `p::I`) and bound to the interface class's class_defn.
+    // Only the class's own clause: a class that extends an implementing
+    // base lists nothing (e07).
+    auto impl595 = pendingImpl595();
+    pendingImpl595().clear();
+    for (auto& pi : impl595) {
+        auto* cls595 = (const ClassType*)pi.cls;
+        auto& cs595 = cls595->getSyntax()->as<syntax::ClassDeclarationSyntax>();
+        auto decl595 = cls595->getDeclaredInterfaces();
+        if (cs595.implementsClause->interfaces.size() != decl595.size())
+            continue;
+        auto* iv595 = s.MakeExtendsVec();
+        size_t i595 = 0;
+        for (auto* nm : cs595.implementsClause->interfaces) {
+            auto w595 = implementsName595(*nm);
+            auto* ext = s.MakeExtends();
+            ext->VpiParent(pi.cd);
+            setLoc(ext, w595.second);
+            if (auto* bcd595 = classDefnFor(decl595[i595]->getCanonicalType())) {
+                auto* rt = s.MakeRef_typespec();
+                auto* cts = s.MakeClass_typespec();
+                rt->VpiParent(ext);
+                rt->Actual_typespec(cts);
+                ext->Class_typespec(rt);
+                cts->VpiName(w595.first);
+                setLoc(cts, w595.second);
+                cts->Class_defn(bcd595);
+            }
+            iv595->push_back(ext);
+            i595++;
+        }
+        pi.cd->Implements(iv595);
+        lawTrace(595, "§ classImplementsList595",
+                 std::string(pi.cd->VpiName()) + " n=" + std::to_string(iv595->size()));
     }
 }
 
@@ -20121,7 +20287,15 @@ UHDM::design* UhdmExporter::exportDesign() {
                     // PV v08_iface_class: golden keeps the declaration span,
                     // the law read chain away 4).
                     static const bool pureOn301 = lawOn(301, "R11U301_PUREPROTO_OFF");
-                    const bool pureW301 = pureOn301 && !cls.isInterface;
+                    // § ifaceProtoFormalWriter595 (r11u595,
+                    // R11U595_IFACEWRITER_OFF; v08_iface_class) takes the
+                    // interface-class cell over: Surelog v1.94 compiles an
+                    // interface class's prototypes (CompileClass.cpp
+                    // `case paInterface_class_method`), so they write the
+                    // shared typedef too (golden s_t at the prototype's
+                    // 4:32-4:35, on the typedef, the module's net and var).
+                    static const bool ifaceW595 = lawOn(595, "R11U595_IFACEWRITER_OFF");
+                    const bool pureW301 = pureOn301 && (!cls.isInterface || ifaceW595);
                     bool pure301 = false;
                     if (cm.kind == SymbolKind::Subroutine) {
                         auto& sub = cm.as<SubroutineSymbol>();
@@ -22077,6 +22251,27 @@ UHDM::design* UhdmExporter::exportDesign() {
                             if (!ifaceClassRootOff98())
                                 ents.push_back({&mem.as<ClassType>(), false});
                         }
+                        // § ifaceBodyGenericClassListed595 (r11u595,
+                        // R11U595_IFACEGENERIC_OFF; cases
+                        // tests/probe/r11u595repro/cases/Q) — a
+                        // PARAMETERIZED class of an interface body is listed
+                        // at the design root like the plain one
+                        // (§ caIfaceClassIsDesignRoot98; golden q01 work@A
+                        // with its type_parameter, and q05's interface class
+                        // once § ifaceClassListed595 lists those), compiled
+                        // once from its default specialization as every
+                        // parameterized class is.
+                        else if (mem.kind == SymbolKind::GenericClassDef &&
+                                 !ifaceClassRootOff98() &&
+                                 lawOn(595, "R11U595_IFACEGENERIC_OFF")) {
+                            if (auto* dsp595 = mem.as<GenericClassDefSymbol>()
+                                                   .getDefaultSpecialization(sc);
+                                dsp595 && dsp595->kind == SymbolKind::ClassType) {
+                                lawTrace(595, "§ ifaceBodyGenericClassListed595",
+                                         std::string(mem.name));
+                                ents.push_back({&dsp595->as<ClassType>(), false});
+                            }
+                        }
                         else if (mem.kind == SymbolKind::GenerateBlock)
                             ifaceClasses98(mem.as<GenerateBlockSymbol>());
                         else if (mem.kind == SymbolKind::GenerateBlockArray) {
@@ -22124,7 +22319,10 @@ UHDM::design* UhdmExporter::exportDesign() {
         // class_test_28, chapter-8/8.26.*).  The pinned grammar files the
         // declaration as an interface_class_declaration, which neither
         // ResolveSymbols' fast lookup nor the class compiler collects.
-        if (lawOn(408, "R11U408_IFACECLASS_OFF"))
+        // § ifaceClassListed595 takes this cell over: v1.94 lists an
+        // interface class (switch R11U595_IFACELISTED_OFF).
+        if (lawOn(408, "R11U408_IFACECLASS_OFF") &&
+            !lawOn(595, "R11U595_IFACELISTED_OFF"))
             ents.erase(std::remove_if(ents.begin(), ents.end(),
                                       [&](const ClassEnt& e) {
                                           if (!e.cls->isInterface)
