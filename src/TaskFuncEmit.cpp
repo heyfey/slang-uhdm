@@ -13127,6 +13127,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::map<Key, std::set<std::string>> keyDefs;
     // R11V521_IMPCLONE_OFF: the keys a package-return run stamped
     std::set<Key> keyPkgRun521;
+    // § paramRunFillFullWidth601 (R11U601_PARAMRUNFILL_OFF): the keys a run a
+    // parameter initializer started stamped, with the variable it stamped
+    static const bool paramRun601 = lawOn(601, "R11U601_PARAMRUNFILL_OFF");
+    std::map<Key, const slang::ast::Symbol*> keyParamRun601;
     // R11V521_IMPCLONE_OFF: package name -> the packages it wildcard-imports
     std::map<std::string, std::set<std::string>> wildImports521;
     for (auto* pk : comp.getPackages())
@@ -13152,6 +13156,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             keyDefs[Key{f, k[0], k[1], k[2], k[3]}].insert(symDef(who));
         if (pkgRun521)
             keyPkgRun521.insert(Key{f, k[0], k[1], k[2], k[3]});
+        // § paramRunFillFullWidth601: the symbol a PARAMETER's run stamped
+        // the literal with (the first such run)
+        if (emu.paramRoot521 && paramRun601)
+            keyParamRun601.emplace(Key{f, k[0], k[1], k[2], k[3]}, who);
         if (emu.mark537)
             keys537.insert(Key{f, k[0], k[1], k[2], k[3]});
         return keys.emplace(Key{f, k[0], k[1], k[2], k[3]}, std::make_pair(ret, who))
@@ -13386,6 +13394,38 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         // width 1 (golden u12, uhdm2rtlil func_downward_loop); a literal-valued
         // parameter sizes (u11, u13).
         size_t w = (size_t)t.getBitWidth();
+        // § paramRunFillFullWidth601 (r11u601, R11U601_PARAMRUNFILL_OFF) — A
+        // RUN A PARAMETER'S INITIALIZER STARTS SIZES THE FILL AT THE
+        // VARIABLE'S WIDTH IN THE INSTANCE, WHATEVER FORM THE RANGE'S
+        // PARAMETERS ARE WRITTEN IN.  The rewrite's `ExprEval::size(lhsexp,
+        // ..., inst, ...)` (UHDM templates/ExprEval.cpp:7991-8016) reads the
+        // range in the `inst` the run was given: a parameter's reduction
+        // (Surelog EvalFunc.cpp, § paramActInstVal521) hands it the
+        // elaborated instance, where every parameter holds its value, so the
+        // literal-form scan below (measured on continuous-assignment runs,
+        // which read the definition's placeholder) does not apply.  Golden
+        // tools/probe/r11u601repro/cases/PR: a definition localparam `M = N *
+        // 1`, a based `M = 32'd3`, a header default `1 + 2` or `32'd3`, an
+        // override by a parameter, an expression or a sized literal, a
+        // package function's `2 * 6` / `32'd12` all size at the instance's
+        // width; the same function called only from a continuous assignment
+        // keeps width 1 (pair p09 / q09).  The first parameter run's variable
+        // gives the width (two overrides: the first instance, p02 / p03).
+        if (auto pr = keyParamRun601.find(keyOf(c)); pr != keyParamRun601.end() && pr->second &&
+                                                      pr->second->isValue()) {
+            auto& pt = pr->second->as<slang::ast::ValueSymbol>().getType();
+            if (pt.isIntegral() && pt.getBitWidth() > 0) {
+                w = (size_t)pt.getBitWidth();
+                std::string b(w, v == "BIN:1" ? '1' : '0');
+                c->VpiValue("BIN:" + b);
+                c->VpiDecompile(b);
+                c->VpiSize((int)w);
+                lawTrace(601, "§ paramRunFillFullWidth601",
+                         std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) + ":" +
+                             std::to_string(c->VpiColumnNo()) + " w=" + std::to_string(w));
+                return;
+            }
+        }
         if (auto dt = who->getDeclaredType())
             if (auto ts = dt->getTypeSyntax())
                 if (auto* sc = who->getParentScope()) {
@@ -13406,8 +13446,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                                 if (ls && ls->kind == SymbolKind::Parameter) {
                                     auto* in = ls->as<slang::ast::ParameterSymbol>().getInitializer();
                                     if (!in || stripImplicitConv(*in).kind !=
-                                                   ExpressionKind::IntegerLiteral)
-                                        unsized = true;
+                                                   ExpressionKind::IntegerLiteral) {
+                                        if (!pkgParamFold601(*ls))
+                                            unsized = true;
+                                    }
                                     // verifier fix R11V516_BASEDLIT_OFF — only
                                     // a plain decimal literal sizes: a based
                                     // or sized one (`'d12`, `4'hc`, `12'd12`,

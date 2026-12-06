@@ -31365,8 +31365,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     if (ps && ps->kind == SymbolKind::Parameter) {
                                         auto* in = ps->as<ParameterSymbol>().getInitializer();
                                         if (!in || stripImplicitConv(*in).kind !=
-                                                       ExpressionKind::IntegerLiteral)
-                                            unsized516 = true;
+                                                       ExpressionKind::IntegerLiteral) {
+                                            // § pkgParamFillFolds601 (EmitHelpers.h)
+                                            if (!pkgParamFold601(*ps))
+                                                unsized516 = true;
+                                        }
                                         // verifier fixes R11V516_BASEDLIT_OFF and
                                         // R11V516_OVERRIDE_OFF (TaskFuncEmit.cpp,
                                         // § evalFuncUnsizedFill516's fill)
@@ -31386,6 +31389,18 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             };
                         if (ts516 && sc516)
                             scan516(*ts516);
+                        // § paramRunFillFullWidth601 (TaskFuncEmit.cpp) — a
+                        // function a parameter initializer of its own scope
+                        // also calls is sized by that run first (Surelog
+                        // reduces the parameters before the continuous
+                        // assignments), a multidimensional parameter
+                        // included: golden cases/PR m01 m02 m03 keep the
+                        // full width (pair CA/q09 / PR/m03, one localparam).
+                        if (unsized516 && !over516 && ls516 && paramInitCallsSub516(*ls516) &&
+                            lawOn(601, "R11U601_PARAMRUNFILL_OFF")) {
+                            unsized516 = false;
+                            lawTrace(601, "§ paramRunFillFullWidth601", "ca arm " + std::string(ls516->name));
+                        }
                         if (unsized516 && !over516) {
                             w = 1;
                             lawTrace(516, "§ evalFuncUnsizedFill516", "width 1 " + std::string(ls516->name));

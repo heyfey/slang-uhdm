@@ -25571,6 +25571,104 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         (*ops420)[0]->UhdmType() == UHDM::uhdmconstant)
                         ((UHDM::constant*)(*ops420)[0])
                             ->VpiSize((int)it.sym->getDeclaredType()->getType().getBitstreamWidth());
+                // § structPosInitElemBits601 (r11u601, R11U601_STRUCTPOSELEM_OFF)
+                // — A POSITIONAL PATTERN'S UNSIZED ELEMENT IS SIZED AT THE
+                // WHOLE STRUCT'S WIDTH.  The same adjust that sizes the
+                // replicated count above (Surelog's struct_var initializer
+                // passes the pattern through adjustSize with the struct
+                // typespec; UHDM ExprEval::size of the struct, a real member
+                // 64 since v1.94) reaches every operand of a positional
+                // pattern: an unsized decimal (`2`), an unsized based (`'h2`)
+                // and a known fill (`'1` -> that many ones) take Bits(struct)
+                // (golden tools/probe/r11u601repro/cases/SV v01 three ints 96,
+                // v05 logic [7:0] + int 40, v06 typedef, v07 fill, v10 `'h2`;
+                // r11u592 ST s01 real + int 96, s04 real + real 128, s10 two
+                // bytes 16); a sized literal keeps its own width (v02 `32'd2`
+                // 32), a real literal its 64, a named pattern its 64 (v04: the
+                // structured route above, not this one).  Abstains on an
+                // element that is not a literal (v08 `-2`, v09 a parameter:
+                // golden folds them to a constant first) and on `'x` / `'z`.
+                if (posInit420 && initE8 && initE8->UhdmType() == UHDM::uhdmoperation) {
+                    auto& pi601 = stripImplicitConv(*it.sym->getDeclaredType()->getInitializer());
+                    auto* ops601 = ((UHDM::operation*)initE8)->Operands();
+                    if (pi601.kind == ExpressionKind::SimpleAssignmentPattern && ops601 &&
+                        lawOn(601, "R11U601_STRUCTPOSELEM_OFF")) {
+                        auto els601 = pi601.as<SimpleAssignmentPatternExpression>().elements();
+                        // Bits(struct) exists only when every member has a
+                        // width: a `string` (or any other dynamic) member
+                        // makes ExprEval::size invalid and golden keeps the
+                        // literal's 64 (v11u420 VT vt10 / cases SV v11 v12).
+                        // verifier fix R11V601_ARRMEMBER_OFF (v11u601) — an
+                        // unpacked array member abstains: golden counts it
+                        // otherwise than its bits (tools/probe/v11u601repro/
+                        // cases/S s03 `int a[2]; int b` 34, s25 `byte a[3];
+                        // int b` 35; the law wrote 96 / 56, the base 64)
+                        static const bool arrFix601 = lawFixOn(601, "R11V601_ARRMEMBER_OFF");
+                        std::function<bool(const Type&)> sized601 = [&](const Type& t0) {
+                            auto& c0 = t0.getCanonicalType();
+                            if (c0.isIntegral() || c0.isFloating())
+                                return true;
+                            if (c0.kind == SymbolKind::FixedSizeUnpackedArrayType && !arrFix601)
+                                return sized601(c0.as<FixedSizeUnpackedArrayType>().elementType);
+                            if (c0.kind == SymbolKind::UnpackedStructType) {
+                                for (auto& f0 : c0.as<Scope>().members())
+                                    if (f0.kind == SymbolKind::Field &&
+                                        !sized601(f0.as<slang::ast::FieldSymbol>().getType()))
+                                        return false;
+                                return true;
+                            }
+                            return false;
+                        };
+                        const int bw601 =
+                            sized601(it.sym->getDeclaredType()->getType())
+                                ? (int)it.sym->getDeclaredType()->getType().getBitstreamWidth()
+                                : 0;
+                        if (els601.size() == ops601->size() && bw601 > 0)
+                            for (size_t i601 = 0; i601 < els601.size(); i601++) {
+                                auto* o601 = (*ops601)[i601];
+                                if (o601->UhdmType() != UHDM::uhdmconstant)
+                                    continue;
+                                auto* c601 = (UHDM::constant*)o601;
+                                auto& el601 = stripImplicitConv(*els601[i601]);
+                                if ((el601.kind == ExpressionKind::IntegerLiteral &&
+                                     el601.as<IntegerLiteral>().isDeclaredUnsized) ||
+                                    // a string literal too (cases SV v12:
+                                    // `"x"` at a byte member -> 40); a real
+                                    // literal keeps 64 (r11u592 ST s01)
+                                    el601.kind == ExpressionKind::StringLiteral) {
+                                    c601->VpiSize(bw601);
+                                }
+                                else if (el601.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                                    auto lv601 = el601.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue();
+                                    if (lv601.isUnknown())
+                                        continue;
+                                    // verifier fix R11V601_ZEROFILL_OFF (v11u601)
+                                    // — a `'0` element keeps its `'0` / BIN:0
+                                    // form and takes only the size; `'1` is
+                                    // written out (golden v11u601 S s11 / s11b:
+                                    // `'0` 96 BIN:0 against 96 ones)
+                                    static const bool zeroFix601 =
+                                        lawFixOn(601, "R11V601_ZEROFILL_OFF");
+                                    if (zeroFix601 && !lv601.value) {
+                                        c601->VpiSize(bw601);
+                                        lawTrace(601, "§ structPosInitElemBits601",
+                                                 fullName + " " + std::to_string(i601) +
+                                                     " '0 w=" + std::to_string(bw601));
+                                        continue;
+                                    }
+                                    std::string b601((size_t)bw601, lv601.value ? '1' : '0');
+                                    c601->VpiValue("BIN:" + b601);
+                                    c601->VpiDecompile(b601);
+                                    c601->VpiSize(bw601);
+                                }
+                                else
+                                    continue;
+                                lawTrace(601, "§ structPosInitElemBits601",
+                                         fullName + " " + std::to_string(i601) + " w=" +
+                                             std::to_string(bw601));
+                            }
+                    }
+                }
                 topNets[it.sym] = sv;
                 sigOrder.emplace_back(it.sym, sv);
                 vars->push_back(sv);

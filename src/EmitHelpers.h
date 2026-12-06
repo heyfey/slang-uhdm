@@ -4166,6 +4166,84 @@ inline bool paramInitCallsSub516(const Symbol& var) {
     }
     return hit;
 }
+// § pkgParamFillFolds601 (r11u601, R11U601_PKGPARAMFILL_OFF) — A PACKAGE
+// PARAMETER WRITTEN AS AN EXPRESSION SIZES THE RUN'S FILL.  The rewrite's
+// `ExprEval::size` (UHDM templates/ExprEval.cpp:7991-8016) reduces the range
+// through the parameter's param_assign; a module's definition holds the
+// expression as written (no width: § evalFuncUnsizedFill516's scan), a
+// package's holds the value Surelog folded at its elaboration, so `W = 2 *
+// 6`, `$clog2(4096)`, `V` or `4'd3 * 4` size like a literal (golden
+// tools/probe/r11u601repro/cases/PK k02 k04 k11 k12 k13, the module's own
+// `W = 2 * 6` keeps width 1: pair k02 / k09; an imported package parameter
+// too: k07).  A based or sized literal itself is not folded and keeps width 1
+// as in a module (k05: § evalFuncUnsizedFill516's R11V516_BASEDLIT_OFF,
+// untouched).  True when the parameter is a package's and the law is on.
+// verifier fix R11V601_BASEDVAL_OFF (v11u601) — a package parameter whose
+// value golden holds as a BASED constant keeps width 1, as the based literal
+// itself does: the literal reached through a reference to another parameter
+// (`V = 32'd12; W = V`), parentheses, a unary `+`, the taken side of a
+// conditional (`1 ? 32'd12 : 4`), a concatenation or a replication (golden
+// tools/probe/v11u601repro/cases/K f17 f21 g01 g03 g04 g05 g07 g08 g09 g11
+// g12 h04: width 1, the base's bytes); an arithmetic operation, a unary
+// `-` / `~`, a cast or a system function folds to a decimal value and sizes
+// (f19 g02 g06 g10 h01 h02 h03 h06 h08: 12).  Measured; the Surelog site is
+// not decoded.
+inline bool pkgBasedVal601(const Expression& e0, int depth = 0) {
+    if (depth > 16)
+        return false;
+    const Expression* e = &stripImplicitConv(e0);
+    for (int g = 0; g < 32; ++g) {
+        if (e->kind == ExpressionKind::UnaryOp &&
+            e->as<UnaryExpression>().op == UnaryOperator::Plus) {
+            e = &stripImplicitConv(e->as<UnaryExpression>().operand());
+            continue;
+        }
+        if (e->kind == ExpressionKind::ConditionalOp) {
+            auto* k = e->as<ConditionalExpression>().knownSide();
+            if (!k)
+                return false;
+            e = &stripImplicitConv(*k);
+            continue;
+        }
+        break;
+    }
+    switch (e->kind) {
+        case ExpressionKind::IntegerLiteral: {
+            const slang::syntax::SyntaxNode* sx = e->syntax;
+            while (sx && sx->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+                sx = sx->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+            return !sx || sx->kind != slang::syntax::SyntaxKind::IntegerLiteralExpression;
+        }
+        case ExpressionKind::Concatenation:
+        case ExpressionKind::Replication:
+            return true;
+        case ExpressionKind::NamedValue: {
+            auto& s = e->as<NamedValueExpression>().symbol;
+            if (s.kind != SymbolKind::Parameter)
+                return false;
+            auto* in = s.as<ParameterSymbol>().getInitializer();
+            return in && pkgBasedVal601(*in, depth + 1);
+        }
+        default:
+            return false;
+    }
+}
+inline bool pkgParamFold601(const Symbol& param) {
+    auto* sc = param.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::Package)
+        return false;
+    if (!static_cast<const ParameterSymbol&>(param).getInitializer())
+        return false;
+    if (!lawOn(601, "R11U601_PKGPARAMFILL_OFF"))
+        return false;
+    static const bool basedFix601 = lawFixOn(601, "R11V601_BASEDVAL_OFF");
+    if (basedFix601 && pkgBasedVal601(*static_cast<const ParameterSymbol&>(param).getInitializer())) {
+        lawTrace(601, "§ pkgParamFillFolds601", "based value " + std::string(param.name));
+        return false;
+    }
+    lawTrace(601, "§ pkgParamFillFolds601", std::string(param.name));
+    return true;
+}
 inline bool isOverriddenParam(const Symbol& sym) {
     if (sym.kind != SymbolKind::Parameter)
         return false;
