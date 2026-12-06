@@ -248,3 +248,14 @@ to EQUAL. No Surelog-suite, uhdm2rtlil or downstream verdict moves.
 Bytes against the control sweep: in the Surelog suite only Rggen (both
 modes; it stays not equal at a `'0` constant golden sizes by its target),
 no uhdm2rtlil and no downstream database.
+
+### Correction to the landing commit's message
+
+The message of the landing commit says that "a delay or event control,
+`wait` and a fork still stop" the walk. That sentence is wrong in two
+kinds; the clause table is right. What golden shows: `for`, `foreach`,
+`case`, a delay control and `wait` stop the walk (pairs K/k12, K/k13,
+K/k14, Z/z01 to z07); an event control passes, as it already did in
+§ subroutineLifetimeLocal494's walk (pair Z/z06_if_evctl against the
+delay control), and so does a fork arm (the implementer's grid: a fork
+arm under a `while` carries the flag).
