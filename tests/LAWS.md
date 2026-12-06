@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3905. Cases in the gate: 41316, tied to one law 40065, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3226;
+Laws with a commit on this branch: 3227;
 laws with cases in the gate: 2900.
 
 ## 1. Laws
@@ -6971,7 +6971,7 @@ laws with cases in the gate: 2900.
 - cases in the evidence (tools/probe/): v11u301repro/cases/VV/vv05_tern_call/dut.sv v11u301repro/cases/VV/vv11_unary_fn/dut.sv v11u301repro/cases/VV/vv12_pkgvar_nested_pkgfn/dut.sv v11u301repro/cases/VV/vv13_modvar_nested_qual_pkgfn/dut.sv v11u301repro/cases/VV/vv15_two_calls/dut.sv v11u301repro/cases/VV/vv17_sys_of_call/dut.sv
 
 ### `constructorBodyElementShift27`
-- commits: 34c4dc9f6 59e2cdcae 7bfb97075
+- commits: 6a5cd419d 34c4dc9f6 59e2cdcae 7bfb97075
 - pass: r10uvm27repro
 - source: include/UhdmExporter.h(4) src/ExprEmit.cpp(1) src/StmtEmit.cpp(6) src/TaskFuncEmit.cpp(2)
 - corpus tests: BuildUVMPkg MiniAmiq Scoreboard SeqDriver SimpleUVM
@@ -7158,7 +7158,7 @@ laws with cases in the gate: 2900.
 - cases in the evidence (tools/probe/): r10v153repro/arms/v153_a_qual.sv r10v153repro/arms/v153_b_home.sv r10v153repro/arms/v153_e_shape.sv r10v153repro/arms/v153_f_faces.sv r10v153repro/arms/v153_g_edge.sv
 
 ### `ctorLeadStmtKept599`
-- commits: none on this branch
+- commits: 6a5cd419d
 - pass: r11u599repro (verified by v11u599repro)
 - switches: R11U599_CTORLEAD_OFF R11U599_OFF
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
