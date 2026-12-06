@@ -365,6 +365,36 @@ struct CondWindow5 {
     ~CondWindow5() { --*p; }
 };
 
+// § ctrlStmtParentedEarly594 — Surelog v1.94 (9d6a2c15d6, #4317) gives an
+// `if` / `if_else` (CompileStmt.cpp:1466/1484), a `while` (:707), a
+// `do-while` (:726), a `repeat` (:688) and a `forever` (:536) their parent
+// BEFORE their body (and, for the three loops, their condition) is compiled.
+// The eager bindVariable walk from a reference in that body therefore no
+// longer dead-ends at the statement: it reaches the enclosing begin / task /
+// function and binds a formal or a subroutine local exactly as it does at the
+// top level of the body.  § controlBodyNoBind28's depth (which modelled
+// v1.92's dead end) is no longer raised at these five statements; a `for`
+// (compileForLoop, :3255), a `foreach` (:549) and a `case` item
+// (:1545/:1629) are still parented by their caller after their body, and keep
+// raising it.  Grid tools/probe/r11u594repro (README); cases
+// tests/probe/r11u594repro/cases/CB.  Switch R11U594_CTRLEARLY_OFF.
+struct CtrlBodyEarly594 {
+    int* p = nullptr;
+    explicit CtrlBodyEarly594(int& d, const char* kind) {
+        if (lawOn(594, "R11U594_CTRLEARLY_OFF")) {
+            lawTrace(594, "§ ctrlStmtParentedEarly594", kind);
+            return;
+        }
+        p = &d;
+        ++*p;
+    }
+    ~CtrlBodyEarly594() {
+        if (p)
+            --*p;
+    }
+};
+
+
 // § assertCondIsAClassMethodWindow161 — the RAII form of the three
 // `bool sX = classMethodNoBind; classMethodNoBind = false; … ; classMethodNoBind = sX;`
 // blocks the if / if_else / case CONDITION sites already spell by hand, so the
@@ -399,6 +429,27 @@ struct MethodWindow161 {
         *p = saved;
         if (bumped)
             --*d;
+    }
+};
+
+// § loopCondIsWindow594 — the same commit compiles a `while` / `do-while`
+// condition and a `repeat` count with the (now parented) loop statement as
+// their parent expression (CompileStmt.cpp:688-690, :707-709, :726), so the
+// eager walk from a reference there reaches the subroutine: the condition is
+// a binding window like an `if` condition (§ refVarLocalWindowBinds5's
+// CondWindow5 and the classMethodNoBind lift of MethodWindow161), where v1.92
+// left it bare (a2 b04, § 64's c13).  A `for` condition stays bare
+// (compileForLoop parents its condition at the unparented for_stmt).
+// Switch R11U594_LOOPCOND_OFF.
+struct LoopCondWindow594 {
+    std::optional<CondWindow5> cw;
+    std::optional<MethodWindow161> mw;
+    LoopCondWindow594(int& condDepth, bool& noBind, int& mwDepth, const char* kind) {
+        if (!lawOn(594, "R11U594_LOOPCOND_OFF"))
+            return;
+        lawTrace(594, "§ loopCondIsWindow594", kind);
+        cw.emplace(condDepth);
+        mw.emplace(noBind, mwDepth);
     }
 };
 
@@ -4688,12 +4739,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             suppressConstParent = true;
             {   // § genScopeProcLoopCtrlNoFold76 — the repeat COUNT
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "repeat");
                 if (auto* c = emitExpr(rl.count, r, prefix, netMap))
                     r->VpiCondition((UHDM::expr*)c);
             }
             suppressConstParent = false;
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "repeat");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(rl.body, r, prefix, netMap))
                     r->VpiStmt(b);
             }
@@ -4707,11 +4760,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             setLoc(w, SourceRange(stmt.sourceRange.start(), stmt.sourceRange.start() + 5));
             {   // § genScopeProcLoopCtrlNoFold76 — the while CONDITION
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "while");
                 if (auto* c = emitExpr(wl.cond, w, prefix, netMap))
                     w->VpiCondition((UHDM::expr*)c);
             }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "while");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(wl.body, w, prefix, netMap))
                     w->VpiStmt(b);
             }
@@ -4803,11 +4858,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             }
             {   // § genScopeProcLoopCtrlNoFold76 — the do-while CONDITION
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "do-while");
                 if (auto* c = emitExpr(dw.cond, w, prefix, netMap))
                     w->VpiCondition((UHDM::expr*)c);
             }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "do-while");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(dw.body, w, prefix, netMap))
                     w->VpiStmt(b);
             }
@@ -4819,7 +4876,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             f->VpiParent(parent);
             setLoc(f, SourceRange(stmt.sourceRange.start(), stmt.sourceRange.start() + 7));
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "forever");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(fl.body, f, prefix, netMap))
                     f->VpiStmt(b);
             }
@@ -8352,7 +8409,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     else
                         lawTrace(288, "RZPARENT", "off");
                 }
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594
                 CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), ie, prefix, netMap))
                     ie->VpiStmt(t);
@@ -8392,7 +8449,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     lawTrace(288, "RZPARENT", "off");
             }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594
                 CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), is, prefix, netMap))
                     is->VpiStmt(t);
@@ -12056,6 +12113,29 @@ UHDM::any* UhdmExporter::emitDroppedArg14(const syntax::ExpressionSyntax& ae,
         ar->VpiFullName(joinRef(argPfx, an));
         ar->VpiParent(parent);
         setLoc(ar, ae.sourceRange());
+        // § droppedArgBlockLocalBinds594 — a dropped call's argument that
+        // names a variable of an enclosing STATEMENT BLOCK binds it like any
+        // other call argument of the window (§ blockLocalSameCtrlDepthArgBinds57:
+        // an UNNAMED block open at the reading depth binds, a named block's
+        // local or a depth mismatch stays bare).  Surelog compiles the
+        // statement normally (it never learns slang rejected the call), so
+        // the argument's eager walk finds the begin's Variables() first.
+        // The lookup below only searched the subroutine scope and left a
+        // block local bare.  Grid tools/probe/r11u594repro cases/DA.
+        // Switch R11U594_DROPBLK_OFF.
+        if (bind && currentSubSym && lawOn(594, "R11U594_DROPBLK_OFF")) {
+            for (auto it = blkCtrlDepth57.rbegin(); it != blkCtrlDepth57.rend(); ++it) {
+                auto* blk = (const StatementBlockSymbol*)it->first;
+                if (auto* bsym = blk->find(an)) {
+                    if (blkLocalSameCtrlDepth57(*bsym))
+                        if (auto nit = netMap.find(bsym); nit != netMap.end()) {
+                            lawTrace(594, "§ droppedArgBlockLocalBinds594", an);
+                            ar->Actual_group(nit->second);
+                        }
+                    return ar;
+                }
+            }
+        }
         if (bind && currentSubSym)
             if (auto* sym = currentSubSym->find(an))
                 if (auto it = netMap.find(sym); it != netMap.end())

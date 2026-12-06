@@ -463,8 +463,8 @@ comb_reduction_accumulator,default,CMP_EQUAL,,,equal
 comb_reduction_accumulator,testflags,CMP_EQUAL,,,equal
 comb_struct_field_inflight_child_module,default,CMP_EQUAL,,,equal
 comb_struct_field_inflight_child_module,testflags,CMP_EQUAL,,,equal
-comb_task_loop_var_shadows_outer_loop,default,CMP_NOTEQUAL,decompile:,,
-comb_task_loop_var_shadows_outer_loop,testflags,CMP_NOTEQUAL,decompile:,,
+comb_task_loop_var_shadows_outer_loop,default,CMP_EQUAL,,,equal
+comb_task_loop_var_shadows_outer_loop,testflags,CMP_EQUAL,,,equal
 comb_uncond_after_cond,default,CMP_EQUAL,,,equal
 comb_uncond_after_cond,testflags,CMP_EQUAL,,,equal
 compound_assignments,default,CMP_EQUAL,,,equal
@@ -963,8 +963,8 @@ func_local_dyn_indexed_partsel_write,default,CMP_EQUAL,,,equal
 func_local_dyn_indexed_partsel_write,testflags,CMP_EQUAL,,,equal
 func_local_localparam_inlined,default,CMP_EQUAL,,,equal
 func_local_localparam_inlined,testflags,CMP_EQUAL,,,equal
-func_local_nested_struct_field_write,default,CMP_NOTEQUAL,decompile:,,
-func_local_nested_struct_field_write,testflags,CMP_NOTEQUAL,decompile:,,
+func_local_nested_struct_field_write,default,CMP_EQUAL,,,equal
+func_local_nested_struct_field_write,testflags,CMP_EQUAL,,,equal
 func_local_packed2d_outer_partselect,default,CMP_EQUAL,,,equal
 func_local_packed2d_outer_partselect,testflags,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,default,CMP_EQUAL,,,equal

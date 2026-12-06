@@ -1,0 +1,51 @@
+# Clause table of pass 594 (tools/probe/r11u594repro/README.md). Golden is
+# Surelog v1.94. In every B pair the first case shows golden binding the
+# reference (an added vpiActual against v1.92) and the second golden bare.
+ctrlStmtParentedEarly594 | B | an `if` body raises no ctrlBodyDepth28 (a `for` body still does) | tests/probe/r11u594repro/cases/CB/b_if | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | an `if_else` else arm raises no ctrlBodyDepth28 | tests/probe/r11u594repro/cases/CB/b_else | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | a `while` body raises no ctrlBodyDepth28 | tests/probe/r11u594repro/cases/CB/b_while | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | a `do-while` body raises no ctrlBodyDepth28 | tests/probe/r11u594repro/cases/CB/b_dowhile | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | a `repeat` body raises no ctrlBodyDepth28 | tests/probe/r11u594repro/cases/CB/b_repeat | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | a `forever` body raises no ctrlBodyDepth28 | tests/probe/r11u594repro/cases/CB/b_forever | tests/probe/r11u594repro/cases/CB/b_for
+ctrlStmtParentedEarly594 | B | a `foreach` body still raises ctrlBodyDepth28 (not one of the five) | tests/probe/r11u594repro/cases/CB/b_while | tests/probe/r11u594repro/cases/CB/b_foreach
+ctrlStmtParentedEarly594 | B | a `case` item still raises ctrlBodyDepth28 (not one of the five) | tests/probe/r11u594repro/cases/CB/b_if | tests/probe/r11u594repro/cases/CB/b_case
+ctrlStmtParentedEarly594 | B | a transparent statement inside an opaque one stays at the opaque one's depth | tests/probe/r11u594repro/cases/CB/b_if_in_while | tests/probe/r11u594repro/cases/CB/b_if_in_for
+ctrlStmtParentedEarly594 | B | reader: an event control's operand (§ evCtrlOperandBinds108) | tests/probe/r11u594repro/cases/RD/r_ev_if | tests/probe/r11u594repro/cases/RD/r_ev_for
+ctrlStmtParentedEarly594 | B | reader: an inc/dec operand (§ incDecStmtOperandBinds21) | tests/probe/r11u594repro/cases/RD/r_inc_if | tests/probe/r11u594repro/cases/RD/r_inc_for
+ctrlStmtParentedEarly594 | B | reader: a nested if condition window (§ refVarLocalWindowBinds5) | tests/probe/r11u594repro/cases/RD/r_cond_if | tests/probe/r11u594repro/cases/RD/r_cond_for
+ctrlStmtParentedEarly594 | B | reader: a nested case condition window | tests/probe/r11u594repro/cases/RD/r_case_if | tests/probe/r11u594repro/cases/RD/r_case_for
+ctrlStmtParentedEarly594 | B | reader: an immediate assert condition window | tests/probe/r11u594repro/cases/RD/r_assert_if | tests/probe/r11u594repro/cases/RD/r_assert_for
+ctrlStmtParentedEarly594 | B | reader: an unnamed block's local at its entry depth (§ blockLocalSameCtrlDepthArgBinds57) | tests/probe/r11u594repro/cases/RD/r_blk_if | tests/probe/r11u594repro/cases/RD/r_blk_for
+ctrlStmtParentedEarly594 | B | context: a static class method | tests/probe/r11u594repro/cases/X/x_sfn_if | tests/probe/r11u594repro/cases/X/x_sfn_for
+ctrlStmtParentedEarly594 | B | context: a class constructor | tests/probe/r11u594repro/cases/X/x_new_if | tests/probe/r11u594repro/cases/X/x_new_for
+ctrlStmtParentedEarly594 | B | context: a method of a parameterized class in a package | tests/probe/r11u594repro/cases/X/x_pcls_if | tests/probe/r11u594repro/cases/X/x_pcls_for
+ctrlStmtParentedEarly594 | B | context: a $unit function | tests/probe/r11u594repro/cases/X/x_unit_if | tests/probe/r11u594repro/cases/X/x_unit_for
+ctrlStmtParentedEarly594 | B | context: a function of an uninstantiated interface | tests/probe/r11u594repro/cases/X/x_ifcu_if | tests/probe/r11u594repro/cases/X/x_ifcu_for
+ctrlStmtParentedEarly594 | A | an out-of-body class method (golden binds even its top-level if condition; ours does not) | tools/probe/r11u594repro/cases/X/x_oob_if
+ctrlStmtParentedEarly594 | A | a $unit function's statement-position call argument (golden binds at every depth but a for body; ours at none) | tools/probe/r11u594repro/cases/U/u_unit_callarg
+loopCondIsWindow594 | B | a `while` condition is a binding window (a `for` condition is not) | tests/probe/r11u594repro/cases/LC/c_while | tests/probe/r11u594repro/cases/LC/c_for
+loopCondIsWindow594 | B | a `do-while` condition is a binding window | tests/probe/r11u594repro/cases/LC/c_dowhile | tests/probe/r11u594repro/cases/LC/c_for
+loopCondIsWindow594 | B | a `repeat` count is a binding window | tests/probe/r11u594repro/cases/LC/c_repeat | tests/probe/r11u594repro/cases/LC/c_for
+loopCondIsWindow594 | B | the window keeps the depth half: a while condition inside a for body stays bare | tests/probe/r11u594repro/cases/LC/c_while_nested | tests/probe/r11u594repro/cases/LC/c_while_in_for
+loopCondIsWindow594 | B | context: a static class method | tests/probe/r11u594repro/cases/X/x_sfn_while | tests/probe/r11u594repro/cases/X/x_sfn_forc
+loopCondIsWindow594 | B | context: a $unit function | tests/probe/r11u594repro/cases/X/x_unit_while | tests/probe/r11u594repro/cases/X/x_unit_forc
+loopCondIsWindow594 | B | context: a function of an uninstantiated interface | tests/probe/r11u594repro/cases/X/x_ifcu_while | tests/probe/r11u594repro/cases/X/x_ifcu_forc
+loopCondIsWindow594 | A | an out-of-body class method | tools/probe/r11u594repro/cases/X/x_oob_while
+droppedArgBlockLocalBinds594 | B | the argument names a local of an UNNAMED enclosing block (a named block's local stays bare) | tests/probe/r11u594repro/cases/DA/d_blk | tests/probe/r11u594repro/cases/DA/d_named
+droppedArgBlockLocalBinds594 | B | (verifier: this pair varies the name, not the depth) an unnamed block's local binds through a transparent if body, a named block's does not | tests/probe/r11u594repro/cases/DA/d_blk_if | tests/probe/r11u594repro/cases/DA/d_named_if
+droppedArgBlockLocalBinds594 | A | a block local read in a for body at the block's own depth (golden binds; § droppedCallArgTakesTheOrdinaryWindow165's depth gate keeps ours bare) | tools/probe/r11u594repro/cases/DA/d_blk_for
+# Verifier (tools/probe/v11u594repro/README.md): the depth clause of
+# § droppedArgBlockLocalBinds594 on its own pairs, and the clauses of the two
+# verifier fixes.  First case of each B pair golden-bound, second golden-bare.
+droppedArgBlockLocalBinds594 | B | the block is open at the reading depth: a read through an if body binds, through a for body it does not | tests/probe/v11u594repro/cases/DP/dp_if | tests/probe/v11u594repro/cases/DP/dp_for
+droppedArgBlockLocalBinds594 | B | the block is open at the reading depth: a read through a case item does not bind | tests/probe/v11u594repro/cases/DP/dp_if | tests/probe/v11u594repro/cases/DP/dp_case
+droppedArgBlockLocalBinds594 | A | a block opened inside a for body, read at its own depth (golden binds; § 165's depth gate keeps ours bare) | tools/probe/v11u594repro/cases/D/d_blk_in_for
+castOperandBareInCallArg594v | B | an explicit cast's operand in an in-body class method's call-argument window binds nothing (a plain operand binds) | tests/probe/v11u594repro/cases/CA/ca_plain_top | tests/probe/v11u594repro/cases/CA/ca_cast_top
+castOperandBareInCallArg594v | B | the same inside an if body, where § ctrlStmtParentedEarly594 opened the window | tests/probe/v11u594repro/cases/CA/ca_plain_if | tests/probe/v11u594repro/cases/CA/ca_cast_if
+castOperandBareInCallArg594v | B | an explicit cast only: a system conversion function's argument binds | tests/probe/v11u594repro/cases/CA/ca_sysfn_if | tests/probe/v11u594repro/cases/CA/ca_cast_if
+castOperandBareInCallArg594v | B | in-body class method only (classMethodNoBind): a module function's cast operand binds | tests/probe/v11u594repro/cases/CA/ca_ctx_mod | tests/probe/v11u594repro/cases/CA/ca_ctx_cls
+ipsBoundOperandBare594v | B | an indexed part-select's base in a call-argument window binds nothing (a bit select's index binds) | tests/probe/v11u594repro/cases/IP/ip_bit_if | tests/probe/v11u594repro/cases/IP/ip_ips_if
+ipsBoundOperandBare594v | B | the same in a condition window | tests/probe/v11u594repro/cases/IP/ip_cbit_top | tests/probe/v11u594repro/cases/IP/ip_cips_top
+ipsBoundOperandBare594v | B | the same in a $unit function's condition window (§ unitSubCondWindowBinds542) | tests/probe/v11u594repro/cases/IP/ip_unit_cbit | tests/probe/v11u594repro/cases/IP/ip_unit_cips
+ipsBoundOperandBare594v | B | the same in an uninstantiated interface's window (§ uninstIfaceBodyBindsInMethodWindow218) | tests/probe/v11u594repro/cases/IP/ip_ifcu_bit | tests/probe/v11u594repro/cases/IP/ip_ifcu_ips
+ipsBoundOperandBare594v | B | eager-only windows only: a module function's indexed part-select base binds | tests/probe/v11u594repro/cases/IP/ip_ctx_mod | tests/probe/v11u594repro/cases/IP/ip_ctx_cls

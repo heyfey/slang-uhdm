@@ -1459,4 +1459,13 @@ inline std::map<const void*, int>& progSrcIdx593() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 594 (verifier)
+// § ipsBoundOperandBare594v: the depth of an indexed part-select's base and
+// width emission (`v[b +: w]`); a reference under it binds in no eager-only
+// window, like a cast operand (castOperandDepth161v).
+inline int& ipsBoundDepth594v() {
+    static int v = 0;
+    return v;
+}
+
 }  // namespace slang_uhdm

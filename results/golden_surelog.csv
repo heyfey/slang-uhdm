@@ -1565,8 +1565,8 @@ SurelogMacro,default,CMP_EQUAL,,,equal
 SurelogMacro,testflags,CMP_EQUAL,,,equal
 Sv2023SoftUnionTolerance,default,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
 Sv2023SoftUnionTolerance,testflags,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
-SVSwitch,default,CMP_NOTEQUAL,decompile:,,
-SVSwitch,testflags,CMP_NOTEQUAL,decompile:,,
+SVSwitch,default,CMP_EQUAL,,,equal
+SVSwitch,testflags,CMP_EQUAL,,,equal
 SynthFilterDollarError,default,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthFilterDollarError,testflags,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthForeach,default,CMP_EQUAL,,,equal

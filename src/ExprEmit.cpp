@@ -9376,6 +9376,10 @@ bool UhdmExporter::uninstIfaceWindowBind218(
         return false;
     if (castOperandDepth161v > 0 || recvCallArgDepth52 > 0)
         return false;
+    // § ipsBoundOperandBare594v — under an indexed part-select's base / width
+    // (see the bind gate in emitExpr's NamedValue arm).
+    if (ipsBoundDepth594v() > 0 && lawFixOn(594, "R11V594_IPSBASE_OFF"))
+        return false;
     if (funcRetSym && &sym == funcRetSym)
         return false;
     auto* declScope = sym.getParentScope();
@@ -39491,6 +39495,37 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     (methodWindowDepth161v > 0 ||
                      condMethodWindowDepth164 > 0) &&
                     castOperandDepth161v > 0;
+                // VERIFIER FIX (v11u594) — two windows the cast silence owed,
+                // exposed by § ctrlStmtParentedEarly594 (a control body no
+                // longer silences everything, so a depth-0 over-binding now
+                // shows inside an if / while / repeat / forever / do body).
+                // § castOperandBareInCallArg594v (R11V594_CASTARG_OFF): an
+                // in-body class method's CALL-ARGUMENT window
+                // (classArgBindDepth12, which lifts classMethodNoBind) binds
+                // nothing under an explicit cast either — the same `paCast`
+                // arm with a null pexpr (golden v11u594 CA/ca_arg against
+                // ca_plain: `sink(int'(a))` bare, `sink(a)` bound).
+                // § ipsBoundOperandBare594v (R11V594_IPSBASE_OFF): a
+                // reference under an indexed part-select's base / width is
+                // bare in every eager-only window (condition, call argument,
+                // and the § 218 / § 542 windows below), compiled under the
+                // not-yet-parented indexed_part_select (CompileExpression.cpp
+                // :5433-5443; golden v11u594 IP/ip_arg against ip_bit:
+                // `sink(v[a +: 2])` bare, `sink(v[a])` bound).
+                const bool ipsOp594v =
+                    ipsBoundDepth594v() > 0 && lawFixOn(594, "R11V594_IPSBASE_OFF");
+                const bool argWin594v = classMethodNoBind && classArgBindDepth12 > 0;
+                if (!castOperandNoBind161v &&
+                    (((methodWindowDepth161v > 0 || condMethodWindowDepth164 > 0 ||
+                       argWin594v) &&
+                      ipsOp594v) ||
+                     (argWin594v && castOperandDepth161v > 0 &&
+                      lawFixOn(594, "R11V594_CASTARG_OFF")))) {
+                    lawTrace(594, ipsOp594v ? "§ ipsBoundOperandBare594v"
+                                            : "§ castOperandBareInCallArg594v",
+                             std::string(nv.symbol.name));
+                    castOperandNoBind161v = true;
+                }
                 // § unitSubCondWindowBinds542 (r11u542, cases
                 // tests/probe/r11u542repro/cases/F) -- a `$unit`-scope
                 // function or task binds nothing late (its body is on no
@@ -39541,6 +39576,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 bool unitCondWindow542 =
                     unitSubNoBind9 && condBindDepth5 > 0 && ctrlBodyDepth28 == 0 &&
                     castOperandDepth161v == 0 && lawOn(542, "R11U542_UNITCONDBIND_OFF") &&
+                    !ipsOp594v &&  // § ipsBoundOperandBare594v
                     (!fixOn(542, "R11V542_UNITCONDSYM_OFF") || evCtrlBindSym108(nv.symbol)) &&
                     (!fixOn(542, "R11V542_UNITCONDCAT_OFF") || !unitCondUnderConcat542v());
                 if (unitCondWindow542)
@@ -60679,6 +60715,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                 }
                 suppressConstParent = isLiteralExpr(rs.left());
+                // § ipsBoundOperandBare594v — the base and the width of an
+                // indexed part-select are compiled with the part-select as
+                // their parent BEFORE it is parented (Surelog
+                // CompileExpression.cpp:5433-5443), so the eager walk from a
+                // reference under them dead-ends: read in the bind gate.
+                struct IpsBound594v {
+                    IpsBound594v() { ++ipsBoundDepth594v(); }
+                    ~IpsBound594v() { --ipsBoundDepth594v(); }
+                } ipsb594v;
                 // § genLpUseFoldParentScope47 — CALL SITE 3 of 4: the
                 // whole-variable indexed part-select (`d[0 +: LPA]`).
                 if (auto* bf47 = genLpUseFoldBound47(rs.left(), prefix))
