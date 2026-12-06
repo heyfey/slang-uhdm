@@ -1388,4 +1388,13 @@ inline std::unordered_set<const void*>& progPendingPortTs589() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 590
+// § defGenBareNamedTypeStmt590: the definition-view copy of a typedef
+// declared in a generate block, minted once per typedef for the block's
+// declaration statements that name it (golden: one object per typedef).
+inline std::unordered_map<const void*, UHDM::typespec*>& defGenBlockTdTs590() {
+    static std::unordered_map<const void*, UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

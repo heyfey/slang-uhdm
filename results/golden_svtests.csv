@@ -1211,9 +1211,9 @@ generated/basejump/bsg_noc_BaseJumpSTL_bsg_ready_and_link_async_to_wormhole.sv,E
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_router_crossbar_o_by_i.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_broadcast.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator.sv,EQUAL,,equal
-generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_in.sv,DIFFERENT,decompile:,
+generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_in.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_concentrator_out.sv,EQUAL,,equal
-generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router.sv,DIFFERENT,decompile:,
+generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_adapter_in.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_adapter_out.sv,EQUAL,,equal
 generated/basejump/bsg_noc_BaseJumpSTL_bsg_wormhole_router_decoder_dor.sv,EQUAL,,equal

@@ -72156,6 +72156,575 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     // AllModules entries), which pass 8 mis-attributed to the
                     // `ASSERT macro on line 101 (that macro is empty without
                     // INC_ASSERT and emits nothing on either side).
+                    // § defGenBareNamedTypeStmt590 (r11u590,
+                    // R11U590_DEFGENNAMED_OFF) — Surelog v1.94 stmt-ifies a
+                    // generate-block declaration whose type is a BARE user
+                    // type name (`T w;`, `T w [N];`, `T w = v;`, `var` /
+                    // `static` / `const` alike, one statement per
+                    // declarator): CompileStmt.cpp:941-988 (new
+                    // paNet_declaration arm, Surelog bc4bb7bf9d #4314)
+                    // compiles it through compileVariable
+                    // (CompileType.cpp:337-436).  Golden v1.94: a Rhs-less
+                    // (or initialised) blocking assignment spanning the
+                    // declarator, whose Lhs is
+                    //   * the typedef's own var class (struct_var /
+                    //     union_var / enum_var / logic_var / bit_var /
+                    //     int_var ...) bound to the SHARED typespec, when the
+                    //     name resolves in the definition's compilation
+                    //     unit to a typedef: a `$unit` typedef or one a
+                    //     file-scope import brings, even where a module
+                    //     typedef of the name shadows it (grid cases/O u_*,
+                    //     fu_*, sh_st);
+                    //   * a class_var -> fresh class_typespec at the type
+                    //     name, when it resolves there to a class (K cu,
+                    //     cupar, cfu; a typedef of a class is a ref_var,
+                    //     K cutd);
+                    //   * a ref_var -> fresh unsupported_typespec named and
+                    //     spanned at the type name otherwise: a module,
+                    //     package (imported), outer-block typedef, a type
+                    //     parameter, a module or block class, a covergroup
+                    //     (cases/O m_* pw_* pe_* go_st tp_*).
+                    // Unpacked dims of any kind add nothing to the Lhs
+                    // (F u_udim, u_queue, u_dyn).
+                    // A typedef declared in the SAME block binds the
+                    // statement-scope copy of its typespec (bare name,
+                    // unparented, one per typedef; cases/O g_*) unless its
+                    // target is a type name (g_al: ref_var).
+                    // Abstains (residue): a `$unit` typedef of an unpacked
+                    // array (O u_ua: array_var), of a packed array over a
+                    // non-scalar element (O u_pas: ref_var bound to a
+                    // packed_array_typespec our registry does not hold),
+                    // of `real` / `string` (O u_real, u_str: no shared
+                    // object), a var class the tables below do not name.
+                    if (dd.type->kind == syntax::SyntaxKind::NamedType &&
+                        dd.type->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::IdentifierName &&
+                        lawOn(590, "R11U590_DEFGENNAMED_OFF")) {
+                        const Type* et590 = &vsym->getType();
+                        bool dimOk590 = true;
+                        while (et590->kind != SymbolKind::TypeAlias &&
+                               et590->kind != SymbolKind::ClassType &&
+                               et590->isUnpackedArray()) {
+                            const Type* ae590 = et590->getArrayElementType();
+                            if (!ae590) {
+                                dimOk590 = false;
+                                break;
+                            }
+                            et590 = ae590;
+                        }
+                        const Symbol* tsym590 = nullptr;
+                        if (et590->kind == SymbolKind::TypeAlias ||
+                            et590->kind == SymbolKind::ClassType)
+                            tsym590 = et590;
+                        const Scope* tsc590 =
+                            tsym590 ? tsym590->getParentScope() : nullptr;
+                        bool sameBlk590 = tsc590 && astBlock &&
+                                          tsc590 == (const Scope*)astBlock;
+                        // § defGenBareNamedTypeStmt590, verifier fix
+                        // (R11V590_BLKTDONLY_OFF): only a TYPEDEF of the
+                        // same block shadows the compilation unit.  A class
+                        // or a `localparam type` of the block does not:
+                        // golden resolves the name in the unit (struct_var,
+                        // logic_var, class_var) and writes ref_var +
+                        // unsupported_typespec when the unit has no such
+                        // name (v11u590 S/u_st_blk_cls vs S/none_blk_cls,
+                        // S/u_st_blk_lpt vs N/lpt_blk; a block typedef
+                        // still wins: S/u_st_blk_vec).
+                        if (sameBlk590 && fixOn(590, "R11V590_BLKTDONLY_OFF")) {
+                            auto* bs590 = tsym590->getSyntax();
+                            if (tsym590->kind != SymbolKind::TypeAlias || !bs590 ||
+                                bs590->kind != syntax::SyntaxKind::TypedefDeclaration)
+                                sameBlk590 = false;
+                        }
+                        std::string tn590(rawText(
+                            dd.type->as<syntax::NamedTypeSyntax>()
+                                .name->sourceRange()));
+                        // What the name means in the compilation unit the
+                        // definition is declared in (its own declarations
+                        // and its file-scope imports): golden resolves the
+                        // name there and nowhere else outside the block,
+                        // even when a module typedef shadows it (O sh_st,
+                        // fu_st, K cfu).
+                        const Symbol* usym590 = nullptr;
+                        if (!sameBlk590 && astBlock) {
+                            const Scope* up590 = astBlock;
+                            while (up590 && up590->asSymbol().kind !=
+                                                SymbolKind::InstanceBody)
+                                up590 = up590->asSymbol().getParentScope();
+                            if (up590)
+                                if (auto* cu590 = up590->asSymbol()
+                                                      .as<InstanceBodySymbol>()
+                                                      .getDefinition()
+                                                      .getParentScope();
+                                    cu590 && cu590->asSymbol().kind ==
+                                                 SymbolKind::CompilationUnit)
+                                    usym590 = cu590->lookupName(tn590);
+                        }
+                        const Type* ua590 = nullptr;   // a unit typedef
+                        const Type* uc590 = nullptr;   // a unit class
+                        bool uAbst590 = false;
+                        if (usym590 && usym590->kind == SymbolKind::TypeAlias) {
+                            if (usym590->as<TypeAliasType>().getCanonicalType().kind !=
+                                SymbolKind::ClassType)
+                                ua590 = &usym590->as<TypeAliasType>();
+                        }
+                        else if (usym590 && usym590->kind == SymbolKind::ClassType)
+                            uc590 = &usym590->as<ClassType>();
+                        else if (usym590 &&
+                                 usym590->kind == SymbolKind::GenericClassDef) {
+                            if (et590->kind == SymbolKind::ClassType &&
+                                et590->as<ClassType>().genericClass == usym590)
+                                uc590 = et590;
+                            else
+                                uAbst590 = true;
+                        }
+                        bool unit590 = ua590 || uc590;
+                        UHDM::variables* v590 = nullptr;
+                        UHDM::typespec* t590 = nullptr;
+                        if (!dimOk590 || uAbst590) {
+                            lawTrace(590, "§ defGenBareNamedTypeStmt590",
+                                     "abstain " + branchPrefix + "." + vname);
+                        }
+                        else if (sameBlk590 &&
+                                 et590->kind == SymbolKind::TypeAlias) {
+                            // A typedef of the same block: golden's var
+                            // class follows it unless its target is itself
+                            // a type name (O g_al, g_alu, g_pq: ref_var ->
+                            // unsupported), and the typespec is the
+                            // statement-scope copy compileTypeDef makes
+                            // under Reduce::No (bare name, unparented).
+                            auto& ta590 = et590->as<TypeAliasType>();
+                            const syntax::DataTypeSyntax* tt590 = nullptr;
+                            if (auto* sy590 = ta590.getSyntax();
+                                sy590 && sy590->kind ==
+                                             syntax::SyntaxKind::TypedefDeclaration)
+                                tt590 = sy590->as<syntax::TypedefDeclarationSyntax>()
+                                            .type;
+                            if (tt590 &&
+                                tt590->kind == syntax::SyntaxKind::NamedType) {
+                                auto* ut590 = s.MakeUnsupported_typespec();
+                                ut590->VpiName(tn590);
+                                setLoc(ut590,
+                                       dd.type->as<syntax::NamedTypeSyntax>()
+                                           .name->sourceRange());
+                                v590 = s.MakeRef_var();
+                                t590 = ut590;
+                            }
+                            else if (tt590) {
+                                auto& ct590 = ta590.getCanonicalType();
+                                switch (ct590.kind) {
+                                    case SymbolKind::PackedStructType:
+                                    case SymbolKind::UnpackedStructType:
+                                        v590 = s.MakeStruct_var(); break;
+                                    case SymbolKind::PackedUnionType:
+                                    case SymbolKind::UnpackedUnionType:
+                                        v590 = s.MakeUnion_var(); break;
+                                    case SymbolKind::EnumType:
+                                        v590 = s.MakeEnum_var(); break;
+                                    case SymbolKind::ScalarType:
+                                    case SymbolKind::PackedArrayType: {
+                                        const Type* e590 = &ct590;
+                                        while (e590->kind == SymbolKind::PackedArrayType)
+                                            e590 = &e590->as<PackedArrayType>()
+                                                        .elementType.getCanonicalType();
+                                        if (e590->kind == SymbolKind::ScalarType)
+                                            v590 = e590->as<ScalarType>().scalarKind ==
+                                                           ScalarType::Bit
+                                                       ? (UHDM::variables*)s.MakeBit_var()
+                                                       : (UHDM::variables*)s.MakeLogic_var();
+                                        break;
+                                    }
+                                    case SymbolKind::PredefinedIntegerType:
+                                        if (ct590.as<PredefinedIntegerType>().integerKind ==
+                                            PredefinedIntegerType::Int)
+                                            v590 = s.MakeInt_var();
+                                        break;
+                                    default:
+                                        break;
+                                }
+                                // A struct / union member written with a
+                                // type name resolves as a declaration of
+                                // the block does: to the `$unit` typedef
+                                // (M unit_st), else to an unsupported
+                                // typespec at the name (M mod_st, blk_al;
+                                // TypeDefGenScope).  Abstains (residue):
+                                // a member named by a typedef of the
+                                // block (M blk_st, blk_vec), by a class,
+                                // with packed dims over a name (M blk_pa,
+                                // unit_pa, mod_pa), or a name nested in an
+                                // anonymous member type.
+                                std::vector<std::pair<size_t, const syntax::NameSyntax*>>
+                                    mUns590;
+                                bool mAbst590 = false;
+                                if (v590 && (tt590->kind == syntax::SyntaxKind::StructType ||
+                                             tt590->kind == syntax::SyntaxKind::UnionType)) {
+                                    std::function<bool(const syntax::SyntaxNode&)> hasNm590 =
+                                        [&](const syntax::SyntaxNode& n9) {
+                                            if (n9.kind == syntax::SyntaxKind::NamedType)
+                                                return true;
+                                            for (size_t i9 = 0; i9 < n9.getChildCount(); i9++)
+                                                if (auto* c9 = n9.childNode(i9))
+                                                    if (hasNm590(*c9))
+                                                        return true;
+                                            return false;
+                                        };
+                                    size_t mi590 = 0;
+                                    for (auto* mem590 :
+                                         tt590->as<syntax::StructUnionTypeSyntax>().members) {
+                                        size_t nd590 = mem590->declarators.size();
+                                        const syntax::DataTypeSyntax* mt590 = mem590->type;
+                                        if (mt590 && hasNm590(*mt590)) {
+                                            if (mt590->kind != syntax::SyntaxKind::NamedType ||
+                                                mt590->as<syntax::NamedTypeSyntax>().name->kind !=
+                                                    syntax::SyntaxKind::IdentifierName) {
+                                                mAbst590 = true;
+                                                break;
+                                            }
+                                            const syntax::NameSyntax* nm590 = mt590->as<syntax::NamedTypeSyntax>().name.get();
+                                            std::string mn590(rawText(nm590->sourceRange()));
+                                            bool uns590 = true;
+                                            if (auto* bl590 = astBlock->find(mn590)) {
+                                                if (bl590->kind != SymbolKind::TypeAlias) {
+                                                    mAbst590 = true;
+                                                    break;
+                                                }
+                                                auto* bs590 = bl590->getSyntax();
+                                                if (!bs590 || bs590->kind !=
+                                                                  syntax::SyntaxKind::TypedefDeclaration ||
+                                                    bs590->as<syntax::TypedefDeclarationSyntax>()
+                                                            .type->kind !=
+                                                        syntax::SyntaxKind::NamedType) {
+                                                    mAbst590 = true;
+                                                    break;
+                                                }
+                                            }
+                                            else {
+                                                const Scope* up9 = astBlock;
+                                                while (up9 && up9->asSymbol().kind !=
+                                                                  SymbolKind::InstanceBody)
+                                                    up9 = up9->asSymbol().getParentScope();
+                                                const Symbol* cs9 = nullptr;
+                                                if (up9)
+                                                    if (auto* cu9 = up9->asSymbol()
+                                                                        .as<InstanceBodySymbol>()
+                                                                        .getDefinition()
+                                                                        .getParentScope();
+                                                        cu9 && cu9->asSymbol().kind ==
+                                                                   SymbolKind::CompilationUnit)
+                                                        cs9 = cu9->lookupName(mn590);
+                                                if (cs9 && cs9->kind == SymbolKind::TypeAlias &&
+                                                    cs9->as<TypeAliasType>().getCanonicalType().kind !=
+                                                        SymbolKind::ClassType)
+                                                    uns590 = false;
+                                                else if (cs9 && (cs9->kind == SymbolKind::ClassType ||
+                                                                 cs9->kind ==
+                                                                     SymbolKind::GenericClassDef)) {
+                                                    mAbst590 = true;
+                                                    break;
+                                                }
+                                            }
+                                            if (uns590)
+                                                for (size_t d9 = 0; d9 < nd590; d9++)
+                                                    mUns590.push_back({mi590 + d9, nm590});
+                                        }
+                                        mi590 += nd590;
+                                    }
+                                }
+                                if (mAbst590) {
+                                    lawTrace(590, "§ defGenBareNamedTypeStmt590",
+                                             "abstain member " + branchPrefix + "." + vname);
+                                    v590 = nullptr;
+                                }
+                                if (v590) {
+                                    auto& cache590 = defGenBlockTdTs590();
+                                    auto it590 = cache590.find(&ta590);
+                                    if (it590 != cache590.end())
+                                        t590 = it590->second;
+                                    else {
+                                        bool sB590 = bypassTypedefShare;
+                                        bool sT590 = tfContext;
+                                        bypassTypedefShare = true;
+                                        tfContext = true;
+                                        bool en590 = ct590.kind == SymbolKind::EnumType;
+                                        // An enum from the typedef itself
+                                        // (the type-syntax override builds
+                                        // its base type), spanned over the
+                                        // whole typedef declaration, its
+                                        // base reference named bare (O g_en).
+                                        t590 = en590 ? makeTypespec(ta590)
+                                                     : makeTypespec(ta590, tt590);
+                                        tfContext = sT590;
+                                        bypassTypedefShare = sB590;
+                                        if (t590 && en590 &&
+                                            t590->UhdmType() != UHDM::uhdmenum_typespec)
+                                            t590 = nullptr;
+                                        if (t590) {
+                                            t590->VpiName(ta590.name);
+                                            t590->VpiParent(nullptr);
+                                            if (en590) {
+                                                setLoc(t590, ta590.getSyntax()->sourceRange());
+                                                auto* et9 = (UHDM::enum_typespec*)t590;
+                                                const syntax::DataTypeSyntax* eb590 =
+                                                    tt590->kind == syntax::SyntaxKind::EnumType
+                                                        ? tt590->as<syntax::EnumTypeSyntax>()
+                                                              .baseType
+                                                        : nullptr;
+                                                if (auto* bt590 = et9->Base_typespec()) {
+                                                    // No written base type: no
+                                                    // base reference (E noran).
+                                                    if (!eb590)
+                                                        et9->Base_typespec(nullptr);
+                                                    else
+                                                        bt590->VpiFullName(
+                                                            std::string(ta590.name));
+                                                }
+                                                // A base type whose range
+                                                // names anything (a parameter)
+                                                // does not evaluate in the
+                                                // definition view: every
+                                                // constant is sized 1 (E mpar,
+                                                // gpar, mlp against lit).
+                                                std::function<bool(const syntax::SyntaxNode&)>
+                                                    named590 = [&](const syntax::SyntaxNode& n9) {
+                                                        if (n9.kind ==
+                                                            syntax::SyntaxKind::IdentifierName)
+                                                            return true;
+                                                        for (size_t i9 = 0;
+                                                             i9 < n9.getChildCount(); i9++)
+                                                            if (auto* c9 = n9.childNode(i9))
+                                                                if (named590(*c9))
+                                                                    return true;
+                                                        return false;
+                                                    };
+                                                if (eb590 && named590(*eb590))
+                                                    if (auto* ec590 = et9->Enum_consts())
+                                                        for (auto* k590 : *ec590)
+                                                            k590->VpiSize(1);
+                                            }
+                                            // A vector / scalar / atom
+                                            // typedef's copy carries a
+                                            // Typedef_alias reference (named
+                                            // bare) to a twin copy (O g_vec,
+                                            // g_int; golden tail).
+                                            else if (t590->UhdmType() !=
+                                                         UHDM::uhdmstruct_typespec &&
+                                                     t590->UhdmType() !=
+                                                         UHDM::uhdmunion_typespec) {
+                                                bool sB9 = bypassTypedefShare;
+                                                bool sT9 = tfContext;
+                                                bypassTypedefShare = true;
+                                                tfContext = true;
+                                                auto* tw590 = makeTypespec(ta590, tt590);
+                                                tfContext = sT9;
+                                                bypassTypedefShare = sB9;
+                                                if (tw590 && tw590 != t590) {
+                                                    tw590->VpiName(ta590.name);
+                                                    tw590->VpiParent(nullptr);
+                                                    auto* ar590 = s.MakeRef_typespec();
+                                                    ar590->VpiParent(t590);
+                                                    ar590->VpiFullName(std::string(ta590.name));
+                                                    ar590->Actual_typespec(tw590);
+                                                    t590->Typedef_alias(ar590);
+                                                }
+                                            }
+                                            // A struct / union spans its
+                                            // whole written type (O g_st,
+                                            // g_un, g_us).
+                                            if (t590->UhdmType() ==
+                                                         UHDM::uhdmstruct_typespec ||
+                                                     t590->UhdmType() ==
+                                                         UHDM::uhdmunion_typespec) {
+                                                setLoc(t590, tt590->sourceRange());
+                                                auto* mv590 =
+                                                    t590->UhdmType() ==
+                                                            UHDM::uhdmstruct_typespec
+                                                        ? ((UHDM::struct_typespec*)t590)->Members()
+                                                        : ((UHDM::union_typespec*)t590)->Members();
+                                                for (auto& [ix590, nm590] : mUns590) {
+                                                    if (!mv590 || ix590 >= mv590->size())
+                                                        break;
+                                                    auto* tm590 = (*mv590)[ix590];
+                                                    auto* rf590 = tm590->Typespec();
+                                                    if (!rf590)
+                                                        continue;
+                                                    auto* um590 = s.MakeUnsupported_typespec();
+                                                    um590->VpiName(
+                                                        std::string(rawText(nm590->sourceRange())));
+                                                    um590->VpiParent(tm590);
+                                                    setLoc(um590, nm590->sourceRange());
+                                                    rf590->Actual_typespec(um590);
+                                                }
+                                            }
+                                        }
+                                        cache590[&ta590] = t590;
+                                    }
+                                    if (!t590)
+                                        v590 = nullptr;
+                                }
+                            }
+                        }
+                        else if (ua590) {
+                            auto& ct590 = ua590->getCanonicalType();
+                            const Type* el590 = &ct590;
+                            while (el590->kind == SymbolKind::PackedArrayType)
+                                el590 = &el590->as<PackedArrayType>()
+                                             .elementType.getCanonicalType();
+                            switch (ct590.kind) {
+                                case SymbolKind::PackedStructType:
+                                case SymbolKind::UnpackedStructType:
+                                    v590 = s.MakeStruct_var();
+                                    break;
+                                case SymbolKind::PackedUnionType:
+                                case SymbolKind::UnpackedUnionType:
+                                    v590 = s.MakeUnion_var();
+                                    break;
+                                case SymbolKind::EnumType:
+                                    v590 = s.MakeEnum_var();
+                                    break;
+                                case SymbolKind::ScalarType:
+                                case SymbolKind::PackedArrayType:
+                                    if (el590->kind == SymbolKind::ScalarType)
+                                        v590 = el590->as<ScalarType>()
+                                                           .scalarKind ==
+                                                       ScalarType::Bit
+                                                   ? (UHDM::variables*)
+                                                         s.MakeBit_var()
+                                                   : (UHDM::variables*)
+                                                         s.MakeLogic_var();
+                                    break;
+                                case SymbolKind::FloatingType:
+                                    if (ct590.as<FloatingType>().floatKind ==
+                                        FloatingType::Real)
+                                        v590 = s.MakeReal_var();
+                                    break;
+                                case SymbolKind::StringType:
+                                    v590 = s.MakeString_var();
+                                    break;
+                                case SymbolKind::PredefinedIntegerType:
+                                    switch (ct590.as<PredefinedIntegerType>()
+                                                .integerKind) {
+                                        case PredefinedIntegerType::Int:
+                                            v590 = s.MakeInt_var(); break;
+                                        case PredefinedIntegerType::Integer:
+                                            v590 = s.MakeInteger_var(); break;
+                                        case PredefinedIntegerType::ShortInt:
+                                            v590 = s.MakeShort_int_var(); break;
+                                        case PredefinedIntegerType::LongInt:
+                                            v590 = s.MakeLong_int_var(); break;
+                                        case PredefinedIntegerType::Byte:
+                                            v590 = s.MakeByte_var(); break;
+                                        default: break;
+                                    }
+                                    break;
+                                default:
+                                    break;
+                            }
+                            t590 = v590 ? sharedAliasTs(*ua590) : nullptr;
+                            if (!t590)
+                                v590 = nullptr;
+                        }
+                        else if (unit590) {
+                            // The `$unit` class_defn may be emitted after
+                            // the definition view: link it in the class
+                            // typespec drain when it is not there yet.
+                            auto* ct590 = s.MakeClass_typespec();
+                            ct590->VpiName(tn590);
+                            setLoc(ct590, dd.type->as<syntax::NamedTypeSyntax>()
+                                              .name->sourceRange());
+                            if (auto* cd590 = classDefnFor(*uc590))
+                                ct590->Class_defn(cd590);
+                            else
+                                pendingClassTsLink.push_back({ct590, uc590});
+                            v590 = s.MakeClass_var();
+                            t590 = ct590;
+                        }
+                        else {
+                            auto* ut590 = s.MakeUnsupported_typespec();
+                            ut590->VpiName(tn590);
+                            setLoc(ut590, dd.type->as<syntax::NamedTypeSyntax>()
+                                              .name->sourceRange());
+                            v590 = s.MakeRef_var();
+                            t590 = ut590;
+                        }
+                        if (v590 && t590) {
+                            lawTrace(590, "§ defGenBareNamedTypeStmt590",
+                                     branchPrefix + "." + vname + " " +
+                                         std::to_string(v590->UhdmType()));
+                            auto* as590 = s.MakeAssignment();
+                            as590->VpiParent(b);
+                            as590->VpiOpType(82);
+                            as590->VpiBlocking(true);
+                            setLoc(as590, dcl->sourceRange());
+                            if (dcl->initializer) {
+                                defGenInitRvalue202() =
+                                    (lawOn(202, "R11U202_GENINITBS_OFF") &&
+                                     !landingOff(202));
+                                auto* r590 = emitSyntaxExpr(
+                                    *dcl->initializer->expr, as590);
+                                defGenInitRvalue202() = false;
+                                // `T w = null;`: golden's Rhs is the null
+                                // constant (decompile 0, UINT:0, size 64,
+                                // vpiNullConst), unparented (K cuinit).
+                                if (!r590 && dcl->initializer->expr->kind ==
+                                                 syntax::SyntaxKind::NullLiteralExpression) {
+                                    auto* n590 = s.MakeConstant();
+                                    n590->VpiDecompile("0");
+                                    n590->VpiSize(64);
+                                    n590->VpiValue("UINT:0");
+                                    n590->VpiConstType(vpiNullConst);
+                                    setLoc(n590, dcl->initializer->expr->sourceRange());
+                                    r590 = n590;
+                                }
+                                if (r590) {
+                                    // An assignment pattern's constant
+                                    // values stay unparented (golden F
+                                    // u_udim_init, u_init_pos), as in the
+                                    // array declaration arm below.
+                                    if (r590->UhdmType() == UHDM::uhdmoperation &&
+                                        ((UHDM::operation*)r590)->VpiOpType() == 75)
+                                        if (auto* ops590 =
+                                                ((UHDM::operation*)r590)->Operands())
+                                            for (auto* o590 : *ops590) {
+                                                if (o590->UhdmType() ==
+                                                    UHDM::uhdmconstant)
+                                                    o590->VpiParent(nullptr);
+                                                else if (o590->UhdmType() ==
+                                                         UHDM::uhdmtagged_pattern) {
+                                                    auto* pt590 =
+                                                        ((UHDM::tagged_pattern*)o590)
+                                                            ->Pattern();
+                                                    if (pt590 &&
+                                                        pt590->UhdmType() ==
+                                                            UHDM::uhdmconstant)
+                                                        pt590->VpiParent(nullptr);
+                                                }
+                                            }
+                                    if (r590->UhdmType() == UHDM::uhdmconstant ||
+                                        !(lawOn(200, 202, "R11U200_GENINIT_OFF") &&
+                                          !landingOff(202)))
+                                        ((UHDM::expr*)r590)->VpiParent(nullptr);
+                                    as590->Rhs((UHDM::expr*)r590);
+                                }
+                            }
+                            // `const T w = v;` marks the variable
+                            // constant (golden F u_const).
+                            for (auto tk590 : dd.modifiers)
+                                if (tk590.kind == parsing::TokenKind::ConstKeyword)
+                                    v590->VpiConstantVariable(true);
+                            v590->VpiName(vname);
+                            v590->VpiFullName(branchPrefix + "." + vname);
+                            v590->VpiParent(as590);
+                            setLoc(v590, nameSpan(dcl->name.location(), vname));
+                            auto* rt590 = s.MakeRef_typespec();
+                            rt590->VpiFullName(branchPrefix + "." + vname);
+                            rt590->VpiParent(v590);
+                            rt590->Actual_typespec(t590);
+                            v590->Typespec(rt590);
+                            as590->Lhs(v590);
+                            stmts->push_back(as590);
+                            continue;
+                        }
+                    }
                     bool qualNamedTy9 = false;
                     if (dd.type->kind == syntax::SyntaxKind::NamedType) {
                         std::string tt9(rawText(dd.type->sourceRange()));

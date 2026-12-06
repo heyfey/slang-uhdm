@@ -705,8 +705,8 @@ GenScopeShadow,default,SLANG_REJECT,third_party/Surelog/tests/GenScopeShadow/dut
 GenScopeShadow,testflags,SLANG_REJECT,third_party/Surelog/tests/GenScopeShadow/dut.sv:3:13: error: port 'out' has no I/O member declaration,,
 GenStructAccess,default,CMP_EQUAL,,,equal
 GenStructAccess,testflags,CMP_EQUAL,,,equal
-GenTypeParamVarDecl,default,CMP_NOTEQUAL,decompile:,,
-GenTypeParamVarDecl,testflags,CMP_NOTEQUAL,decompile:,,
+GenTypeParamVarDecl,default,CMP_EQUAL,,,equal
+GenTypeParamVarDecl,testflags,CMP_EQUAL,,,equal
 GenVarRef,default,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
 GenVarRef,testflags,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
 Google,default,SLANG_REJECT,error: no input files,,
@@ -791,8 +791,8 @@ IfGen2,default,CMP_EQUAL,,,equal
 IfGen2,testflags,CMP_EQUAL,,,equal
 IfGen3,default,CMP_EQUAL,,,equal
 IfGen3,testflags,CMP_EQUAL,,,equal
-IfGenTypeBinding,default,CMP_NOTEQUAL,decompile:,,
-IfGenTypeBinding,testflags,CMP_NOTEQUAL,decompile:,,
+IfGenTypeBinding,default,CMP_EQUAL,,,equal
+IfGenTypeBinding,testflags,CMP_EQUAL,,,equal
 IllegalZeroValue,default,SLANG_REJECT,third_party/Surelog/tests/IllegalZeroValue/dut.sv:3:13: error: value must be positive,,
 IllegalZeroValue,testflags,SLANG_REJECT,third_party/Surelog/tests/IllegalZeroValue/dut.sv:3:13: error: value must be positive,,
 ImplFuncArg,default,CMP_EQUAL,,,equal
@@ -1641,8 +1641,8 @@ TranslateOff,default,SURELOG_FAIL,[   NOTE] : 0,,
 TranslateOff,testflags,SLANG_REJECT,third_party/Surelog/tests/TranslateOff/dut.sv:12:12: error: use of undeclared identifier 'b',,
 TypedefAlias,default,CMP_EQUAL,,,equal
 TypedefAlias,testflags,CMP_EQUAL,,,equal
-TypeDefGenScope,default,CMP_NOTEQUAL,decompile:,,
-TypeDefGenScope,testflags,CMP_NOTEQUAL,decompile:,,
+TypeDefGenScope,default,CMP_EQUAL,,,equal
+TypeDefGenScope,testflags,CMP_EQUAL,,,equal
 TypedefPack,default,CMP_EQUAL,,,equal
 TypedefPack,testflags,CMP_EQUAL,,,equal
 TypedefRange,default,CMP_EQUAL,,,equal

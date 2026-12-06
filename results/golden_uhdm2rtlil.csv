@@ -1193,10 +1193,10 @@ genscope_cond_fold_runtime_arm,default,CMP_EQUAL,,,equal
 genscope_cond_fold_runtime_arm,testflags,CMP_EQUAL,,,equal
 genscope_cont_elem_write_not_mem,default,CMP_EQUAL,,,equal
 genscope_cont_elem_write_not_mem,testflags,CMP_EQUAL,,,equal
-genscope_enum_array_port,default,CMP_NOTEQUAL,decompile:,,
-genscope_enum_array_port,testflags,CMP_NOTEQUAL,decompile:,,
-genscope_enum_const,default,CMP_NOTEQUAL,decompile:,,
-genscope_enum_const,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_enum_array_port,default,CMP_EQUAL,,,equal
+genscope_enum_array_port,testflags,CMP_EQUAL,,,equal
+genscope_enum_const,default,CMP_EQUAL,,,equal
+genscope_enum_const,testflags,CMP_EQUAL,,,equal
 genscope_fifo_dyn_write,default,CMP_NOTEQUAL,decompile:,,
 genscope_fifo_dyn_write,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_func_stream_slice_param,default,CMP_NOTEQUAL,decompile:,,
@@ -1243,12 +1243,12 @@ genscope_scalar_elem_array_share,default,CMP_EQUAL,,,equal
 genscope_scalar_elem_array_share,testflags,CMP_EQUAL,,,equal
 genscope_select_write_scoped_base,default,CMP_EQUAL,,,equal
 genscope_select_write_scoped_base,testflags,CMP_EQUAL,,,equal
-genscope_struct_array_elem_field_case_write,default,CMP_NOTEQUAL,decompile:,,
-genscope_struct_array_elem_field_case_write,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_struct_array_elem_field_case_write,default,CMP_EQUAL,,,equal
+genscope_struct_array_elem_field_case_write,testflags,CMP_EQUAL,,,equal
 genscope_struct_array_elem_member_write,default,CMP_NOTEQUAL,decompile:,,
 genscope_struct_array_elem_member_write,testflags,CMP_NOTEQUAL,decompile:,,
-genscope_struct_member,default,CMP_NOTEQUAL,decompile:,,
-genscope_struct_member,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_struct_member,default,CMP_EQUAL,,,equal
+genscope_struct_member,testflags,CMP_EQUAL,,,equal
 genscope_two_procs_same_reg,default,CMP_EQUAL,,,equal
 genscope_two_procs_same_reg,testflags,CMP_EQUAL,,,equal
 genscope_unpacked_array_dyn_write,default,CMP_EQUAL,,,equal
@@ -1333,8 +1333,8 @@ ibex_decoder,default,CMP_EQUAL,,,equal
 ibex_decoder,testflags,CMP_EQUAL,,,equal
 ibex_dummy_instr,default,CMP_NOTEQUAL,decompile:,,
 ibex_dummy_instr,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_ex_block,default,CMP_NOTEQUAL,decompile:,,
-ibex_ex_block,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_ex_block,default,CMP_EQUAL,,,equal
+ibex_ex_block,testflags,CMP_EQUAL,,,equal
 ibex_fetch_fifo,default,CMP_EQUAL,,,equal
 ibex_fetch_fifo,testflags,CMP_EQUAL,,,equal
 ibex_icache,default,CMP_EQUAL,,,equal
@@ -1347,8 +1347,8 @@ ibex_load_store_unit,default,CMP_EQUAL,,,equal
 ibex_load_store_unit,testflags,CMP_EQUAL,,,equal
 ibex_lockstep,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_lockstep,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
-ibex_multdiv_fast,default,CMP_NOTEQUAL,decompile:,,
-ibex_multdiv_fast,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_multdiv_fast,default,CMP_EQUAL,,,equal
+ibex_multdiv_fast,testflags,CMP_EQUAL,,,equal
 ibex_multdiv_slow,default,CMP_EQUAL,,,equal
 ibex_multdiv_slow,testflags,CMP_EQUAL,,,equal
 ibex_pmp,default,CMP_NOTEQUAL,decompile:,,
@@ -1367,8 +1367,8 @@ ibex_top_tracing,default,CMP_NOTEQUAL,decompile:,,
 ibex_top_tracing,testflags,CMP_NOTEQUAL,decompile:,,
 ibex_tracer,default,CMP_NOTEQUAL,decompile:,,
 ibex_tracer,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_wb_stage,default,CMP_NOTEQUAL,decompile:,,
-ibex_wb_stage,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_wb_stage,default,CMP_EQUAL,,,equal
+ibex_wb_stage,testflags,CMP_EQUAL,,,equal
 iface_2d_member_elem_select,default,CMP_EQUAL,,,equal
 iface_2d_member_elem_select,testflags,CMP_EQUAL,,,equal
 iface_arr_struct_field_partsel,default,CMP_EQUAL,,,equal
@@ -1633,8 +1633,8 @@ inst_array_port_slice,default,CMP_EQUAL,,,equal
 inst_array_port_slice,testflags,CMP_EQUAL,,,equal
 inst_name_module_prefix_boundary,default,CMP_EQUAL,,,equal
 inst_name_module_prefix_boundary,testflags,CMP_EQUAL,,,equal
-inst_out_elem_array,default,CMP_NOTEQUAL,decompile:,,
-inst_out_elem_array,testflags,CMP_NOTEQUAL,decompile:,,
+inst_out_elem_array,default,CMP_EQUAL,,,equal
+inst_out_elem_array,testflags,CMP_EQUAL,,,equal
 inst_port_func_call_actual,default,CMP_NOTEQUAL,decompile:,,
 inst_port_func_call_actual,testflags,CMP_NOTEQUAL,decompile:,,
 inst_written_array_net_dead_dyn_read,default,CMP_NOTEQUAL,decompile:,,
@@ -2037,8 +2037,8 @@ nested_func_loopvar_collision,default,CMP_EQUAL,,,equal
 nested_func_loopvar_collision,testflags,CMP_EQUAL,,,equal
 nested_gen_ff,default,CMP_EQUAL,,,equal
 nested_gen_ff,testflags,CMP_EQUAL,,,equal
-nested_gen_struct_member,default,CMP_NOTEQUAL,decompile:,,
-nested_gen_struct_member,testflags,CMP_NOTEQUAL,decompile:,,
+nested_gen_struct_member,default,CMP_EQUAL,,,equal
+nested_gen_struct_member,testflags,CMP_EQUAL,,,equal
 nested_pattern_2d_unpacked_order,default,CMP_EQUAL,,,equal
 nested_pattern_2d_unpacked_order,testflags,CMP_EQUAL,,,equal
 nested_struct,default,CMP_EQUAL,,,equal
@@ -2913,8 +2913,8 @@ typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
 typaram_pav_dims,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
 typaram_pav_dims,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
-typaram_sig_header_localparam,default,CMP_NOTEQUAL,decompile:,,
-typaram_sig_header_localparam,testflags,CMP_NOTEQUAL,decompile:,,
+typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
+typaram_sig_header_localparam,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_pattern_write,default,CMP_EQUAL,,,equal
