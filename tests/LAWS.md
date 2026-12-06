@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3926. Cases in the gate: 42139, tied to one law 40888, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3246;
+Laws with a commit on this branch: 3248;
 laws with cases in the gate: 2919.
 
 ## 1. Laws
@@ -22864,7 +22864,7 @@ laws with cases in the gate: 2919.
 - also mentioned by: r11u72repro r11u73repro
 
 ### `patStoreBinFold606`
-- commits: none on this branch
+- commits: 6cd56f00f
 - pass: r11u606repro (verified by v11u606repro)
 - switches: R11U606_OFF R11U606_PATBIN_OFF R11U606_PBCONN_OFF
 - source: src/TaskFuncEmit.cpp(10)
@@ -25494,7 +25494,7 @@ laws with cases in the gate: 2919.
 - cases in the evidence (tools/probe/): r11u264repro/cases/G/g06_no_member_concat/dut.sv r11u264repro/cases/G/g10_plain_member_opbound/dut.sv v11u264repro/cases/VG/vg05_two_level_for/dut.sv v11u264repro/cases/VG/vg12_iface_body_member_ips/dut.sv
 
 ### `portBoundFoldsConnected606`
-- commits: none on this branch
+- commits: 6cd56f00f
 - pass: r11u606repro (verified by v11u606repro)
 - switches: R11U606_OFF R11U606_PATBIN_OFF R11U606_PBCONN_OFF
 - source: src/TypeEmit.cpp(5)
