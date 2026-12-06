@@ -3114,8 +3114,16 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // depth, and golden binds through them).
             {
                 const Expression& ie21 = stripImplicitConv(es.expr);
+                // § incDecBlkLocalInOpaqueBody598 (r11u598) — inside a
+                // `for` / `foreach` / `case` body too: the walk starts at the
+                // enclosing block and finds a local of an unnamed block opened
+                // inside that body before it reaches the still-parentless
+                // loop / case item (golden `for (...) begin int cur; cur++;
+                // end` binds `cur`; a formal or a local declared outside the
+                // body stays bare).  The symbol half is read in the bind gate
+                // (blkLocalSameCtrlDepth57).  Switch R11U598_INCDECBLK_OFF.
                 if (ie21.kind == ExpressionKind::UnaryOp &&
-                    ctrlBodyDepth28 == 0 &&
+                    (ctrlBodyDepth28 == 0 || lawOn(598, "R11U598_INCDECBLK_OFF")) &&
                     // V-FIX vbuvm21 — § incDecOpaqueCarrier21
                     incDecOpaqueDepth21 == 0) {
                     using UO21 = slang::ast::UnaryOperator;

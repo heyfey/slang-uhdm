@@ -1510,4 +1510,14 @@ inline bool realtimeTs64_592(const char* where) {
     return true;
 }
 
+// ---------------------------------------------------------------- pass 598
+// § methRecvIdxBare598: the depth of the emission of an index of a built-in
+// method call's receiver step (`q[j].size()`, `m[a][b].exists(k)`); a
+// reference under it binds in no eager-only window, like a cast operand or an
+// indexed part-select's base (ipsBoundDepth594v).
+inline int& methRecvIdxDepth598() {
+    static int v = 0;
+    return v;
+}
+
 }  // namespace slang_uhdm

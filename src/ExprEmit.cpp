@@ -9391,6 +9391,10 @@ bool UhdmExporter::uninstIfaceWindowBind218(
     // (see the bind gate in emitExpr's NamedValue arm).
     if (ipsBoundDepth594v() > 0 && lawFixOn(594, "R11V594_IPSBASE_OFF"))
         return false;
+    // § methRecvIdxBare598 — under the index of a built-in method call's
+    // receiver step (the counter is raised only with the law on).
+    if (methRecvIdxDepth598() > 0)
+        return false;
     if (funcRetSym && &sym == funcRetSym)
         return false;
     auto* declScope = sym.getParentScope();
@@ -39463,11 +39467,18 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // keeps the select BASE, a compound index, an enum constant and
                 // a member path out, and incDecBindSym21 keeps class properties
                 // and named-block locals out.
+                // § incDecBlkLocalInOpaqueBody598 — inside a for / foreach /
+                // case body (ctrlBodyDepth28 > 0, where the token is raised
+                // only with the law on) only a local of an unnamed block open
+                // at that same depth binds.
                 bool incDecOperandBind21 =
                     !incDecBindElig21.empty() &&
                     std::find(incDecBindElig21.begin(), incDecBindElig21.end(),
                               (const void*)&expr) != incDecBindElig21.end() &&
-                    incDecBindSym21(nv.symbol);
+                    incDecBindSym21(nv.symbol) &&
+                    (ctrlBodyDepth28 == 0 || blkLocalSameCtrlDepth57(nv.symbol));
+                if (incDecOperandBind21 && ctrlBodyDepth28 > 0)
+                    lawTrace(598, "§ incDecBlkLocalInOpaqueBody598", std::string(nv.symbol.name));
                 // § evCtrlOperandBinds108 — READER 2 of 2, the EXCEPTION
                 // term.  An EVENT CONTROL's expression is compiled by Surelog
                 // with the ALREADY-PARENTED event_control as its `pexpr`
@@ -39527,8 +39538,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // not-yet-parented indexed_part_select (CompileExpression.cpp
                 // :5433-5443; golden v11u594 IP/ip_arg against ip_bit:
                 // `sink(v[a +: 2])` bare, `sink(v[a])` bound).
+                // § methRecvIdxBare598 (r11u598): a reference in the index of
+                // a built-in method call's receiver step (`q[j].size()`) is
+                // bare in the same windows (counter raised at the receiver
+                // builder, § builtinRecvIndexedStepIsBitSelect74's site).
+                const bool methIdx598 = methRecvIdxDepth598() > 0;
                 const bool ipsOp594v =
-                    ipsBoundDepth594v() > 0 && lawFixOn(594, "R11V594_IPSBASE_OFF");
+                    (ipsBoundDepth594v() > 0 && lawFixOn(594, "R11V594_IPSBASE_OFF")) ||
+                    methIdx598;
                 const bool argWin594v = classMethodNoBind && classArgBindDepth12 > 0;
                 if (!castOperandNoBind161v &&
                     (((methodWindowDepth161v > 0 || condMethodWindowDepth164 > 0 ||
@@ -39536,9 +39553,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                       ipsOp594v) ||
                      (argWin594v && castOperandDepth161v > 0 &&
                       lawFixOn(594, "R11V594_CASTARG_OFF")))) {
-                    lawTrace(594, ipsOp594v ? "§ ipsBoundOperandBare594v"
-                                            : "§ castOperandBareInCallArg594v",
-                             std::string(nv.symbol.name));
+                    if (methIdx598)
+                        lawTrace(598, "§ methRecvIdxBare598", std::string(nv.symbol.name));
+                    else
+                        lawTrace(594, ipsOp594v ? "§ ipsBoundOperandBare594v"
+                                                : "§ castOperandBareInCallArg594v",
+                                 std::string(nv.symbol.name));
                     castOperandNoBind161v = true;
                 }
                 // § unitSubCondWindowBinds542 (r11u542, cases
@@ -39665,6 +39685,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // R11V439_INCDEC_OFF.
                     else if (incDecProgDepth439v > 0 &&
                              incDecProgSym439v(nv.symbol, uninstProgDefs) &&
+                             // § incDecBlkLocalInOpaqueBody598
+                             (ctrlBodyDepth28 == 0 || blkLocalSameCtrlDepth57(nv.symbol)) &&
                              fixOn(439, "R11V439_INCDEC_OFF")) {
                         if (auto it439 = netMap.find(&nv.symbol);
                             it439 != netMap.end() && it439->second) {
@@ -39677,6 +39699,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // uninstantiated interface's subroutine and process bodies
                     else if (incDecProgDepth439v > 0 && uninstIfaceSubBody218 &&
                              incDecIfaceSym441(nv.symbol) &&
+                             // § incDecBlkLocalInOpaqueBody598
+                             (ctrlBodyDepth28 == 0 || blkLocalSameCtrlDepth57(nv.symbol)) &&
                              lawOn(441, "R11U441_IFACEINCDEC_OFF")) {
                         if (auto it441 = netMap.find(&nv.symbol);
                             it441 != netMap.end() && it441->second) {
@@ -54785,6 +54809,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         } mtRestore310{methTailHp310()};
                                         methTailHp310() =
                                             (!withExpr9 && !memberRand119) ? hp : nullptr;
+                                        // § methRecvIdxBare598 (r11u598) — Surelog
+                                        // compiles the index of a receiver step
+                                        // with the hier_path as its parent
+                                        // (CompileExpression.cpp:7516-7518) and
+                                        // parents the path only after the whole
+                                        // loop (:7641), so the eager bindVariable
+                                        // walk from a reference in the index
+                                        // dead-ends at the parentless path: bare
+                                        // in every eager-only window (golden
+                                        // `if (q[j].size() == 0)` in a class
+                                        // method bare, `if (q[j][k] == 0)`
+                                        // bound; a package / module function
+                                        // binds both late).  Read in the bind
+                                        // gate beside § ipsBoundOperandBare594v.
+                                        // Grid tools/probe/r11u598repro.  Switch
+                                        // R11U598_METHRECVIDX_OFF.
+                                        struct MethRecvIdx598 {
+                                            bool on;
+                                            explicit MethRecvIdx598(bool o) : on(o) {
+                                                if (on)
+                                                    ++methRecvIdxDepth598();
+                                            }
+                                            ~MethRecvIdx598() {
+                                                if (on)
+                                                    --methRecvIdxDepth598();
+                                            }
+                                        } mri598(lawOn(598, "R11U598_METHRECVIDX_OFF"));
                                         if (auto* ix74 = emitExpr(
                                                 *sel74, hp,
                                                 simple74 ? prefix
