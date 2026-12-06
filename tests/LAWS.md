@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3865. Cases in the gate: 40212, tied to one law 38961, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3190;
+Laws with a commit on this branch: 3191;
 laws with cases in the gate: 2864.
 
 ## 1. Laws
@@ -11314,7 +11314,7 @@ laws with cases in the gate: 2864.
 - also mentioned by: r10buvm33repro r10buvm34repro r10uvm19repro r10uvm20repro r10uvm22repro r10vbuvm34repro r11u588repro
 
 ### `foreachLoopVarReadBindsListed588`
-- commits: none on this branch
+- commits: a7aa75bef
 - pass: r11u588repro (verified by v11u588repro)
 - switches: R11U588_LVLISTED_OFF
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(1) src/StmtEmit.cpp(1)
