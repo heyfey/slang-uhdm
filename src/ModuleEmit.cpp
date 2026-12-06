@@ -78188,6 +78188,883 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
     lawTrace(530, "§ patMemberReadValueTs530", "stamped " + std::to_string(n530));
 }
 
+// § patElemMemberReadTs583 (r11u583) — an ASSIGNMENT-PATTERN ELEMENT of a
+// parameter's initializer that is exactly a member read `P.m` of a
+// struct-pattern parameter folds to the member's value constant, and that
+// constant carries the MEMBER's typespec.  The fold is
+// ExprEval::hierarchicalSelector's (third_party/Surelog/third_party/UHDM/
+// templates/ExprEval.cpp:3947-3985 for a named member value, :3994-4008 for a
+// positional one): it types the walked pattern operand with the member's
+// typespec when it has none and hands that operand (or its clone) back, so the
+// element is the typed object.  Golden grid tests/probe/r11u583repro/cases/P and
+// Q (residues under tools/probe/r11u583repro/cases):
+// typed in a package's definition listing (the parentless element clone, an
+// unnamed reference: p01), its elaborated listing (the flattened operand, the
+// reference named after the package) and an instance's elaborated
+// param_assign (the reference named after the instance: p12, p23), whatever
+// the member's type (p04 logic, p06 integer unsigned; a member declared with
+// a typedef of a non-enum type points at a per-member alias clone the law does
+// not build: refused, v11u583 round 2 X47, p05), D's pattern
+// named or positional (p07), with parentheses (p03), nested in an inner
+// pattern of the element (p18), the base overridden at the instance (p19).
+// An element that is an operation over the read (`D.a + 1`: p02, p26) folds to
+// a fresh constant golden leaves bare: only the read itself is recorded.
+// Abstains (ours writes no constant there, residues): a positional element
+// (p09), an array pattern (p14), a nested read `D.h.a` (p15), a `default:`
+// value (p22), a read whose value is not an assignment pattern (p21), a
+// member of struct type (p25, an operation).  Only a constant that is a
+// direct element of the pattern (through nested patterns) and lies inside the
+// member value's span is stamped.  Switch R11U583_PATELEMMEMBERTS_OFF.
+static void stampPatElemMemberRead583(
+    UHDM::Serializer& s, UHDM::design* d, Compilation& comp,
+    const std::function<void(SourceRange, std::string&, uint32_t (&)[4])>& locKey) {
+    if (!lawOn(583, "R11U583_PATELEMMEMBERTS_OFF"))
+        return;
+    using LKey = std::tuple<std::string, uint32_t, uint32_t>;
+    using SKey = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;
+    // parameter name location -> (member value span -> member)
+    std::map<LKey, std::map<SKey, const FieldSymbol*>> want;
+    // member value span -> the package a scoped base names (v11u583)
+    std::map<SKey, std::string> scopedPkg;
+    // reading parameters whose ELABORATED / instance elements golden leaves
+    // bare (v11u583, § patElemMemberReadTs583 unflattened base)
+    std::set<LKey> elabBare;
+    // (reading parameter, member value span) pairs whose DEFINITION-listing
+    // element golden leaves bare (v11u583 round 3, local alias, below)
+    std::set<std::pair<LKey, SKey>> defBare;
+    const ParameterSymbol* curReader = nullptr;
+    std::set<SKey> curDefBare;
+    // (reading parameter, member value span) pairs golden leaves bare in every
+    // package listing (v11u583 round 3, forward alias, below)
+    std::set<std::pair<LKey, SKey>> fwdBare;
+    std::set<SKey> curFwdBare;
+    // § patElemMemberReadTs583 scoped-read name per reader (v11u583 round 3,
+    // R11V583_SCOPEDREADER_OFF): the package a scoped base names, kept per
+    // READING parameter.  Keyed by the member value span alone, a scoped read
+    // in one reader (a module's `p::D.a`) named the definition-listing
+    // reference of every other reader of the same member (the package's own
+    // `D.a`: golden unnamed; decl3 k34c_direct_pkg_reader_mod_and_pkg
+    // against k34p_direct_pkg_reader_only, the module reading a literal).
+    std::map<std::pair<LKey, SKey>, std::string> scopedPkgR;
+    std::map<SKey, std::string> curScoped;
+    // reading parameter -> the package that declares it (v11u583 round 4,
+    // imported copy, below)
+    std::map<LKey, std::string> pkgOf;
+    // the expression P's value gives member `f` (through bare references to
+    // other parameters, as patValued498 follows them)
+    auto valueOf = [](const ParameterSymbol& bp, const FieldSymbol& f) -> const Expression* {
+        const ParameterSymbol* cur = &bp;
+        for (int k = 0; k < 8 && cur; ++k) {
+            auto* init = cur->getInitializer();
+            if (!init)
+                return nullptr;
+            auto& e = stripImplicitConv(*init);
+            if (e.kind == ExpressionKind::StructuredAssignmentPattern) {
+                for (auto& ms : e.as<StructuredAssignmentPatternExpression>().memberSetters)
+                    if (ms.member == &f)
+                        return ms.expr;
+                return nullptr;
+            }
+            if (e.kind == ExpressionKind::SimpleAssignmentPattern) {
+                auto el = e.as<SimpleAssignmentPatternExpression>().elements();
+                auto* sc = f.getParentScope();
+                if (!sc)
+                    return nullptr;
+                size_t i = 0;
+                for (auto& fs : sc->membersOfType<FieldSymbol>()) {
+                    if (&fs == &f)
+                        return i < el.size() ? el[i] : nullptr;
+                    ++i;
+                }
+                return nullptr;
+            }
+            const Symbol* rs = nullptr;
+            if (e.kind == ExpressionKind::NamedValue)
+                rs = &e.as<NamedValueExpression>().symbol;
+            else if (e.kind == ExpressionKind::HierarchicalValue)
+                rs = &e.as<HierarchicalValueExpression>().symbol;
+            if (!rs || rs->kind != SymbolKind::Parameter)
+                return nullptr;
+            cur = &rs->as<ParameterSymbol>();
+        }
+        return nullptr;
+    };
+    // § patElemMemberReadTs583 value form (v11u583 round 2,
+    // R11V583_VALUEFORM_OFF) — golden's element IS the base's member value
+    // object, and it takes the member's typespec only when that object is a
+    // constant Surelog left without a typespec of its own (UHDM templates/
+    // ExprEval.cpp:4040-4060, `exc->Typespec() == nullptr`).  The value forms
+    // golden shows that way, each on a pair (tools/probe/v11u583repro/
+    // round2/CLASS): an integer literal without the `s` flag and without x/z
+    // digits (any base, sized or not, '0 / '1), a string literal, an
+    // enumerator, and a conditional or a binary operation of the arithmetic,
+    // bitwise (& | ^), shift, relational, equality (== !=) or logical (&& ||)
+    // kind over such values.  Outside it golden's object is self-typed (a
+    // signed literal: its own int_typespec; a sign cast: its logic typespec; a
+    // parameter: the parameter's), not a constant (case / wildcard equality,
+    // `~^`, `->`, a byte cast, an unreduced system call: an operation or a
+    // sys_func_call), or ours is another object than golden's (`$bits` folds
+    // at the call name in golden, a real constant takes another reference
+    // name): the law abstains; where golden still writes the member's typespec
+    // the cell is a residue (unary operators, casts, $clog2, concatenation,
+    // x/z digits).  `neg` is the value in Surelog's 64-bit signed arithmetic
+    // (an unsigned `4'd3 - 4'd4` is -1 there), read by the elaborated-listing
+    // refusal below.
+    struct Form583 {
+        bool ok = false;
+        bool neg = false;
+        int64_t v = 0;
+    };
+    auto form583 = [&](auto&& self, const Expression& e0) -> Form583 {
+        Form583 r;
+        auto& e = stripImplicitConv(e0);
+        auto fromSv = [&](const SVInt& sv) {
+            if (sv.hasUnknown() || sv.getBitWidth() > 64)
+                return false;
+            auto u = sv.as<uint64_t>();
+            if (!u)
+                return false;
+            r.v = (int64_t)*u;
+            r.ok = true;
+            return true;
+        };
+        switch (e.kind) {
+            case ExpressionKind::IntegerLiteral: {
+                // the `s` flag: read on the literal's own syntax, under any
+                // parentheses (`(32'sd12)`: round2 M50)
+                const syntax::SyntaxNode* sn = e.syntax;
+                while (sn && sn->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    sn = sn->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                if (sn && sn->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                    auto b = sn->as<syntax::IntegerVectorExpressionSyntax>().base.rawText();
+                    if (b.find('s') != std::string_view::npos || b.find('S') != std::string_view::npos)
+                        return r;
+                }
+                if (!sn && e.as<IntegerLiteral>().type->isSigned() &&
+                    !e.as<IntegerLiteral>().isDeclaredUnsized)
+                    return r;
+                fromSv(e.as<IntegerLiteral>().getValue());
+                return r;
+            }
+            case ExpressionKind::UnbasedUnsizedIntegerLiteral: {
+                auto lv = e.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue();
+                if (lv.isUnknown())
+                    return r;
+                r.ok = true;
+                r.v = lv.value ? 1 : 0;
+                return r;
+            }
+            case ExpressionKind::StringLiteral:
+                r.ok = true;
+                return r;
+            case ExpressionKind::NamedValue: {
+                auto& sym = e.as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::EnumValue)
+                    return r;
+                auto& cv = sym.as<EnumValueSymbol>().getValue();
+                if (cv.isInteger())
+                    fromSv(cv.integer());
+                return r;
+            }
+            case ExpressionKind::ConditionalOp: {
+                auto& ce = e.as<ConditionalExpression>();
+                if (ce.conditions.size() != 1 || ce.conditions[0].pattern)
+                    return r;
+                auto c = self(self, *ce.conditions[0].expr);
+                auto a = self(self, ce.left());
+                auto b = self(self, ce.right());
+                if (!c.ok || !a.ok || !b.ok)
+                    return r;
+                r.ok = true;
+                r.neg = c.neg || a.neg || b.neg;
+                r.v = c.v ? a.v : b.v;
+                return r;
+            }
+            case ExpressionKind::BinaryOp: {
+                auto& be = e.as<BinaryExpression>();
+                auto a = self(self, be.left());
+                auto b = self(self, be.right());
+                if (!a.ok || !b.ok)
+                    return r;
+                uint64_t x = (uint64_t)a.v, y = (uint64_t)b.v;
+                int64_t v = 0;
+                switch (be.op) {
+                    case BinaryOperator::Add: v = (int64_t)(x + y); break;
+                    case BinaryOperator::Subtract: v = (int64_t)(x - y); break;
+                    case BinaryOperator::Multiply: v = (int64_t)(x * y); break;
+                    case BinaryOperator::Divide:
+                    case BinaryOperator::Mod:
+                        if (b.v == 0)
+                            return r;
+                        v = be.op == BinaryOperator::Divide ? a.v / b.v : a.v % b.v;
+                        break;
+                    case BinaryOperator::Power: {
+                        if (b.v < 0 || b.v > 64)
+                            return r;
+                        uint64_t p = 1;
+                        for (int64_t i = 0; i < b.v; ++i)
+                            p *= x;
+                        v = (int64_t)p;
+                        break;
+                    }
+                    case BinaryOperator::BinaryAnd: v = (int64_t)(x & y); break;
+                    case BinaryOperator::BinaryOr: v = (int64_t)(x | y); break;
+                    case BinaryOperator::BinaryXor: v = (int64_t)(x ^ y); break;
+                    case BinaryOperator::LogicalShiftLeft:
+                    case BinaryOperator::ArithmeticShiftLeft:
+                    case BinaryOperator::LogicalShiftRight:
+                    case BinaryOperator::ArithmeticShiftRight:
+                        if (b.v < 0 || b.v >= 64)
+                            return r;
+                        v = (be.op == BinaryOperator::LogicalShiftLeft ||
+                             be.op == BinaryOperator::ArithmeticShiftLeft)
+                                ? (int64_t)(x << y)
+                                : (be.op == BinaryOperator::LogicalShiftRight ? (int64_t)(x >> y)
+                                                                              : a.v >> b.v);
+                        break;
+                    case BinaryOperator::Equality: v = a.v == b.v; break;
+                    case BinaryOperator::Inequality: v = a.v != b.v; break;
+                    case BinaryOperator::LessThan: v = a.v < b.v; break;
+                    case BinaryOperator::LessThanEqual: v = a.v <= b.v; break;
+                    case BinaryOperator::GreaterThan: v = a.v > b.v; break;
+                    case BinaryOperator::GreaterThanEqual: v = a.v >= b.v; break;
+                    case BinaryOperator::LogicalAnd: v = a.v && b.v; break;
+                    case BinaryOperator::LogicalOr: v = a.v || b.v; break;
+                    default:
+                        return r;
+                }
+                r.ok = true;
+                r.v = v;
+                r.neg = a.neg || b.neg || v < 0;
+                return r;
+            }
+            default:
+                return r;
+        }
+    };
+    auto scanPat = [&](auto&& self, const Expression& e0, std::map<SKey, const FieldSymbol*>& out) -> void {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind != ExpressionKind::StructuredAssignmentPattern)
+            return;
+        for (auto& ms : e.as<StructuredAssignmentPatternExpression>().memberSetters) {
+            if (!ms.expr)
+                continue;
+            auto& v = stripImplicitConv(*ms.expr);
+            if (v.kind == ExpressionKind::StructuredAssignmentPattern) {
+                self(self, v, out);
+                continue;
+            }
+            if (v.kind != ExpressionKind::MemberAccess)
+                continue;
+            auto& ma = v.as<MemberAccessExpression>();
+            if (ma.member.kind != SymbolKind::Field)
+                continue;
+            auto& base = stripImplicitConv(ma.value());
+            const Symbol* bs = nullptr;
+            if (base.kind == ExpressionKind::NamedValue)
+                bs = &base.as<NamedValueExpression>().symbol;
+            else if (base.kind == ExpressionKind::HierarchicalValue)
+                bs = &base.as<HierarchicalValueExpression>().symbol;
+            if (!bs || bs->kind != SymbolKind::Parameter)
+                continue;
+            auto& bp = bs->as<ParameterSymbol>();
+            auto ck = bp.getType().getCanonicalType().kind;
+            if ((ck != SymbolKind::PackedStructType && ck != SymbolKind::UnpackedStructType) ||
+                !patValued498(bp))
+                continue;
+            auto* val = valueOf(bp, ma.member.as<FieldSymbol>());
+            if (!val)
+                continue;
+            // § patElemMemberReadTs583 sign-cast value (v11u583,
+            // R11V583_SIGNCASTVAL_OFF): a member value `$signed(..)` /
+            // `$unsigned(..)` folds to a constant golden types with the cast's
+            // OWN logic typespec (spanning the system name), never the
+            // member's: abstain (golden pair, tools/probe/v11u583repro/grid:
+            // g4/m12_signed_cast `$signed(12)` vs g/h23e_call `$clog2(4096)`,
+            // member-typed).  The cast spelling is the same value to golden:
+            // `signed'(12)` and `unsigned'(12)` read as `$signed(12)` and
+            // `$unsigned(12)` do (tools/probe/v11u583repro/cases/landing:
+            // c1_signed_cast against c3_int_cast, member-typed; c2 against
+            // c4, the call spelling, golden identical).
+            if (auto& sv = stripImplicitConv(*val);
+                ((sv.kind == ExpressionKind::Call && sv.as<CallExpression>().isSystemCall() &&
+                  (sv.as<CallExpression>().getSubroutineName() == "$signed" ||
+                   sv.as<CallExpression>().getSubroutineName() == "$unsigned")) ||
+                 (sv.syntax && sv.syntax->kind == syntax::SyntaxKind::SignedCastExpression)) &&
+                fixOn(583, "R11V583_SIGNCASTVAL_OFF"))
+                continue;
+            // § patElemMemberReadTs583 value form (above): abstain outside it.
+            if (!form583(form583, *val).ok && fixOn(583, "R11V583_VALUEFORM_OFF"))
+                continue;
+            // § patElemMemberReadTs583 alias member (v11u583 round 2,
+            // R11V583_ALIASMEMBER_OFF): a member declared with a typedef name
+            // of a non-enum type: golden's reference points at the per-member
+            // alias clone (`int_typespec (u_t)`, parent the typespec_member),
+            // the law's at the package's typedef (`cfgpkg::u_t`): abstain (a
+            // gap, round2 cells X47 against X48; an enum typedef X26 is the
+            // law's).
+            if (auto& ft = ma.member.as<FieldSymbol>().getType();
+                ft.isAlias() && !ft.getCanonicalType().isEnum() &&
+                fixOn(583, "R11V583_ALIASMEMBER_OFF"))
+                continue;
+            std::string f;
+            uint32_t k[4];
+            locKey(val->sourceRange, f, k);
+            if (!k[0])
+                continue;
+            out[SKey{f, k[0], k[1], k[2], k[3]}] = &ma.member.as<FieldSymbol>();
+            // § patElemMemberReadTs583 scoped-read name (v11u583,
+            // R11V583_SCOPEDNAME_OFF): a base written `pkg::P` hands the
+            // definition listing the PACKAGE's typed operand, its reference
+            // named after that package (golden pair, tools/probe/v11u583repro/
+            // grid: g/h10_scoped_samepkg `cfgpkg::BASE.width` vs
+            // g/h01_pkg_base `BASE.width`; g/h07_otherpkg, g2/s3, g2/s4 another
+            // package).  A bare read keeps the unnamed reference; an imported
+            // base takes the importer's name by another road (g/h08, g/h09).
+            auto scoped583 = [&]() {
+                // the read is written `pkg::P.m`: its text up to the member
+                // holds `::` (slang binds the scoped name to the parameter)
+                auto r = v.sourceRange;
+                auto* sm = comp.getSourceManager();
+                if (!sm || r.start().buffer() != r.end().buffer())
+                    return false;
+                auto txt = sm->getSourceText(r.start().buffer());
+                size_t a = r.start().offset(), b = r.end().offset();
+                if (b > txt.size() || a >= b)
+                    return false;
+                return txt.substr(a, b - a).find("::") != std::string_view::npos;
+            };
+            if (scoped583() && bs->getParentScope() &&
+                bs->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                fixOn(583, "R11V583_SCOPEDNAME_OFF")) {
+                scopedPkg[SKey{f, k[0], k[1], k[2], k[3]}] =
+                    std::string(bs->getParentScope()->asSymbol().name);
+                curScoped[SKey{f, k[0], k[1], k[2], k[3]}] =
+                    std::string(bs->getParentScope()->asSymbol().name);
+            }
+            // § patElemMemberReadTs583 local alias (v11u583 round 3,
+            // R11V583_LOCALALIAS_OFF) — in a PACKAGE's definition listing
+            // golden leaves the element bare when the parameter whose value
+            // holds the pattern (the base, through bare references) is
+            // declared in the reader's package with its type written as an
+            // unqualified name of an ALIAS typedef declared there (`typedef
+            // cfg_t alias_t;`, any target that is a type name), directly or
+            // through a local type parameter whose default is written so.
+            // The elaborated and instance listings are typed either way.
+            // Pairs (golden v1.94; a cell is under tests/probe/v11u583repro/
+            // cases/D3 when strictly equal, else tools/probe/v11u583repro/
+            // decl3/cells; tools/probe/v11u583repro/CLAUSES lists them):
+            // d01_alias / d00_direct (the alias), e07_scoped_own_alias
+            // (`p::alias_t`: typed) / d01, e06_import_alias (the alias declared
+            // in another package, imported: typed) / e06c_local_alias,
+            // e09_reader_in_alias_pkg / e09r_reader_in_other_pkg (the reader in
+            // another package: typed), d11_alias_chain / d12_chain_alias (the
+            // holder's type counts, not the read parameter's), e11 (`T =
+            // alias_t`: bare) / e11d (`T = cfg_t`: typed) / e11s (`T =
+            // p::alias_t`: typed), d06_other_struct (a struct typedef of its
+            // own: typed).  Modules, interfaces and generate scopes are typed
+            // with an alias (h01, h05, h09).
+            // The read is written unqualified: `p::D.a` in p is typed there with
+            // an alias (k21_scoped_read_own_alias / d01_alias).
+            //
+            // § patElemMemberReadTs583 forward alias (v11u583 round 3,
+            // R11V583_FWDALIAS_OFF) — when the holder is a package's and its
+            // type goes through an alias typedef declared while its target was
+            // only forward-declared (`typedef cfg_t; typedef cfg_t alias_t;
+            // typedef struct .. cfg_t;`), golden types the element in NO
+            // package listing, whatever the read's spelling or the reader's
+            // package (k23, k23s, k23r against k23c_forward_struct_then_alias,
+            // the target defined before the alias: elaborated typed).  A module
+            // holder is typed (k23m), and so is a module instance reading the
+            // package holder (k23i): package listings only.
+            if (curReader) {
+                const ParameterSymbol* holder = &bp;
+                for (int q = 0; q < 8 && holder; ++q) {
+                    auto* in = holder->getInitializer();
+                    if (!in)
+                        break;
+                    auto& he = stripImplicitConv(*in);
+                    const Symbol* rs = nullptr;
+                    if (he.kind == ExpressionKind::NamedValue)
+                        rs = &he.as<NamedValueExpression>().symbol;
+                    else if (he.kind == ExpressionKind::HierarchicalValue)
+                        rs = &he.as<HierarchicalValueExpression>().symbol;
+                    if (!rs || rs->kind != SymbolKind::Parameter)
+                        break;
+                    holder = &rs->as<ParameterSymbol>();
+                }
+                auto* hs0 = holder->getParentScope();
+                if (hs0 && hs0->asSymbol().kind == SymbolKind::Package &&
+                    fixOn(583, "R11V583_FWDALIAS_OFF")) {
+                    bool fwd = false;
+                    const Type* t = &holder->getType();
+                    for (int q = 0; q < 8 && t && t->kind == SymbolKind::TypeAlias && !fwd; ++q) {
+                        auto& al = t->as<TypeAliasType>();
+                        auto& tg = al.targetType.getType();
+                        auto* syn = al.getSyntax();
+                        if (syn && syn->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                            tg.kind == SymbolKind::TypeAlias &&
+                            tg.location.buffer() == al.location.buffer() &&
+                            tg.location.offset() > al.location.offset())
+                            fwd = true;
+                        t = &tg;
+                    }
+                    if (fwd)
+                        curFwdBare.insert(SKey{f, k[0], k[1], k[2], k[3]});
+                }
+            }
+            if (curReader && !scoped583() && fixOn(583, "R11V583_LOCALALIAS_OFF")) {
+                const ParameterSymbol* holder = &bp;
+                for (int q = 0; q < 8 && holder; ++q) {
+                    auto* in = holder->getInitializer();
+                    if (!in)
+                        break;
+                    auto& he = stripImplicitConv(*in);
+                    const Symbol* rs = nullptr;
+                    if (he.kind == ExpressionKind::NamedValue)
+                        rs = &he.as<NamedValueExpression>().symbol;
+                    else if (he.kind == ExpressionKind::HierarchicalValue)
+                        rs = &he.as<HierarchicalValueExpression>().symbol;
+                    if (!rs || rs->kind != SymbolKind::Parameter)
+                        break;
+                    holder = &rs->as<ParameterSymbol>();
+                }
+                auto unqual = [](const syntax::DataTypeSyntax* ts) {
+                    return ts && ts->kind == syntax::SyntaxKind::NamedType &&
+                           ts->as<syntax::NamedTypeSyntax>().name->kind ==
+                               syntax::SyntaxKind::IdentifierName;
+                };
+                auto* hs = holder->getParentScope();
+                bool bare = false;
+                if (hs && hs == curReader->getParentScope() &&
+                    hs->asSymbol().kind == SymbolKind::Package && holder->getDeclaredType() &&
+                    unqual(holder->getDeclaredType()->getTypeSyntax())) {
+                    const Type* t = &holder->getType();
+                    for (int q = 0; q < 8 && t && t->kind == SymbolKind::TypeAlias; ++q) {
+                        auto& al = t->as<TypeAliasType>();
+                        if (al.getParentScope() != hs)
+                            break;
+                        auto* syn = al.getSyntax();
+                        auto* tsyn = al.targetType.getTypeSyntax();
+                        if (syn && syn->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                            bare = tsyn && tsyn->kind == syntax::SyntaxKind::NamedType;
+                            break;
+                        }
+                        // a type parameter: follow its default when written
+                        // as an unqualified name (the alias of a type
+                        // parameter carries its declarator, the default's
+                        // syntax is there)
+                        if (!syn || syn->kind != syntax::SyntaxKind::TypeAssignment)
+                            break;
+                        auto& ta = syn->as<syntax::TypeAssignmentSyntax>();
+                        if (!ta.assignment || !unqual(ta.assignment->type.get()))
+                            break;
+                        t = &al.targetType.getType();
+                    }
+                }
+                if (bare)
+                    curDefBare.insert(SKey{f, k[0], k[1], k[2], k[3]});
+            }
+        }
+    };
+    auto onParam = [&](const ParameterSymbol& ps) {
+        auto* init = ps.getInitializer();
+        if (!init)
+            return;
+        std::map<SKey, const FieldSymbol*> out;
+        curReader = &ps;
+        curDefBare.clear();
+        curFwdBare.clear();
+        curScoped.clear();
+        scanPat(scanPat, *init, out);
+        curReader = nullptr;
+        if (out.empty())
+            return;
+        std::string f;
+        uint32_t k[4];
+        locKey(SourceRange(ps.location, ps.location + ps.name.length()), f, k);
+        if (!k[0])
+            return;
+        for (auto& sk : curDefBare)
+            defBare.insert({LKey{f, k[0], k[1]}, sk});
+        for (auto& sk : curFwdBare)
+            fwdBare.insert({LKey{f, k[0], k[1]}, sk});
+        for (auto& [sk, pn] : curScoped)
+            scopedPkgR[{LKey{f, k[0], k[1]}, sk}] = pn;
+        if (auto* rsc = ps.getParentScope(); rsc && rsc->asSymbol().kind == SymbolKind::Package)
+            pkgOf[LKey{f, k[0], k[1]}] = std::string(rsc->asSymbol().name);
+        auto& w = want[LKey{f, k[0], k[1]}];
+        for (auto& [sk, fs] : out)
+            w[sk] = fs;
+        // § patElemMemberReadTs583 unflattened base (v11u583,
+        // R11V583_ELABFLATFAIL_OFF) — golden types the element in the
+        // ELABORATED package listing and an instance's param_assign only when
+        // Surelog expands the base's pattern (and the reading pattern) into
+        // bits; a leaf that expansion refuses leaves the elaborated pattern
+        // unflattened and the element bare (the definition listing is typed
+        // either way).  Measured refusals (tools/probe/v11u583repro/grid,
+        // each against g3/n6c_pos `12`, typed): a negative leaf (g3/n6b_neg
+        // `-12`, g3/n8_binary_negative `12 - 24` vs g4/m1_binminus_pos
+        // `24 - 12`), a unary plus or minus (g2/n6d_unaryplus `+12`,
+        // g4/m8 `-32'd12`, g4/m9 `(-12)`), a signed based literal
+        // (g4/m7 `32'sd12` vs g/h23a_sized `32'd12`), a nested pattern in the
+        // base's value (g3/n3_derFlat_baseNested vs g3/n3c `corner: 0`;
+        // g/h14b, g2/n2, g5/w3), the same leaf in the base's OTHER member
+        // (g3/n7) or in the reading pattern's own element (g3/n10 `depth:
+        // -4`, g4/m5 `+4`, g4/m13).  Narrower than golden (gaps, kept in the
+        // grid): a wide (>64-bit) reading struct with its own negative
+        // element (g5/w5) and a unary minus that folds positive (g4/m2).
+        if (fixOn(583, "R11V583_ELABFLATFAIL_OFF")) {
+            EvalContext ctx583(ps);
+            auto leafBad = [&](const Expression& e0) {
+                auto& e = stripImplicitConv(e0);
+                if (e.kind == ExpressionKind::UnaryOp) {
+                    auto op = e.as<UnaryExpression>().op;
+                    if (op == UnaryOperator::Plus || op == UnaryOperator::Minus)
+                        return true;
+                }
+                if (e.kind == ExpressionKind::IntegerLiteral) {
+                    auto& il = e.as<IntegerLiteral>();
+                    // a based literal with the `s` flag, sized or not
+                    // (cases/landing: c7 `'sd12` against c9 `'d12`); a
+                    // plain decimal `12` is signed too and expands
+                    if (il.type->isSigned() &&
+                        (!il.isDeclaredUnsized ||
+                         (e.syntax &&
+                          e.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression)))
+                        return true;
+                }
+                ConstantValue cv = e.eval(ctx583);
+                if (cv.isInteger() && cv.integer().isSigned() && cv.integer().isNegative())
+                    return true;
+                // round 2 (R11V583_ELABFORM_OFF): every leaf outside the value
+                // form, or negative in Surelog's 64-bit arithmetic, is a
+                // refusal (round2 cells, each against X23 `depth: 9`, typed:
+                // X19 `depth: 9.0`, X21 x digits, X22 `4'd3 - 4'd4`, X24
+                // `$countones(9)`, X45 `-9`; the leaf itself: H050
+                // `4'd3 - 4'd4` against X09 `4'd4 - 4'd3`).  Narrower than
+                // golden: X20 `depth: int'(9)` (golden expands it).
+                if (fixOn(583, "R11V583_ELABFORM_OFF")) {
+                    auto fm = form583(form583, e);
+                    return !fm.ok || fm.neg;
+                }
+                return false;
+            };
+            auto basePat = [](const ParameterSymbol& bp) -> const Expression* {
+                const ParameterSymbol* cur = &bp;
+                for (int n = 0; n < 8 && cur; ++n) {
+                    auto* in = cur->getInitializer();
+                    if (!in)
+                        return nullptr;
+                    auto& e = stripImplicitConv(*in);
+                    if (e.kind == ExpressionKind::StructuredAssignmentPattern ||
+                        e.kind == ExpressionKind::SimpleAssignmentPattern)
+                        return &e;
+                    const Symbol* rs = nullptr;
+                    if (e.kind == ExpressionKind::NamedValue)
+                        rs = &e.as<NamedValueExpression>().symbol;
+                    else if (e.kind == ExpressionKind::HierarchicalValue)
+                        rs = &e.as<HierarchicalValueExpression>().symbol;
+                    if (!rs || rs->kind != SymbolKind::Parameter)
+                        return nullptr;
+                    cur = &rs->as<ParameterSymbol>();
+                }
+                return nullptr;
+            };
+            auto elems = [](const Expression& e, std::vector<const Expression*>& v) {
+                if (e.kind == ExpressionKind::StructuredAssignmentPattern) {
+                    for (auto& ms : e.as<StructuredAssignmentPatternExpression>().memberSetters)
+                        if (ms.expr)
+                            v.push_back(ms.expr);
+                }
+                else if (e.kind == ExpressionKind::SimpleAssignmentPattern) {
+                    for (auto* x : e.as<SimpleAssignmentPatternExpression>().elements())
+                        v.push_back(x);
+                }
+            };
+            bool bad = false;
+            std::set<const ParameterSymbol*> bases;
+            auto dwalk = [&](auto&& self, const Expression& e) -> void {
+                std::vector<const Expression*> v;
+                elems(e, v);
+                for (auto* x0 : v) {
+                    auto& x = stripImplicitConv(*x0);
+                    if (x.kind == ExpressionKind::StructuredAssignmentPattern ||
+                        x.kind == ExpressionKind::SimpleAssignmentPattern) {
+                        self(self, x);
+                        continue;
+                    }
+                    if (x.kind == ExpressionKind::MemberAccess) {
+                        auto& b = stripImplicitConv(x.as<MemberAccessExpression>().value());
+                        const Symbol* bs = nullptr;
+                        if (b.kind == ExpressionKind::NamedValue)
+                            bs = &b.as<NamedValueExpression>().symbol;
+                        else if (b.kind == ExpressionKind::HierarchicalValue)
+                            bs = &b.as<HierarchicalValueExpression>().symbol;
+                        if (bs && bs->kind == SymbolKind::Parameter) {
+                            bases.insert(&bs->as<ParameterSymbol>());
+                            continue;
+                        }
+                    }
+                    if (leafBad(x))
+                        bad = true;
+                }
+            };
+            dwalk(dwalk, stripImplicitConv(*init));
+            for (auto* bp : bases) {
+                auto* pe = basePat(*bp);
+                if (!pe)
+                    continue;
+                std::vector<const Expression*> v;
+                elems(*pe, v);
+                for (auto* x0 : v) {
+                    auto& x = stripImplicitConv(*x0);
+                    if (x.kind == ExpressionKind::StructuredAssignmentPattern ||
+                        x.kind == ExpressionKind::SimpleAssignmentPattern || leafBad(x))
+                        bad = true;
+                }
+            }
+            if (bad)
+                elabBare.insert(LKey{f, k[0], k[1]});
+        }
+    };
+    auto pv = makeVisitor([&](auto& v, const ParameterSymbol& ps) {
+        onParam(ps);
+        v.visitDefault(ps);
+    });
+    comp.getRoot().visit(pv);
+    for (auto* pk : comp.getPackages())
+        pk->visit(pv);
+    if (want.empty())
+        return;
+    // typespec_member name location -> the member's declared typespec (the
+    // lookup order of § patMemberReadTs498 and § patMemberReadModTs537)
+    std::map<LKey, const UHDM::typespec*> memTs;
+    struct L final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterTypespec_member(const UHDM::typespec_member* const o) override { on(o); }
+        void enterModule_inst(const UHDM::module_inst* const o) override { on(o); }
+        void enterInterface_inst(const UHDM::interface_inst* const o) override { on(o); }
+    };
+    std::vector<const UHDM::instance*> insts;
+    bool collect = false;
+    L l;
+    l.on = [&](const UHDM::any* o) {
+        if (o->UhdmType() != UHDM::uhdmtypespec_member) {
+            if (collect)
+                insts.push_back((const UHDM::instance*)o);
+            return;
+        }
+        auto* tm = (const UHDM::typespec_member*)o;
+        if (!tm->Typespec() || !tm->Typespec()->Actual_typespec())
+            return;
+        memTs.emplace(LKey{std::string(tm->VpiFile()), tm->VpiLineNo(), tm->VpiColumnNo()},
+                      tm->Typespec()->Actual_typespec());
+    };
+    if (d->AllPackages())
+        for (auto* p : *d->AllPackages())
+            l.listenAny(p);
+    if (d->TopPackages())
+        for (auto* p : *d->TopPackages())
+            l.listenAny(p);
+    collect = true;
+    for (auto* m : *d->TopModules())
+        l.listenAny(m);
+    collect = false;
+    if (d->Typespecs())
+        for (auto* t : *d->Typespecs())
+            l.listenAny(t);
+    if (d->AllModules())
+        for (auto* m : *d->AllModules())
+            l.listenAny(m);
+    // § patElemMemberReadTs583 instance walk (v11u583 round 2,
+    // R11V583_INSTWALK_OFF): the listener above shares one visited set, and
+    // with a package in the design the instances were already visited (while
+    // collect was off) when the top modules were walked: no instance listing
+    // was stamped (round2 cells X46 `12` in a module importing a package:
+    // golden types the instance's element; h02_mod_one without a package was
+    // stamped).  Collect the instances with a listener of their own.
+    if (fixOn(583, "R11V583_INSTWALK_OFF")) {
+        L li;
+        li.on = [&](const UHDM::any* o) {
+            if (o->UhdmType() != UHDM::uhdmtypespec_member)
+                insts.push_back((const UHDM::instance*)o);
+        };
+        insts.clear();
+        for (auto* m : *d->TopModules())
+            li.listenAny(m);
+    }
+    int n = 0;
+    auto stampPa = [&](const UHDM::param_assign* pa, const std::string& refName, bool pkgElab,
+                       const std::string& owner) {
+        if (!pa->Lhs() || !pa->Rhs())
+            return;
+        auto wi = want.find(LKey{std::string(pa->Lhs()->VpiFile()), pa->Lhs()->VpiLineNo(),
+                                 pa->Lhs()->VpiColumnNo()});
+        if (wi == want.end())
+            return;
+        // § patElemMemberReadTs583 imported copy (v11u583 round 4,
+        // R11V583_IMPORTCOPY_OFF) — a package's reader listed under a unit
+        // that is not its package (the imported copies under a module,
+        // interface or program instance that imports the package, in the
+        // definition and the elaborated listing, and under another package
+        // that imports it) is typed exactly when the reader's own package
+        // ELABORATED listing is: golden takes the copy from that listing.
+        // Where that listing is bare (the unflattened base: a nested pattern
+        // in the base, a negative leaf, x digits; the forward alias) every
+        // copy is bare (tools/probe/v11u583repro/imp4: b_N1_init / b_N1L_init
+        // the base's member a nested pattern / the same bits as a literal,
+        // b_NEG_init / b_F_init, b_XZ_init / b_XZC_init, b_ARR_init /
+        // b_ARRL_init, b_FWD_init / b_FWDC_init; the unit's form: m_N1_* /
+        // m_F_*).  Abstention (residue imp4 m_N1_assign, x_*_assign): a
+        // continuous assignment of the instance reading the member whose
+        // value is the read types that instance's elaborated copy in golden
+        // (the reduction § patMemberReadTs498 reproduces for the
+        // cont_assign's own constant); the law leaves it bare.
+        auto pk = pkgOf.find(wi->first);
+        bool imported = pk != pkgOf.end() && pk->second != owner;
+        if (imported && fixOn(583, "R11V583_IMPORTCOPY_OFF") && elabBare.count(wi->first)) {
+            lawTrace(583, "§ patElemMemberReadTs583",
+                     "abstain imported-copy unflattened " + std::string(pa->Lhs()->VpiName()) + " [" + refName + "]");
+            return;
+        }
+        // § patElemMemberReadTs583 instance listing (v11u583 round 2,
+        // R11V583_INSTFLAT_OFF): on golden v1.94 an instance's param_assign
+        // takes the element's reference whatever the expansion refuses (round2
+        // cells Y01 nested base, Y03 the reading pattern's own `-4`, X39-X43
+        // the base's other member 9.0 / x digits / 4'd3 - 4'd4 / -9 /
+        // $countones: all typed, against the package's elaborated listing
+        // g3/n3, g3/n10, X19, X21, X22, X45, X24: bare): the refusal is the
+        // package's elaborated listing's alone.
+        if (!refName.empty() && (pkgElab || !fixOn(583, "R11V583_INSTFLAT_OFF")) &&
+            elabBare.count(wi->first)) {
+            lawTrace(583, "§ patElemMemberReadTs583",
+                     "abstain unflattened-base " + std::string(pa->Lhs()->VpiName()) + " [" + refName + "]");
+            return;
+        }
+        auto walk = [&](auto&& self, const UHDM::any* o, int depth) -> void {
+            if (!o || depth > 64)
+                return;
+            // only the pattern's own elements: an operation that is not an
+            // assignment pattern is a value of its own (p02)
+            if (o->UhdmType() == UHDM::uhdmoperation) {
+                auto* op = (const UHDM::operation*)o;
+                if (op->VpiOpType() != vpiAssignmentPatternOp)
+                    return;
+                if (auto* ops = op->Operands())
+                    for (auto* x : *ops)
+                        self(self, x, depth + 1);
+                return;
+            }
+            if (o->UhdmType() == UHDM::uhdmtagged_pattern) {
+                self(self, ((const UHDM::tagged_pattern*)o)->Pattern(), depth + 1);
+                return;
+            }
+            if (o->UhdmType() != UHDM::uhdmconstant)
+                return;
+            auto* c = (UHDM::constant*)o;
+            if (c->Typespec())
+                return;
+            // the folded value sits inside the member value's span: at the
+            // whole value for a leaf (p01), at the leading operand of a
+            // binary value (`(1 << 2) | 1` -> `(1 << 2)`, `1 + 2` -> `1`:
+            // grid Q), the location the fold already has
+            auto it = wi->second.end();
+            for (auto j = wi->second.begin(); j != wi->second.end(); ++j) {
+                auto& [jf, jl, jc, jel, jec] = j->first;
+                if (jf != c->VpiFile())
+                    continue;
+                auto ge = [](uint32_t l1, uint32_t c1, uint32_t l2, uint32_t c2) {
+                    return l1 > l2 || (l1 == l2 && c1 >= c2);
+                };
+                if (ge(c->VpiLineNo(), c->VpiColumnNo(), jl, jc) &&
+                    ge(jel, jec, c->VpiEndLineNo(), c->VpiEndColumnNo())) {
+                    it = j;
+                    break;
+                }
+            }
+            if (it == wi->second.end())
+                return;
+            // § patElemMemberReadTs583 local alias (above): the package's
+            // definition listing (the one unnamed listing) leaves it bare
+            // An imported copy follows the package's elaborated listing
+            // (round 4, imported copy, above): another package's definition
+            // listing of it is typed (imp4 m_LAL_pkgpkg, m_LAL_export).
+            if (refName.empty() && !pkgElab && !(imported && fixOn(583, "R11V583_IMPORTCOPY_OFF")) &&
+                defBare.count({wi->first, it->first})) {
+                lawTrace(583, "§ patElemMemberReadTs583",
+                         "abstain local-alias " + std::string(it->second->name));
+                return;
+            }
+            // § patElemMemberReadTs583 forward alias (above): no package
+            // listing types it; an instance's param_assign does (a module
+            // reading `p::D.a`: k23i_forward_alias_module_reader, typed)
+            if ((refName.empty() || pkgElab ||
+                 (imported && fixOn(583, "R11V583_IMPORTCOPY_OFF"))) &&
+                fwdBare.count({wi->first, it->first})) {
+                lawTrace(583, "§ patElemMemberReadTs583",
+                         "abstain forward-alias " + std::string(it->second->name));
+                return;
+            }
+            std::string mf;
+            uint32_t mk[4];
+            locKey(SourceRange(it->second->location,
+                               it->second->location + it->second->name.length()),
+                   mf, mk);
+            auto mt = memTs.find(LKey{mf, mk[0], mk[1]});
+            if (mt == memTs.end()) {
+                lawTrace(583, "§ patElemMemberReadTs583",
+                         "abstain no-member-ts " + std::string(it->second->name));
+                return;
+            }
+            auto* rt = s.MakeRef_typespec();
+            rt->VpiParent(c);
+            std::string rn = refName;
+            if (rn.empty()) {
+                if (fixOn(583, "R11V583_SCOPEDREADER_OFF")) {
+                    auto sp = scopedPkgR.find({wi->first, it->first});
+                    if (sp != scopedPkgR.end())
+                        rn = sp->second;
+                }
+                else {
+                    auto sp = scopedPkg.find(it->first);
+                    if (sp != scopedPkg.end())
+                        rn = sp->second;
+                }
+            }
+            if (!rn.empty())
+                rt->VpiFullName(rn);
+            rt->Actual_typespec(const_cast<UHDM::typespec*>(mt->second));
+            c->Typespec(rt);
+            ++n;
+            lawTrace(583, "§ patElemMemberReadTs583",
+                     std::string(pa->Lhs()->VpiName()) + "." + std::string(it->second->name) +
+                         " [" + refName + "]");
+        };
+        walk(walk, pa->Rhs(), 0);
+    };
+    // the definition listing of a package: an unnamed reference
+    if (d->AllPackages())
+        for (auto* p : *d->AllPackages())
+            if (p->Param_assigns())
+                for (auto* pa : *p->Param_assigns())
+                    stampPa(pa, "", false, std::string(p->VpiName()));
+    // the elaborated listing: the reference is named after the package
+    if (d->TopPackages())
+        for (auto* p : *d->TopPackages())
+            if (p->Param_assigns()) {
+                std::string pn(p->VpiName());
+                for (auto* pa : *p->Param_assigns())
+                    stampPa(pa, pn, true, pn);
+            }
+    // an instance's own param_assigns: named after the instance
+    for (auto* in : insts)
+        if (in->Param_assigns())
+            for (auto* pa : *in->Param_assigns())
+                stampPa(pa, std::string(in->VpiFullName()), false, std::string());
+    lawTrace(583, "§ patElemMemberReadTs583", "stamped " + std::to_string(n));
+}
+
 // § patMemberReadTs498 (r11u498) — the v1.88 typespec on the constant a
 // STRUCT-PATTERN PARAMETER's member read hands an elaborated continuous
 // assignment.  UHDM's ExprEval::hierarchicalSelector (Surelog's bundled UHDM
@@ -78212,6 +79089,8 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
     if (!d || !d->TopModules())
         return;
     stampInPlace498(s, d, comp);
+    stampPatElemMemberRead583(
+        s, d, comp, [this](SourceRange r, std::string& f, uint32_t (&k)[4]) { locKey497(r, f, k); });
     if (!lawOn(498, "R11U498_CAMEMBERTS_OFF"))
         return;
     using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;

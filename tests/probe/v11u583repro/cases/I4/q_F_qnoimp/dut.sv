@@ -1,0 +1,8 @@
+package p;
+  typedef struct packed { int a; int b; } cfg_t;
+  typedef struct packed { int i; int j; int k; } flat_t;
+  localparam flat_t O = '{i: 1, j: 2, k: 3};
+  localparam cfg_t C = '{a: 5, b: O.k};
+endpackage
+package q; localparam int Q = 3; endpackage
+module top; import q::*; int x; initial x = Q; endmodule

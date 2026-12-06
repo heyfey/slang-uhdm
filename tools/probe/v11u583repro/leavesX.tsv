@@ -1,0 +1,49 @@
+# round-2 boundary cells: operators the class admits or refuses, conditional arms, other-member forms (PB)
+X01	PH	12 <= 13
+X02	PH	12 > 3
+X03	PH	12 >= 3
+X04	PH	12 || 0
+X05	PH	12 ~^ 3
+X06	PH	12 <<< 1
+X07	PH	12 !== 3
+X08	PH	12 ==? 12
+X09	PH	4'd4 - 4'd3
+X10	PH	1 ? 12 : 3
+X11	PH	12 == 12
+X12	PH	EB
+X13	PH	(1 << EA) | (1 << EB)
+X14	PH	12 -> 1
+X15	PH	12
+X16	PH	12 * 3 - 24
+X17	PH	3 - 12 + 12
+X18	PH	'd3 - 'd4
+X19	PB	'{width: 12, depth: 9.0}
+X20	PB	'{width: 12, depth: int'(9)}
+X21	PB	'{width: 12, depth: 8'bxxxx1001}
+X22	PB	'{width: 12, depth: 4'd3 - 4'd4}
+X23	PB	'{width: 12, depth: 9}
+X24	PB	'{width: 12, depth: $countones(9)}
+X25	PB	'{width: 12, depth: EB}
+X26	PT:e_t	EB
+X27	PT:e_t	EA
+X28	PH	PI
+X29	PH	{4'd0, 4'hC}
+X30	PH	'x
+X31	PH	8'b1100zzzz
+X32	PH	8'bxxxx1100
+X33	PH	"a"
+X34	MH	(1 << EA) | (1 << EB)
+X35	MH	4'd3 - 4'd4
+X36	MH	12 === 12
+X37	MH	12.0
+X38	MH	8'bxxxx1100
+X39	MB	'{width: 12, depth: 9.0}
+X40	MB	'{width: 12, depth: 8'bxxxx1001}
+X41	MB	'{width: 12, depth: 4'd3 - 4'd4}
+X42	MB	'{width: 12, depth: -9}
+X43	MB	'{width: 12, depth: $countones(9)}
+X44	MB	'{width: 12, depth: 9}
+X45	PB	'{width: 12, depth: -9}
+X46	MH	12
+X47	PT:u_t	12
+X48	PT:int unsigned	12

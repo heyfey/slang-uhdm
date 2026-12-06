@@ -1,0 +1,322 @@
+# held-out leaves of v11u583 round 2: PH (package, helpers) and MH (instance, helpers)
+H001	PH	0
+H002	PH	4294967295
+H003	PH	'b1100
+H004	PH	'o14
+H005	PH	8'b0000_1100
+H006	PH	8'o14
+H007	PH	8'hC
+H008	PH	16'd12
+H009	PH	64'd12
+H010	PH	'sb1100
+H011	PH	'so14
+H012	PH	8'sb00001100
+H013	PH	8'sh0C
+H014	PH	8'shF4
+H015	PH	4'sd12
+H016	PH	8'bxxxx1100
+H017	PH	8'b1100zzzz
+H018	PH	'x
+H019	PH	'z
+H020	PH	1'b0
+H021	PH	1'sb1
+H022	PH	12.5
+H023	PH	1.2e1
+H024	PH	"ab"
+H025	PH	-0
+H026	PH	!12
+H027	PH	~&12
+H028	PH	|12
+H029	PH	^12
+H030	PH	~^12
+H031	PH	-'d12
+H032	PH	~'d0
+H033	PH	-8'd12
+H034	PH	12 + 12
+H035	PH	24 - 12
+H036	PH	3 * 4
+H037	PH	24 / 2
+H038	PH	-24 / 2
+H039	PH	2 ** 3
+H040	PH	12 & 15
+H041	PH	8 | 4
+H042	PH	15 ^ 3
+H043	PH	12 >> 1
+H044	PH	-12 >>> 1
+H045	PH	12 == 12
+H046	PH	12 != 3
+H047	PH	12 && 1
+H048	PH	12 < 3
+H049	PH	3 - 12
+H050	PH	4'd3 - 4'd4
+H051	PH	32'sd3 - 32'sd4
+H052	PH	12 + 'sd1
+H053	PH	'sd12 + 'd1
+H054	PH	8'd200 + 8'd100
+H055	PH	64'hFFFF_FFFF_FFFF + 1
+H056	PH	12 === 12
+H057	PH	0 ? 3 : 12
+H058	PH	1 ? -12 : 3
+H059	PH	1 ? 'sd12 : 'sd3
+H060	PH	{8'd12}
+H061	PH	{4'd0, 4'hC}
+H062	PH	{3{4'd4}}
+H063	PH	16'(12)
+H064	PH	16'(-12)
+H065	PH	int unsigned'(12)
+H066	PH	shortint'(12)
+H067	PH	byte'(12)
+H068	PH	integer'(12)
+H069	PH	u_t'(12)
+H070	PH	b8_t'(12)
+H071	PH	const'(12)
+H072	PH	signed'(-12)
+H073	PH	unsigned'(-12)
+H074	PH	$bits(12)
+H075	PH	$bits(logic [11:0])
+H076	PH	$bits(PL)
+H077	PH	$bits(ab_t)
+H078	PH	$clog2(12)
+H079	PH	$signed(-12)
+H080	PH	$unsigned('sd12)
+H081	PH	$signed('d12)
+H082	PH	$size(PV)
+H083	PH	$countones(12)
+H084	PH	$rtoi(12.7)
+H085	PH	$itor(12)
+H086	PH	$high(PV)
+H087	PH	$isunknown(12)
+H088	PH	fn(11)
+H089	PH	PI
+H090	PH	PL
+H091	PH	PS
+H092	PH	PE
+H093	PH	PR
+H094	PH	PU
+H095	PH	PI + 1
+H096	PH	-PI
+H097	PH	PV[7:0]
+H098	PH	PV[3]
+H099	PH	PAB.a
+H100	PH	PAB.a + 0
+H101	PH	u_t'(PI)
+H102	PH	EB
+H103	PH	int'(EB)
+I001	MH	0
+I002	MH	4294967295
+I003	MH	'b1100
+I004	MH	'o14
+I005	MH	8'b0000_1100
+I006	MH	8'o14
+I007	MH	8'hC
+I008	MH	16'd12
+I009	MH	64'd12
+I010	MH	'sb1100
+I011	MH	'so14
+I012	MH	8'sb00001100
+I013	MH	8'sh0C
+I014	MH	8'shF4
+I015	MH	4'sd12
+I016	MH	8'bxxxx1100
+I017	MH	8'b1100zzzz
+I018	MH	'x
+I019	MH	'z
+I020	MH	1'b0
+I021	MH	1'sb1
+I022	MH	12.5
+I023	MH	1.2e1
+I024	MH	"ab"
+I025	MH	-0
+I026	MH	!12
+I027	MH	~&12
+I028	MH	|12
+I029	MH	^12
+I030	MH	~^12
+I031	MH	-'d12
+I032	MH	~'d0
+I033	MH	-8'd12
+I034	MH	12 + 12
+I035	MH	24 - 12
+I036	MH	3 * 4
+I037	MH	24 / 2
+I038	MH	-24 / 2
+I039	MH	2 ** 3
+I040	MH	12 & 15
+I041	MH	8 | 4
+I042	MH	15 ^ 3
+I043	MH	12 >> 1
+I044	MH	-12 >>> 1
+I045	MH	12 == 12
+I046	MH	12 != 3
+I047	MH	12 && 1
+I048	MH	12 < 3
+I049	MH	3 - 12
+I050	MH	4'd3 - 4'd4
+I051	MH	32'sd3 - 32'sd4
+I052	MH	12 + 'sd1
+I053	MH	'sd12 + 'd1
+I054	MH	8'd200 + 8'd100
+I055	MH	64'hFFFF_FFFF_FFFF + 1
+I056	MH	12 === 12
+I057	MH	0 ? 3 : 12
+I058	MH	1 ? -12 : 3
+I059	MH	1 ? 'sd12 : 'sd3
+I060	MH	{8'd12}
+I061	MH	{4'd0, 4'hC}
+I062	MH	{3{4'd4}}
+I063	MH	16'(12)
+I064	MH	16'(-12)
+I065	MH	int unsigned'(12)
+I066	MH	shortint'(12)
+I067	MH	byte'(12)
+I068	MH	integer'(12)
+I069	MH	u_t'(12)
+I070	MH	b8_t'(12)
+I071	MH	const'(12)
+I072	MH	signed'(-12)
+I073	MH	unsigned'(-12)
+I074	MH	$bits(12)
+I075	MH	$bits(logic [11:0])
+I076	MH	$bits(PL)
+I077	MH	$bits(ab_t)
+I078	MH	$clog2(12)
+I079	MH	$signed(-12)
+I080	MH	$unsigned('sd12)
+I081	MH	$signed('d12)
+I082	MH	$size(PV)
+I083	MH	$countones(12)
+I084	MH	$rtoi(12.7)
+I085	MH	$itor(12)
+I086	MH	$high(PV)
+I087	MH	$isunknown(12)
+I088	MH	fn(11)
+I089	MH	PI
+I090	MH	PL
+I091	MH	PS
+I092	MH	PE
+I093	MH	PR
+I094	MH	PU
+I095	MH	PI + 1
+I096	MH	-PI
+I097	MH	PV[7:0]
+I098	MH	PV[3]
+I099	MH	PAB.a
+I100	MH	PAB.a + 0
+I101	MH	u_t'(PI)
+I102	MH	EB
+I103	MH	int'(EB)
+B01	PB	'{default: 12}
+B02	PB	'{width: 12, default: 9}
+B03	PB	'{12, 9}
+B04	PB	'{depth: 9, width: 12}
+B05	PB	'{width: 'sd12, default: 9}
+B06	PB	'{default: 'sd12}
+B07	PB	PAB
+T001	PT:int unsigned	12
+T002	PT:int unsigned	'sd12
+T003	PT:int unsigned	-12
+T004	PT:int unsigned	signed'(12)
+T005	PT:int unsigned	$bits(int)
+T006	PT:int unsigned	12.0
+T007	PT:int unsigned	PI
+T008	PT:int unsigned	4'd3
+T009	PT:int unsigned	{4'd1, 4'd2}
+T010	PT:int unsigned	"a"
+T011	PT:int unsigned	PS
+T012	PT:int unsigned	$signed(12)
+T101	PT:int	12
+T102	PT:int	'sd12
+T103	PT:int	-12
+T104	PT:int	signed'(12)
+T105	PT:int	$bits(int)
+T106	PT:int	12.0
+T107	PT:int	PI
+T108	PT:int	4'd3
+T109	PT:int	{4'd1, 4'd2}
+T110	PT:int	"a"
+T111	PT:int	PS
+T112	PT:int	$signed(12)
+T201	PT:logic [7:0]	12
+T202	PT:logic [7:0]	'sd12
+T203	PT:logic [7:0]	-12
+T204	PT:logic [7:0]	signed'(12)
+T205	PT:logic [7:0]	$bits(int)
+T206	PT:logic [7:0]	12.0
+T207	PT:logic [7:0]	PI
+T208	PT:logic [7:0]	4'd3
+T209	PT:logic [7:0]	{4'd1, 4'd2}
+T210	PT:logic [7:0]	"a"
+T211	PT:logic [7:0]	PS
+T212	PT:logic [7:0]	$signed(12)
+T301	PT:logic signed [7:0]	12
+T302	PT:logic signed [7:0]	'sd12
+T303	PT:logic signed [7:0]	-12
+T304	PT:logic signed [7:0]	signed'(12)
+T305	PT:logic signed [7:0]	$bits(int)
+T306	PT:logic signed [7:0]	12.0
+T307	PT:logic signed [7:0]	PI
+T308	PT:logic signed [7:0]	4'd3
+T309	PT:logic signed [7:0]	{4'd1, 4'd2}
+T310	PT:logic signed [7:0]	"a"
+T311	PT:logic signed [7:0]	PS
+T312	PT:logic signed [7:0]	$signed(12)
+T401	PT:u_t	12
+T402	PT:u_t	'sd12
+T403	PT:u_t	-12
+T404	PT:u_t	signed'(12)
+T405	PT:u_t	$bits(int)
+T406	PT:u_t	12.0
+T407	PT:u_t	PI
+T408	PT:u_t	4'd3
+T409	PT:u_t	{4'd1, 4'd2}
+T410	PT:u_t	"a"
+T411	PT:u_t	PS
+T412	PT:u_t	$signed(12)
+T501	PT:integer	12
+T502	PT:integer	'sd12
+T503	PT:integer	-12
+T504	PT:integer	signed'(12)
+T505	PT:integer	$bits(int)
+T506	PT:integer	12.0
+T507	PT:integer	PI
+T508	PT:integer	4'd3
+T509	PT:integer	{4'd1, 4'd2}
+T510	PT:integer	"a"
+T511	PT:integer	PS
+T512	PT:integer	$signed(12)
+T601	PT:byte	12
+T602	PT:byte	'sd12
+T603	PT:byte	-12
+T604	PT:byte	signed'(12)
+T605	PT:byte	$bits(int)
+T606	PT:byte	12.0
+T607	PT:byte	PI
+T608	PT:byte	4'd3
+T609	PT:byte	{4'd1, 4'd2}
+T610	PT:byte	"a"
+T611	PT:byte	PS
+T612	PT:byte	$signed(12)
+T701	PT:bit [11:0]	12
+T702	PT:bit [11:0]	'sd12
+T703	PT:bit [11:0]	-12
+T704	PT:bit [11:0]	signed'(12)
+T705	PT:bit [11:0]	$bits(int)
+T706	PT:bit [11:0]	12.0
+T707	PT:bit [11:0]	PI
+T708	PT:bit [11:0]	4'd3
+T709	PT:bit [11:0]	{4'd1, 4'd2}
+T710	PT:bit [11:0]	"a"
+T711	PT:bit [11:0]	PS
+T712	PT:bit [11:0]	$signed(12)
+TE01	PT:e_t	EB
+TE02	PT:e_t	e_t'(12)
+TE03	PT:e_t	12
+TE04	PT:e_t	PE
+TR01	PT:real	12.0
+TR02	PT:real	12
+TR03	PT:real	PR
+TR04	PT:real	1.5e1
+TR05	PT:real	$itor(12)
+TR06	PT:real	PI
+TR07	PT:real	'sd12
+TR08	PT:real	signed'(12)
