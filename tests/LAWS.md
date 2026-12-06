@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3914. Cases in the gate: 41661, tied to one law 40410, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3234;
+Laws with a commit on this branch: 3236;
 laws with cases in the gate: 2908.
 
 ## 1. Laws
@@ -22066,7 +22066,7 @@ laws with cases in the gate: 2908.
 - cases in the evidence (tools/probe/): r11u528repro/cases/HX/hx01_wild_q/dut.sv? r11u528repro/cases/HX/hx02_plain/dut.sv? r11u528repro/cases/HX/hx03_literal_range/dut.sv? r11u528repro/cases/HX/hx04_typed/dut.sv? r11u528repro/cases/HX/hx05_inside_plain/dut.sv? r11u528repro/cases/PE/pe05_typedef_elem/dut.sv? r11u528repro/cases/PE/pe06_genblock/dut.sv? v11u528repro/cases/A/a02_genvar_loop/dut.sv? v11u528repro/cases/A/a03_signed/dut.sv? v11u528repro/cases/A/a04_bit_table/dut.sv? v11u528repro/cases/A/a05_unpacked/dut.sv? v11u528repro/cases/A/a07_interface/dut.sv? v11u528repro/cases/A/a08_partsel/dut.sv? v11u528repro/cases/A/a09_param_of_param/dut.sv? v11u528repro/cases/A/a10_implicit_type/dut.sv? v11u528repro/cases/A/a12_typedef_table/dut.sv? v11u528repro/cases/A/a13_3d_genvar/dut.sv? v11u528repro/cases/A/a14_always/dut.sv? v11u528repro/cases/A/a17_net_decl/dut.sv? v11u528repro/cases/A/a19_pkg_localparam_from_other_pkg/dut.sv? v11u528repro/cases/A/a20_mod_param_pkg_type/dut.sv? v11u528repro/cases/A/a22_onebit/dut.sv? v11u528repro/cases/B/b01_byte/dut.sv? v11u528repro/cases/B/b05_byte_unsigned/dut.sv? v11u528repro/cases/B/b06_untyped/dut.sv? v11u528repro/cases/B/b10_always_reader/dut.sv? v11u528repro/cases/B/b11_param_idx/dut.sv? v11u528repro/cases/B/b12_genblock/dut.sv? v11u528repro/cases/B/b15_wide_elem/dut.sv? v11u528repro/cases/B/b17_bit_table/dut.sv? v11u528repro/cases/B/b19_interface/dut.sv? v11u528repro/cases/B/b21_typedef_elem_table/dut.sv? v11u528repro/cases/B/b22_in_expr/dut.sv? v11u528repro/cases/B/b23_function_reader/dut.sv? v11u528repro/cases/B/b24_pkg_K/dut.sv?
 
 ### `paramTsBoundKeptWritten602`
-- commits: none on this branch
+- commits: b99cbddc9
 - pass: r11u602repro (verified by v11u602repro)
 - switches: R11U602_PARAMTSBOUND_OFF R11U602_PROCDIMBOUND_OFF R11V602_BOUNDBIND_OFF
 - source: src/TypeEmit.cpp(3)
@@ -25732,7 +25732,7 @@ laws with cases in the gate: 2908.
 - cases in the evidence (tools/probe/): none
 
 ### `procLocalUnpackedBoundKept602`
-- commits: none on this branch
+- commits: b99cbddc9
 - pass: r11u602repro (verified by v11u602repro)
 - switches: R11U602_PARAMTSBOUND_OFF R11U602_PROCDIMBOUND_OFF R11V602_BOUNDBIND_OFF
 - source: src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(1) src/TypeEmit.cpp(2)
