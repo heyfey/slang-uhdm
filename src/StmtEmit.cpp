@@ -2164,6 +2164,31 @@ UHDM::any* UhdmExporter::emitCtorBody27(const Statement& slStmt,
     size_t firstCounted =
         tfBodyCtorNoPorts27 ? (el.empty() || el[0].k == EK_FSN ? 0u : 1u) : 0u;
     size_t walkFrom = tfBodyCtorNoPorts27 ? 1u : 0u;
+    // § ctorLeadStmtKept599 (R11U599_CTORLEAD_OFF) — SINCE SURELOG v1.94 a
+    // port-less constructor keeps a LEADING statement or `super.new`.
+    // CompileStmt.cpp:2638-2647 (v1.94, commit bfefcc6116 "ivtest
+    // sv_class21"): when the element `fC->Child(nodeId)` read as the port
+    // list is a function_statement_or_null OR a super_dot_new, the walk
+    // starts ON it, and the begin walk (:2697 `Stmt = firstStmt`) starts at
+    // the same element as the count.  v1.92 counted a leading statement but
+    // walked from its sibling and neither counted nor walked a leading
+    // super.new.  A leading block_item_declaration is still eaten (the
+    // `else` arm, unchanged).  Grid tools/probe/r11u599repro/cases/G: a
+    // leading super.new alone (bare under the function), with a statement
+    // (both in the wrapper begin), a leading statement with others (all of
+    // them), in-body and out-of-body, in $unit, module and package; the
+    // controls (a port list, a leading declaration, one statement) do not
+    // move.  The one clause is the KIND of the leading element (pair G
+    // g04_stmt_stmt / g29_lead_decl); `firstCounted || walkFrom` only keeps
+    // the law silent where § constructorBodyElementShift27 shifted nothing
+    // (a port list: both are already 0).
+    if ((firstCounted || walkFrom) && !el.empty() &&
+        (el[0].k == EK_FSN || el[0].k == EK_SUPER) &&
+        lawOn(599, "R11U599_CTORLEAD_OFF")) {
+        lawTrace(599, "§ ctorLeadStmtKept599", prefix);
+        firstCounted = 0;
+        walkFrom = 0;
+    }
     size_t nb = 0;
     for (size_t i = firstCounted; i < el.size(); ++i)
         if (el[i].k != EK_ARGS)

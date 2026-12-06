@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3904. Cases in the gate: 41221, tied to one law 39970, listed with `?`
+Laws: 3905. Cases in the gate: 41316, tied to one law 40065, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3226;
-laws with cases in the gate: 2899.
+laws with cases in the gate: 2900.
 
 ## 1. Laws
 
@@ -6973,11 +6973,11 @@ laws with cases in the gate: 2899.
 ### `constructorBodyElementShift27`
 - commits: 34c4dc9f6 59e2cdcae 7bfb97075
 - pass: r10uvm27repro
-- source: include/UhdmExporter.h(4) src/ExprEmit.cpp(1) src/StmtEmit.cpp(5) src/TaskFuncEmit.cpp(2)
+- source: include/UhdmExporter.h(4) src/ExprEmit.cpp(1) src/StmtEmit.cpp(6) src/TaskFuncEmit.cpp(2)
 - corpus tests: BuildUVMPkg MiniAmiq Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): r10uvm27repro/t37a r10uvm27repro/t37b r10uvm27repro/t37c r10uvm27repro/t37d r10uvm90repro/g90_a2_shapes
-- cases in the evidence (tools/probe/): r10svs3repro/a4_ctorspan.sv r10uvm65repro/b3_taskport.sv r10uvm66repro/a1_declinit.sv r10uvm66repro/a2_slots.sv r10uvm66repro/a3_count.sv r10uvm66repro/v2_ctornest.sv
-- also mentioned by: r10uvm121repro r10uvm144repro r10uvm145repro r10uvm152repro r10uvm157repro r10uvm65repro r10uvm66repro r10uvm90repro r10v144repro
+- cases in the evidence (tools/probe/): r10svs3repro/a4_ctorspan.sv r10uvm65repro/b3_taskport.sv r10uvm66repro/a1_declinit.sv r10uvm66repro/a2_slots.sv r10uvm66repro/a3_count.sv r10uvm66repro/v2_ctornest.sv v11u599repro/residue/td_decl_stmt/dut.sv
+- also mentioned by: r10uvm121repro r10uvm144repro r10uvm145repro r10uvm152repro r10uvm157repro r10uvm65repro r10uvm66repro r10uvm90repro r10v144repro r11u599repro v11u599repro
 
 ### `contAssignDriveStrength19`
 - commits: none on this branch
@@ -7156,6 +7156,14 @@ laws with cases in the gate: 2899.
 - source: not in the source
 - cases in the gate (tests/probe/): r10v153repro/v153_c_order r10v153repro/v153_d_hoist
 - cases in the evidence (tools/probe/): r10v153repro/arms/v153_a_qual.sv r10v153repro/arms/v153_b_home.sv r10v153repro/arms/v153_e_shape.sv r10v153repro/arms/v153_f_faces.sv r10v153repro/arms/v153_g_edge.sv
+
+### `ctorLeadStmtKept599`
+- commits: none on this branch
+- pass: r11u599repro (verified by v11u599repro)
+- switches: R11U599_CTORLEAD_OFF R11U599_OFF
+- source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u599repro/cases/G/g01_sup_only r11u599repro/cases/G/g02_sup_noparen r11u599repro/cases/G/g03_sup_stmt r11u599repro/cases/G/g04_stmt_stmt r11u599repro/cases/G/g05_stmt_only r11u599repro/cases/G/g06_decl_sup_stmt r11u599repro/cases/G/g07_port_sup r11u599repro/cases/G/g08_sup_args_stmt r11u599repro/cases/G/g09_oob_sup_only r11u599repro/cases/G/g10_oob_stmt_stmt r11u599repro/cases/G/g11_nobase_stmt_stmt r11u599repro/cases/G/g12_decl_stmt r11u599repro/cases/G/g13_port_stmt_stmt r11u599repro/cases/G/g14_pkg_sup_stmt r11u599repro/cases/G/g15_poob_sup_only r11u599repro/cases/G/g16_poob_stmt_stmt r11u599repro/cases/G/g17_poob_sup_stmt r11u599repro/cases/G/g18_poob_decl_sup r11u599repro/cases/G/g19_task_sup_stmt_nested r11u599repro/cases/G/g20_param_sup r11u599repro/cases/G/g21_stmt3 r11u599repro/cases/G/g22_begin_stmt r11u599repro/cases/G/g23_call_stmt r11u599repro/cases/G/g24_if_stmt r11u599repro/cases/G/g25_thisnew_stmt r11u599repro/cases/G/g26_sup_call_arg r11u599repro/cases/G/g27_sup_blk_decl r11u599repro/cases/G/g28_void_call_stmt r11u599repro/cases/G/g29_lead_decl r11u599repro/cases/G/g30_sup_null r11u599repro/cases/G/g31_port_sup_null r11u599repro/cases/G/g32_poob_sup_null r11u599repro/cases/G/g33_poob_port_sup_null v11u599repro/cases/F/f_decl2_sup v11u599repro/cases/F/f_empty v11u599repro/cases/F/f_null_sup v11u599repro/cases/F/f_sup_beginlocal v11u599repro/cases/F/f_sup_null_stmt v11u599repro/cases/F/f_sup_ret v11u599repro/cases/H/label_su v11u599repro/cases/H/noparen_su v11u599repro/cases/H/noparen_sus v11u599repro/cases/H/parens_ds v11u599repro/cases/H/parens_ss v11u599repro/cases/H/port_ds v11u599repro/cases/H/port_ss v11u599repro/cases/H/portdef_ss v11u599repro/cases/L/d_import_3 v11u599repro/cases/L/d_init_2 v11u599repro/cases/L/d_int_2 v11u599repro/cases/L/d_typedef_3 v11u599repro/cases/L/s_assert_2 v11u599repro/cases/L/s_case_2 v11u599repro/cases/L/s_disp_2 v11u599repro/cases/L/s_do_2 v11u599repro/cases/L/s_foreach_3 v11u599repro/cases/L/s_forever_2 v11u599repro/cases/L/s_inc_4 v11u599repro/cases/L/s_mcall_2 v11u599repro/cases/L/s_nba_2 v11u599repro/cases/L/s_nbegin_2 v11u599repro/cases/L/s_null_3 v11u599repro/cases/L/s_rand_2 v11u599repro/cases/L/s_repeat_2 v11u599repro/cases/L/s_return_1 v11u599repro/cases/L/s_this_2 v11u599repro/cases/L/s_trig_2 v11u599repro/cases/L/s_while_2 v11u599repro/cases/L/u_bare_4 v11u599repro/cases/L/u_expr_3 v11u599repro/cases/L/u_named_2 v11u599repro/cases/L/u_paren_2 v11u599repro/cases/L/u_prop_1 v11u599repro/cases/M/gen_sss v11u599repro/cases/M/intf_sus v11u599repro/cases/M/mod_su v11u599repro/cases/M/nest_su v11u599repro/cases/M/param2_sus v11u599repro/cases/M/prog_ss v11u599repro/cases/M/twoimp_sus v11u599repro/cases/M/unitoob_ss v11u599repro/cases/N/n1_nodef_lead v11u599repro/cases/S/base_ctor_noports v11u599repro/cases/S/cg_lead v11u599repro/cases/S/extarg v11u599repro/cases/S/iface v11u599repro/cases/S/iface_nobase v11u599repro/cases/S/noctor v11u599repro/cases/S/sup_default_skip v11u599repro/cases/S/sup_this v11u599repro/cases/S/virt_sup v11u599repro/cases/X/sup_bare_3 v11u599repro/cases/X/sup_label_only v11u599repro/cases/X/superf_stmt v11u599repro/cases/X/td_sup_only
+- cases in the evidence (tools/probe/): v11u599repro/cases/landing/c01_macro_stmt/dut.sv v11u599repro/cases/landing/c02_macro_super/dut.sv v11u599repro/cases/landing/c03_ifdef_taken/dut.sv v11u599repro/cases/landing/c04_ifdef_decl_hidden/dut.sv v11u599repro/cases/landing/c05_macro_decl/dut.sv v11u599repro/cases/landing/c06_chain3/dut.sv v11u599repro/cases/landing/c07_stmt_then_decl_class/dut.sv v11u599repro/cases/landing/c08_decl_then_stmt_class/dut.sv v11u599repro/cases/landing/c09_pkg_and_unit/dut.sv v11u599repro/cases/landing/c10_if_block_local/dut.sv v11u599repro/cases/landing/c11_for_loop_var/dut.sv v11u599repro/cases/landing/c12_begin_local/dut.sv v11u599repro/cases/landing/c13_foreach_local/dut.sv v11u599repro/cases/landing/c14_cond_expr/dut.sv v11u599repro/cases/landing/c15_decl_init_new/dut.sv v11u599repro/cases/landing/c16_never_constructed/dut.sv v11u599repro/cases/landing/c17_base_only/dut.sv v11u599repro/cases/landing/c18_protected_ctor/dut.sv v11u599repro/cases/landing/c19_static_count/dut.sv v11u599repro/cases/landing/c20_base_other_pkg/dut.sv v11u599repro/cases/landing/c21_forward_typedef/dut.sv v11u599repro/cases/landing/c22_string_queue/dut.sv v11u599repro/cases/landing/c23_super_then_begin_local/dut.sv v11u599repro/cases/landing/c24_stmt_if_return/dut.sv v11u599repro/residue/attr_stmt/dut.sv v11u599repro/residue/d_lparam_3/dut.sv v11u599repro/residue/d_two_2/dut.sv v11u599repro/residue/modoob_ss/dut.sv v11u599repro/residue/s_fork_2/dut.sv v11u599repro/residue/xpp_ss/dut.sv
 
 ### `ctorNoVars71`
 - commits: none on this branch
@@ -35004,6 +35012,7 @@ lists it under the law).
 | r11u595repro |  | `classImplementsList595` `foreachIfaceClassIsClass595` `ifaceBodyGenericClassListed595` `ifaceClassExtendsBase595` `ifaceClassListed595` `ifaceClsRetVarAtType595` `ifaceMethodProto595` `ifaceProtoFormalWriter595` `ifaceScopedTdResolves595` | 50 | 10 |
 | r11u596repro |  | `genericPortBoundByConn596` | 11 | 7 |
 | r11u597repro |  | `ctrlParentedEarlyLifetime597` | 59 | 1 |
+| r11u599repro |  | `ctorLeadStmtKept599` | 33 | 0 |
 | r11u59repro |  | `patElabNoMask59` | 0 | 6 |
 | r11u5repro |  |  | 2 | 1 |
 | r11u60repro |  | `modDefImportPkgSelFlat60` | 2 | 6 |
@@ -35463,6 +35472,7 @@ lists it under the law).
 | v11u595repro | r11u595repro | `classImplementsList595` `foreachIfaceClassIsClass595` `ifaceBodyGenericClassListed595` `ifaceClassExtendsBase595` `ifaceClassListed595` `ifaceClsRetVarAtType595` `ifaceMethodProto595` `ifaceProtoFormalWriter595` `ifaceScopedTdResolves595` `ifaceScopedTdTarget595v` | 75 | 57 |
 | v11u596repro | r11u596repro | `genericBoundActualHead596v` `genericBoundModuleOwner596v` `genericPortBoundByConn596` | 20 | 46 |
 | v11u597repro | r11u597repro | `ctrlParentedEarlyLifetime597` | 108 | 64 |
+| v11u599repro | r11u599repro | `ctorLeadStmtKept599` | 62 | 31 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

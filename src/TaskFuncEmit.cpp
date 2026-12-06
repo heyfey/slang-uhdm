@@ -10281,10 +10281,18 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // tf_port_list the super.new IS the mistaken port list, so the
         // statement walk starts past it and counts zero (t37b c_np_s_0,
         // uvm_table_printer::new / every empty uvm_*_phase::new).
+        // § ctorLeadStmtKept599 (R11U599_CTORLEAD_OFF) — since Surelog v1.94
+        // the walk starts ON a leading super_dot_new (CompileStmt.cpp:2641),
+        // so the lone `super.new(...)` is kept, bare under the function
+        // (:2665-2678; grid r11u599repro G g01/g02/g15/g20).
         if (tfBodyCtorNoPorts27 && body &&
             body557(sub).kind != StatementKind::List &&
-            isSuperNewStmt27(body557(sub)))
-            body = nullptr;
+            isSuperNewStmt27(body557(sub))) {
+            if (lawOn(599, "R11U599_CTORLEAD_OFF"))
+                lawTrace(599, "§ ctorLeadStmtKept599", fullName + " lone super.new");
+            else
+                body = nullptr;
+        }
         // § thisSuperNewAssignNoStmt3 — CALL SITE 5 of 5: a body slang did NOT
         // wrap in a StatementList reaches emitStmt's ExpressionStatement arm
         // directly, so the three list call sites never see it; golden gives such
