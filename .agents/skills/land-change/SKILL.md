@@ -6,7 +6,11 @@ description: "How the master integrates a verified slang-uhdm fix into the main 
 # Landing a change
 
 One patch at a time, from the main tree at HEAD, every step a gate: stop at
-the first red. Parallelism comes from the machine and the operator
+the first red. While a verified patch is applied and its gate runs, the
+main tree takes no other commit: a change of the skills, the harness or a
+document waits for the landing commit and a clean tree (or is made in a
+worktree of its own), so that the head a landing was gated on is the head
+it is committed on. Parallelism comes from the machine and the operator
 (AGENTS.md, "Machine and operator settings").
 
 A patch is verified against the HEAD it lands on. When another pass landed
@@ -80,6 +84,12 @@ while a sweep runs.
     SLANG_UHDM=/tmp/land<N>.bin SWEEP_LANDING=1 scripts/sweep_lock.sh tests/sweep.sh --workdir /tmp/int<N> > /tmp/int<N>.log 2>&1; echo rc=$?
     grep -E 'regressions=|CONVERSION|REGRESSION|CHANGE' /tmp/int<N>.log
     python3 scripts/law_index.py --check      # the index is current and every law of the pass has its clause table (CLAUSES)
+
+This is the one full gate of a campaign pass and the only run of its
+downstream stage (the implementer ran the stages of its targets, the
+verifier every stage but that one): a downstream verdict that moved away
+shows here first, and then the patch goes back to its verifier with the
+row; it is not repaired at landing.
 
 Required: rc 0, `regressions=0` on all five stages, no downstream verdict
 that moved away, the CONVERSION, CHANGE and IMPROVED lines exactly the pass's

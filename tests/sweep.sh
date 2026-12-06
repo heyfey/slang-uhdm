@@ -15,6 +15,9 @@
 #
 #   tests/sweep.sh [--jobs N] [--workdir DIR] [--filter REGEX] [--corpus probe|surelog|uhdm2rtlil|downstream|svtests]
 #
+# --corpus takes one stage or a quoted list of stages, run in the order given
+# (--corpus "probe surelog uhdm2rtlil svtests": every stage but downstream).
+#
 # --jobs defaults to one job per core, limited by memory (SWEEP_GB_PER_JOB,
 # default 5 GB a job). First run on a machine: Surelog builds every golden
 # database (the long part) and the harness caches them under

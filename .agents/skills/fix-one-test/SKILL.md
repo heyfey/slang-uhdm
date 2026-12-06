@@ -150,8 +150,9 @@ on sources outside the grid is a mover you must predict.
    stages your target rows stand in, and the sv-tests stage only when
    sv-tests rows are among your targets or your law can reach them; say
    in the report which stages you ran, and predict the movers of the
-   others by name. The verifier's full gate and the master's landing gate
-   read all five (the sweep lock is what a campaign waits on: AGENTS.md).
+   others by name. The verifier's gate reads every stage but the
+   downstream one and the master's landing gate reads all five (the sweep
+   lock is what a campaign waits on: AGENTS.md).
    Every mover must be one you predicted; an unpredicted mover means the
    predicate is wider than the law.
 5. Boundary: the probe stage of the sweep runs every probe case; only your

@@ -82,11 +82,21 @@ byte, or the switch does not cover the change.
 A pristine-right, patched-wrong cell on legal SystemVerilog is fixed by you:
 the smallest switched change, the implementer's law name kept, your fix
 under the same switch or a `fixOn(<N>, "R11V<N>_<X>_OFF")` of its own. Re-run
-the whole battery (the implementer's grid, your attack grid, the full gate
-with claim-equal §4: yours is the first full gate of the pass, the
-implementer ran only the stages its law reaches; regenerate
-`tests/LAWS.md` after your last README edit and before the run, a stale
-index fails it for nothing). Ship `/tmp/r11u<N>.verified.patch` = `git diff <base>`
+the whole battery (the implementer's grid, your attack grid, the gate with
+claim-equal §4). Working alone, the gate is the full gate. As the verifier
+of a campaign pass, run every stage but the downstream one:
+
+    tests/sweep.sh --corpus "probe surelog uhdm2rtlil svtests" --workdir <dir>
+
+Yours is the first run of the pass over the stages the implementer left
+out (it ran the probe stage and the stages of its targets). The downstream
+stage runs once a pass, in the master's landing gate: the target is the
+equal database, and a downstream verdict can move only on a uhdm2rtlil
+row whose database bytes moved. When the pass moves the bytes of rows
+that stay not equal, name them in your report and read each against
+golden (toward or away, line by line on the dumps): that is where a
+downstream verdict could move. Regenerate `tests/LAWS.md` after your last README
+edit and before the run (a stale index fails it for nothing). Ship `/tmp/r11u<N>.verified.patch` = `git diff <base>`
 of the fixed tree.
 
 ## 4. Verdict

@@ -87,8 +87,10 @@ the same base commit:
   skill): apply, build, full gate, promotions, law index, one commit, then
   the next patch. Agent baselines are often stale: only main-tree gates count.
 
-A pass therefore holds the sweep lock for two full gates (the verifier's
-and the landing's), and every sweep of every agent goes through
+A pass therefore holds the sweep lock for the stages its implementer needs,
+for the verifier's gate (every stage but the downstream one) and for one
+full gate, the landing's; the downstream stage runs there only. Every
+sweep of every agent goes through
 `scripts/sweep_lock.sh`, which lets a landing gate go first
 (`SWEEP_LANDING=1`): a verified pass that waits for the lock behind other
 passes' gates is a fix that is not on the branch yet, and the passes that

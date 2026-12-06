@@ -74,6 +74,7 @@ virtual environment whose `bin` is first on `PATH` when the script runs.
     scripts/setup_svtests.sh                     # the sv-tests checkout of the fifth stage (once per pin)
     tests/sweep.sh --workdir <dir>               # the full gate; exit 0 required
     tests/sweep.sh --corpus probe                # one stage: probe | surelog | uhdm2rtlil | downstream | svtests
+    tests/sweep.sh --corpus "probe surelog uhdm2rtlil svtests"   # a list of stages (here: all but downstream)
 
 Never rebuild `build/slang-uhdm` while a sweep runs (sweeps invoke it). Before
 a long sweep, freeze a copy of the binary (`cp` + `chmod 555`, for example
@@ -122,9 +123,10 @@ it or given by the operator:
 - **The sweep lock is what a campaign waits on.** A cached full gate is 20
   minutes on a quiet machine and up to 40 beside builds, more than half of
   it the sv-tests stage; with several passes in flight the lock is held
-  without a pause. So a pass takes two full gates, not three: the
-  implementer runs the stages its law can reach, the verifier runs the
-  full gate, the master runs it again at landing (converge-group §4).
+  without a pause. So a pass takes one full gate, not three: the
+  implementer runs the probe stage and the stages its targets stand in,
+  the verifier runs every stage but the downstream one, and the master
+  runs the full gate at landing (converge-group §4).
 - **Reproducibility constants are not machine settings.** `EQUIV_MEM_GB`
   (default 6, the address-space cap of the downstream equivalence check) and
   the harness timeouts are part of how a verdict is measured: change one and
