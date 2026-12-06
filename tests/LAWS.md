@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3928. Cases in the gate: 42261, tied to one law 41010, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3248;
+Laws with a commit on this branch: 3250;
 laws with cases in the gate: 2921.
 
 ## 1. Laws
@@ -21107,7 +21107,7 @@ laws with cases in the gate: 2921.
 - cases in the evidence (tools/probe/): r11u423repro/cases/UO/uo04/dut.sv r11u423repro/evidence/residue_cases/ci04/dut.sv? r11u423repro/evidence/residue_cases/ci05/dut.sv? r11u423repro/evidence/residue_cases/ci07/dut.sv? r11u423repro/evidence/residue_cases/ci09/dut.sv? r11u423repro/evidence/residue_cases/ci14/dut.sv? r11u423repro/evidence/residue_cases/ci15/dut.sv? r11u423repro/evidence/residue_cases/ci16/dut.sv? r11u423repro/evidence/residue_cases/ci17/dut.sv? r11u423repro/evidence/residue_cases/g1a/dut.sv? r11u423repro/evidence/residue_cases/g1b/dut.sv? r11u423repro/evidence/residue_cases/g1c/dut.sv? r11u423repro/evidence/residue_cases/gb01/dut.sv? r11u423repro/evidence/residue_cases/gb03/dut.sv? r11u423repro/evidence/residue_cases/gb04/dut.sv? r11u423repro/evidence/residue_cases/nd05/dut.sv? r11u423repro/evidence/residue_cases/nd08/dut.sv? r11u423repro/evidence/residue_cases/nd10/dut.sv? r11u423repro/evidence/residue_cases/ud04/dut.sv? r11u423repro/evidence/residue_cases/ud07/dut.sv? r11u423repro/evidence/residue_cases/us05/dut.sv? v11u423repro/cases/VO/vo01/dut.sv v11u423repro/cases/VO/vo02/dut.sv v11u423repro/cases/VO/vo03/dut.sv v11u423repro/cases/VO/vo04/dut.sv
 
 ### `omittedDefaultTs607`
-- commits: none on this branch
+- commits: b794eb417
 - pass: r11u607repro (verified by v11u607repro)
 - switches: R11U607_OMITDEFAULTTS_OFF R11V607_OPERANDS_OFF R11V607_SUBBODY_OFF R11V607_UNINST_OFF R11V607_VARINIT_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -28120,7 +28120,7 @@ laws with cases in the gate: 2921.
 - also mentioned by: r11u496repro
 
 ### `sizeQueryMemberTs607`
-- commits: none on this branch
+- commits: b794eb417
 - pass: r11u607repro (verified by v11u607repro)
 - switches: R11U607_SIZEQUERYMEMBERTS_OFF R11V607_BOUNDFIRST_OFF R11V607_UNITOVERRIDE_OFF
 - source: src/ModuleEmit.cpp(6)
