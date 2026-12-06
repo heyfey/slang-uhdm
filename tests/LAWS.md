@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3877. Cases in the gate: 40532, tied to one law 39281, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3200;
+Laws with a commit on this branch: 3203;
 laws with cases in the gate: 2876.
 
 ## 1. Laws
@@ -2668,7 +2668,7 @@ laws with cases in the gate: 2876.
 - also mentioned by: r11u131repro r11u593repro
 
 ### `caProgramHomeNoCells92`
-- commits: 48af7383d
+- commits: 46f29ce4b 48af7383d
 - pass: r11u92repro
 - source: src/ModuleEmit.cpp(3)
 - cases in the gate (tests/probe/): none
@@ -25577,7 +25577,7 @@ laws with cases in the gate: 2876.
 - cases in the evidence (tools/probe/): v11u282repro/cases/VS/vs01_member_bsel_for/dut.sv v11u282repro/cases/VS/vs02_member_bsel_if/dut.sv v11u282repro/cases/VS/vs03_member_psel_for/dut.sv v11u282repro/cases/VS/vs04_member_nested2/dut.sv v11u282repro/cases/VS/vs05_ifc_path_sel/dut.sv v11u282repro/cases/VS/vs06_member_named_begin/dut.sv v11u282repro/cases/VS/vs07_member_lhs_sel/dut.sv v11u282repro/cases/VS/vs08_member_arr_idx/dut.sv
 
 ### `progDefKeepsLastInstProcs283`
-- commits: 7d3a945f3
+- commits: 46f29ce4b 7d3a945f3
 - pass: r11u283repro (verified by v11u283repro)
 - switches: R11U283_PROGGENDUP_OFF R11U283_PROGLAST_OFF R11V283_OFF R11V283_SRCORDER_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -25595,7 +25595,7 @@ laws with cases in the gate: 2876.
 - cases in the evidence (tools/probe/): r11u589repro/cases/DN/d15_wire/dut.sv? r11u589repro/cases/DN/d16_wire__3_0/dut.sv? r11u589repro/cases/DN/d17_tri/dut.sv? r11u589repro/cases/DN/d18_wand/dut.sv? r11u589repro/cases/DN/d19_wor/dut.sv? r11u589repro/cases/DN/d20_uwire/dut.sv? r11u589repro/cases/DN/d23_wire_logic/dut.sv? r11u589repro/cases/DN/d24_int_cont/dut.sv? r11u589repro/cases/DN/f15_wire/dut.sv? r11u589repro/cases/DN/f16_wire__3_0/dut.sv? r11u589repro/cases/DN/f17_tri/dut.sv? r11u589repro/cases/DN/f18_wand/dut.sv? r11u589repro/cases/DN/f19_wor/dut.sv? r11u589repro/cases/DN/f23_wire_logic/dut.sv? r11u589repro/cases/MT/m20_iface_generic/dut.sv? r11u589repro/cases/MT/m24_default_value/dut.sv? r11u589repro/cases/MT/m33_iface_array_plain/dut.sv? r11u589repro/cases/MT/m34_generic_run/dut.sv? r11u589repro/cases/PC/c01_uninst/dut.sv? r11u589repro/cases/PC/c02_inst_once/dut.sv? r11u589repro/cases/PC/c03_inst_twice/dut.sv? r11u589repro/cases/PC/c04_nda_only/dut.sv? r11u589repro/cases/PC/c05_param_ovr/dut.sv? r11u589repro/cases/PC/c06_two_assigns/dut.sv? r11u589repro/cases/PC/c07_gen_assign/dut.sv? r11u589repro/cases/PC/c08_internal_net/dut.sv? r11u589repro/cases/PC/c09_multi_lhs/dut.sv? r11u589repro/cases/PT/t09_pkg_typedef/dut.sv? r11u589repro/cases/PT/t10_local_typedef_unit/dut.sv? r11u589repro/cases/PT/t30_struct_unpacked/dut.sv? r11u589repro/cases/PT/t34_generic_run/dut.sv? r11u589repro/cases/PT/t35_iface_array_generic/dut.sv? v11u589repro/cases/DV/h04_typedef_int/dut.sv? v11u589repro/cases/DV/h07_shortreal/dut.sv? v11u589repro/cases/DV/h08_realtime/dut.sv? v11u589repro/cases/DV/h09_event/dut.sv? v11u589repro/cases/DV/h12_int_default/dut.sv? v11u589repro/cases/DV/h13_var_int/dut.sv? v11u589repro/cases/DV/h14_var/dut.sv? v11u589repro/cases/DV/h15_enum_anon/dut.sv? v11u589repro/cases/DV/h18_int_then_logic/dut.sv? v11u589repro/cases/DV/h31_int_after_explicit/dut.sv? v11u589repro/cases/DV/h34_int_cont_default/dut.sv? v11u589repro/cases/DV/h35_used/dut.sv? v11u589repro/cases/DV/h36_after_net_hdr_dirless/dut.sv? v11u589repro/cases/DV/k05_event_then_int/dut.sv? v11u589repro/cases/DV/k08_shortreal_inst/dut.sv? v11u589repro/cases/DV/k09_enum_anon_inst/dut.sv? v11u589repro/cases/DV/k10_time_first_cont/dut.sv? v11u589repro/cases/PQ/q02_nested/dut.sv? v11u589repro/cases/PQ/q07_typedef_inst/dut.sv? v11u589repro/cases/PQ/q16_typeparam/dut.sv? v11u589repro/cases/PQ/q16b_prog_typeparam_inst/dut.sv? v11u589repro/cases/PQ/q16c_prog_typeparam_vec/dut.sv? v11u589repro/cases/PQ/q16e_prog_typeparam_unp/dut.sv? v11u589repro/cases/PQ/q16f_prog_typeparam_two/dut.sv? v11u589repro/cases/PQ/q16g_prog_typeparam_paramdim/dut.sv? v11u589repro/cases/PQ/q16h_prog_inherited_kw/dut.sv? v11u589repro/cases/PQ/q16l_prog_two_types_kw_second/dut.sv? v11u589repro/cases/PQ/q28_modport_generic_and_typed/dut.sv? v11u589repro/cases/PQ/q29_prog_pkg_struct/dut.sv? v11u589repro/cases/landing/a01_logic_vec/dut.sv? v11u589repro/cases/landing/a02_logic_signed_vec/dut.sv? v11u589repro/cases/landing/a03_bit_vec/dut.sv? v11u589repro/cases/landing/a04_reg_vec/dut.sv? v11u589repro/cases/landing/a05_logic_2d/dut.sv? v11u589repro/cases/landing/a06_longint/dut.sv? v11u589repro/cases/landing/a07_time/dut.sv? v11u589repro/cases/landing/a08_chandle/dut.sv? v11u589repro/cases/landing/a09_string/dut.sv? v11u589repro/cases/landing/a10_shortint_unsigned/dut.sv? v11u589repro/cases/landing/a11_logic_unpacked/dut.sv? v11u589repro/cases/landing/a12_bit/dut.sv? v11u589repro/cases/landing/a13_param_vec/dut.sv? v11u589repro/cases/landing/a14_anon_struct_packed/dut.sv? v11u589repro/cases/landing/a15_anon_enum_based/dut.sv? v11u589repro/cases/landing/a16_three_in_row/dut.sv? v11u589repro/cases/landing/a17_after_output_reg/dut.sv? v11u589repro/cases/landing/a18_realtime/dut.sv? v11u589repro/cases/landing/a19_child_inst/dut.sv? v11u589repro/cases/landing/a20_after_input_wire/dut.sv? v11u589repro/cases/landing/a21_implicit_vec/dut.sv? v11u589repro/cases/landing/a22_implicit_signed_vec/dut.sv? v11u589repro/cases/landing/a23_integer_unpacked2/dut.sv? v11u589repro/cases/landing/a24_byte_signed/dut.sv? v11u589repro/cases/landing/a25_logic_vec_unpacked/dut.sv? v11u589repro/cases/landing/p01_outputs/dut.sv? v11u589repro/cases/landing/p02_top_param_expr/dut.sv? v11u589repro/cases/landing/p03_unpacked_bit/dut.sv? v11u589repro/cases/landing/p04_signed_longint_time/dut.sv? v11u589repro/cases/landing/p05_two_programs/dut.sv? v11u589repro/cases/landing/p06_shared_type_names/dut.sv? v11u589repro/cases/landing/p07_header_import/dut.sv? v11u589repro/cases/landing/p08_anon_enum/dut.sv? v11u589repro/cases/landing/p09_dirless_int/dut.sv? v11u589repro/cases/landing/p10_same_inst_twice/dut.sv?
 
 ### `progFillUnsized593`
-- commits: none on this branch
+- commits: 46f29ce4b
 - pass: - (verified by v11u593repro)
 - switches: R11U593_OFF R11U593_PROGCA_OFF R11V593_FILL_OFF R11V593_OFF R11V593_TOPORDER_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -25621,7 +25621,7 @@ laws with cases in the gate: 2876.
 - cases in the evidence (tools/probe/): v11u445repro/cases/VP/vp01/dut.sv v11u445repro/cases/VP/vp05/dut.sv v11u445repro/cases/VP/vp06/dut.sv v11u445repro/cases/VP/vp07/dut.sv v11u445repro/cases/VP/vp08/dut.sv
 
 ### `progKeepsContAssigns593`
-- commits: none on this branch
+- commits: 46f29ce4b
 - pass: r11u593repro (verified by v11u593repro)
 - switches: R11U593_OFF R11U593_PROGCA_OFF R11V593_FILL_OFF R11V593_OFF R11V593_TOPORDER_OFF
 - source: src/ExprEmit.cpp(1) src/ModuleEmit.cpp(10)
@@ -25683,7 +25683,7 @@ laws with cases in the gate: 2876.
 - cases in the evidence (tools/probe/): v11u443repro/cases/VA/va02/dut.sv v11u443repro/cases/VA/va27/dut.sv v11u443repro/cases/VS/vs02/dut.sv v11u443repro/cases/VS/vs05/dut.sv v11u443repro/cases/VS/vs06/dut.sv v11u443repro/cases/VS/vs07/dut.sv v11u443repro/cases/VS/vs08/dut.sv v11u443repro/cases/VS/vs11/dut.sv v11u443repro/cases/VS/vs12/dut.sv v11u443repro/cases/VS/vs13/dut.sv v11u443repro/cases/VS/vs14/dut.sv v11u443repro/cases/VS/vs16/dut.sv v11u443repro/cases/VS/vs23/dut.sv v11u443repro/cases/VS/vs27/dut.sv v11u443repro/cases/VS/vs32/dut.sv v11u443repro/cases/VS/vs35/dut.sv v11u443repro/cases/VS/vs36/dut.sv v11u443repro/cases/VS/vs38/dut.sv v11u443repro/cases/VS/vs41/dut.sv
 
 ### `progTopDeclOrder593`
-- commits: none on this branch
+- commits: 46f29ce4b
 - pass: - (verified by v11u593repro)
 - switches: R11U593_OFF R11U593_PROGCA_OFF R11V593_FILL_OFF R11V593_OFF R11V593_TOPORDER_OFF
 - source: src/ModuleEmit.cpp(2)
