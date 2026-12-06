@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3864. Cases in the gate: 40086, tied to one law 38835, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3189;
+Laws with a commit on this branch: 3190;
 laws with cases in the gate: 2863.
 
 ## 1. Laws
@@ -7314,7 +7314,7 @@ laws with cases in the gate: 2863.
 - cases in the evidence (tools/probe/): r11u459repro/cases/UD/ud08/dut.sv r11u459repro/cases/UD/ud16/dut.sv v11u459repro/cases/VA/va01/dut.sv v11u459repro/cases/VA/va03/dut.sv v11u459repro/cases/VA/va05/dut.sv v11u459repro/cases/VA/va06/dut.sv v11u459repro/cases/VA/va09/dut.sv v11u459repro/cases/VA/va10/dut.sv v11u459repro/cases/VA/va12/dut.sv
 
 ### `defGenBareNamedTypeStmt590`
-- commits: none on this branch
+- commits: ac3162125
 - pass: r11u590repro (verified by v11u590repro)
 - switches: R11U590_DEFGENNAMED_OFF R11V590_BLKTDONLY_OFF
 - source: src/ModuleEmit.cpp(5)
