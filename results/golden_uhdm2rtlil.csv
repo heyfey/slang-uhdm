@@ -1509,8 +1509,8 @@ iface_own_port_modport_clk,default,CMP_EQUAL,,,equal
 iface_own_port_modport_clk,testflags,CMP_EQUAL,,,equal
 iface_param_2level,default,CMP_EQUAL,,,equal
 iface_param_2level,testflags,CMP_EQUAL,,,equal
-iface_param_port_width,default,CMP_NOTEQUAL,decompile:,,
-iface_param_port_width,testflags,CMP_NOTEQUAL,decompile:,,
+iface_param_port_width,default,CMP_EQUAL,,,equal
+iface_param_port_width,testflags,CMP_EQUAL,,,equal
 iface_param_set_value,default,CMP_EQUAL,,,equal
 iface_param_set_value,testflags,CMP_EQUAL,,,equal
 iface_param_width_per_inst,default,CMP_EQUAL,,,equal

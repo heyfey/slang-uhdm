@@ -9060,6 +9060,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // modport PORT of the declaring module means the bound
                         // reaches an interface member through the port hop.
                         bool ifacePortBound = false;
+                        // § portBoundFoldsConnected606: the port the bound
+                        // reaches is a generic `interface` port
+                        bool genericPortBound606 = false;
                         if (bsyn && !tfContext && !bitsOfSignal &&
                             !bareParamInParamTs && !defModuleParamDim) {
                             const InstanceBodySymbol* ib = nullptr;
@@ -9071,9 +9074,13 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 }
                             if (ib) {
                                 std::set<std::string> ifacePortNames;
+                                std::set<std::string> genericPortNames606;
                                 for (auto pb : ib->getPortList())
-                                    if (pb && pb->kind == SymbolKind::InterfacePort)
+                                    if (pb && pb->kind == SymbolKind::InterfacePort) {
                                         ifacePortNames.insert(std::string(pb->name));
+                                        if (pb->as<InterfacePortSymbol>().isGeneric)
+                                            genericPortNames606.insert(std::string(pb->name));
+                                    }
                                 if (!ifacePortNames.empty()) {
                                     std::function<void(const syntax::SyntaxNode&)>
                                         scan = [&](const syntax::SyntaxNode& sn) {
@@ -9085,8 +9092,12 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                                     sn.as<syntax::IdentifierNameSyntax>()
                                                         .identifier.range());
                                                 if (ifacePortNames.count(
-                                                        std::string(txt)))
+                                                        std::string(txt))) {
                                                     ifacePortBound = true;
+                                                    genericPortBound606 =
+                                                        genericPortNames606.count(
+                                                            std::string(txt)) > 0;
+                                                }
                                             }
                                             for (size_t ci = 0;
                                                  ci < sn.getChildCount(); ci++)
@@ -9109,6 +9120,244 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // instance of its OWN interface definition (safe to
                         // instantiate — no port hop), while local params and
                         // literals fold normally.
+                        // § portBoundFoldsConnected606 (r11u606,
+                        // R11U606_PBCONN_OFF) — AT v1.94 THE ELABORATED
+                        // BOUND FOLDS AT THE CONNECTED INSTANCE'S VALUE.  A
+                        // module signal's packed range bound that reads an
+                        // interface parameter through a TYPED interface port
+                        // (`bus_if.master bus`, `bus_if bus`) and is an
+                        // operation over it (`[bus.DATA_WIDTH-1:0]`) is
+                        // written, in the elaborated view, folded at the
+                        // value of the interface instance the port is
+                        // connected to, not at the interface's default (the
+                        // v1.92 rule the block below transcribes; uhdm2rtlil
+                        // iface_param_port_width left EQUAL with the pin
+                        // move: golden v1.94 `din` [7:0] for
+                        // `bus_if #(.DATA_WIDTH(8))`, ours [15:0]).  Golden
+                        // grid tools/probe/r11u606repro/cases/IP: ip01
+                        // (positional modport port), ip02 (named), ip03
+                        // (plain typed port), ip05 (a body signal), ip07 (two
+                        // receivers, 8 and 4: 7 and 3), ip09 (a local
+                        // parameter in the bound) fold connected; ip04 (no
+                        // override) is the same either way.  Abstains on a
+                        // generic `interface bus` port (ip08: golden keeps the
+                        // operation unfolded) and on a bare `bus.P` bound
+                        // (ip06: golden writes the interface param_assign's
+                        // own constant); both stay on the older rule.  The
+                        // port view's own members keep the default
+                        // (§ pvMultiParamFoldsDefault600, untouched).
+                        // § portBoundFoldsConnected606, verifier (v11u606):
+                        // golden keeps the DEFAULT (the older block below)
+                        // when an interface reaches the port through a `.*`
+                        // connection at any hop (tools/probe/v11u606repro
+                        // B c04_dot_star / c04n_named_same_names, c12 a `.*`
+                        // one level up), or is an element of an interface
+                        // array (c06s_iface_array_one / c06p_two_scalars_same,
+                        // c13 one level up), or an instance on the way stands
+                        // in a generate block (c21_gen_direct / c21n_plain_direct,
+                        // c17_gen_leaf and c22_gen_outer against
+                        // c14_named_outer_named_inner), or a pass-through hop
+                        // above the receiver's own connection is positional
+                        // (c19_pos_outer_named_inner / c14; the receiver's own
+                        // positional connection folds connected: c20, ip01)
+                        // (R11V606_PBWILD_OFF), or the pass-through port of a
+                        // module above is a plain typed port without a
+                        // modport (Y/yi / Y/yh, R11V606_PBPLAINPASS_OFF); and
+                        // keeps the operation
+                        // unfolded when ANY port the bound names is a generic
+                        // `interface` port, not only the first one
+                        // (c10_typed_and_generic / c10t_both_typed,
+                        // R11V606_PBMIXGEN_OFF: the older rule there).
+                        bool keepOld606v = false;
+                        if (ifacePortBound && elabInstanceTs && bsyn) {
+                            const InstanceBodySymbol* ib6 = nullptr;
+                            for (auto sc = declSymbol.getParentScope(); sc;
+                                 sc = sc->asSymbol().getParentScope())
+                                if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                                    ib6 = &sc->asSymbol().as<InstanceBodySymbol>();
+                                    break;
+                                }
+                            std::set<std::string> named6;
+                            std::function<void(const syntax::SyntaxNode&)> scan6 =
+                                [&](const syntax::SyntaxNode& sn) {
+                                    if (sn.kind == syntax::SyntaxKind::IdentifierName)
+                                        named6.insert(std::string(rawText(
+                                            sn.as<syntax::IdentifierNameSyntax>()
+                                                .identifier.range())));
+                                    for (size_t ci = 0; ci < sn.getChildCount(); ci++)
+                                        if (auto* cn = sn.childNode(ci))
+                                            scan6(*cn);
+                                };
+                            scan6(*bsyn);
+                            if (ib6)
+                                for (auto pb : ib6->getPortList()) {
+                                    if (!pb || pb->kind != SymbolKind::InterfacePort ||
+                                        !named6.count(std::string(pb->name)))
+                                        continue;
+                                    auto& ip6 = pb->as<InterfacePortSymbol>();
+                                    if (ip6.isGeneric) {
+                                        if (fixOn(606, "R11V606_PBMIXGEN_OFF"))
+                                            keepOld606v = true;
+                                        continue;
+                                    }
+                                    if (!fixOn(606, "R11V606_PBWILD_OFF"))
+                                        continue;
+                                    const InterfacePortSymbol* p6 = &ip6;
+                                    for (int hop = 0; p6 && hop < 64; hop++) {
+                                        auto* pbody = p6->getParentScope()
+                                                          ? &p6->getParentScope()->asSymbol()
+                                                          : nullptr;
+                                        if (!pbody || pbody->kind != SymbolKind::InstanceBody)
+                                            break;
+                                        auto* inst6 =
+                                            pbody->as<InstanceBodySymbol>().parentInstance;
+                                        if (!inst6)
+                                            break;
+                                        auto* pc6 = inst6->getPortConnection(*p6);
+                                        if (!pc6)
+                                            break;
+                                        // `.*` reached this port: the instance's
+                                        // list has the wildcard and no
+                                        // connection of the port by name
+                                        // (slang's implicit interface
+                                        // connection does not set isWildcard)
+                                        bool wild6 = pc6->isWildcard, named6p = false;
+                                        if (auto* hs6 = inst6->getSyntax();
+                                            hs6 && hs6->kind ==
+                                                       syntax::SyntaxKind::HierarchicalInstance)
+                                            for (auto* cs : hs6->as<syntax::HierarchicalInstanceSyntax>()
+                                                                .connections) {
+                                                if (cs->kind ==
+                                                    syntax::SyntaxKind::WildcardPortConnection)
+                                                    wild6 = true;
+                                                else if (cs->kind ==
+                                                         syntax::SyntaxKind::NamedPortConnection &&
+                                                         cs->as<syntax::NamedPortConnectionSyntax>()
+                                                                 .name.valueText() == p6->name)
+                                                    named6p = true;
+                                            }
+                                        if (wild6 && !named6p) {
+                                            keepOld606v = true;
+                                            break;
+                                        }
+                                        // the instance stands in a generate
+                                        // block (c21_gen_direct / c11, c17 and
+                                        // c22 against c14): the default
+                                        bool gen6 = false;
+                                        for (auto sc = inst6->getParentScope(); sc &&
+                                             sc->asSymbol().kind != SymbolKind::InstanceBody;
+                                             sc = sc->asSymbol().getParentScope())
+                                            if (sc->asSymbol().kind == SymbolKind::GenerateBlock)
+                                                gen6 = true;
+                                        // a hop above the receiver's own is
+                                        // connected by position (c19 / c14)
+                                        if (gen6 || (hop > 0 && !named6p && !wild6)) {
+                                            keepOld606v = true;
+                                            break;
+                                        }
+                                        auto* cs6 = pc6->getIfaceConn().first;
+                                        const InterfacePortSymbol* cur6 = p6;
+                                        p6 = nullptr;
+                                        if (!cs6)
+                                            break;
+                                        // a pass-through: the actual names an
+                                        // interface port of the enclosing
+                                        // module (slang resolves cs6 to the
+                                        // instance; the hop is read from the
+                                        // actual's leading name)
+                                        const syntax::SyntaxNode* es6 =
+                                            pc6->getExpression()
+                                                ? pc6->getExpression()->syntax
+                                                : nullptr;
+                                        std::string lead6;
+                                        std::function<void(const syntax::SyntaxNode&)> first6 =
+                                            [&](const syntax::SyntaxNode& sn) {
+                                                if (!lead6.empty())
+                                                    return;
+                                                if (sn.kind == syntax::SyntaxKind::IdentifierName) {
+                                                    lead6 = std::string(
+                                                        sn.as<syntax::IdentifierNameSyntax>()
+                                                            .identifier.valueText());
+                                                    return;
+                                                }
+                                                for (size_t ci = 0; ci < sn.getChildCount(); ci++)
+                                                    if (auto* cn = sn.childNode(ci))
+                                                        first6(*cn);
+                                            };
+                                        if (auto* hs6b = inst6->getSyntax();
+                                            hs6b && hs6b->kind ==
+                                                        syntax::SyntaxKind::HierarchicalInstance) {
+                                            size_t pidx6 = 0, oi6 = 0;
+                                            for (auto* pp : inst6->body.getPortList()) {
+                                                if (pp == cur6)
+                                                    break;
+                                                pidx6++;
+                                            }
+                                            for (auto* cs : hs6b->as<syntax::HierarchicalInstanceSyntax>()
+                                                                .connections) {
+                                                if (cs->kind == syntax::SyntaxKind::NamedPortConnection) {
+                                                    auto& np6 = cs->as<syntax::NamedPortConnectionSyntax>();
+                                                    if (np6.name.valueText() == cur6->name) {
+                                                        if (np6.expr)
+                                                            first6(*np6.expr);
+                                                        else
+                                                            lead6 = std::string(cur6->name);
+                                                    }
+                                                }
+                                                else if (cs->kind ==
+                                                         syntax::SyntaxKind::OrderedPortConnection) {
+                                                    if (oi6 == pidx6)
+                                                        first6(*cs->as<syntax::OrderedPortConnectionSyntax>().expr);
+                                                    oi6++;
+                                                }
+                                            }
+                                        }
+                                        else if (es6)
+                                            first6(*es6);
+                                        const InstanceBodySymbol* up6 = nullptr;
+                                        for (auto sc = inst6->getParentScope(); sc;
+                                             sc = sc->asSymbol().getParentScope())
+                                            if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                                                up6 = &sc->asSymbol().as<InstanceBodySymbol>();
+                                                break;
+                                            }
+                                        if (up6 && !lead6.empty())
+                                            for (auto upb : up6->getPortList())
+                                                if (upb && upb->kind == SymbolKind::InterfacePort &&
+                                                    upb->name == lead6)
+                                                    p6 = &upb->as<InterfacePortSymbol>();
+                                        // the pass-through port of the module
+                                        // above is a plain typed interface port
+                                        // (no modport): golden keeps the
+                                        // default (v11u606 Y/yi_modport_declared_unused
+                                        // against Y/yh_mid_modport; landing y10)
+                                        if (p6 && p6->modport.empty() &&
+                                            fixOn(606, "R11V606_PBPLAINPASS_OFF")) {
+                                            keepOld606v = true;
+                                            break;
+                                        }
+                                        if (p6)
+                                            continue;
+                                        if (cs6->kind == SymbolKind::InterfacePort)
+                                            p6 = &cs6->as<InterfacePortSymbol>();
+                                        else if (cs6->getParentScope() &&
+                                                 cs6->getParentScope()->asSymbol().kind ==
+                                                     SymbolKind::InstanceArray)
+                                            keepOld606v = true;
+                                    }
+                                }
+                            if (keepOld606v)
+                                lawTrace(606, "§ portBoundFoldsConnected606",
+                                         "keep old " + std::string(declSymbol.name));
+                        }
+                        if (ifacePortBound && elabInstanceTs && !genericPortBound606 &&
+                            !keepOld606v &&
+                            bsyn->kind != syntax::SyntaxKind::ScopedName &&
+                            lawOn(606, "R11U606_PBCONN_OFF")) {
+                            ifacePortBound = false;
+                            lawTrace(606, "§ portBoundFoldsConnected606",
+                                     std::string(declSymbol.name));
+                        }
                         if (ifacePortBound && elabInstanceTs) {
                             ifacePortBound = false;
                             const InstanceBodySymbol* ib2 = nullptr;

@@ -10952,6 +10952,13 @@ struct Emu497 {
         std::map<const slang::ast::ValueSymbol*, std::vector<Ent559>> ent559;
         // the last store of the function's value was a fresh reduction
         bool retFresh559 = false;
+        // § patStoreBinFold606: the locals whose BIN mark (bin553) an
+        // assignment-pattern store set
+        std::set<const slang::ast::Symbol*> pat606;
+        // § patStoreBinFold606 (verifier, R11V606_NOFOLD_OFF): the variables
+        // the body reads or writes a member of (filled on first use)
+        std::set<const slang::ast::Symbol*> memb606v;
+        bool memb606vDone = false;
     };
     // § varSelWriteClobbers559 (r11u559, R11U559_VARSELCLOB_OFF) — A
     // SELECT-OF-SELECT WRITE OF A FUNCTION-LOCAL UNPACKED ARRAY REPLACES THE
@@ -11236,6 +11243,11 @@ struct Emu497 {
     // reduced integer and abstains.
     static bool selBinOn553() {
         static const bool on = lawOn(553, "R11U553_SELBIN_OFF");
+        return on;
+    }
+    // § patStoreBinFold606 (the site is in assign below)
+    static bool patBinOn606() {
+        static const bool on = lawOn(606, "R11U606_PATBIN_OFF");
         return on;
     }
     // the plain local a select names: `t[7:4]`, `t[2 +: 4]`, `t[5]` (a write) over a
@@ -11687,6 +11699,101 @@ struct Emu497 {
                     bw = it == retBin553.end() ? 0 : it->second;
                 }
             }
+            // § patStoreBinFold606 (r11u606, R11U606_PATBIN_OFF) — A CALL
+            // WHOSE FUNCTION'S VALUE IS AN ASSIGNMENT PATTERN FOLDS TO THE BIN
+            // CONSTANT THE PATTERN DENOTES.  evalFunc's return path
+            // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:
+            // 8935-8952) finds the function's stored value still the pattern
+            // operation (`f = '{a: x, b: y}`, `return '{...}`, or a local
+            // holding one and returned bare) and folds it member by member
+            // with foldPatternToConstant (:2779-2797): `BIN:<bits>` at the
+            // return type's width, vpiBinaryConst.  The parameter takes it as
+            // `<w>'b<bits>` and a continuous assignment as the bare bits, the
+            // two writers of § paramFoldSelBin575 / § evalFuncSelBinForm553.
+            // Golden tools/probe/r11u606repro/cases/SF sf01 sf05 sf06 sf09
+            // sf12-sf17 sf19 sf24 (Surelog TypeParamPortBits, uhdm2rtlil
+            // typeparam_port_bits_localparam); a concatenation Rhs (sf20)
+            // is returned unfolded and abstains; a later member write (sf18)
+            // drops the mark.
+            // § patStoreBinFold606, verifier (v11u606, R11V606_TYPEDPAT_OFF):
+            // a TYPED pattern `cfg_t'{...}` is not folded: golden returns the
+            // pattern operation itself (tools/probe/v11u606repro
+            // T/t01_typed_pattern_store against SF sf01, t02 against sf09,
+            // t03 against sf15), so the store is not marked
+            bool typed606v = false;
+            if (r553.syntax &&
+                r553.syntax->kind == slang::syntax::SyntaxKind::AssignmentPatternExpression &&
+                r553.syntax->as<slang::syntax::AssignmentPatternExpressionSyntax>().type &&
+                fixOn(606, "R11V606_TYPEDPAT_OFF"))
+                typed606v = true;
+            // § patStoreBinFold606, verifier (v11u606, R11V606_NOFOLD_OFF):
+            // golden keeps the call (or the pattern operation) and folds
+            // nothing when (1) the body reads or writes a member of the
+            // stored variable anywhere (A/a09_pat_member_read against SF
+            // sf01; a11, a20; the implementer's sf26 drop is the write case
+            // after the store), (2) the pattern's type is a packed array of
+            // multi-bit elements (A/k13b_packed_array_default against L1
+            // k13_vector_default; k11, v11u544repro A/a20_func_ret), or (3)
+            // a marked local is read into a variable of another type
+            // (A/k22m_local_struct_to_vec_ret against L1 a05_local_pat_to_f;
+            // k22): the store is not marked
+            bool noFold606v = false;
+            if (patBinOn606() && !typed606v && fixOn(606, "R11V606_NOFOLD_OFF")) {
+                if (!f.memb606vDone) {
+                    f.memb606vDone = true;
+                    f.sub->getBody().visit(makeVisitor(
+                        [&](auto& v, const slang::ast::MemberAccessExpression& x) {
+                            auto& b = stripImplicitConv(x.value());
+                            if (b.kind == ExpressionKind::NamedValue)
+                                f.memb606v.insert(&b.as<slang::ast::NamedValueExpression>().symbol);
+                            v.visitDefault(x);
+                        }));
+                }
+                if (f.memb606v.count(lhsSym))
+                    noFold606v = true;
+                if (r553.type) {
+                    auto& ct = r553.type->getCanonicalType();
+                    if (ct.kind == SymbolKind::PackedArrayType &&
+                        ct.as<slang::ast::PackedArrayType>().elementType.getBitWidth() > 1)
+                        noFold606v = true;
+                }
+                // another type: not the MATCHING type (a packed union of the
+                // local's struct is equivalent, not matching: landing x14
+                // against its struct twin x14m, R11V606_NOFOLDMATCH_OFF keeps
+                // the equivalence test)
+                const auto& lt606v = lhsSym->as<slang::ast::ValueSymbol>().getType();
+                if (r553.kind == ExpressionKind::NamedValue && r553.type &&
+                    (fixOn(606, "R11V606_NOFOLDMATCH_OFF")
+                         ? !lt606v.isMatching(*r553.type)
+                         : !lt606v.isEquivalent(*r553.type))) {
+                    noFold606v = true;
+                    // the BIN width the local carries is the pattern mark's
+                    // own: the read does not carry it either
+                    if (f.pat606.count(&r553.as<slang::ast::NamedValueExpression>().symbol))
+                        bw = 0;
+                }
+                if (noFold606v)
+                    lawTrace(606, "§ patStoreBinFold606", "no fold " + std::string(lhsSym->name));
+            }
+            bool pat606 = false;
+            if (!arith && !(ae && ae->isCompound()) && patBinOn606() && !typed606v &&
+                !noFold606v) {
+                if (bw == 0 && r553.type && r553.type->isIntegral() &&
+                    (r553.kind == ExpressionKind::SimpleAssignmentPattern ||
+                     r553.kind == ExpressionKind::StructuredAssignmentPattern ||
+                     r553.kind == ExpressionKind::ReplicatedAssignmentPattern)) {
+                    bw = (int)r553.type->getBitWidth();
+                    pat606 = true;
+                    lawTrace(606, "§ patStoreBinFold606", "store " + std::string(lhsSym->name));
+                }
+                else if (bw > 0 && r553.kind == ExpressionKind::NamedValue &&
+                         f.pat606.count(&r553.as<slang::ast::NamedValueExpression>().symbol))
+                    pat606 = true;
+            }
+            if (pat606 && bw > 0 && bw <= 64)
+                f.pat606.insert(lhsSym);
+            else
+                f.pat606.erase(lhsSym);
             if (bw > 0 && bw <= 64)
                 f.bin553[lhsSym] = bw;
             else
@@ -11810,6 +11917,21 @@ struct Emu497 {
                 // `outer(inner(2'b10))` folds and stamps outer's local), so
                 // the write is run here rather than the local dropped.
                 const slang::ast::Symbol* kept553 = nullptr;
+                // § patStoreBinFold606: a select or member write to a local a
+                // pattern store marked drops the mark (golden SF sf18: the
+                // value is no longer the pattern; a select write is
+                // § evalFuncSelBinForm553's own below)
+                if (!f.pat606.empty()) {
+                    ae.left().visit(makeVisitor(
+                        [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                            if (f.pat606.erase(&nv.symbol)) {
+                                f.bin553.erase(&nv.symbol);
+                                lawTrace(606, "§ patStoreBinFold606",
+                                         "drop " + std::string(nv.symbol.name));
+                            }
+                            v.visitDefault(nv);
+                        }));
+                }
                 if (!f.invalid && selBinOn553()) {
                     if (auto* bs = selBase553(ae.left(), *f.sub)) {
                         if (!ae.isCompound() && !shadowed(f, bs)) {
