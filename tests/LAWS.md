@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3921. Cases in the gate: 42014, tied to one law 40763, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3240;
+Laws with a commit on this branch: 3243;
 laws with cases in the gate: 2915.
 
 ## 1. Laws
@@ -1187,7 +1187,7 @@ laws with cases in the gate: 2915.
 - cases in the evidence (tools/probe/): v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `bitsAnonTypeFoldSpansType604`
-- commits: none on this branch
+- commits: 812c0c100
 - pass: r11u604repro (verified by v11u604repro)
 - switches: R11U604_BITSANON_OFF R11U604_ESCNL_OFF
 - source: src/ExprEmit.cpp(4)
@@ -10385,7 +10385,7 @@ laws with cases in the gate: 2915.
 - also mentioned by: r11u308repro v11u306repro
 
 ### `escIdNewlineEndSameLine604`
-- commits: none on this branch
+- commits: 812c0c100
 - pass: r11u604repro (verified by v11u604repro)
 - switches: R11U604_BITSANON_OFF R11U604_ESCNL_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -15620,7 +15620,7 @@ laws with cases in the gate: 2915.
 - also mentioned by: r11u259repro r11u261repro
 
 ### `ifacePortReadMovesParamValue604`
-- commits: none on this branch
+- commits: 812c0c100
 - pass: r11u604repro (verified by v11u604repro)
 - switches: R11U604_IFPORTREAD_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(7)
