@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3904. Cases in the gate: 41221, tied to one law 39970, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3225;
+Laws with a commit on this branch: 3226;
 laws with cases in the gate: 2899.
 
 ## 1. Laws
@@ -22356,7 +22356,7 @@ laws with cases in the gate: 2899.
 - also mentioned by: r11u26repro r11u58repro r11u59repro r11v58repro r11v59repro
 
 ### `patElemMemberReadTs583`
-- commits: none on this branch
+- commits: 310a3357b
 - pass: r11u583repro (verified by v11u583repro)
 - switches: R11U583_OFF R11U583_PATELEMMEMBERTS_OFF R11V583_ELABFLATFAIL_OFF R11V583_FWDALIAS_OFF R11V583_IMPORTCOPY_OFF R11V583_LOCALALIAS_OFF R11V583_OFF R11V583_SCOPEDNAME_OFF R11V583_SCOPEDREADER_OFF R11V583_SIGNCASTVAL_OFF
 - source: src/ModuleEmit.cpp(23)
