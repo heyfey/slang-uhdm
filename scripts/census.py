@@ -50,7 +50,10 @@ def cmp_head(golden, ours):
                     if l.strip() == '|vpiParent:'), '?')
         return (kl, '<null>', 'under ' + par, 'golden-only')
     kr = kind_of(rhs)
-    norm = lambda s: re.sub(r', id:\d+', '', s)  # noqa: E731
+    # Ids and directories are not differences: the cache serves a golden that
+    # another checkout built, so the same source stands under two paths.
+    norm = lambda s: re.sub(r'((?:file|vpiDefFile|vpiFile):)\S*/', r'\1',  # noqa: E731
+                            re.sub(r', id:\d+', '', s))
     ls, rs = [norm(x) for x in lhs[:4000]], [norm(x) for x in rhs[:4000]]
     sl, sr = set(ls), set(rs)
     only_l = [x for x in ls if x not in sr and x.strip().startswith('|')]
