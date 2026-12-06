@@ -47,6 +47,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 
@@ -259,17 +260,30 @@ def golden_cache_dir(dirpath, sl_args):
     return os.path.join(cache_base(), key)
 
 
-# Failures are cached only when GOLDEN_CACHE_FAILURES=1 (a deliberate
-# quiet-machine populate run). By default a failure is retried next sweep:
-# genuine failures re-fail in seconds, while load-flake failures (OOM during
-# Surelog's model write) would otherwise become PERMANENT — the cache is
-# first-write-wins and a hit short-circuits the run, so a cached flake never
-# gets another chance to succeed.
+# A run of Surelog that wrote no golden is cached when the outcome is
+# Surelog's own answer for the sources: it ended by itself (it rejected the
+# sources, or wrote a database and reported errors) or it died of a
+# segmentation fault. The same Surelog on the same sources answers the same,
+# so a later sweep reads the outcome and does not run Surelog again (a test
+# that is not expected to give a golden is not run every time; our exporter
+# still runs on it). An outcome the machine can cause is NOT cached: a
+# timeout, or a death by any other signal (the kernel's out-of-memory kill, an
+# abort on a failed allocation). The cache is first-write-wins and a hit
+# short-circuits the run, so a cached flake would never get another chance.
+# Such a row is retried every sweep, unless GOLDEN_CACHE_FAILURES=1 stores it
+# (a deliberate run on a quiet machine, for a row the baseline already
+# records as a timeout).
 CACHE_FAILURES = os.environ.get('GOLDEN_CACHE_FAILURES', '') == '1'
 
 
-def cache_store(cdir, uhdm_path, status_line):
-    if uhdm_path is None and not CACHE_FAILURES:
+def own_outcome(rc):
+    # rc: a subprocess return code, or 'TIMEOUT'
+    return isinstance(rc, int) and (rc >= 0 or rc == -signal.SIGSEGV)
+
+
+def cache_store(cdir, uhdm_path, status_line, own=False):
+    # own: the run wrote no golden and the outcome is Surelog's own (own_outcome)
+    if uhdm_path is None and not (own or CACHE_FAILURES):
         return
     # A killed writer must not publish or strand state: 0-byte/partial uhdm
     # files are never published (audit found one 0-byte live entry and ~200
@@ -757,6 +771,8 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
             sl = subprocess.run(sl_argv, cwd=dirpath, capture_output=True,
                                 text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
+            if cdir:
+                cache_store(cdir, None, 'TIMEOUT|surelog timeout')   # only with GOLDEN_CACHE_FAILURES=1
             return (name, mode, 'TIMEOUT', 'surelog timeout', '', '')
 
         uhdms = find_uhdm(work)
@@ -765,12 +781,12 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
             st = 'SURELOG_FAIL' if sl.returncode else 'NO_UHDM'
             det = _short(tail[-1]) if tail else f'rc={sl.returncode}'
             if cdir:
-                cache_store(cdir, None, st + '|' + det)
+                cache_store(cdir, None, st + '|' + det, own=own_outcome(sl.returncode))
             return (name, mode, st, det, '', '')
         if len(uhdms) > 1:
             det = f'{len(uhdms)} databases (fileunit)'
             if cdir:
-                cache_store(cdir, None, 'NO_UHDM|' + det)
+                cache_store(cdir, None, 'NO_UHDM|' + det, own=own_outcome(sl.returncode))
             return (name, mode, 'NO_UHDM', det, '', '')
         golden_uhdm = uhdms[0]
         if cdir:

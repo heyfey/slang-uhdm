@@ -94,7 +94,13 @@ plus the test's path and arguments relative to the corpus roots (plus the text
 of a probe case), so an edited case, a moved case or a Surelog pin bump
 rebuilds its golden on the next run, and a cache copied to another machine
 serves it. The first full sweep on a machine builds every golden (the long
-part); a cached sweep is several times shorter. Failures are not cached.
+part); a cached sweep is several times shorter. A run in which Surelog
+gave no golden by its own answer (it rejected the sources, wrote a database
+with errors, or died of a segmentation fault) is cached as that outcome, so
+Surelog is not run again on a test that is not expected to give a golden
+(slang-uhdm runs on every row of every sweep). A timeout or a death by
+another signal can be the machine's and is run again every sweep, unless a
+deliberate run with `GOLDEN_CACHE_FAILURES=1` stores it.
 Never prune the cache; a sweep's work directory is scratch.
 
 ### Machine and operator settings

@@ -267,7 +267,17 @@ A probe case's key also holds its text (every file of the case dir but
 `LAW`): the corpora are pinned submodules, but a case can be edited in place,
 and it must not be judged against the golden of its old text.
 The first sweep on a machine is the long one because it runs the producer on
-every test. Later sweeps are served from the cache. Failures are not cached unless `GOLDEN_CACHE_FAILURES=1`.
+every test. Later sweeps are served from the cache. That holds for a run
+that gave no golden too, when the outcome is Surelog's own answer for the
+sources: Surelog ended by itself (it rejected the sources, or wrote a
+database and reported errors) or died of a segmentation fault. The cache
+keeps the status, the exit code and the message, and a later sweep reads
+them (the row's `cmds.txt` says `golden cache hit`); slang-uhdm still runs
+on the row. A timeout, and a death by any other signal (the kernel's
+out-of-memory kill, an abort), can be the machine's doing and is not
+cached: the row is run again every sweep. `GOLDEN_CACHE_FAILURES=1` stores
+those too; use it with `--filter` on a row the baseline already records as
+a timeout, on a quiet machine.
 
 Six Surelog tests (`DEFERRED` rows) are skipped by default because their
 golden generation exceeds this machine's memory or the timeout;
