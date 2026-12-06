@@ -31,7 +31,7 @@ AnonymousEnum,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 AnonymousUnion,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 ansi_grouped_port_dims,IDENTICAL,OK,OK,59,59,,
 ansi_grouped_typedef_port_dims,EQUIVALENT,OK,OK,22,22,nohier il synth,✅ Formal equivalence check PASSED for <work>/ansi_grouped_typedef_port_dims/equiv/ansi_grouped_typedef_port_dims
-ansi_port_no_direction,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,❌ Constant value mismatch — circuits are NOT equivalent for <work>/ansi_port_no_direction/equiv/ansi_port_no_direction
+ansi_port_no_direction,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 anyconst_attr,IDENTICAL,OK,OK,32,32,,
 anyseq_attr,IDENTICAL,OK,OK,32,32,,
 arb_idx_cast,IDENTICAL,OK,OK,11,11,,

@@ -44020,6 +44020,55 @@ void UhdmExporter::drainElabPortTs(const DefinitionSymbol* def) {
 // Builds a def-local net's typespec (fresh per net; vector typedefs get a
 // NAMED clone with Instance + TypedefAlias; anonymous enums fresh
 // unparented; initialized decls extend through the init).
+// § progDefPortTyped589, verifier fix (R11V589_PROGUNBOUND_OFF): clear the
+// actual of every reference in the ranges of a freshly built port typespec
+// (and of its element); true when one was cleared.
+static bool unbindRangeRefs589(UHDM::any* o) {
+    if (!o)
+        return false;
+    bool any589 = false;
+    auto ranges = [&](UHDM::VectorOfrange* rs) {
+        if (rs)
+            for (auto* r : *rs) {
+                any589 |= unbindRangeRefs589(const_cast<UHDM::expr*>(r->Left_expr()));
+                any589 |= unbindRangeRefs589(const_cast<UHDM::expr*>(r->Right_expr()));
+            }
+    };
+    switch (o->UhdmType()) {
+        case UHDM::uhdmref_obj: {
+            auto* r = static_cast<UHDM::ref_obj*>(o);
+            if (r->Actual_group()) {
+                r->Actual_group(nullptr);
+                return true;
+            }
+            return false;
+        }
+        case UHDM::uhdmoperation: {
+            auto* op = static_cast<UHDM::operation*>(o);
+            if (op->Operands())
+                for (auto* x : *op->Operands())
+                    any589 |= unbindRangeRefs589(x);
+            return any589;
+        }
+        case UHDM::uhdmlogic_typespec:
+            ranges(static_cast<UHDM::logic_typespec*>(o)->Ranges());
+            return any589;
+        case UHDM::uhdmbit_typespec:
+            ranges(static_cast<UHDM::bit_typespec*>(o)->Ranges());
+            return any589;
+        case UHDM::uhdmarray_typespec: {
+            auto* a = static_cast<UHDM::array_typespec*>(o);
+            ranges(a->Ranges());
+            if (auto* e = a->Elem_typespec())
+                any589 |= unbindRangeRefs589(
+                    const_cast<UHDM::typespec*>(e->Actual_typespec()));
+            return any589;
+        }
+        default:
+            return false;
+    }
+}
+
 void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     UHDM::typespec* ts = nullptr;
     // § defNetTypedefEndWrite134 (r11u134) — writeNets' end-only populate
@@ -44979,6 +45028,10 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                     }
                 break;
             }
+        // § progDefPortTyped589 — a program definition port's bounds stay
+        // symbolic, the program a design top or not (PT/t12, t32).
+        if (progPendingPortTs589().count(pn.rt))
+            nonTopDef0 = true;
         bool savedTf0 = tfContext;
         // § mergedPortDefRangeSymbolic (r10oth3) — for a SPLIT port/variable
         // declaration the parameter-dependent range lives on the PORT
@@ -45670,6 +45723,29 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     // § defNetTypedefEndWrite134 — see tdNetEnd134 at the top of this
     // function.
     tdNetEnd134(ts);
+    // § progDefPortTyped589, verifier fix (v11u589, switch
+    // R11V589_PROGUNBOUND_OFF) — no elaboration binds the port typespec of a
+    // program that is never instantiated: a reference in the bounds of a
+    // keyword-typed definition port (`logic [pk::L-1:0] a`, `logic [L-1:0] a`
+    // over a $unit parameter) keeps no actual (golden
+    // tests/probe/v11u589repro/cases/PQ q27, q27d, q27f); an instantiated
+    // program binds it (q27b, q27e), as a module definition does (m27, m27g).
+    if (progPendingPortTs589().count(pn.rt) && fixOn(589, "R11V589_PROGUNBOUND_OFF") &&
+        pn.sym->getDeclaredType() && pn.sym->getDeclaredType()->getTypeSyntax() &&
+        pn.sym->getDeclaredType()->getTypeSyntax()->kind != syntax::SyntaxKind::NamedType) {
+        bool progTop589 = false;
+        for (auto sc589 = pn.sym->getParentScope(); sc589;
+             sc589 = sc589->asSymbol().getParentScope())
+            if (sc589->asSymbol().kind == SymbolKind::InstanceBody) {
+                auto& d589 = sc589->asSymbol().as<InstanceBodySymbol>().getDefinition();
+                for (auto ti589 : comp.getRoot().topInstances)
+                    if (&ti589->getDefinition() == &d589)
+                        progTop589 = true;
+                break;
+            }
+        if (progTop589 && unbindRangeRefs589(ts))
+            lawTrace(589, "§ progDefPortTyped589 UNBOUND", std::string(pn.sym->name));
+    }
     pn.rt->Actual_typespec(ts);
 }
 
@@ -45763,7 +45839,15 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         }
         // A directionless TYPED ANSI port (`module m(logic a, b)`) carries no
         // vpiTypedef in either view (EmitHelpers ansiDirectionlessVarPort).
-        if (ansiDirectionlessVarPort(*internal)) {
+        // § dirlessAtomPortTyped589 (Surelog v1.94 846972a829) — v1.94 types
+        // every such port: the port carries the vpiTypedef of a directed port
+        // in both views, whatever its data type keyword and wherever it stands
+        // in the list (grid tools/probe/v11u589repro: integer atoms, real,
+        // shortreal, realtime, string, event, anonymous enum and struct, the
+        // first port of a list; `var int` is not such a port, golden leaves it
+        // untyped).  Switch R11U589_DIRLESSATOM_OFF.
+        if (ansiDirectionlessVarPort(*internal) &&
+            !lawOn(589, "R11U589_DIRLESSATOM_OFF")) {
             ports->push_back(p);
             continue;
         }
@@ -47503,6 +47587,56 @@ UHDM::port* UhdmExporter::emitPortExprPort(const Symbol& pb, UHDM::instance* m,
     return p;
 }
 
+// § progDefPortTyped589: an interface port written with unpacked dimensions
+// (`ifc p [2]`), read off its ANSI declarator.
+static bool ifacePortHasDims589(const InterfacePortSymbol& ip) {
+    for (auto sy = ip.getSyntax(); sy; sy = sy->parent) {
+        if (sy->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+            auto& iap = sy->as<syntax::ImplicitAnsiPortSyntax>();
+            return iap.declarator && !iap.declarator->dimensions.empty();
+        }
+        if (sy->kind == syntax::SyntaxKind::Declarator)
+            return !sy->as<syntax::DeclaratorSyntax>().dimensions.empty();
+    }
+    return false;
+}
+
+// § progDefPortTyped589, verifier fix (R11V589_PROGTP_OFF): the type
+// parameter a port's written type names, bare (`T a`) or with packed
+// dimensions (`T [3:0] a`, a NamedType over an IdentifierSelectName), when it
+// was declared without its own `parameter` / `localparam` keyword.
+static const TypeParameterSymbol* progPortTypeParam589(const Symbol& internal) {
+    auto* dt = internal.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return nullptr;
+    auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    std::string_view id;
+    if (nt.name->kind == syntax::SyntaxKind::IdentifierName)
+        id = nt.name->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    else if (nt.name->kind == syntax::SyntaxKind::IdentifierSelectName)
+        id = nt.name->as<syntax::IdentifierSelectNameSyntax>().identifier.valueText();
+    else
+        return nullptr;
+    auto* scope = internal.getParentScope();
+    auto* sym = scope ? scope->find(id) : nullptr;
+    if (!sym || sym->kind != SymbolKind::TypeParameter)
+        return nullptr;
+    // Only a `type T` declared WITHOUT its own `parameter` / `localparam`
+    // keyword: golden's program neither lists it nor resolves it (PQ q16,
+    // q16h), while `parameter type T` is listed and types the port with its
+    // default (r11u589 PT/t11, PQ q16p, q16j).
+    for (auto* sy = sym->getSyntax(); sy; sy = sy->parent)
+        if (sy->kind == syntax::SyntaxKind::TypeParameterDeclaration) {
+            auto kw = sy->as<syntax::TypeParameterDeclarationSyntax>().keyword;
+            if (kw.kind == parsing::TokenKind::ParameterKeyword ||
+                kw.kind == parsing::TokenKind::LocalParamKeyword)
+                return nullptr;
+            return &sym->as<TypeParameterSymbol>();
+        }
+    return nullptr;
+}
+
 void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                              const std::string& prefix,
                              NetMap& netMap, bool topView,
@@ -47565,6 +47699,55 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                     lawTrace(176, "PROGLCLOC", std::string(lc->VpiFullName()));
                 }
                 p->Low_conn(lc);
+                // § progDefPortTyped589 (Surelog v1.94 c4ff9fc6cd,
+                // UhdmWriter.cpp:637-647 and :1824-1825) — writeProgram now
+                // hands writePorts the program as the component that types the
+                // port declarations, so a program DEFINITION port carries the
+                // vpiTypedef a module definition port carries: an interface
+                // port's ref_typespec -> interface_typespec (the modport one
+                // under `ifc.mp`), a generic `interface` port's ->
+                // unsupported_typespec named and spanned by the port.  The
+                // LowConn stays as § progTypedPortLowConnUnlocated176 writes it
+                // (no port-type binding pass runs for a program).  Grid
+                // tools/probe/r11u589repro (PT t18-t21, t25, t33 vs MT).  A
+                // modport ARRAY port (`ifc.mp p [2]`) is the module's
+                // array_typespec over the modport typespec, parented at the
+                // port, with no interface_array listed on the program (PT/t25
+                // vs MT/m25).  ABSTAINS on a PLAIN typed array port (`ifc p
+                // [2]`, PT/t33: golden's array_typespec over an
+                // interface_array element, which the module road does not
+                // write either, MT/m33); a GENERIC array port (`interface p
+                // [2]`, PT/t35) is the generic port's unsupported_typespec.
+                // Switch R11U589_PROGPORTTS_OFF.
+                if (!(ip.modport.empty() && ifacePortHasDims589(ip) &&
+                      !isUnboundGenericIfacePort(ip)) &&
+                    lawOn(589, "R11U589_PROGPORTTS_OFF")) {
+                    auto* rt589 = s.MakeRef_typespec();
+                    rt589->VpiParent(p);
+                    rt589->VpiFullName(prefix + "." + std::string(ip.name));
+                    UHDM::array_typespec* arr589 =
+                        ip.modport.empty()
+                            ? nullptr
+                            : makeIfaceArrayPortTs(ip, m, prefix, /*listIfaceArray589=*/false);
+                    if (arr589) {
+                        arr589->VpiParent(p);
+                        rt589->Actual_typespec(arr589);
+                    } else if (isUnboundGenericIfacePort(ip)) {
+                        auto* ut589 = s.MakeUnsupported_typespec();
+                        ut589->VpiName(ip.name);
+                        setLocNamed(ut589, ip);
+                        // § genericIfcPortRunSharedTs454's run head, as
+                        // on a module port (r11u185verify PG/p02).
+                        if (auto* hd589 = genericRunHead454(ip)) {
+                            ut589->VpiName(hd589->name);
+                            setLocNamed(ut589, *hd589);
+                        }
+                        rt589->Actual_typespec(ut589);
+                    } else
+                        rt589->Actual_typespec(makeIfacePortTs(ip));
+                    p->Typespec(rt589);
+                    lawTrace(589, "§ progDefPortTyped589", "ifc " + prefix + "." + std::string(ip.name));
+                }
                 ports->push_back(p);
                 continue;
             }
@@ -47841,7 +48024,15 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
         }
         // A directionless TYPED ANSI port (`module m(logic a, b)`) carries no
         // vpiTypedef in either view (EmitHelpers ansiDirectionlessVarPort).
-        if (ansiDirectionlessVarPort(*internal)) {
+        // § dirlessAtomPortTyped589 (Surelog v1.94 846972a829) — v1.94 types
+        // every such port: the port carries the vpiTypedef of a directed port
+        // in both views, whatever its data type keyword and wherever it stands
+        // in the list (grid tools/probe/v11u589repro: integer atoms, real,
+        // shortreal, realtime, string, event, anonymous enum and struct, the
+        // first port of a list; `var int` is not such a port, golden leaves it
+        // untyped).  Switch R11U589_DIRLESSATOM_OFF.
+        if (ansiDirectionlessVarPort(*internal) &&
+            !lawOn(589, "R11U589_DIRLESSATOM_OFF")) {
             ports->push_back(p);
             continue;
         }
@@ -47850,8 +48041,27 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
         // program writer skips the port-type binding pass entirely
         // (OneNetInterf/OneNetRange work@TESTBENCH ports carry vpiName +
         // vpiDirection + LowConn only).
+        // § progDefPortTyped589 (Surelog v1.94 c4ff9fc6cd, UhdmWriter.cpp:
+        // 637-647, :716-779, :1824-1825) — writeProgram now passes the program
+        // to writePorts as the component that types the port declarations,
+        // so a program DEFINITION port is typed by the code that types a
+        // module definition port: the same compileTypespec call, with
+        // Reduce::No.  The program takes the module definition port's road
+        // below (modDef589), with one difference golden shows: a program
+        // definition is never the elaborated view, so its port bounds stay
+        // symbolic whether or not the program is a design top (nonTopDefP;
+        // PT/t12 vs MT/m12).  Grid tools/probe/r11u589repro/cases (PT
+        // program cells, MT their module twins, IT the interface boundary).
+        // Switch R11U589_PROGPORTTS_OFF.
         if (!(!topView && (m->UhdmType() == UHDM::uhdminterface_inst ||
-                           m->UhdmType() == UHDM::uhdmprogram))) {
+                           (m->UhdmType() == UHDM::uhdmprogram &&
+                            !lawOn(589, "R11U589_PROGPORTTS_OFF"))))) {
+            // Reached by a program definition only while the law is on.
+            const bool progDef589 = !topView && m->UhdmType() == UHDM::uhdmprogram;
+            const bool modDef589 =
+                (!topView && m->UhdmType() == UHDM::uhdmmodule_inst) || progDef589;
+            if (progDef589)
+                lawTrace(589, "§ progDefPortTyped589", prefix + "." + std::string(ps.name));
             // Override-gated port ranges: the def ts defers to the write
             // phase (arena tail) and unfolds there (materializeDefNetTs).
             // A NON-TOP def keeps EVERY non-literal bound symbolic, exactly
@@ -47865,6 +48075,8 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 for (auto ti0 : comp.getRoot().topInstances)
                     if (&ti0->getDefinition() == &body.getDefinition())
                         nonTopDefP = false;
+            if (progDef589)
+                nonTopDefP = true; // § progDefPortTyped589
             // § mergedPortDefRangeSymbolic (r10oth3) — DIRECTION: ADD a case to
             // this deferral.  GATE: a non-topView module def whose port is a
             // SPLIT (Verilog-95) declaration — `output [dw-1:0] spr_dat_o;`
@@ -47910,7 +48122,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             // an overridden parameter (grid gD d01/d06: `data_t [N-1:0]` with
             // `N` overridden; param_name_collision_typeparam `[NumPorts-1:0]`).
             bool vecDefault120 = false;
-            if (!topView && m->UhdmType() == UHDM::uhdmmodule_inst)
+            if (modDef589)
                 if (auto* tpv120 = tpVecLeafAlias120(*internal))
                     vecDefault120 =
                         typeParamDefaultTs.count({(const void*)&body.getDefinition(),
@@ -47934,7 +48146,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             // branch below (§ tpDimPortTsIsDefault41 + the v11u510 AGGOVR
             // wrapper) then builds the wrapper.  Abstains on an aggregate
             // DEFAULT (no wrapper is built over one).
-            if (!vecDefault120 && !topView && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            if (!vecDefault120 && modDef589 &&
                 fixOn(510, "R11V510_AGGOVR_OFF"))
                 if (auto* tpa541 = tpAggregateLeafAlias41(*internal)) {
                     auto ta541 = typeParamDefaultTs.find(
@@ -47947,7 +48159,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                         vecDefault120 = true;
                     }
                 }
-            if (!topView && m->UhdmType() == UHDM::uhdmmodule_inst && !vecDefault120 &&
+            if (modDef589 && !vecDefault120 &&
                 (rangeRefsOverriddenParam(*internal, nonTopDefP) ||
                  mergedPortDim9)) {
                 auto* rt = s.MakeRef_typespec();
@@ -47956,6 +48168,8 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 p->Typespec(rt);
                 pendingNetTs.push_back({internal, rt, &defMap[&body.getDefinition()],
                                         mergedPortDim9 ? &ps : nullptr});
+                if (progDef589)
+                    progPendingPortTs589().insert(rt); // § progDefPortTyped589
             }
             else {
                 UHDM::typespec* ts = nullptr;
@@ -48000,6 +48214,36 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                                 ts = w510;
                         }
                     }
+                // § progDefPortTyped589, verifier fix (v11u589, switch
+                // R11V589_PROGTP_OFF) — a program header's `type T` written
+                // without its own `parameter` / `localparam` keyword is not a
+                // parameter of the program to Surelog (golden lists none), so a
+                // definition port written with it (bare, packed-dimensioned or
+                // with unpacked dimensions) is typed by an unsupported_typespec
+                // named `T` spanning the written data type, not by T's default
+                // (golden tests/probe/v11u589repro/cases/PQ q16 vs q16p,
+                // q16c vs q16k, q16e, q16h; `parameter type T` keeps the
+                // default, r11u589 PT/t11, t31).
+                if (progDef589 && fixOn(589, "R11V589_PROGTP_OFF"))
+                    if (auto* tp589 = progPortTypeParam589(*internal)) {
+                        auto* ut589 = s.MakeUnsupported_typespec();
+                        ut589->VpiName(tp589->name);
+                        auto* ap589 = ansiPortSyntaxOf(*internal);
+                        if (ap589 && ap589->header->kind ==
+                                         syntax::SyntaxKind::VariablePortHeader &&
+                            ap589->header->as<syntax::VariablePortHeaderSyntax>()
+                                .dataType)
+                            setLoc(ut589,
+                                   ap589->header->as<syntax::VariablePortHeaderSyntax>()
+                                       .dataType->sourceRange());
+                        else
+                            setLoc(ut589, internal->getDeclaredType()
+                                              ->getTypeSyntax()
+                                              ->sourceRange());
+                        ts = ut589;
+                        lawTrace(589, "§ progDefPortTyped589 TP",
+                                 prefix + "." + std::string(ps.name));
+                    }
                 // A vector-typedef-typed port's vpiTypedef gets its OWN
                 // self-alias clone (Typedef_alias -> shared base), like the
                 // net's typespec, instead of the bare shared base (Surelog).
@@ -48015,7 +48259,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 // package. Byte-identical dump; only the Instance link (and
                 // thus the cmp-walk graph) changes. Gated to the shared def
                 // object so per-use clones (handled above) are untouched.
-                if (!topView && m->UhdmType() == UHDM::uhdmmodule_inst && ts) {
+                if (modDef589 && ts) {
                     if (auto* dtp9 = internal->getDeclaredType()) {
                         auto& pty9 = dtp9->getType();
                         if (pty9.kind == SymbolKind::TypeAlias) {
@@ -48051,8 +48295,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 // An unpacked-array-of-packed-STRUCT port's ELEMENT ts is the
                 // element typedef's SHARED struct typespec (Surelog), not a
                 // synthesized element logic typespec.
-                if (twoStateArr9 && !topView &&
-                    m->UhdmType() == UHDM::uhdmmodule_inst &&
+                if (twoStateArr9 && modDef589 &&
                     internal->getDeclaredType()) {
                     const Type* cn8 = &internal->getDeclaredType()
                                            ->getType()
@@ -48071,8 +48314,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                             ts = t8b->second;
                     }
                 }
-                if (!topView && m->UhdmType() == UHDM::uhdmmodule_inst &&
-                    twoStateArr9) {
+                if (modDef589 && twoStateArr9) {
                     auto* ats = s.MakeArray_typespec();
                     ats->VpiParent(p);
                     ats->VpiArrayType(1);
@@ -63150,7 +63392,7 @@ bool UhdmExporter::fillSizeDimRange(UHDM::range* r,
 
 UHDM::array_typespec* UhdmExporter::makeIfaceArrayPortTs(
     const InterfacePortSymbol& ip, UHDM::instance* mod,
-    const std::string& prefix) {
+    const std::string& prefix, bool listIfaceArray589) {
     // Locate the declarator (dimensions) and the interface-port header.
     const syntax::DeclaratorSyntax* decl = nullptr;
     const syntax::InterfacePortHeaderSyntax* iph = nullptr;
@@ -63242,6 +63484,10 @@ UHDM::array_typespec* UhdmExporter::makeIfaceArrayPortTs(
     // The owning module carries an interface_array (name=port, fullname=the
     // TYPE.MODPORT text). Its elem ref points at a SEPARATE interface_typespec
     // named "type.modport" spanning the whole type.modport text.
+    // § progDefPortTyped589 — a program definition lists no interface_array
+    // for its array port (golden PT/t25 vs MT/m25: the array_typespec alone).
+    if (!listIfaceArray589)
+        return ats;
     auto* iarr = s.MakeInterface_array();
     iarr->VpiParent(mod);
     iarr->VpiName(std::string(ip.name));

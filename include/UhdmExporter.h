@@ -1008,7 +1008,7 @@ private:
     // when the port is not an array.
     UHDM::array_typespec* makeIfaceArrayPortTs(
         const slang::ast::InterfacePortSymbol& ip, UHDM::instance* mod,
-        const std::string& prefix);
+        const std::string& prefix, bool listIfaceArray589 = true);
     // A SIZE-specified unpacked dimension (`[E]`, not `[msb:lsb]`) is built by
     // Surelog's CompileHelper::compileRanges as `0 : E-1` with the decrement
     // left as an EXPLICIT vpiSubOp operation, never folded — in BOTH the def

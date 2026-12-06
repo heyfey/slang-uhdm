@@ -63,8 +63,8 @@ ansi_grouped_port_dims,default,CMP_EQUAL,,,equal
 ansi_grouped_port_dims,testflags,CMP_EQUAL,,,equal
 ansi_grouped_typedef_port_dims,default,CMP_NOTEQUAL,decompile:,,
 ansi_grouped_typedef_port_dims,testflags,CMP_NOTEQUAL,decompile:,,
-ansi_port_no_direction,default,CMP_NOTEQUAL,decompile:,,
-ansi_port_no_direction,testflags,CMP_NOTEQUAL,decompile:,,
+ansi_port_no_direction,default,CMP_EQUAL,,,equal
+ansi_port_no_direction,testflags,CMP_EQUAL,,,equal
 anyconst_attr,default,CMP_EQUAL,,,equal
 anyconst_attr,testflags,CMP_EQUAL,,,equal
 anyseq_attr,default,CMP_EQUAL,,,equal

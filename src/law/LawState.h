@@ -1379,4 +1379,13 @@ foreachElabDeclSync587() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 589
+// § progDefPortTyped589: the deferred (pendingNetTs) port typespec references
+// of program definition ports, whose bounds materializeDefNetTs keeps
+// symbolic as for a non-top module definition.
+inline std::unordered_set<const void*>& progPendingPortTs589() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

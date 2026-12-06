@@ -867,8 +867,8 @@ InterfaceFuncCall,default,CMP_EQUAL,,,equal
 InterfaceFuncCall,testflags,CMP_EQUAL,,,equal
 InterfaceModExp,default,CMP_EQUAL,,,equal
 InterfaceModExp,testflags,CMP_EQUAL,,,equal
-InterfaceModPort,default,CMP_NOTEQUAL,decompile:,,
-InterfaceModPort,testflags,CMP_NOTEQUAL,decompile:,,
+InterfaceModPort,default,CMP_EQUAL,,,equal
+InterfaceModPort,testflags,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
 InterfacePortMethodCall,default,CMP_NOTEQUAL,decompile:,,
@@ -1093,16 +1093,16 @@ OneImport,default,CMP_EQUAL,,,equal
 OneImport,testflags,CMP_EQUAL,,,equal
 OneNet,default,CMP_EQUAL,,,equal
 OneNet,testflags,CMP_EQUAL,,,equal
-OneNetInterf,default,CMP_NOTEQUAL,decompile:,,
-OneNetInterf,testflags,CMP_NOTEQUAL,decompile:,,
-OneNetModPort,default,CMP_NOTEQUAL,decompile:,,
-OneNetModPort,testflags,CMP_NOTEQUAL,decompile:,,
+OneNetInterf,default,CMP_EQUAL,,,equal
+OneNetInterf,testflags,CMP_EQUAL,,,equal
+OneNetModPort,default,CMP_EQUAL,,,equal
+OneNetModPort,testflags,CMP_EQUAL,,,equal
 OneNetModPortGeneric,default,CMP_NOTEQUAL,decompile:,,
 OneNetModPortGeneric,testflags,CMP_NOTEQUAL,decompile:,,
 OneNetNonAnsi,default,CMP_EQUAL,,,equal
 OneNetNonAnsi,testflags,CMP_EQUAL,,,equal
-OneNetRange,default,CMP_NOTEQUAL,decompile:,,
-OneNetRange,testflags,CMP_NOTEQUAL,decompile:,,
+OneNetRange,default,CMP_EQUAL,,,equal
+OneNetRange,testflags,CMP_EQUAL,,,equal
 Opentitan,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 Opentitan,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 OpTypespec,default,SLANG_REJECT,third_party/Surelog/tests/OpTypespec/dut.sv:2:16: error: use of undeclared identifier 'Width',,
