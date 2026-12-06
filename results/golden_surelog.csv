@@ -1389,8 +1389,8 @@ ProceduralNameChecks,default,SLANG_REJECT,third_party/Surelog/tests/ProceduralNa
 ProceduralNameChecks,testflags,SLANG_REJECT,third_party/Surelog/tests/ProceduralNameChecks/dut.sv:10:7: error: use of undeclared identifier 'no_such_switch',,
 ProcForLoop,default,SLANG_REJECT,third_party/Surelog/tests/ProcForLoop/dut.sv:4:10: error: use of undeclared identifier 'f2',,
 ProcForLoop,testflags,SLANG_REJECT,third_party/Surelog/tests/ProcForLoop/dut.sv:4:10: error: use of undeclared identifier 'f2',,
-ProgramPortTypes,default,CMP_NOTEQUAL,decompile:,,
-ProgramPortTypes,testflags,CMP_NOTEQUAL,decompile:,,
+ProgramPortTypes,default,CMP_EQUAL,,,equal
+ProgramPortTypes,testflags,CMP_EQUAL,,,equal
 PropBinding,default,CMP_EQUAL,,,equal
 PropBinding,testflags,CMP_EQUAL,,,equal
 PureVirtualPureConstraint,default,SLANG_REJECT,third_party/Surelog/tests/PureVirtualPureConstraint/dut.sv:14:22: error: 'bad_constraint' cannot inherit from virtual class 'with_pure' with,,

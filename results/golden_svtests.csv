@@ -1473,7 +1473,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p729.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs 'm.n.m.,
-generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p751.sv:40:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p752.sv:16:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
 generated/hdlconv_std2017/hdlconvertor_std2017_p754.sv,EQUAL,,equal

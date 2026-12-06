@@ -1227,7 +1227,7 @@ priority_case,IDENTICAL,OK,OK,12,12,,
 priority_if,IDENTICAL,OK,OK,10,10,,
 priority_memory,IDENTICAL,OK,OK,643,643,,
 proc_continuous_assign_rejected,IDENTICAL,READ_FAIL,READ_FAIL,0,0,,both READ_FAIL
-program_as_top,STATUS_DIFF,OK,NO_GATES,34,0,,
+program_as_top,IDENTICAL,OK,OK,34,34,,
 prop_bare_signal,IDENTICAL,OK,OK,1,1,,
 PutC,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 r5p_gpr_cosim,IDENTICAL,OK,OK,4518,4518,,

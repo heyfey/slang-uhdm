@@ -1,0 +1,4 @@
+program prg (input logic [3:0] i, output logic [3:0] o);
+  if (1)
+    assign o = i;
+endprogram

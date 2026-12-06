@@ -1,0 +1,8 @@
+# Clause table of the verifier of pass 593 (tools/probe/v11u593repro/README.md).
+# The implementer's lines stand in tools/probe/r11u593repro/CLAUSES; these are
+# the verifier's fixes and the held-out boundaries it measured.
+progTopDeclOrder593 | B | the tops of the source-order walk in their definitions' declaration order (buildProgSrcIdx593), not slang's by-name order | tests/probe/v11u593repro/cases/O/o09_two_tops_zfirst | tests/probe/v11u593repro/cases/O/o13_two_tops_afirst
+progFillUnsized593 | B | a program's assignment (progCaNoReduce593) keeps a whole-side `'0` at size -1, where a module's takes the left side's width | tests/probe/v11u593repro/cases/K/k01_fill_i | tools/probe/v11u593repro/cases/K/m_k01_fill_i
+progFillUnsized593 | B | the same in the definition of an uninstantiated program | tests/probe/v11u593repro/cases/K/k02_fill_u | tools/probe/v11u593repro/cases/K/m_k02_fill_u
+progKeepsContAssigns593 | B | (held out) the FIRST / LAST instance is the preorder of the elaborated hierarchy, not the instantiating statements' text order: a deep instance under an earlier module comes before a shallow one after it | tests/probe/v11u593repro/cases/O/o03_direct_then_mod | tests/probe/v11u593repro/cases/O/o04_mod_then_direct
+progKeepsContAssigns593 | A | (restated) an IMPORTED package parameter (explicit `import pk::Q` or wildcard) folded whole on the right side or as a select bound: golden names the ref_typespec after the definition (work@prg); a qualified `pk::Q` and an imported one as an operand read equal | tools/probe/v11u593repro/cases/P/p08_pkg_explicit_whole | tools/probe/v11u593repro/cases/P/p12_pkg_explicit_selbound

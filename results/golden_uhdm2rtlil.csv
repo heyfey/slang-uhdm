@@ -2455,8 +2455,8 @@ priority_memory,default,CMP_EQUAL,,,equal
 priority_memory,testflags,CMP_EQUAL,,,equal
 proc_continuous_assign_rejected,default,CMP_EQUAL,,,equal
 proc_continuous_assign_rejected,testflags,CMP_EQUAL,,,equal
-program_as_top,default,CMP_NOTEQUAL,decompile:,,
-program_as_top,testflags,CMP_NOTEQUAL,decompile:,,
+program_as_top,default,CMP_EQUAL,,,equal
+program_as_top,testflags,CMP_EQUAL,,,equal
 prop_bare_signal,default,CMP_EQUAL,,,equal
 prop_bare_signal,testflags,CMP_EQUAL,,,equal
 PutC,default,CMP_EQUAL,,,equal

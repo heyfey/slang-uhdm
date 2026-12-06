@@ -52852,6 +52852,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             isFunc && !inProcessEmit && !inGenScopeProc &&
                             !defGenProcessEmit &&
                             !caCondReduceStop &&
+                            // § progKeepsContAssigns593 — a program's
+                            // assignment is never reduced (PR r08 against
+                            // PB m_r08).
+                            !progCaNoReduce593() &&
                             !(a->UhdmType() == UHDM::uhdmconstant && !currentTf &&
                               !currentSubSym &&
                               caOpConstArgBare516(expr, contAssignView)) &&

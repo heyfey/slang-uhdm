@@ -6111,6 +6111,46 @@ class OwnedRename283 final : public UHDM::UhdmListener {
             }
     }
 };
+// § progKeepsContAssigns593 — the renamer of a program's shared continuous
+// assignments: § progDefKeepsLastInstProcs283's (OwnedRename283) and, beside
+// it, the selects it does not visit: golden re-stamps a bit, part, indexed
+// part and variable select's full name with the last instance's path too
+// (tools/probe/r11u593repro/cases/PT/t02_pkgparam_sel_two: indexed_part_select
+// work@top.u2.a).  A select nothing owns is not entered.
+class OwnedRename593 final : public UHDM::UhdmListener {
+  public:
+    const UHDM::any* root = nullptr;
+    std::string oldP, newP;
+    void enterAny(const UHDM::any* const o) override {
+        if (o != root) {
+            const UHDM::any* p = o->VpiParent();
+            int guard = 0;
+            while (p && p != root && guard++ < 512)
+                p = p->VpiParent();
+            if (p != root) {
+                getVisited().insert(o);
+                return;
+            }
+        }
+        auto* w = const_cast<UHDM::any*>(o);
+        auto rn = [&](auto* x) {
+            std::string fn(x->VpiFullName());
+            if (fn.empty())
+                return;
+            if (fn == oldP || (fn.size() > oldP.size() &&
+                               fn.compare(0, oldP.size(), oldP) == 0 &&
+                               (fn[oldP.size()] == '.' || fn[oldP.size()] == ':')))
+                x->VpiFullName(newP + fn.substr(oldP.size()));
+        };
+        switch (o->UhdmType()) {
+            case UHDM::uhdmbit_select: rn((UHDM::bit_select*)w); break;
+            case UHDM::uhdmpart_select: rn((UHDM::part_select*)w); break;
+            case UHDM::uhdmindexed_part_select: rn((UHDM::indexed_part_select*)w); break;
+            case UHDM::uhdmvar_select: rn((UHDM::var_select*)w); break;
+            default: break;
+        }
+    }
+};
 // § ifcUnitVarRefMintsNet424 — the definitions whose first instance minted.
 static std::set<const slang::ast::DefinitionSymbol*>& ifcUnitVarDefs424() {
     static std::set<const slang::ast::DefinitionSymbol*> m;
@@ -6221,6 +6261,64 @@ void buildProgSrcIdx283v(const slang::ast::RootSymbol& root) {
     for (auto* t : root.topInstances)
         if (t)
             visSym(*t);
+}
+// § progTopDeclOrder593 (v11u593, R11V593_TOPORDER_OFF) — the order
+// § progKeepsContAssigns593 reads: buildProgSrcIdx283v's preorder walk, but
+// over the top instances in the source order of their definitions, not in
+// slang's topInstances order (by name).  Golden v1.94 binds a program's
+// shared assignments to the instance under the top DECLARED first and names
+// them after the one under the top declared last
+// (tests/probe/v11u593repro/cases/O/o09_two_tops_zfirst against
+// tests/probe/v11u593repro/cases/O/o13_two_tops_afirst).
+void buildProgSrcIdx593(const slang::ast::RootSymbol& root) {
+    auto& m = progSrcIdx593();
+    if (!m.empty())
+        return;
+    int n = 0;
+    std::function<void(const slang::ast::Symbol&)> visSym;
+    std::function<void(const slang::ast::Scope&)> visScope =
+        [&](const slang::ast::Scope& sc) {
+            for (auto& mm : sc.members())
+                visSym(mm);
+        };
+    visSym = [&](const slang::ast::Symbol& mm) {
+        using slang::ast::SymbolKind;
+        if (mm.kind == SymbolKind::Instance) {
+            auto& i = mm.as<slang::ast::InstanceSymbol>();
+            if (i.getDefinition().definitionKind ==
+                    slang::ast::DefinitionKind::Program ||
+                i.getDefinition().definitionKind ==
+                    slang::ast::DefinitionKind::Interface)
+                m[&i] = n++;
+            visScope(i.body);
+        }
+        else if (mm.kind == SymbolKind::InstanceArray) {
+            for (auto* e : mm.as<slang::ast::InstanceArraySymbol>().elements)
+                if (e)
+                    visSym(*e);
+        }
+        else if (mm.kind == SymbolKind::GenerateBlock) {
+            auto& b = mm.as<slang::ast::GenerateBlockSymbol>();
+            if (!b.isUninstantiated)
+                visScope(b);
+        }
+        else if (mm.kind == SymbolKind::GenerateBlockArray) {
+            auto& a = mm.as<slang::ast::GenerateBlockArraySymbol>();
+            for (auto* e : a.entries)
+                if (e && !e->isUninstantiated)
+                    visScope(*e);
+        }
+    };
+    std::vector<const slang::ast::InstanceSymbol*> tops;
+    for (auto* t : root.topInstances)
+        if (t)
+            tops.push_back(t);
+    std::stable_sort(tops.begin(), tops.end(), [](auto* a, auto* b) {
+        return a->getDefinition().location < b->getDefinition().location;
+    });
+    for (auto* t : tops)
+        visSym(*t);
+    m[nullptr] = -1;  // built, even when no instance was indexed
 }
 }  // namespace
 // A bind whose target NAMES AN INSTANCE (`bind u_dut chk u_chk(...)` inside
@@ -51299,13 +51397,208 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
     // function reaches, so ONE traced run of ONE binary censuses the
     // population and predicts LAW A's mover set a priori — with the law
     // switched off as readily as on.
+    // § progKeepsContAssigns593 (r11u593, R11U593_PROGCA_OFF) — SURELOG v1.94
+    // KEEPS A PROGRAM'S WRITTEN CONTINUOUS ASSIGNMENTS, and takes LAW A of
+    // § caProgramHomeNoCells92 over for them (its net-declaration half is
+    // unchanged: golden v1.94 still lists no cell for `wire w = e;` in a
+    // program, cases PN).  Surelog c4ff9fc6cd: CompileProgram.cpp:234-249
+    // now pushes every element compileContinuousAssignment returns onto
+    // `m_program->getContAssigns()`; writeProgram (UhdmWriter.cpp:1868) and
+    // writeElabProgram (:2017) both list THAT vector and re-parent each
+    // element, and the elaboration binds it once.  Golden v1.94 on the grid
+    // tests/probe/r11u593repro/cases (module / interface twins and residues
+    // under tools/probe/r11u593repro/cases):
+    //   - a program no module instantiates (uninstProgDefs) lists its written
+    //     assignments in the definition, every reference UNBOUND (PR *_u,
+    //     PI i01): nothing elaborates it;
+    //   - an instantiated program's definition and every instance list ONE set
+    //     of objects, bound to the nets of the instance FIRST in source order
+    //     and named / parented by the instance LAST in source order (PI i03,
+    //     i04, i09): the rule § progDefKeepsLastInstProcs283 states for the
+    //     processes, renamed by the same OwnedRename283;
+    //   - a module or an interface keeps a copy per instance (PB m03, f03);
+    //   - a `bind` instance is not elaborated: a program only bound reads as
+    //     uninstantiated (PI i23, i24).
+    // The FIRST instance compiles the set as the definition view builds it
+    // (topView false over the instance's nets: no fold of a parameter read,
+    // PR r10), with no call evaluated (progCaNoReduce593, PR r08 / r09), and
+    // leaves the left side's typespec parented.  Not reproduced (residues,
+    // README): a folded wildcard-imported package parameter keeps golden's
+    // definition-named ref_typespec (PT t01, t05).
+    bool prog593 = false;
+    bool progUninst593 = false;
+    int progIdx593 = -1;
+    const void* progKey593 = nullptr;
+    bool progElab593 = false;
     if (m && m->UhdmType() == UHDM::uhdmprogram) {
         if (progTrace92())
             fprintf(stderr, "R11U92PROG home=%s topView=%d drop=%d\n",
                     prefix.c_str(), (int)topView, (int)!progCellsOff92());
-        if (!progCellsOff92())
+        prog593 = lawOn(593, "R11U593_PROGCA_OFF");
+        if (!progCellsOff92() && !prog593)
             return;
     }
+    // A `bind` instance of a program is not elaborated by Surelog (golden
+    // i23_bind: the definition lists the assignment unbound, named after the
+    // definition, and no instance exists), so it counts for nothing here.
+    auto bound593 = [](const InstanceSymbol& i) {
+        for (auto p = i.getSyntax(); p; p = p->parent)
+            if (p->kind == syntax::SyntaxKind::BindDirective)
+                return true;
+        return false;
+    };
+    // The source-order index of the program's first non-bind instance.
+    // § progTopDeclOrder593 (R11V593_TOPORDER_OFF): the tops in declaration
+    // order; switched off, slang's topInstances order (the 283 index).
+    const bool topDecl593 = fixOn(593, "R11V593_TOPORDER_OFF");
+    auto srcIdx593 = [&](const InstanceSymbol* i) {
+        if (topDecl593) {
+            buildProgSrcIdx593(comp.getRoot());
+            auto f = progSrcIdx593().find(i);
+            return f == progSrcIdx593().end() ? -1 : f->second;
+        }
+        buildProgSrcIdx283v(comp.getRoot());
+        auto f = progSrcIdx283v().find(i);
+        return f == progSrcIdx283v().end() ? -1 : f->second;
+    };
+    auto firstIdx593 = [&](const DefinitionSymbol& d) {
+        buildProgSrcIdx283v(comp.getRoot());
+        int mn = -1;
+        for (auto& [i, k0] : progSrcIdx283v()) {
+            const int k = srcIdx593(i);
+            if (&i->getDefinition() == &d && !bound593(*i) && (mn < 0 || k < mn))
+                mn = k;
+        }
+        return mn;
+    };
+    if (prog593) {
+        const auto& pdef593 = body.getDefinition();
+        progKey593 = &pdef593;
+        progUninst593 = uninstProgDefs.count(&pdef593) != 0 ||
+                        (!topView && firstIdx593(pdef593) < 0);
+        if (!topView && !progUninst593) {
+            // The elaborated instances compile the definition's listing.
+            lawTrace(593, "§ progKeepsContAssigns593", "def deferred " + prefix);
+            return;
+        }
+        if (topView) {
+            UHDM::instance* defMod593 = defInfo ? defInfo->mod : nullptr;
+            const InstanceSymbol* pi593 = body.parentInstance;
+            const int min593 = firstIdx593(pdef593);
+            if (pi593 && !bound593(*pi593))
+                progIdx593 = srcIdx593(pi593);
+            if (progIdx593 < 0 || min593 < 0 || !defMod593) {
+                // No source-order place: abstain (law A's empty listing).
+                lawTrace(593, "§ progKeepsContAssigns593", "abstain " + prefix);
+                return;
+            }
+            auto& st593 = progCa593()[progKey593];
+            if (st593.done) {
+                // A later instance lists the shared set; the one LAST in
+                // source order re-stamps it as its own.
+                if (st593.vec && !st593.vec->empty()) {
+                    if (progIdx593 > st593.idx) {
+                        for (auto* ca593 : *st593.vec) {
+                            if (st593.prefix != prefix) {
+                                OwnedRename593 q593;
+                                q593.root = ca593;
+                                q593.oldP = st593.prefix;
+                                q593.newP = prefix;
+                                q593.listenAny(ca593);
+                                OwnedRename283 r593;
+                                r593.root = ca593;
+                                r593.oldP = st593.prefix;
+                                r593.newP = prefix;
+                                r593.listenAny(ca593);
+                            }
+                            ca593->VpiParent(m);
+                        }
+                        lawTrace(593, "§ progKeepsContAssigns593",
+                                 "restamp " + st593.prefix + " -> " + prefix);
+                        st593.idx = progIdx593;
+                        st593.prefix = prefix;
+                    }
+                    instSetContAssigns(m, st593.vec);
+                }
+                return;
+            }
+            if (progIdx593 != min593) {
+                // Emitted before the first instance: waits for its compile.
+                st593.pending.push_back({m, prefix, progIdx593});
+                lawTrace(593, "§ progKeepsContAssigns593", "pending " + prefix);
+                return;
+            }
+            // The FIRST instance compiles; its own nets bind the references.
+            // The objects are the definition's compile (CompileProgram), bound
+            // once: no elaboration rewrites them (no fold of a parameter
+            // read, cases PR r10 against PB m_r10), so they are built as the
+            // definition view builds them, over this instance's nets.
+            shareWithDef = false;
+            lhsSyms = nullptr;
+            progElab593 = true;
+            topView = false;
+        }
+    }
+    bool savedSRA593 = suppressRefActual;
+    if (prog593 && progUninst593)
+        suppressRefActual = true;
+    const bool savedNoRed593 = progCaNoReduce593();
+    if (prog593)
+        progCaNoReduce593() = true;
+    struct ProgCaDone593 {
+        UhdmExporter* self;
+        bool on, elab;
+        UHDM::instance* m;
+        UHDM::instance* defMod;
+        const void* key;
+        int idx;
+        const std::string& prefix;
+        bool savedSRA;
+        bool savedNoRed;
+        ~ProgCaDone593() {
+            if (!on)
+                return;
+            self->suppressRefActual = savedSRA;
+            progCaNoReduce593() = savedNoRed;
+            if (!elab)
+                return;
+            auto& st = progCa593()[key];
+            st.done = true;
+            st.vec = ((UHDM::program*)m)->Cont_assigns();
+            st.idx = idx;
+            st.prefix = prefix;
+            if (!st.vec || st.vec->empty())
+                return;
+            instSetContAssigns(defMod, st.vec);
+            std::stable_sort(st.pending.begin(), st.pending.end(),
+                             [](const auto& a, const auto& b) { return a.idx < b.idx; });
+            for (auto& w : st.pending) {
+                if (w.idx > st.idx) {
+                    for (auto* ca : *st.vec) {
+                        OwnedRename593 q;
+                        q.root = ca;
+                        q.oldP = st.prefix;
+                        q.newP = w.prefix;
+                        q.listenAny(ca);
+                        OwnedRename283 r;
+                        r.root = ca;
+                        r.oldP = st.prefix;
+                        r.newP = w.prefix;
+                        r.listenAny(ca);
+                        ca->VpiParent(w.m);
+                    }
+                    lawTrace(593, "§ progKeepsContAssigns593",
+                             "restamp " + st.prefix + " -> " + w.prefix);
+                    st.idx = w.idx;
+                    st.prefix = w.prefix;
+                }
+                instSetContAssigns(w.m, st.vec);
+            }
+            st.pending.clear();
+        }
+    } progCaDone593{this, prog593, progElab593, m,
+                    (progElab593 && defInfo) ? defInfo->mod : nullptr,
+                    progKey593, progIdx593, prefix, savedSRA593, savedNoRed593};
     bool savedElabCa9 = elabCaEmit;
     elabCaEmit = topView;
     struct ElabCaRestore9 {
@@ -52449,6 +52742,21 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             (inGenRegion ? genRegionCas : caOrder).push_back(&member);
         }
         caOrder.insert(caOrder.end(), genRegionCas.begin(), genRegionCas.end());
+        // § progKeepsContAssigns593 — a program home has no generate scope
+        // (§ caProgramGenFlattens93): CompileProgram's walk collects the
+        // `assign` of every generate block, taken arm or not, ONE syntactic
+        // copy of a loop body, into the program's own vector in source order
+        // (cases PG g01-g10).
+        if (prog593) {
+            size_t own593 = caOrder.size();
+            for (auto* gb593 : programGenBlocks95(body))
+                for (auto& gm593 : gb593->members())
+                    if (gm593.kind == SymbolKind::ContinuousAssign &&
+                        !caBothDriveDeclined88(gm593))
+                        caOrder.push_back(&gm593);
+            if (caOrder.size() != own593)
+                sortBySrc95(caOrder, [](const Symbol* x) { return x->location; });
+        }
     }
     size_t idx = 0;
     for (auto* memberP : caOrder) {
@@ -59776,7 +60084,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                             .symbol.name)
                                 .c_str(),
                             (int)ae.left().type->getBitWidth(), (int)claim43);
-                if (!raw43)
+                // § progFillUnsized593 (v11u593, R11V593_FILL_OFF) — the size
+                // is writeCont_assign's adjustSize, which a program's
+                // assignment never reaches: golden keeps `'0` at -1 there
+                // (tests/probe/v11u593repro/cases/K/k01_fill_i against
+                // tools/probe/v11u593repro/cases/K/m_k01_fill_i).
+                const bool progFill593 =
+                    progCaNoReduce593() && fixOn(593, "R11V593_FILL_OFF");
+                if (progFill593)
+                    lawTrace(593, "§ progFillUnsized593", prefix);
+                if (!raw43 && !progFill593)
                     ((UHDM::constant*)rhs)
                         ->VpiSize((int32_t)ae.left().type->getBitWidth());
             }
@@ -59940,7 +60257,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A $signed/$unsigned sys_func_call carries a result typespec (= the
         // LHS type) via a module-prefixed ref_typespec sharing the LHS port's
         // actual (bound in the deferred pass so no tail duplicate is minted).
-        if (rhs && rhs->UhdmType() == UHDM::uhdmsys_func_call && defInfo) {
+        // § progKeepsContAssigns593 — writeCont_assign's stamp: a program's
+        // assignment never reaches it (PR r09 against PB m_r09).
+        if (rhs && rhs->UhdmType() == UHDM::uhdmsys_func_call && defInfo &&
+            !progCaNoReduce593()) {
             auto& rcs = stripImplicitConv(ae.right());
             if (rcs.kind == ExpressionKind::Call && rcs.as<CallExpression>().isSystemCall()) {
                 auto nm = rcs.as<CallExpression>().getSubroutineName();

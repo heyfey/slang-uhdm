@@ -1420,4 +1420,43 @@ inline bool& modTimeKwFixedArr591v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 593
+// § progKeepsContAssigns593: per program definition (keyed by its
+// DefinitionSymbol), the ONE vector of written continuous assignments its
+// definition and every elaborated instance list: compiled at the instance
+// FIRST in source order (`idx` the source-order index of the instance that
+// names and parents it now, `prefix` its path), and the instances emitted
+// before the first one, waiting for the vector (`pending`).
+struct ProgCa593 {
+    UHDM::VectorOfcont_assign* vec = nullptr;
+    bool done = false;
+    int idx = -1;
+    std::string prefix;
+    struct Waiting {
+        UHDM::instance* m;
+        std::string prefix;
+        int idx;
+    };
+    std::vector<Waiting> pending;
+};
+inline std::unordered_map<const void*, ProgCa593>& progCa593() {
+    static std::unordered_map<const void*, ProgCa593> v;
+    return v;
+}
+// Set while a program's continuous assignments are built: nothing reduces
+// them (writeCont_assign runs on a netlist's assignments only), so no call in
+// them is evaluated and no formal's typespec is stamped on an actual.
+inline bool& progCaNoReduce593() {
+    static bool v = false;
+    return v;
+}
+
+// § progTopDeclOrder593 (v11u593): the source-order index of every program
+// and interface instance with the tops in their definitions' declaration
+// order (keyed by the InstanceSymbol).
+inline std::map<const void*, int>& progSrcIdx593() {
+    static std::map<const void*, int> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
