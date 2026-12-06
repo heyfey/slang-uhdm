@@ -1542,4 +1542,15 @@ inline std::vector<std::pair<std::string, std::string>>& spliceConnActive603() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 602
+// § procLocalUnpackedBoundKept602 (r11u602, R11U602_PROCDIMBOUND_OFF; grid
+// tools/probe/r11u602repro/cases/PD) — raised around buildUnpackedRanges for
+// the array_typespec of a fixed-size array declared in a subroutine or a
+// statement block: its non-literal range bounds are the written expression
+// (TypeEmit.cpp mkBound reads it like tfContext).
+inline bool& procLocalUnpackedDim602() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

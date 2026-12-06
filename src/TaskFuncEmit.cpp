@@ -8931,7 +8931,26 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             }
                         setLoc(ats, SourceRange(fmv.location, aEnd));
                     }
-                    if (auto* arng = buildUnpackedRanges(fmv, ats))
+                    // § procLocalUnpackedBoundKept602 (r11u602,
+                    // R11U602_PROCDIMBOUND_OFF) — a subroutine-local
+                    // fixed-size array's RANGED unpacked dimension keeps every
+                    // non-literal bound as the written expression (golden
+                    // `reg [3:0] la [1:-1]` -> operation vpiMinusOp over
+                    // constant 1; `[N-1:0]` -> operation over ref_obj N; `[N:0]`
+                    // -> ref_obj N), where the module-scope array folds it
+                    // (Surelog compiles a procedural declaration's unpacked
+                    // dimension with Reduce::No: CompileStmt.cpp:1855-1857 for
+                    // a tf item, :1298-1300 with the statement compile's
+                    // Reduce::No for a block item; nothing re-reduces it).  The packed range
+                    // of the same declaration already kept it (tfContext);
+                    // the size form `[N]` is § tfLocalDimSizeSymbolic531's.
+                    // Grid tools/probe/r11u602repro/cases/PD.
+                    bool pd602 = procLocalUnpackedDim602();
+                    procLocalUnpackedDim602() =
+                        lawOn(602, "R11U602_PROCDIMBOUND_OFF");
+                    auto* arng = buildUnpackedRanges(fmv, ats);
+                    procLocalUnpackedDim602() = pd602;
+                    if (arng)
                         ats->Ranges(arng);
                     auto* ert = s.MakeRef_typespec();
                     ert->VpiParent(ats);

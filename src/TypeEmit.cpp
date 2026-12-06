@@ -8837,6 +8837,101 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     bareParamInParamTs = true;
                             }
                         }
+                        // § paramTsBoundKeptWritten602 (r11u602,
+                        // R11U602_PARAMTSBOUND_OFF; grid
+                        // tools/probe/r11u602repro/cases/PT) — THE PACKED
+                        // RANGE OF A PARAMETER DECLARED IN A MODULE OR
+                        // INTERFACE BODY KEEPS EVERY NON-LITERAL BOUND AS
+                        // WRITTEN, in the definition and in the elaborated
+                        // instance alike: not only a binary operation or a
+                        // parameter name (the arm above) but a prefix unary
+                        // operation (`[1:-1]` -> operation vpiMinusOp over
+                        // constant 1; `~0`, `+0`, `!1`, `-K`), a parenthesized
+                        // operation (`[(1+1):0]` -> the inner operation), a
+                        // system call (`[$clog2(4):0]` -> sys_func_call).
+                        // Surelog compiles a parameter's data type once, in
+                        // compileParameterDeclaration (CompileHelper.cpp:
+                        // 4044-4045, the caller's `reduce`), and the
+                        // elaborated instance shares that typespec: golden
+                        // shows it unreduced in both listings; a literal
+                        // (also in parentheses) is a constant.  A NAME keeps
+                        // the arm above's answer (golden also keeps an enum
+                        // constant as ref_obj, PT p30, and folds a bare
+                        // imported package parameter, p26: abstentions, the
+                        // residues of the README).  Abstains in a generate
+                        // scope (golden folds there, p19/p29), a package
+                        // and $unit.
+                        if (declSymbol.kind == SymbolKind::Parameter && bsyn &&
+                            !unitParamTs && declSymbol.getParentScope() &&
+                            declSymbol.getParentScope()->asSymbol().kind ==
+                                SymbolKind::InstanceBody &&
+                            lawOn(602, "R11U602_PARAMTSBOUND_OFF")) {
+                            const syntax::ExpressionSyntax* b602 = bsyn;
+                            while (b602->kind ==
+                                   syntax::SyntaxKind::ParenthesizedExpression)
+                                b602 = b602->as<syntax::ParenthesizedExpressionSyntax>()
+                                           .expression;
+                            bool lit602 =
+                                b602->kind ==
+                                    syntax::SyntaxKind::IntegerLiteralExpression ||
+                                b602->kind ==
+                                    syntax::SyntaxKind::IntegerVectorExpression;
+                            // A name (IdentifierName / ScopedName) keeps the
+                            // arm above's answer: a parameter's name is kept
+                            // there, a package parameter's and an enum
+                            // constant's are the abstentions of the README
+                            // (PT p26, p30).
+                            bool name602 =
+                                b602->kind == syntax::SyntaxKind::IdentifierName ||
+                                b602->kind == syntax::SyntaxKind::ScopedName;
+                            bool keep602 = name602 ? bareParamInParamTs : !lit602;
+                            // § paramTsBoundKeptWritten602, verifier fix
+                            // (v11u602, R11V602_BOUNDBIND_OFF): the written
+                            // bound keeps the older arm's answer when it holds
+                            // `$bits` of a TYPE (golden folds it to the
+                            // constant: v11u602 vt41_bits_typedef against
+                            // vt40_bits_name, `$bits(t_t)` / `$bits(N)`), a
+                            // user function call (golden's func_call binds
+                            // vpiFunction and its arguments' typespecs, ours
+                            // does not: residue vt08_userfn) or an enum
+                            // constant (golden's ref_obj has the enum_const
+                            // actual, ours none: residue vt50_enum_neg).
+                            if (keep602 != bareParamInParamTs &&
+                                fixOn(602, "R11V602_BOUNDBIND_OFF")) {
+                                bool abst602v = false;
+                                ASTContext vctx602(*declSymbol.getParentScope(),
+                                                   LookupLocation::max);
+                                auto& vbe602 = Expression::bind(*b602, vctx602);
+                                if (!vbe602.bad())
+                                    vbe602.visit(makeVisitor(
+                                        [&](auto& v, const NamedValueExpression& nv) {
+                                            if (nv.symbol.kind == SymbolKind::EnumValue)
+                                                abst602v = true;
+                                            v.visitDefault(nv);
+                                        },
+                                        [&](auto& v, const CallExpression& ce) {
+                                            if (!ce.isSystemCall())
+                                                abst602v = true;
+                                            else if (ce.getSubroutineName() == "$bits" &&
+                                                     !ce.arguments().empty() &&
+                                                     ce.arguments()[0]->kind ==
+                                                         ExpressionKind::DataType)
+                                                abst602v = true;
+                                            v.visitDefault(ce);
+                                        }));
+                                if (abst602v) {
+                                    lawTrace(602, "paramTsBoundAbstainV602",
+                                             std::string(declSymbol.name));
+                                    keep602 = bareParamInParamTs;
+                                }
+                            }
+                            if (keep602 != bareParamInParamTs)
+                                lawTrace(602, "§ paramTsBoundKeptWritten602",
+                                         std::string(declSymbol.name) +
+                                             (keep602 ? " kept " : " folded ") +
+                                             std::string(rawText(bsyn->sourceRange())));
+                            bareParamInParamTs = keep602;
+                        }
                         // ...except inside a PACKAGE, where such a bound is
                         // VIEW-DEPENDENT. A package param's own typespec range
                         // that READS another parameter ([NAlerts-1:0] on
@@ -36245,7 +36340,61 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                 }
                 if (!arrParentIdBound && es &&
                     es->kind != syntax::SyntaxKind::IntegerLiteralExpression) {
-                    if (tfContext) {
+                    // § procLocalUnpackedBoundKept602 — the unpacked range of
+                    // a subroutine- or block-local array keeps a non-literal
+                    // bound written, like tfContext (the flag's site comment).
+                    // It abstains (the bound folds as before) when the bound
+                    // reads a PACKAGE parameter (`p::N`, `N` imported, also
+                    // inside an operation: golden folds the bare name and
+                    // keeps an operation over the folded constant, cases PD
+                    // pd23 / pd27 / pd25 against pd04 / pd26), when it holds
+                    // a call (`$bits(k)`, pd24: golden binds the operand to a
+                    // net ours does not mint) and inside a package (the
+                    // package function's two listings differ, pd16).
+                    bool abst602 = false;
+                    if (procLocalUnpackedDim602() && !tfContext) {
+                        for (auto* sc602 = sym.getParentScope(); sc602 && !abst602;
+                             sc602 = sc602->asSymbol().getParentScope())
+                            if (sc602->asSymbol().kind == SymbolKind::Package)
+                                abst602 = true;
+                        if (!abst602 && sym.getParentScope()) {
+                            ASTContext pctx602(*sym.getParentScope(),
+                                               LookupLocation::max);
+                            auto& pbe602 = Expression::bind(*es, pctx602);
+                            if (pbe602.bad())
+                                abst602 = true;
+                            else
+                                pbe602.visit(makeVisitor(
+                                    [&](auto& v, const NamedValueExpression& nv) {
+                                        if (nv.symbol.kind == SymbolKind::Parameter &&
+                                            nv.symbol.getParentScope() &&
+                                            nv.symbol.getParentScope()->asSymbol().kind ==
+                                                SymbolKind::Package)
+                                            abst602 = true;
+                                        // verifier fix (v11u602,
+                                        // R11V602_BOUNDBIND_OFF): an enum
+                                        // constant in the bound abstains
+                                        // (golden's ref_obj binds the
+                                        // enum_const, ours none: residues
+                                        // vd13_enum, vd42_enum_neg)
+                                        if (nv.symbol.kind == SymbolKind::EnumValue &&
+                                            fixOn(602, "R11V602_BOUNDBIND_OFF"))
+                                            abst602 = true;
+                                        v.visitDefault(nv);
+                                    },
+                                    [&](auto& v, const CallExpression& ce) {
+                                        abst602 = true;
+                                        v.visitDefault(ce);
+                                    }));
+                        }
+                        if (abst602)
+                            lawTrace(602, "procLocalUnpackedBoundAbstain602",
+                                     std::string(sym.name));
+                    }
+                    if (tfContext || (procLocalUnpackedDim602() && !abst602)) {
+                        if (procLocalUnpackedDim602())
+                            lawTrace(602, "§ procLocalUnpackedBoundKept602",
+                                     std::string(sym.name));
                         if (auto* e = emitSyntaxExpr(*es, r))
                             return (UHDM::expr*)e;
                     }

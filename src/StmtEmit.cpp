@@ -3792,7 +3792,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                             setLoc(ats0, SourceRange(bm.location, aEnd0));
                         }
-                        if (auto* arng0 = buildUnpackedRanges(bm, ats0))
+                        // § procLocalUnpackedBoundKept602 (R11U602_PROCDIMBOUND_OFF)
+                        // — the block-item face of the TaskFuncEmit site: a
+                        // statement block's fixed-size local keeps a
+                        // non-literal unpacked bound written (golden `initial
+                        // begin reg [3:0] la [1:-1]; ...` -> operation).
+                        bool pd602 = procLocalUnpackedDim602();
+                        procLocalUnpackedDim602() =
+                            lawOn(602, "R11U602_PROCDIMBOUND_OFF");
+                        auto* arng0 = buildUnpackedRanges(bm, ats0);
+                        procLocalUnpackedDim602() = pd602;
+                        if (arng0)
                             ats0->Ranges(arng0);
                         // § classScopedTdDeclTsUnsupported11, SITE 5 of 5 —
                         // the FIXED-SIZE declarator array, BLOCK-item form.
