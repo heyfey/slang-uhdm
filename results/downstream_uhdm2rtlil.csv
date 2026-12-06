@@ -1240,7 +1240,7 @@ readmemh_rom,IDENTICAL,OK,OK,24,24,,
 ReadmemhInGenblock,SLANG_REJECT,,,,,,
 real_param_condition,EQUIVALENT,OK,OK,3,3,nohier il,✅ Formal equivalence check PASSED for <work>/real_param_condition/equiv/real_param_condition
 real_param_logand,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-realexpr,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 2 common constant assignments match
+realexpr,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 RealValue,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 recursive_function_const_depth,IDENTICAL,OK,OK,5055,5055,,
 recursive_map,IDENTICAL,READ_FAIL,READ_FAIL,0,0,,both READ_FAIL

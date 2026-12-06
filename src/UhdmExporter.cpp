@@ -9844,6 +9844,30 @@ int32_t basedLitElemW460v(const slang::ast::Type* t, int32_t w) {
     if (!t || w <= 0 || !fixOn(460, "R11V460_ELEMBITS_OFF"))
         return w;
     const auto& c = t->getCanonicalType();
+    // § elemBits64RealTime591 (r11u591, R11U591_ELEMBITS_OFF; grid
+    // tools/probe/r11u591repro/cases/E e01 e02 e03) — UHDM v1.94
+    // ExprEval::size answers 64 for a real_typespec and for a time_typespec
+    // (`time`, `realtime`; UHDM 4a0a175, templates/ExprEval.cpp:1490-1499;
+    // v1.92: 32 and invalid), so the based literal of a real / time /
+    // realtime element is sized 64 (golden `real a [2] = '{4'h1, 4'h2}` and
+    // `time a [2] = ...` in a class: size 64 where v1.92 read 32 and 4).  A
+    // shortreal element (short_real_typespec) stays 32.
+    if (lawOn(591, "R11U591_ELEMBITS_OFF")) {
+        const bool f591 = c.isFloating() &&
+                          c.as<FloatingType>().floatKind != FloatingType::ShortReal;
+        // verifier fix (v11u591, R11V591_MODTIMEARR_OFF): not on a fixed
+        // array of the `time` keyword in a module / interface / program
+        // (golden: an array_net, literals at their own size; pair
+        // tests/probe/v11u591repro/cases/ET et11 against et12 and et13).
+        const bool t591 = c.kind == SymbolKind::PredefinedIntegerType &&
+                          c.as<PredefinedIntegerType>().integerKind ==
+                              PredefinedIntegerType::Time &&
+                          !modTimeKwFixedArr591v();
+        if (f591 || t591) {
+            lawTrace(591, "§ elemBits64RealTime591", std::to_string(w) + " -> 64");
+            return 64;
+        }
+    }
     if (c.isFloating())
         return c.as<FloatingType>().floatKind == FloatingType::RealTime ? 0 : 32;
     if (c.kind == SymbolKind::PredefinedIntegerType &&
@@ -10027,8 +10051,42 @@ void UhdmExporter::emitClassPropInit29(const PendingPropInit29& pi) {
             if (w414 > 0)
                 if (auto* os414 = ((UHDM::operation*)eb414)->Operands())
                     for (auto* o414 : *os414)
-                        if (bareDecimalDefault64_31(o414))
+                        if (bareDecimalDefault64_31(o414)) {
                             ((UHDM::expr*)o414)->VpiSize(w414);
+                            // § clsPropOpTimeLitDecompile591 (r11u591,
+                            // R11U591_CLSOPTIMELIT_OFF; grid
+                            // tools/probe/r11u591repro/cases/T t21 t45 t46
+                            // t48 t49) — the same adjustSize on a direct
+                            // TIME-LITERAL operand (the paTime_literal
+                            // constant: UINT, size 64, no decompile,
+                            // CompileExpression.cpp:782-833) takes its UINT
+                            // arm (CompileHelper.cpp:4580-4593): the value
+                            // masked to the property's width and written as
+                            // the decimal decompile (golden `int t = 2 * 1ns`
+                            // -> operand `1` decompile `1` size 32; `time`
+                            // since UHDM v1.94 sizes a time_typespec at 64,
+                            // 4a0a175).  A bare decimal already carries its
+                            // decompile: untouched.
+                            auto* c591 = (UHDM::constant*)o414;
+                            const std::string v591(c591->VpiValue());
+                            auto& be591 = ic.as<BinaryExpression>();
+                            const bool tl591 =
+                                os414->size() == 2 &&
+                                stripImplicitConv(o414 == os414->at(0) ? be591.left()
+                                                                       : be591.right())
+                                        .kind == ExpressionKind::TimeLiteral;
+                            if (tl591 && std::string_view(c591->VpiDecompile()).empty() &&
+                                v591.rfind("UINT:", 0) == 0 &&
+                                lawOn(591, "R11U591_CLSOPTIMELIT_OFF")) {
+                                uint64_t n591 = strtoull(v591.c_str() + 5, nullptr, 10);
+                                if (w414 < 64)
+                                    n591 &= ((1ULL << w414) - 1);
+                                c591->VpiValue("UINT:" + std::to_string(n591));
+                                c591->VpiDecompile(std::to_string(n591));
+                                lawTrace(591, "§ clsPropOpTimeLitDecompile591",
+                                         pi.pfn + " " + std::to_string(n591));
+                            }
+                        }
             pi.var->Expr((UHDM::expr*)eb414);
             lawTrace(414, "classPropBinOpInit414", pi.pfn);
         }
@@ -11985,6 +12043,22 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                     c5->VpiParent(v);
                     setLoc(c5, ic0.sourceRange);
                     v->Expr(c5);
+                    // § timeTsBits64Prop591 (r11u591, R11U591_TIMETSPROP_OFF;
+                    // grid tools/probe/r11u591repro/cases/T) — UHDM v1.94
+                    // ExprEval::size answers 64 for a time_typespec (UHDM
+                    // 4a0a175, templates/ExprEval.cpp:1495-1499; v1.92 had
+                    // no arm: invalidValue), so CompileHelper::adjustSize
+                    // (CompileHelper.cpp:4506-4600) now takes its UINT arm
+                    // on the property's `time` / `realtime` typespec: the
+                    // value masked to 64 (unchanged) and its decimal
+                    // decompile written (golden t01 `time t = 5ns` ->
+                    // decompile `5`, t02 realtime, t19 another timescale,
+                    // t38 a typedef of time, UVM's phase_timeout `9200s`).
+                    // The size was already 64: the literal's own.
+                    if (lawOn(591, "R11U591_TIMETSPROP_OFF")) {
+                        c5->VpiDecompile(std::to_string(tv2));
+                        lawTrace(591, "§ timeTsBits64Prop591", std::to_string(tv2));
+                    }
                 }
                 else if (pt2.isIntegral() && pt2.getBitWidth()) {
                     // adjustSize FIRES: mask to the property's width, resize,
@@ -12000,6 +12074,30 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                     c5->VpiParent(v);
                     setLoc(c5, ic0.sourceRange);
                     v->Expr(c5);
+                }
+                // § realTsBits64Prop591 (r11u591, R11U591_REALTSPROP_OFF;
+                // grid tools/probe/r11u591repro/cases/T t32 t42, against the
+                // integral arm above at t44) — a `real` property: UHDM v1.94
+                // ExprEval::size answers 64 for a real_typespec (UHDM
+                // 4a0a175, templates/ExprEval.cpp:1490-1494), so adjustSize's
+                // UINT arm writes the scaled value at 64, decompiled, parented
+                // at the real_var (golden t42 `real t = 9200s` ->
+                // UINT:9200000000000 size 64).  Abstains: a `shortreal`
+                // property (golden parents its constant at the class_defn
+                // and lists no typespec: residues t41 t43).
+                else if (pt2.kind == SymbolKind::FloatingType &&
+                         pt2.as<FloatingType>().floatKind == FloatingType::Real &&
+                         lawOn(591, "R11U591_REALTSPROP_OFF")) {
+                    std::string d2 = std::to_string(tv2);
+                    auto* c5 = s.MakeConstant();
+                    c5->VpiDecompile(d2);
+                    c5->VpiSize(64);
+                    c5->VpiValue("UINT:" + d2);
+                    c5->VpiConstType(vpiUIntConst);
+                    c5->VpiParent(v);
+                    setLoc(c5, ic0.sourceRange);
+                    v->Expr(c5);
+                    lawTrace(591, "§ realTsBits64Prop591", d2);
                 }
                 // A REAL / SHORTREAL property is left off: golden sizes it by
                 // an `ExprEval::size(real_typespec)` answer this pass measured

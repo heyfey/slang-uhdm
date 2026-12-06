@@ -1535,6 +1535,18 @@ bool UhdmExporter::cliOverridden(const ParameterSymbol& ps) const {
 // (abstain).
 static int32_t wholeRealBits582(const slang::ast::Type& t) {
     auto& ct = t.getCanonicalType();
+    // § realTsBits64Param591 (r11u591, R11U591_REALTSBITS_OFF; grid
+    // tools/probe/r11u591repro/cases/R, probe r11u582repro WR OR,
+    // v11u582repro FL WR, r11u584repro RX) — UHDM v1.94 ExprEval::size
+    // answers 64 for a real_typespec (UHDM 4a0a175, templates/
+    // ExprEval.cpp:1490-1494; v1.92: 32), so the instance Value's integer is
+    // sized 64 and no longer masked to 32 (golden `localparam real R =
+    // 1.0e10` -> UINT:10000000000 size 64, v1.92 1410065408 size 32).  A
+    // `shortreal` is a short_real_typespec, still 32 (ExprEval.cpp:1486).
+    if (ct.kind == slang::ast::SymbolKind::FloatingType &&
+        ct.as<slang::ast::FloatingType>().floatKind == slang::ast::FloatingType::Real &&
+        lawOn(591, "R11U591_REALTSBITS_OFF"))
+        return 64;
     if (ct.kind == slang::ast::SymbolKind::FloatingType)
         return ct.as<slang::ast::FloatingType>().floatKind ==
                        slang::ast::FloatingType::RealTime
@@ -30261,10 +30273,26 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         // size 4 (the law wrote `64'h5` size 64).  Keep the
                         // producer encoding.
                         static const bool fixTm572 = fixOn(572, "R11V572_ATOMTIME_OFF");
-                        const bool time572 =
+                        bool time572 =
                             take572 && fixTm572 &&
                             ct572.as<PredefinedIntegerType>().integerKind ==
                                 PredefinedIntegerType::Time;
+                        // § timeTsBits64Param591 (r11u591,
+                        // R11U591_TIMETSPARAM_OFF; probe v11u572repro/cases/AT
+                        // a02 at01 at03 at04 at05, grid
+                        // tools/probe/r11u591repro/cases/T t10) — takes over
+                        // R11V572_ATOMTIME_OFF's cell: UHDM v1.94
+                        // ExprEval::size answers 64 for a time_typespec (UHDM
+                        // 4a0a175, templates/ExprEval.cpp:1495-1499), so
+                        // adjustSize's HEX arm sizes the literal at 64 and the
+                        // Value round trip renders it as for `longint` (golden
+                        // `time P = 4'h5` -> `64'h5` size 64; the BIN twin
+                        // t30 `4'b101` is untouched: the BIN arm acts on a
+                        // logic or int typespec only).
+                        if (time572 && lawOn(591, "R11U591_TIMETSPARAM_OFF")) {
+                            time572 = false;
+                            lawTrace(591, "§ timeTsBits64Param591", std::string(ps.name));
+                        }
                         if (take572 && ovEnc8(*init, 0, e52)) {
                             if (!time572) {
                                 srlgAdjustSize(e52, tk52, tsg52, tw52);

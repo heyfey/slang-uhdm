@@ -37014,6 +37014,21 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     // Array-pattern initializer: emitted as vpiExpr parented at the inner
     // reg, referenced by BOTH the array_var and the reg.
     if (auto init = declared->getInitializer()) {
+        // § elemBits64RealTime591, verifier fix (v11u591,
+        // R11V591_MODTIMEARR_OFF; tests/probe/v11u591repro/cases/ET) — a FIXED
+        // array whose element is the `time` keyword itself (not a typedef of
+        // it) is golden's array_net: its pattern literals keep their own
+        // size (et11 `time a [2] = '{4'h1, 4'h2}` -> 4; the dynamic et12 and
+        // the typedef'd et13 -> 64), so the law's time arm abstains here.
+        struct TimeKw591v {
+            bool prev = modTimeKwFixedArr591v();
+            explicit TimeKw591v(bool on) { modTimeKwFixedArr591v() = on; }
+            ~TimeKw591v() { modTimeKwFixedArr591v() = prev; }
+        } timeKw591v(ct.kind == SymbolKind::FixedSizeUnpackedArrayType &&
+                     leaf->kind == SymbolKind::PredefinedIntegerType &&
+                     leaf->as<PredefinedIntegerType>().integerKind ==
+                         PredefinedIntegerType::Time &&
+                     fixOn(591, "R11V591_MODTIMEARR_OFF"));
         auto& ic = stripImplicitConv(*init);
         if (ic.kind == ExpressionKind::SimpleAssignmentPattern ||
             ic.kind == ExpressionKind::ReplicatedAssignmentPattern ||

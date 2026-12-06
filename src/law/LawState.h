@@ -1408,4 +1408,16 @@ inline std::map<const void*, UHDM::any*>& foreachListedLoopVar588() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 591
+// § elemBits64RealTime591, verifier fix (v11u591, R11V591_MODTIMEARR_OFF): set
+// while emitArrayVar sizes the pattern or concatenation operands of a FIXED
+// unpacked array whose element is written with the `time` keyword (module,
+// interface, program): golden writes that declaration as an array_net whose
+// literals keep their own size (or drops the initializer), so the time arm of
+// the law abstains there.
+inline bool& modTimeKwFixedArr591v() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

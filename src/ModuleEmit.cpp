@@ -35958,8 +35958,22 @@ static void ndaTimeLitDecompile585(UHDM::any* rhs, const DeclaredType* dt,
         if (ct585v.kind == SymbolKind::PredefinedIntegerType &&
             ct585v.as<PredefinedIntegerType>().integerKind == PredefinedIntegerType::Time &&
             fixOn(585, "R11V585_TIMENET_OFF")) {
-            lawTrace(585, "§ ndaTimeLitDecompile585", "abstain time net " + where);
-            return;
+            // § timeTsBits64Net591 (r11u591, R11U591_TIMETSNET_OFF; pair
+            // tests/probe/v11u585repro/cases/TL/l10_timenet against
+            // l25_w64_9ns, grid tools/probe/r11u591repro/cases/T t08) —
+            // takes over this abstention: UHDM v1.94 ExprEval::size answers
+            // 64 for a time_typespec (UHDM 4a0a175, templates/
+            // ExprEval.cpp:1495-1499), so writeCont_assign's adjustSize UINT
+            // arm now decompiles the time net's initializer as the
+            // `wire [63:0]` twin's (golden l10 `wire time w = 9ns;` ->
+            // decompile `9`, which v1.92 left bare).
+            if (lawOn(591, "R11U591_TIMETSNET_OFF")) {
+                lawTrace(591, "§ timeTsBits64Net591", where);
+            }
+            else {
+                lawTrace(585, "§ ndaTimeLitDecompile585", "abstain time net " + where);
+                return;
+            }
         }
     }
     uint64_t n585 = strtoull(uv585.c_str() + 5, nullptr, 10);
@@ -56537,7 +56551,23 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // only a `real` Lhs copies).
         if (!rhs && topView && wholeRealRd582) {
             const auto& lk582 = stripImplicitConv(ae.left()).type->getCanonicalType();
-            if (lk582.kind == SymbolKind::FloatingType &&
+            // § floatLhsBits64Copy591 (r11u591, R11U591_FLOATLHS_OFF; probe
+            // tests/probe/v11u582repro/cases/FL fl_real_1p0e10 and
+            // fl_realtime_1p0e10, against fl_shortreal_1p0e10) — UHDM v1.94
+            // ExprEval::size answers 64 for a real_typespec and for a
+            // time_typespec (UHDM 4a0a175, templates/ExprEval.cpp:1490-1499;
+            // v1.92: 32 and invalid), so a `realtime` Lhs (a time_typespec)
+            // now takes adjustSize's copy as a `real` one does, and both copies
+            // are sized 64, unmasked (golden fl_realtime: a fresh UINT:10000000000
+            // size 64 at the cont_assign, the param_assign keeping its own;
+            // fl_real: the copy at 64).  A `shortreal` Lhs (short_real_typespec,
+            // 32 in both releases) still shares the parameter's constant.
+            const bool rt591 = lk582.kind == SymbolKind::FloatingType &&
+                               lk582.as<FloatingType>().floatKind == FloatingType::RealTime &&
+                               lawOn(591, "R11U591_FLOATLHS_OFF");
+            if (rt591)
+                lawTrace(591, "§ floatLhsBits64Copy591", prefix + " realtime copies");
+            if (lk582.kind == SymbolKind::FloatingType && !rt591 &&
                 lk582.as<FloatingType>().floatKind != FloatingType::Real) {
                 wholeRealRd582->VpiParent(ca);
                 lawTrace(582, "§ caWholeRealParamCopy582",
@@ -56551,9 +56581,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             const auto& lt582 = stripImplicitConv(ae.left()).type->getCanonicalType();
             // a `real` Lhs: its typespec's Bits, 32 (R11V582_FLOATLHS_OFF
             // above; shortreal and realtime share instead)
-            const int32_t w582 = lt582.kind == SymbolKind::FloatingType
-                                     ? 32
-                                     : (int32_t)lt582.getBitWidth();
+            int32_t w582 = lt582.kind == SymbolKind::FloatingType
+                               ? 32
+                               : (int32_t)lt582.getBitWidth();
+            // § floatLhsBits64Copy591 — the copy's width (above).
+            if (lt582.kind == SymbolKind::FloatingType &&
+                lt582.as<FloatingType>().floatKind != FloatingType::ShortReal &&
+                lawOn(591, "R11U591_FLOATLHS_OFF")) {
+                w582 = 64;
+                lawTrace(591, "§ floatLhsBits64Copy591", prefix + " size 64");
+            }
             auto* c582 = s.MakeConstant();
             std::string_view v582 = src582->VpiValue();
             if (v582.rfind("UINT:", 0) == 0) {
@@ -58759,6 +58796,18 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 bool timeLhs578 = false;
                 const bool selLhs578 =
                     !plainLhs && fixOn(578, "R11V578_TIMESELLHS_OFF");
+                // § timeTsBits64Lhs591 (r11u591, R11U591_TIMETSLHS_OFF; grid
+                // tools/probe/r11u591repro/cases/T t05 t17 t25 t26, probe
+                // v11u578repro TT tt04 tt25) — takes over the time-left-side
+                // cell of R11V578_TIMELHS_OFF above: UHDM v1.94
+                // ExprEval::size answers 64 for a time_typespec (UHDM
+                // 4a0a175, templates/ExprEval.cpp:1495-1499), so adjustSize
+                // now clones, sizes and decompiles the time literal at a
+                // `time` / `realtime` left side as at any 64-bit one (golden
+                // t05 `assign t = 2ns` on `output time t`: the elaborated
+                // Rhs is a fresh constant, decompile `2`, parented at the
+                // elaborated cont_assign, as t22's `logic [63:0]` twin).
+                // The select left side keeps the older arm.
                 if (plainLhs && ae.left().type &&
                     fixOn(578, "R11V578_TIMELHS_OFF")) {
                     auto& lct578 = ae.left().type->getCanonicalType();
@@ -58769,6 +58818,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         (lct578.kind == SymbolKind::FloatingType &&
                          lct578.as<FloatingType>().floatKind ==
                              FloatingType::RealTime);
+                    if (timeLhs578 && lawOn(591, "R11U591_TIMETSLHS_OFF")) {
+                        timeLhs578 = false;
+                        lawTrace(591, "§ timeTsBits64Lhs591", prefix + " " + tv578);
+                    }
                 }
                 if ((timeLhs578 || selLhs578) && defInfo &&
                     myIdx < defInfo->contAssigns.size() &&
