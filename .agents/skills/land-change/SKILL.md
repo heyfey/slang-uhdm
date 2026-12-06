@@ -77,7 +77,7 @@ while a sweep runs.
 
 ## 3. Gate
 
-    SLANG_UHDM=/tmp/land<N>.bin tests/sweep.sh --workdir /tmp/int<N> > /tmp/int<N>.log 2>&1; echo rc=$?
+    SLANG_UHDM=/tmp/land<N>.bin SWEEP_LANDING=1 scripts/sweep_lock.sh tests/sweep.sh --workdir /tmp/int<N> > /tmp/int<N>.log 2>&1; echo rc=$?
     grep -E 'regressions=|CONVERSION|REGRESSION|CHANGE' /tmp/int<N>.log
     python3 scripts/law_index.py --check      # the index is current and every law of the pass has its clause table (CLAUSES)
 

@@ -71,8 +71,10 @@ the same base commit:
 - **Implementer** (`tools/probe/r11u<N>repro/`): decodes the head from the
   pristine cmp log itself, censuses the cluster, decodes the law from
   Surelog's source, measures it on a golden grid, implements the smallest
-  switched change, predicts the movers by name, runs the full gate, delivers
-  a patch against the base and a README whose final text is the numbers.
+  switched change, predicts the movers by name, runs the stages of the
+  gate its law can reach (fix-one-test §6: probe, the suites of its
+  targets, sv-tests only when the law reaches it), delivers a patch
+  against the base and a README whose final text is the numbers.
 - **Verifier** (`tools/probe/v11u<N>repro/`, the verify-pass skill): rebuilds both binaries, reproduces
   every headline number, then tries to break the law with cases along axes
   the implementer did not vary (orders, names, scopes, contexts; a grid that
@@ -84,6 +86,18 @@ the same base commit:
 - **Master** integrates one patch at a time on the main tree (the land-change
   skill): apply, build, full gate, promotions, law index, one commit, then
   the next patch. Agent baselines are often stale: only main-tree gates count.
+
+A pass therefore holds the sweep lock for two full gates (the verifier's
+and the landing's), and every sweep of every agent goes through
+`scripts/sweep_lock.sh`, which lets a landing gate go first
+(`SWEEP_LANDING=1`): a verified pass that waits for the lock behind other
+passes' gates is a fix that is not on the branch yet, and the passes that
+start after it are briefed against an older head. Run an on/off scan over
+a corpus once, on the final binary, not once per iteration. When landings
+slow down, measure before changing anything: per pass, the time of the
+implementer, of the verifier and of the landing, and in the landing the
+time spent waiting for the lock; per gate, the time of each stage (the
+birth time of the stage's work directory to the write of its csv).
 
 As many passes at a time as AGENTS.md's resource defaults allow (the user's
 prompt overrides); a brief states the base commit, the pass

@@ -143,8 +143,17 @@ on sources outside the grid is a mover you must predict.
 2. Build (`cmake --build build -j <N>`, `Built target`), freeze a copy.
 3. Re-run the grid on the new binary: every case moves toward golden, none
    away; residues (cases still wrong on both binaries) are listed, not hidden.
-4. Run the full gate (claim-equal §4). Every mover must be one you predicted;
-   an unpredicted mover means the predicate is wider than the law.
+4. Run the gate (claim-equal §4). Working alone, that is the full gate.
+   As the implementer of a campaign pass that a verifier follows, run the
+   stages your law can reach, not all five: the probe stage always
+   (`tests/sweep.sh --corpus probe`, two minutes), the suite stage or
+   stages your target rows stand in, and the sv-tests stage only when
+   sv-tests rows are among your targets or your law can reach them; say
+   in the report which stages you ran, and predict the movers of the
+   others by name. The verifier's full gate and the master's landing gate
+   read all five (the sweep lock is what a campaign waits on: AGENTS.md).
+   Every mover must be one you predicted; an unpredicted mover means the
+   predicate is wider than the law.
 5. Boundary: the probe stage of the sweep runs every probe case; only your
    pass's cases may move, and any earlier case that moves must move toward
    golden (re-judge it against its golden by hand).

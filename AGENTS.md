@@ -109,7 +109,16 @@ it or given by the operator:
 - **Memory is the limit that kills work.** A build, a sweep and a harness run
   are heavy. Run one sweep at a time; never build while a sweep runs; when
   several agents share a machine, serialize their heavy commands with `flock`
-  on one lock file per slot the machine can carry.
+  on one lock file per slot the machine can carry. Sweeps go through
+  `scripts/sweep_lock.sh` (`SWEEP_LOCK_DIR` names the shared lock
+  directory): it holds the one sweep lock and lets the master's landing
+  gate go before an agent's own gate.
+- **The sweep lock is what a campaign waits on.** A cached full gate is 20
+  minutes on a quiet machine and up to 40 beside builds, more than half of
+  it the sv-tests stage; with several passes in flight the lock is held
+  without a pause. So a pass takes two full gates, not three: the
+  implementer runs the stages its law can reach, the verifier runs the
+  full gate, the master runs it again at landing (converge-group §4).
 - **Reproducibility constants are not machine settings.** `EQUIV_MEM_GB`
   (default 6, the address-space cap of the downstream equivalence check) and
   the harness timeouts are part of how a verdict is measured: change one and

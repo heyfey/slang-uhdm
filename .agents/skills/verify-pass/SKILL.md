@@ -83,7 +83,10 @@ A pristine-right, patched-wrong cell on legal SystemVerilog is fixed by you:
 the smallest switched change, the implementer's law name kept, your fix
 under the same switch or a `fixOn(<N>, "R11V<N>_<X>_OFF")` of its own. Re-run
 the whole battery (the implementer's grid, your attack grid, the full gate
-with claim-equal §4). Ship `/tmp/r11u<N>.verified.patch` = `git diff <base>`
+with claim-equal §4: yours is the first full gate of the pass, the
+implementer ran only the stages its law reaches; regenerate
+`tests/LAWS.md` after your last README edit and before the run, a stale
+index fails it for nothing). Ship `/tmp/r11u<N>.verified.patch` = `git diff <base>`
 of the fixed tree.
 
 ## 4. Verdict
