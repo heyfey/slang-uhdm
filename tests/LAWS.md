@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3912. Cases in the gate: 41613, tied to one law 40362, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3233;
+Laws with a commit on this branch: 3234;
 laws with cases in the gate: 2906.
 
 ## 1. Laws
@@ -28155,7 +28155,7 @@ laws with cases in the gate: 2906.
 - cases in the evidence (tools/probe/): none
 
 ### `spliceConnPath603`
-- commits: none on this branch
+- commits: 97068b866
 - pass: r11u603repro (verified by v11u603repro)
 - switches: R11U603_SPLICECONN_OFF R11V603_ELSEIFNUM_OFF
 - source: src/ModuleEmit.cpp(5)
