@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3911. Cases in the gate: 41542, tied to one law 40291, listed with `?`
+Laws: 3912. Cases in the gate: 41613, tied to one law 40362, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3233;
-laws with cases in the gate: 2905.
+laws with cases in the gate: 2906.
 
 ## 1. Laws
 
@@ -11800,15 +11800,17 @@ laws with cases in the gate: 2905.
 - corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g01 r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g07 r11u543repro/cases/GB/g08 r11u543repro/cases/GB/g09 r11u543repro/cases/GB/g10 r11u543repro/cases/GB/g11 r11u543repro/cases/GB/g13 r11u543repro/cases/GB/g14 r11u543repro/cases/GB/g15 r11u543repro/cases/GB/g16 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u603repro
 
 ### `genBlkHoistTermPath543`
 - commits: 2c8b0a442
 - pass: r11u543repro (verified by v11u543repro)
 - switches: R11U543_GENBLKHOISTANY_OFF R11U543_GENBLKHOISTNOTRIG_OFF R11U543_GENBLKHOISTTERM_OFF R11U543_GENBLKPERPARENT_OFF R11U543_OFF
-- source: src/ModuleEmit.cpp(3)
+- source: src/ModuleEmit.cpp(4)
 - corpus tests: counter
 - cases in the gate (tests/probe/): r11u543repro/cases/GB/g02 r11u543repro/cases/GB/g03 r11u543repro/cases/GB/g11 v11u543repro/cases/VA/a01 v11u543repro/cases/VA/a02 v11u543repro/cases/VA/a03 v11u543repro/cases/VA/a04 v11u543repro/cases/VA/a06 v11u543repro/cases/VA/a08 v11u543repro/cases/VA/a10 v11u543repro/cases/VA/a11 v11u543repro/cases/VA/a12 v11u543repro/cases/VA/a13 v11u543repro/cases/VA/a14 v11u543repro/cases/VA/a15 v11u543repro/cases/VA/a16 v11u543repro/cases/VA/a17 v11u543repro/cases/VA/a18 v11u543repro/cases/VA/a19 v11u543repro/cases/VA/a20 v11u543repro/cases/VA/a21 v11u543repro/cases/VA/a22 v11u543repro/cases/VB/b01 v11u543repro/cases/VB/b02 v11u543repro/cases/VB/b03 v11u543repro/cases/VB/b04 v11u543repro/cases/VB/b05 v11u543repro/cases/VB/b06 v11u543repro/cases/VB/b07 v11u543repro/cases/VC/c01 v11u543repro/cases/VC/c03 v11u543repro/cases/VC/c04
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u603repro
 
 ### `genBlkPerParent543`
 - commits: 2c8b0a442
@@ -12747,10 +12749,10 @@ laws with cases in the gate: 2905.
 - commits: 2b97649e1 a3a626246 804e3b75c
 - pass: r11u176repro (verified by v11u176repro)
 - switches: R11U175_FSPAN_OFF R11U176_CASTCLONE_OFF R11U176_CLSMETHOD_OFF R11U176_DEFTOPSPLIT_OFF R11U176_ELSEBEGIN_OFF R11U176_GENARR_OFF R11U176_GENMPLOC_OFF R11U176_GENPLAINLOC_OFF R11U176_GENPLAINVARS_OFF R11U176_PROGLCLOC_OFF R11U176_PROGMPDEF_OFF R11U176_PROGVIEW_OFF R11U176_QUALFORMAL_OFF R11U176_TDKEY_OFF R11U176_TDTIE_OFF R11U176_UDPLV_OFF
-- source: src/ModuleEmit.cpp(2)
+- source: src/ModuleEmit.cpp(3)
 - cases in the gate (tests/probe/): r11u176repro/cases/GE/e01_named_else_body r11u176repro/cases/GE/e02_else_begin_gate r11u176repro/cases/GE/e03_else_begin_ifelse r11u176repro/cases/GE/e04_else_begin_case r11u176repro/cases/GE/e05_else_begin_if_nobegin r11u176repro/cases/GE/e07_two_instances r11u185verify/cases/GE/e01_three_depths r11u185verify/cases/GE/e02_arrays_each_branch r11u185verify/cases/GE/e06_elsebegin_array_twice v11u176repro/cases/GA/g01_else_begin_if_and v11u176repro/cases/GA/g03_else_begin_if_nobegin v11u176repro/cases/GA/g04_else_begin_inner_else v11u176repro/cases/GA/g05_named_else_body v11u176repro/cases/GA/g06_two_levels v11u176repro/cases/GA/g10_else_begin_if_in_inst
 - cases in the evidence (tools/probe/): r11u185verify/cases/GE/e03_named_else_inner_ifelse/dut.sv r11u185verify/cases/GE/e04_if_beginend_in_unnamed_else/dut.sv r11u185verify/cases/GE/e05_elseif_nested_genfor/dut.sv
-- also mentioned by: r11u180repro r11u185verify r11u543repro
+- also mentioned by: r11u180repro r11u185verify r11u543repro r11u603repro
 
 ### `genElseIfFlatOnly171v`
 - commits: 72fd30617
@@ -12774,10 +12776,10 @@ laws with cases in the gate: 2905.
 - commits: 804e3b75c 72fd30617
 - pass: r11u171repro (verified by v11u171repro)
 - switches: R11U171_CASTUNIONFILE_OFF R11U171_GENELSEIF_OFF R11U171_MEMBERROOTFILE_OFF R11U171_NETENDCOL_OFF R11U171_NETENDPASTE_OFF R11U171_OFF R11U171_SELDECSHARE_OFF R11U171_SPLITPORTKEY_OFF R11U171_UDPSWALLOW_OFF R11U172_FILE_OFF R11U172_OFF R11U172_SPAN_OFF R11U172_VALUE_OFF R11V171_GENFLAT_OFF R11V171_OFF R11V171_UDPLVALUE_OFF
-- source: src/ModuleEmit.cpp(3)
+- source: src/ModuleEmit.cpp(5)
 - cases in the gate (tests/probe/): r11u171repro/cases/G/g01_elseif_unnamed_body r11u171repro/cases/G/g02_elseif_named_body r11u171repro/cases/G/g03_if_unnamed r11u171repro/cases/G/g04_elseif_nested_if r11u171repro/cases/G/g05_three_way_chain r11u171repro/cases/G/g06_else_plain_unnamed r11u171repro/cases/G/g07_module_inst_in_elseif r11u171repro/cases/G/g08_elseif_in_named_block r11u171repro/cases/G/g10_elseif_selected_terms r11u171repro/cases/G/g11_else_of_elseif_unnamed r11u171repro/cases/G/g12_case_and_ifs_in_elseif r11u182verify/cases/J/j01_gate_array_elseif r11u182verify/cases/J/j02_else_begin_if_end r11u182verify/cases/J/j03_nobegin_elseif_begin_body r11u182verify/cases/J/j04_three_level_chain r11u182verify/cases/J/j06_udp_in_elseif r11u182verify/cases/J/j07_elseif_two_instances r11u182verify/cases/J/j08_flat_chain_in_named r11u182verify/cases/J/j09_flat_elseif_nested_if v11u171repro/cases/G/a02_elseif_two_instances v11u171repro/cases/G/a03_else_begin_if v11u171repro/cases/G/a04_elseif_in_for v11u171repro/cases/G/a05_elseif_gate_array v11u171repro/cases/G/a06_elseif_else_branch_selected v11u171repro/cases/G/a07_elseif_elseif_nested_unnamed v11u171repro/cases/G/a09_elseif_bufif_multi_out v11u171repro/cases/G/a11_outer_begin_inner_nobegin v11u171repro/cases/G/a12_outer_nobegin_inner_begin v11u171repro/cases/G/a13_elseif_named_outer_block
 - cases in the evidence (tools/probe/): r11u171repro/cases/G/g09_elseif_second_construct/dut.sv r11u182verify/cases/J/j05_named_in_chain/dut.sv r11u182verify/cases/J/j10_flat_chain_gate_array/dut.sv v11u171repro/cases/G/a01_elseif_body_local_net/dut.sv
-- also mentioned by: r11u176repro r11u182verify r11u543repro
+- also mentioned by: r11u176repro r11u182verify r11u543repro r11u603repro
 
 ### `genEnumVarLocatedConst262`
 - commits: abc224801
@@ -28152,6 +28154,14 @@ laws with cases in the gate: 2905.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
+### `spliceConnPath603`
+- commits: none on this branch
+- pass: r11u603repro (verified by v11u603repro)
+- switches: R11U603_SPLICECONN_OFF R11V603_ELSEIFNUM_OFF
+- source: src/ModuleEmit.cpp(5)
+- cases in the gate (tests/probe/): r11u603repro/cases/elseloop/e10_named_if_in_unnamed_if r11u603repro/cases/elseloop/e11_nested_inst r11u603repro/cases/elseloop/e12_nested_named_block r11u603repro/cases/elseloop/e14_region_loop r11u603repro/cases/elseloop/e15_elseif_loop r11u603repro/cases/elseloop/e16_two_level_unnamed r11u603repro/cases/elseloop/e17_then_begin_loop r11u603repro/cases/elseloop/e1_bare_else_loop r11u603repro/cases/elseloop/e20_gate_named_block r11u603repro/cases/elseloop/e21_operand_conn r11u603repro/cases/elseloop/e22_gate_named_if_loop r11u603repro/cases/elseloop/e23_iface_port r11u603repro/cases/elseloop/e2_begin_else_loop r11u603repro/cases/elseloop/e3_bare_if_loop r11u603repro/cases/elseloop/e4_noif_loop r11u603repro/cases/elseloop/e6_gate_in_loop r11u603repro/cases/elseloop/e8_named_if_loop r11u603repro/cases/elseloop/e9_unnamed_loop_in_if v11u603repro/cases/held/c01_positional v11u603repro/cases/held/c02_implicit_dotstar v11u603repro/cases/held/c03_unconn_const v11u603repro/cases/held/c04_concat_parts v11u603repro/cases/held/c05_genvar_bitsel_array v11u603repro/cases/held/c06_inner_wire v11u603repro/cases/held/c07_param_override v11u603repro/cases/held/c08_inout v11u603repro/cases/held/c09_iface_modport v11u603repro/cases/held/c10_iface_passthru v11u603repro/cases/held/c11_hier_actual v11u603repro/cases/held/c12_struct_elem v11u603repro/cases/held/c13_generate_region_unnamed v11u603repro/cases/held/d01_elseif_in_hoisted_loop_gate v11u603repro/cases/held/d02_elseif_in_hoisted_loop_inst v11u603repro/cases/held/d04_elseif_gate_noloop v11u603repro/cases/held/d05_hoisted_loop_gate_unnamed_if v11u603repro/cases/held/d06_inner_splice_only v11u603repro/cases/held/d07_gate_named_in_hoisted v11u603repro/cases/held/d08_gate_in_elseif_named_blk v11u603repro/cases/held/d09_inst_in_elseif_named_blk v11u603repro/cases/held/d10_elseif_in_loop_gate_nosplice v11u603repro/cases/held/d11_elseif_in_loop_inst_nosplice v11u603repro/cases/held/d12_elsebeginif_in_loop_gate_nosplice v11u603repro/cases/held/d13_elseif_inst_top v11u603repro/cases/held/d14_elseif3_inst_top v11u603repro/cases/held/d16_elseif_named_inst v11u603repro/cases/held/d21_elseif_in_named_loop_inst2 v11u603repro/cases/held/g02_gate_array v11u603repro/cases/held/g03_udp v11u603repro/cases/held/g04_gate_no_loop v11u603repro/cases/held/h03_unnamed_loop_body v11u603repro/cases/held/h04_if_single_inst v11u603repro/cases/held/h05_two_children v11u603repro/cases/held/h07_false_arm v11u603repro/cases/held/h08_three_deep v11u603repro/cases/held/h09_hoist_in_named_in_hoist v11u603repro/cases/held/h10_param_per_inst v11u603repro/cases/held/h11_same_mod_twice v11u603repro/cases/held/h12_mod_in_hoisted v11u603repro/cases/held/h13_three_levels_child_gen v11u603repro/cases/held/n01_second_cond v11u603repro/cases/held/n02_cond_after_loop v11u603repro/cases/held/n03_elseif_chain3 v11u603repro/cases/held/n04_elseif_chain3_else v11u603repro/cases/held/n05_mixed_named v11u603repro/cases/held/n06_elseif_gate v11u603repro/cases/held/n07_gate_genblk_genblk v11u603repro/cases/held/n12_second_cond_elseif_bare v11u603repro/cases/held/n13_named_then_elseif v11u603repro/cases/held/n14_first_cond_elseif v11u603repro/cases/held/r01_other_refs v11u603repro/cases/held/s01_two_dut_tops
+- cases in the evidence (tools/probe/): r11u603repro/cases/elseloop/e13_highconn_forms/dut.sv r11u603repro/cases/elseloop/e18_elseif_bare_loop/dut.sv r11u603repro/cases/elseloop/e19_notrig_sibling/dut.sv r11u603repro/cases/elseloop/e5_named_block_in_unnamed_if/dut.sv r11u603repro/cases/elseloop/e7_case_default_loop/dut.sv v11u603repro/cases/d03_elsebeginif_in_hoisted_loop_gate/dut.sv v11u603repro/cases/d15_elseif_bare_inst/dut.sv v11u603repro/cases/d17_elseif_second_cond/dut.sv v11u603repro/cases/d18_elseif_bare_gate/dut.sv v11u603repro/cases/d19_elseif_iface_inst/dut.sv v11u603repro/cases/g01_gate_terms/dut.sv v11u603repro/cases/h01_case_item/dut.sv v11u603repro/cases/h02_case_default_begin/dut.sv v11u603repro/cases/h06_loop_and_inst/dut.sv v11u603repro/cases/landing/y01_case_item_begin_loop/dut.sv v11u603repro/cases/landing/y02_case_default_begin_loop/dut.sv v11u603repro/cases/landing/y03_case_item_bare_loop/dut.sv v11u603repro/cases/landing/y04_case_item_named_block/dut.sv v11u603repro/cases/landing/y05_case_in_else/dut.sv v11u603repro/cases/landing/y06_case_second_construct/dut.sv v11u603repro/cases/landing/y07_loop2d_in_else/dut.sv v11u603repro/cases/landing/y08_loop_in_loop_if/dut.sv v11u603repro/cases/landing/y09_named_in_if_in_loop/dut.sv v11u603repro/cases/landing/y10_inst_array_in_hoisted_loop/dut.sv v11u603repro/cases/landing/y11_two_insts_in_loop/dut.sv v11u603repro/cases/landing/y12_net_of_removed_block/dut.sv v11u603repro/cases/landing/y13_hier_into_sibling_scope/dut.sv v11u603repro/cases/landing/y14_generate_region_genvar_outside/dut.sv v11u603repro/cases/landing/y15_iface_inst_in_hoisted_loop/dut.sv v11u603repro/cases/landing/y16_iface_then_module_port/dut.sv v11u603repro/cases/landing/y17_iface_in_interface_loop/dut.sv v11u603repro/cases/landing/y18_child_two_arms/dut.sv v11u603repro/cases/landing/y19_child_in_parent_hoisted_both/dut.sv v11u603repro/cases/landing/y20_both_arms_loops/dut.sv v11u603repro/cases/landing/y21_unnamed_if_in_named_if/dut.sv v11u603repro/cases/landing/y22_named_if_unnamed_else/dut.sv v11u603repro/cases/landing/y23_gate_and_inst_in_loop/dut.sv v11u603repro/cases/landing/y24_loop_step2_expr_conn/dut.sv v11u603repro/cases/n08_second_cond_elseif_loop/dut.sv v11u603repro/cases/n09_second_cond_elseif3/dut.sv v11u603repro/cases/n10_third_cond_elseif/dut.sv v11u603repro/cases/n11_second_cond_elseif_gate/dut.sv
+
 ### `splitPortIntRedeclLogicTs180`
 - commits: 1a91673d9 a3a626246
 - pass: r11u180repro (verified by v11u180repro)
@@ -35068,6 +35078,7 @@ lists it under the law).
 | r11u59repro |  | `patElabNoMask59` | 0 | 6 |
 | r11u5repro |  |  | 2 | 1 |
 | r11u600repro |  | `genericMpHeaderIsGeneric600` `pvHdrPortNetOncePerView600` `pvMultiParamFoldsDefault600` | 44 | 8 |
+| r11u603repro |  | `spliceConnPath603` | 18 | 5 |
 | r11u60repro |  | `modDefImportPkgSelFlat60` | 2 | 6 |
 | r11u61repro |  | `elabModOwnEnumBinFold61` `elabUnpStructOperandWidth61` | 1 | 5 |
 | r11u62repro |  | `ovStructActualOwnEnc62` | 0 | 3 |
@@ -35528,6 +35539,7 @@ lists it under the law).
 | v11u598repro | r11u598repro | `incDecBlkLocalInOpaqueBody598` `methRecvIdxBare598` | 37 | 26 |
 | v11u599repro | r11u599repro | `ctorLeadStmtKept599` | 62 | 31 |
 | v11u600repro | r11u600repro | `genericMpHeaderIsGeneric600` `pvHdrPortNetOncePerView600` `pvMultiParamFoldsDefault600` | 50 | 52 |
+| v11u603repro | r11u603repro | `spliceConnPath603` | 53 | 37 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |

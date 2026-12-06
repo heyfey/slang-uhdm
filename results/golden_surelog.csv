@@ -457,8 +457,8 @@ ElabParam,default,CMP_EQUAL,,,equal
 ElabParam,testflags,CMP_EQUAL,,,equal
 ElabSysCall,default,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
 ElabSysCall,testflags,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
-ElseLoopGenerate,default,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
-ElseLoopGenerate,testflags,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
+ElseLoopGenerate,default,CMP_EQUAL,,,equal
+ElseLoopGenerate,testflags,CMP_EQUAL,,,equal
 EmptyAssign,default,CMP_EQUAL,,,equal
 EmptyAssign,testflags,CMP_EQUAL,,,equal
 EnumConcat,default,CMP_EQUAL,,,equal

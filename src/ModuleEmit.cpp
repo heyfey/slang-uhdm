@@ -36401,6 +36401,135 @@ static bool unsCatParamStructPat585v(const Expression& o) {
     return false;
 }
 
+// § spliceConnPath603 (r11u603) helpers; the law is stated at its site in
+// emitGenScopes (pushGenBlk9).
+// A path of the blocks being emitted, read through the pre-splice paths of
+// the enclosing hoisted blocks (the innermost, longest, match first).
+static std::string spliceConnRewrite603(const std::string& path) {
+    auto& act = spliceConnActive603();
+    for (auto it = act.rbegin(); it != act.rend(); ++it) {
+        const std::string& f = it->first;
+        if (path == f)
+            return it->second;
+        if (path.size() > f.size() && path.compare(0, f.size(), f) == 0 &&
+            path[f.size()] == '.')
+            return it->second + path.substr(f.size());
+    }
+    return path;
+}
+// An unnamed block that is the body of an `else if` branch: Surelog expands
+// the else-if as a nested conditional, so its path holds the block twice
+// (`genblk1.genblk1`, the reading of § genElseIfGateTermPath171).
+static bool spliceConnElseIf603(const GenerateBlockSymbol& blk) {
+    if (!blk.isUnnamed)
+        return false;
+    auto* gs = blk.getSyntax();
+    if (!gs)
+        return false;
+    for (const syntax::SyntaxNode* q = gs->parent; q; q = q->parent) {
+        if (q->kind == syntax::SyntaxKind::IfGenerate)
+            return q->parent && q->parent->kind == syntax::SyntaxKind::ElseClause;
+        if (q->kind != syntax::SyntaxKind::GenerateBlock)
+            return false;
+    }
+    return false;
+}
+// Every port connection ref_obj (high_conn, low_conn) and gate terminal
+// ref_obj below the emitted block `g` whose full name runs through the
+// emitted path `from` takes the pre-splice path `to` instead.
+static void spliceConnRename603(UHDM::BaseClass* g, const std::string& from,
+                                const std::string& to) {
+    auto fix = [&](const UHDM::any* a) {
+        if (!a || a->UhdmType() != UHDM::uhdmref_obj)
+            return;
+        auto* r = (UHDM::ref_obj*)a;
+        std::string fn(r->VpiFullName());
+        if (fn.size() > from.size() && fn.compare(0, from.size(), from) == 0 &&
+            fn[from.size()] == '.') {
+            r->VpiFullName(to + fn.substr(from.size()));
+            lawTrace(603, "§ spliceConnPath603", fn + " -> " + std::string(r->VpiFullName()));
+        }
+    };
+    std::function<void(const UHDM::BaseClass*)> walk = [&](const UHDM::BaseClass* o) {
+        if (!o)
+            return;
+        auto prims = [&](const UHDM::VectorOfprimitive* v) {
+            if (v)
+                for (auto* p : *v)
+                    if (p->Prim_terms() && !spliceConnDone603().count(p))
+                        for (auto* t : *p->Prim_terms())
+                            fix(t->Expr());
+        };
+        auto primArrs = [&](const UHDM::VectorOfprimitive_array* v) {
+            if (v)
+                for (auto* pa : *v)
+                    prims(pa->Primitives());
+        };
+        switch (o->UhdmType()) {
+            case UHDM::uhdmgen_scope_array: {
+                auto* ga = (const UHDM::gen_scope_array*)o;
+                if (ga->Gen_scopes())
+                    for (auto* c : *ga->Gen_scopes())
+                        walk(c);
+                break;
+            }
+            case UHDM::uhdmgen_scope: {
+                auto* gs = (const UHDM::gen_scope*)o;
+                if (gs->Modules())
+                    for (auto* c : *gs->Modules())
+                        walk(c);
+                if (gs->Interfaces())
+                    for (auto* c : *gs->Interfaces())
+                        walk(c);
+                if (gs->Gen_scope_arrays())
+                    for (auto* c : *gs->Gen_scope_arrays())
+                        walk(c);
+                prims(gs->Primitives());
+                primArrs(gs->Primitive_arrays());
+                break;
+            }
+            case UHDM::uhdmmodule_inst: {
+                auto* mi = (const UHDM::module_inst*)o;
+                if (mi->Ports())
+                    for (auto* p : *mi->Ports()) {
+                        fix(p->High_conn());
+                        fix(p->Low_conn());
+                    }
+                if (mi->Modules())
+                    for (auto* c : *mi->Modules())
+                        walk(c);
+                if (mi->Interfaces())
+                    for (auto* c : *mi->Interfaces())
+                        walk(c);
+                if (mi->Gen_scope_arrays())
+                    for (auto* c : *mi->Gen_scope_arrays())
+                        walk(c);
+                prims(mi->Primitives());
+                primArrs(mi->Primitive_arrays());
+                break;
+            }
+            case UHDM::uhdminterface_inst: {
+                auto* ii = (const UHDM::interface_inst*)o;
+                if (ii->Ports())
+                    for (auto* p : *ii->Ports()) {
+                        fix(p->High_conn());
+                        fix(p->Low_conn());
+                    }
+                if (ii->Interfaces())
+                    for (auto* c : *ii->Interfaces())
+                        walk(c);
+                if (ii->Gen_scope_arrays())
+                    for (auto* c : *ii->Gen_scope_arrays())
+                        walk(c);
+                break;
+            }
+            default:
+                break;
+        }
+    };
+    walk(g);
+}
+
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -43858,6 +43987,28 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             return;
         }
         if (genHoists9(blk, name)) {
+            // § spliceConnPath603 (the path half): the spliced block's own
+            // pre-splice path, and from it each hoisted child's.
+            std::string pre603;
+            const bool on603 = lawOn(603, "R11U603_SPLICECONN_OFF");
+            if (on603) {
+                if (auto it603 = spliceConnPre603().find(&blk);
+                    it603 != spliceConnPre603().end())
+                    pre603 = it603->second;
+                else
+                    pre603 = spliceConnRewrite603(parentFull + "." + name);
+                // v11u603 fix ELSEIFNUM (R11V603_ELSEIFNUM_OFF): the
+                // nested conditional Surelog makes of an else-if is the one
+                // generate construct of the else block, so its block is
+                // `genblk1` whatever the else block's own number (golden
+                // v1.94 tests/probe/v11u603repro n08: the second
+                // conditional's else-if body `work@dut.genblk2.genblk1.arr[1]
+                // .clk`, not `genblk2.genblk2`).
+                if (spliceConnElseIf603(blk))
+                    pre603 += "." + (fixOn(603, "R11V603_ELSEIFNUM_OFF")
+                                         ? std::string("genblk1")
+                                         : name);
+            }
             for (auto& gm : blk.members()) {
                 if (gm.kind == SymbolKind::GenerateBlockArray) {
                     auto& arr9 = gm.as<GenerateBlockArraySymbol>();
@@ -43878,6 +44029,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             lawOn(543, "R11U543_GENBLKHOISTNOTRIG_OFF"))
                             genBlkNoTrig543()[e9] =
                                 instOf543(blk, parentFull, name);
+                        if (on603)
+                            spliceConnPre603()[e9] =
+                                pre603 + "." +
+                                genResetName9(blk,
+                                              std::string(arr9.getExternalName()) +
+                                                  "[" + idx9 + "]");
                         pushGenBlk9(*e9,
                                     genResetName9(blk,
                                                   std::string(arr9.getExternalName()) +
@@ -43912,6 +44069,8 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (genHoistAny543)
                         genBlkHoistDef543()[&b9] =
                             elabOf543(blk, parentFull, name) + "." + bn543;
+                    if (on603)
+                        spliceConnPre603()[&b9] = pre603 + "." + bn543;
                     pushGenBlk9(b9,
                                 genResetName9(blk,
                                               std::string(b9.getExternalName())),
@@ -43920,7 +44079,55 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             }
             return;
         }
-        if (auto* g9 = emitBlock(blk, name, parentFull, parentObj))
+        // § spliceConnPath603 (the naming half) — a block the splice of an
+        // unnamed generate block hoisted keeps, in the full name of every
+        // port connection and gate terminal reference below it, the path it
+        // had BEFORE the splice: NetlistElaboration names a port's high_conn
+        // / low_conn ref_obj `parent->getFullPathName() + "." + sig`
+        // (third_party/Surelog/src/DesignCompile/NetlistElaboration.cpp:1290,
+        // 1375, 1702, 3123) during elaborateAllModules_, and
+        // reduceUnnamedBlocks_ (DesignElaboration.cpp:204, 3054) splices the
+        // block out only afterwards; the gen scopes, instances and nets are
+        // named from the tree after the splice.  Golden v1.94: `if (C)
+        // begin for (...) begin : arr  dff r(.clk(clk), ...); end end` names
+        // `work@dut.genblk1.arr[0].clk` / `...genblk1.arr[0].r.clk` under
+        // gen scope `work@dut.arr[0]` (ElseLoopGenerate, the bare else arm
+        // Surelog #4348 now unrolls); an else-if body is two levels
+        // (`genblk1.genblk1`), two spliced levels compose.  Only the ref_obj
+        // that IS the connection (a select, an operand, a member keeps its
+        // name).  Grid tools/probe/r11u603repro/cases/elseloop.
+        std::string pre603;
+        if (auto it603 = spliceConnPre603().find(&blk);
+            it603 != spliceConnPre603().end() &&
+            it603->second != parentFull + "." + name &&
+            lawOn(603, "R11U603_SPLICECONN_OFF"))
+            pre603 = it603->second;
+        // v11u603 fix ELSEIFBODY (R11V603_ELSEIFBODY_OFF): an unnamed
+        // else-if body that stays in the tree is spliced too (Surelog
+        // expands the else-if as a nested conditional, so the body's
+        // pre-splice path holds it twice), so its port connections and gate
+        // terminals take `<pre-splice parent>.genblkN.genblkN` like a
+        // hoisted else-if body's (golden v1.94 tests/probe/v11u603repro
+        // d13 `work@dut.genblk1.genblk1.r.clk`, d11 in a loop
+        // `work@dut.arr[0].genblk1.genblk1.r.clk`, d02 below a hoisted loop
+        // `work@dut.genblk1.arr[0].genblk1.genblk1.r.clk`; the named body
+        // d16 keeps one level; the inner block is `genblk1`, fix ELSEIFNUM).
+        // Gates an older law named stay its.
+        else if (spliceConnElseIf603(blk) &&
+                 lawFixOn(603, "R11V603_ELSEIFBODY_OFF") &&
+                 lawOn(603, "R11U603_SPLICECONN_OFF"))
+            pre603 = spliceConnRewrite603(parentFull + "." + name) + "." +
+                     (fixOn(603, "R11V603_ELSEIFNUM_OFF") ? std::string("genblk1")
+                                                         : name);
+        if (!pre603.empty())
+            spliceConnActive603().push_back({parentFull + "." + name, pre603});
+        auto* g9 = emitBlock(blk, name, parentFull, parentObj);
+        if (!pre603.empty()) {
+            spliceConnActive603().pop_back();
+            if (g9)
+                spliceConnRename603(g9, parentFull + "." + name, pre603);
+        }
+        if (g9)
             out->push_back(g9);
     };
     // Surelog's genblk<N> numbering at MODULE scope also counts UNNAMED
@@ -49906,6 +50113,22 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                 primArrs = s.MakePrimitive_arrayVec();
             primArrs->push_back(ga);
         }
+    }
+    // § spliceConnPath603 — the gates whose terminals an older law already
+    // named by the elaboration path (§ genElseIfGateTermPath171,
+    // § genElseBeginIfDepth176, § genBlkHoistTermPath543) are left to it:
+    // that path can begin with the emitted one when the spliced block and
+    // its hoisted child share a name (`genblk1`), so it is recorded, not
+    // re-read (probe r11u176repro GE/e03: `work@dut.genblk1.genblk1.c`).
+    if (topView && termScope171 != prefix) {
+        if (prims)
+            for (auto* p603 : *prims)
+                spliceConnDone603().insert(p603);
+        if (primArrs)
+            for (auto* pa603 : *primArrs)
+                if (auto* v603 = ((UHDM::primitive_array*)pa603)->Primitives())
+                    for (auto* p603 : *v603)
+                        spliceConnDone603().insert(p603);
     }
     if (m->UhdmType() == UHDM::uhdmmodule_inst) {
         auto* mi9 = (UHDM::module_inst*)m;

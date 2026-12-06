@@ -1163,8 +1163,8 @@ genfor_unit_param_bound,default,CMP_EQUAL,,,equal
 genfor_unit_param_bound,testflags,CMP_EQUAL,,,equal
 genif_array_comb_slice_write_child_inst,default,CMP_EQUAL,,,equal
 genif_array_comb_slice_write_child_inst,testflags,CMP_EQUAL,,,equal
-genif_else_bare_loop,default,STRICT_NOTEQUAL,differ:fullname(12),,differ:fullname(12)
-genif_else_bare_loop,testflags,STRICT_NOTEQUAL,differ:fullname(12),,differ:fullname(12)
+genif_else_bare_loop,default,CMP_EQUAL,,,equal
+genif_else_bare_loop,testflags,CMP_EQUAL,,,equal
 GenIfInside,default,CMP_EQUAL,,,equal
 GenIfInside,testflags,CMP_EQUAL,,,equal
 genloop_comb_unpacked_elem_slice_write,default,CMP_EQUAL,,,equal

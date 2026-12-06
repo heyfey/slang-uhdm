@@ -1520,4 +1520,26 @@ inline int& methRecvIdxDepth598() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 603
+// § spliceConnPath603 (r11u603, R11U603_SPLICECONN_OFF; grid and evidence
+// tools/probe/r11u603repro) — every generate block the splice of an unnamed
+// block hoists (or that sits below one), mapped to its PRE-SPLICE path: the
+// path NetlistElaboration read off getFullPathName while the spliced block
+// was still in the instance tree.  `spliceConnActive603` holds the
+// {emitted path, pre-splice path} pairs of the blocks being emitted, so a
+// nested splice composes its path through them.
+inline std::map<const void*, std::string>& spliceConnPre603() {
+    static std::map<const void*, std::string> v;
+    return v;
+}
+// The primitives whose terminals an older law named by the elaboration path.
+inline std::set<const void*>& spliceConnDone603() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::vector<std::pair<std::string, std::string>>& spliceConnActive603() {
+    static std::vector<std::pair<std::string, std::string>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
