@@ -53372,6 +53372,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                 }
             }
+            // § bitsAnonTypeFoldSpansType604 (r11u604, R11U604_BITSANON_OFF;
+            // grid tests/probe/r11u604repro/cases/B) — `$bits` of an
+            // ANONYMOUS struct or union type folds to a constant spanned at
+            // the TYPE argument, from its keyword to the end of the type
+            // (packed dimensions included), not at the call.  Surelog v1.94
+            // (commit 044dab47ad, "Fold $bits of an anonymous struct / union
+            // type"): CompileHelper::compileBits
+            // (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:
+            // 6083-6107) compiles a Data_type argument whose child is a
+            // Struct_union with compileTypespec, sizes it and mints the
+            // constant with `fC->populateCoreMembers(Expression, Expression,
+            // c)` over the Data_type node.  Golden: b01 struct, b02 union,
+            // b05 with packed dimensions (the dimensions are in the span),
+            // b06 in a continuous assign, b07 a typed localparam, b09 an
+            // operand, b10 an unpacked struct, b11 `packed signed`; a
+            // typedef name (b03), a keyword vector type (b04) and a variable
+            // (b08) keep the spans of the older laws.
+            std::optional<SourceRange> bitsAnonSpan604;
+            if (name == "$bits" && call.arguments().size() == 1) {
+                auto& a604 = stripImplicitConv(*call.arguments()[0]);
+                if (a604.kind == ExpressionKind::DataType && a604.syntax &&
+                    (a604.syntax->kind == syntax::SyntaxKind::StructType ||
+                     a604.syntax->kind == syntax::SyntaxKind::UnionType) &&
+                    lawOn(604, "R11U604_BITSANON_OFF")) {
+                    bitsAnonSpan604 = a604.syntax->sourceRange();
+                    lawTrace(604, "§ bitsAnonTypeFoldSpansType604", name);
+                }
+            }
             // Built-in METHOD calls (e.first(), arr.size(): no leading $)
             // become hier_path shapes - not yet supported.
             if (name.empty() || name[0] != '$') {
@@ -56004,7 +56032,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     c->VpiValue("UINT:" + digits);
                     c->VpiConstType(vpiUIntConst);
                     if (!localParamArg)
-                        setLoc(c, kwSpan131);  // § sysCallKwTypeArgNameSpan131
+                        setLoc(c, bitsAnonSpan604 ? *bitsAnonSpan604
+                                                  : kwSpan131);  // § sysCallKwTypeArgNameSpan131, § bitsAnonTypeFoldSpansType604
                     if (forceConstParent ||
                         (!suppressConstParent && parent &&
                          (parent->UhdmType() == UHDM::uhdmoperation ||
@@ -56022,7 +56051,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     c->VpiConstType(vpiUIntConst);
                     // The elab localparam-$bits fold is loc-less.
                     if (!localParamArg)
-                        setLoc(c, kwSpan131);  // § sysCallKwTypeArgNameSpan131
+                        setLoc(c, bitsAnonSpan604 ? *bitsAnonSpan604
+                                                  : kwSpan131);  // § sysCallKwTypeArgNameSpan131, § bitsAnonTypeFoldSpansType604
                     if (forceConstParent ||
                         (!suppressConstParent && parent &&
                          (parent->UhdmType() == UHDM::uhdmoperation ||

@@ -203,8 +203,8 @@ BindModuleWithOutputPorts,default,CMP_EQUAL,,,equal
 BindModuleWithOutputPorts,testflags,CMP_EQUAL,,,equal
 bit_typed_memory_genscope,default,CMP_NOTEQUAL,decompile:,,
 bit_typed_memory_genscope,testflags,CMP_NOTEQUAL,decompile:,,
-bits_anon_struct,default,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
-bits_anon_struct,testflags,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
+bits_anon_struct,default,CMP_EQUAL,,,equal
+bits_anon_struct,testflags,CMP_EQUAL,,,equal
 bits_cfg_struct,default,CMP_NOTEQUAL,decompile:,,
 bits_cfg_struct,testflags,CMP_NOTEQUAL,decompile:,,
 bits_hier_ref_assert,default,CMP_EQUAL,,,equal
@@ -1541,8 +1541,8 @@ iface_port_void_method_member_write,default,CMP_NOTEQUAL,decompile:,,
 iface_port_void_method_member_write,testflags,CMP_NOTEQUAL,decompile:,,
 iface_samename_port,default,CMP_EQUAL,,,equal
 iface_samename_port,testflags,CMP_EQUAL,,,equal
-iface_scalar_localparam,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-iface_scalar_localparam,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+iface_scalar_localparam,default,CMP_EQUAL,,,equal
+iface_scalar_localparam,testflags,CMP_EQUAL,,,equal
 iface_sig_in_child_port,default,CMP_EQUAL,,,equal
 iface_sig_in_child_port,testflags,CMP_EQUAL,,,equal
 iface_struct_field,default,CMP_EQUAL,,,equal
@@ -1551,8 +1551,8 @@ iface_struct_field_bitselect,default,CMP_EQUAL,,,equal
 iface_struct_field_bitselect,testflags,CMP_EQUAL,,,equal
 iface_struct_field_param_width,default,CMP_NOTEQUAL,decompile:,,
 iface_struct_field_param_width,testflags,CMP_NOTEQUAL,decompile:,,
-iface_struct_field_partsel,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-iface_struct_field_partsel,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+iface_struct_field_partsel,default,CMP_EQUAL,,,equal
+iface_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,default,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,testflags,CMP_EQUAL,,,equal
 iface_unpacked_signal,default,CMP_EQUAL,,,equal

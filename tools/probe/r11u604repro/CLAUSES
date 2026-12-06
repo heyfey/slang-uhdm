@@ -1,0 +1,49 @@
+# Clause table of pass 604 (tools/probe/r11u604repro/README.md).  A B pair:
+# golden v1.94 moves the object on the first case and not on the second, or,
+# for an order clause, the two cases differ in the order alone and golden's
+# span follows the order.  Direction: golden = Surelog.
+ifacePortReadMovesParamValue604 | B | a read of the port's parameter in a generate-for condition moves the interface instance's value to the read | tests/probe/r11u604repro/cases/L/l01_genfor_lp | tests/probe/r11u604repro/cases/L/m01_genfor_lit
+ifacePortReadMovesParamValue604 | B | a read in a generate-if condition moves it | tests/probe/r11u604repro/cases/L/l04_genif_p | tests/probe/r11u604repro/cases/L/m02_genif_lit
+ifacePortReadMovesParamValue604 | B | a read in a packed dimension of a declaration moves it | tests/probe/r11u604repro/cases/L/l05_range_lp | tests/probe/r11u604repro/cases/L/m03_range_lit
+ifacePortReadMovesParamValue604 | B | a read in a continuous assign does not move it (ignored member) | tests/probe/r11u604repro/cases/L/l47_lpinit_expr | tests/probe/r11u604repro/cases/L/l42_assign_rhs
+ifacePortReadMovesParamValue604 | B | a read in a procedural block does not move it (ignored member) | tests/probe/r11u604repro/cases/L/l47_lpinit_expr | tests/probe/r11u604repro/cases/L/l09_always_lp
+ifacePortReadMovesParamValue604 | B | a two-element read only: a member chain port.CFG.W does not move it | tests/probe/r11u604repro/cases/L/m08_flat | tests/probe/r11u604repro/cases/L/m07_chain
+ifacePortReadMovesParamValue604 | B | the port is connected to an interface instance of the reader's parent, not to a port of the parent | tests/probe/r11u604repro/cases/L/m09_direct_gchild | tests/probe/r11u604repro/cases/L/l38_passthrough
+ifacePortReadMovesParamValue604 | B | readers are the instances in the interface's own scope; a reader in a generate block of that scope does not move it | tests/probe/r11u604repro/cases/L/l01_genfor_lp | tests/probe/r11u604repro/cases/L/m15_reader_in_genblk
+ifacePortReadMovesParamValue604 | B | a read in a generate branch that is not elaborated does not move it | tests/probe/r11u604repro/cases/L/m10_taken_branch | tests/probe/r11u604repro/cases/L/l41_untaken_branch
+ifacePortReadMovesParamValue604 | B | order within a scope: packed dimensions before generate constructs (range then genfor: genfor wins) | tests/probe/r11u604repro/cases/L/l10_two_reads_range_genfor | tests/probe/r11u604repro/cases/L/l11_two_reads_genfor_range
+ifacePortReadMovesParamValue604 | B | order within a scope: packed dimensions before generate constructs (genif and range in both orders: genif wins) | tests/probe/r11u604repro/cases/L/l17_genif_then_range | tests/probe/r11u604repro/cases/L/l18_range_then_genif
+ifacePortReadMovesParamValue604 | B | order among generate constructs: source order (the later wins) | tests/probe/r11u604repro/cases/L/l21_genfor_then_genif | tests/probe/r11u604repro/cases/L/l22_genif_then_genfor
+ifacePortReadMovesParamValue604 | B | order within a scope: localparam initializers before packed dimensions (both orders: the dimension wins) | tools/probe/r11u604repro/residue/L/l33_range_then_lpinit | tools/probe/r11u604repro/residue/L/l34_lpinit_then_range
+ifacePortReadMovesParamValue604 | B | order among readers: instantiation order (the later reader wins) | tests/probe/r11u604repro/cases/L/l12_two_children | tests/probe/r11u604repro/cases/L/l25_two_children_rev
+ifacePortReadMovesParamValue604 | B | order inside a generate block: its dimensions before the generate constructs after it, the block as a whole at its place | tests/probe/r11u604repro/cases/L/l53_genblk_range_then_genfor | tests/probe/r11u604repro/cases/L/l54_genblk_range_then_toprange
+ifacePortReadMovesParamValue604 | B | a loop reads its condition last (after its step and its body) | tests/probe/r11u604repro/cases/L/l45_cond_and_step | tests/probe/r11u604repro/cases/L/l43_genfor_step
+ifacePortReadMovesParamValue604 | B | an else-if condition is read when the if before it is false | tests/probe/r11u604repro/cases/L/l50_elseif | tests/probe/r11u604repro/cases/L/l04_genif_p
+ifacePortReadMovesParamValue604 | B | the full name of the value's ref_typespec drops under a binary operator, stays for a bare condition | tests/probe/r11u604repro/cases/L/m12_genif_op_lp | tests/probe/r11u604repro/cases/L/l44_genif_alone_lp
+ifacePortReadMovesParamValue604 | B | parentheses around the read are transparent | tests/probe/r11u604repro/cases/L/m18_paren | tests/probe/r11u604repro/cases/L/l01_genfor_lp
+ifacePortReadMovesParamValue604 | A | an unpacked dimension read (golden: the value's ref_typespec takes the variable's name) abstains for the parameter | tools/probe/r11u604repro/residue/L/l26_unpacked_dim
+ifacePortReadMovesParamValue604 | A | a read in a typedef abstains | tools/probe/r11u604repro/residue/L/l27_typedef
+ifacePortReadMovesParamValue604 | A | a read in an instance's parameter override abstains | tools/probe/r11u604repro/residue/L/l08_override_lp
+ifacePortReadMovesParamValue604 | A | a generic interface port abstains | tools/probe/r11u604repro/residue/L/l37_generic_port
+ifacePortReadMovesParamValue604 | A | a reader connected with .* abstains | tools/probe/r11u604repro/residue/L/m13_wildcard
+ifacePortReadMovesParamValue604 | A | an interface instance not declared directly in a module body abstains (golden moves it) | tools/probe/r11u604repro/residue/L/m14_iface_in_genblk
+ifacePortReadMovesParamValue604 | A | a localparam initializer inside a generate block abstains | tools/probe/r11u604repro/residue/L/m16_lpinit_in_genblk
+bitsAnonTypeFoldSpansType604 | B | the argument is an anonymous struct type (against a typedef name) | tests/probe/r11u604repro/cases/B/b01_struct | tests/probe/r11u604repro/cases/B/b03_typedef
+bitsAnonTypeFoldSpansType604 | B | the argument is an anonymous union type (against a typedef name) | tests/probe/r11u604repro/cases/B/b02_union | tests/probe/r11u604repro/cases/B/b03_typedef
+bitsAnonTypeFoldSpansType604 | B | the span is the type's own: its packed dimensions are in it | tests/probe/r11u604repro/cases/B/b05_struct_dims | tests/probe/r11u604repro/cases/B/b01_struct
+bitsAnonTypeFoldSpansType604 | B | a keyword vector type keeps the older span (§ sysCallKwVecTypeArg548) | tests/probe/r11u604repro/cases/B/b01_struct | tests/probe/r11u604repro/cases/B/b04_logic_type
+bitsAnonTypeFoldSpansType604 | B | a variable of an anonymous struct type keeps the call's span | tests/probe/r11u604repro/cases/B/b01_struct | tests/probe/r11u604repro/cases/B/b08_expr_arg
+escIdNewlineEndSameLine604 | B | the escaped identifier ends at a newline (against a space) | tests/probe/r11u604repro/cases/E/e02_decl_nl | tests/probe/r11u604repro/cases/E/e03_decl_sp
+escIdNewlineEndSameLine604 | B | the width is the name's length + 6 (an 18-character name) | tests/probe/r11u604repro/cases/E/e05_long_nl | tests/probe/r11u604repro/cases/E/e02_decl_nl
+escIdNewlineEndSameLine604 | A | the continuous assign that ends with such an identifier keeps slang's end (golden ends it at the identifier's moved end) | tools/probe/r11u604repro/residue/E/e06_ref_nl
+# Verifier (tools/probe/v11u604repro/README.md): the v-fixes' clauses and the held-out gaps.
+ifacePortReadMovesParamValue604 | B | (v-fix READERKIND) the elements of an instance array read like a module instance, in instantiation order | tests/probe/v11u604repro/cases/R/r_array_after | tests/probe/v11u604repro/cases/R/r_array_before
+ifacePortReadMovesParamValue604 | B | (v-fix READERKIND) an interface instance with an interface port reads like a module instance, in instantiation order | tools/probe/v11u604repro/residue/R/r_iface_reader_after | tools/probe/v11u604repro/residue/R/r_iface_reader_before
+ifacePortReadMovesParamValue604 | B | (v-fix READERKIND) a program instance reads like a module instance, in instantiation order | tools/probe/v11u604repro/residue/R/r_program_after | tools/probe/v11u604repro/residue/R/r_program_before
+ifacePortReadMovesParamValue604 | B | (v-fix NONANSI) a reader whose port list is not ANSI reads nothing | tools/probe/v11u604repro/residue/N/k_nonansi_alone_range | tests/probe/v11u604repro/cases/N/n_ansi_alone_range
+ifacePortReadMovesParamValue604 | B | (v-fix PORTDIMORDER) the port header's packed dimensions are read after the localparam initializers | tests/probe/v11u604repro/cases/P/p_portdim_lp | tests/probe/v11u604repro/cases/P/p_lp_alone
+ifacePortReadMovesParamValue604 | A | a winning read under a unary operator, a cast or a concatenation abstains (golden moves the value there) | tools/probe/v11u604repro/residue/K/e_unary | tools/probe/v11u604repro/residue/K/e_cast
+ifacePortReadMovesParamValue604 | A | a read in a function of the reader abstains (golden ignores it and moves the value to the read before) | tools/probe/v11u604repro/residue/K/k_func_after
+ifacePortReadMovesParamValue604 | A | an abstained read after a handled one abstains the whole parameter (golden keeps the handled read, or moves to a case item / a generate-block localparam) | tools/probe/v11u604repro/residue/A/a_last_unpacked | tools/probe/v11u604repro/residue/A/a_last_case_item
+escIdNewlineEndSameLine604 | B | the width is the name's length + 6 for every length (the `#~@` pair Surelog's preprocessor writes around the name) | tests/probe/v11u604repro/cases/E/e_len1 | tests/probe/v11u604repro/cases/E/e_len30
+escIdNewlineEndSameLine604 | A | (v-fix ESCNLOWN) only the identifier's own span: a parent that ends with it (operation, continuous assign) keeps slang's end (golden: the identifier's moved end) | tools/probe/v11u604repro/residue/E/e_ref_in_op | tools/probe/v11u604repro/residue/E/e_ref_in_op2

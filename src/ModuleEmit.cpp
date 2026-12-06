@@ -67304,6 +67304,10 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // Declaration-style (home) views carry Instance/DefFile/DefLineNo; a
     // reference-style port view (work@top.m0.bus, col 0) omits them.
     if (!portView) {
+        // § ifacePortReadMovesParamValue604 — the record (law at
+        // UhdmExporter::ifacePortReadMovesParamValue604).
+        if (!nestedIfaceView)
+            ifaceHomeInst604()[iface] = &inst;
         iface->Instance(parentM);
         iface->VpiDefFile(fullFilePath(def.location));
         iface->VpiDefLineNo((int32_t)sm->getLineNumber(def.location));

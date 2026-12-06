@@ -117,8 +117,8 @@ BitPartSelect,default,CMP_EQUAL,,,equal
 BitPartSelect,testflags,CMP_EQUAL,,,equal
 BitRanges,default,CMP_EQUAL,,,equal
 BitRanges,testflags,CMP_EQUAL,,,equal
-BitsAnonStruct,default,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
-BitsAnonStruct,testflags,STRICT_NOTEQUAL,differ:col(3),,differ:col(3)
+BitsAnonStruct,default,CMP_EQUAL,,,equal
+BitsAnonStruct,testflags,CMP_EQUAL,,,equal
 BitsArray,default,CMP_EQUAL,,,equal
 BitsArray,testflags,CMP_EQUAL,,,equal
 BitSelect,default,CMP_EQUAL,,,equal
@@ -489,8 +489,8 @@ EnumWideConcatValue,default,CMP_EQUAL,,,equal
 EnumWideConcatValue,testflags,CMP_EQUAL,,,equal
 Escape,default,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
 Escape,testflags,SLANG_REJECT,third_party/Surelog/tests/Escape/top.v:13:12: error: unknown class or package 'uvm_resource_db',,
-EscapedIdNewlineEdgePath,default,STRICT_NOTEQUAL,differ:endline(9),,differ:endline(9)
-EscapedIdNewlineEdgePath,testflags,STRICT_NOTEQUAL,differ:endline(8),,differ:endline(8)
+EscapedIdNewlineEdgePath,default,CMP_EQUAL,,,equal
+EscapedIdNewlineEdgePath,testflags,CMP_EQUAL,,,equal
 EvalFunc,default,CMP_EQUAL,,,equal
 EvalFunc,testflags,CMP_EQUAL,,,equal
 EvalFuncArray,default,SLANG_REJECT,third_party/Surelog/tests/EvalFuncArray/dut.sv:15:25: error: identifier 'InfoTypes' is declared after the invocation of the current constant,,
@@ -669,8 +669,8 @@ GenForBitsTypeParamNested,default,CMP_EQUAL,,,equal
 GenForBitsTypeParamNested,testflags,CMP_EQUAL,,,equal
 GenForDec,default,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: error: use of undeclared identifier 'i',,
 GenForDec,testflags,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: error: use of undeclared identifier 'i',,
-GenForIfaceLocalparamBound,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-GenForIfaceLocalparamBound,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+GenForIfaceLocalparamBound,default,CMP_EQUAL,,,equal
+GenForIfaceLocalparamBound,testflags,CMP_EQUAL,,,equal
 GenForIfaceLocalparamNestedGen,default,CMP_NOTEQUAL,decompile:,,
 GenForIfaceLocalparamNestedGen,testflags,CMP_NOTEQUAL,decompile:,,
 GenForStructParamBound,default,CMP_NOTEQUAL,decompile:,,
@@ -873,8 +873,8 @@ InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
 InterfacePortMethodCall,default,CMP_NOTEQUAL,decompile:,,
 InterfacePortMethodCall,testflags,CMP_NOTEQUAL,decompile:,,
-InterfacePortParamGenerate,default,STRICT_NOTEQUAL,differ:line(4),,differ:line(4)
-InterfacePortParamGenerate,testflags,STRICT_NOTEQUAL,differ:line(4),,differ:line(4)
+InterfacePortParamGenerate,default,CMP_EQUAL,,,equal
+InterfacePortParamGenerate,testflags,CMP_EQUAL,,,equal
 InterfaceProcess,default,CMP_EQUAL,,,equal
 InterfaceProcess,testflags,CMP_EQUAL,,,equal
 InterfaceStructMemberPort,default,CMP_EQUAL,,,equal

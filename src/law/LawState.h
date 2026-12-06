@@ -1553,4 +1553,25 @@ inline bool& procLocalUnpackedDim602() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 604
+// § ifacePortReadMovesParamValue604 (r11u604, R11U604_IFPORTREAD_OFF; law at
+// UhdmExporter::ifacePortReadMovesParamValue604, evidence
+// tools/probe/r11u604repro) — every HOME interface_inst emitted (not a port
+// view), with its slang InstanceSymbol, for the design-final walk.
+inline std::map<const UHDM::interface_inst*, const void*>& ifaceHomeInst604() {
+    static std::map<const UHDM::interface_inst*, const void*> m;
+    return m;
+}
+
+// § escIdNewlineEndSameLine604 (r11u604, R11U604_ESCNL_OFF; law at
+// UhdmExporter::nameSpan, grid tests/probe/r11u604repro/cases/E) — the end
+// location nameSpan gives a NEWLINE-terminated escaped identifier (the
+// newline's buffer position), keyed (buffer id, offset), with the column
+// width golden adds on the START line (the name's length + 6); setLoc and
+// locKey497 read it.
+inline std::map<std::pair<uint32_t, size_t>, uint32_t>& escNlEnd604() {
+    static std::map<std::pair<uint32_t, size_t>, uint32_t> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

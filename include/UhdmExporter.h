@@ -10972,6 +10972,8 @@ private:
     void bindConnExprNets(UHDM::any* h, const slang::ast::Expression& conn);
     bool unitEnumUnresolvedHere(const slang::ast::Symbol& sym,
                                 const slang::ast::InstanceSymbol& child);
+    // § ifacePortReadMovesParamValue604 (design-final; law at the definition).
+    void ifacePortReadMovesParamValue604(UHDM::design* d);
 };
 
 } // namespace slang_uhdm

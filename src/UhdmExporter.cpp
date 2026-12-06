@@ -11,6 +11,7 @@
 
 #include "EmitHelpers.h"
 #include "slang/syntax/SyntaxTree.h"
+#include "slang/syntax/SyntaxFacts.h"
 #include "law/LawSwitch.h"
 #include "law/LawState.h"
 
@@ -8573,6 +8574,27 @@ void UhdmExporter::setLoc(UHDM::BaseClass* obj, SourceRange range) {
     if (obj->VpiFile().empty())
         obj->VpiFile(fullFilePath(range.start()));
     if (range.end() != SourceLocation::NoLocation) {
+        // § escIdNewlineEndSameLine604 — the start line, the width added
+        if (!escNlEnd604().empty())
+            if (auto e604 = escNlEnd604().find(
+                    {range.end().buffer().getId(), range.end().offset()});
+                e604 != escNlEnd604().end() &&
+                (!fixOn(604, "R11V604_ESCNLOWN_OFF") ||
+                 (range.start().buffer() == range.end().buffer() &&
+                  range.end().offset() - range.start().offset() + 5 ==
+                      e604->second))) {
+                // § escIdNewlineEndSameLine604 v-fix (v11u604,
+                // R11V604_ESCNLOWN_OFF; cases tests/probe/v11u604repro/cases/E)
+                // — only the identifier's own span (backslash + name, the
+                // width less the 5 the `#~@` pair adds): a parent that ends
+                // with it (`b & \x_y<newline>`: operation, cont_assign) keeps
+                // its end, where the key gave it its OWN start + width
+                // (4:12-4:21, golden 4:12-4:25) and only in the listings
+                // emitted after the identifier.
+                obj->VpiEndLineNo(obj->VpiLineNo());
+                obj->VpiEndColumnNo(obj->VpiColumnNo() + e604->second);
+                return;
+            }
         pp166::model().endQuery = true;
         pp166::model().endOf = range.start();
         locLineCol(range.end(), l, c);
@@ -8594,6 +8616,19 @@ void UhdmExporter::locKey497(SourceRange range, std::string& file, uint32_t (&k)
     k[0] = l;
     k[1] = c;
     file = fullFilePath(range.start());
+    // § escIdNewlineEndSameLine604 — the key reads the span setLoc writes
+    if (range.end() != SourceLocation::NoLocation && !escNlEnd604().empty())
+        if (auto e604 = escNlEnd604().find(
+                {range.end().buffer().getId(), range.end().offset()});
+            e604 != escNlEnd604().end() &&
+            (!fixOn(604, "R11V604_ESCNLOWN_OFF") ||
+             (range.start().buffer() == range.end().buffer() &&
+              range.end().offset() - range.start().offset() + 5 ==
+                  e604->second))) {
+            k[2] = l;
+            k[3] = c + e604->second;
+            return;
+        }
     if (range.end() != SourceLocation::NoLocation) {
         pp166::model().endQuery = true;
         pp166::model().endOf = range.start();
@@ -8648,6 +8683,24 @@ SourceRange UhdmExporter::nameSpan(SourceLocation loc, std::string_view name) {
             if (e146 < txt146.size() && txt146[e146] == ' ' &&
                 e146 > loc.offset() + 1)
                 return SourceRange(loc, SourceLocation(loc.buffer(), e146));
+            // § escIdNewlineEndSameLine604 (r11u604, R11U604_ESCNL_OFF) — an
+            // escaped identifier that ends at a NEWLINE (lexed since Surelog
+            // v1.94, commit 326c1d3c67 "Escaped identifier ending at a
+            // newline") keeps its end on its own line: golden's end column
+            // is the start column + the name's length + 6, the width every
+            // escaped identifier gets, where the buffer offset +6 crossed
+            // into the next lines (golden EscapedIdNewlineEdgePath `\c_d`
+            // 8:1-8:10, ours 8:1-10:1; grid cases/E e01 port, e02/e07
+            // declaration, e05 an 18-character name 2:6-2:30, e06 a
+            // reference).  The end is the newline's position, recorded with
+            // the width for setLoc.  A file line only (not a macro body).
+            if (e146 < txt146.size() &&
+                (txt146[e146] == '\n' || txt146[e146] == '\r') &&
+                e146 > loc.offset() + 1 && lawOn(604, "R11U604_ESCNL_OFF")) {
+                escNlEnd604()[{loc.buffer().getId(), e146}] =
+                    (uint32_t)name.size() + 6;
+                return SourceRange(loc, SourceLocation(loc.buffer(), e146));
+            }
         }
         return SourceRange(loc, loc + name.size() + 6);
     }
@@ -34192,6 +34245,8 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (decl587->Actual_typespec() &&
                 decl587->Actual_typespec() != rt587->Actual_typespec())
                 rt587->Actual_typespec(const_cast<UHDM::typespec*>(decl587->Actual_typespec()));
+        // § ifacePortReadMovesParamValue604 — last, on every return path.
+        ifacePortReadMovesParamValue604(d587);
         return d587;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))
@@ -38122,6 +38177,515 @@ SourceRange UhdmExporter::ifaceElemIndexRange(SourceRange range) {
     if (b >= e)
         return range;
     return SourceRange(range.start() + b, range.start() + e);
+}
+
+// § ifacePortReadMovesParamValue604 (r11u604, R11U604_IFPORTREAD_OFF; grid
+// tools/probe/r11u604repro/cases/L, cases tests/probe/r11u604repro/cases/L) —
+// A MODULE THAT READS A PARAMETER OF THE INTERFACE CONNECTED TO ITS PORT
+// (`sub.P`, `sub.L`) WHILE IT IS ELABORATED MOVES THE INTERFACE INSTANCE'S
+// VALUE OBJECT TO THE READ.  Surelog v1.94 (commit e2126aefdb, "Evaluate an
+// interface-port parameter in the connected interface instance") makes
+// CompileHelper::resolveInterfacePortMember
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:1514-1610) find
+// the interface INSTANCE connected to the port
+// (NetlistElaboration::getInterfaceInstance, NetlistElaboration.cpp:905: the
+// actual's name among the PARENT's sub-instances) and answer `getValue(name,
+// ifaceDef, ..., ifaceInst)`: the instance's own value object, which the
+// caller then locates at the read (`sub.L`, first to last token) — the same
+// object the interface instance's param_assign lists as its Rhs.  Golden's
+// Rhs of the interface instance's param_assign therefore reads the span of
+// the LAST read Surelog evaluated, and when that read is an operand of a
+// binary operator its ref_typespec is a fresh one with no full name.
+// Measured on golden v1.94 (grid L): a generate-for bound, init or step
+// (l01-l03, l28, l43), a generate-if or case condition (l04, l23, l44, l50),
+// a packed dimension of a port, variable or net (l05, l31, l39), a
+// localparam initializer (l07, l47) move it; a read in a continuous assign or
+// a procedural block (l06, l09, l42), a member chain `sub.CFG.W` (l36), a read
+// through a port passed on to a grandchild (l38) and a read in a branch that
+// is not elaborated (l41) do not.  Order (the last one wins): readers in the
+// order of their instantiation (l12, l25, l30); within one reader scope by
+// scope: its localparams, then its packed dimensions, then its generate
+// constructs in source order (l10, l11, l17-l22, l33-l35, l46, l53, l54,
+// l56), recursing into the elaborated branch; a loop reads its init, then its
+// body, its step and its condition last (l45, l49, l55); an else-if
+// condition is read only when the if before it is false (l50).  The full
+// name: dropped under a binary operator (l01, l05, l43, l47), kept when the
+// read is the whole condition or initializer (l07, l23, l28, l44).
+// Abstains (pristine bytes) for the whole parameter when a read stands where
+// the grid has no cell: an unpacked dimension (l26: golden's ref_typespec
+// takes the variable's name), a typedef (l27), an instance's parameter
+// override (l08), any other construct; a generic interface port (l37); a
+// reader connected with `.*` or by an array; an interface not declared
+// directly in a module body (m14); a winning read under another parent (unary
+// operator, an assignment).  Parentheses around the read are transparent
+// (m18).
+void UhdmExporter::ifacePortReadMovesParamValue604(UHDM::design* d) {
+    if (!d || !d->TopModules() || ifaceHomeInst604().empty() ||
+        !lawOn(604, "R11U604_IFPORTREAD_OFF"))
+        return;
+    using SK = syntax::SyntaxKind;
+    // One read: the `port.param` name node, the param, and whether the
+    // full name of the value's ref_typespec drops (1), stays (0) or is not
+    // measured (2).
+    struct Ev {
+        const syntax::SyntaxNode* site;
+        std::string param;
+        int fn;
+    };
+    // (list elements are parented at the list's owner)
+    auto parentOf = [&](const syntax::SyntaxNode* n) {
+        return n ? (const syntax::SyntaxNode*)n->parent : nullptr;
+    };
+    // The reachable home interface instances (module_inst->Interfaces()).
+    std::vector<UHDM::interface_inst*> homes;
+    std::function<void(const UHDM::any*)> walk = [&](const UHDM::any* o) {
+        if (!o)
+            return;
+        if (o->UhdmType() == UHDM::uhdmmodule_inst) {
+            auto* mi = (const UHDM::module_inst*)o;
+            if (mi->Interfaces())
+                for (auto* ii : *mi->Interfaces())
+                    homes.push_back(ii);
+            if (mi->Modules())
+                for (auto* c : *mi->Modules())
+                    walk(c);
+            if (mi->Gen_scope_arrays())
+                for (auto* c : *mi->Gen_scope_arrays())
+                    walk(c);
+        }
+        else if (o->UhdmType() == UHDM::uhdmgen_scope_array) {
+            auto* ga = (const UHDM::gen_scope_array*)o;
+            if (ga->Gen_scopes())
+                for (auto* g : *ga->Gen_scopes())
+                    walk(g);
+        }
+        else if (o->UhdmType() == UHDM::uhdmgen_scope) {
+            auto* g = (const UHDM::gen_scope*)o;
+            if (g->Modules())
+                for (auto* c : *g->Modules())
+                    walk(c);
+            if (g->Gen_scope_arrays())
+                for (auto* c : *g->Gen_scope_arrays())
+                    walk(c);
+        }
+    };
+    for (auto* t : *d->TopModules())
+        walk(t);
+
+    for (auto* iface : homes) {
+        auto hit = ifaceHomeInst604().find(iface);
+        if (hit == ifaceHomeInst604().end() || !iface->Param_assigns())
+            continue;
+        auto& inst = *(const InstanceSymbol*)hit->second;
+        auto* pscope = inst.getParentScope();
+        if (!pscope || pscope->asSymbol().kind != SymbolKind::InstanceBody)
+            continue;
+        std::set<std::string> params;
+        for (auto& m : inst.body.members())
+            if (m.kind == SymbolKind::Parameter)
+                params.insert(std::string(m.name));
+        if (params.empty())
+            continue;
+        std::vector<Ev> evs;
+        std::set<std::string> abst;
+        bool ifaceAbst = false;
+        // § ifacePortReadMovesParamValue604 v-fix (v11u604,
+        // R11V604_READERKIND_OFF; cases tests/probe/v11u604repro/cases/R) —
+        // an INTERFACE or PROGRAM instance with an interface port and an
+        // instance ARRAY (each element) read like a module instance, in the
+        // same instantiation order: golden moves the value to their read
+        // alone (r_iface_reader_alone, r_program_alone, r_array_alone) and
+        // after a module reader (r_*_after), and a module reader after them
+        // wins (r_*_before); the implementer's walk skipped them and moved
+        // the value to the earlier module reader golden does not use.
+        const bool kinds604v = fixOn(604, "R11V604_READERKIND_OFF");
+        std::vector<const InstanceSymbol*> readers604v;
+        std::function<void(const Symbol&)> addReader604v = [&](const Symbol& s) {
+            if (s.kind == SymbolKind::Instance)
+                readers604v.push_back(&s.as<InstanceSymbol>());
+            else if (s.kind == SymbolKind::InstanceArray && kinds604v)
+                for (auto* e : s.as<InstanceArraySymbol>().elements)
+                    if (e)
+                        addReader604v(*e);
+        };
+        for (auto& m : pscope->members())
+            addReader604v(m);
+        for (auto* rdp : readers604v) {
+            auto& rd = *rdp;
+            if (!rd.isModule() &&
+                !(kinds604v &&
+                  (rd.isInterface() ||
+                   rd.getDefinition().definitionKind == DefinitionKind::Program)))
+                continue;
+            const InterfacePortSymbol* port = nullptr;
+            int nconn = 0;
+            for (auto* pp : rd.body.getPortList()) {
+                if (pp->kind != SymbolKind::InterfacePort)
+                    continue;
+                auto& ip = pp->as<InterfacePortSymbol>();
+                if (ip.getConnection().first != &inst)
+                    continue;
+                ++nconn;
+                port = &ip;
+            }
+            if (!port)
+                continue;
+            if (nconn > 1 || port->isGeneric) {
+                ifaceAbst = true;
+                break;
+            }
+            // the connection is written by name or position, not `.*`
+            if (auto* hs = rd.getSyntax();
+                hs && hs->kind == SK::HierarchicalInstance) {
+                for (auto* c : hs->as<syntax::HierarchicalInstanceSyntax>().connections)
+                    if (c->kind == SK::WildcardPortConnection)
+                        ifaceAbst = true;
+            }
+            else
+                ifaceAbst = true;
+            if (ifaceAbst)
+                break;
+            auto* msyn = rd.getDefinition().getSyntax();
+            if (!msyn ||
+                !(msyn->kind == SK::ModuleDeclaration ||
+                  (kinds604v && (msyn->kind == SK::InterfaceDeclaration ||
+                                 msyn->kind == SK::ProgramDeclaration)))) {
+                ifaceAbst = true;
+                break;
+            }
+            auto& mdecl = msyn->as<syntax::ModuleDeclarationSyntax>();
+            // § ifacePortReadMovesParamValue604 v-fix (v11u604,
+            // R11V604_NONANSI_OFF; cases tests/probe/v11u604repro/cases/N) —
+            // a reader whose port list is NOT ANSI (`module rx (lk, y);
+            // chan_if lk;`) reads nothing golden moves: its range read
+            // leaves the value at the declaration (k_nonansi_alone_range
+            // against its ANSI twin n_ansi_alone_range), and an ANSI reader
+            // before it keeps the value (k_nonansi_after).
+            if (fixOn(604, "R11V604_NONANSI_OFF") &&
+                (!mdecl.header->ports ||
+                 mdecl.header->ports->kind != SK::AnsiPortList))
+                continue;
+            std::string pn(port->name);
+            // generate block syntax -> instantiated (1), not (0), both (2)
+            std::map<const syntax::SyntaxNode*, int> blk;
+            std::map<const syntax::SyntaxNode*, size_t> loops;
+            std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+                for (auto& mm : sc.members()) {
+                    if (mm.kind == SymbolKind::GenerateBlock) {
+                        auto& gb = mm.as<GenerateBlockSymbol>();
+                        if (auto* sy = gb.getSyntax()) {
+                            int v = gb.isUninstantiated ? 0 : 1;
+                            auto [it, ins] = blk.emplace(sy, v);
+                            if (!ins && it->second != v)
+                                it->second = 2;
+                        }
+                        scan(gb);
+                    }
+                    else if (mm.kind == SymbolKind::GenerateBlockArray) {
+                        auto& ga = mm.as<GenerateBlockArraySymbol>();
+                        if (auto* sy = ga.getSyntax())
+                            loops[sy] = ga.entries.size();
+                        for (auto* e : ga.entries)
+                            scan(*e);
+                    }
+                }
+            };
+            scan(rd.body);
+            // the `pn.<param>` reads under a node
+            std::function<void(const syntax::SyntaxNode*,
+                               std::vector<const syntax::SyntaxNode*>&)>
+                sites = [&](const syntax::SyntaxNode* n,
+                            std::vector<const syntax::SyntaxNode*>& out) {
+                    if (!n)
+                        return;
+                    if (n->kind == SK::ScopedName) {
+                        auto& sn = n->as<syntax::ScopedNameSyntax>();
+                        if (sn.separator.kind == parsing::TokenKind::Dot &&
+                            sn.left->kind == SK::IdentifierName &&
+                            sn.right->kind == SK::IdentifierName &&
+                            sn.left->as<syntax::IdentifierNameSyntax>()
+                                    .identifier.valueText() == pn &&
+                            params.count(std::string(
+                                sn.right->as<syntax::IdentifierNameSyntax>()
+                                    .identifier.valueText()))) {
+                            const syntax::SyntaxNode* up = n->parent;
+                            // a longer chain `sub.CFG.W` is not this read
+                            if (!(up && up->kind == SK::ScopedName &&
+                                  up->as<syntax::ScopedNameSyntax>().left.get() == n))
+                                out.push_back(n);
+                        }
+                    }
+                    for (size_t i = 0; i < n->getChildCount(); ++i)
+                        sites(n->childNode(i), out);
+                };
+            auto pname = [](const syntax::SyntaxNode* n) {
+                return std::string(n->as<syntax::ScopedNameSyntax>()
+                                       .right->as<syntax::IdentifierNameSyntax>()
+                                       .identifier.valueText());
+            };
+            auto fnOf = [&](const syntax::SyntaxNode* n) {
+                const syntax::SyntaxNode* p = n->parent;
+                // parentheses are transparent (m18: `i < (sub.L)` reads
+                // 6:27-6:32 under the `<`)
+                while (p && p->kind == SK::ParenthesizedExpression)
+                    p = p->parent;
+                if (!p)
+                    return 2;
+                if (syntax::BinaryExpressionSyntax::isKind(p->kind))
+                    return syntax::SyntaxFacts::isAssignmentOperator(p->kind) ? 2 : 1;
+                if (p->kind == SK::IfGenerate || p->kind == SK::CaseGenerate ||
+                    p->kind == SK::LoopGenerate || p->kind == SK::EqualsValueClause)
+                    return 0;
+                return 2;
+            };
+            auto emit = [&](const syntax::SyntaxNode* under) {
+                std::vector<const syntax::SyntaxNode*> v;
+                sites(under, v);
+                for (auto* n : v)
+                    evs.push_back({n, pname(n), fnOf(n)});
+            };
+            auto abstainUnder = [&](const syntax::SyntaxNode* under) {
+                std::vector<const syntax::SyntaxNode*> v;
+                sites(under, v);
+                for (auto* n : v)
+                    abst.insert(pname(n));
+            };
+            // a packed dimension read of a declaration (D phase); anything
+            // else under it abstains
+            auto declReads = [&](const syntax::SyntaxNode* decl) {
+                std::vector<const syntax::SyntaxNode*> v;
+                sites(decl, v);
+                for (auto* n : v) {
+                    bool packed = false, other = false;
+                    for (const syntax::SyntaxNode* a = n->parent; a && a != decl; a = a->parent)
+                        if (a->kind == SK::VariableDimension) {
+                            auto* pp = parentOf(a);
+                            if (pp && pp->kind == SK::Declarator)
+                                other = true;
+                            else
+                                packed = true;
+                        }
+                    if (packed && !other)
+                        evs.push_back({n, pname(n), fnOf(n)});
+                    else
+                        abst.insert(pname(n));
+                }
+            };
+            // the ANSI port header's packed dimensions
+            auto headerReads = [&]() {
+                if (auto* pl = mdecl.header->ports) {
+                    if (pl->kind == SK::AnsiPortList) {
+                        for (auto* ap : pl->as<syntax::AnsiPortListSyntax>().ports)
+                            declReads(ap);
+                    }
+                    else
+                        abstainUnder(pl);
+                }
+            };
+            // § ifacePortReadMovesParamValue604 v-fix (v11u604,
+            // R11V604_PORTDIMORDER_OFF; cases tests/probe/v11u604repro/cases/P)
+            // — the port header's packed dimensions are read with the other
+            // packed dimensions, AFTER the module's localparam initializers:
+            // golden's value sits at the port dimension when a localparam
+            // initializer reads too (p_portdim_lp against p_portdim_alone:
+            // 6:40, where the implementer's order put it at the localparam
+            // 7:22; p_lp_portdim_two_readers).  Body dimensions still come
+            // after the port's (l46, p_portdim_lp_var).
+            const bool hdrAfterLp604v = fixOn(604, "R11V604_PORTDIMORDER_OFF");
+            std::function<void(const syntax::SyntaxNode*)> genItem;
+            auto blockState = [&](const syntax::SyntaxNode* b) {
+                auto it = blk.find(b);
+                return it == blk.end() ? -1 : it->second;
+            };
+            // one scope: localparams, packed dimensions, generate constructs
+            std::function<void(std::vector<const syntax::SyntaxNode*>, bool)> scope =
+                [&](std::vector<const syntax::SyntaxNode*> mem, bool modScope) {
+                    // flatten generate regions
+                    std::vector<const syntax::SyntaxNode*> fl;
+                    for (auto* x : mem) {
+                        if (x->kind == SK::GenerateRegion) {
+                            for (auto* y : x->as<syntax::GenerateRegionSyntax>().members)
+                                fl.push_back(y);
+                        }
+                        else
+                            fl.push_back(x);
+                    }
+                    for (auto* x : fl)
+                        if (x->kind == SK::ParameterDeclarationStatement) {
+                            std::vector<const syntax::SyntaxNode*> v;
+                            sites(x, v);
+                            for (auto* n : v) {
+                                bool init = false;
+                                for (const syntax::SyntaxNode* a = n->parent; a && a != x; a = a->parent)
+                                    if (a->kind == SK::EqualsValueClause)
+                                        init = true;
+                                if (init && modScope)
+                                    evs.push_back({n, pname(n), fnOf(n)});
+                                else
+                                    abst.insert(pname(n));
+                            }
+                        }
+                    if (modScope && hdrAfterLp604v)
+                        headerReads();
+                    for (auto* x : fl)
+                        if (x->kind == SK::DataDeclaration || x->kind == SK::NetDeclaration)
+                            declReads(x);
+                    for (auto* x : fl) {
+                        switch (x->kind) {
+                            case SK::ParameterDeclarationStatement:
+                            case SK::DataDeclaration:
+                            case SK::NetDeclaration:
+                            case SK::ContinuousAssign:
+                            case SK::AlwaysBlock:
+                            case SK::AlwaysCombBlock:
+                            case SK::AlwaysFFBlock:
+                            case SK::AlwaysLatchBlock:
+                            case SK::InitialBlock:
+                            case SK::FinalBlock:
+                                break;
+                            case SK::IfGenerate:
+                            case SK::CaseGenerate:
+                            case SK::LoopGenerate:
+                                genItem(x);
+                                break;
+                            default:
+                                abstainUnder(x);
+                                break;
+                        }
+                    }
+                };
+            auto block = [&](const syntax::SyntaxNode* b) {
+                if (b->kind == SK::GenerateBlock) {
+                    std::vector<const syntax::SyntaxNode*> mem;
+                    for (auto* y : b->as<syntax::GenerateBlockSyntax>().members)
+                        mem.push_back(y);
+                    scope(mem, false);
+                }
+                else
+                    scope({b}, false);
+            };
+            genItem = [&](const syntax::SyntaxNode* x) {
+                if (x->kind == SK::IfGenerate) {
+                    auto& g = x->as<syntax::IfGenerateSyntax>();
+                    emit(g.condition);
+                    const syntax::SyntaxNode* tb = g.block;
+                    int st = blockState(tb);
+                    if (st == 1)
+                        block(tb);
+                    else if (st == 0) {
+                        if (g.elseClause) {
+                            const syntax::SyntaxNode* c = g.elseClause->clause;
+                            if (c->kind == SK::IfGenerate)
+                                genItem(c);
+                            else {
+                                int se = blockState(c);
+                                if (se == 1)
+                                    block(c);
+                                else if (se != 0)
+                                    abstainUnder(c);
+                            }
+                        }
+                    }
+                    else {
+                        abstainUnder(tb);
+                        if (g.elseClause)
+                            abstainUnder(g.elseClause);
+                    }
+                }
+                else if (x->kind == SK::CaseGenerate) {
+                    auto& g = x->as<syntax::CaseGenerateSyntax>();
+                    emit(g.condition);
+                    for (auto* it : g.items) {
+                        const syntax::SyntaxNode* cl = nullptr;
+                        if (it->kind == SK::StandardCaseItem) {
+                            for (auto* e : it->as<syntax::StandardCaseItemSyntax>().expressions)
+                                abstainUnder(e);
+                            cl = it->as<syntax::StandardCaseItemSyntax>().clause;
+                        }
+                        else if (it->kind == SK::DefaultCaseItem)
+                            cl = it->as<syntax::DefaultCaseItemSyntax>().clause;
+                        else {
+                            abstainUnder(it);
+                            continue;
+                        }
+                        int st = blockState(cl);
+                        if (st == 1)
+                            block(cl);
+                        else if (st != 0)
+                            abstainUnder(cl);
+                    }
+                }
+                else {
+                    auto& g = x->as<syntax::LoopGenerateSyntax>();
+                    auto li = loops.find(x);
+                    if (li == loops.end()) {
+                        abstainUnder(x);
+                        return;
+                    }
+                    emit(g.initialExpr);
+                    if (li->second > 0) {
+                        block(g.block);
+                        emit(g.iterationExpr);
+                    }
+                    emit(g.stopExpr);
+                }
+            };
+            // the ANSI port header's packed dimensions come first (the
+            // implementer's order; after the localparams with the v-fix)
+            if (!hdrAfterLp604v)
+                headerReads();
+            std::vector<const syntax::SyntaxNode*> mem;
+            for (auto* y : mdecl.members)
+                mem.push_back(y);
+            scope(mem, true);
+        }
+        if (ifaceAbst)
+            continue;
+        // the last read of each parameter
+        std::map<std::string, const Ev*> win;
+        for (auto& e : evs)
+            win[e.param] = &e;
+        for (auto* pa : *iface->Param_assigns()) {
+            auto* lhs = pa->Lhs();
+            auto* rhs = pa->Rhs();
+            if (!lhs || !rhs || rhs->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            std::string nm(lhs->VpiName());
+            auto w = win.find(nm);
+            if (w == win.end() || abst.count(nm))
+                continue;
+            if (w->second->fn == 2) {
+                lawTrace(604, "§ ifacePortReadMovesParamValue604 abstain",
+                         std::string(iface->VpiFullName()) + "." + nm);
+                continue;
+            }
+            auto sr = w->second->site->sourceRange();
+            auto* c = (UHDM::constant*)rhs;
+            c->VpiFile(fullFilePath(sr.start()));
+            setLoc(c, sr);
+            // Under a binary operator the value is parented at Surelog's
+            // operation (an object only the unreachable tail holds; its
+            // other operand is not modelled), so its ref_typespec's full
+            // name, computed from the parent chain, is empty.
+            if (w->second->fn == 1) {
+                const syntax::SyntaxNode* bx = w->second->site->parent;
+                while (bx->kind == SK::ParenthesizedExpression)
+                    bx = bx->parent;
+                auto* op = s.MakeOperation();
+                op->VpiOpType(mapBinaryOp(OpInfo::getBinary(bx->kind)));
+                op->VpiFile(fullFilePath(bx->sourceRange().start()));
+                setLoc(op, bx->sourceRange());
+                auto* ops = s.MakeAnyVec();
+                ops->push_back(c);
+                op->Operands(ops);
+                c->VpiParent(op);
+                if (auto* rt = c->Typespec())
+                    rt->VpiFullName("");
+            }
+            lawTrace(604, "§ ifacePortReadMovesParamValue604",
+                     std::string(iface->VpiFullName()) + "." + nm);
+        }
+    }
 }
 
 } // namespace slang_uhdm
