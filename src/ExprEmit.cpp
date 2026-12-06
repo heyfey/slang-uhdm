@@ -8867,8 +8867,19 @@ static UHDM::UHDM_OBJECT_TYPE uhdmTsKindOfType(const Type& t) {
 // Answers -1 for a shape whose width Surelog would call invalid.
 static int64_t surelogTsBits(const Type& t) {
     auto& ct = t.getCanonicalType();
-    if (ct.isFloating())
+    if (ct.isFloating()) {
+        // § realTsBits64_592 — a `real` member is 64 since UHDM v1.94 (pair
+        // tools/probe/r11u592repro/cases/ST s15_real_int_ca_named /
+        // s16_shortreal_int_ca_named).
+        if (ct.as<FloatingType>().floatKind == FloatingType::Real)
+            return realTsBits592("pattern flatten member");
+        // § realtimeTsBits64_592 — a `realtime` member's time_typespec: 64
+        // (pair ST s17_realtime_int_ca_named / s16_shortreal_int_ca_named).
+        if (ct.as<FloatingType>().floatKind == FloatingType::RealTime &&
+            realtimeTs64_592("pattern flatten member"))
+            return 64;
         return 32;
+    }
     if (ct.isIntegral())
         return (int64_t)ct.getBitWidth();
     if (ct.kind == SymbolKind::UnpackedStructType) {
@@ -13766,7 +13777,11 @@ static bool srlgBitsRootWidth95(const slang::ast::Type& t0, uint64_t& out) {
         // `realtime` has no answer; `real`/`shortreal` are 32.
         if (ct->as<FloatingType>().floatKind == FloatingType::RealTime)
             return false;
-        out = mult * 32;
+        // § realTsBits64_592 — `real` is 64 since UHDM v1.94 (pair
+        // tools/probe/r11u592repro/cases/BT b05_real_var / b08_shortreal_var).
+        out = mult * (ct->as<FloatingType>().floatKind == FloatingType::Real
+                          ? realTsBits592("$bits root")
+                          : 32);
         return true;
     }
     if (ct->isIntegral()) {

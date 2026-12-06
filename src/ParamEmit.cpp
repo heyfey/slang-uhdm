@@ -19360,7 +19360,41 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // UINT:10000000000 size 64, where the arm wrote 32: o07, o08).
                 // Abstains outside the 64-bit range (the conversion is
                 // undefined; golden reads 0 there).
-                const int32_t bits582 = wholeRealBits582(ps.getType());
+                int32_t bits582 = wholeRealBits582(ps.getType());
+                // § realTsBits64_592 — an UNTYPED parameter is typed by its
+                // default in Surelog: a real override of `parameter R = 1`
+                // stays at the int default's 32 (pair
+                // tools/probe/r11u592repro/cases/PV p37_ov_untyped_intdefault /
+                // p38_ov_untyped_realdefault).  Takes this cell over from
+                // § realTsBits64Param591, which sizes every real Value 64.
+                if (bits582 == 64 && !typedParam && defaultInit &&
+                    lawOn(592, "R11U592_REAL64_OFF") &&
+                    ps.getType().getCanonicalType().kind == SymbolKind::FloatingType &&
+                    ps.getType().getCanonicalType().as<FloatingType>().floatKind ==
+                        FloatingType::Real) {
+                    const Type* dt592 = stripImplicitConv(*defaultInit).type;
+                    bool intDef592 = dt592 && !dt592->isFloating();
+                    // § realTsBits64_592 (verifier fix, R11V592_OVDEF_OFF) —
+                    // only an UNSIZED DECIMAL literal default keeps 32 (golden
+                    // `= 1`, `= 15`, `= (1)`, `= 5000000000`); every other
+                    // integer default keeps 591's 64 (`= 8'd1`, `= 'd1`, `= -1`,
+                    // `= 1+1`, `= int'(1)`, a parameter name, `= "a"`; pair
+                    // tests/probe/v11u592repro/cases/OD d01_dec / d02_sized_dec).
+                    // A sized hex / binary / octal default gives its own width
+                    // in golden (8'h1: 8): abstention, residues
+                    // tools/probe/v11u592repro/cases/OD.
+                    if (intDef592 && fixOn(592, "R11V592_OVDEF_OFF")) {
+                        const auto& de592 = stripImplicitConv(*defaultInit);
+                        intDef592 = de592.kind == ExpressionKind::IntegerLiteral &&
+                                    rawText(de592.sourceRange).find('\'') ==
+                                        std::string::npos;
+                    }
+                    if (intDef592) {
+                        bits582 = 32;
+                        lawTrace(592, "§ realTsBits64_592",
+                                 "untyped int default keeps 32 " + std::string(ps.name));
+                    }
+                }
                 if (bits582 > 0 && lawOn(582, "R11U582_OVREAL_OFF")) {
                     const double d582 = double(cvo.real());
                     if (std::isfinite(d582) && std::trunc(d582) == d582 &&
@@ -20587,7 +20621,70 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // the literal's natural width (localparam real p3 = 123 ->
                     // UINT:123 size 32), NOT the real's 64-bit width (Surelog).
                     if (rhs) {
-                        if (ps.getType().getCanonicalType().isFloating())
+                        const auto& ct592 = ps.getType().getCanonicalType();
+                        // § realTsBits64_592 — a `real` parameter: adjustSize
+                        // sizes the integer at Bits 64 since UHDM v1.94 (pair
+                        // tools/probe/r11u592repro/cases/PV p09_real_intlit /
+                        // p25_shortreal_intlit).
+                        // adjustSize's BIN arm only truncates: a binary
+                        // literal keeps its own size (pair PV
+                        // p43_real_bin / p44_real_oct: golden 4 / 64).
+                        // Its HEX arm writes `64'h<digits>` for an unsigned
+                        // sized literal (pair PV p45_real_hex / p46_real_shex:
+                        // decompile `64'h5` / `4'sh5`).
+                        const bool bin592 =
+                            rhs->UhdmType() == UHDM::uhdmconstant &&
+                            ((UHDM::constant*)rhs)->VpiConstType() == vpiBinaryConst;
+                        auto hex592 = [&]() {
+                            auto* hc = (UHDM::constant*)rhs;
+                            if (hc->VpiConstType() != vpiHexConst)
+                                return;
+                            std::string d(hc->VpiDecompile());
+                            auto q = d.find('\'');
+                            if (q == std::string::npos || q == 0 || q + 1 >= d.size() ||
+                                (d[q + 1] != 'h' && d[q + 1] != 'H'))
+                                return;
+                            if (d.find_first_not_of("0123456789") != q)
+                                return;
+                            // § realTsBits64_592 (verifier fix,
+                            // R11V592_PKGDEC_OFF) — a package's parameter keeps
+                            // the literal's decompile (golden `4'h5`, size 64;
+                            // pair tests/probe/v11u592repro/cases/SC
+                            // mod_h4 / pkg_h4).
+                            if (inPackage && fixOn(592, "R11V592_PKGDEC_OFF"))
+                                return;
+                            hc->VpiDecompile("64" + d.substr(q));
+                        };
+                        // § realTsBits64_592 (verifier fix, R11V592_HEXWIDE_OFF)
+                        // — adjustSize's HEX arm only grows: a hex literal wider
+                        // than 64 keeps its size and decompile, where a decimal
+                        // or octal one is sized 64 (pairs
+                        // tests/probe/v11u592repro/cases/PW real_w63 / real_w65,
+                        // real_w65 / real_w65o).
+                        const bool wideHex592v =
+                            rhs->UhdmType() == UHDM::uhdmconstant &&
+                            ((UHDM::constant*)rhs)->VpiConstType() == vpiHexConst &&
+                            ((UHDM::constant*)rhs)->VpiSize() > 64 &&
+                            fixOn(592, "R11V592_HEXWIDE_OFF");
+                        if (ct592.kind == SymbolKind::FloatingType &&
+                            ct592.as<FloatingType>().floatKind == FloatingType::Real &&
+                            !bin592 && !wideHex592v &&
+                            realTsBits592("param int literal") == 64) {
+                            ((UHDM::constant*)rhs)->VpiSize(64);
+                            hex592();
+                        }
+                        // § realtimeTsBits64_592 — a `realtime` parameter's
+                        // time_typespec is 64 since UHDM v1.94 (pair PV
+                        // p26_realtime_intlit / p25_shortreal_intlit).
+                        else if (ct592.kind == SymbolKind::FloatingType &&
+                                 ct592.as<FloatingType>().floatKind ==
+                                     FloatingType::RealTime &&
+                                 !bin592 && !wideHex592v &&
+                                 realtimeTs64_592("param int literal")) {
+                            ((UHDM::constant*)rhs)->VpiSize(64);
+                            hex592();
+                        }
+                        else if (ct592.isFloating())
                             ((UHDM::constant*)rhs)
                                 ->VpiSize(
                                     (int32_t)init->type->getBitWidth());

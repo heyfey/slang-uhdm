@@ -1483,4 +1483,31 @@ inline std::vector<PendingImpl595>& pendingImpl595() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 592
+// § realTsBits64_592 (r11u592, R11U592_REAL64_OFF; grid and evidence
+// tools/probe/r11u592repro) — UHDM ExprEval::size of a real_typespec, the
+// Bits() adjustSize and the pattern / $bits folds read: 64 since UHDM v1.94
+// (templates/ExprEval.cpp:1490-1494, commit "ExprEval::size: real and time
+// are 64 bits"), 32 before.  Every site of ours that modeled that answer as
+// 32 for a `real` reads it here; a `shortreal` stays 32 (its
+// short_real_typespec arm did not move).  `where` names the site in the trace.
+inline int32_t realTsBits592(const char* where) {
+    if (!lawOn(592, "R11U592_REAL64_OFF"))
+        return 32;
+    lawTrace(592, "§ realTsBits64_592", where);
+    return 64;
+}
+// § realtimeTsBits64_592 (r11u592, R11U592_TIME64_OFF) — the same UHDM commit
+// gave ExprEval::size a time_typespec arm (64; before: no arm, the size
+// invalid), and Surelog types a `realtime` with a time_typespec: where adjustSize
+// or the pattern walk read Bits of a `realtime` (or a `time`) and got nothing on v1.92 (the
+// constant kept its own size), it gets 64 now.  True when a site is to size a
+// `realtime` at 64.
+inline bool realtimeTs64_592(const char* where) {
+    if (!lawOn(592, "R11U592_TIME64_OFF"))
+        return false;
+    lawTrace(592, "§ realtimeTsBits64_592", where);
+    return true;
+}
+
 }  // namespace slang_uhdm

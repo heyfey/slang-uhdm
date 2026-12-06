@@ -32688,8 +32688,13 @@ static int32_t caLhsAdjustSize68(const Expression& lhsExpr) {
     // whose size is 64.  Measured on golden, declaration-order independent
     // (v7_flt68): real 32, shortreal 64, realtime 64.  Sizing all three at 32
     // moved two pristine-RIGHT distance-0 cells AWAY from golden.
+    // § realTsBits64_592 — the `real` arm is 64 since UHDM v1.94 (pair
+    // tools/probe/r11u592repro/cases/CA c40_real_genvar_whole /
+    // c43_logic8_genvar_whole).
     if (auto& ct68 = t.getCanonicalType(); ct68.kind == SymbolKind::FloatingType)
-        return ct68.as<FloatingType>().floatKind == FloatingType::Real ? 32 : 64;
+        return ct68.as<FloatingType>().floatKind == FloatingType::Real
+                   ? realTsBits592("ca lhs adjust 68")
+                   : 64;
     if (!t.isIntegral())
         return 64;
     auto bw = (int32_t)t.getBitWidth();
@@ -32758,7 +32763,8 @@ static bool caLhsAdjustBind106(const Expression& lhsExpr, int32_t& w,
     if (auto& ct106 = t.getCanonicalType(); ct106.kind == SymbolKind::FloatingType) {
         if (ct106.as<FloatingType>().floatKind != FloatingType::Real)
             return false;
-        w = 32;
+        // § realTsBits64_592 — 64 since UHDM v1.94 (CA c26_real_genvar_cast).
+        w = realTsBits592("ca lhs bind 106");
         return true;
     }
     if (!t.isIntegral())
@@ -35984,6 +35990,73 @@ static void genRegUnbindNonBinary546v(UHDM::any* n,
     const bool bin = ops->size() == 2 && t != vpiConcatOp && t != vpiMultiConcatOp;
     for (auto* o : *ops)
         genRegUnbindNonBinary546v(o, nets, binOnly && bin);
+}
+
+// § ndaParamReadMask592 — the PARAMETER-read half of § varInitUintMask414:
+// writeCont_assign's adjustSize masks the UINT a whole parameter name reduced
+// to, as it masks a bare decimal (`localparam real P = 300.0; wire [7:0] n =
+// P;` golden UINT:44 size 8, `real P = 3.0` UINT:3: pair
+// tools/probe/r11u592repro/cases/NM n41_real_300 / n43_real_3; a longint
+// param the same: n42). Reached once § realTsBits64_592 sizes a real
+// parameter's constant 64 (v1.94); an int parameter keeps its 32 and never
+// reaches the resize (abstention, residue NM/n45_int_300). A parameter whose
+// initializer is a based literal abstains (n47).
+static bool ndaParamReadMask592(const slang::ast::Expression& init) {
+    using namespace slang::ast;
+    auto& e = stripImplicitConv(init);
+    if (e.kind != ExpressionKind::NamedValue)
+        return false;
+    auto& sym = e.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return false;
+    auto* pi = sym.as<ParameterSymbol>().getInitializer();
+    // Verifier fix (R11V592_NDABASED_OFF): the based-literal abstention below
+    // is not golden's — golden masks an octal-literal parameter (`64'o454` ->
+    // UINT:44, tests/probe/v11u592repro/cases/NB o64_logic, o64_bit), and a
+    // decimal / hex / binary based literal keeps its value by § varInitUint
+    // Mask414's UINT gate (it is an INT / HEX / BIN constant: pair NB
+    // dec_longint / d64_longint).  With the fix the guard is skipped.
+    if (fixOn(592, "R11V592_NDABASED_OFF")) {
+    }
+    else if (pi && pi->syntax &&
+        stripImplicitConv(*pi).syntax &&
+        stripImplicitConv(*pi).syntax->kind ==
+            slang::syntax::SyntaxKind::IntegerVectorExpression)
+        return false;
+    if (!lawOn(592, "R11U592_NDAMASK_OFF"))
+        return false;
+    lawTrace(592, "§ ndaParamReadMask592", std::string(sym.name));
+    return true;
+}
+
+// § ndaParamReadMask592 (verifier fix, R11V592_NDAWIDTH_OFF) — writeCont_assign's
+// adjustSize sizes the constant a whole parameter name reduced to at the
+// net's width WHATEVER its own size, not only a 64-bit one: golden `int P =
+// 300; wire [7:0] n = P;` UINT:44 size 8, `wire [79:0]` size 80, `byte P;
+// wire [15:0]` size 16, `int P = -3` INT:-3 size 8 (pair
+// tests/probe/v11u592repro/cases/NW w02_int_8 / w14_int_expr; widths NW
+// w01_int_80, w03_byte_16, w04_int_neg).  Without it the untyped-default
+// override whose Value 592 keeps at 32 lost the net resize it had at 64
+// (`parameter R = 1`, `.R(4.0)`, `wire [7:0] n = R;`: golden UINT:4 size 8;
+// tools/probe/v11u592repro/cases/NW w20_ov_untyped).  INT and UINT constants only: a
+// HEX / BIN constant is resized by golden too and its digits rewritten (BIN
+// truncated), abstention, residues tools/probe/v11u592repro/cases/NX.
+static bool ndaParamReadSize592v(const UHDM::any* rhs, const slang::ast::Expression& init) {
+    using namespace slang::ast;
+    if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant)
+        return false;
+    auto* c = (const UHDM::constant*)rhs;
+    if (c->VpiConstType() != vpiUIntConst && c->VpiConstType() != vpiIntConst)
+        return false;
+    auto& e = stripImplicitConv(init);
+    if (e.kind != ExpressionKind::NamedValue ||
+        e.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+        return false;
+    if (!lawFixOn(592, "R11V592_NDAWIDTH_OFF"))
+        return false;
+    lawTrace(592, "§ ndaParamReadMask592", "net width " +
+                                              std::string(e.as<NamedValueExpression>().symbol.name));
+    return true;
 }
 
 // § ndaRealConstKeepsSize585 (r11u585, R11U585_NDAREAL_OFF; grid
@@ -52225,7 +52298,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             const bool realKeep585 = ndaRealConstKeepsSize585(
                 rhs, dt, prefix + "." + std::string(it.sym->name));
             if (!realKeep585 && rhs->UhdmType() == UHDM::uhdmconstant &&
-                ((UHDM::expr*)rhs)->VpiSize() == 64) {
+                (((UHDM::expr*)rhs)->VpiSize() == 64 ||
+                 (dt->getType().isIntegral() && dt->getInitializer() &&
+                  ndaParamReadSize592v(rhs, *dt->getInitializer())))) {
                 ((UHDM::expr*)rhs)->VpiSize((int32_t)dt->getType().getBitWidth());
                 // § varInitUintMask414 (the net-declaration half; cases
                 // VM/vm07, vm08) — writeCont_assign's adjustSize masks a
@@ -52237,10 +52312,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 if (cm414->VpiConstType() == vpiUIntConst && w414 > 0 && w414 < 64 &&
                     dt->getType().isIntegral() && uv414.rfind("UINT:", 0) == 0 &&
                     dt->getInitializer() &&
-                    stripImplicitConv(*dt->getInitializer()).kind ==
-                        ExpressionKind::IntegerLiteral &&
-                    rawText(stripImplicitConv(*dt->getInitializer()).sourceRange)
-                            .find('\'') == std::string::npos &&
+                    ((stripImplicitConv(*dt->getInitializer()).kind ==
+                          ExpressionKind::IntegerLiteral &&
+                      rawText(stripImplicitConv(*dt->getInitializer()).sourceRange)
+                              .find('\'') == std::string::npos) ||
+                     ndaParamReadMask592(*dt->getInitializer())) &&
                     lawOn(414, "R11U414_VARINITMASK_OFF")) {
                     uint64_t n414 =
                         strtoull(std::string(uv414.substr(5)).c_str(), nullptr, 10);
@@ -56714,6 +56790,33 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     pcR9->VpiSize(wR9);
                 }
             }
+            // § realTsBits64_592 — a whole-name `real` target: Bits(real) is a
+            // valid 64 since UHDM v1.94, so adjustSize grows the shared integer
+            // constant to it (pair tools/probe/r11u592repro/cases/CA
+            // c30_real_negintparam / c33_shortreal_negintparam).  A real
+            // constant keeps its own 64; a dec-const is never resized.
+            else if (!reuseSel301 && lbR9->type &&
+                     lbR9->type->getCanonicalType().kind == SymbolKind::FloatingType &&
+                     lbR9->type->getCanonicalType().as<FloatingType>().floatKind ==
+                         FloatingType::Real &&
+                     (ctR9 == vpiIntConst || ctR9 == vpiUIntConst ||
+                      ctR9 == vpiHexConst || ctR9 == vpiOctConst) &&
+                     pcR9->VpiSize() < 64 &&
+                     realTsBits592("ca shared param real lhs") == 64) {
+                pcR9->VpiSize(64);
+            }
+            // § realtimeTsBits64_592 — the same at a `realtime` target (pair CA
+            // c36_realtime_negintparam / c33_shortreal_negintparam).
+            else if (!reuseSel301 && lbR9->type &&
+                     lbR9->type->getCanonicalType().kind == SymbolKind::FloatingType &&
+                     lbR9->type->getCanonicalType().as<FloatingType>().floatKind ==
+                         FloatingType::RealTime &&
+                     (ctR9 == vpiIntConst || ctR9 == vpiUIntConst ||
+                      ctR9 == vpiHexConst || ctR9 == vpiOctConst) &&
+                     pcR9->VpiSize() < 64 &&
+                     realtimeTs64_592("ca shared param realtime lhs")) {
+                pcR9->VpiSize(64);
+            }
             rhs = pcR9;
         }
         if (!rhs && topView && ovParamRhs) {
@@ -57067,6 +57170,25 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 tr191ME("elabCaConstLhsSized191");
                 c->VpiSize(lhsW191);
             }
+            // § realTsBits64_592 — a `real` Lhs: adjustSize's Bits is 64 since
+            // UHDM v1.94 and the clone grows to it (pair
+            // tools/probe/r11u592repro/cases/CA c24_real_intparam /
+            // c28_shortreal_intparam).
+            if (const Type* lt592 = stripImplicitConv(ae.left()).type;
+                lt592 && lt592->getCanonicalType().kind == SymbolKind::FloatingType &&
+                lt592->getCanonicalType().as<FloatingType>().floatKind ==
+                    FloatingType::Real &&
+                c->VpiSize() < 64 && realTsBits592("ca typed param real lhs") == 64)
+                c->VpiSize(64);
+            // § realtimeTsBits64_592 — a `realtime` Lhs's time_typespec: 64
+            // (pair CA c31_realtime_intparam / c28_shortreal_intparam).
+            else if (const Type* lt592t = stripImplicitConv(ae.left()).type;
+                     lt592t &&
+                     lt592t->getCanonicalType().kind == SymbolKind::FloatingType &&
+                     lt592t->getCanonicalType().as<FloatingType>().floatKind ==
+                         FloatingType::RealTime &&
+                     c->VpiSize() < 64 && realtimeTs64_592("ca typed param realtime lhs"))
+                c->VpiSize(64);
             }
         }
         // Constant-driven module var: fold to its init value (plain constant,

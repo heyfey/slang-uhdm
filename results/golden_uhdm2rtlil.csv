@@ -2481,8 +2481,8 @@ real_param_condition,default,CMP_NOTEQUAL,decompile:,,
 real_param_condition,testflags,CMP_NOTEQUAL,decompile:,,
 real_param_logand,default,CMP_EQUAL,,,equal
 real_param_logand,testflags,CMP_EQUAL,,,equal
-realexpr,default,CMP_NOTEQUAL,decompile:,,
-realexpr,testflags,CMP_NOTEQUAL,decompile:,,
+realexpr,default,CMP_EQUAL,,,equal
+realexpr,testflags,CMP_EQUAL,,,equal
 RealValue,default,CMP_EQUAL,,,equal
 RealValue,testflags,CMP_EQUAL,,,equal
 recursive_function_const_depth,default,CMP_EQUAL,,,equal
