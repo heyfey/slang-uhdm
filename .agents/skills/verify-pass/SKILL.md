@@ -64,7 +64,19 @@ List the axes of your grid in the README, and vary each: where the
 construct stands, how its parts are named, and the FORM of every operand
 or value the law reads (every literal form, the operators, the casts, the
 system functions, a reference, a nested construct). The axis left out is
-where a law is wrong unseen. Judge a cell by what the law ADDS there (the
+where a law is wrong unseen.
+
+Then read your own grid for what it never varies. A grid grows from one
+or two templates, and what the template fixes is fixed in every cell
+without anyone having chosen it: an optional qualifier that is always
+there (pass 606: every port of every pass-through cell was a modport port
+`chan.snd c`; golden's boundary was the plain port `chan c`, and the
+master's landing check met it by accident), an output that is always
+connected, a name that is the same at every level, a default that is
+always overridden, one instance, one file. List what ALL your cells have
+in common, syntax element by syntax element of the template, and for each
+item write the cell that flips it. A property every cell shares is an
+axis you did not vary, whether or not it looks related to the law. Judge a cell by what the law ADDS there (the
 objects the patched output has and the pristine output lacks) against
 golden's objects at the same place, not by the cell's verdict: a cell
 that is not equal before and after has the same verdict whether the added
