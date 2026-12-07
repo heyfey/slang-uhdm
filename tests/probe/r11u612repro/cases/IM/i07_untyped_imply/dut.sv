@@ -1,0 +1,5 @@
+module top(output int o);
+  localparam A = 1, B = 0;
+  localparam P = A -> B;
+  assign o = P;
+endmodule

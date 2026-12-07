@@ -1643,8 +1643,8 @@ instance_array_port_slice,default,CMP_NOTEQUAL,decompile:,,
 instance_array_port_slice,testflags,CMP_NOTEQUAL,decompile:,,
 instance_array_port_split,default,CMP_EQUAL,,,equal
 instance_array_port_split,testflags,CMP_EQUAL,,,equal
-int_param_logical_imply,default,CMP_NOTEQUAL,decompile:,,
-int_param_logical_imply,testflags,CMP_NOTEQUAL,decompile:,,
+int_param_logical_imply,default,CMP_EQUAL,,,equal
+int_param_logical_imply,testflags,CMP_EQUAL,,,equal
 int_port_signed,default,CMP_EQUAL,,,equal
 int_port_signed,testflags,CMP_EQUAL,,,equal
 int_types,default,CMP_EQUAL,,,equal

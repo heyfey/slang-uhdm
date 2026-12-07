@@ -1243,6 +1243,224 @@ static bool containsElabFoldingSysCall(const Expression& e) {
     return found && !blocked;
 }
 
+// § unreducedOpKeepsParam612 (r11u612, R11U612_UNREDOP_OFF) — UHDM's
+// ExprEval::reduceExpr (third_party/Surelog/third_party/UHDM/templates/
+// ExprEval.cpp, the `switch (optype)` of its operation arm) lists no case for
+// vpiImplyOp (`->`), vpiIffOp (`<->`, § logEquivIsIffOp512), vpiCaseEqOp /
+// vpiCaseNeqOp (`===` / `!==`) or vpiWildEqOp / vpiWildNeqOp (`==?` / `!=?`):
+// `default: invalidValue = true`, so an initializer holding one ANYWHERE stays
+// an operation in the elaborated listing (the operation above it fails too),
+// its operands reduced one by one.  Golden grid tools/probe/r11u612repro
+// cases/IM: `A -> B`, `A <-> B`, `A === B`, `A ==? B`, `(A -> B) + 1`,
+// `(A -> B) ? 3 : 4` keep the operation; `A + B`, `A ^ B` fold.
+// ...and the failure PROPAGATES through a reference: reduceExpr reads a
+// parameter through its stored value, and a parameter whose own initializer
+// kept such an operation has none to give, so `Q = P + 1` (golden cases/IM
+// i21) and `Q = P <-> 1'b0` (probe v11u401repro LE/vs02_param) keep theirs,
+// P's operation standing as the operand.  A package parameter and an
+// overridden one are not followed (abstentions, cases/IM i09).
+// § unreducedOpWalkStops612v (VERIFIER FIX, v11u612repro, switches
+// R11V612_CALLSTOP_OFF, R11V612_CONDARM_OFF, R11V612_OPLIST_OFF) — the walk
+// reads golden's reduction, not the bare syntax:
+//  (1) a system call is reduced by its own handler, whatever its argument
+//      holds: `$bits(A -> B)`, `$size({A === B, 1'b0})`, `$clog2((A -> B) +
+//      4)`, `Q = $bits(P)` fold in golden (pairs v11u612repro OP/w_clog2_imp
+//      against OP/w_bneg_imp, AX/r_bits against AX/r_neg); the walk stops at
+//      a call (golden keeps `$signed(A <-> B)`, `$countones(..)`,
+//      `$clog2(P + 4)`: abstentions, base bytes);
+//  (2) `?:` reduces its condition and then ONLY the taken arm (reduceExpr's
+//      vpiConditionOp arm): `0 ? (A -> B) : 2` folds, `1 ? (A -> B) : 2`
+//      keeps the arm (pair OP/w_tern_f / OP/w_tern_t); a condition that holds
+//      such an operator (golden keeps the whole conditional, the elaborated
+//      emitter writes the taken arm) or that does not evaluate abstains;
+//  (3) the binary XNOR (`~^` / `^~`, vpiBitXNorOp) has no arm either:
+//      `A ~^ B` keeps the operation, `A ^ B` folds (pair OP/b_bxnor1 /
+//      OP/b_bxor).  The unary `+` (vpiPlusOp's arm takes two operands only)
+//      keeps it too, but golden leaves its operand constant unparented with
+//      an unnamed typespec reference: an abstention (OP/u_plus, base bytes);
+//  (4) R11V612_LEAFFORM_OFF: the kept tree is written with every operand
+//      folded to its value constant, which the leaf and subtree folds do for
+//      a module parameter only.  An operand that is an enum constant, a
+//      package or `$unit` parameter, a struct member, a bit or part select,
+//      a string parameter or a system call (golden: a constant there; ours
+//      would be a ref_obj, a hier_path, a select or a call: AX/t_enum_imp,
+//      t_pkg_ops, t_unit_imp, t_struct_ceq, t_string_eq, t_typebits,
+//      OP3/s_sel_ceq, s_bit_imp), an explicit cast (golden stamps the
+//      parameter's typespec on the kept cast, ours the cast's: OP/w_cast8_ceq,
+//      w_cast_imp), and a value that is a bare
+//      parameter reference (`Q = P`, `Q = c ? P : 2` with the conditional
+//      at the root; as an operand the arm folds: the target's
+//      `(A ? B : C) -> D`; golden shares P's
+//      operation, ours would be a ref_obj: IM/i24, AX/r_chain_bare,
+//      OP2/r_arm_reads) abstain: base bytes.
+static bool unreducedOp612Walk(const Expression& e, int depth,
+                               const Scope* sc612) {
+    if (depth > 16)
+        return false;
+    bool found = false, blocked = false;
+    const bool callStop = fixOn(612, "R11V612_CALLSTOP_OFF");
+    const bool condArm = fixOn(612, "R11V612_CONDARM_OFF");
+    const bool opList = fixOn(612, "R11V612_OPLIST_OFF");
+    const bool leafForm = fixOn(612, "R11V612_LEAFFORM_OFF");
+    const Expression* root612 = &stripImplicitConv(e);
+    e.visit(makeVisitor(
+        [&](auto& v, const BinaryExpression& b) {
+            switch (b.op) {
+                case BinaryOperator::LogicalImplication:
+                case BinaryOperator::LogicalEquivalence:
+                case BinaryOperator::CaseEquality:
+                case BinaryOperator::CaseInequality:
+                case BinaryOperator::WildcardEquality:
+                case BinaryOperator::WildcardInequality:
+                    found = true;
+                    break;
+                case BinaryOperator::BinaryXnor:
+                    if (opList)
+                        found = true;
+                    break;
+                default:
+                    break;
+            }
+            v.visitDefault(b);
+        },
+        [&](auto& v, const CallExpression& c) {
+            if (callStop && c.isSystemCall()) {
+                blocked = true;
+                return;
+            }
+            v.visitDefault(c);
+        },
+        [&](auto& v, const MemberAccessExpression& m) {
+            if (leafForm) {
+                blocked = true;
+                return;
+            }
+            v.visitDefault(m);
+        },
+        [&](auto& v, const ElementSelectExpression& m) {
+            if (leafForm) {
+                blocked = true;
+                return;
+            }
+            v.visitDefault(m);
+        },
+        [&](auto& v, const RangeSelectExpression& m) {
+            if (leafForm) {
+                blocked = true;
+                return;
+            }
+            v.visitDefault(m);
+        },
+        [&](auto& v, const ConversionExpression& m) {
+            if (leafForm && !m.isImplicit()) {
+                blocked = true;
+                return;
+            }
+            v.visitDefault(m);
+        },
+        [&](auto& v, const ConditionalExpression& c) {
+            if (!condArm) {
+                v.visitDefault(c);
+                return;
+            }
+            // slang binds `A ? B : C -> D` as `A ? B : (C -> D)`; Surelog
+            // (and the emitter, after it) as `(A ? B : C) -> D`: the kept
+            // operator is then the root (the target int_param_logical_imply).
+            if (c.syntax && c.syntax->kind == syntax::SyntaxKind::ConditionalExpression) {
+                auto rk612 = c.syntax->as<syntax::ConditionalExpressionSyntax>().right->kind;
+                if (rk612 == syntax::SyntaxKind::LogicalImplicationExpression ||
+                    rk612 == syntax::SyntaxKind::LogicalEquivalenceExpression) {
+                    found = true;
+                    v.visitDefault(c);
+                    return;
+                }
+            }
+            if (c.conditions.size() != 1 || c.conditions[0].pattern || !sc612) {
+                blocked = true;
+                return;
+            }
+            auto& ce612 = *c.conditions[0].expr;
+            bool condBlocked = false;
+            ce612.visit(makeVisitor([&](auto& w, const BinaryExpression& b) {
+                switch (b.op) {
+                    case BinaryOperator::LogicalImplication:
+                    case BinaryOperator::LogicalEquivalence:
+                    case BinaryOperator::CaseEquality:
+                    case BinaryOperator::CaseInequality:
+                    case BinaryOperator::WildcardEquality:
+                    case BinaryOperator::WildcardInequality:
+                        condBlocked = true;
+                        break;
+                    case BinaryOperator::BinaryXnor:
+                        if (opList)
+                            condBlocked = true;
+                        break;
+                    default:
+                        break;
+                }
+                w.visitDefault(b);
+            }));
+            if (condBlocked || unreducedOp612Walk(ce612, depth + 1, sc612)) {
+                blocked = true;
+                return;
+            }
+            ASTContext actx612(*sc612, LookupLocation::max);
+            EvalContext ec612(actx612);
+            ec612.pushEmptyFrame();
+            ConstantValue cv612 = ce612.eval(ec612);
+            if (!cv612 || !cv612.isInteger() || cv612.integer().hasUnknown()) {
+                blocked = true;
+                return;
+            }
+            auto& arm612 = cv612.isTrue() ? c.left() : c.right();
+            if (leafForm && &c == root612 &&
+                stripImplicitConv(arm612).kind == ExpressionKind::NamedValue) {
+                blocked = true;
+                return;
+            }
+            arm612.visit(v);
+        },
+        [&](auto& v, const NamedValueExpression& x) {
+            if (leafForm && x.symbol.kind != SymbolKind::Parameter)
+                blocked = true;
+            if (leafForm && x.symbol.kind == SymbolKind::Parameter &&
+                x.symbol.as<ParameterSymbol>().getType().isString())
+                blocked = true;
+            if (x.symbol.kind == SymbolKind::Parameter) {
+                auto& ps = x.symbol.as<ParameterSymbol>();
+                bool pkg = false;
+                for (auto* sc = ps.getParentScope(); sc;
+                     sc = sc->asSymbol().getParentScope()) {
+                    auto k612 = sc->asSymbol().kind;
+                    if (k612 == SymbolKind::InstanceBody)
+                        break;
+                    if (k612 == SymbolKind::Package ||
+                        k612 == SymbolKind::CompilationUnit) {
+                        pkg = true;
+                        break;
+                    }
+                }
+                if (pkg && leafForm)
+                    blocked = true;
+                if (!found && !pkg && !ps.isOverridden())
+                    if (auto* in = ps.getInitializer())
+                        if (unreducedOp612Walk(*in, depth + 1,
+                                               ps.getParentScope()))
+                            found = true;
+            }
+            v.visitDefault(x);
+        }));
+    return found && !blocked;
+}
+bool unreducedOp612(const Expression& e, const Scope* sc) {
+    if (!lawOn(612, "R11U612_UNREDOP_OFF"))
+        return false;
+    if (fixOn(612, "R11V612_LEAFFORM_OFF") &&
+        stripImplicitConv(e).kind == ExpressionKind::NamedValue)
+        return false;
+    return unreducedOp612Walk(e, 0, sc);
+}
+
 static bool containsUserCall(const Expression& e) {
     bool found = false;
     e.visit(makeVisitor([&](auto& v, const CallExpression& c) {
@@ -17265,7 +17483,18 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     rs6 = &bi6.as<HierarchicalValueExpression>().symbol;
                 if (rs6 && rs6->kind == SymbolKind::Parameter &&
                     rs6->as<ParameterSymbol>().getInitializer() &&
-                    exprElabParamUnreduced(bi6))
+                    exprElabParamUnreduced(bi6) &&
+                    // § ovRefAbstains612v (VERIFIER FIX, v11u612repro,
+                    // R11V612_OVREF_OFF) — an actual reading a parameter
+                    // § unreducedOpKeepsParam612 kept: golden copies the
+                    // operation at the actual's span with its operands
+                    // folded and parents it under the formal's reader
+                    // (AX/r_child_ovr, AX/p_child_parent_param); this path
+                    // would substitute the initializer with ref_obj operands,
+                    // so it abstains and the base fold stands.
+                    !(fixOn(612, "R11V612_OVREF_OFF") &&
+                      unreducedOp612(*rs6->as<ParameterSymbol>().getInitializer(),
+                                     rs6->as<ParameterSymbol>().getParentScope())))
                     ovUnreduced9 = &rs6->as<ParameterSymbol>();
             }
             if (ovUnreduced9) {
@@ -21588,6 +21817,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                  cc9.type);
                          }()) &&
                          !containsUserCall(*init) &&
+                         !unreducedOp612(*init, ps.getParentScope()) &&
                          (rhs = [&]() -> UHDM::any* {
                               // A PACKAGE-ORIGIN parameter whose init is an
                               // explicit TYPE cast (parameter int NumAgents =
@@ -28237,7 +28467,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // does too, byte for byte).
                     if (topView && !inPackage && rhs &&
                         rhs->UhdmType() == UHDM::uhdmoperation && emitInit9 &&
-                        srlgUnsizedShiftBails85(*emitInit9))
+                        (srlgUnsizedShiftBails85(*emitInit9) ||
+                         // § unreducedOpKeepsParam612: the operation kept
+                         // for an operator reduceExpr does not list takes
+                         // the same leaf and subtree folds.
+                         unreducedOp612(*emitInit9, ps.getParentScope())))
                         if (auto* bd85 = ps.getParentScope())
                             {
                                 shiftBailPa85.insert(pa);
@@ -32412,6 +32646,17 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         if (topView && !inPackage && !isImported && !rhsRt && paRhs9 &&
             paRhs9->UhdmType() == UHDM::uhdmoperation &&
             !((UHDM::operation*)paRhs9)->Typespec() && [&] {
+                // § unreducedOpKeepsParam612 — an UNTYPED parameter's kept
+                // operation carries no typespec (Surelog compiles none for
+                // `localparam P = A -> B`; pair cases/IM i01 / i07).
+                if (auto dt612 = ps.getDeclaredType())
+                    if (auto ty612 = dt612->getTypeSyntax();
+                        ty612 && ty612->kind == syntax::SyntaxKind::ImplicitType &&
+                        !ty612->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                        ty612->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                        ps.getInitializer() &&
+                        unreducedOp612(*ps.getInitializer(), ps.getParentScope()))
+                        return false;
                 auto& ct9 = ps.getType().getCanonicalType();
                 // § srlgUnsizedBasedShiftBail85 (r10earl85) — a PACKED-ARRAY
                 // target takes this stamp too when the operation is one the

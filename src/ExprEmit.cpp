@@ -24430,6 +24430,9 @@ bool UhdmExporter::srlgUnsizedShiftBails85(const Expression& e) {
 // The two package rows are left to the producers that already own them
 // (§ selFold9 / § modStructMemberPkgFold): this walk only claims a name that
 // resolves to a parameter of the INSTANCE BODY.
+bool unreducedOp612(const slang::ast::Expression& e,
+                    const slang::ast::Scope* sc);  // ParamEmit.cpp
+
 UHDM::any* UhdmExporter::elabParamOpLeafValueFold85(UHDM::any* node,
                                                     const Scope* body) {
     if (r10e85Off || !node || !body)
@@ -24440,6 +24443,9 @@ UHDM::any* UhdmExporter::elabParamOpLeafValueFold85(UHDM::any* node,
             for (size_t i = 0; i < ops->size(); i++)
                 if (auto* nw = elabParamOpLeafValueFold85((*ops)[i], body);
                     nw && nw != (*ops)[i]) {
+                    // a shared operation (§ unreducedOpKeepsParam612) is
+                    // re-parented too: golden's P operation names the
+                    // reader's operation as its parent (cases/IM i21)
                     nw->VpiParent(node);
                     (*ops)[i] = nw;
                 }
@@ -24477,6 +24483,14 @@ UHDM::any* UhdmExporter::elabParamOpLeafValueFold85(UHDM::any* node,
     if (pit == elabParamPa.end() || !pit->second)
         return node;
     auto* prhs = pit->second->Rhs();
+    // § unreducedOpKeepsParam612 — a parameter whose elaborated value is the
+    // operation that law kept is read as THAT object (golden lists P's
+    // operation, shared, as the operand of `Q = P <-> 1'b0`).
+    if (prhs && prhs->UhdmType() == UHDM::uhdmoperation && !isOverriddenParam(psL))
+        if (auto* in612 = psL.getInitializer(); in612 && unreducedOp612(*in612, psL.getParentScope())) {
+            lawTrace(612, "§ unreducedOpKeepsParam612", "operand " + nm);
+            return prhs;
+        }
     if (!prhs || prhs->UhdmType() != UHDM::uhdmconstant)
         return node;
     auto* src = (const UHDM::constant*)prhs;
