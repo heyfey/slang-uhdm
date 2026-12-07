@@ -11,7 +11,14 @@
 #     <verdict> <stage>/<path of the database>
 #
 # STRICT_EQUAL is a pair that differs in bytes only (ids, the symbol table's
-# order). Any other verdict is content the change moved: in an equal row the
+# order). The comparator runs with --canon-fullname 2: the excuses of its
+# default mode are made for the copies golden holds of a typespec, and two
+# databases of ours hold none; with them a reference that moved from one of
+# two same-named typespecs to the other read equal (pass 608). A pair too
+# large for the re-expanded walk is read by the raw walk instead and written
+# RAW_<verdict>: the raw walk lists a shared object once, so RAW_STRICT_EQUAL
+# is weaker than STRICT_EQUAL and such a row is also read by hand where a law
+# fires in it. Any other verdict is content the change moved: in an equal row the
 # gate shows it too; in an open row only this scan does, and each such pair is
 # read against golden before the change lands (land-change, step 3).
 #
@@ -29,7 +36,12 @@ one() {
     r=$1
     [ -f "$B/$r" ] || { echo "ONLY_SWEEP $r"; return; }
     cmp -s "$A/$r" "$B/$r" && return
-    v=$(timeout 1800 "$S" "$B/$r" "$A/$r" 2>&1 | tail -n 1 | cut -c1-60)
+    v=$(timeout 1800 "$S" --canon-fullname 2 "$B/$r" "$A/$r" 2>&1 | tail -n 1 | cut -c1-60)
+    case "$v" in *"canon overflow"*)
+        # Too large for the re-expanded walk: the raw walk still reads it.
+        w=$(timeout 1800 "$S" --no-canon "$B/$r" "$A/$r" 2>&1 | tail -n 1 | cut -c1-60)
+        v="RAW_${w:-NO_VERDICT}" ;;
+    esac
     echo "${v:-NO_VERDICT} $r"
 }
 export -f one; export A B S
@@ -38,6 +50,6 @@ stages=$(cd "$A" && ls -d probe surelog uhdm2rtlil svtests 2>/dev/null)
     | python3 "$ROOT/scripts/fence.py" | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
 echo "pairs with different bytes: $(wc -l < "$OUT")"
 awk '{print $1}' "$OUT" | sort | uniq -c
-n=$(grep -cv '^STRICT_EQUAL' "$OUT")
+n=$(grep -cvE '^(RAW_)?STRICT_EQUAL' "$OUT")
 echo "content moved: $n"
 [ "$n" = 0 ]
