@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3935. Cases in the gate: 42555, tied to one law 41304, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3252;
+Laws with a commit on this branch: 3255;
 laws with cases in the gate: 2925.
 
 ## 1. Laws
@@ -21531,7 +21531,7 @@ laws with cases in the gate: 2925.
 - also mentioned by: r11u584repro r11u591repro r11u592repro v11u584repro
 
 ### `ovRefAbstains612v`
-- commits: none on this branch
+- commits: 4f63e8fb9
 - pass: - (verified by v11u612repro)
 - switches: R11U612_OFF R11U612_UNREDOP_OFF R11V612_CALLSTOP_OFF R11V612_CONDARM_OFF R11V612_LEAFFORM_OFF R11V612_OFF R11V612_OPLIST_OFF R11V612_OVREF_OFF
 - source: src/ParamEmit.cpp(1)
@@ -33393,7 +33393,7 @@ laws with cases in the gate: 2925.
 - also mentioned by: r11u32repro r11u41repro
 
 ### `unreducedOpKeepsParam612`
-- commits: none on this branch
+- commits: 4f63e8fb9
 - pass: r11u612repro (verified by v11u612repro)
 - switches: R11U612_OFF R11U612_UNREDOP_OFF R11V612_CALLSTOP_OFF R11V612_CONDARM_OFF R11V612_LEAFFORM_OFF R11V612_OFF R11V612_OPLIST_OFF R11V612_OVREF_OFF
 - source: src/ExprEmit.cpp(3) src/ParamEmit.cpp(4)
@@ -33401,7 +33401,7 @@ laws with cases in the gate: 2925.
 - cases in the evidence (tools/probe/): r11u612repro/cases/FE/f01_port_param/dut.sv r11u612repro/cases/FE/f02_port_lit/dut.sv r11u612repro/cases/FE/f03_var_param/dut.sv r11u612repro/cases/FE/f04_localparam/dut.sv r11u612repro/cases/FE/f05_child/dut.sv r11u612repro/cases/FE/f06_unpacked_param/dut.sv r11u612repro/cases/IM/i02_lp_lor/dut.sv r11u612repro/cases/IM/i09_pkg_imply/dut.sv r11u612repro/cases/IM/i11_range_imply/dut.sv r11u612repro/cases/IM/i12_ca_imply_params/dut.sv r11u612repro/cases/IM/i13_gen_imply/dut.sv r11u612repro/cases/IM/i15_cond_with_imply/dut.sv r11u612repro/cases/IM/i19_lp_eq/dut.sv r11u612repro/cases/IM/i23_pkg_reader/dut.sv r11u612repro/cases/IM/i24_bare_reader/dut.sv r11u612repro/cases/IM/k_tern/dut.sv r11u612repro/cases/MD/m01_mod_lp/dut.sv r11u612repro/cases/MD/m02_gen_lp/dut.sv r11u612repro/cases/MD/m03_gen_lp_1d/dut.sv r11u612repro/cases/MD/m04_genfor_lp/dut.sv r11u612repro/cases/MD/m05_child_ovr_pkg/dut.sv r11u612repro/cases/MD/m06_child_default_pkg/dut.sv r11u612repro/cases/MD/m07_child_default_tern/dut.sv r11u612repro/cases/PC/c01_wide_lits/dut.sv r11u612repro/cases/PC/c02_wide_casts/dut.sv r11u612repro/cases/PC/c03_narrow_casts/dut.sv r11u612repro/cases/PC/c04_narrow_lits/dut.sv r11u612repro/cases/PC/c05_wide_onecast/dut.sv r11u612repro/cases/PC/c06_narrow_cast_lit/dut.sv r11u612repro/cases/PC/c07_wide_cast_only/dut.sv r11u612repro/cases/PC/c08_64_cast/dut.sv r11u612repro/cases/PC/c09_72_cast/dut.sv r11u612repro/cases/PC/c10_72_lits/dut.sv r11u612repro/cases/PC/c11_cast96_lit/dut.sv r11u612repro/cases/PC/c12_cast65_lit/dut.sv r11u612repro/cases/PC/c13_cast64_lit/dut.sv r11u612repro/cases/PC/c14_wide_add/dut.sv r11u612repro/cases/PC/c15_mod_cast96/dut.sv r11u612repro/cases/PC/c16_mod_cast64/dut.sv r11u612repro/cases/PC/c17_cat96_nocast/dut.sv r11u612repro/cases/PC/c18_cat_cast80/dut.sv r11u612repro/cases/PC/c19_cat_cast40/dut.sv r11u612repro/cases/RG/r01_enumconst_bound/dut.sv r11u612repro/cases/RG/r02_param_bound_ctl/dut.sv r11u612repro/cases/RG/r03_bits_alias_bound/dut.sv r11u612repro/cases/RG/r04_bits_base_bound_ctl/dut.sv r11u612repro/cases/RG/r05_struct_member_alias_elem/dut.sv r11u612repro/cases/RG/r06_struct_member_logic_ctl/dut.sv v11u612repro/cases/AS/assoc_ceq_bare/dut.sv v11u612repro/cases/AS/assoc_paren_r/dut.sv v11u612repro/cases/AX/p_child_expr_op/dut.sv? v11u612repro/cases/AX/r_bits/dut.sv v11u612repro/cases/AX/r_chain_bare/dut.sv v11u612repro/cases/AX/r_clog2/dut.sv? v11u612repro/cases/AX/t_enum_imp/dut.sv v11u612repro/cases/AX/t_pkg_ops/dut.sv v11u612repro/cases/AX/t_string_eq/dut.sv v11u612repro/cases/AX/t_struct_ceq/dut.sv v11u612repro/cases/AX/t_typebits/dut.sv v11u612repro/cases/AX/t_unit_imp/dut.sv v11u612repro/cases/OP/u_plus/dut.sv v11u612repro/cases/OP/w_bits_imp/dut.sv v11u612repro/cases/OP/w_cast8_ceq/dut.sv v11u612repro/cases/OP/w_cast_imp/dut.sv v11u612repro/cases/OP/w_clog2_imp/dut.sv v11u612repro/cases/OP/w_cnt_imp/dut.sv? v11u612repro/cases/OP/w_signed_iff/dut.sv v11u612repro/cases/OP/w_size_ceq/dut.sv v11u612repro/cases/OP/w_tern_cond/dut.sv v11u612repro/cases/OP2/r_arm_reads/dut.sv v11u612repro/cases/OP2/r_cond_reads/dut.sv? v11u612repro/cases/OP2/w_clog2_imp2/dut.sv v11u612repro/cases/OP3/s_bit_imp/dut.sv v11u612repro/cases/OP3/s_sel_ceq/dut.sv v11u612repro/cases/landing/c01_cfg_implies_enable/dut.sv? v11u612repro/cases/landing/c02_header_param_case_equality/dut.sv? v11u612repro/cases/landing/c03_wildcard_equality/dut.sv? v11u612repro/cases/landing/c04_case_inequality_with_x/dut.sv? v11u612repro/cases/landing/c05_equivalence_of_comparisons/dut.sv? v11u612repro/cases/landing/c06_vector_xnor/dut.sv? v11u612repro/cases/landing/c07_child_overridden_by_literal/dut.sv? v11u612repro/cases/landing/c08_two_instances_two_overrides/dut.sv? v11u612repro/cases/landing/c09_package_localparam/dut.sv? v11u612repro/cases/landing/c10_operator_in_condition/dut.sv? v11u612repro/cases/landing/c11_under_logical_and/dut.sv? v11u612repro/cases/landing/c12_generate_condition_reader/dut.sv? v11u612repro/cases/landing/c13_operator_in_range_bound/dut.sv? v11u612repro/cases/landing/c14_reader_adds_one/dut.sv? v11u612repro/cases/landing/c15_passed_to_child/dut.sv? v11u612repro/cases/landing/c16_enum_operands/dut.sv? v11u612repro/cases/landing/c17_interface_parameter/dut.sv? v11u612repro/cases/landing/c18_untyped_localparam/dut.sv? v11u612repro/cases/landing/c19_logic_typed/dut.sv? v11u612repro/cases/landing/c20_integer_negative_operand/dut.sv? v11u612repro/cases/landing/c21_two_in_concatenation/dut.sv? v11u612repro/cases/landing/c22_fifo_power_of_two/dut.sv? v11u612repro/cases/landing/c23_unary_xnor_reduction/dut.sv? v11u612repro/cases/landing/c24_inside_and_imply/dut.sv?
 
 ### `unreducedOpWalkStops612v`
-- commits: none on this branch
+- commits: 4f63e8fb9
 - pass: - (verified by v11u612repro)
 - switches: R11U612_OFF R11U612_UNREDOP_OFF R11V612_CALLSTOP_OFF R11V612_CONDARM_OFF R11V612_LEAFFORM_OFF R11V612_OFF R11V612_OPLIST_OFF R11V612_OVREF_OFF
 - source: src/ParamEmit.cpp(1)
