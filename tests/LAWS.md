@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3979. Cases in the gate: 43251, tied to one law 42000, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3292;
+Laws with a commit on this branch: 3295;
 laws with cases in the gate: 2945.
 
 ## 1. Laws
@@ -8996,7 +8996,7 @@ laws with cases in the gate: 2945.
 - also mentioned by: r11u196repro r11u204verify r11u207repro r11u592repro v11u196repro
 
 ### `elabCaGenArrIdxAtElem611`
-- commits: none on this branch
+- commits: ad2b34ee8
 - pass: r11u611repro (verified by v11u611repro)
 - switches: R11U611_ELABCAGENIDX_OFF R11U611_OFF R11U611_TPMEMBERPARENT_OFF R11U611_VSIPSWIDTH_OFF R11V611_TPCASCOPE_OFF
 - source: src/ExprEmit.cpp(5)
@@ -31088,7 +31088,7 @@ laws with cases in the gate: 2945.
 - also mentioned by: r11u611repro v11u611repro
 
 ### `tpMemberReparentsDefault611`
-- commits: none on this branch
+- commits: ad2b34ee8
 - pass: r11u611repro (verified by v11u611repro)
 - switches: R11U611_TPMEMBERPARENT_OFF R11V611_TPFIRSTCOPY_OFF R11V611_TPRELAY_OFF
 - source: src/TypeEmit.cpp(19)
@@ -34323,7 +34323,7 @@ laws with cases in the gate: 2945.
 - also mentioned by: r11u159verify r11u276repro r11u611repro
 
 ### `vsIpsWidthNamesByIps611`
-- commits: none on this branch
+- commits: ad2b34ee8
 - pass: r11u611repro (verified by v11u611repro)
 - switches: R11U611_ELABCAGENIDX_OFF R11U611_TPMEMBERPARENT_OFF R11U611_VSIPSWIDTH_OFF R11V611_TPFIRSTCOPY_OFF R11V611_TPRELAY_OFF
 - source: src/ExprEmit.cpp(2)
