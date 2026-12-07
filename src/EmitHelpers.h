@@ -9876,6 +9876,13 @@ inline std::vector<std::pair<uint32_t, uint64_t>> includeExpandedKey(
         l = inc;
     }
     std::reverse(path.begin(), path.end());
+    // § rootBufferRankOrder608: the root's rank in the syntax trees' order,
+    // not its BufferID (a ranked root sorts ahead of any other root).
+    if (!path.empty() && !rootRank608().empty()) {
+        auto it = rootRank608().find(path.front().first);
+        path.front().first = it != rootRank608().end() ? it->second
+                                                       : 0x80000000u + path.front().first;
+    }
     return path;
 }
 

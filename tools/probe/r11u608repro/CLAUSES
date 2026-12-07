@@ -1,0 +1,55 @@
+# Pass 608: order fixes for byte stability. No law of this pass adds, removes or renames an
+# object: each visits the objects it already decided per object in creation (UhdmId) order
+# instead of address order. There is no golden boundary to draw; the one clause of each is an
+# abstention from content, and its evidence is the reproduction (README sections 2 and 4).
+nestAnnotCopyIdOrder608 | A | the deep copies are minted in the copies' creation order (no content clause; only their ids move) | tools/probe/r11u608repro/README.md
+nestNameIdOrder608 | A | the nested-definition names are registered in creation order (no content clause; only the symbol table's order moves) | tools/probe/r11u608repro/README.md
+defGenSelNameIdOrder608 | A | the generate-select chain names are registered in creation order (no content clause; only the symbol table's order moves) | tools/probe/r11u608repro/README.md
+unitClsCloneIdOrder608 | A | the $unit-class member clone names are registered in creation order (no content clause; only the symbol table's order moves) | tools/probe/r11u608repro/README.md
+tsHpNameIdOrder608 | A | the range hier-path references are visited (their computed names registered) in creation order (no content clause; only the symbol table's order moves) | tools/probe/r11u608repro/README.md
+# Verifier v11u608: the completion of the audit (tools/probe/v11u608repro/README.md, the table). Each law walks the
+# entries it already walked in CREATION order (UhdmId of the object the entry stands for) instead of address order.
+# The byte-only laws have no content clause; the first-wins / last-wins laws have one each: "among entries tied by the
+# predicate, the earliest-created (latest-created for last-wins) object wins", an abstention from any golden boundary
+# (address order was no golden order either); evidence: the reproduction and the gate with no mover (README 3-5).
+anonAggNameIdOrder608 | A | the anonymous-aggregate member chain names are registered in creation order (no content clause) | tools/probe/v11u608repro/README.md
+pkgSelNameIdOrder608 | A | the package-parameter select names are registered in creation order (no content clause) | tools/probe/v11u608repro/README.md
+pkgCloneBindIdOrder608 | A | the clone-body binding walk mints its func_call / method_func_call in creation order (no content clause) | tools/probe/v11u608repro/README.md
+cloneArrRefsIdOrder608 | A | the references of a clone array typespec are listed in creation order (no content clause) | tools/probe/v11u608repro/README.md
+oobMethRenameIdOrder608 | A | the out-of-body method's subtree is renamed in creation order (no content clause) | tools/probe/v11u608repro/README.md
+lvIpsChainIdOrder608 | A | the LHS indexed-part-select operand chain names are registered in creation order (no content clause) | tools/probe/v11u608repro/README.md
+caFinalNameIdOrder608 | A | the continuous assignments' final names are registered in creation order (no content clause) | tools/probe/v11u608repro/README.md
+cloneMintTieIdOrder608 | A | bare-typedef copies with one content key are minted in their source's creation order (no content clause) | tools/probe/v11u608repro/README.md
+kwAliasNameIdOrder608 | A | the keyword-alias reference names are registered in creation order (no content clause) | tools/probe/v11u608repro/README.md
+octRespellIdOrder608 | A | the octal unsized constants are respelled in creation order (no content clause) | tools/probe/v11u608repro/README.md
+orphKeptIdOrder608 | A | the kept orphan bounds are read in creation order (no content clause) | tools/probe/v11u608repro/README.md
+providerLvFirstIdOrder608 | A | the first-created loop variable of a provider's name@line:col key wins | tools/probe/v11u608repro/README.md
+instDescendIdOrder608 | A | the instances' typespec descent (one seen set, depth 8) starts from the first-created instance | tools/probe/v11u608repro/README.md
+tdMapIdOrder608 | A | among typedef entries the predicate ties, the earliest-created typespec wins (latest for last-wins maps) | tools/probe/v11u608repro/README.md
+defMapIdOrder608 | A | among definitions the predicate ties, the earliest-created module object wins | tools/probe/v11u608repro/README.md
+netMapIdOrder608 | A | among net-map entries the predicate ties, the earliest-created object wins (latest for last-wins) | tools/probe/v11u608repro/README.md
+subMapIdOrder608 | A | among subroutines the predicate ties, the earliest-created task_func wins | tools/probe/v11u608repro/README.md
+paramMapIdOrder608 | A | among parameter-map entries the predicate ties, the earliest-created constant / param_assign / parameter wins | tools/probe/v11u608repro/README.md
+ptrMapIdOrder608 | A | among other pointer-keyed entries the predicate ties, the earliest-created object wins | tools/probe/v11u608repro/README.md
+thisHitsIdOrder608 | A | the first-created reference among those tied on the smallest file:line:col anchors the implicit `this` wire | tools/probe/v11u608repro/README.md
+rootBufferRankOrder608 | A | an include-expanded source key ranks its root buffer by the syntax trees' order, not by the BufferID slang's parallel load assigned | tools/probe/v11u608repro/README.md
+# Verifier v11u608, second round: the element-typedef walk whose order decided CONTENT (tools/probe/v11u608repro/README.md
+# section 7). Both laws replace the "first typedef of the canonical struct" scan's answer by the written element's typedef.
+ifPortAliasElemDeclaring608 | B | an alias after the written element is declared in ANOTHER interface's body (the type reached through an interface port, `typedef t.s_t r_t`): bind the declaring typedef's typespec | tools/probe/v11u608repro/grid/e10_ifport_alias_rename_arr | tests/probe/v11u608repro/grid/e15_iface_local_alias_rename_arr
+ifPortAliasElemDeclaring608 | B | the typedef bound is the LAST alias of the chain (the one that declares the struct), not the first alias after the written one | tools/probe/v11u608repro/grid/e10_ifport_alias_rename_arr | tools/probe/v11u608repro/grid/m05_ifport_alias_of_alias_src
+ifPortAliasElemDeclaring608 | A | golden renames the declaring struct after the alias (r_t) and reparents it; ours keeps its name: not reproduced | tools/probe/v11u608repro/grid/e10_ifport_alias_rename_arr | tools/probe/v11u608repro/grid/m01_mod_ifport_alias_arr
+elemWrittenStructAlias608 | B | the element is WRITTEN as an alias of the packed struct: bind the alias's typespec (written as the struct's own typedef: that one's) | tests/probe/v11u608repro/grid/e05_mod_local_alias_arr | tests/probe/v11u608repro/grid/e06_mod_local_orig_arr
+elemWrittenStructAlias608 | B | the same across scopes: an alias of a package struct declared in the module | tests/probe/v11u608repro/grid/e03_mod_alias_arr | tests/probe/v11u608repro/grid/e04_mod_orig_arr
+elemWrittenStructAlias608 | A | packed struct only: an enum alias stays § packedElemAliasTypedef152's (golden binds the alias there too, already reproduced) | tests/probe/v11u608repro/grid/e16_mod_local_enum_alias_arr
+elemWrittenStructAlias608 | A | an alias declared in a package (`p::a_t [1:0] x`): golden binds p::a_t, now ours too; the row stays not equal at other objects | tools/probe/v11u608repro/grid/e01_pkg_alias_arr | tools/probe/v11u608repro/grid/e14_pkg_alias_arr_two_users
+elemWrittenStructAlias608 | A | not the NET form (emitPackedStructArrayNet / packedStructArrayElemTs): golden binds the ORIGINAL struct at the struct_net and the alias at the element typespec; those scans keep creation order | tools/probe/v11u608repro/grid/w01_net_local_alias_arr | tools/probe/v11u608repro/grid/w03_net_pkg_alias_arr
+# Verifier v11u608, third round: where the written element stands (context grid tools/probe/v11u608repro/ctx, tests/probe/v11u608repro/ctx; README section 8)
+subrFormalAbstain608 | B | the declaration is a subroutine FORMAL (function, task or class method; ANSI or not; any direction): the two laws of this pass do not fire there, while the same written alias on a module variable binds the alias | tests/probe/v11u608repro/ctx/c29_module_var_ref | tools/probe/v11u608repro/ctx/c02_func_arg_ansi_nodir
+subrFormalAbstain608 | B | a formal of the ORIGINAL struct is golden's packed_array_typespec form and stays equal; the alias formal is golden's dimension-dropped alias form | tests/probe/v11u608repro/ctx/c32_task_arg_orig | tools/probe/v11u608repro/ctx/c04_task_arg_ansi
+subrFormalAbstain608 | A | golden binds the written alias struct itself at the io_decl and at the actual's constant, with no packed_array_typespec (non-ANSI: an unsupported_typespec named after the alias); not written here, base bytes kept | tools/probe/v11u608repro/ctx/c01_func_arg_ansi_in | tools/probe/v11u608repro/ctx/c03_func_arg_nonansi | tools/probe/v11u608repro/ctx/c05_task_arg_nonansi | tools/probe/v11u608repro/ctx/c13_class_method_arg | tools/probe/v11u608repro/ctx/c30_func_arg_output | tools/probe/v11u608repro/ctx/ha13_func_arg
+elemWrittenStructAlias608 | B | in every variable context the grid measured (module, program, generate, typedef'd array, two variables, two instances, parameterized instance, ports, wildcard import, chains): bind the written alias | tests/probe/v11u608repro/ctx/ha01_twodim | tests/probe/v11u608repro/ctx/ha15_two_vars
+elemWrittenStructAlias608 | A | a packed UNION alias: our emitter writes no packed_array_typespec for a packed union array (golden binds the union alias as element), outside both scans | tools/probe/v11u608repro/ctx/ha07_union | tools/probe/v11u608repro/ctx/hi05_union
+elemWrittenStructAlias608 | A | an alias declared in a generate block: golden writes an unsupported_typespec for it, ours too; nothing to choose | tools/probe/v11u608repro/ctx/ha11_genblk
+elemWrittenStructAlias608 | A | locals of a procedural block, function, task, struct and union members, function return, package variable: golden holds no packed_array_typespec there; ours moves its element inside an object without a golden twin, no object added | tools/probe/v11u608repro/ctx/c09_always_local | tools/probe/v11u608repro/ctx/c15_union_member | tools/probe/v11u608repro/ctx/c06_func_return
+elemWrittenStructAlias608 | A | an alias at $unit scope: the element binds a_t as golden, but our a_t object stands at the alias's line where golden's stands at the struct's (an older difference of that object) | tools/probe/v11u608repro/ctx/ha09_unit_alias
+ifPortAliasElemDeclaring608 | A | not an array (`r_t f`), modport, two hops, parameterized types, local alias of the port alias, two fields: the rename of the declaring struct (golden r_t at the struct's line) is the named rename abstention above | tools/probe/v11u608repro/ctx/hi04_not_array | tools/probe/v11u608repro/ctx/hi01_modport | tools/probe/v11u608repro/ctx/hi03_two_hops

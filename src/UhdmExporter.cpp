@@ -764,8 +764,13 @@ static UHDM::design* anonAggMemberChainName291(UHDM::Serializer& s, UHDM::design
     if (!d || !lawOn(291, "R11U291_ANONMEMBNAME_OFF"))
         return d;
     std::vector<std::pair<UHDM::ref_typespec*, std::string>> todo;
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::BaseClass*)kv.first;
+    // § anonAggNameIdOrder608 (v11u608) — an order that does not reach the
+    // database's content, fixed for byte stability: each name is computed
+    // from the reference's own chain and the setter below registers it, so
+    // the walk order was the order the new names entered the symbol table
+    // (probe r11u291repro AN/n08_var_no_assign: `m.b` moved with the length
+    // of the `-o` path).  Creation order.  Switch R11U608_ANONAGGORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_ANONAGGORDER_OFF")) {
         if (!o || o->UhdmType() != UHDM::uhdmtypespec_member)
             continue;
         auto* tm = (UHDM::typespec_member*)o;
@@ -833,8 +838,15 @@ static UHDM::design* defGenSelRefChainName287(UHDM::Serializer& s, UHDM::design*
                t == UHDM::uhdmindexed_part_select || t == UHDM::uhdmvar_select;
     };
     std::vector<std::pair<UHDM::BaseClass*, std::string>> todo;
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::BaseClass*)kv.first;
+    // § defGenSelNameIdOrder608 (r11u608) — an order that does not reach the
+    // database's content, fixed for byte stability: each name is computed
+    // from the object's own chain, so the walk order is only the order the
+    // new names enter the symbol table (uhdm2rtlil
+    // genfor_local_unpacked_array_pattern_assign and
+    // ff_whole_array_reset_varselect_elem_write, testflags: two symbols
+    // swapped with the length of the `-o` path).  Creation order.  Switch
+    // R11U608_DEFGENSELORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_DEFGENSELORDER_OFF")) {
         auto t = o->UhdmType();
         if (t != UHDM::uhdmref_obj && t != UHDM::uhdmref_typespec && !selKind(t))
             continue;
@@ -902,8 +914,16 @@ static void tsHierPathElemNoName134(UHDM::Serializer& s) {
     if (!lawOn(134, "R11U134_TSHPNAME_OFF"))
         return;
     std::vector<UHDM::ref_obj*> todo;
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::BaseClass*)kv.first;
+    // § tsHpNameIdOrder608 (r11u608) — an order that does not reach the
+    // database's content, fixed for byte stability: reading
+    // `r->VpiFullName()` below makes UHDM compute and REGISTER the name of
+    // a reference that stores none (ref_obj::VpiFullName() const caches
+    // ComputeFullName), so the walk order is the order those names enter
+    // the symbol table (probe r11u177verify s05_left_bound_positional_default:
+    // `work@bus_if.dly.W` moved with the length of the `-o` path).  Every
+    // decision is per object.  Creation order.  Switch
+    // R11U608_TSHPNAMEORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_TSHPNAMEORDER_OFF")) {
         if (o->UhdmType() != UHDM::uhdmref_obj)
             continue;
         auto* hp = o->VpiParent();
@@ -2368,7 +2388,21 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
     // for the objects a $unit class writer took (the module writers' names
     // are the emitter's own, already right).  Switch
     // R11U235_UNITCLSAGGW_OFF (with the law).
-    for (auto* t : unitClsMoved235) {
+    // § unitClsCloneIdOrder608 (r11u608) — an order that does not reach the
+    // database's content, fixed for byte stability: the set is keyed by
+    // object ADDRESS and every rename is decided per member, so the walk
+    // order is only the order the new names enter the symbol table (Surelog
+    // suite SimpleUVM, both modes: two `uvm_reg_map_addr_range::min/max::
+    // uvm_reg_addr_t` symbols swapped with the length of the `-o` path).
+    // Creation order.  Switch R11U608_UNITCLSCLONEORDER_OFF.
+    std::vector<const UHDM::BaseClass*> unitClsMovedOrd608(unitClsMoved235.begin(),
+                                                           unitClsMoved235.end());
+    if (lawOn(608, "R11U608_UNITCLSCLONEORDER_OFF"))
+        std::stable_sort(unitClsMovedOrd608.begin(), unitClsMovedOrd608.end(),
+                         [](const UHDM::BaseClass* a, const UHDM::BaseClass* b) {
+                             return a->UhdmId() < b->UhdmId();
+                         });
+    for (auto* t : unitClsMovedOrd608) {
         if (!moving.count(t))
             continue;
         const UHDM::VectorOftypespec_member* ms =
@@ -5661,9 +5695,12 @@ static void ifaceTpUseBindsDefDefault281(UHDM::design* d,
             // (same kind, same span): the default object is the one bound.
             if (!dflt.count(dts)) {
                 const UHDM::typespec* hit = nullptr;
-                for (auto* t : dflt)
+                // § tdMapIdOrder608 (v11u608): the last default of the kind and span is bound; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(dflt, [](const auto& e) { return e; }, "R11U608_TDMAPORDER_OFF")) {
+                    auto* t = *e608;
                     if (t->UhdmType() == dts->UhdmType() && t->VpiLineNo() > 0 && !spanDiff281(t, dts))
                         hit = t;
+                }
                 if (!hit)
                     return;
                 dts = hit;
@@ -17388,6 +17425,18 @@ static void specArgPairsImportedFormal468(UHDM::Serializer& s) {
 }
 
 UHDM::design* UhdmExporter::exportDesign() {
+    // § rootBufferRankOrder608 (LawState.h): rank the buffers in the syntax
+    // trees' order before anything compares an include-expanded key.
+    rootRank608().clear();
+    if (lawOn(608, "R11U608_ROOTRANK_OFF")) {
+        uint32_t rank608 = 0;
+        for (auto& tree : comp.getSyntaxTrees())
+            if (tree)
+                for (auto b608 : tree->getSourceBufferIds())
+                    if (b608.valid() && !rootRank608().count(b608.getId()))
+                        rootRank608().emplace(b608.getId(), ++rank608);
+        lawTrace(608, "rootBufferRankOrder608", std::to_string(rank608) + " roots");
+    }
     // § compoundLitWriteBackSat2 — decide the constant-evaluated function
     // bodies' literal values BEFORE anything is emitted, so the def view and
     // every elab copy agree on the one value golden's shared object carries.
@@ -23230,11 +23279,14 @@ UHDM::design* UhdmExporter::exportDesign() {
                     // ref against the instance's own net symbol, but the def
                     // NetMap is keyed by the def-view body's symbols — bind by
                     // name to the DEF net (Surelog reuses work@<def>.<sig>).
-                    for (auto& [ks, vn] : dit0->second.nets)
+                    // § netMapIdOrder608 (v11u608): the first definition net of the name is bound; creation order, not address (LawState.h byId608).
+                    for (auto* e608 : byId608(dit0->second.nets, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+                        auto& [ks, vn] = *e608;
                         if (ks->name == sym0->name) {
                             r0->Actual_group(vn);
                             break;
                         }
+                    }
                 }
             }
             break;
@@ -23251,11 +23303,14 @@ UHDM::design* UhdmExporter::exportDesign() {
         // The referencing scope (def body) and the scope whose enum typespec
         // was minted (elab body) hold DISTINCT symbols for the same
         // declaration; match on the shared declaration site.
-        for (auto& [ks9, ec9] : enumConstMap)
+        // § ptrMapIdOrder608 (v11u608): the first enum constant at the name+location is bound; creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(enumConstMap, [](const auto& e) { return e.second; }, "R11U608_PTRMAPORDER_OFF")) {
+            auto& [ks9, ec9] = *e608;
             if (ks9->name == sym9->name && ks9->location == sym9->location) {
                 r9->Actual_group(ec9);
                 break;
             }
+        }
     }
     pendingEnumIdxRefs.clear();
     // Part-select fold constants' own logic_typespecs (bare-bound range),
@@ -23853,6 +23908,15 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
         const bool holder554 = fixOn(554, "R11V554_SELHOLDER_OFF");
+        // § pkgSelNameIdOrder608 (v11u608) — an order that does not reach the
+        // database's content, fixed for byte stability: the getter
+        // `r554->VpiFullName()` below computes and REGISTERS the name of a
+        // reference that stores none and the setter registers the new one;
+        // each name is read off the reference's own chain, so the walk order
+        // was only the order those names entered the symbol table.  Creation
+        // order.  Switch R11U608_PKGSELORDER_OFF.
+        if (lawOn(608, "R11U608_PKGSELORDER_OFF"))
+            std::stable_sort(refs554.begin(), refs554.end(), idLess608);
         for (auto* r554 : refs554) {
             std::vector<std::string> nm554{std::string(r554->VpiName())};
             const UHDM::BaseClass* child554 = r554;
@@ -24137,12 +24201,15 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (auto it442 = g442ClsTdBySyn.find(syn442); it442 != g442ClsTdBySyn.end())
                 tgt442 = it442->second;
             if (!tgt442)
-                for (auto& [sym442, ts442] : typedefTs)
+                // § tdMapIdOrder608 (v11u608): the first class typedef of the declaration is the alias target; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                    auto& [sym442, ts442] = *e608;
                     if (sym442 && ts442 && (const void*)sym442->getSyntax() == syn442 &&
                         ts442->UhdmType() == UHDM::uhdmclass_typespec) {
                         tgt442 = ts442;
                         break;
                     }
+                }
             if (!tgt442)
                 for (auto& [k442, pts442] : pkgTopTypedefTs)
                     if (k442 && pts442 &&
@@ -24266,7 +24333,9 @@ UHDM::design* UhdmExporter::exportDesign() {
         // uhdm-strictcmp STRICT_NOTEQUAL type on the walk's alias subtree).
         if (lawOn(442, "R11U442_UNITALIASVAR_OFF")) {
             std::map<std::string, UHDM::typespec*> unitAliasArr442;
-            for (auto& [sym442, ts442] : typedefTs)
+            // § tdMapIdOrder608 (v11u608): the last $unit alias array typedef of a name is kept; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                auto& [sym442, ts442] = *e608;
                 if (sym442 && ts442 && sym442->kind == SymbolKind::TypeAlias &&
                     ts442->UhdmType() == UHDM::uhdmarray_typespec &&
                     ts442->Typedef_alias() &&
@@ -24275,6 +24344,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                     if (auto* sc442 = sym442->getParentScope();
                         sc442 && sc442->asSymbol().kind == SymbolKind::CompilationUnit)
                         unitAliasArr442[std::string(ts442->VpiName())] = ts442;
+            }
             // § unitAliasVarShadowAbstain442v (v11u442, R11V442_ALIASVARSHADOW_OFF;
             // cases tools/probe/v11u442repro/cases/VU vu01, vu02, vu06 to vu09)
             // — the binding below matches the variable's bare copy by NAME
@@ -24383,10 +24453,13 @@ UHDM::design* UhdmExporter::exportDesign() {
                                  return a->UhdmId() < b->UhdmId();
                              });
             std::map<std::string, UHDM::array_typespec*> unitArrByName245;
-            for (auto* u : unitTd245)
+            // § tdMapIdOrder608 (v11u608): the last $unit array typedef of a name is kept; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(unitTd245, [](const auto& e) { return e; }, "R11U608_TDMAPORDER_OFF")) {
+                auto* u = *e608;
                 if (u->UhdmType() == UHDM::uhdmarray_typespec)
                     unitArrByName245[std::string(u->VpiName())] =
                         (UHDM::array_typespec*)u;
+            }
             auto instScope = [](const UHDM::BaseClass* p) {
                 if (!p)
                     return false;
@@ -25767,8 +25840,15 @@ UHDM::design* UhdmExporter::exportDesign() {
                          std::to_string(r605->VpiLineNo()));
             return true;
         };
-        for (auto& kv9 : s.AllObjects()) {
-            auto* o9 = (UHDM::BaseClass*)kv9.first;
+        // § pkgCloneBindIdOrder608 (v11u608) — an order that does not reach
+        // the database's content, fixed for byte stability: the walk MINTS
+        // the func_call of § builtinArrayReadBindsMintedFuncCall182 and the
+        // method_func_call of § cloneBareBuiltinIsMethodCall605 (and names
+        // them), each from its own path element, so the walk order was the
+        // order of their ids and names (probe r10v182repro v182_g_names: the
+        // weakly referenced calls' order moved with the length of the `-o`
+        // path).  Creation order.  Switch R11U608_PKGCLONEBINDORDER_OFF.
+        for (auto* o9 : objsByCreation608(s, "R11U608_PKGCLONEBINDORDER_OFF")) {
             if (!o9)
                 continue;
             if (o9->UhdmType() == UHDM::uhdmhier_path) {
@@ -27238,8 +27318,14 @@ UHDM::design* UhdmExporter::exportDesign() {
                 lawTrace(193, "nestedDefChainName193", fn + " -> " + nn);
             };
             const bool nestSel193v = v11u193Law("R11V193_NESTSEL_OFF");
-            for (auto& kv : s.AllObjects()) {
-                auto* o = (UHDM::any*)kv.first;
+            // § nestNameIdOrder608 (r11u608) — an order that does not reach
+            // the database's content, fixed for byte stability: each object
+            // is renamed from its own stored name, so the walk order is only
+            // the order the new names enter the symbol table (uhdm2rtlil
+            // lrm_nested_module: two `...adder.s.s` / `...adder.p.p` symbols
+            // swapped with the length of the `-o` path).  Creation order.
+            // Switch R11U608_NESTNAMEORDER_OFF.
+            for (auto* o : objsByCreation608(s, "R11U608_NESTNAMEORDER_OFF")) {
                 if (!o)
                     continue;
                 const UHDM::any* own = nullptr;
@@ -28173,7 +28259,9 @@ UHDM::design* UhdmExporter::exportDesign() {
                 const slang::BufferID pkRoot = rootBuf468(pk->location);
                 // kind: 0 $unit, 1 module, 2 other package
                 std::map<std::string, std::pair<int, std::vector<const TypeAliasType*>>> cands;
-                for (auto& [sym, ts] : typedefTs) {
+                // § tdMapIdOrder608 (v11u608): the candidates are listed, and the first listed whose class_defn lists the typedef wins; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                    auto& [sym, ts] = *e608;
                     if (!sym || !ts || sym->kind != SymbolKind::TypeAlias || sym->name != tname)
                         continue;
                     auto& ta = sym->as<TypeAliasType>();
@@ -29074,9 +29162,15 @@ UHDM::design* UhdmExporter::exportDesign() {
         // enclosing subroutine, built on first use.
         std::map<const UHDM::task_func*, std::vector<const UHDM::variables*>> homeBlockVars253;
         std::set<const UHDM::any*> cloneTfs241(g_cloneTf241.begin(), g_cloneTf241.end());
+        // § cloneArrRefsIdOrder608 (v11u608) — an order that does not reach
+        // the database's content, fixed for byte stability: onlyIn241 and the
+        // keep247 walk read each listed reference's variable's full name in
+        // the list's order (a getter that registers a name a variable stores
+        // none of), and every verdict over the list is all-or-none, so the
+        // list's order was only the symbol table's.  Creation order.  Switch
+        // R11U608_CLONEARRREFSORDER_OFF.
         if (!g_cloneTf241.empty() || !g_cloneArrTs241.empty())
-            for (auto& kv : s.AllObjects()) {
-                auto* o = (const UHDM::BaseClass*)kv.first;
+            for (auto* o : objsByCreation608(s, "R11U608_CLONEARRREFSORDER_OFF")) {
                 if (o && o->UhdmType() == UHDM::uhdmref_typespec)
                     if (auto* a = ((const UHDM::ref_typespec*)o)->Actual_typespec())
                         refsOf241[a].push_back((const UHDM::ref_typespec*)o);
@@ -30630,9 +30724,12 @@ UHDM::design* UhdmExporter::exportDesign() {
     // typedef rebinds the top listing object of that typedef.
     if (lawOn(484, "R11U484_ALIASTGTTOP_OFF")) {
         std::map<const UHDM::typespec*, const Symbol*> defOwner484;
-        for (auto& [sym484, ts484] : typedefTs)
+        // § tdMapIdOrder608 (v11u608): the last symbol of a typespec owns it; creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+            auto& [sym484, ts484] = *e608;
             if (sym484 && ts484)
                 defOwner484[ts484] = sym484;
+        }
         std::set<const UHDM::typespec*> seen484;
         auto visit484 = [&](const Symbol* sym484, UHDM::typespec* ts484) {
             if (!sym484 || !ts484 || !seen484.insert(ts484).second)
@@ -32554,8 +32651,14 @@ UHDM::design* UhdmExporter::exportDesign() {
                     (void)o;
                 };
                 // every object under the function (and the function itself)
-                for (auto& kv : s.AllObjects()) {
-                    auto* o = (UHDM::any*)kv.first;
+                // § oobMethRenameIdOrder608 (v11u608) — an order that does
+                // not reach the database's content, fixed for byte
+                // stability: the full-name getters below register the name of
+                // an object that stores none and the setters register the new
+                // names, each from the object's own name and the captured
+                // `oldFull`, so the walk order was only the symbol table's.
+                // Creation order.  Switch R11U608_OOBRENAMEORDER_OFF.
+                for (auto* o : objsByCreation608(s, "R11U608_OOBRENAMEORDER_OFF")) {
                     if (!o)
                         continue;
                     const UHDM::any* a = o;

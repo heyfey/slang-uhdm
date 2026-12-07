@@ -11,6 +11,7 @@
 // SPDX-License-Identifier: MIT
 //------------------------------------------------------------------------------
 #pragma once
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -20,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <uhdm/BaseClass.h>
+#include <uhdm/Serializer.h>
 #include <uhdm/uhdm.h>
 #include <uhdm/uhdm_forward_decl.h>
 #include <uhdm/uhdm_types.h>
@@ -1618,6 +1620,82 @@ inline const void*& replConcat609v() {
 inline std::map<const void*, UHDM::interface_inst*>& ifaceArrPortElemView610() {
     static std::map<const void*, UHDM::interface_inst*> m;
     return m;
+}
+
+// ---------------------------------------------------------------- pass 608
+// The objects of the design in CREATION order (UhdmId, the serializer's own
+// counter).  Serializer::AllObjects() is ordered by object ADDRESS, which is
+// heap placement: the length of the `-o` path, the threads of slang's parse
+// and the load move it, so a loop over it that mints objects or registers
+// strings writes a database whose bytes (the objects' ids, the symbol
+// table's order) follow the heap (tools/probe/r11u608repro/README.md).  A
+// loop whose decisions are per object takes this list instead; with `sw`
+// set (or R11U608_OFF) it is the address order of before.
+inline std::vector<UHDM::any*> objsByCreation608(const UHDM::Serializer& s,
+                                                 const char* sw) {
+    std::vector<UHDM::any*> v;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            v.push_back((UHDM::any*)kv.first);
+    if (lawOn(608, sw))
+        std::stable_sort(v.begin(), v.end(),
+                         [](const UHDM::any* a, const UHDM::any* b) {
+                             return a->UhdmId() < b->UhdmId();
+                         });
+    return v;
+}
+
+// § rootBufferRankOrder608 (v11u608) — the rank of each source buffer in
+// the order of the compilation's syntax trees, which § includeExpandedKey
+// puts in place of a ROOT buffer's BufferID.  slang's SourceLoader reads the
+// root files inside its parallel load (`loadAndParse` per file on the thread
+// pool), so a root file's BufferID is the order the threads REACHED
+// `readSource`, which flips with the load and timing of the machine; the
+// syntax trees come back in slang's file-entry order (the `fileSortKey` it
+// gives `readSource`), which does not.  (Measured on the row below: the
+// trees, and so the ranks, run in the REVERSE of the command line, hdl_top.sv
+// first and uvm_pkg.sv last; the rank keeps slang's order, it does not
+// impose another.)  Measured: sv-tests
+// uvm-examples/uvm_id_register, uvm_pkg.sv read as buffer 1 or 5 and
+// hvl_top.sv as 2 or 6 in two runs, and the place § thisNetFlatStreamPlace452
+// gave `work@hvl_top.this` among the forwarded nets followed whichever root
+// compared lower.  Filled once per export from the compilation's syntax
+// trees (UhdmExporter::exportDesign); empty (the BufferID of before) with
+// R11U608_ROOTRANK_OFF or R11U608_OFF.
+inline std::map<uint32_t, uint32_t>& rootRank608() {
+    static std::map<uint32_t, uint32_t> m;
+    return m;
+}
+
+// (v11u608) Creation order of two UHDM objects, for a std::stable_sort of a
+// vector that a walk filled in address order.  A null object sorts first.
+inline bool idLess608(const UHDM::BaseClass* a, const UHDM::BaseClass* b) {
+    return (a ? a->UhdmId() : 0) < (b ? b->UhdmId() : 0);
+}
+
+// (v11u608) The entries of a container ordered by ADDRESS (a std::map or
+// std::set keyed by a pointer: a slang Symbol* lives in slang's bump
+// allocator, whose 4 kB segments come from the same heap, so its order is
+// heap placement too) in the creation order of the UHDM object `id(entry)`
+// names (its UhdmId; ties keep the container's order).  A walk that decides
+// "first wins" (or "last wins") among several entries, mints objects or
+// registers names iterates this instead; with `sw` set (or R11U608_OFF) it
+// is the container's own order of before.  The entries are pointers into the
+// container: the walk must not erase from it.
+template <class C, class F>
+inline std::vector<const typename C::value_type*> byId608(const C& c, F id,
+                                                          const char* sw) {
+    std::vector<const typename C::value_type*> v;
+    v.reserve(c.size());
+    for (auto& e : c)
+        v.push_back(&e);
+    if (lawOn(608, sw))
+        std::stable_sort(v.begin(), v.end(),
+                         [&](const typename C::value_type* a,
+                             const typename C::value_type* b) {
+                             return idLess608(id(*a), id(*b));
+                         });
+    return v;
 }
 
 }  // namespace slang_uhdm

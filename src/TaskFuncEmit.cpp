@@ -5354,13 +5354,16 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         ts = it140->second;
                 }
                 if (!ts)
-                    for (auto& [sym, tsp] : typedefTs)
+                    // § tdMapIdOrder608 (v11u608): the first typedef whose canonical type is the return's wins; creation order, not address (LawState.h byId608).
+                    for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                        auto& [sym, tsp] = *e608;
                         if (sym->kind == SymbolKind::TypeAlias &&
                             &sym->as<TypeAliasType>().getCanonicalType() ==
                                 &retCanon) {
                             ts = tsp;
                             break;
                         }
+                    }
             }
             // A typedef'd VECTOR return gets a fresh NAMED clone (at the
             // typedef site) with a Typedef_alias ref; the return var anchors
@@ -5386,7 +5389,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     if (auto it0 = typedefTs.find(&rdt); it0 != typedefTs.end())
                         retBase = it0->second;
                     else
-                        for (auto& [sym0, tsp0] : typedefTs)
+                        // § tdMapIdOrder608 (v11u608): the first typedef of the return's name and canonical type wins; creation order, not address (LawState.h byId608).
+                        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                            auto& [sym0, tsp0] = *e608;
                             if (sym0->kind == SymbolKind::TypeAlias &&
                                 sym0->name == rdt.name &&
                                 &sym0->as<TypeAliasType>().getCanonicalType() ==
@@ -5395,6 +5400,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 retAlias = &sym0->as<TypeAliasType>();
                                 break;
                             }
+                        }
                 }
                 // Pkg/$unit typedef returns SHARE the typedef ts (no clone) —
                 // EXCEPT a function declared INSIDE the typedef's own package,
@@ -6505,7 +6511,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         if (auto it0 = typedefTs.find(&et); it0 != typedefTs.end())
                             wts = it0->second;
                         else
-                            for (auto& [sym0, tsp0] : typedefTs)
+                            // § tdMapIdOrder608 (v11u608): the first typedef whose canonical type is the element's wins; creation order, not address (LawState.h byId608).
+                            for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                                auto& [sym0, tsp0] = *e608;
                                 if (sym0->kind == SymbolKind::TypeAlias &&
                                     &sym0->as<TypeAliasType>()
                                             .getCanonicalType() ==
@@ -6513,6 +6521,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                     wts = tsp0;
                                     break;
                                 }
+                            }
                         if (wts && et.kind == SymbolKind::TypeAlias) {
                             // The element ref points at a fresh NAMED clone of
                             // the typedef (Typedef_alias -> the shared/canonical
@@ -14371,10 +14380,13 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             uint32_t l = 0, c = 0;
             locLineCol(sub.location, l, c);
             std::string f = fullFilePath(sub.location);
-            for (auto* tf : done)
+            // § ptrMapIdOrder608 (v11u608): the first task_func of the subroutine's name, file and line span wins; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(done, [](const auto& e) { return e; }, "R11U608_PTRMAPORDER_OFF")) {
+                auto* tf = *e608;
                 if (tf->VpiName() == sub.name && tf->VpiFile() == f &&
                     tf->VpiLineNo() <= l && l <= tf->VpiEndLineNo())
                     return tf;
+            }
             return nullptr;
         };
         auto ownerTs = [&](const slang::ast::Symbol& who) -> const UHDM::typespec* {

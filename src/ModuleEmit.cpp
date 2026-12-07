@@ -14643,11 +14643,14 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
             rm->VpiDefName("work@" + std::string(ud.definitionName));
             rm->VpiParent(m);
             setLoc(rm, ESC_NAME_SPAN295(ud.location, ud.name, "ref_module_uninst"));
-            for (auto& [dp9, di9] : defMap)
+            // § defMapIdOrder608 (v11u608): the first definition of the unknown module's name wins; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                auto& [dp9, di9] = *e608;
                 if (dp9->name == ud.definitionName) {
                     rm->Actual_group(di9.mod);
                     break;
                 }
+            }
             // § unknownModuleRefPorts (r10earl6) — the stub carries the
             // WRITTEN connection list, exactly like a resolved child's
             // ref_module: one port per connection, named after the FORMAL,
@@ -14954,11 +14957,14 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                          std::string(child.name) + " " + std::string(wn566) + " (bound " +
                              std::string(child.getDefinition().name) + ")");
                 rm->VpiDefName("work@" + std::string(wn566));
-                for (auto& [dp566, di566] : defMap)
+                // § defMapIdOrder608 (v11u608): the first definition of the written name wins; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                    auto& [dp566, di566] = *e608;
                     if (dp566->name == wn566 && di566.mod) {
                         rm->Actual_group(di566.mod);
                         break;
                     }
+                }
             }
         }
         if (cfg566)
@@ -16867,7 +16873,9 @@ void UhdmExporter::classKeyTsScopeOwner35(
     // (1) the class-scope TYPEDEF representatives.
     std::vector<UHDM::typespec*> tgt35;
     std::map<const UHDM::typespec*, const UHDM::class_defn*> defnOf35;
-    for (auto& [cd35, ts35] : classRep25) {
+    // § ptrMapIdOrder608 (v11u608): the class representatives are listed (and a shared one keeps the last class) in the classes' creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(classRep25, [](const auto& e) { return e.first; }, "R11U608_PTRMAPORDER_OFF")) {
+        auto& [cd35, ts35] = *e608;
         if (!cd35 || !ts35)
             continue;
         std::string_view sn35 = simple35(ts35->VpiName());
@@ -20877,9 +20885,12 @@ bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
 const std::vector<UHDM::attribute*>* UhdmExporter::findAttrs(const Symbol* sym) {
     if (auto it = attrMap.find(sym); it != attrMap.end())
         return &it->second;
-    for (auto& kv : attrMap)
+    // § ptrMapIdOrder608 (v11u608): the first attribute list of a symbol at the same name and location wins; creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(attrMap, [](const auto& e) { return e.second.empty() ? nullptr : e.second.front(); }, "R11U608_PTRMAPORDER_OFF")) {
+        auto& kv = *e608;
         if (kv.first->location == sym->location && kv.first->name == sym->name)
             return &kv.second;
+    }
     return nullptr;
 }
 
@@ -21780,11 +21791,14 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             return d0;
         if (nestDepth99(d0) != 1 || !d0.getSyntax())
             return d0;
-        for (auto& [dp, di] : defMap)
+        // § defMapIdOrder608 (v11u608): the first filled definition of the same syntax is the representative; creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+            auto& [dp, di] = *e608;
             if (dp != &d0 && di.mod && di.filled && dp->getSyntax() == d0.getSyntax()) {
                 lawTrace(307, "NESTREPDEF", "inst " + path);
                 return *dp;
             }
+        }
         return d0;
     }();
     // A non-top elaborated instance body folds iface-port-hop range bounds to
@@ -22286,13 +22300,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                     f307v != defMap.end() && f307v->second.mod)
                                     pdi307v = &f307v->second;
                                 else if (pd307v.getSyntax())
-                                    for (auto& [dp307v, di307v] : defMap)
+                                    // § defMapIdOrder608 (v11u608): the first filled definition of the same syntax is the representative; creation order, not address (LawState.h byId608).
+                                    for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                                        auto& [dp307v, di307v] = *e608;
                                         if (dp307v != &pd307v && di307v.mod &&
                                             di307v.filled &&
                                             dp307v->getSyntax() == pd307v.getSyntax()) {
                                             pdi307v = &di307v;
                                             break;
                                         }
+                                    }
                                 if (pdi307v && &pdi307v->nets != parentNets) {
                                     NetMap dv307v = defView139(*parentNets, pdi307v->nets);
                                     for (auto& [sy307v, o307v] : *parentNets) {
@@ -23241,7 +23258,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // listing object is found by the typedef's DECLARATION.
                     if (!aliasTs9 && tu9.getSyntax() &&
                         lawOn(529, "R11U529_TDARRINST_OFF"))
-                        for (auto& [sy529, ts529] : typedefTs)
+                        // § tdMapIdOrder608 (v11u608): the first array typespec of the typedef's declaration wins; creation order, not address (LawState.h byId608).
+                        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                            auto& [sy529, ts529] = *e608;
                             if (sy529 && sy529->kind == SymbolKind::TypeAlias &&
                                 sy529->getSyntax() == tu9.getSyntax() && ts529 &&
                                 ts529->UhdmType() == UHDM::uhdmarray_typespec) {
@@ -23249,6 +23268,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 lawTrace(529, "tdArrInstSigByDecl529", fullName);
                                 break;
                             }
+                        }
                     if (aliasTs9 &&
                         aliasTs9->UhdmType() == UHDM::uhdmarray_typespec) {
                         auto* av9 = s.MakeArray_var();
@@ -30955,11 +30975,14 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         UHDM::interface_inst* ucIf9 = nullptr;
         if (ucp9.first) {
             const DefinitionSymbol* idef9 = nullptr;
-            for (auto& [d9, di9] : defMap)
+            // § defMapIdOrder608 (v11u608): the first definition of the port's interface name wins; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                auto& [d9, di9] = *e608;
                 if (d9->name == ucp9.first->name) {
                     idef9 = d9;
                     break;
                 }
+            }
             if (idef9) {
                 ucIf9 = s.MakeInterface_inst();
                 ucIf9->VpiName(ucp9.second->name);
@@ -42317,13 +42340,16 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         tit9 != typedefTs.end())
                         lts9 = tit9->second;
                     if (!lts9)
-                        for (auto& [s9, tsp9] : typedefTs)
+                        // § tdMapIdOrder608 (v11u608): the first typedef whose canonical type is the left side's wins; creation order, not address (LawState.h byId608).
+                        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                            auto& [s9, tsp9] = *e608;
                             if (s9->kind == SymbolKind::TypeAlias &&
                                 &s9->as<TypeAliasType>().getCanonicalType() ==
                                     &ae.left().type->getCanonicalType()) {
                                 lts9 = tsp9;
                                 break;
                             }
+                        }
                     auto sr9 = stripImplicitConv(ae.right()).sourceRange;
                     pendingPatternOrphans.push_back(
                         {ca, (UHDM::operation*)rhs,
@@ -43391,7 +43417,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             // Own-scope net: SL resolves the NAME against
                             // the MODULE scope (binds the module net of the
                             // same name when one exists).
-                            for (auto& [ms9, mo9] : netMap)
+                            // § netMapIdOrder608 (v11u608): the first module net of the name wins; creation order, not address (LawState.h byId608).
+                            for (auto* e608 : byId608(netMap, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+                                auto& [ms9, mo9] = *e608;
                                 if (ms9->name == ls9.name &&
                                     ms9->getParentScope() &&
                                     ms9->getParentScope()->asSymbol().kind ==
@@ -43399,6 +43427,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                     ((UHDM::ref_obj*)l)->Actual_group(mo9);
                                     break;
                                 }
+                            }
                         }
                     }
                 }
@@ -45486,12 +45515,15 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                         nit9 != tp9.nets.end())
                         ln9 = nit9->second;
                     else
-                        for (auto& [ns9, no9] : tp9.nets)
+                        // § netMapIdOrder608 (v11u608): the first net of the name and location wins; creation order, not address (LawState.h byId608).
+                        for (auto* e608 : byId608(tp9.nets, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+                            auto& [ns9, no9] = *e608;
                             if (ns9->name == pn.sym->name &&
                                 ns9->location == pn.sym->location) {
                                 ln9 = no9;
                                 break;
                             }
+                        }
                     if (ln9 && ln9->UhdmType() == UHDM::uhdmlogic_net)
                         if (auto* rt9 = ((UHDM::logic_net*)ln9)->Typespec())
                             if (auto* act9 = rt9->Actual_typespec()) {
@@ -49261,11 +49293,14 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
         }
         const UHDM::any* ucAct9 = nullptr;
         if (ucpD9.second && isym == ucpD9.second)
-            for (auto& [d9, di9] : defMap)
+            // § defMapIdOrder608 (v11u608): the first definition of the port's interface name is the actual; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                auto& [d9, di9] = *e608;
                 if (d9->name == ucpD9.first->name) {
                     ucAct9 = di9.mod;
                     break;
                 }
+            }
         if (ucAct9)
             lc->Actual_group((UHDM::any*)ucAct9);
         else if (auto it = netMap.find(isym); it != netMap.end())
@@ -55313,13 +55348,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // via the recorded pa constant for THIS instance.
                 else if (sym.kind == SymbolKind::Parameter &&
                          [&] {
-                             for (auto& [k9, v9] : unbasedOvConst)
+                             // § paramMapIdOrder608 (v11u608): the first override constant of this instance answers; creation order, not address (LawState.h byId608).
+                             for (auto* e608 : byId608(unbasedOvConst, [](const auto& e) { return e.second; }, "R11U608_PARAMMAPORDER_OFF")) {
+                                 auto& [k9, v9] = *e608;
                                  if (k9->location == sym.location &&
                                      k9->name == sym.name && v9->Typespec() &&
                                      std::string_view(
                                          v9->Typespec()->VpiFullName()) ==
                                          std::string_view(prefix))
                                      return true;
+                             }
                              return false;
                          }())
                     ovParamRhs = &sym;
@@ -57498,8 +57536,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             // the ts ref shared (unbased_unsized_param sp13..sp16).
             auto ubit9 = unbasedOvConst.find(ovParamRhs);
             if (ubit9 == unbasedOvConst.end())
-                for (auto it9 = unbasedOvConst.begin();
-                     it9 != unbasedOvConst.end(); ++it9)
+                // § paramMapIdOrder608 (v11u608): the first override constant of this instance is claimed; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(unbasedOvConst, [](const auto& e) { return e.second; }, "R11U608_PARAMMAPORDER_OFF")) {
+                    auto it9 = unbasedOvConst.find(e608->first);
                     if (it9->first->location == ovParamRhs->location &&
                         it9->first->name == ovParamRhs->name &&
                         // Same INSTANCE: the pa constant's ts ref scopes at
@@ -57511,6 +57550,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         ubit9 = it9;
                         break;
                     }
+                }
             if (ubit9 != unbasedOvConst.end()) {
                 auto* pc9 = ubit9->second;
                 std::string_view v9 = pc9->VpiValue();
@@ -62970,12 +63010,15 @@ UHDM::delay_control* UhdmExporter::emitClockingSkew(const ClockingSkew& sk,
 static NetMap139 defView139(const NetMap139& elab, const NetMap139& def) {
     NetMap139 out = elab;
     std::map<std::string, UHDM::any*> byLoc;
-    for (auto& [ds, dobj] : def)
+    // § netMapIdOrder608 (v11u608): the first definition object of a name@location wins; creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(def, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+        auto& [ds, dobj] = *e608;
         if (ds && ds->location.valid())
             byLoc.emplace(std::string(ds->name) + "@" +
                               std::to_string(ds->location.buffer().getId()) +
                               ":" + std::to_string(ds->location.offset()),
                           dobj);
+    }
     for (auto& [es, eobj] : out) {
         if (!es)
             continue;
@@ -64128,6 +64171,9 @@ void UhdmExporter::emitModportIoExpr(const ModportPortSymbol& mpp,
         // in an ELABORATED view (the object is shared, not copied).
         if (netMap && rsym.kind == SymbolKind::Variable &&
             rsym.as<VariableSymbol>().flags.has(VariableFlags::Const)) {
+            // (v11u608) LEFT in the map's (address) order: a name lookup over
+            // netMap, which can hold an imported package namesake (README
+            // section 6, tests/probe/r11v83repro/grid/b1_fnref, b2_mpexpr).
             for (auto& [ns9, no9] : *netMap)
                 if (ns9->name == rsym.name) {
                     if (no9->UhdmType() != UHDM::uhdmlogic_net &&
@@ -64145,6 +64191,8 @@ void UhdmExporter::emitModportIoExpr(const ModportPortSymbol& mpp,
         setLoc(r0, ce.sourceRange);
         bool bound = false;
         if (netMap)
+            // (v11u608) LEFT in the map's (address) order: a name lookup over
+            // netMap (README section 6).
             for (auto& [ns9, no9] : *netMap)
                 if (ns9->name == rsym.name) {
                     r0->Actual_group((UHDM::any*)no9);
@@ -69570,6 +69618,10 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         for (auto& pr9 : pendingModportExprRefs) {
             if (pr9.def != &def || pr9.ref->Actual_group())
                 continue;
+            // (v11u608) LEFT in the map's (address) order: creation order
+            // binds the imported package namesake ahead of the interface's
+            // own member and moves tests/probe/r11v83repro/grid/b2_mpexpr off
+            // EQUAL (README section 6).
             for (auto& [ns9, no9] : netMap)
                 if (ns9->name == pr9.member) {
                     pr9.ref->Actual_group((UHDM::any*)no9);
@@ -69846,6 +69898,11 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 // The def and elab views are emitted from DIFFERENT
                 // InstanceBody clones of the same definition; match the
                 // elab member by NAME.
+                // (v11u608) LEFT in the map's (address) order: creation
+                // order binds the imported package namesake the hoist files
+                // into netMap ahead of the interface's own member and moves
+                // tests/probe/r11v83repro/grid/b1_fnref and b2_mpexpr off
+                // EQUAL (tools/probe/v11u608repro/README.md, section 6).
                 for (auto& [ns9, no9] : netMap)
                     if (ns9->name == sy9->name) {
                         r9->Actual_group((UHDM::any*)no9);
@@ -70566,7 +70623,9 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         auto iit = ifaceDefMap.find(&def);
         if (iit != ifaceDefMap.end() && iit->second->Cont_assigns()) {
             std::map<const UHDM::any*, UHDM::any*> netToVar;
-            for (auto& [sym, var] : netMap) {
+            // § netMapIdOrder608 (v11u608): the last elaborated object of a definition net is its rebinding; creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(netMap, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+                auto& [sym, var] = *e608;
                 auto nit = dit->second.nets.find(sym);
                 if (nit != dit->second.nets.end()) {
                     netToVar[nit->second] = var;
@@ -77489,7 +77548,9 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 auto* r0 = (UHDM::ref_obj*)e;
                                 if (r0->Actual_group())
                                     return;
-                                for (auto& [sym0, tsp0] : typedefTs) {
+                                // § tdMapIdOrder608 (v11u608): the first enum typedef with a constant of the name binds; creation order, not address (LawState.h byId608).
+                                for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; }, "R11U608_TDMAPORDER_OFF")) {
+                                    auto& [sym0, tsp0] = *e608;
                                     if (tsp0->UhdmType() !=
                                         UHDM::uhdmenum_typespec)
                                         continue;

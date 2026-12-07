@@ -1,0 +1,5 @@
+The reverse-order detector of the second round (not in the patch): a temporary build in
+which byId608 and objsByCreation608 sort by DESCENDING UhdmId when X608_REV is set
+(LawState.h, two comparators); every grid cell was run forward and reversed on the same
+binary and the two databases compared with uhdm-strictcmp. A cell whose two databases
+differ is a cell where a walk's order decides content.

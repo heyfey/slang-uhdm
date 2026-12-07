@@ -3795,7 +3795,9 @@ static bool caClonedOpRoot201(const Expression& e, const UHDM::any* parent) {
 static int r208AncestorBinds(const std::map<const slang::ast::Symbol*, UHDM::any*>& nm,
                              std::string_view tn, bool* viaGen = nullptr) {
     const InstanceBodySymbol* body = nullptr;
-    for (auto& kv : nm) {
+    // § netMapIdOrder608 (v11u608): the first net whose scope chain reaches an instance body names the body; creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(nm, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF")) {
+        auto& kv = *e608;
         if (!kv.first)
             continue;
         for (const Scope* sc = kv.first->getParentScope(); sc;) {
@@ -7355,8 +7357,13 @@ void drainLvIpsChain244(UHDM::Serializer& s) {
                 return;
             }
         };
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::BaseClass*)kv.first;
+    // § lvIpsChainIdOrder608 (v11u608) — an order that does not reach the
+    // database's content, fixed for byte stability: the getter
+    // `r->VpiFullName()` registers the name of a reference that stores none
+    // and the setter registers the chain's, each from the reference's own
+    // chain, so the walk order was only the symbol table's.  Creation order.
+    // Switch R11U608_LVIPSORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_LVIPSORDER_OFF")) {
         if (!o || o->UhdmType() != UHDM::uhdmhier_path)
             continue;
         auto* hp = (UHDM::hier_path*)o;
@@ -20737,6 +20744,13 @@ void foldTsNameFinalDrain282(UHDM::Serializer& s) {
                 for (auto* m : *am)
                     defs.insert(m);
     }
+    // § caFinalNameIdOrder608 (v11u608) — the comment above holds for the
+    // names (each from its own assignment) but not for the bytes: the
+    // setters and getters below register those names in the order of `cas`,
+    // which was address order.  Creation order.  Switch
+    // R11U608_CAFINALORDER_OFF.
+    if (lawOn(608, "R11U608_CAFINALORDER_OFF"))
+        std::stable_sort(cas.begin(), cas.end(), idLess608);
     lhsIpsBoundInPlace282(cas);
     genCaSelBoundNestedOwner282(cas, defs);
     genCaReplCountUnsizedClone282(cas);
@@ -37727,7 +37741,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         if (auto oit9 = elabParamConst.find(&nv.symbol);
                             oit9 != elabParamConst.end() && oit9->second)
                             ownEc9 = oit9->second;
-                        for (auto& [esym, econ] : elabParamConst)
+                        // § paramMapIdOrder608 (v11u608): the first elaborated constant at the parameter's name+location is the one copied; creation order, not address (LawState.h byId608).
+                        for (auto* e608 : byId608(elabParamConst, [](const auto& e) { return e.second; }, "R11U608_PARAMMAPORDER_OFF")) {
+                            auto& [esym, econ] = *e608;
                             if (ownEc9 ? econ == ownEc9
                                        : (esym->location == nv.symbol.location &&
                                           esym->name == nv.symbol.name)) {
@@ -37839,6 +37855,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 c2->Typespec(rt2);
                                 return c2;
                             }
+                        }
                     }
                     // § genCaLpPaCopy — a MODULE LOCALPARAM never reaches
                     // elabParamConst (that map holds only overridable port
@@ -39027,13 +39044,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     paSrc9 = (UHDM::constant*)pr9;
                             }
                             if (!paHit9)
-                                for (auto& [esym9, epa9] : elabParamPa)
+                                // § paramMapIdOrder608 (v11u608): the first elaborated param_assign at the parameter's name+location is the parent; creation order, not address (LawState.h byId608).
+                                for (auto* e608 : byId608(elabParamPa, [](const auto& e) { return e.second; }, "R11U608_PARAMMAPORDER_OFF")) {
+                                    auto& [esym9, epa9] = *e608;
                                     if (epa9 &&
                                         esym9->location == nv.symbol.location &&
                                         esym9->name == nv.symbol.name) {
                                         paHit9 = epa9;
                                         break;
                                     }
+                                }
                             // An OPERAND keeps the operation as its parent
                             // (Surelog's last writer); a whole-expression fold
                             // claims the param_assign.
@@ -40370,12 +40390,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                              // name + decl location instead.
                              if (i == netMap.end() &&
                                  (reemitting || elabContAssignLhs))
-                                 for (i = netMap.begin(); i != netMap.end();
-                                      ++i)
-                                     if (i->first->name == nv.symbol.name &&
-                                         i->first->location ==
-                                             nv.symbol.location)
+                                 // § netMapIdOrder608 (v11u608): the first net at the reference's name+location is bound; creation order, not address (LawState.h byId608).
+                                 for (auto* e608 : byId608(netMap, [](const auto& e) { return e.second; }, "R11U608_NETMAPORDER_OFF"))
+                                     if (e608->first->name == nv.symbol.name &&
+                                         e608->first->location ==
+                                             nv.symbol.location) {
+                                         i = netMap.find(e608->first);
                                          break;
+                                     }
                              return i;
                          }();
                          it != netMap.end() &&
@@ -41468,13 +41490,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                           }
                       return false;
                   }())) {
-                for (auto& [usym431, up431] : unitParamMap)
+                // § paramMapIdOrder608 (v11u608): the first $unit parameter of the name is bound; creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(unitParamMap, [](const auto& e) { return e.second; }, "R11U608_PARAMMAPORDER_OFF")) {
+                    auto& [usym431, up431] = *e608;
                     if (usym431 && up431 && usym431->name == nv.symbol.name) {
                         ref->Actual_group(up431);
                         lawTrace(431, "unitParamNameBindsDesign431",
                                  std::string(nv.symbol.name));
                         break;
                     }
+                }
             }
             // § connOperandNonOvParamFold431 (r11u431,
             // R11U431_CONNOPNONOV_OFF) — the operand twin of
@@ -67694,7 +67719,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         .identifier.valueText());
                             fc9->VpiParent(bs);
                             setLoc(fc9, idxSyn->sourceRange());
-                            for (auto& [subK9, subI9] : subMap)
+                            // § subMapIdOrder608 (v11u608): the first function of the call's name is bound; creation order, not address (LawState.h byId608).
+                            for (auto* e608 : byId608(subMap, [](const auto& e) { return e.second.tf; }, "R11U608_SUBMAPORDER_OFF")) {
+                                auto& [subK9, subI9] = *e608;
                                 if (subI9.tf &&
                                     subI9.tf->VpiName() == fc9->VpiName() &&
                                     subI9.tf->UhdmType() ==
@@ -67702,6 +67729,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     fc9->Function((UHDM::function*)subI9.tf);
                                     break;
                                 }
+                            }
                             if (inv9.arguments &&
                                 !inv9.arguments->parameters.empty()) {
                                 auto* args9 = s.MakeAnyVec();

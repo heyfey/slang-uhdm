@@ -19,6 +19,104 @@
 #include "slang/ast/ASTVisitor.h"
 
 namespace slang_uhdm {
+// § ifPortAliasElemDeclaring608 (v11u608, second round) — the element
+// typespec of a packed array whose element is written as an alias that
+// reaches its type THROUGH AN INTERFACE (`interface fi (types t); typedef
+// t.flit_t flit_t; flit_t [1:0] f;`) is the typespec of the typedef that
+// DECLARES the type (`types`' `typedef struct packed {...} flit_t`), not the
+// alias's.  Surelog resolves `t.flit_t` to the interface's data type and
+// returns that typedef's own typespec object (DesignCompile/CompileType.cpp:
+// 1088-1093, `result = t; return result;`), then names it after the alias
+// (CompileHelper.cpp:1247 `ts->VpiName(name)`): one object, no clone, so
+// every element binds the declaring typedef's struct or enum (grid
+// tools/probe/v11u608repro/grid e08-e10, e13, m01).  A package or module
+// alias (`typedef p::s_t a_t`) is a clone named a_t that golden binds
+// instead (e03, e05: abstention, unchanged).  Returns the declaring alias
+// (the last alias of the chain), or null when no alias of the chain after
+// the leaf is declared in another interface's body.
+static const Type* ifPortAliasDeclaring608(const Type* leaf) {
+    if (!leaf || leaf->kind != SymbolKind::TypeAlias)
+        return nullptr;
+    const Scope* home = leaf->getParentScope();
+    bool viaIface = false;
+    const Type* t = leaf;
+    for (int hops = 0; t->kind == SymbolKind::TypeAlias && hops < 16; ++hops) {
+        auto& tgt = t->as<TypeAliasType>().targetType.getType();
+        if (tgt.kind != SymbolKind::TypeAlias)
+            break;
+        if (auto* ps = tgt.getParentScope();
+            ps && ps != home && ps->asSymbol().kind == SymbolKind::InstanceBody &&
+            ps->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                DefinitionKind::Interface)
+            viaIface = true;
+        t = &tgt;
+    }
+    return viaIface && t->kind == SymbolKind::TypeAlias ? t : nullptr;
+}
+
+// § elemWrittenStructAlias608 (v11u608, second round) — a packed array
+// whose element is WRITTEN as a typedef of a packed struct binds THAT
+// typedef's typespec: an alias (`typedef s_t a_t; a_t [1:0] x;`) its own
+// clone of the struct named a_t (Surelog CompileHelper.cpp:1120/1173
+// `tpclone->VpiName(name)`), the struct's own typedef its own.  The two
+// element scans of a variable (TypeEmit: the declared and the elaborated
+// variable) took the FIRST typedef of the canonical struct, so
+// the answer was whichever came first in the walk: address order before
+// this pass, creation order with it (the original, created first, in every
+// cell measured), the alias with the order reversed (grid
+// tools/probe/v11u608repro/grid e03-e07, e12, e15, m02, m04: golden binds the
+// written one in each).  NOT the net form (emitPackedStructArrayNet and
+// its element query packedStructArrayElemTs): there golden binds the
+// ORIGINAL struct at the struct_net and the alias at the element typespec
+// (grid w01/w02, probe v11u525repro D/d11_alias), a split not decoded in this
+// round; those two scans keep tdMapIdOrder608's creation order (residue,
+// tools/probe/v11u608repro/README.md section 7).  The written typedef is looked up by its symbol,
+// else by its declaration syntax (the same typedef in another instance body
+// of one definition, the earliest-created entry).  Struct only: an enum
+// alias is § packedElemAliasTypedef152's.  Switch
+// R11V608_ELEMSTRUCTALIAS_OFF.
+// Returns the element typespec the two laws of this pass decide for the
+// written element `w` of a packed array with canonical leaf `lc`, or null.
+static UHDM::typespec* writtenElemTs608(
+    const std::map<const Symbol*, UHDM::typespec*>& tdm, const Type* w,
+    const Type& lc) {
+    if (!w || w->kind != SymbolKind::TypeAlias || &w->getCanonicalType() != &lc)
+        return nullptr;
+    if (lawOn(608, "R11V608_IFPORTALIASELEM_OFF"))
+        if (auto* d = ifPortAliasDeclaring608(w); d && &d->getCanonicalType() == &lc)
+            if (auto it = tdm.find(d); it != tdm.end() && it->second) {
+                lawTrace(608, "§ ifPortAliasElemDeclaring608",
+                         std::string(w->name) + " -> " + std::string(d->name));
+                return it->second;
+            }
+    if (lc.kind != SymbolKind::PackedStructType ||
+        !lawOn(608, "R11V608_ELEMSTRUCTALIAS_OFF"))
+        return nullptr;
+    if (auto it = tdm.find(w); it != tdm.end() && it->second) {
+        lawTrace(608, "§ elemWrittenStructAlias608", std::string(w->name));
+        return it->second;
+    }
+    UHDM::typespec* best = nullptr;
+    if (auto* syn = w->getSyntax())
+        for (auto& [s2, ts] : tdm)
+            if (ts && s2->kind == SymbolKind::TypeAlias && s2->getSyntax() == syn &&
+                &s2->as<TypeAliasType>().getCanonicalType() == &lc &&
+                (!best || ts->UhdmId() < best->UhdmId()))
+                best = ts;
+    if (best)
+        lawTrace(608, "§ elemWrittenStructAlias608 bySyntax", std::string(w->name));
+    return best;
+}
+
+// The written element of a packed-array type: the first alias met while
+// descending the packed dimensions (or the leaf itself).
+static const Type* writtenElem608(const Type* t) {
+    while (t->kind != SymbolKind::TypeAlias &&
+           t->getCanonicalType().kind == SymbolKind::PackedArrayType)
+        t = &t->getCanonicalType().as<PackedArrayType>().elementType;
+    return t;
+}
+
 static int32_t mapSyntaxUnaryOp(syntax::SyntaxKind k);  // § unitTdPkgBoundKept581
 static int32_t mapSyntaxBinOp(syntax::SyntaxKind k);    // § unitTdPkgBoundKept581
 static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* scope);  // § clsScopedRangeKept474
@@ -5867,19 +5965,47 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     fprintf(stderr, "R11V159 ELEMALIAS\n");
                 return in;
             };
-            if (leaf->kind == SymbolKind::TypeAlias &&
+            // § ifPortAliasElemDeclaring608 / § elemWrittenStructAlias608:
+            // the written element's typedef decides (before
+            // § packedElemAliasTypedef152, whose enum cell the first takes
+            // over for an alias reached through an interface).
+            // § subrFormalAbstain608 (v11u608, third round): not for a
+            // subroutine FORMAL (function, task, class method; ANSI or
+            // not, any direction).  Golden writes no packed_array_typespec
+            // there at all: the io_decl and the actual's constant bind the
+            // written alias struct itself, its dimensions dropped (ANSI;
+            // non-ANSI an unsupported_typespec named after it), a form not
+            // written here; and our call-site constant deep-clones the
+            // formal's array, so a written element there became a NEW
+            // struct clone named after the alias that neither golden nor
+            // the base holds (held-out a13_func_arg; grid
+            // tools/probe/v11u608repro/ctx c01-c05, c13, c30).  The two
+            // laws keep the base's creation-order element there (residue).
+            // Switch R11V608_FORMALABSTAIN_OFF.
+            if (declSymbol.kind == SymbolKind::FormalArgument &&
+                lawOn(608, "R11V608_FORMALABSTAIN_OFF"))
+                lawTrace(608, "§ subrFormalAbstain608", std::string(declSymbol.name));
+            else
+                elemTs = writtenElemTs608(typedefTs, leaf, lc);
+            if (!elemTs &&
+                leaf->kind == SymbolKind::TypeAlias &&
                 lc.kind == SymbolKind::EnumType &&
                 lawOn(152, "R11U152_ELEMALIAS_OFF") && aliasInPkg159v())
                 if (auto ait152 = typedefTs.find(leaf);
                     ait152 != typedefTs.end() && ait152->second)
                     elemTs = ait152->second;
             if (!elemTs)
-            for (auto& [sym, tsp] : typedefTs)
+            // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has this canonical type;
+            // creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                      "R11U608_TDMAPORDER_OFF")) {
+                auto& [sym, tsp] = *e608;
                 if (sym->kind == SymbolKind::TypeAlias &&
                     &sym->as<TypeAliasType>().getCanonicalType() == &lc) {
                     elemTs = tsp;
                     break;
                 }
+            }
             if (elemTs) {
                 auto* pat = s.MakePacked_array_typespec();
                 // Semantic dims from the packed-type walk; source spans from
@@ -6538,7 +6664,11 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     break;
                                 }
                             if (ident)
-                                for (auto& [ps9, rhs9] : pkgParamDefRhs)
+                                // § paramMapIdOrder608 (v11u608): the first package parameter named `raw` binds the member bound;
+                                // creation order, not address (LawState.h byId608).
+                                for (auto* e608 : byId608(pkgParamDefRhs, [](const auto& e) { return e.second; },
+                                                          "R11U608_PARAMMAPORDER_OFF")) {
+                                    auto& [ps9, rhs9] = *e608;
                                     if (ps9->name == raw &&
                                         ps9->getParentScope() &&
                                         ps9->getParentScope()->asSymbol().kind ==
@@ -6546,6 +6676,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         foldedMemberBoundParam[c] = ps9;
                                         break;
                                     }
+                                }
                             // A folded ARITHMETIC bound over a package param
                             // ([NDioPads-1:0]) is a SIGNED int constant spanning
                             // the IDENTIFIER token alone (Surelog evaluates the
@@ -13092,10 +13223,15 @@ UHDM::typespec* UhdmExporter::makeTypeParamDefaultTs(
             return it->second;
         // Not yet emitted (or emitted under another alias in the chain):
         // fall back to the canonical match, which is what this did before.
-        for (auto& [sym, tsp] : typedefTs)
+        // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has this canonical type;
+        // creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                  "R11U608_TDMAPORDER_OFF")) {
+            auto& [sym, tsp] = *e608;
             if (sym->kind == SymbolKind::TypeAlias &&
                 &sym->as<TypeAliasType>().getCanonicalType() == &ct)
                 return tsp;
+        }
     }
     // § typeParamNamedElemPackedDim31 — A WRITTEN PACKED DIMENSION ON A NAMED
     // ELEMENT IS AN ARRAY TYPESPEC OVER THAT ELEMENT, NOT A DIMENSION ON THE
@@ -16653,7 +16789,13 @@ void UhdmExporter::importCloneBareTdAlias16(UHDM::design* d) {
     // t28 `DEFPKG[q28]/free28`: golden io1 = pt[const:7] -> pt[const:7] while
     // the home's DEFPKG[p28] io1 is pt[operation] -> p28::pt[operation].
     std::map<const UHDM::typespec*, UHDM::typespec*> defToTop18;
-    for (auto& [sym18, dts18] : typedefTs) {
+    // § tdMapIdOrder608 (v11u608): the last symbol of a def ts writes its top twin;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [&](const auto& e) -> const UHDM::BaseClass* {
+            auto t608 = pkgTopTypedefTs.find((const void*)e.first);
+            return t608 != pkgTopTypedefTs.end() ? t608->second : nullptr; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym18, dts18] = *e608;
         auto t18 = pkgTopTypedefTs.find((const void*)sym18);
         if (t18 != pkgTopTypedefTs.end() && t18->second && dts18 &&
             t18->second != dts18 &&
@@ -17131,6 +17273,19 @@ void UhdmExporter::importCloneBareTdAlias16(UHDM::design* d) {
                      in205 ? std::string(in205->VpiName()).c_str() : "-");
             mint205.emplace_back(std::string(k205), src205);
         }
+        // § cloneMintTieIdOrder608 (v11u608) — an order that does not reach
+        // the database's content, fixed for byte stability: two copies with
+        // one key (name, type, file, span, instance) came out of the
+        // pointer-keyed map in address order, and std::sort keeps no order
+        // among equals, so their mint order (their ids) followed the heap.
+        // Equal keys go in the creation order of the source.  Switch
+        // R11U608_MINTTIEORDER_OFF.
+        if (lawOn(608, "R11U608_MINTTIEORDER_OFF"))
+            std::sort(mint205.begin(), mint205.end(), [](const auto& a, const auto& b) {
+                return a.first != b.first ? a.first < b.first
+                                          : idLess608(a.second, b.second);
+            });
+        else
         std::sort(mint205.begin(), mint205.end(),
                   [](const auto& a, const auto& b) { return a.first < b.first; });
         for (auto& [k205, src205] : mint205)
@@ -17645,6 +17800,19 @@ void UhdmExporter::importCloneBareTdAlias16(UHDM::design* d) {
                      in207 ? std::string(in207->VpiName()).c_str() : "-");
             mint207.emplace_back(std::string(k207), st207);
         }
+        // § cloneMintTieIdOrder608 (v11u608) — an order that does not reach
+        // the database's content, fixed for byte stability: two copies with
+        // one key (name, type, file, span, instance) came out of the
+        // pointer-keyed map in address order, and std::sort keeps no order
+        // among equals, so their mint order (their ids) followed the heap.
+        // Equal keys go in the creation order of the source.  Switch
+        // R11U608_MINTTIEORDER_OFF.
+        if (lawOn(608, "R11U608_MINTTIEORDER_OFF"))
+            std::sort(mint207.begin(), mint207.end(), [](const auto& a, const auto& b) {
+                return a.first != b.first ? a.first < b.first
+                                          : idLess608(a.second, b.second);
+            });
+        else
         std::sort(mint207.begin(), mint207.end(),
                   [](const auto& a, const auto& b) { return a.first < b.first; });
         for (auto& [k207, st207] : mint207)
@@ -18103,8 +18271,13 @@ void reHomeLateDrain476(UHDM::Serializer& s) {
             for (auto& [c, p] : pv)
                 provs.insert(p);
             std::set<const UHDM::any*> anyLv;
-            for (auto& kv : s.AllObjects()) {
-                auto* o = (const UHDM::any*)kv.first;
+            // § providerLvFirstIdOrder608 (v11u608) — `lv[tf].emplace` keeps
+            // the FIRST loop variable of a name@line:col key (two foreach
+            // loops of one provider at one position: a macro expanded twice),
+            // and the walk was in address order, so which one the references
+            // below rebind to followed the heap.  Creation order: the first
+            // emitted.  Switch R11U608_PROVLVORDER_OFF.
+            for (auto* o : objsByCreation608(s, "R11U608_PROVLVORDER_OFF")) {
                 if (!o || o->UhdmType() != UHDM::uhdmforeach_stmt)
                     continue;
                 auto* vs = ((const UHDM::foreach_stmt*)o)->VpiLoopVars();
@@ -18324,9 +18497,14 @@ void UhdmExporter::cloneStmtHomeVarRef17() {
     providerOf476().clear();
     const bool on476 = lawOn(476, "R11U476_CLONEPROVIDER_OFF");
     if (on476)
-        for (auto& [ctf476, sym476] : pkgCloneHomeSub17)
+        // § ptrMapIdOrder608 (v11u608): a subroutine's clones listed in clone order;
+        // creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(pkgCloneHomeSub17, [](const auto& e) { return e.first; },
+                                  "R11U608_PTRMAPORDER_OFF")) {
+            auto& [ctf476, sym476] = *e608;
             if (ctf476 && sym476)
                 bySym476[sym476].push_back(ctf476);
+        }
     auto provider476 = [&](const UHDM::task_func* ctf,
                            const slang::ast::Symbol* sym) -> const UHDM::task_func* {
         if (!on476)
@@ -19072,8 +19250,16 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
     // Collected first: minting into the serializer while walking its own
     // object table is not allowed.
     std::vector<UHDM::ref_obj*> hits38;
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::any*)kv.first;
+    // § thisHitsIdOrder608 (v11u608) — the anchor below is the FIRST hit of
+    // the smallest file:line:col, and hits that tie on it (one source
+    // position read in several clones of the routine) differ in their
+    // parent chain, which places the wire (§ thisNetFlatStreamPlace452's
+    // constructor test reads it): the walk was in address order, so the
+    // wire's place in the module's net list followed the heap (sv-tests
+    // uvm-examples/uvm_id_register: `work@hvl_top.this` moved within
+    // `vpiNet` with the length of the `-o` path).  Creation order: the
+    // first-created tied reference anchors.  Switch R11U608_THISHITSORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_THISHITSORDER_OFF")) {
         if (!o || o->UhdmType() != UHDM::uhdmref_obj)
             continue;
         auto* r = (UHDM::ref_obj*)o;
@@ -19889,7 +20075,13 @@ void UhdmExporter::modPkgTypedefTopTs15() {
     if (pkgTopTypedefTs.empty() || typedefTs.empty())
         return;
     std::map<const UHDM::typespec*, UHDM::typespec*> d2t15;
-    for (auto& [sym15, dts15] : typedefTs) {
+    // § tdMapIdOrder608 (v11u608): the last symbol of a def ts writes its top twin;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [&](const auto& e) -> const UHDM::BaseClass* {
+            auto t608 = pkgTopTypedefTs.find((const void*)e.first);
+            return t608 != pkgTopTypedefTs.end() ? t608->second : nullptr; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym15, dts15] = *e608;
         if (!dts15)
             continue;
         auto it15 = pkgTopTypedefTs.find((const void*)sym15);
@@ -20026,8 +20218,13 @@ void UhdmExporter::modPkgTdTopDescend16(
                 for (auto* op : *ops)
                     walkExpr(op, depth + 1);
     };
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::any*)kv.first;
+    // § instDescendIdOrder608 (v11u608) — the descent below shares one
+    // `seen` set across instances and stops at depth 8, so a typespec or an
+    // expression two instances reach is descended (and re-pointed) only from
+    // the instance that reaches it first; the walk was in address order, so
+    // which re-points happened followed the heap.  Creation order (the
+    // instances in emission order).  Switch R11U608_INSTDESCENDORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_INSTDESCENDORDER_OFF")) {
         if (!o)
             continue;
         auto k = o->UhdmType();
@@ -20463,13 +20660,28 @@ void UhdmExporter::pkgImportCloneLastWriter32() {
             if (m.kind == SymbolKind::TypeAlias)
                 aliases.insert(&m);
     std::vector<std::pair<const Symbol*, UHDM::typespec*>> objs;
-    for (auto& [sym, ts] : typedefTs)
+    // § tdMapIdOrder608 (v11u608): the first symbol of a ts (done.insert below) and the walk's order;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym, ts] = *e608;
         objs.push_back({sym, ts});
-    for (auto& [sym, ts] : pkgImportCloneTs)
+    }
+    // § tdMapIdOrder608 (v11u608): the first symbol of a ts (done.insert below) and the walk's order;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(pkgImportCloneTs, [](const auto& e) { return e.second; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym, ts] = *e608;
         objs.push_back({sym, ts});
-    for (auto& [key, ts] : pkgTopTypedefTs)
+    }
+    // § tdMapIdOrder608 (v11u608): the first symbol of a ts (done.insert below) and the walk's order;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(pkgTopTypedefTs, [](const auto& e) { return e.second; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [key, ts] = *e608;
         if (aliases.count(key))
             objs.push_back({(const Symbol*)key, ts});
+    }
     std::set<UHDM::typespec*> done;
     for (auto& [sym, ts] : objs) {
         if (!sym || !ts || sym->kind != SymbolKind::TypeAlias ||
@@ -20892,8 +21104,13 @@ void UhdmExporter::modTdClonePkgTopInstance16(UHDM::design* d) {
         if (rt)
             walk(rt->Actual_typespec(), 0);
     };
-    for (auto& kv : s.AllObjects()) {
-        auto* o = (UHDM::any*)kv.first;
+    // § instDescendIdOrder608 (v11u608, the second walk) — as above: the descent shares one
+    // `seen` set across instances and stops at depth 8, so a typespec or an
+    // expression two instances reach is descended (and re-pointed) only from
+    // the instance that reaches it first; the walk was in address order, so
+    // which re-points happened followed the heap.  Creation order (the
+    // instances in emission order).  Switch R11U608_INSTDESCENDORDER_OFF.
+    for (auto* o : objsByCreation608(s, "R11U608_INSTDESCENDORDER_OFF")) {
         if (!o)
             continue;
         auto k = o->UhdmType();
@@ -21496,7 +21713,13 @@ void UhdmExporter::bareScalarTypedefVarTs() {
     // Def listing object -> its TOP-view twin, keyed through the AST symbol
     // the two views share.
     std::map<const UHDM::typespec*, UHDM::typespec*> defTdToTop9;
-    for (auto& [sym9, dts9] : typedefTs) {
+    // § tdMapIdOrder608 (v11u608): the last symbol of a def ts writes its top twin;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [&](const auto& e) -> const UHDM::BaseClass* {
+            auto t608 = pkgTopTypedefTs.find((const void*)e.first);
+            return t608 != pkgTopTypedefTs.end() ? t608->second : nullptr; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym9, dts9] = *e608;
         if (!dts9 || !pkgScalarTd.count(dts9))
             continue;
         auto tit9 = pkgTopTypedefTs.find((const void*)sym9);
@@ -22109,7 +22332,13 @@ void UhdmExporter::cloneAliasTopTarget19() {
     if (pkgTopTypedefTs.empty() || typedefTs.empty() || pkgScalarTd16.empty())
         return;
     std::map<const UHDM::typespec*, UHDM::typespec*> d2t19;
-    for (auto& [sym19, dts19] : typedefTs) {
+    // § tdMapIdOrder608 (v11u608): the last symbol of a def ts writes its top twin;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [&](const auto& e) -> const UHDM::BaseClass* {
+            auto t608 = pkgTopTypedefTs.find((const void*)e.first);
+            return t608 != pkgTopTypedefTs.end() ? t608->second : nullptr; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [sym19, dts19] = *e608;
         if (!dts19 || !pkgScalarTd16.count(dts19))
             continue;
         auto it19 = pkgTopTypedefTs.find((const void*)sym19);
@@ -26422,13 +26651,18 @@ UHDM::array_typespec* UhdmExporter::buildUnpackedArrayTypedefTs(
         if (auto ei = typedefTs.find(el0); ei != typedefTs.end())
             ets0 = ei->second;
         else
-            for (auto& [sym0, tsp0] : typedefTs)
+            // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the element's canonical type;
+            // creation order, not address (LawState.h byId608).
+            for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                      "R11U608_TDMAPORDER_OFF")) {
+                auto& [sym0, tsp0] = *e608;
                 if (sym0->kind == SymbolKind::TypeAlias &&
                     &((const Type*)sym0)->getCanonicalType() ==
                         &el0->getCanonicalType()) {
                     ets0 = tsp0;
                     break;
                 }
+            }
         // A BUILT-IN element type (typedef int unsigned T[CNT]) has no typedef
         // ts to share: mint the element int_typespec at the target-type span.
         if (!ets0 && el0->getCanonicalType().kind ==
@@ -31477,12 +31711,17 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                  (fc->Function() ? " own-class bound" : " own-class unbound"));
                 }
                 else if (!qualPkgFn18)
-                    for (auto& [subK, subI] : subMap)
+                    // § subMapIdOrder608 (v11u608): the first function of the call's name binds the call;
+                    // creation order, not address (LawState.h byId608).
+                    for (auto* e608 : byId608(subMap, [](const auto& e) { return e.second.tf; },
+                                              "R11U608_SUBMAPORDER_OFF")) {
+                        auto& [subK, subI] = *e608;
                         if (subI.tf && subI.tf->VpiName() == fc->VpiName() &&
                             subI.tf->UhdmType() == UHDM::uhdmfunction) {
                             fc->Function((UHDM::function*)subI.tf);
                             break;
                         }
+                    }
                 lawTrace(432, "clsParamCallArgPkgSel432",
                          "call " + std::string(fc->VpiName()) +
                              (fc->Function() ? " bound" : " unbound"));
@@ -31573,12 +31812,17 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // Only TYPEDEF/PORT-context bounds (tfContext) link the
             // function; gen-conn call args stay unbound (Surelog).
             if (tfContext)
-                for (auto& [subK, subI] : subMap)
+                // § subMapIdOrder608 (v11u608): the first function of the call's name binds the call;
+                // creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(subMap, [](const auto& e) { return e.second.tf; },
+                                          "R11U608_SUBMAPORDER_OFF")) {
+                    auto& [subK, subI] = *e608;
                     if (subI.tf && subI.tf->VpiName() == fc->VpiName() &&
                         subI.tf->UhdmType() == UHDM::uhdmfunction) {
                         fc->Function((UHDM::function*)subI.tf);
                         break;
                     }
+                }
             // Arguments emit from syntax too (prefix_or(i[OFF-1:0])).
             if (inv.arguments && !inv.arguments->parameters.empty()) {
                 // § genCaseCallNameSpan509, verifier fix (v11u509): only the
@@ -38269,12 +38513,17 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
             if (elemTs && elemTs->UhdmType() == UHDM::uhdmstruct_typespec)
                 leafTs = elemTs;
             else
-                for (auto& [s2, tsp] : typedefTs)
+                // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
+                // creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                          "R11U608_TDMAPORDER_OFF")) {
+                    auto& [s2, tsp] = *e608;
                     if (s2->kind == SymbolKind::TypeAlias &&
                         &s2->as<TypeAliasType>().getCanonicalType() == &lct) {
                         leafTs = tsp;
                         break;
                     }
+                }
             if (leafTs && !structTsIsNetLike(leafTs))
                 return false;
         }
@@ -38442,12 +38691,17 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
     auto& lc = leaf->getCanonicalType();
     UHDM::typespec* structTs = nullptr;
     if (lc.kind == SymbolKind::PackedStructType) {
-        for (auto& [s2, tsp] : typedefTs)
+        // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
+        // creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                  "R11U608_TDMAPORDER_OFF")) {
+            auto& [s2, tsp] = *e608;
             if (s2->kind == SymbolKind::TypeAlias &&
                 &s2->as<TypeAliasType>().getCanonicalType() == &lc) {
                 structTs = tsp;
                 break;
             }
+        }
         // ANONYMOUS packed-struct leaf (ucsbece154b `struct packed {...}
         // dll_d[4]`): there is no named typedef ts to share, but the element
         // typespec is itself a struct_typespec — use it directly so the
@@ -39156,10 +39410,14 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
     if (lc.kind != SymbolKind::PackedStructType && lc.kind != SymbolKind::EnumType)
         return nullptr;
     UHDM::typespec* elemTs = nullptr;
+    // § ifPortAliasElemDeclaring608 / § elemWrittenStructAlias608: the
+    // written element's typedef decides, before the declared-alias lookup
+    // below and the scan of every typedef.
+    elemTs = writtenElemTs608(typedefTs, writtenElem608(&dty523), lc);
     // Prefer the DECLARED alias (typedef lc_tx_e lc_tx_t used as elem type
     // resolves to lc_tx_t's clone, not the canonical enum's —
     // VarPassedTo2Submodules).
-    {
+    if (!elemTs) {
         const Type* deE = &dty523;
         while (deE->kind != SymbolKind::TypeAlias &&
                deE->getCanonicalType().kind == SymbolKind::PackedArrayType)
@@ -39179,12 +39437,17 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
                 elemTs = itE->second;
     }
     if (!elemTs)
-        for (auto& [s2, tsp] : typedefTs)
+        // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
+        // creation order, not address (LawState.h byId608).
+        for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                  "R11U608_TDMAPORDER_OFF")) {
+            auto& [s2, tsp] = *e608;
             if (s2->kind == SymbolKind::TypeAlias &&
                 &s2->as<TypeAliasType>().getCanonicalType() == &lc) {
                 elemTs = tsp;
                 break;
             }
+        }
     // § uniqBodyTypedefTs — a definition instantiated MORE THAN ONCE with
     // different parameters gets one uniquified InstanceBodySymbol per
     // instance, so every TypeAliasType (and the PackedStructType under it) is
@@ -39214,12 +39477,17 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
         if (dsE->kind == SymbolKind::TypeAlias &&
             &dsE->getCanonicalType() == &lc)
             if (auto* asyn = dsE->as<TypeAliasType>().getSyntax())
-                for (auto& [s3, tsp3] : typedefTs)
+                // § tdMapIdOrder608 (v11u608): the first typedef ts of the alias's declaration syntax;
+                // creation order, not address (LawState.h byId608).
+                for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                          "R11U608_TDMAPORDER_OFF")) {
+                    auto& [s3, tsp3] = *e608;
                     if (s3->kind == SymbolKind::TypeAlias &&
                         s3->as<TypeAliasType>().getSyntax() == asyn) {
                         elemTs = tsp3;
                         break;
                     }
+                }
     }
     if (!elemTs)
         return nullptr;
@@ -39589,10 +39857,15 @@ UHDM::typespec* UhdmExporter::packedStructArrayElemTs(const Symbol& sym) {
     auto& lc = leaf->getCanonicalType();
     if (lc.kind != SymbolKind::PackedStructType)
         return nullptr;
-    for (auto& [s2, tsp] : typedefTs)
+    // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [s2, tsp] = *e608;
         if (s2->kind == SymbolKind::TypeAlias &&
             &s2->as<TypeAliasType>().getCanonicalType() == &lc)
             return tsp;
+    }
     return nullptr;
 }
 
@@ -39613,12 +39886,17 @@ UHDM::packed_array_net* UhdmExporter::emitPackedStructArrayNet(const Symbol& sym
     if (lc.kind != SymbolKind::PackedStructType)
         return nullptr;
     UHDM::typespec* elemTs = nullptr;
-    for (auto& [s2, tsp] : typedefTs)
+    // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
+    // creation order, not address (LawState.h byId608).
+    for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                              "R11U608_TDMAPORDER_OFF")) {
+        auto& [s2, tsp] = *e608;
         if (s2->kind == SymbolKind::TypeAlias &&
             &s2->as<TypeAliasType>().getCanonicalType() == &lc) {
             elemTs = tsp;
             break;
         }
+    }
     if (!elemTs)
         return nullptr;
 
