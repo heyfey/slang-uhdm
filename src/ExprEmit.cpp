@@ -58828,9 +58828,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         else if (auto* b = emitExpr(rs.left(), ips, ipsBasePfx147, netMap))
                             ips->Base_expr((UHDM::expr*)b);
                         suppressConstParent = isLiteralExpr(rs.right());
+                        // § vsIpsWidthNamesByIps611 (r11u611) — the WIDTH twin
+                        // of § vsIpsBaseNamesByIps147: a width that is not a
+                        // bare name (`q[1][0+:W/2]`, `[0+:W-4]`,
+                        // `[0+:$clog2(W)]`, `[W-1-:W/2]`) names its references
+                        // through the indexed_part_select, whose own name
+                        // doubles the base: Surelog stores no full name on an
+                        // operand inside the width, so UHDM's ComputeFullName
+                        // reads the chain through the ips (golden
+                        // `work@dut.q.q.W`, ours the var_select's
+                        // `work@dut.q.W`; the folded constant's ref_typespec in
+                        // an elaborated generate scope likewise reads golden
+                        // `...g[0].q.q`).  A bare width (`[0+:W]`) keeps the
+                        // var_select's name in golden too.  Lvalue and rvalue,
+                        // a module process, a continuous assignment, a
+                        // generate scope, two and three selects (grid
+                        // tests/probe/r11u611repro/cases/B).  Switch
+                        // R11U611_VSIPSWIDTH_OFF.
+                        std::string ipsWidthPfx611 = baseFull;
+                        if (stripImplicitConv(rs.right()).kind !=
+                                ExpressionKind::NamedValue &&
+                            lawOn(611, "R11U611_VSIPSWIDTH_OFF")) {
+                            ipsWidthPfx611 = std::string(ips->VpiFullName());
+                            lawTrace(611, "§ vsIpsWidthNamesByIps611", ipsWidthPfx611);
+                        }
                         if (auto* wf47 = genLpUseFoldBound47(rs.right(), prefix))
                             ips->Width_expr(wf47);
-                        else if (auto* w = emitExpr(rs.right(), ips, baseFull, netMap))
+                        else if (auto* w = emitExpr(rs.right(), ips, ipsWidthPfx611, netMap))
                             ips->Width_expr((UHDM::expr*)w);
                         suppressConstParent = savedSup;
                         idxs->push_back(ips);
@@ -65701,6 +65725,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             };
             std::string dottedSoFar;
             bool genVarBaseEmitted = false;
+            // § elabCaGenArrIdxAtElem611 (r11u611) — the ELABORATED module's
+            // continuous assignment whose right-hand side is an OPERATION is
+            // Surelog's clone (UhdmWriter::writeCont_assign's operation arm,
+            // the clone § hierPathSelIdxCloneKeepsElem178v and
+            // § elabCaBaseSelRefIdxAtElem290 measured on a member path):
+            // clone_tree gives the index of a hierarchical path's leading
+            // select into a GENERATE ARRAY (`g[N-1].r`, `g[K].r`) the clone's
+            // bit_select as its parent, so UHDM's ComputeFullName reads the
+            // index's references through the path: an expression index
+            // through the bit_select too (golden `work@dut.g[N - 1].r.g.N`,
+            // ours `work@dut.g[N - 1].r.N`), a reference index directly
+            // under it (golden `work@dut.g[K].r.K`, ours `work@dut.K`).  A
+            // right-hand side that is the path itself (`assign y = g[N-1].r`)
+            // is not cloned, nor is a process's or the definition's (grid
+            // tests/probe/r11u611repro/cases/C: c01 against c02, c04).
+            // The path builder is shared: golden does the same on an
+            // instance array (`~u[K].r`) and an interface array
+            // (`~b[K].v`), and the law reaches them (verifier's grid
+            // tests/probe/v11u611repro/cases/VC v04 v05, residues v01 v02).
+            // Switch R11U611_ELABCAGENIDX_OFF.
+            bool caClone611 = false;
+            if (!inLhs && contAssignView == 2 && !moduleDefEmit && !elabUhdmView121 &&
+                lawOn(611, "R11U611_ELABCAGENIDX_OFF")) {
+                const UHDM::any* a611 = hp;
+                while (a611->VpiParent() && dynamic_cast<const UHDM::expr*>(a611->VpiParent()))
+                    a611 = a611->VpiParent();
+                const UHDM::any* p611 = a611->VpiParent();
+                caClone611 = p611 && p611->UhdmType() == UHDM::uhdmcont_assign &&
+                             a611->UhdmType() == UHDM::uhdmoperation;
+            }
             // § hpSelRoute157 — the grammar position of this hierarchical
             // path (an interface-port member in a parameter value or a
             // part-select bound is a constant_primary; one in an lvalue's
@@ -65836,7 +65890,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         syntaxRefPrefix += "." + base;
                         lawTrace(210, "elabIfArrIdxExprChainName210");
                     }
-                    if (auto* ix = emitSyntaxExpr(*baseSelSyn, hp))
+                    // § elabCaGenArrIdxAtElem611 — the expression index.
+                    if (caClone611) {
+                        syntaxRefPrefix += "." + base;
+                        lawTrace(611, "§ elabCaGenArrIdxAtElem611", "expr " + raw);
+                    }
+                    if (auto* ix = emitSyntaxExpr(*baseSelSyn,
+                                                  caClone611 ? (UHDM::any*)bs : (UHDM::any*)hp))
                         bs->VpiIndex((UHDM::expr*)ix);
                     syntaxRefPrefix = savedPfx;
                     syntaxRefSep = savedSep;
@@ -65906,6 +65966,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             lawTrace(210, "elabIfArrIdxChainName205");
                         }
                         ir->VpiParent(hp);
+                        // § elabCaGenArrIdxAtElem611 — the reference index.
+                        if (i == 0 && caClone611) {
+                            ir->VpiParent(bs);
+                            ir->VpiFullName(prefix + "." + raw + "." + idx);
+                            lawTrace(611, "§ elabCaGenArrIdxAtElem611", "ref " + raw);
+                        }
                         // An ENUM-CONSTANT selector
                         // (peripheral_io_bus[IO_ONES].write_en) binds its
                         // enum_const as vpiActual — Surelog resolves the

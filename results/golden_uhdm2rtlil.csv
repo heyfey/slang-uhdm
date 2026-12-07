@@ -1183,8 +1183,8 @@ genloop_inst_no_override_pkg_param_child,default,CMP_NOTEQUAL,decompile:,,
 genloop_inst_no_override_pkg_param_child,testflags,CMP_NOTEQUAL,decompile:,,
 genloop_share_array_word_slice_writes,default,CMP_EQUAL,,,equal
 genloop_share_array_word_slice_writes,testflags,CMP_EQUAL,,,equal
-genloop_two_ff_halves_unpacked_elem,default,STRICT_NOTEQUAL,differ:fullname(8),,differ:fullname(8)
-genloop_two_ff_halves_unpacked_elem,testflags,STRICT_NOTEQUAL,differ:fullname(8),,differ:fullname(8)
+genloop_two_ff_halves_unpacked_elem,default,CMP_EQUAL,,,equal
+genloop_two_ff_halves_unpacked_elem,testflags,CMP_EQUAL,,,equal
 genscope_array_inst_concat_write,default,CMP_EQUAL,,,equal
 genscope_array_inst_concat_write,testflags,CMP_EQUAL,,,equal
 genscope_async_ff_signal,default,CMP_EQUAL,,,equal
@@ -1225,8 +1225,8 @@ genscope_member_partsel_func_bound,default,CMP_NOTEQUAL,decompile:,,
 genscope_member_partsel_func_bound,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_memory_byte_enable_write,default,CMP_EQUAL,,,equal
 genscope_memory_byte_enable_write,testflags,CMP_EQUAL,,,equal
-genscope_memory_dyn_index,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
-genscope_memory_dyn_index,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+genscope_memory_dyn_index,default,CMP_EQUAL,,,equal
+genscope_memory_dyn_index,testflags,CMP_EQUAL,,,equal
 genscope_memory_pipe_shift_sync,default,CMP_EQUAL,,,equal
 genscope_memory_pipe_shift_sync,testflags,CMP_EQUAL,,,equal
 genscope_module_ctx_reset,default,CMP_EQUAL,,,equal
@@ -3035,8 +3035,8 @@ typeparam_port_bits_localparam,default,CMP_NOTEQUAL,decompile:,,
 typeparam_port_bits_localparam,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_member_range,default,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_member_range,testflags,CMP_NOTEQUAL,decompile:,,
-typeparam_relay_name_capture,default,STRICT_NOTEQUAL,differ:fullname(15),,differ:fullname(15)
-typeparam_relay_name_capture,testflags,STRICT_NOTEQUAL,differ:fullname(15),,differ:fullname(15)
+typeparam_relay_name_capture,default,CMP_EQUAL,,,equal
+typeparam_relay_name_capture,testflags,CMP_EQUAL,,,equal
 typeparam_struct_member_width,default,CMP_NOTEQUAL,decompile:,,
 typeparam_struct_member_width,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_struct_sibling_member_offset,default,CMP_EQUAL,,,equal

@@ -22843,6 +22843,310 @@ static bool modTdMemberUnreduced569(const slang::ast::TypeAliasType& ta,
 // Cases tools/probe/r11u279repro/cases/B; probe r11u111repro f3
 // t12_pat_row_dims_member, r11u114repro f1 a02, r11u117repro g1 g18 and t03,
 // v11u108repro f2 c01, c03 and c16.  Switch R11U279_TOPPKGTDELEM_OFF.
+// § tpMemberReparentsDefault611 (r11u611) — the abstention of the law (at
+// its two sites in buildStructTs / buildUnionTs): a CONTINUOUS ASSIGNMENT
+// in the type parameter's own body (or a generate block of it) whose
+// left-hand side is a whole variable or net declared with the parameter's
+// type.  Golden then leaves the default object with no parent at all
+// (grid tests/probe/r11u611repro/cases/A a24 against a20, which differ in
+// `assign q = x[W:1];` alone; a write from a process, a read or a bare
+// declaration keep the member as parent: a26, a25, a20), and an instance
+// that overrides the parameter keeps the member (a17, a residue: the law
+// abstains there too).  Ours keeps the type parameter as parent there,
+// which the strict comparator reads equal to golden's empty chain.
+// § tpMemberReparentsDefault611 — the references inside the re-parented
+// default (a range bound `W` of `logic [W-1:0]`) store no full name in
+// golden: UHDM's ComputeFullName reads them through the new chain
+// (`<in>s_t.a.W`).  Ours stored the type parameter's chain
+// (`work@dut.d_t.W`), which equalled golden's only while the type parameter
+// was the parent; the names are unstored so the chain is read.
+// With `unstore` false it only answers whether the default holds such a
+// reference (the verifier's OVERRIDE abstention, below).
+static bool refNames611(UHDM::any* o, bool unstore, int depth = 0) {
+    if (!o || depth > 32)
+        return false;
+    bool any = false;
+    switch (o->UhdmType()) {
+    case UHDM::uhdmref_obj:
+        if (unstore && !((UHDM::ref_obj*)o)->VpiFullName().empty())
+            ((UHDM::ref_obj*)o)->VpiFullName("");
+        return true;
+    case UHDM::uhdmoperation:
+        if (auto* os = ((UHDM::operation*)o)->Operands())
+            for (auto* x : *os)
+                if (x && x->VpiParent() == o)
+                    any |= refNames611(x, unstore, depth + 1);
+        return any;
+    case UHDM::uhdmfunc_call:
+    case UHDM::uhdmsys_func_call:
+        if (auto* as = ((UHDM::tf_call*)o)->Tf_call_args())
+            for (auto* x : *as)
+                if (x && x->VpiParent() == o)
+                    any |= refNames611(x, unstore, depth + 1);
+        return any;
+    case UHDM::uhdmrange: {
+        auto* r = (UHDM::range*)o;
+        if (r->Left_expr() && r->Left_expr()->VpiParent() == o)
+            any |= refNames611(r->Left_expr(), unstore, depth + 1);
+        if (r->Right_expr() && r->Right_expr()->VpiParent() == o)
+            any |= refNames611(r->Right_expr(), unstore, depth + 1);
+        return any;
+    }
+    default:
+        break;
+    }
+    const UHDM::VectorOfrange* rs = nullptr;
+    if (auto* t = dynamic_cast<UHDM::logic_typespec*>(o)) rs = t->Ranges();
+    else if (auto* t = dynamic_cast<UHDM::bit_typespec*>(o)) rs = t->Ranges();
+    else if (auto* t = dynamic_cast<UHDM::packed_array_typespec*>(o)) rs = t->Ranges();
+    else if (auto* t = dynamic_cast<UHDM::array_typespec*>(o)) rs = t->Ranges();
+    if (rs)
+        for (auto* r : *rs)
+            if (r && r->VpiParent() == o)
+                any |= refNames611(r, unstore, depth + 1);
+    return any;
+}
+static void unstoreRefNames611(UHDM::any* o) { refNames611(o, true); }
+// § tpMemberReparentsDefault611, the verifier's two bounds of the abstention
+// (fixOn R11V611_TPCASCOPE_OFF): golden unparents the default only in a
+// MODULE (an interface with the same body keeps the member as parent:
+// tests/probe/v11u611repro/cases/VA/x15m against x15i, which differ in
+// `module`/`interface` alone), and only for a variable declared in the
+// module's own body (one declared in a generate block and written there
+// keeps the member: x03c against x03d, which differ in where `d_t q;`
+// stands).
+static bool tpDefaultCaLhsVar611In(const Scope& sc, const TypeParameterSymbol& tp,
+                                   const Scope& root, bool rootOnly) {
+    for (auto& m : sc.members()) {
+        if (m.kind == SymbolKind::ContinuousAssign) {
+            auto& as = m.as<ContinuousAssignSymbol>().getAssignment();
+            if (as.kind != ExpressionKind::Assignment)
+                continue;
+            auto& l = stripImplicitConv(as.as<AssignmentExpression>().left());
+            if (l.kind != ExpressionKind::NamedValue)
+                continue;
+            auto& sym = l.as<NamedValueExpression>().symbol;
+            if (sym.kind != SymbolKind::Variable && sym.kind != SymbolKind::Net)
+                continue;
+            if (rootOnly && sym.getParentScope() != &root)
+                continue;
+            const Type& dt = sym.getDeclaredType()->getType();
+            if (dt.kind == SymbolKind::TypeAlias &&
+                typeParamOfAlias(dt.as<TypeAliasType>()) == &tp)
+                return true;
+        }
+        else if (m.kind == SymbolKind::GenerateBlock) {
+            auto& gb = m.as<GenerateBlockSymbol>();
+            if (!gb.isUninstantiated && tpDefaultCaLhsVar611In(gb, tp, root, rootOnly))
+                return true;
+        }
+        else if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && !e->isUninstantiated &&
+                    tpDefaultCaLhsVar611In(*e, tp, root, rootOnly))
+                    return true;
+        }
+    }
+    return false;
+}
+// § tpMemberReparentsDefault611, the verifier's NET abstention (fixOn
+// R11V611_TPNET_OFF): a net declared in the body with the parameter's type
+// (`wire d_t q;`) takes the default object in golden (its parent is the
+// logic_net: tests/probe/v11u611repro/cases/VA/x02w), and a net declaration
+// assignment (`wire d_t q = ...;`) leaves it with no parent like a
+// continuous assignment (tools/probe/v11u611repro/cases/VA/x02); a variable
+// with an initializer keeps the member (x02v against x02w, which differ in
+// `wire` alone).  Neither net shape is equal for other reasons; the law
+// abstains so the default keeps the pristine parent.
+static bool tpDefaultNetDecl611(const Scope& sc, const TypeParameterSymbol& tp) {
+    // A PORT's net (`input d_t x`) keeps the member in golden
+    // (tests/probe/r11u611repro/cases/A/a18; v11u611repro VA p3 `input wire`):
+    // only a net declared in the body counts.
+    std::set<const Symbol*> portNets;
+    for (auto& m : sc.members())
+        if (m.kind == SymbolKind::Port)
+            if (auto* is = m.as<PortSymbol>().internalSymbol)
+                portNets.insert(is);
+    for (auto& m : sc.members()) {
+        if (m.kind != SymbolKind::Net || portNets.count(&m))
+            continue;
+        const Type& dt = m.as<NetSymbol>().getDeclaredType()->getType();
+        if (dt.kind == SymbolKind::TypeAlias && typeParamOfAlias(dt.as<TypeAliasType>()) == &tp)
+            return true;
+    }
+    return false;
+}
+// § tpMemberReparentsDefault611, the verifier's GENERATE-BLOCK abstention
+// (fixOn R11V611_TPGENSTRUCT_OFF): a struct / union declared inside a
+// generate block leaves the default under the type_parameter in golden
+// (tools/probe/v11u611repro/cases/VA/g02, g01 a loop); declared in the body
+// and used in the block it re-parents (tests/probe/v11u611repro/cases/VA/g03
+// against g02, which differ in where the typedef stands).
+static bool structInGenBlock611(const Scope& structScope, const Scope& body) {
+    for (const Scope* sc = structScope.asSymbol().getParentScope(); sc && sc != &body;
+         sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == SymbolKind::GenerateBlock)
+            return true;
+    return false;
+}
+// § tpMemberReparentsDefault611, the verifier's RELAY abstention (fixOn
+// R11V611_TPRELAY_OFF): a struct / union that is a type parameter's default
+// and is RELAYED as the override of an instance's type parameter
+// (`gc #(.b_t(b_t)) g`) is written once per instance in golden, each copy
+// naming the default its own way (tools/probe/v11u611repro/cases/VA/t03:
+// `a.W`, `work@dut.u.g.b_t.a.W`, `work@dut.u.y.a.W`); not relayed, the law
+// holds (tests/probe/v11u611repro/cases/VA/t04, which differs in `.b_t(b_t)`
+// alone).  The struct is a type parameter's DEFAULT (its syntax stands in
+// the parameter's type assignment) and the definition's text passes that
+// parameter in an instance's parameter list; a TYPEDEF relayed the same way
+// keeps the law (uhdm2rtlil typeparam_relay_name_capture, golden
+// re-parents).  The law abstains on a relayed default struct.
+static bool tpRelaySyn611(const syntax::SyntaxNode* n, const std::string& name) {
+    if (!n)
+        return false;
+    if (n->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+        auto& hi = n->as<syntax::HierarchyInstantiationSyntax>();
+        if (!hi.parameters)
+            return false;
+        std::string t = hi.parameters->toString();
+        for (size_t at = t.find(name); at != std::string::npos; at = t.find(name, at + 1)) {
+            auto word = [](char c) { return std::isalnum((unsigned char)c) || c == '_' || c == '$'; };
+            if ((at == 0 || !word(t[at - 1])) &&
+                (at + name.size() >= t.size() || !word(t[at + name.size()])))
+                return true;
+        }
+        return false;
+    }
+    for (size_t k = 0; k < n->getChildCount(); ++k)
+        if (tpRelaySyn611(n->childNode(k), name))
+            return true;
+    return false;
+}
+static bool tpStructRelayed611(const Scope& structScope, const Scope& body) {
+    std::string pname;
+    for (auto sn = structScope.asSymbol().getSyntax(); sn; sn = sn->parent) {
+        if (sn->kind == syntax::SyntaxKind::TypeAssignment) {
+            pname = std::string(sn->as<syntax::TypeAssignmentSyntax>().name.valueText());
+            break;
+        }
+        if (sn->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return false;
+    }
+    if (pname.empty() || body.asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto* defSyn = body.asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax();
+    return tpRelaySyn611(defSyn, pname);
+}
+// § tpMemberReparentsDefault611, the verifier's OVERRIDE abstention (fixOn
+// R11V611_TPOVERRIDDEN_OFF): a struct / union that is a type parameter's
+// default, of a module whose EVERY instance overrides that parameter
+// (`gc #(.b_t(...)) g`), is built only as the definition's default, which
+// this exporter hangs under the type_parameter (`work@gc.b_t`) where golden
+// leaves it unparented; the law there would name the default
+// `work@gc.b_t.a.W`, a name neither golden (`a.W`) nor the base
+// (`work@gc.d_t.W`) has.  One instance that keeps the default, before or
+// after the overriding one, and the law holds (tests/probe/v11u611repro/
+// cases/VD o1 against o2, which differs in `#(.b_t(logic [5:0]))` alone;
+// o4 o5 hold both instances, in either order).  An abstention, not golden's
+// boundary: golden re-parents the default at the member there too, and
+// hangs the overridden default struct under the type_parameter in one cell
+// (uhdm2rtlil relayed_typeparam_dependent_default, `rule_t`) and not in
+// another (o2, t03); only the NAMES of references inside the default follow
+// that parent, so a default without references (`addr_t = logic`, that row)
+// keeps the law.
+static bool tpKeepsDefault611(const Scope& sc, const DefinitionSymbol& def,
+                              const std::string& pname, int depth = 0) {
+    if (depth > 64)
+        return false;
+    for (auto& m : sc.members()) {
+        const InstanceSymbol* in = nullptr;
+        if (m.kind == SymbolKind::Instance)
+            in = &m.as<InstanceSymbol>();
+        else if (m.kind == SymbolKind::InstanceArray) {
+            for (auto* e : m.as<InstanceArraySymbol>().elements)
+                if (e && e->kind == SymbolKind::Instance &&
+                    tpKeepsDefault611(*(const Scope*)&e->as<InstanceSymbol>().body, def, pname,
+                                      depth + 1))
+                    return true;
+            for (auto* e : m.as<InstanceArraySymbol>().elements)
+                if (e && e->kind == SymbolKind::Instance &&
+                    &e->as<InstanceSymbol>().body.getDefinition() == &def) {
+                    auto* ts = e->as<InstanceSymbol>().body.find(pname);
+                    if (ts && ts->kind == SymbolKind::TypeParameter &&
+                        !ts->as<TypeParameterSymbol>().isOverridden())
+                        return true;
+                }
+            continue;
+        }
+        else if (m.kind == SymbolKind::GenerateBlock) {
+            if (!m.as<GenerateBlockSymbol>().isUninstantiated &&
+                tpKeepsDefault611(m.as<GenerateBlockSymbol>(), def, pname, depth + 1))
+                return true;
+            continue;
+        }
+        else if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (tpKeepsDefault611(*e, def, pname, depth + 1))
+                    return true;
+            continue;
+        }
+        if (!in)
+            continue;
+        if (&in->body.getDefinition() == &def) {
+            auto* ts = in->body.find(pname);
+            if (ts && ts->kind == SymbolKind::TypeParameter &&
+                !ts->as<TypeParameterSymbol>().isOverridden())
+                return true;
+        }
+        if (tpKeepsDefault611(in->body, def, pname, depth + 1))
+            return true;
+    }
+    return false;
+}
+static bool tpDefaultStructOverridden611(const Scope& structScope, const Scope& body) {
+    std::string pname;
+    for (auto sn = structScope.asSymbol().getSyntax(); sn; sn = sn->parent) {
+        if (sn->kind == syntax::SyntaxKind::TypeAssignment) {
+            pname = std::string(sn->as<syntax::TypeAssignmentSyntax>().name.valueText());
+            break;
+        }
+        if (sn->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return false;
+    }
+    if (pname.empty() || body.asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto& ib = body.asSymbol().as<InstanceBodySymbol>();
+    auto* ts = ib.find(pname);
+    if (!ts || ts->kind != SymbolKind::TypeParameter ||
+        !ts->as<TypeParameterSymbol>().isOverridden())
+        return false;
+    auto& def = ib.getDefinition();
+    for (auto* ti : body.getCompilation().getRoot().topInstances) {
+        if (&ti->body.getDefinition() == &def) {
+            auto* t2 = ti->body.find(pname);
+            if (t2 && t2->kind == SymbolKind::TypeParameter &&
+                !t2->as<TypeParameterSymbol>().isOverridden())
+                return false;
+        }
+        if (tpKeepsDefault611(ti->body, def, pname))
+            return false;
+    }
+    return true;
+}
+static bool tpDefaultCaLhsVar611(const Scope& sc, const TypeParameterSymbol& tp) {
+    if (fixOn(611, "R11V611_TPNET_OFF") && tpDefaultNetDecl611(sc, tp)) {
+        lawTrace(611, "§ tpMemberReparentsDefault611", "net of the type: abstain");
+        return true;
+    }
+    const bool bound = fixOn(611, "R11V611_TPCASCOPE_OFF");
+    if (bound && sc.asSymbol().kind == SymbolKind::InstanceBody &&
+        sc.asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+            DefinitionKind::Interface) {
+        lawTrace(611, "§ tpMemberReparentsDefault611", "interface: no abstention");
+        return false;
+    }
+    return tpDefaultCaLhsVar611In(sc, tp, sc, bound);
+}
 UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, bool packed,
                                                    const std::string& aliasName,
                                                    const std::string& memberSep) {
@@ -23185,6 +23489,7 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         // a module typedef of the parameter abstains (residues m05, m10 in
         // tools/probe/r11u524repro/cases/M).  Switch R11U524_TPMEMBER_OFF.
         UHDM::typespec* tpShared524 = nullptr;
+        bool tpReparent611 = false;  // § tpMemberReparentsDefault611
         if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
             memberTypeSyn && memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
@@ -23204,6 +23509,20 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                         tpShared524 = d524->second;
                         lawTrace(524, "§ tpMemberBindsDefDefault524",
                                  std::string(tp524->name) + "." + std::string(fm.name));
+                        if (lawOn(611, "R11U611_TPMEMBERPARENT_OFF")) {
+                            tpReparent611 = !tpDefaultCaLhsVar611(*ps524, *tp524) &&
+                                            !(fixOn(611, "R11V611_TPGENSTRUCT_OFF") &&
+                                              structInGenBlock611(structScope, *ps524)) &&
+                                            !(fixOn(611, "R11V611_TPRELAY_OFF") &&
+                                              tpStructRelayed611(structScope, *ps524)) &&
+                                            !(fixOn(611, "R11V611_TPOVERRIDDEN_OFF") &&
+                                              tpDefaultStructOverridden611(structScope, *ps524) &&
+                                              refNames611(tpShared524, false));
+                            lawTrace(611, "§ tpMemberReparentsDefault611",
+                                     std::string(tpReparent611 ? "" : "ABSTAIN-CA ") +
+                                         std::string(tp524->name) + "." +
+                                         std::string(fm.name));
+                        }
                     }
         if (tpShared524) {
             fts = tpShared524;
@@ -24430,6 +24749,45 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         // them at the member's REF instead (Surelog clone form).
         if (fts->VpiName().empty() && !ats9MainFree && !tpShared524)
             fts->VpiParent(tm);
+        // § tpMemberReparentsDefault611 (r11u611) — the type parameter's
+        // DEFAULT object a member binds (§ tpMemberBindsDefDefault524) is
+        // re-parented at the member: Surelog's struct / union member loop
+        // ends with `member_ts->VpiParent(m)` on whatever compileTypespec
+        // returned (CompileType.cpp:1961-1970), and for a type parameter's
+        // name that is the parameter's own Actual_typespec, so the last
+        // member compiled that names the parameter owns the object (golden
+        // `<in>s_t.b.W` for `struct packed { d_t a; d_t b; }`, `<in>r_t.e.W`
+        // for the second of two structs).  Ours kept the type_parameter as
+        // parent (`<in>d_t.W`).  Grid tests/probe/r11u611repro/cases/A (struct,
+        // union, anonymous struct, an interface, a type parameter's struct
+        // default, an instance below the top, overrides, two instances);
+        // abstains where a continuous assignment writes a variable of the
+        // parameter's type (tpDefaultCaLhsVar611).  Switch
+        // R11U611_TPMEMBERPARENT_OFF.
+        // § tpMemberReparentsDefault611, verifier fix (R11V611_TPFIRSTCOPY_OFF):
+        // the FIRST build of a member keeps the default; a later build of the
+        // same member (a second copy of the struct / union: uhdm2rtlil
+        // relayed_typeparam_dependent_default, whose relayed override built
+        // the struct again; golden `work@child.rule_t.idx.IdxWidth` under the
+        // definition's copy) does not re-parent it again.  Two members, or
+        // two structs, still hand it to the last (a07, a08).  The member is
+        // the DEFINITION's member, its declarator in the source, not the
+        // member symbol of one instance body: every instance of the declaring
+        // module builds the same member again, and golden keeps the default
+        // where the first instance's first build put it (round two:
+        // tests/probe/v11u611repro/cases/VD u02 against u04, t01 against t03).
+        if (tpShared524 && tpReparent611 && fixOn(611, "R11V611_TPFIRSTCOPY_OFF") &&
+            !tpReparented611v()
+                 .insert({(const void*)tpShared524,
+                          fm.getSyntax() ? (const void*)fm.getSyntax() : (const void*)&fm})
+                 .second) {
+            tpReparent611 = false;
+            lawTrace(611, "§ tpMemberReparentsDefault611", "second build of the member");
+        }
+        if (tpShared524 && tpReparent611) {
+            tpShared524->VpiParent(tm);
+            unstoreRefNames611(tpShared524);
+        }
         // § structMemberWrittenQueueArrayTs149 — a member WRITTEN with a queue
         // dimension hands the member's ref an array_typespec whose element is
         // the typespec just built; that element keeps its own parent and
@@ -24673,6 +25031,7 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         // a module typedef of the parameter abstains (residues m05, m10 in
         // tools/probe/r11u524repro/cases/M).  Switch R11U524_TPMEMBER_OFF.
         UHDM::typespec* tpShared524 = nullptr;
+        bool tpReparent611 = false;  // § tpMemberReparentsDefault611
         if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
             memberTypeSyn && memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
@@ -24692,6 +25051,20 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                         tpShared524 = d524->second;
                         lawTrace(524, "§ tpMemberBindsDefDefault524",
                                  std::string(tp524->name) + "." + std::string(fm.name));
+                        if (lawOn(611, "R11U611_TPMEMBERPARENT_OFF")) {
+                            tpReparent611 = !tpDefaultCaLhsVar611(*ps524, *tp524) &&
+                                            !(fixOn(611, "R11V611_TPGENSTRUCT_OFF") &&
+                                              structInGenBlock611(unionScope, *ps524)) &&
+                                            !(fixOn(611, "R11V611_TPRELAY_OFF") &&
+                                              tpStructRelayed611(unionScope, *ps524)) &&
+                                            !(fixOn(611, "R11V611_TPOVERRIDDEN_OFF") &&
+                                              tpDefaultStructOverridden611(unionScope, *ps524) &&
+                                              refNames611(tpShared524, false));
+                            lawTrace(611, "§ tpMemberReparentsDefault611",
+                                     std::string(tpReparent611 ? "" : "ABSTAIN-CA ") +
+                                         std::string(tp524->name) + "." +
+                                         std::string(fm.name));
+                        }
                     }
         if (tpShared524) {
             fts = tpShared524;
@@ -25589,6 +25962,45 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         }
         if (fts->VpiName().empty() && !ats9MainFree && !tpShared524)
             fts->VpiParent(tm);
+        // § tpMemberReparentsDefault611 (r11u611) — the type parameter's
+        // DEFAULT object a member binds (§ tpMemberBindsDefDefault524) is
+        // re-parented at the member: Surelog's struct / union member loop
+        // ends with `member_ts->VpiParent(m)` on whatever compileTypespec
+        // returned (CompileType.cpp:1961-1970), and for a type parameter's
+        // name that is the parameter's own Actual_typespec, so the last
+        // member compiled that names the parameter owns the object (golden
+        // `<in>s_t.b.W` for `struct packed { d_t a; d_t b; }`, `<in>r_t.e.W`
+        // for the second of two structs).  Ours kept the type_parameter as
+        // parent (`<in>d_t.W`).  Grid tests/probe/r11u611repro/cases/A (struct,
+        // union, anonymous struct, an interface, a type parameter's struct
+        // default, an instance below the top, overrides, two instances);
+        // abstains where a continuous assignment writes a variable of the
+        // parameter's type (tpDefaultCaLhsVar611).  Switch
+        // R11U611_TPMEMBERPARENT_OFF.
+        // § tpMemberReparentsDefault611, verifier fix (R11V611_TPFIRSTCOPY_OFF):
+        // the FIRST build of a member keeps the default; a later build of the
+        // same member (a second copy of the struct / union: uhdm2rtlil
+        // relayed_typeparam_dependent_default, whose relayed override built
+        // the struct again; golden `work@child.rule_t.idx.IdxWidth` under the
+        // definition's copy) does not re-parent it again.  Two members, or
+        // two structs, still hand it to the last (a07, a08).  The member is
+        // the DEFINITION's member, its declarator in the source, not the
+        // member symbol of one instance body: every instance of the declaring
+        // module builds the same member again, and golden keeps the default
+        // where the first instance's first build put it (round two:
+        // tests/probe/v11u611repro/cases/VD u02 against u04, t01 against t03).
+        if (tpShared524 && tpReparent611 && fixOn(611, "R11V611_TPFIRSTCOPY_OFF") &&
+            !tpReparented611v()
+                 .insert({(const void*)tpShared524,
+                          fm.getSyntax() ? (const void*)fm.getSyntax() : (const void*)&fm})
+                 .second) {
+            tpReparent611 = false;
+            lawTrace(611, "§ tpMemberReparentsDefault611", "second build of the member");
+        }
+        if (tpShared524 && tpReparent611) {
+            tpShared524->VpiParent(tm);
+            unstoreRefNames611(tpShared524);
+        }
         // § structMemberWrittenQueueArrayTs149, the UNION half (an untagged
         // union may not carry a queue member, so this arm fires only for a
         // TAGGED one; it is here because the two member loops are copies and

@@ -1752,4 +1752,15 @@ inline std::vector<UntypedOvRow615>& untypedOvRows615() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 611
+// § tpMemberReparentsDefault611, verifier fix (v11u611, R11V611_TPFIRSTCOPY_OFF)
+// — the (default object, struct / union member declarator) pairs already
+// re-parented: a second build of the SAME member of the definition (an override
+// that relays the struct default, another copy, another instance of the
+// declaring module) leaves the default where the first build put it.
+inline std::set<std::pair<const void*, const void*>>& tpReparented611v() {
+    static std::set<std::pair<const void*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
