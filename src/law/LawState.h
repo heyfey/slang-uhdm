@@ -1609,4 +1609,15 @@ inline const void*& replConcat609v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 610
+// § ifaceArrPortPassElemView610 (r11u610, R11U610_IFARRPASS_OFF; law at the
+// whole interface-array HighConn of emitInstance, grid
+// tools/probe/r11u610repro/cases/C) — the FIRST element view an instance
+// emitted for its modport-qualified interface-ARRAY port, keyed by the
+// port's InterfacePortSymbol.
+inline std::map<const void*, UHDM::interface_inst*>& ifaceArrPortElemView610() {
+    static std::map<const void*, UHDM::interface_inst*> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

@@ -20667,6 +20667,77 @@ bool UhdmExporter::implicitNetFromPatternKey(const Symbol* sym,
 // Scr1SvTests' scr1_top_tb_axi is the corpus measurement: 58 golden
 // in-expression connection operands, ALL nets, across 28
 // `{io_axi_imem_*, io_axi_dmem_*}` concats feeding i_memory_tb.
+// § arrStructConnElem610 (r11u610) — a port connection that NAMES an
+// unpacked array of packed structs binds the array's ELEMENT struct_net, not
+// the array_net.  Surelog binds a connection name through the netlist symbol
+// table (`NetlistElaboration::bind_net_`, NetlistElaboration.cpp:3472), and
+// `elabSignal` registers there the object it calls `obj`
+// (NetlistElaboration.cpp:2925-2926): on the struct branches (an anonymous
+// packed struct :2796, a struct typespec :2838) and the type-reference branch
+// (:2443) `obj` stays the element net it wrapped in the array_net, on the plain
+// logic branch `obj` becomes the array_net (:2911).  The elaborated top's
+// LowConn (`bind_net_(netlist->getParent(), signame)`, :3332) and a bare
+// HighConn (the port-connection loop, :1271/:1693) both read that table; the
+// child's LowConn had the rule already (§ above, at its site in emitInstance).
+// Grid tests/probe/r11u610repro/cases/B (README tools/probe/r11u610repro): struct,
+// anonymous struct, type parameter set to a struct; input, output, internal
+// net, `var`; [N], [a:b] either way, two dimensions; top, below the top,
+// twice, positional, non-ANSI -> golden binds the struct_net in every cell;
+// a logic vector, scalar, bit, int, enum or packed union array binds the
+// array_net / array_var (no struct_net to bind).  Abstains: an array of a
+// TYPEDEF of a logic vector (golden binds the element logic_net there too;
+// tools/probe/r11u610repro/cases/B/e05_tdlogic, its database differs before
+// this law).  Switch R11U610_ARRSTRUCTCONN_OFF.
+// (v11u610) — the connection expression is written in parentheses
+// (`.p((a))`): slang binds the inner name and keeps the parenthesized syntax
+// as the expression's syntax.
+static bool parenConn610v(const slang::ast::Expression* e) {
+    for (int i = 0; e && i < 2; i++, e = &stripImplicitConv(*e))
+        if (e->syntax &&
+            e->syntax->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+            return true;
+    return false;
+}
+
+// (v11u610) — the same for an interface connection (`.p((p))`): slang binds
+// it from the unwrapped name with no syntax (Expression::tryBindInterfaceRef),
+// so the instantiation's connection list is read: the actual written in
+// parentheses whose range holds the bound name.
+static bool parenIfaceConn610v(const slang::ast::InstanceSymbol& inst,
+                               const slang::ast::Expression* e) {
+    using SK = slang::syntax::SyntaxKind;
+    auto syn = inst.getSyntax();
+    if (!e || !syn || syn->kind != SK::HierarchicalInstance)
+        return false;
+    for (auto c : syn->as<slang::syntax::HierarchicalInstanceSyntax>().connections) {
+        const slang::syntax::PropertyExprSyntax* pe = nullptr;
+        if (c->kind == SK::NamedPortConnection)
+            pe = c->as<slang::syntax::NamedPortConnectionSyntax>().expr;
+        else if (c->kind == SK::OrderedPortConnection)
+            pe = c->as<slang::syntax::OrderedPortConnectionSyntax>().expr;
+        auto* a = connActualSyntax(pe);
+        if (a && a->kind == SK::ParenthesizedExpression) {
+            auto r = a->sourceRange();
+            if (r.start() <= e->sourceRange.start() && e->sourceRange.end() <= r.end())
+                return true;
+        }
+    }
+    return false;
+}
+
+static UHDM::any* arrStructConnElem610(UHDM::any* act) {
+    if (!act || act->UhdmType() != UHDM::uhdmarray_net)
+        return act;
+    auto* an = (UHDM::array_net*)act;
+    if (an->Nets() && an->Nets()->size() == 1 &&
+        (*an->Nets())[0]->UhdmType() == UHDM::uhdmstruct_net &&
+        lawOn(610, "R11U610_ARRSTRUCTCONN_OFF")) {
+        lawTrace(610, "§ arrStructConnElem610", std::string(an->VpiName()));
+        return (*an->Nets())[0];
+    }
+    return act;
+}
+
 void UhdmExporter::bindConnExprNets(UHDM::any* h, const Expression& conn) {
     if (!h || h->UhdmType() == UHDM::uhdmref_obj)
         return;
@@ -26597,10 +26668,65 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         hc->VpiFullName(parentPrefix + "." +
                                         std::string(arrSym.name));
                         hc->VpiParent(p);
+                        // § ifaceArrPortPassElemView610 (r11u610) — a
+                        // PASSTHROUGH: the connection names the instantiating
+                        // instance's own modport-qualified interface-ARRAY
+                        // port (`recv(itf.mp p[2]); inner ui (.p(p));`).
+                        // Surelog binds the name in the instantiating
+                        // instance's netlist (`bind_net_`,
+                        // NetlistElaboration.cpp:3472, through the
+                        // port-connection loop :1693), where the port's
+                        // element views were registered by `elab_interface_`
+                        // (:1999-2004) — golden's HighConn binds that
+                        // instance's FIRST element view (work@top.u.p[0],
+                        // located at u's instantiation), where ours bound the
+                        // first element of the array the port resolves to
+                        // (work@top.arr[0]).  Grid tools/probe/r11u610repro/
+                        // cases/C: one level, two levels, size 1, a parameter
+                        // size, [N], [a:b] either way, positional, two
+                        // children, two parents, in a generate block -> the
+                        // view in every cell; a plain `itf p[2]` port (no
+                        // modport) binds the port's interface_array instead
+                        // (tools/probe/r11u610repro/cases/C/c10_nomodport, a
+                        // residue: the database differs before this law) and
+                        // stays out.  Switch
+                        // R11U610_IFARRPASS_OFF.
+                        // (v11u610 fix, R11V610_PAREN_OFF) — a BARE name
+                        // only: a parenthesized `.p((p))` binds the port's
+                        // logic_net in golden (pair tools/probe/r11u610repro/
+                        // cases/C/c01_base | tools/probe/v11u610repro/cases/
+                        // VC/vc23_paren) and stays out.
+                        UHDM::interface_inst* pv610 = nullptr;
+                        if (lawOn(610, "R11U610_IFARRPASS_OFF") &&
+                            !(parenIfaceConn610v(inst, ce) &&
+                              fixOn(610, "R11V610_PAREN_OFF"))) {
+                            const std::string nm610 = rawText(ce->sourceRange);
+                            for (const Scope* sc610 = inst.getParentScope();
+                                 sc610;
+                                 sc610 = sc610->asSymbol().getParentScope()) {
+                                if (auto* f610 = sc610->find(nm610)) {
+                                    if (f610->kind == SymbolKind::InterfacePort)
+                                        if (auto v610 =
+                                                ifaceArrPortElemView610().find(f610);
+                                            v610 != ifaceArrPortElemView610().end())
+                                            pv610 = v610->second;
+                                    break;
+                                }
+                                auto k610 = sc610->asSymbol().kind;
+                                if (k610 != SymbolKind::GenerateBlock &&
+                                    k610 != SymbolKind::GenerateBlockArray)
+                                    break;
+                            }
+                        }
+                        if (pv610) {
+                            hc->Actual_group(pv610);
+                            lawTrace(610, "§ ifaceArrPortPassElemView610",
+                                     std::string(hc->VpiFullName()));
+                        }
                         // Points at the col-0 tail duplicate of the first
                         // element (weak ref → weaklyReferenced tail), falling
                         // back to the home view when no dup exists.
-                        if (!arrSym.elements.empty()) {
+                        else if (!arrSym.elements.empty()) {
                             if (auto dit9 =
                                     ifaceTailDup.find(arrSym.elements[0]);
                                 dit9 != ifaceTailDup.end())
@@ -27033,6 +27159,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // RHS:<null> on `work@rggen.u_block_0.u_adapter.
                     // register_if[0]` (golden 5 : ours 0).
                     ei->Parameters(nullptr);
+                    // § ifaceArrPortPassElemView610 — the first view.
+                    // (v11u610 fix, R11V610_GENERIC_OFF) — of a TYPED port
+                    // only: a generic `interface.mp p[2]` header is bound
+                    // as a net by Surelog, golden's passthrough HighConn
+                    // binds the port's logic_net (pair tools/probe/
+                    // r11u610repro/cases/C/c01_base | tools/probe/
+                    // v11u610repro/cases/VC/vc21_generic_recv).
+                    if (insts->empty() && !ip.modport.empty() &&
+                        !(genericMpHeader600(comp, ip) &&
+                          fixOn(610, "R11V610_GENERIC_OFF")))
+                        ifaceArrPortElemView610()[portBase] = ei;
                     portIfaces->push_back(ei);
                     insts->push_back(ei);
                 }
@@ -30562,6 +30699,18 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         if (!elemConcat422.empty())
                             elemConcatNames422(h, elemConcat422,
                                                inst.getParentScope(), &defSigNet);
+                        // § arrStructConnElem610 — a bare HighConn.
+                        // (v11u610 fix, R11V610_PAREN_OFF) — not a
+                        // parenthesized `.p((a))`: golden binds a logic_net
+                        // there (pair tests/probe/r11u610repro/cases/B/
+                        // h_whole_struct | tools/probe/v11u610repro/cases/
+                        // VB/vb13_paren).
+                        if (h->UhdmType() == UHDM::uhdmref_obj &&
+                            !(parenConn610v(expr) &&
+                              fixOn(610, "R11V610_PAREN_OFF")))
+                            if (auto* a610 = ((UHDM::ref_obj*)h)->Actual_group())
+                                ((UHDM::ref_obj*)h)->Actual_group(
+                                    arrStructConnElem610(a610));
                         p->High_conn(h);
                     }
                     refCollector = nullptr;
@@ -46481,7 +46630,7 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         lc->VpiParent(p);
         setLocNamed(lc, ps);
         if (auto it = tp.nets.find(internal); it != tp.nets.end())
-            lc->Actual_group(it->second);
+            lc->Actual_group(arrStructConnElem610(it->second));  // § arrStructConnElem610
         p->Low_conn(lc);
         }
         // Only the FIRST explicit port naming a symbol is typed (Surelog).

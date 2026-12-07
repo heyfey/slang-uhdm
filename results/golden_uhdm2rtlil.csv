@@ -2955,8 +2955,8 @@ type_param_override_elem_sel,default,CMP_EQUAL,,,equal
 type_param_override_elem_sel,testflags,CMP_EQUAL,,,equal
 type_param_packed_dim,default,CMP_EQUAL,,,equal
 type_param_packed_dim,testflags,CMP_EQUAL,,,equal
-type_param_unpacked_port,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
-type_param_unpacked_port,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+type_param_unpacked_port,default,CMP_EQUAL,,,equal
+type_param_unpacked_port,testflags,CMP_EQUAL,,,equal
 typed_named_pattern,default,CMP_EQUAL,,,equal
 typed_named_pattern,testflags,CMP_EQUAL,,,equal
 typed_net_packed_struct_array,default,CMP_EQUAL,,,equal
@@ -3143,8 +3143,8 @@ unpacked_array_slice_shift_ff,default,CMP_EQUAL,,,equal
 unpacked_array_slice_shift_ff,testflags,CMP_EQUAL,,,equal
 unpacked_array_typedef_packed_elem,default,CMP_EQUAL,,,equal
 unpacked_array_typedef_packed_elem,testflags,CMP_EQUAL,,,equal
-unpacked_asc_field,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
-unpacked_asc_field,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+unpacked_asc_field,default,CMP_EQUAL,,,equal
+unpacked_asc_field,testflags,CMP_EQUAL,,,equal
 unpacked_elem_indexed_slice_lhs,default,CMP_EQUAL,,,equal
 unpacked_elem_indexed_slice_lhs,testflags,CMP_EQUAL,,,equal
 unpacked_elem_packed_row_range_write,default,CMP_EQUAL,,,equal

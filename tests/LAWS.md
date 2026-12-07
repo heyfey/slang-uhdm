@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 3935. Cases in the gate: 42555, tied to one law 41304, listed with `?`
+Laws: 3937. Cases in the gate: 42604, tied to one law 41353, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3255;
-laws with cases in the gate: 2925.
+laws with cases in the gate: 2926.
 
 ## 1. Laws
 
@@ -465,6 +465,14 @@ laws with cases in the gate: 2925.
 - cases in the gate (tests/probe/): r11u414repro/cases/AI/ai01 r11u414repro/cases/AI/ai02 r11u414repro/cases/AI/ai03 v11u414repro/cases/VB/vb07 v11u414repro/cases/VB/vb08 v11u414repro/cases/VB/vb09 v11u414repro/cases/VB/vb11 v11u414repro/cases/VB/vb12 v11u414repro/cases/VB/vb14 v11u414repro/cases/VB/vb15 v11u414repro/cases/VB/vb16
 - cases in the evidence (tools/probe/): v11u414repro/cases/VB/vb03/dut.sv v11u414repro/cases/VB/vb05/dut.sv v11u414repro/cases/VB/vb06/dut.sv v11u414repro/cases/VB/vb13/dut.sv
 - also mentioned by: r11u415repro
+
+### `arrStructConnElem610`
+- commits: none on this branch
+- pass: r11u610repro (verified by v11u610repro)
+- switches: R11U610_ARRSTRUCTCONN_OFF R11U610_IFARRPASS_OFF R11V610_PAREN_OFF
+- source: src/ModuleEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u610repro/cases/B/d_asc_struct r11u610repro/cases/B/d_desc_struct r11u610repro/cases/B/d_two_struct r11u610repro/cases/B/e01_struct r11u610repro/cases/B/e03_enum r11u610repro/cases/B/e04_logicvec r11u610repro/cases/B/e06_scalar r11u610repro/cases/B/e07_bitvec r11u610repro/cases/B/e10_int r11u610repro/cases/B/h_bits_logic r11u610repro/cases/B/h_bits_struct r11u610repro/cases/B/h_concat_logic r11u610repro/cases/B/h_concat_struct r11u610repro/cases/B/h_elem_logic r11u610repro/cases/B/h_elem_struct r11u610repro/cases/B/h_member_struct r11u610repro/cases/B/h_whole_logic r11u610repro/cases/B/h_whole_struct r11u610repro/cases/B/h_xor_logic r11u610repro/cases/B/h_xor_struct r11u610repro/cases/B/k_anon_struct r11u610repro/cases/B/k_bitmember_struct r11u610repro/cases/B/k_innet_struct r11u610repro/cases/B/k_out_struct r11u610repro/cases/B/k_var_struct r11u610repro/cases/B/l_below_struct r11u610repro/cases/B/l_gen_logic r11u610repro/cases/B/l_gen_struct r11u610repro/cases/B/l_nonansi_struct r11u610repro/cases/B/l_positional_struct r11u610repro/cases/B/l_twice_struct r11u610repro/cases/B/r_assign_read r11u610repro/cases/B/r_conn_read v11u610repro/cases/VB/vb01_dotname v11u610repro/cases/VB/vb02_dotstar v11u610repro/cases/VB/vb03_pkg v11u610repro/cases/VB/vb04_localtd_childlogic v11u610repro/cases/VB/vb05_childstruct_parentlogic v11u610repro/cases/VB/vb06_signed v11u610repro/cases/VB/vb07_nested v11u610repro/cases/VB/vb10_childout v11u610repro/cases/VB/vb11_twochildren v11u610repro/cases/VB/vb12_size1 v11u610repro/cases/VB/vb14_intmember v11u610repro/cases/VB/vb15_paramsize v11u610repro/cases/VB/vb17_twoports_top v11u610repro/cases/VB/vb18_cast_conn v11u610repro/cases/VB/vb19_struct_union_member v11u610repro/cases/VB/vb20_enum_member
+- cases in the evidence (tools/probe/): r11u610repro/cases/C/c01_base/dut.sv? r11u610repro/cases/C/c02_size1/dut.sv? r11u610repro/cases/C/c03_param/dut.sv? r11u610repro/cases/C/c04_asc/dut.sv? r11u610repro/cases/C/c05_desc/dut.sv? r11u610repro/cases/C/c07_depth0/dut.sv? r11u610repro/cases/C/c08_depth2/dut.sv? r11u610repro/cases/C/c11_elem/dut.sv? r11u610repro/cases/C/c12_positional/dut.sv? r11u610repro/cases/C/c13_twice/dut.sv? r11u610repro/cases/C/c14_gen/dut.sv? r11u610repro/cases/C/c16_recvtwice/dut.sv? r11u610repro/cases/C/c17_passport/dut.sv? r11u610repro/cases/C/c18_passlocal/dut.sv? r11u610repro/cases/C/c19_gen_shadow/dut.sv? v11u610repro/cases/VB/vb08_ifacechild/dut.sv? v11u610repro/cases/VB/vb09_genfor_local/dut.sv? v11u610repro/cases/VB/vb13_paren/dut.sv? v11u610repro/cases/VC/vc01_dotname/dut.sv? v11u610repro/cases/VC/vc02_dotstar/dut.sv? v11u610repro/cases/VC/vc03_paren/dut.sv? v11u610repro/cases/VC/vc04_genfor/dut.sv? v11u610repro/cases/VC/vc05_gennest/dut.sv? v11u610repro/cases/VC/vc06_instarr/dut.sv? v11u610repro/cases/VC/vc07_recvplain_innermp/dut.sv? v11u610repro/cases/VC/vc08_recvmp_innerplain/dut.sv? v11u610repro/cases/VC/vc09_twomodports/dut.sv? v11u610repro/cases/VC/vc10_paramitf/dut.sv? v11u610repro/cases/VC/vc11_generic/dut.sv? v11u610repro/cases/VC/vc12_twoports/dut.sv? v11u610repro/cases/VC/vc13_inner2ports/dut.sv? v11u610repro/cases/VC/vc14_size4/dut.sv? v11u610repro/cases/VC/vc15_portnamed_diff/dut.sv? v11u610repro/cases/VC/vc16_toplevel_conn_mp/dut.sv? v11u610repro/cases/VC/vc17_multidim/dut.sv? v11u610repro/cases/VC/vc18_genshadow_nonport/dut.sv? v11u610repro/cases/VC/vc19_recv_in_gen/dut.sv? v11u610repro/cases/VC/vc20_twoinst_mixed/dut.sv? v11u610repro/cases/VC/vc21_generic_recv/dut.sv? v11u610repro/cases/VC/vc22_generic_inner/dut.sv? v11u610repro/cases/VC/vc23_paren/dut.sv? v11u610repro/cases/VC/vc24_generic_plain_recv/dut.sv? v11u610repro/cases/VC/vc25_paren_positional/dut.sv?
 
 ### `arrTdAliasElemClone402`
 - commits: e3a76f611
@@ -15029,6 +15037,14 @@ laws with cases in the gate: 2925.
 - cases in the gate (tests/probe/): r11u202repro/cases/R0/i01 r11u202repro/cases/R0/i02 r11u208verify/cases/IA/i03 r11u208verify/cases/IA/i05 r11u208verify/cases/IA/i07 r11u208verify/cases/IA/i08 r11u208verify/cases/X/x05
 - cases in the evidence (tools/probe/): r11u208verify/cases/IA/i01/dut.sv r11u208verify/cases/IA/i02/dut.sv r11u208verify/cases/IA/i04/dut.sv r11u208verify/cases/IA/i06/dut.sv v11u202repro/cases/IA/i01/dut.sv v11u202repro/cases/IA/i02/dut.sv
 - also mentioned by: r11u202repro r11u208verify v11u202repro
+
+### `ifaceArrPortPassElemView610`
+- commits: none on this branch
+- pass: r11u610repro (verified by v11u610repro)
+- switches: R11U610_ARRSTRUCTCONN_OFF R11U610_IFARRPASS_OFF R11V610_GENERIC_OFF R11V610_PAREN_OFF
+- source: src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): r11u610repro/cases/B/e02_union/dut.sv r11u610repro/cases/B/e05_tdlogic/dut.sv r11u610repro/cases/B/e08_pkdstructarr/dut.sv r11u610repro/cases/B/e09_tdpkdstruct/dut.sv r11u610repro/cases/B/k_inout_struct/dut.sv r11u610repro/cases/B/k_tparam_logic/dut.sv r11u610repro/cases/B/k_tparam_struct/dut.sv r11u610repro/cases/B/k_wire_struct/dut.sv r11u610repro/cases/C/c01_base/dut.sv? r11u610repro/cases/C/c02_size1/dut.sv? r11u610repro/cases/C/c03_param/dut.sv? r11u610repro/cases/C/c04_asc/dut.sv? r11u610repro/cases/C/c05_desc/dut.sv? r11u610repro/cases/C/c06_off/dut.sv r11u610repro/cases/C/c07_depth0/dut.sv? r11u610repro/cases/C/c08_depth2/dut.sv? r11u610repro/cases/C/c09_samename/dut.sv r11u610repro/cases/C/c10_nomodport/dut.sv r11u610repro/cases/C/c11_elem/dut.sv? r11u610repro/cases/C/c12_positional/dut.sv? r11u610repro/cases/C/c13_twice/dut.sv? r11u610repro/cases/C/c14_gen/dut.sv? r11u610repro/cases/C/c15_member/dut.sv r11u610repro/cases/C/c16_recvtwice/dut.sv? r11u610repro/cases/C/c17_passport/dut.sv? r11u610repro/cases/C/c18_passlocal/dut.sv? r11u610repro/cases/C/c19_gen_shadow/dut.sv? v11u610repro/cases/VB/vb08_ifacechild/dut.sv? v11u610repro/cases/VB/vb09_genfor_local/dut.sv? v11u610repro/cases/VB/vb13_paren/dut.sv? v11u610repro/cases/VC/vc01_dotname/dut.sv? v11u610repro/cases/VC/vc02_dotstar/dut.sv? v11u610repro/cases/VC/vc03_paren/dut.sv? v11u610repro/cases/VC/vc04_genfor/dut.sv? v11u610repro/cases/VC/vc05_gennest/dut.sv? v11u610repro/cases/VC/vc06_instarr/dut.sv? v11u610repro/cases/VC/vc07_recvplain_innermp/dut.sv? v11u610repro/cases/VC/vc08_recvmp_innerplain/dut.sv? v11u610repro/cases/VC/vc09_twomodports/dut.sv? v11u610repro/cases/VC/vc10_paramitf/dut.sv? v11u610repro/cases/VC/vc11_generic/dut.sv? v11u610repro/cases/VC/vc12_twoports/dut.sv? v11u610repro/cases/VC/vc13_inner2ports/dut.sv? v11u610repro/cases/VC/vc14_size4/dut.sv? v11u610repro/cases/VC/vc15_portnamed_diff/dut.sv? v11u610repro/cases/VC/vc16_toplevel_conn_mp/dut.sv? v11u610repro/cases/VC/vc17_multidim/dut.sv? v11u610repro/cases/VC/vc18_genshadow_nonport/dut.sv? v11u610repro/cases/VC/vc19_recv_in_gen/dut.sv? v11u610repro/cases/VC/vc20_twoinst_mixed/dut.sv? v11u610repro/cases/VC/vc21_generic_recv/dut.sv? v11u610repro/cases/VC/vc22_generic_inner/dut.sv? v11u610repro/cases/VC/vc23_paren/dut.sv? v11u610repro/cases/VC/vc24_generic_plain_recv/dut.sv? v11u610repro/cases/VC/vc25_paren_positional/dut.sv?
 
 ### `ifaceArrPortSizeDimAtExpr183`
 - commits: c168c2095 459b7cdfc
@@ -35276,6 +35292,7 @@ lists it under the law).
 | r11u607repro |  | `omittedDefaultTs607` `sizeQueryMemberTs607` | 25 | 24 |
 | r11u609repro |  | `lateBinderOnlyRepointsUnbound609` `nonAnsiLocalsAreTheSubroutines609` | 54 | 8 |
 | r11u60repro |  | `modDefImportPkgSelFlat60` | 2 | 6 |
+| r11u610repro |  | `arrStructConnElem610` `ifaceArrPortPassElemView610` | 33 | 27 |
 | r11u612repro |  | `unreducedOpKeepsParam612` | 23 | 48 |
 | r11u61repro |  | `elabModOwnEnumBinFold61` `elabUnpStructOperandWidth61` | 1 | 5 |
 | r11u62repro |  | `ovStructActualOwnEnc62` | 0 | 3 |
@@ -35744,6 +35761,7 @@ lists it under the law).
 | v11u606repro | r11u606repro | `patStoreBinFold606` `portBoundFoldsConnected606` | 22 | 128 |
 | v11u607repro | r11u607repro | `omittedDefaultTs607` `sizeQueryMemberTs607` | 97 | 91 |
 | v11u609repro | r11u609repro | `lateBinderOnlyRepointsUnbound609` `nonAnsiLocalsAreTheSubroutines609` | 152 | 50 |
+| v11u610repro | r11u610repro | `arrStructConnElem610` `ifaceArrPortPassElemView610` | 16 | 28 |
 | v11u612repro | r11u612repro | `ovRefAbstains612v` `unreducedOpKeepsParam612` `unreducedOpWalkStops612v` | 65 | 53 |
 | v11u63repro | r11u63repro | `connPathRootOwnTs63` | 0 | 3 |
 | v11u64repro | r11u64repro | `patFlatUnsizedMemberNoInstWidth64` | 0 | 5 |
