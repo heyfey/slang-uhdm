@@ -785,8 +785,8 @@ IbexGoogle,default,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle
 IbexGoogle,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle/test/riscv_instr_cov_test.sv:234:29: error: cannot mix strings and integers in a concatenat,,
 Icarus,default,SLANG_REJECT,error: no input files,,
 Icarus,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/batch.txt:1:1: error: expected member,,
-IfaceArrayPortParamSize,default,CMP_NOTEQUAL,decompile:,,
-IfaceArrayPortParamSize,testflags,CMP_NOTEQUAL,decompile:,,
+IfaceArrayPortParamSize,default,CMP_EQUAL,,,equal
+IfaceArrayPortParamSize,testflags,CMP_EQUAL,,,equal
 IfaceMemberSelectActual,default,SLANG_REJECT,third_party/Surelog/tests/IfaceMemberSelectActual/dut.sv:29:20: error: top-level module 'dut' has unconnected interface port 'receiver_if',,
 IfaceMemberSelectActual,testflags,SLANG_REJECT,third_party/Surelog/tests/IfaceMemberSelectActual/dut.sv:29:20: error: top-level module 'dut' has unconnected interface port 'receiver_if',,
 IfElseGen,default,CMP_EQUAL,,,equal
@@ -865,8 +865,8 @@ InstanceListPorts,default,CMP_EQUAL,,,equal
 InstanceListPorts,testflags,CMP_EQUAL,,,equal
 InstArray,default,CMP_EQUAL,,,equal
 InstArray,testflags,CMP_EQUAL,,,equal
-InstArraySizeExpr,default,CMP_NOTEQUAL,decompile:,,
-InstArraySizeExpr,testflags,CMP_NOTEQUAL,decompile:,,
+InstArraySizeExpr,default,CMP_EQUAL,,,equal
+InstArraySizeExpr,testflags,CMP_EQUAL,,,equal
 IntegerConcat,default,CMP_EQUAL,,,equal
 IntegerConcat,testflags,CMP_EQUAL,,,equal
 Interconnect,default,SLANG_REJECT,third_party/Surelog/tests/Interconnect/dut.sv:10:14: error: interconnect nets cannot have an explicit type,,
@@ -899,8 +899,8 @@ InterfaceUnpackedStructArrayDim,default,CMP_EQUAL,,,equal
 InterfaceUnpackedStructArrayDim,testflags,CMP_EQUAL,,,equal
 InterfAlways,default,CMP_EQUAL,,,equal
 InterfAlways,testflags,CMP_EQUAL,,,equal
-InterfArrayBind,default,CMP_NOTEQUAL,decompile:,,
-InterfArrayBind,testflags,CMP_NOTEQUAL,decompile:,,
+InterfArrayBind,default,CMP_EQUAL,,,equal
+InterfArrayBind,testflags,CMP_EQUAL,,,equal
 InterfBinding,default,SLANG_REJECT,third_party/Surelog/tests/InterfBinding/dut.sv:30:32: error: top-level module 'BypassNetwork' has unconnected interface port 'ctrl',,
 InterfBinding,testflags,SLANG_REJECT,third_party/Surelog/tests/InterfBinding/dut.sv:30:32: error: top-level module 'BypassNetwork' has unconnected interface port 'ctrl',,
 InterfHierPath,default,CMP_EQUAL,,,equal
@@ -1585,8 +1585,8 @@ SurelogMacro,default,CMP_EQUAL,,,equal
 SurelogMacro,testflags,CMP_EQUAL,,,equal
 Sv2023SoftUnionTolerance,default,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
 Sv2023SoftUnionTolerance,testflags,SLANG_REJECT,third_party/Surelog/tests/Sv2023SoftUnionTolerance/dut.sv:18:37: error: language feature is not supported in version 1800-2017; use the --st,,
-SVSwitch,default,CMP_NOTEQUAL,decompile:,,
-SVSwitch,testflags,CMP_NOTEQUAL,decompile:,,
+SVSwitch,default,CMP_EQUAL,,,equal
+SVSwitch,testflags,CMP_EQUAL,,,equal
 SynthFilterDollarError,default,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthFilterDollarError,testflags,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthForeach,default,CMP_EQUAL,,,equal

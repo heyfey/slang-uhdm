@@ -1009,6 +1009,19 @@ private:
     UHDM::array_typespec* makeIfaceArrayPortTs(
         const slang::ast::InterfacePortSymbol& ip, UHDM::instance* mod,
         const std::string& prefix, bool listIfaceArray589 = true);
+    // § declIfaceArrayElab613 — the elaborated interface_array of a DECLARED
+    // interface instance array (`ifc u[2] (...)`), listing `elems` (the
+    // elements' col-0 duplicates); null when the array is not one-dimensional.
+    UHDM::interface_array* makeDeclIfaceArray613(
+        const slang::ast::InstanceArraySymbol& arr, UHDM::BaseClass* owner,
+        const std::string& scopePrefix, const slang::ast::Scope* foldScope,
+        const UHDM::instance* mInst, UHDM::VectorOfinstance* elems);
+    // § declIfaceArrayElab613 (v11u613 fix, R11V613_SHAPE_OFF) — true when
+    // every operand of the array's dimension has a reduction the law
+    // reproduces; false: the law abstains (no array, no duplicate minted).
+    bool declArrShapeOk613(const slang::ast::InstanceArraySymbol& arr,
+                           const slang::ast::Scope* foldScope,
+                           const UHDM::instance* mInst);
     // A SIZE-specified unpacked dimension (`[E]`, not `[msb:lsb]`) is built by
     // Surelog's CompileHelper::compileRanges as `0 : E-1` with the decrement
     // left as an EXPLICIT vpiSubOp operation, never folded — in BOTH the def
@@ -1027,7 +1040,15 @@ private:
                           const slang::syntax::VariableDimensionSyntax& dim,
                           const slang::ast::Scope* foldScope = nullptr,
                           int64_t foldVal = -1,
-                          const UHDM::instance* mInst = nullptr);
+                          const UHDM::instance* mInst = nullptr,
+                          bool declArr613 = false);
+    // § declIfaceArrayElab613 — the reduced size OPERATION of a declared
+    // interface array: ExprEval's per-operator encoding and the location of
+    // the expression's leftmost primary; null when the shape is not modelled.
+    UHDM::constant* declArrSizeFold613(const slang::syntax::ExpressionSyntax& e,
+                                       const slang::ast::Scope* foldScope,
+                                       int64_t foldVal,
+                                       const UHDM::instance* mInst);
     // Surelog's `ExprBuilder::evalExpr` is what sizes a size-specified
     // dimension, and in the port-elaboration slot it does NOT see the
     // instance's parameter values, so `m[N]` sizes to 1 while `m[2*2]` sizes

@@ -1714,4 +1714,27 @@ evalAssignedAt614() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 613
+// § declIfaceArrayElab613 (r11u613, R11U613_DECLIFACEARR_OFF; grid
+// tools/probe/r11u613repro) — set by the caller around the emission of one
+// element of a DECLARED interface instance array: the element's col-0
+// duplicate (elab_interface_'s netlist interface_inst) is minted even when no
+// port binds it, because Surelog v1.95 lists it in the array's Instances().
+inline bool& ifaceArrElemDup613() {
+    static bool v = false;
+    return v;
+}
+// The duplicates minted only for the array (not registered as the binding
+// target ifaceTailDup, whose consumers stay as they were): element -> dup.
+inline std::map<const void*, UHDM::interface_inst*>& ifaceArrDup613() {
+    static std::map<const void*, UHDM::interface_inst*> v;
+    return v;
+}
+// The generate block whose interface array is being built: its genvar is a
+// leaf of the reduced size expression (case P/p14).
+inline const void*& declArrGenBlk613() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

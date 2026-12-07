@@ -27714,6 +27714,15 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 };
                 scan309(body);
             }
+            // § declIfaceArrayElab613 — the elements' col-0 duplicates, in
+            // element order, for the array's Instances().
+            static const bool on613 = lawOn(613, "R11U613_DECLIFACEARR_OFF");
+            // v11u613 fix (R11V613_SHAPE_OFF): abstain before any duplicate
+            // is minted where the dimension is not modelled.
+            auto* dups613 = on613 && m->UhdmType() == UHDM::uhdmmodule_inst &&
+                                    declArrShapeOk613(arr, &body, m)
+                                ? s.MakeInstanceVec()
+                                : nullptr;
             for (size_t i = 0; i < arr.elements.size(); i++) {
                 auto* e = arr.elements[i];
                 if (!e || e->kind != SymbolKind::Instance ||
@@ -27722,6 +27731,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 std::string iname = std::string(arr.name) + "[" +
                                     std::to_string(alo + (int32_t)i) + "]";
                 std::string ipath = prefix + "." + iname;
+                ifaceArrElemDup613() = dups613 != nullptr;
                 auto* ii = emitInterfaceInstance(
                     e->as<InstanceSymbol>(), ipath, m, &topNets, &instRefs,
                     /*portView=*/nullptr, /*connModport=*/std::string{},
@@ -27737,7 +27747,31 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // first element's interface_inst (see the InterfacePort loop).
                 ifaceInstMap[e] = ii;
                 ifaceChildren->push_back(ii);
+                if (dups613) {
+                    UHDM::interface_inst* d613 = nullptr;
+                    if (auto dt = ifaceTailDup.find(e); dt != ifaceTailDup.end())
+                        d613 = dt->second;
+                    else if (auto da = ifaceArrDup613().find(e);
+                             da != ifaceArrDup613().end())
+                        d613 = da->second;
+                    if (d613) {
+                        d613->VpiName(iname);
+                        dups613->push_back(d613);
+                    }
+                }
             }
+            if (dups613 && !dups613->empty())
+                if (auto* ia613 = makeDeclIfaceArray613(arr, m, prefix, &body, m,
+                                                        dups613)) {
+                    lawTrace(613, "declIfaceArrayElab613",
+                             prefix + "." + std::string(arr.name));
+                    auto* iarrs = instGetInterfaceArrays(m);
+                    if (!iarrs) {
+                        iarrs = s.MakeInterface_arrayVec();
+                        instSetInterfaceArrays(m, iarrs);
+                    }
+                    iarrs->push_back(ia613);
+                }
         }
     }
     if (!children->empty()) {
@@ -39220,6 +39254,19 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             }
                         }
                     }
+                    // § declIfaceArrayElab613 — the gen_scope's array too.
+                    static const bool on613g =
+                        lawOn(613, "R11U613_DECLIFACEARR_OFF");
+                    // v11u613 fix (R11V613_SHAPE_OFF): abstain before any
+                    // duplicate is minted where the dimension is not modelled.
+                    auto shapeOk613 = [&] {
+                        declArrGenBlk613() = (const Scope*)&blk;
+                        bool ok613 = declArrShapeOk613(ga311, &body, m);
+                        declArrGenBlk613() = nullptr;
+                        return ok613;
+                    };
+                    auto* dups613 =
+                        on613g && shapeOk613() ? s.MakeInstanceVec() : nullptr;
                     for (size_t i = 0; i < ga311.elements.size(); i++) {
                         auto* e = ga311.elements[i];
                         if (!e || e->kind != SymbolKind::Instance ||
@@ -39227,6 +39274,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             continue;
                         std::string iname = std::string(ga311.name) + "[" +
                                             std::to_string(lo311 + (int32_t)i) + "]";
+                        ifaceArrElemDup613() = dups613 != nullptr;
                         genvarConnFold = true;
                         genConnPrefix = fullName;
                         if (lawOn(313, "R11U313_GENIFBIRTH_OFF"))
@@ -39249,7 +39297,37 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         gifaces->push_back(ii);
                         lawTrace(311, "genScopeIfaceArrayElems311",
                                  fullName + "." + iname);
+                        if (dups613) {
+                            UHDM::interface_inst* d613 = nullptr;
+                            if (auto dt = ifaceTailDup.find(e);
+                                dt != ifaceTailDup.end())
+                                d613 = dt->second;
+                            else if (auto da = ifaceArrDup613().find(e);
+                                     da != ifaceArrDup613().end())
+                                d613 = da->second;
+                            if (d613) {
+                                d613->VpiName(iname);
+                                dups613->push_back(d613);
+                            }
+                        }
                     }
+                    if (dups613 && !dups613->empty())
+                        if (auto* ia613 = [&] {
+                                declArrGenBlk613() = (const Scope*)&blk;
+                                auto* r613 = makeDeclIfaceArray613(
+                                    ga311, gs, fullName, &body, m, dups613);
+                                declArrGenBlk613() = nullptr;
+                                return r613;
+                            }()) {
+                            lawTrace(613, "declIfaceArrayElab613",
+                                     fullName + "." + std::string(ga311.name));
+                            auto* gia613 = gs->Interface_arrays();
+                            if (!gia613) {
+                                gia613 = s.MakeInterface_arrayVec();
+                                gs->Interface_arrays(gia613);
+                            }
+                            gia613->push_back(ia613);
+                        }
                     continue;
                 }
                 if (!l307 || useInterfacePath(*l307))
@@ -64389,10 +64467,206 @@ static SizeDimOvr4 sizeDimOvrEnc4(const ParameterSymbol& p, int32_t& size,
     return SizeDimOvr4::None;
 }
 
+// § declIfaceArrayElab613 — the ExprEval encoding of one reduced operand of a
+// declared interface array's dimension: UINT/INT and size, nullopt when the
+// law does not model the shape (see declArrSizeFold613 below for the rules).
+// v11u613 fix (R11V613_SHAPE_OFF): a loop genvar is read before the
+// parameter table, so a module without parameters reduces `g+1` and `(g)`
+// too (golden v11u613 G/g02, G/g05: UINT 64 at `g`); a genvar is the
+// block's IMPLICIT localparam (its syntax the loop's identifier), not a
+// localparam declared in the block (G/g04 is a residue); and an overridden
+// parameter whose override chain ends in an operation is not modelled
+// (golden reduces `.N(K+1)` to UINT where § sizeDimOvrChain4 writes INT:
+// v11u613 H/h18, H/h20, R/r26).
+struct DeclArrEnc613 {
+    bool uint;
+    int32_t size;
+};
+static bool declArrOvrIsOp613(const ParameterSymbol& p) {
+    const Expression* e = p.getInitializer();
+    for (int hop = 0; e && hop < 32; ++hop) {
+        while (e->kind == ExpressionKind::Conversion &&
+               e->as<ConversionExpression>().isImplicit())
+            e = &e->as<ConversionExpression>().operand();
+        if (e->kind == ExpressionKind::NamedValue ||
+            e->kind == ExpressionKind::HierarchicalValue) {
+            const Symbol& t = e->as<ValueExpressionBase>().symbol;
+            if (t.kind == SymbolKind::Parameter &&
+                t.as<ParameterSymbol>().isOverridden()) {
+                e = t.as<ParameterSymbol>().getInitializer();
+                continue;
+            }
+            return false;
+        }
+        return e->kind == ExpressionKind::BinaryOp ||
+               e->kind == ExpressionKind::UnaryOp;
+    }
+    return false;
+}
+static bool declArrIsGenvar613(const Scope* gb, std::string_view name) {
+    if (!gb)
+        return false;
+    auto* gv = gb->find(name);
+    return gv && gv->kind == SymbolKind::Parameter && gv->getParentScope() == gb &&
+           gv->getSyntax() &&
+           gv->getSyntax()->kind == syntax::SyntaxKind::IdentifierName;
+}
+static std::optional<DeclArrEnc613> declArrEnc613(const syntax::ExpressionSyntax& e,
+                                                  const Scope* foldScope,
+                                                  const UHDM::instance* mInst,
+                                                  bool fix) {
+    using R = std::optional<DeclArrEnc613>;
+    switch (e.kind) {
+        case syntax::SyntaxKind::IntegerLiteralExpression:
+            return DeclArrEnc613{true, 64};
+        case syntax::SyntaxKind::ParenthesizedExpression:
+            return declArrEnc613(
+                *e.as<syntax::ParenthesizedExpressionSyntax>().expression, foldScope,
+                mInst, fix);
+        case syntax::SyntaxKind::IdentifierName: {
+            auto nm = e.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+            auto* gb = (const Scope*)declArrGenBlk613();
+            const Symbol* sym = foldScope ? foldScope->find(nm) : nullptr;
+            if (fix && !sym && declArrIsGenvar613(gb, nm))
+                return DeclArrEnc613{true, 64};
+            if (!foldScope || !mInst || !mInst->Param_assigns())
+                return R{};
+            // A genvar of the enclosing generate loop: an unsized UINT
+            // (case P/p14, golden `N+g` reads UINT size 64).
+            if (!fix && gb && !sym)
+                if (auto* gv = gb->find(nm);
+                    gv && gv->kind == SymbolKind::Parameter &&
+                    gv->getParentScope() == gb)
+                    return DeclArrEnc613{true, 64};
+            if (!sym || sym->kind != SymbolKind::Parameter)
+                return R{};
+            // An OVERRIDDEN parameter reads its override chain's terminal
+            // (§ sizeDimOvrChain4): a plain literal UINT 64 (case S/s20).
+            if (sym->as<ParameterSymbol>().isOverridden()) {
+                if (fix && declArrOvrIsOp613(sym->as<ParameterSymbol>()))
+                    return R{};
+                int32_t osz = 64;
+                bool ouint = true;
+                const syntax::ExpressionSyntax* lit = nullptr;
+                auto oe = sizeDimOvrEnc4(sym->as<ParameterSymbol>(), osz, ouint, lit);
+                if (oe == SizeDimOvr4::Synth)
+                    return DeclArrEnc613{ouint, osz};
+                if (oe == SizeDimOvr4::Verbatim && lit &&
+                    lit->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                    return DeclArrEnc613{true, 64};
+                return R{};
+            }
+            for (auto* pa : *mInst->Param_assigns())
+                if (pa->Lhs() && pa->Lhs()->VpiName() == sym->name) {
+                    if (!pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                        return R{};
+                    auto* c = (const UHDM::constant*)pa->Rhs();
+                    if (c->VpiConstType() != vpiUIntConst &&
+                        c->VpiConstType() != vpiIntConst)
+                        return R{};
+                    return DeclArrEnc613{c->VpiConstType() == vpiUIntConst,
+                                         c->VpiSize()};
+                }
+            return R{};
+        }
+        case syntax::SyntaxKind::AddExpression: {
+            auto& b = e.as<syntax::BinaryExpressionSyntax>();
+            auto l = declArrEnc613(*b.left, foldScope, mInst, fix);
+            auto r = declArrEnc613(*b.right, foldScope, mInst, fix);
+            if (!l || !r)
+                return R{};
+            return DeclArrEnc613{l->uint && r->uint, std::max(l->size, r->size)};
+        }
+        case syntax::SyntaxKind::SubtractExpression:
+        case syntax::SyntaxKind::MultiplyExpression:
+        case syntax::SyntaxKind::DivideExpression:
+            // The encoding does not read the operands (an overridden
+            // parameter among them included: cases S/s19, ma/m05; a package
+            // parameter, a call, a `$size`, a struct member, a sized literal:
+            // v11u613 S/a60-a64, H/h30, H/h31).
+            return DeclArrEnc613{false, 64};
+        case syntax::SyntaxKind::InvocationExpression: {
+            auto& ie = e.as<syntax::InvocationExpressionSyntax>();
+            if (ie.left->kind == syntax::SyntaxKind::SystemName) {
+                auto nm = ie.left->as<syntax::SystemNameSyntax>()
+                              .systemIdentifier.valueText();
+                if (nm == "$clog2" || nm == "$bits")
+                    return DeclArrEnc613{true, 64};
+            }
+            return R{};
+        }
+        default:
+            return R{};
+    }
+}
+// A conditional or a unary operator anywhere in the dimension: golden's
+// array then has another size (`[N>1?2:1]` vpiSize 1, `[(N>1?3:1)-1]` and
+// `[-1:0]` no vpiSize: v11u613 S/a07, S/a65, R/r01, R/r16).  Not modelled.
+static bool declArrHasCondOrUnary613(const syntax::SyntaxNode& n) {
+    if (n.kind == syntax::SyntaxKind::ConditionalExpression ||
+        syntax::PrefixUnaryExpressionSyntax::isKind(n.kind) ||
+        syntax::PostfixUnaryExpressionSyntax::isKind(n.kind))
+        return true;
+    for (size_t i = 0; i < n.getChildCount(); i++)
+        if (auto* c = n.childNode(i); c && declArrHasCondOrUnary613(*c))
+            return true;
+    return false;
+}
+
+// The location the reduced constant takes: the whole expression's own
+// parentheses stripped, then the LEFT OPERAND of a binary operation (one
+// level: golden `N+M-1` at `N+M`, `2*1*1` at `2*1`, v11u613 S/a03, S/a48,
+// R/r24; the implementer's walk to the leftmost primary is kept under
+// R11V613_SHAPE_OFF).  `$bits` of a keyword data type alone is located at
+// its system name (S/s22, S/a40); any other `$bits` at the whole call
+// (v11u613 S/a52-a56).
+static SourceRange declArrLeadRange613(const syntax::ExpressionSyntax& e0, bool fix,
+                                       const syntax::ExpressionSyntax** leadOut) {
+    const syntax::ExpressionSyntax* top = &e0;
+    while (top->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        top = top->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    const syntax::ExpressionSyntax* lead = top;
+    if (fix) {
+        if (syntax::BinaryExpressionSyntax::isKind(lead->kind))
+            lead = lead->as<syntax::BinaryExpressionSyntax>().left;
+    }
+    else {
+        while (syntax::BinaryExpressionSyntax::isKind(lead->kind))
+            lead = lead->as<syntax::BinaryExpressionSyntax>().left;
+    }
+    if (leadOut)
+        *leadOut = lead;
+    SourceRange leadRange = lead->sourceRange();
+    if (lead->kind == syntax::SyntaxKind::InvocationExpression) {
+        auto& ie = lead->as<syntax::InvocationExpressionSyntax>();
+        if (ie.left->kind == syntax::SyntaxKind::SystemName &&
+            ie.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() ==
+                "$bits") {
+            bool kwType = false;
+            if (fix) {
+                if (lead == top && ie.arguments &&
+                    ie.arguments->parameters.size() == 1)
+                    if (auto* oa = ie.arguments->parameters[0]
+                                       ->as_if<syntax::OrderedArgumentSyntax>())
+                        if (auto* sp = oa->expr->as_if<syntax::SimplePropertyExprSyntax>())
+                            if (auto* sq =
+                                    sp->expr->as_if<syntax::SimpleSequenceExprSyntax>())
+                                kwType = !sq->repetition &&
+                                         syntax::DataTypeSyntax::isKind(sq->expr->kind) &&
+                                         sq->expr->kind != syntax::SyntaxKind::NamedType;
+            }
+            if (!fix || kwType)
+                leadRange = ie.left->sourceRange();
+        }
+    }
+    return leadRange;
+}
+
 bool UhdmExporter::fillSizeDimRange(UHDM::range* r,
                                     const syntax::VariableDimensionSyntax& dim,
                                     const Scope* foldScope, int64_t foldVal,
-                                    const UHDM::instance* mInst) {
+                                    const UHDM::instance* mInst,
+                                    bool declArr613) {
     if (!dim.specifier ||
         dim.specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
         return false;
@@ -64417,7 +64691,26 @@ bool UhdmExporter::fillSizeDimRange(UHDM::range* r,
     setLoc(op, bs->expr->sourceRange());
     auto* ops = s.MakeAnyVec();
     UHDM::any* sizeOperand = nullptr;
-    if (foldScope && foldVal >= 0) {
+    // § declIfaceArrayElab613 — a declared interface array's size OPERATION
+    // reduces whole (Reduce::Yes) to one constant.
+    // v11u613 fix (R11V613_SHAPE_OFF): a bare loop GENVAR (`[g]`, not a
+    // parameter of the instance) reduces here too: UINT 64 at `g` (golden
+    // v11u613 G/g01), where the parameter path below kept the reference.
+    auto bareGenvar613 = [&] {
+        auto* id = bs->expr->as_if<syntax::IdentifierNameSyntax>();
+        return id && fixOn(613, "R11V613_SHAPE_OFF") &&
+               !foldScope->find(id->identifier.valueText()) &&
+               declArrIsGenvar613((const Scope*)declArrGenBlk613(),
+                                  id->identifier.valueText());
+    };
+    if (declArr613 && foldScope && foldVal >= 0 &&
+        bs->expr->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+        (bs->expr->kind != syntax::SyntaxKind::IdentifierName || bareGenvar613()))
+        if (auto* c613 = declArrSizeFold613(*bs->expr, foldScope, foldVal, mInst)) {
+            c613->VpiParent(op);
+            sizeOperand = c613;
+        }
+    if (!sizeOperand && foldScope && foldVal >= 0) {
         // A bare parameter reference reduces to that parameter's own elab
         // value object — value string, size and const type included (`int P`
         // defaulted reads UINT size 32, the same P overridden by an unsized
@@ -64600,7 +64893,9 @@ bool UhdmExporter::fillSizeDimRange(UHDM::range* r,
     one->VpiConstType(vpiIntConst);
     one->VpiSize(64);
     one->VpiValue("INT:1");
-    one->VpiParent(op);
+    // § declIfaceArrayElab613 — golden leaves this `1` unparented there.
+    if (!declArr613)
+        one->VpiParent(op);
     ops->push_back(one);
     op->Operands(ops);
     r->Right_expr(op);
@@ -64737,6 +65032,352 @@ UHDM::array_typespec* UhdmExporter::makeIfaceArrayPortTs(
     }
     iarrs->push_back(iarr);
     return ats;
+}
+
+// § declIfaceArrayElab613 — the size operand Reduce::Yes leaves: UHDM's
+// ExprEval::reduceExpr (third_party/UHDM templates/ExprEval.cpp) encodes `+`
+// as UINT unless an operand is a signed/decimal constant, its size the larger
+// operand's (:4654-4720), and `-`, `*`, `/` as a signed INT of size 64
+// (:4889, :4925, :5249); `$clog2` reads UINT 64 and a parameter its own
+// param_assign constant.  The reduced constant takes the location of the
+// expression's leftmost primary (golden InstArraySizeExpr `CH*2` at `CH`,
+// cases S/s09, s14-s17).  Anything else (an overridden parameter inside the
+// expression, another operator or call) is not modelled: null.
+UHDM::constant* UhdmExporter::declArrSizeFold613(const syntax::ExpressionSyntax& e0,
+                                                 const Scope* foldScope,
+                                                 int64_t foldVal,
+                                                 const UHDM::instance* mInst) {
+    // v11u613 fix (R11V613_SHAPE_OFF): the encoding and the location are
+    // the shared declArrEnc613 / declArrLeadRange613 (the range form's
+    // operation bounds read them too).
+    const bool fix613 = fixOn(613, "R11V613_SHAPE_OFF");
+    auto r = declArrEnc613(e0, foldScope, mInst, fix613);
+    if (!r)
+        return nullptr;
+    const syntax::ExpressionSyntax* lead = nullptr;
+    SourceRange leadRange = declArrLeadRange613(e0, fix613, &lead);
+    auto* c = s.MakeConstant();
+    c->VpiValue((r->uint ? "UINT:" : "INT:") + std::to_string(foldVal));
+    c->VpiDecompile(std::to_string(foldVal));
+    c->VpiSize(r->size);
+    c->VpiConstType(r->uint ? vpiUIntConst : vpiIntConst);
+    setLoc(c, leadRange);
+    // Parentheses around one parameter reduce to that parameter's own value
+    // object: a plain signed `int` keeps its unlocated type link
+    // (§ ifArrPortSizeIntTsUnlocated287's shape; case S/s25).
+    if (lead != &e0 && lead->kind == syntax::SyntaxKind::IdentifierName &&
+        foldScope) {
+        bool onlyParens = true;
+        for (auto* x = &e0; x != lead;
+             x = x->as<syntax::ParenthesizedExpressionSyntax>().expression)
+            if (x->kind != syntax::SyntaxKind::ParenthesizedExpression) {
+                onlyParens = false;
+                break;
+            }
+        const Symbol* ps = onlyParens
+                               ? foldScope->find(lead->as<syntax::IdentifierNameSyntax>()
+                                                     .identifier.valueText())
+                               : nullptr;
+        if (ps && ps->kind == SymbolKind::Parameter &&
+            !ps->as<ParameterSymbol>().isOverridden()) {
+            auto& pty = ps->as<ParameterSymbol>().getType();
+            if (pty.isPredefinedInteger() && pty.isSigned() &&
+                pty.getCanonicalType().as<PredefinedIntegerType>().integerKind ==
+                    PredefinedIntegerType::Int) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(c);
+                auto* its = s.MakeInt_typespec();
+                its->VpiSigned(true);
+                rt->Actual_typespec(its);
+                c->Typespec(rt);
+            }
+        }
+    }
+    lawTrace(613, "declIfaceArrayElab613", "size fold " + std::to_string(foldVal));
+    return c;
+}
+
+// § declIfaceArrayElab613 (r11u613, R11U613_DECLIFACEARR_OFF) — SURELOG v1.95
+// KEEPS THE interface_array OF A DECLARED INTERFACE INSTANCE ARRAY IN THE
+// ELABORATED TREE.  Surelog commit 6b91ecf3f5 (#4379): DesignElaboration
+// .cpp:2100-2129 builds, for an arrayed paInterface_instantiation, an
+// interface_array named by the instance, sized by the element count, its
+// ranges from compileRanges(Reduce::Yes) parented at the array, located at the
+// instance identifier, with an Elem_typespec ref_typespec (parent the array)
+// to a fresh interface_typespec named by the type identifier and located at
+// it; UhdmWriter.cpp:4926-4972 (writeInstance) parents it at the module_inst,
+// gen_scope or interface_inst being written, appends it to that parent's
+// Interface_arrays() AFTER the netlist's port-view arrays, and lists as its
+// Instances() the netlist instance-map entry of every element: the col-0
+// interface_inst elab_interface_ minted for it (NetlistElaboration.cpp:2002),
+// not the element's own interface_inst under vpiInterface.  Grid
+// tools/probe/r11u613repro/cases (S sizes and range forms, I interface
+// shapes, P placements, U uses, M a module array beside).  Abstains where the
+// element instances themselves are not emitted (a multi-dimensional array, an
+// array declared inside an interface).
+UHDM::interface_array* UhdmExporter::makeDeclIfaceArray613(
+    const InstanceArraySymbol& arr, UHDM::BaseClass* owner,
+    const std::string& scopePrefix, const Scope* foldScope,
+    const UHDM::instance* mInst, UHDM::VectorOfinstance* elems) {
+    const syntax::HierarchicalInstanceSyntax* his = nullptr;
+    const syntax::HierarchyInstantiationSyntax* hinst = nullptr;
+    if (auto* asyn = arr.getSyntax();
+        asyn && asyn->kind == syntax::SyntaxKind::HierarchicalInstance) {
+        his = &asyn->as<syntax::HierarchicalInstanceSyntax>();
+        for (auto p9 = asyn->parent; p9; p9 = p9->parent)
+            if (p9->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+                hinst = &p9->as<syntax::HierarchyInstantiationSyntax>();
+                break;
+            }
+    }
+    if (!his || !hinst || !his->decl || his->decl->dimensions.size() != 1)
+        return nullptr;
+    auto* dim = *his->decl->dimensions.begin();
+    if (!dim->specifier ||
+        dim->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+        return nullptr;
+    auto& sel = *dim->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+    const syntax::ExpressionSyntax* sizeSyn = nullptr;
+    const syntax::RangeSelectSyntax* rss = nullptr;
+    if (sel.kind == syntax::SyntaxKind::BitSelect)
+        sizeSyn = sel.as<syntax::BitSelectSyntax>().expr;
+    else if (sel.kind == syntax::SyntaxKind::SimpleRangeSelect)
+        rss = &sel.as<syntax::RangeSelectSyntax>();
+    if (!sizeSyn && !rss)
+        return nullptr;
+    auto* iarr = s.MakeInterface_array();
+    std::string full = scopePrefix + "." + std::string(arr.name);
+    iarr->VpiName(std::string(arr.name));
+    iarr->VpiFullName(full);
+    iarr->VpiParent(owner);
+    iarr->VpiSize((int32_t)arr.elements.size());
+    setLoc(iarr, ESC_NAME_SPAN295(arr.location, arr.name, "decl_iface_array613"));
+    auto* rng = s.MakeRange();
+    rng->VpiParent(iarr);
+    if (sizeSyn) {
+        // `[E]`: `0 : E-1`, the subtraction kept (compileRanges, size form),
+        // located at the expression without its brackets.
+        setLoc(rng, sizeSyn->sourceRange());
+        fillSizeDimRange(rng, *dim, foldScope, (int64_t)arr.elements.size(),
+                         mInst, /*declArr613=*/true);
+    }
+    else {
+        // `[l:r]`: each bound reduced; a literal stays UINT, an operation
+        // folds to a signed INT; located at the bound's first token.
+        setLoc(rng, dim->sourceRange());
+        const bool fixRng613 = fixOn(613, "R11V613_SHAPE_OFF");
+        auto mkFold = [&](const syntax::ExpressionSyntax* bs,
+                          int32_t v) -> UHDM::constant* {
+            auto* c = s.MakeConstant();
+            c->VpiDecompile(std::to_string(v));
+            c->VpiSize(64);
+            c->VpiParent(rng);
+            // v11u613 fix (R11V613_SHAPE_OFF): an operation bound reads
+            // ExprEval's encoding like the size form (`1+1`, `N+0`, `U+0`
+            // UINT; `$clog2(2)` UINT; `-` `*` `/` INT 64: golden v11u613
+            // R/r20, r21, r27, r31) at the size form's location (`$clog2(4)-1`
+            // at `$clog2(4)`, `N-1+0` at `N-1`: R/r11, R/r24); a genvar
+            // bound is UINT 64 (G/g03).
+            if (fixRng613 && bs &&
+                bs->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                if (auto en = declArrEnc613(*bs, foldScope, mInst, true)) {
+                    c->VpiSize(en->size);
+                    c->VpiValue((en->uint ? "UINT:" : "INT:") + std::to_string(v));
+                    c->VpiConstType(en->uint ? vpiUIntConst : vpiIntConst);
+                    setLoc(c, declArrLeadRange613(*bs, true, nullptr));
+                    return c;
+                }
+            if (bs && bs->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+                c->VpiValue("UINT:" + std::to_string(v));
+                c->VpiConstType(vpiUIntConst);
+            }
+            else {
+                c->VpiValue("INT:" + std::to_string(v));
+                c->VpiConstType(vpiIntConst);
+            }
+            if (bs)
+                setLoc(c, bs->getFirstToken().range());
+            return c;
+        };
+        // A bound naming a parameter reduces to that parameter's elaborated
+        // value object (its param_assign Rhs: value, size, const type), the
+        // way the size form's operand does (fillSizeDimRange).
+        auto paramBound = [&](const syntax::ExpressionSyntax* bs,
+                              int64_t ov) -> UHDM::constant* {
+            auto* id = bs ? bs->as_if<syntax::IdentifierNameSyntax>() : nullptr;
+            if (!id || !foldScope || !mInst || !mInst->Param_assigns())
+                return nullptr;
+            const Symbol* sym = foldScope->find(id->identifier.valueText());
+            if (!sym || sym->kind != SymbolKind::Parameter)
+                return nullptr;
+            // An OVERRIDDEN parameter reduces through its override chain
+            // (§ sizeDimOvrChain4): no type link (case S/s23).
+            if (sym->as<ParameterSymbol>().isOverridden()) {
+                int32_t osz = 64;
+                bool ouint = true;
+                const syntax::ExpressionSyntax* lit = nullptr;
+                auto oe = sizeDimOvrEnc4(sym->as<ParameterSymbol>(), osz, ouint, lit);
+                if (oe == SizeDimOvr4::Synth) {
+                    auto* c = s.MakeConstant();
+                    c->VpiSize(osz);
+                    c->VpiValue((ouint ? "UINT:" : "INT:") + std::to_string(ov));
+                    c->VpiDecompile(std::to_string(ov));
+                    c->VpiConstType(ouint ? vpiUIntConst : vpiIntConst);
+                    c->VpiParent(rng);
+                    setLoc(c, bs->sourceRange());
+                    return c;
+                }
+                if (oe == SizeDimOvr4::Verbatim && lit)
+                    if (auto* ovx = emitSyntaxExpr(*lit, rng);
+                        ovx && ovx->UhdmType() == UHDM::uhdmconstant) {
+                        auto* c = (UHDM::constant*)ovx;
+                        setLoc(c, bs->sourceRange());
+                        if (c->VpiConstType() == vpiDecConst) {
+                            c->VpiValue("INT:" + std::to_string(ov));
+                            c->VpiDecompile(std::to_string(ov));
+                            c->VpiConstType(vpiIntConst);
+                        }
+                        c->Typespec(nullptr);
+                        return c;
+                    }
+                return nullptr;
+            }
+            for (auto* pa : *mInst->Param_assigns()) {
+                if (!pa->Lhs() || pa->Lhs()->VpiName() != sym->name)
+                    continue;
+                if (!pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    return nullptr;
+                auto* src = (const UHDM::constant*)pa->Rhs();
+                auto* c = s.MakeConstant();
+                c->VpiValue(std::string(src->VpiValue()));
+                c->VpiDecompile(std::string(src->VpiDecompile()));
+                c->VpiSize(src->VpiSize());
+                c->VpiConstType(src->VpiConstType());
+                c->VpiParent(rng);
+                setLoc(c, bs->sourceRange());
+                auto& pty = sym->as<ParameterSymbol>().getType();
+                if (src->Typespec() && pty.isPredefinedInteger() &&
+                    pty.isSigned() &&
+                    pty.getCanonicalType().as<PredefinedIntegerType>().integerKind ==
+                        PredefinedIntegerType::Int) {
+                    auto* rt = s.MakeRef_typespec();
+                    rt->VpiParent(c);
+                    auto* its = s.MakeInt_typespec();
+                    its->VpiSigned(true);
+                    rt->Actual_typespec(its);
+                    c->Typespec(rt);
+                }
+                return c;
+            }
+            return nullptr;
+        };
+        // v11u613 fix (R11V613_SHAPE_OFF): a bound's own parentheses are
+        // stripped first: `(N)` is N's value object at `N`, type link kept;
+        // `(1)` a UINT at `1` (golden v11u613 R/r30, R/r12, R/r23).
+        auto strip613 = [&](const syntax::ExpressionSyntax* bs) {
+            while (fixRng613 && bs &&
+                   bs->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                bs = bs->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            return bs;
+        };
+        const syntax::ExpressionSyntax* lbs = strip613(rss->left);
+        const syntax::ExpressionSyntax* rbs = strip613(rss->right);
+        auto* lb = paramBound(lbs, arr.range.left);
+        auto* rb = paramBound(rbs, arr.range.right);
+        rng->Left_expr(lb ? lb : mkFold(lbs, arr.range.left));
+        rng->Right_expr(rb ? rb : mkFold(rbs, arr.range.right));
+    }
+    auto* rvec = s.MakeRangeVec();
+    rvec->push_back(rng);
+    iarr->Ranges(rvec);
+    if (elems && !elems->empty())
+        iarr->Instances(elems);
+    auto* its = s.MakeInterface_typespec();
+    its->VpiName(std::string(hinst->type.valueText()));
+    setLoc(its, hinst->type.range());
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiFullName(full);
+    rt->VpiParent(iarr);
+    rt->Actual_typespec(its);
+    iarr->Elem_typespec(rt);
+    return iarr;
+}
+
+// § declIfaceArrayElab613 — v11u613 fix (R11V613_SHAPE_OFF): the law writes
+// the array only where every operand of its dimension has a reduction it
+// reproduces, and otherwise abstains BEFORE any element's duplicate is
+// minted, so the database is the base's there.  The implementer's law fell
+// back to fillSizeDimRange's unreduced operand (a ref_obj, an operation, a
+// func_call golden does not have: v11u613 S/a07-a10, a22, a28, a29, a35-a39,
+// G/g04, s24) or wrote a literal in another encoding (S/a01, a02, R/r03,
+// r04).  Modelled: an unsized decimal literal; a parameter of the instance
+// (its param_assign value; overridden: the override chain's terminal unless
+// it is an operation); a loop genvar; `+` `-` `*` `/`, `$clog2`, `$bits`
+// and parentheses over those (declArrEnc613).  Refused anywhere in the
+// dimension: a conditional or a unary operator, and a negative bound.
+bool UhdmExporter::declArrShapeOk613(const InstanceArraySymbol& arr,
+                                     const Scope* foldScope,
+                                     const UHDM::instance* mInst) {
+    if (!fixOn(613, "R11V613_SHAPE_OFF"))
+        return true;
+    auto* asyn = arr.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::HierarchicalInstance)
+        return false;
+    auto& his = asyn->as<syntax::HierarchicalInstanceSyntax>();
+    if (!his.decl || his.decl->dimensions.size() != 1)
+        return false;
+    auto* dim = *his.decl->dimensions.begin();
+    if (!dim->specifier ||
+        dim->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+        return false;
+    if (declArrHasCondOrUnary613(*dim) || arr.range.lower() < 0)
+        return false;
+    auto& sel = *dim->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+    // `rangeBound`: a bound of `[l:r]` is stripped of its parentheses and
+    // read like a bare one; a parenthesised size `[(E)]` reduces whole.
+    auto ok = [&](const syntax::ExpressionSyntax* e, bool rangeBound) -> bool {
+        if (!e)
+            return false;
+        if (!rangeBound && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+            return declArrEnc613(*e, foldScope, mInst, true).has_value();
+        while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+            e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+        if (!e)
+            return false;
+        if (e->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+            return true;
+        if (auto* id = e->as_if<syntax::IdentifierNameSyntax>()) {
+            auto nm = id->identifier.valueText();
+            const Symbol* sym = foldScope ? foldScope->find(nm) : nullptr;
+            if (!sym)
+                return declArrIsGenvar613((const Scope*)declArrGenBlk613(), nm);
+            if (sym->kind != SymbolKind::Parameter)
+                return false;
+            auto& p = sym->as<ParameterSymbol>();
+            if (p.isOverridden()) {
+                if (declArrOvrIsOp613(p))
+                    return false;
+                int32_t osz = 64;
+                bool ouint = true;
+                const syntax::ExpressionSyntax* lit = nullptr;
+                return sizeDimOvrEnc4(p, osz, ouint, lit) != SizeDimOvr4::None;
+            }
+            if (!mInst || !mInst->Param_assigns())
+                return false;
+            for (auto* pa : *mInst->Param_assigns())
+                if (pa->Lhs() && pa->Lhs()->VpiName() == sym->name)
+                    return pa->Rhs() && pa->Rhs()->UhdmType() == UHDM::uhdmconstant;
+            return false;
+        }
+        return declArrEnc613(*e, foldScope, mInst, true).has_value();
+    };
+    if (sel.kind == syntax::SyntaxKind::BitSelect)
+        return ok(sel.as<syntax::BitSelectSyntax>().expr, false);
+    if (sel.kind == syntax::SyntaxKind::SimpleRangeSelect) {
+        auto& rs = sel.as<syntax::RangeSelectSyntax>();
+        return ok(rs.left, true) && ok(rs.right, true);
+    }
+    return false;
 }
 
 UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst) {
@@ -66175,6 +66816,17 @@ UHDM::interface_inst* UhdmExporter::makeIfaceRefDup(const InstanceSymbol& inst,
             dpas->push_back(pa0);
         dup->Param_assigns(dpas);
     }
+    // § declIfaceArrayElab613 — a duplicate left without param_assigns (an
+    // interface whose parameters are all TYPE parameters) is handed
+    // writeElabParameters by UhdmWriter.cpp:4609-4617, which lists the
+    // home view's parameter objects on it (cases I/i07 against I/i08).
+    else if (home && home->Parameters() && !home->Parameters()->empty() &&
+             lawOn(613, "R11U613_DECLIFACEARR_OFF")) {
+        auto* dps = s.MakeAnyVec();
+        for (auto* p0 : *home->Parameters())
+            dps->push_back(p0);
+        dup->Parameters(dps);
+    }
     auto* mports = s.MakeModportVec();
     for (auto* mpPtr : sortedModports(body)) {
         auto& mp = *mpPtr;
@@ -67555,6 +68207,9 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // (an interface-typed port's view) can inherit it.
     UHDM::BaseClass* gp313 = genIfaceParent313;
     genIfaceParent313 = nullptr;
+    // § declIfaceArrayElab613: taken on entry, like gp313.
+    const bool elemDup613 = ifaceArrElemDup613();
+    ifaceArrElemDup613() = false;
     // § elabParamClsScopedSubst474 (TypeEmit) — the elaborated interface body
     // is an elaborated view for the law's bound substitution
     struct IfaceElabGuard474 {
@@ -68198,7 +68853,12 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             }
         }
     }
-    UHDM::interface_inst* tailDupShell = wantTailDup ? s.MakeInterface_inst() : nullptr;
+    // § declIfaceArrayElab613 — an element of a declared interface array
+    // carries its col-0 duplicate whether or not a port binds it (the array
+    // lists it); minted in the same arena slot as a wanted one.
+    const bool arrDup613 = elemDup613 && !portView && !wantTailDup;
+    UHDM::interface_inst* tailDupShell =
+        (wantTailDup || arrDup613) ? s.MakeInterface_inst() : nullptr;
     // An AGGREGATE (struct/union) parameter's OVERRIDE survives on the port
     // view — its value cannot inline on the parameter object, so Surelog keeps
     // the op75 param_assign there (see the keep rule below) and consequently
@@ -70607,14 +71267,18 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // connection (.bus(bus)); modport-qualified connections (.mon(s.mon))
     // create neither the dup nor the weak ref.
     if (tailDupShell) {
-        ifaceTailDup[&inst] =
+        auto* dup613 =
             makeIfaceRefDup(inst, prefix, parentM, netMap, tailDupShell, iface);
+        if (arrDup613)
+            ifaceArrDup613()[&inst] = dup613;
+        else
+            ifaceTailDup[&inst] = dup613;
         // § genIfaceParentAtBirth313 — the duplicate of an interface in a
         // generate block is parented at the gen_scope as well (golden
         // r11u313repro GP/p19_bitsel_othername_scalar: interface_inst
         // work@top.g.u line:11:0 under gen_scope work@top.g).
         if (gp313)
-            ifaceTailDup[&inst]->VpiParent(gp313);
+            dup613->VpiParent(gp313);
     }
 
     // A single-instance interface's DEF cont-assign references resolve to THIS
