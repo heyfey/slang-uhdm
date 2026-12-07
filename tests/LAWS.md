@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3973. Cases in the gate: 42817, tied to one law 41566, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3286;
+Laws with a commit on this branch: 3289;
 laws with cases in the gate: 2939.
 
 ## 1. Laws
@@ -10495,7 +10495,7 @@ laws with cases in the gate: 2939.
 - also mentioned by: r11u131repro r11u594repro
 
 ### `evalBodyUnboundLocalArgTs614`
-- commits: none on this branch
+- commits: 6890c48d6
 - pass: r11u614repro (verified by v11u614repro)
 - switches: R11U614_EVALLOCALARG_OFF R11V614_CALLERORDER_OFF R11V614_PKGPARAMDV_OFF R11V614_TRUNCFORM_OFF
 - source: src/ExprEmit.cpp(7)
@@ -18033,7 +18033,7 @@ laws with cases in the gate: 2939.
 - cases in the evidence (tools/probe/): r11u512repro/cases/EN/e06_xz_typedef/dut.sv? r11u512repro/cases/IFF/c03_param/dut.sv? r11u512repro/cases/IFF/c05_paramimply/dut.sv? r11u512repro/cases/IK/k04_param/dut.sv? r11u512repro/cases/IK/k07_struct/dut.sv? r11u512repro/cases/PR/p01_implicit_range/dut.sv? r11u512repro/cases/SS/s05_param/dut.sv? r11u512repro/cases/UX/u02_logic8_z1/dut.sv? r11u512repro/cases/UX/u06_localparam_read/dut.sv?
 
 ### `logicFormalTruncOnly614`
-- commits: none on this branch
+- commits: 6890c48d6
 - pass: r11u614repro (verified by v11u614repro)
 - switches: R11U614_LOGICTRUNC_OFF R11V614_CALLERORDER_OFF R11V614_PKGPARAMDV_OFF R11V614_TRUNCFORM_OFF
 - source: src/ExprEmit.cpp(5)
@@ -21134,7 +21134,7 @@ laws with cases in the gate: 2939.
 - cases in the evidence (tools/probe/): v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv? v11u522repro/cases/S/s04_chd/dut.sv? v11u522repro/cases/S/s04_top/dut.sv?
 
 ### `noDirNamedTypeDefaultDropped30`
-- commits: 1392d0768
+- commits: 6890c48d6 1392d0768
 - pass: r10uvm30repro
 - source: src/TaskFuncEmit.cpp(3)
 - corpus tests: BuildUVMPkg hier_path
@@ -21288,7 +21288,7 @@ laws with cases in the gate: 2939.
 - also mentioned by: v11u608repro
 
 ### `omittedDefaultTs607`
-- commits: b794eb417
+- commits: 6890c48d6 b794eb417
 - pass: r11u607repro (verified by v11u607repro)
 - switches: R11U607_OMITDEFAULTTS_OFF R11V607_OPERANDS_OFF R11V607_SUBBODY_OFF R11V607_UNINST_OFF R11V607_VARINIT_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -31738,7 +31738,7 @@ laws with cases in the gate: 2939.
 - cases in the evidence (tools/probe/): v11u561repro/cases/AT/a03/dut.sv? v11u561repro/cases/AT/a06/dut.sv? v11u561repro/cases/AT/a15/dut.sv? v11u561repro/cases/AT/b03/dut.sv?
 
 ### `typedFormalKeepsDefault614`
-- commits: none on this branch
+- commits: 6890c48d6
 - pass: r11u614repro (verified by v11u614repro)
 - switches: R11U614_OFF R11U614_TYPEDDEFAULT_OFF R11V614_CALLERORDER_OFF R11V614_OFF R11V614_PKGPARAMDV_OFF R11V614_TRUNCFORM_OFF
 - source: src/TaskFuncEmit.cpp(8)
