@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3937. Cases in the gate: 42604, tied to one law 41353, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3255;
+Laws with a commit on this branch: 3257;
 laws with cases in the gate: 2926.
 
 ## 1. Laws
@@ -467,7 +467,7 @@ laws with cases in the gate: 2926.
 - also mentioned by: r11u415repro
 
 ### `arrStructConnElem610`
-- commits: none on this branch
+- commits: 0db44ba48
 - pass: r11u610repro (verified by v11u610repro)
 - switches: R11U610_ARRSTRUCTCONN_OFF R11U610_IFARRPASS_OFF R11V610_PAREN_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -15039,7 +15039,7 @@ laws with cases in the gate: 2926.
 - also mentioned by: r11u202repro r11u208verify v11u202repro
 
 ### `ifaceArrPortPassElemView610`
-- commits: none on this branch
+- commits: 0db44ba48
 - pass: r11u610repro (verified by v11u610repro)
 - switches: R11U610_ARRSTRUCTCONN_OFF R11U610_IFARRPASS_OFF R11V610_GENERIC_OFF R11V610_PAREN_OFF
 - source: src/ModuleEmit.cpp(3)
