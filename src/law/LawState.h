@@ -1698,4 +1698,20 @@ inline std::vector<const typename C::value_type*> byId608(const C& c, F id,
     return v;
 }
 
+// ---------------------------------------------------------------- pass 614
+// § evalBodyUnboundLocalArgTs614 (r11u614, R11U614_EVALLOCALARG_OFF; grid
+// tools/probe/r11u614repro/cases/L) — per subroutine (SubroutineSymbol*):
+// whether its evaluation run (module and package callers) was walked, and per
+// call expression the run met in an assignment statement, the locals
+// (Symbol*) assigned before it.
+inline std::map<const void*, std::pair<bool, int>>& evalRun614() {
+    static std::map<const void*, std::pair<bool, int>> v;
+    return v;
+}
+inline std::map<const void*, std::map<const void*, std::set<const void*>>>&
+evalAssignedAt614() {
+    static std::map<const void*, std::map<const void*, std::set<const void*>>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

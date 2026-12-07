@@ -66,6 +66,49 @@ static bool ifaceTdResolves595(const slang::ast::Scope* ic, const slang::ast::Ty
 // r11u412: a return type naming a TYPEDEF (a typedef declaration), never a
 // type parameter (slang models `type T` as a TypeAliasType of the class too;
 // probe r10uvm52repro/a1 c3_typeparam, the UVM generic classes).
+// § typedFormalKeepsDefault614, verifier abstention (v11u614,
+// R11V614_PKGPARAMDV_OFF) — a default that names a parameter of the package
+// holding the subroutine by its simple name: golden writes a ref_obj to it
+// (bound to the parameter's value in a package function, bare in a class of
+// the package), and our default path folds it to a constant
+// (§ formalDefaultBindsLikeBody13 residue R3, which the direction-keyword
+// twin keeps).  The law does not add that constant: the default stays
+// dropped there (golden v11u614 cases/VD: d14 vd01 vd02 vd15 vd25 kept as a
+// ref_obj in golden; the same parameter written `p::P` folds in golden and in
+// ours, vd22; another package's parameter, scoped vd21 or imported vd23,
+// folds in golden too).
+static bool dvOwnPkgParam614(const slang::ast::Expression& dv,
+                             const slang::ast::Scope* subScope) {
+    using namespace slang::ast;
+    bool hit = false;
+    dv.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+        auto& sym = nv.symbol;
+        if (sym.kind == SymbolKind::Parameter && nv.syntax &&
+            nv.syntax->kind == syntax::SyntaxKind::IdentifierName) {
+            auto* ps = sym.getParentScope();
+            if (ps && ps->asSymbol().kind == SymbolKind::Package)
+                for (auto* sc = subScope; sc;
+                     sc = sc->asSymbol().getParentScope())
+                    if (sc == ps) {
+                        hit = true;
+                        break;
+                    }
+        }
+        v.visitDefault(nv);
+    }));
+    return hit;
+}
+// § typedFormalKeepsDefault614, verifier fix round 2
+// (R11V614_OWNDEFAULT_OFF): true when the formal's own ANSI port syntax is
+// written without a default value (`= expr`), whatever default slang hands
+// the symbol (an out-of-block definition's formal inherits its prototype's).
+static bool ownSyntaxNoDefault614(const slang::ast::Symbol& arg) {
+    for (auto q = arg.getSyntax(); q; q = q->parent)
+        if (q->kind == syntax::SyntaxKind::FunctionPort)
+            return q->as<syntax::FunctionPortSyntax>().declarator->initializer ==
+                   nullptr;
+    return false;
+}
 static bool retIsTypedef412(const slang::ast::SubroutineSymbol& sub) {
     auto& rt = sub.getReturnType();
     if (rt.kind != slang::ast::SymbolKind::TypeAlias)
@@ -4284,7 +4327,19 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 nk0 == syntax::SyntaxKind::IdentifierName ||
                                 nk0 == syntax::SyntaxKind::ClassName;
                         }
-                        if (wroteDir0 || !bareTy0) {
+                        // § typedFormalKeepsDefault614, SITE 2 of 2 (the
+                        // pure virtual prototype's formal; grid cell
+                        // cases/D/d11_purevirt_null).
+                        bool keep0 = wroteDir0 || !bareTy0;
+                        if (!keep0 &&
+                            lawOn(614, "R11U614_TYPEDDEFAULT_OFF") &&
+                            !(dvOwnPkgParam614(*dv0, mp.getParentScope()) &&
+                              fixOn(614, "R11V614_PKGPARAMDV_OFF"))) {
+                            keep0 = true;
+                            lawTrace(614, "§ typedFormalKeepsDefault614",
+                                     std::string(parg->name));
+                        }
+                        if (keep0) {
                             NetMap pmap;
                             // § formalDefaultBindsLikeBody13, SITE 2 of 2.  A
                             // `pure virtual` prototype is an IN-CLASS listing
@@ -6731,7 +6786,53 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             nk30 == syntax::SyntaxKind::ClassName;
                     }
                 }
-                if (!wroteDir9 && bareTyId30) {
+                // § typedFormalKeepsDefault614 — Surelog v1.95 compiles the
+                // default value of EVERY formal: CompileHelper::
+                // compileTfPortList (CompileStmt.cpp:2245-2253, commit
+                // b2f531a3f "Keep the default value of a task/function formal
+                // of a user type") removed the guard `fC->Type(type) !=
+                // slStringConst` that dropped the default of a formal whose
+                // data type is a bare type name written without a direction
+                // keyword (§ noDirNamedTypeDefaultDropped30, measured on
+                // v1.94).  Golden v1.95 keeps it on every cell of grid
+                // tools/probe/r11u614repro/cases/D: a class, a parameterised
+                // class, a typedef of a class / int / string / packed struct,
+                // an enum, an interface class; in a class method, extern
+                // prototype and out-of-body definition, static method,
+                // constructor, pure virtual prototype, package / module / $unit
+                // function, module task, DPI import.  The value is emitted by
+                // the same path a formal with a direction keyword takes.
+                bool drop30 = !wroteDir9 && bareTyId30;
+                if (drop30 && lawOn(614, "R11U614_TYPEDDEFAULT_OFF") &&
+                    !(dvOwnPkgParam614(*dv, sub.getParentScope()) &&
+                      fixOn(614, "R11V614_PKGPARAMDV_OFF"))) {
+                    drop30 = false;
+                    lawTrace(614, "§ typedFormalKeepsDefault614",
+                             std::string(arg->name));
+                }
+                // § typedFormalKeepsDefault614, verifier fix (v11u614 round
+                // 2, R11V614_OWNDEFAULT_OFF; dropped with the law's switch) —
+                // golden writes a default only under the io_decl of the
+                // declaration whose OWN syntax carries it.  slang hands an
+                // out-of-block definition's formal the prototype's default
+                // (`getDefaultValue()`), but golden's definition io_decl has
+                // no expression when the definition omits it: grid
+                // tools/probe/v11u614repro/cases/VX x01 (extern prototype
+                // `base b = null`, definition `base b`: one constant, under
+                // the prototype) against x02 (the definition repeats
+                // `= null`: two); x01b with `input` (the pristine binary
+                // wrote the copy there too), x04 x09 x10 x12 x14 x17 x18
+                // (several formals, a task, static, a parameterized class, a
+                // forward typedef, a package class, a second formal).
+                if (!drop30 && ownSyntaxNoDefault614(*arg) &&
+                    lawOn(614, "R11U614_TYPEDDEFAULT_OFF") &&
+                    fixOn(614, "R11V614_OWNDEFAULT_OFF")) {
+                    drop30 = true;
+                    lawTrace(614, "§ typedFormalKeepsDefault614",
+                             "own syntax has no default " +
+                                 std::string(arg->name));
+                }
+                if (drop30) {
                     // nothing to emit at all
                 } else {
                     // § formalDefaultBindsLikeBody13 — A FORMAL'S DEFAULT

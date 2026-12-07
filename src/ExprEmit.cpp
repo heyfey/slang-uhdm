@@ -2195,6 +2195,101 @@ static bool caOpConstArgBare516(const slang::ast::Expression& call, int view) {
     }
     return false;
 }
+// § logicFormalTruncOnly614 (r11u614, R11U614_LOGICTRUNC_OFF) — the re-size
+// of a stamped constant actual, transcribed from ExprEval::evalFunc's "set
+// args" loop (UHDM templates/ExprEval.cpp:8775-8818): only a formal whose
+// typespec Surelog writes as a logic_typespec (`logic`, `reg`, an implicit
+// `[3:0]`, packed dimensions over them, a typedef of one), only a constant
+// that is not vpiBinaryConst, only when the constant's size exceeds the
+// formal's width.  The site comment (the stamp in emitExpr's call arm) lists
+// the grid.
+static bool logicFormalTs614(const slang::ast::Type& t0) {
+    const slang::ast::Type* t = &t0.getCanonicalType();
+    while (t->kind == slang::ast::SymbolKind::PackedArrayType)
+        t = &t->as<slang::ast::PackedArrayType>().elementType.getCanonicalType();
+    if (t->kind != slang::ast::SymbolKind::ScalarType)
+        return false;
+    auto sk = t->as<slang::ast::ScalarType>().scalarKind;
+    return sk == slang::ast::ScalarType::Logic ||
+           sk == slang::ast::ScalarType::Reg;
+}
+static void logicFormalTrunc614(UHDM::constant* c, const slang::ast::Type& ft,
+                                const std::string& where) {
+    if (!logicFormalTs614(ft)) {
+        lawTrace(614, "§ logicFormalTruncOnly614", "keep non-logic " + where);
+        return;
+    }
+    uint64_t fw = ft.getBitWidth();
+    // § logicFormalTruncOnly614, verifier fix (v11u614, R11V614_TRUNCFORM_OFF)
+    // — the forms evalFunc's test and get_value (UHDM templates/ExprEval.cpp
+    // :2301-2408) read: the size is compared as `static_cast<uint64_t>`, so an
+    // unsized based constant (`'d17`, `'h11`: size -1) is WIDER than any
+    // formal (golden v11u614 VW vw20 vw41: UINT:1 size 4); a string constant
+    // is read byte by byte, `ch << ((n-1-i)*8)` in a 32-bit int whose shift
+    // count wraps at 32 (vw07 "abc" -> 25187, vw38 "abcde" -> 25798, vw39,
+    // vw42, vw43 signed -> INT), more than 32 characters invalid; a hex or
+    // octal constant over 64 bits is invalid and keeps its own size and value
+    // (vw40 vw44: HEX:5 / OCT:21 size 70).
+    const bool fix614 = fixOn(614, "R11V614_TRUNCFORM_OFF");
+    if (fw == 0 || c->VpiConstType() == vpiBinaryConst)
+        return;
+    if (fix614 ? (uint64_t)(int64_t)c->VpiSize() <= fw
+               : (c->VpiSize() <= 0 || (uint64_t)c->VpiSize() <= fw))
+        return;
+    std::string v(c->VpiValue());
+    auto col = v.find(':');
+    if (col == std::string::npos)
+        return;
+    std::string pre = v.substr(0, col), dig = v.substr(col + 1);
+    if (fix614 && (pre == "HEX" || pre == "OCT") && c->VpiSize() > 64)
+        return;
+    int64_t iv = 0;
+    bool strv614 = false;
+    if (fix614 && c->VpiConstType() == vpiStringConst && pre == "STRING") {
+        if (dig.size() > 32)
+            return;
+        for (size_t i = 0; i < dig.size(); i++) {
+            uint32_t sh = (uint32_t)((dig.size() - (i + 1)) * 8) & 31u;
+            int32_t term = (int32_t)((uint32_t)(int32_t)(signed char)dig[i] << sh);
+            iv += (int64_t)term;
+        }
+        strv614 = true;
+    }
+    int base = pre == "HEX"   ? 16
+               : pre == "OCT" ? 8
+               : (pre == "UINT" || pre == "INT" || pre == "DEC") ? 10
+                                                                  : 0;
+    if (!strv614 && (!base || dig.empty()))
+        return;
+    if (!strv614) try {
+        size_t used = 0;
+        if (base == 10 && dig[0] == '-')
+            iv = std::stoll(dig, &used, 10);
+        else
+            iv = (int64_t)std::stoull(dig, &used, base);
+        if (used != dig.size())
+            return;
+    }
+    catch (...) {
+        return;
+    }
+    uint64_t mask = fw >= 64 ? ~0ULL : ((1ULL << fw) - 1);
+    int64_t tr = (int64_t)((uint64_t)iv & mask);
+    bool sgn = ft.isSigned();
+    if (sgn && fw < 64 && ((tr >> (fw - 1)) & 1))
+        tr |= (int64_t)~mask;
+    if (sgn) {
+        c->VpiValue("INT:" + std::to_string(tr));
+        c->VpiConstType(vpiIntConst);
+    }
+    else {
+        c->VpiValue("UINT:" + std::to_string((uint64_t)tr));
+        c->VpiConstType(vpiUIntConst);
+    }
+    c->VpiDecompile(std::to_string(tr));
+    c->VpiSize((int32_t)fw);
+    lawTrace(614, "§ logicFormalTruncOnly614", where);
+}
 // § evalFuncOpReduceGate195 (r11u195, R11U195_EVALOP_OFF; refines
 // § evalFuncExecCallArgTs191) — ExprEval::reduceExpr (UHDM
 // templates/ExprEval.cpp) reduces an operation's operands, and so evaluates a
@@ -2404,15 +2499,72 @@ bool evalOpPathOk195(const slang::ast::Expression& root,
     }
     return true;
 }
-static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
-                                  const slang::ast::SubroutineSymbol& sub,
-                                  const slang::ast::Expression& callExpr) {
+// pkg614: also take the PACKAGE callers (§ evalBodyUnboundLocalArgTs614);
+// at614: per met call of an assignment statement, the locals assigned before
+// it (§ evalBodyUnboundLocalArgTs614 reads it; 191 ignores it).
+static void evalRun191(slang::ast::Compilation& comp,
+                       const slang::ast::SubroutineSymbol& sub, EvalStamp191& es,
+                       bool pkg614,
+                       std::map<const void*, std::set<const void*>>* at614) {
     using namespace slang::ast;
-    auto& es = g191Eval[&sub];
     if (!es.done) {
         es.done = true;
         bool nonConst = false, allConst = false;
         auto* sc = sub.getParentScope();
+        // § evalBodyUnboundLocalArgTs614 — a package function is evaluated
+        // when another function of the SAME package calls it in the
+        // expression of a return statement written directly in its body
+        // (§ pkgRetTopCallArgFormalTs8's window, where the elaborated listing
+        // reduces): golden r11u614 cases/L l01 l14 stamped, l10 (the call in
+        // an assignment of the caller) and l05 (no caller) bare.
+        // Verifier fix (v11u614, R11V614_CALLERORDER_OFF): only a caller
+        // declared AFTER the callee.  Surelog evaluates the caller's return
+        // when it compiles the caller, and a callee declared later has no
+        // body yet: golden v11u614 cases/VL vl15 (caller first) bare against
+        // l02 (callee first) stamped; vl24 (one caller before, one after)
+        // stamped.
+        if (pkg614 && sc && sc->asSymbol().kind == SymbolKind::Package &&
+            sub.subroutineKind == SubroutineKind::Function) {
+            const bool order614 = fixOn(614, "R11V614_CALLERORDER_OFF");
+            bool seenSub614 = false;
+            for (auto& mb : sc->members()) {
+                if (&mb == &sub)
+                    seenSub614 = true;
+                if (mb.kind != SymbolKind::Subroutine || &mb == &sub)
+                    continue;
+                if (order614 && !seenSub614)
+                    continue;
+                auto& cs = mb.as<SubroutineSymbol>();
+                if (cs.subroutineKind != SubroutineKind::Function)
+                    continue;
+                const Statement* b = &body557(cs);
+                std::vector<const Statement*> tops;
+                if (b->kind == StatementKind::List)
+                    for (auto* s0 : b->as<StatementList>().list)
+                        tops.push_back(s0);
+                else
+                    tops.push_back(b);
+                for (auto* s0 : tops) {
+                    if (s0->kind != StatementKind::Return ||
+                        !s0->as<ReturnStatement>().expr)
+                        continue;
+                    auto& re = *s0->as<ReturnStatement>().expr;
+                    re.visit(makeVisitor([&](auto& v, const CallExpression& c) {
+                        auto sp = std::get_if<const SubroutineSymbol*>(&c.subroutine);
+                        if (!c.isSystemCall() && sp && *sp == &sub &&
+                            evalOpPathOk195(re, c, {})) {
+                            bool k = true;
+                            ASTContext cx(comp.getRoot(), LookupLocation::max);
+                            for (auto* a : c.arguments())
+                                if (a && !tryEval557(cx, *a))
+                                    k = false;
+                            (k ? allConst : nonConst) = true;
+                        }
+                        v.visitDefault(c);
+                    }));
+                }
+            }
+        }
         if (sc && sc->asSymbol().kind == SymbolKind::InstanceBody &&
             sub.subroutineKind == SubroutineKind::Function) {
             for (auto& mb : sc->members()) {
@@ -2491,6 +2643,7 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
         // met is stamped.  Returns false where the run stops.
         const bool stopAtCall = nonConst && !allConst;
         std::set<const Expression*> met;
+        bool stmtAssign614 = false, first614 = false;
         std::function<bool(const Statement&)> walk = [&](const Statement& st) -> bool {
             auto meet = [&](const Expression& e) -> bool {
                 if (auto* c = firstCall(e)) {
@@ -2502,6 +2655,15 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
                         return false;
                     }
                     met.insert(c);
+                    // only the FIRST call the run meets: a DPI callee gives
+                    // no value and ends the run (cases/L l22: the second
+                    // call of an all-constant run stays bare)
+                    if (at614 && !first614) {
+                        first614 = true;
+                        if (stmtAssign614)
+                            (*at614)[c] = std::set<const void*>(
+                                assigned195.begin(), assigned195.end());
+                    }
                     if (stopAtCall) {
                         // § evalFuncOpReduceGate195 — the reduction of that
                         // statement's expression evaluates EVERY call its
@@ -2572,7 +2734,15 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
                 }
                 case StatementKind::ExpressionStatement: {
                     auto& e0 = st.as<ExpressionStatement>().expr;
-                    if (!meet(e0))
+                    // § evalBodyUnboundLocalArgTs614: only a plain
+                    // assignment statement (cases/L l13: a `void'(...)` call
+                    // statement leaves the local bare)
+                    stmtAssign614 =
+                        e0.kind == ExpressionKind::Assignment &&
+                        !e0.as<AssignmentExpression>().isCompound();
+                    bool m614 = meet(e0);
+                    stmtAssign614 = false;
+                    if (!m614)
                         return false;
                     if (e0.kind == ExpressionKind::Assignment) {
                         auto& ae = e0.as<AssignmentExpression>();
@@ -2645,7 +2815,33 @@ static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
             es.calls = std::move(met);
         }
     }
+}
+static bool evalFuncStampsCall191(slang::ast::Compilation& comp,
+                                  const slang::ast::SubroutineSymbol& sub,
+                                  const slang::ast::Expression& callExpr) {
+    auto& es = g191Eval[&sub];
+    evalRun191(comp, sub, es, false, nullptr);
     return es.calls.count(&stripImplicitConv(callExpr)) != 0;
+}
+// § evalBodyUnboundLocalArgTs614 (r11u614, R11U614_EVALLOCALARG_OFF) — the
+// actual `argSym` (a local variable of `sub`) of the call `callExpr` written
+// in `sub`'s body is stamped when evalFunc executes the body, meets the call
+// in an assignment statement, and the local has no value yet (reduceExpr
+// hands back the source ref_obj, ExprEval.cpp:8731-8770 stamps it).  Only
+// the first call the run meets.
+static bool evalLocalArgStamp614(slang::ast::Compilation& comp,
+                                 const slang::ast::SubroutineSymbol& sub,
+                                 const slang::ast::Expression& callExpr,
+                                 const slang::ast::Symbol& argSym) {
+    auto& es = evalRun614()[&sub];
+    auto& at = evalAssignedAt614()[&sub];
+    if (!es.first) {
+        es.first = true;
+        EvalStamp191 run;
+        evalRun191(comp, sub, run, true, &at);
+    }
+    auto it = at.find(&stripImplicitConv(callExpr));
+    return it != at.end() && !it->second.count(&argSym);
 }
 
 // The r11u183 switches (tools/probe/r11u183dec/README.md, landed by r11u187:
@@ -53154,9 +53350,55 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 }
                             }
                         }
+                        // § evalBodyUnboundLocalArgTs614 (r11u614,
+                        // R11U614_EVALLOCALARG_OFF) — a local of the
+                        // subroutine passed to a call that evalFunc meets
+                        // while it EXECUTES the body takes the call's
+                        // formal typespec when the local has no value yet:
+                        // reduceExpr returns the source ref_obj and the "set
+                        // args" loop stamps it (UHDM templates/ExprEval.cpp
+                        // :8731-8770).  Golden grid tools/probe/r11u614repro/
+                        // cases/L: the body of a package function called in
+                        // a sibling's top return expression, listed in the
+                        // elaborated package (l01 l02 l04 l07 l14; the
+                        // AllPackages listing bare), and a module function
+                        // called by a continuous assignment (l11):
+                        // `s = d(re, dg, retval)` stamps `retval`.  Bare: a
+                        // local assigned before the call (l08) or with an
+                        // initializer (l09), the call in a `void'(...)`
+                        // statement (l13), behind an `if` (l12: the walk
+                        // stops at a branch), a caller that assigns the
+                        // call (l10), no caller (l05), a later call of the
+                        // body (l21 l22: the run ends at the first call).
+                        // Abstains: a caller in ANOTHER package (l15:
+                        // golden stamps, residue).  Formals reduce to
+                        // their bound value and stay bare.
+                        bool evalLocal614 = false;
+                        if (subLocalRefArg48 && currentSubSym && currentTf &&
+                            a->UhdmType() == UHDM::uhdmref_obj &&
+                            currentSubSym->getParentScope()) {
+                            auto pk614 =
+                                currentSubSym->getParentScope()->asSymbol().kind;
+                            bool view614 = pk614 == SymbolKind::Package
+                                               ? (pkgTopEmit && !pkgImportCloneEmit &&
+                                                  !importCloneEmit)
+                                               : pk614 == SymbolKind::InstanceBody;
+                            if (view614 &&
+                                lawOn(614, "R11U614_EVALLOCALARG_OFF") &&
+                                evalLocalArgStamp614(
+                                    comp, *currentSubSym, expr,
+                                    stripImplicitConv(*arg)
+                                        .as<NamedValueExpression>()
+                                        .symbol)) {
+                                evalLocal614 = true;
+                                lawTrace(614, "§ evalBodyUnboundLocalArgTs614",
+                                         prefix);
+                            }
+                        }
                         const bool subLocalGate48 =
                             r11u48OffE ? false
-                                       : (subLocalRefArg48 && !pkgRetTopExpr8);
+                                       : (subLocalRefArg48 && !pkgRetTopExpr8 &&
+                                          !evalLocal614);
                         const bool stampCond48 =
                             isFunc && !inProcessEmit && !inGenScopeProc &&
                             !defGenProcessEmit &&
@@ -53168,7 +53410,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             !(a->UhdmType() == UHDM::uhdmconstant && !currentTf &&
                               !currentSubSym &&
                               caOpConstArgBare516(expr, contAssignView)) &&
-                            (argCtxOk || pkgRetArgTs8 ||
+                            (argCtxOk || pkgRetArgTs8 || evalLocal614 ||
                              (pkgPatArg576 &&
                               (lawTrace(576, "§ pkgPatternCallArgTs576", prefix), true)) ||
                              // § evalFuncExecCallArgTs191 (the law's header
@@ -53409,7 +53651,42 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // parameter keeps its own width (golden r10earl32
                             // a4_text e6 `mw(m32::P)`, 12-bit P on a 20-bit
                             // formal: stamped, size 12).
+                            // § logicFormalTruncOnly614 — evalFunc's "set
+                            // args" loop (UHDM templates/ExprEval.cpp:8775-
+                            // 8818) re-sizes a constant actual ONLY when the
+                            // formal's typespec is a logic_typespec, the
+                            // constant is not a binary constant and it is
+                            // WIDER than the formal: the value is masked to
+                            // the formal's width (sign-extended for a signed
+                            // formal), written UINT / INT in decimal, size
+                            // the formal's width.  Every other stamped
+                            // constant keeps its own size and value.  Golden
+                            // grid tools/probe/r11u614repro/cases/W: `bit`,
+                            // `bit [3:0]`, `bit [7:0]`, `bit signed [3:0]`
+                            // with `1` keep size 64 (w01 w02 w12 w14);
+                            // `logic [79:0]` with `1` keeps 64 (w05);
+                            // `logic [3:0]` with `2'd1` keeps 2 (w13), with
+                            // `8'b1` keeps 8 (w09), with `8'd1` / `8'h1`
+                            // becomes UINT:1 size 4 (w08 w11);
+                            // `logic signed [3:0]` with `1` becomes INT:1
+                            // (w18); `logic`, `reg`, `logic [3:0]` with `1`
+                            // are sized to the formal (w03 w06 w04).
                             if (a->UhdmType() == UHDM::uhdmconstant && arg->type &&
+                                !intFormal && !satArrFold5 && !pkgParamConst546 &&
+                                !arg->type->isString() &&
+                                !stripImplicitConv(*arg).type->isString() &&
+                                // an unbased unsized `'1` is filled to the
+                                // formal's width on every vector formal (w17
+                                // `bit [3:0]` and w16 `logic [3:0]`: BIN:1111
+                                // size 4, against w02's `1`: size 64): the
+                                // pristine sizing below
+                                stripImplicitConv(*arg).kind !=
+                                    ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                                lawOn(614, "R11U614_LOGICTRUNC_OFF")) {
+                                logicFormalTrunc614((UHDM::constant*)a,
+                                                    *arg->type, prefix);
+                            }
+                            else if (a->UhdmType() == UHDM::uhdmconstant && arg->type &&
                                 !intFormal && !satArrFold5 && !pkgParamConst546 &&
                                 !arg->type->isString() &&
                                 !stripImplicitConv(*arg).type->isString()) {
