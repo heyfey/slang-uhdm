@@ -40,7 +40,21 @@ sys.path.insert(0, HERE)
 import verify_golden as vg  # noqa: E402
 REPO = os.path.abspath(os.path.join(HERE, '..'))
 RUNNER = os.path.join(HERE, 'svtests', 'svtests_matrix.py')
-UVM_DIR = os.path.join(REPO, 'third_party', 'Surelog', 'third_party', 'UVM', '1800.2-2017-1.0')
+
+
+def bundled_uvm():
+    """The IEEE 1800.2 UVM tree the pinned Surelog bundles (the one its
+    precompiled uvm_pkg is built from). The directory carries the UVM
+    release in its name and moves with the Surelog pin."""
+    import glob
+    root = os.path.join(REPO, 'third_party', 'Surelog', 'third_party', 'UVM')
+    found = sorted(glob.glob(os.path.join(root, '1800.2-*')))
+    if len(found) != 1:
+        sys.exit('check_svtests: expected one 1800.2-* UVM tree under %s, found %d' % (root, len(found)))
+    return found[0]
+
+
+UVM_DIR = bundled_uvm()
 
 RANK = {'EQUAL': 5, 'STRICT_NOTEQUAL': 4, 'DIFFERENT': 3, 'SLANG_ONLY': 3,
         'SURELOG_ONLY': 1, 'BOTH_REJECT': 1, 'SURELOG_CRASH': 1, 'SLANG_CRASH': 0, 'TIMEOUT': -1}

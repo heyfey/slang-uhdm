@@ -158,7 +158,8 @@ NAME is `uvm_pkg.sv` or `ovm_pkg.sv`. `Package/Precompiled.cpp` registers
 exactly those two names in its constructor and `isFilePrecompiled` keys on the
 leaf alone — no path, no content hash. A file that matches is served from
 `<surelog-install>/pkg/work/<leaf>.slpp`, which was built from the UVM that
-ships in the Surelog **build tree** (`build/bin/1800.2-2017-1.0/src`).
+ships in the Surelog **build tree** (`build/bin/1800.2-<release>/src`;
+`1800.2-2017-1.0` when this was measured, `1800.2-2020.3.1` since Surelog v1.95).
 
 So the golden for every UVM test described a **different source text** than the
 one the test named on its command line. Measured on `Scoreboard`, which

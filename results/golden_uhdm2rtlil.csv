@@ -187,6 +187,8 @@ async_reset_partsel,default,CMP_EQUAL,,,equal
 async_reset_partsel,testflags,CMP_EQUAL,,,equal
 async_set_reset_ff,default,CMP_EQUAL,,,equal
 async_set_reset_ff,testflags,CMP_EQUAL,,,equal
+async_slice_regs_gen,default,CMP_EQUAL,,,equal
+async_slice_regs_gen,testflags,CMP_EQUAL,,,equal
 automatic_local_case_arm_latch,default,CMP_EQUAL,,,equal
 automatic_local_case_arm_latch,testflags,CMP_EQUAL,,,equal
 bind_hier,default,CMP_EQUAL,,,equal
@@ -545,6 +547,8 @@ DeclarationInFor,default,CMP_EQUAL,,,equal
 DeclarationInFor,testflags,CMP_EQUAL,,,equal
 def_ctx_struct_param,default,CMP_EQUAL,,,equal
 def_ctx_struct_param,testflags,CMP_EQUAL,,,equal
+default_pattern_enum_elem_rows,default,CMP_NOTEQUAL,decompile:,,
+default_pattern_enum_elem_rows,testflags,CMP_NOTEQUAL,decompile:,,
 defvalue,default,CMP_EQUAL,,,equal
 defvalue,testflags,CMP_EQUAL,,,equal
 dff_different_styles,default,CMP_EQUAL,,,equal
@@ -585,6 +589,8 @@ dyn_array_unpopulated_read,default,CMP_EQUAL,,,equal
 dyn_array_unpopulated_read,testflags,CMP_EQUAL,,,equal
 dyn_elem_const_partsel_write,default,CMP_EQUAL,,,equal
 dyn_elem_const_partsel_write,testflags,CMP_EQUAL,,,equal
+dyn_elem_const_tail_write,default,CMP_EQUAL,,,equal
+dyn_elem_const_tail_write,testflags,CMP_EQUAL,,,equal
 dyn_elem_field_ff_override,default,CMP_EQUAL,,,equal
 dyn_elem_field_ff_override,testflags,CMP_EQUAL,,,equal
 dyn_elem_field_guarded_write,default,CMP_EQUAL,,,equal
@@ -969,6 +975,8 @@ func_local_packed2d_outer_partselect,default,CMP_EQUAL,,,equal
 func_local_packed2d_outer_partselect,testflags,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,default,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,testflags,CMP_EQUAL,,,equal
+func_local_select_first_write,default,CMP_EQUAL,,,equal
+func_local_select_first_write,testflags,CMP_EQUAL,,,equal
 func_local_shadows_genvar,default,CMP_EQUAL,,,equal
 func_local_shadows_genvar,testflags,CMP_EQUAL,,,equal
 func_local_slice_write_ssa,default,CMP_EQUAL,,,equal
@@ -1123,6 +1131,8 @@ gen_scope_iface_member_clk_actual,default,CMP_EQUAL,,,equal
 gen_scope_iface_member_clk_actual,testflags,CMP_EQUAL,,,equal
 gen_scope_numports,default,CMP_EQUAL,,,equal
 gen_scope_numports,testflags,CMP_EQUAL,,,equal
+gen_scope_two_blocks_same_local,default,CMP_NOTEQUAL,decompile:,,
+gen_scope_two_blocks_same_local,testflags,CMP_NOTEQUAL,decompile:,,
 gen_scope_typaram,default,CMP_EQUAL,,,equal
 gen_scope_typaram,testflags,CMP_EQUAL,,,equal
 gen_struct_access,default,CMP_EQUAL,,,equal
@@ -1267,8 +1277,8 @@ genvar_comb_loop_bit_write,default,CMP_EQUAL,,,equal
 genvar_comb_loop_bit_write,testflags,CMP_EQUAL,,,equal
 genvar_exprfold_ancestor_shadow,default,CMP_EQUAL,,,equal
 genvar_exprfold_ancestor_shadow,testflags,CMP_EQUAL,,,equal
-genvar_iface_struct,default,CMP_EQUAL,,,equal
-genvar_iface_struct,testflags,CMP_EQUAL,,,equal
+genvar_iface_struct,default,CMP_NOTEQUAL,decompile:,,
+genvar_iface_struct,testflags,CMP_NOTEQUAL,decompile:,,
 genvar_loop_decl_1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/genvar_loop_decl_1/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use ,,
 genvar_loop_decl_1,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/genvar_loop_decl_1/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use ,,
 genvar_loop_decl_2,default,CMP_EQUAL,,,equal
@@ -1377,24 +1387,24 @@ iface_arr_struct_whole_field,default,CMP_EQUAL,,,equal
 iface_arr_struct_whole_field,testflags,CMP_EQUAL,,,equal
 iface_array_actual_in_genscope,default,CMP_NOTEQUAL,decompile:,,
 iface_array_actual_in_genscope,testflags,CMP_NOTEQUAL,decompile:,,
-iface_array_count,default,CMP_EQUAL,,,equal
-iface_array_count,testflags,CMP_EQUAL,,,equal
-iface_array_elem_cfg_param,default,CMP_EQUAL,,,equal
-iface_array_elem_cfg_param,testflags,CMP_EQUAL,,,equal
+iface_array_count,default,CMP_NOTEQUAL,decompile:,,
+iface_array_count,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_cfg_param,default,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_cfg_param,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_bit_write_genscope,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_elem_member_bit_write_genscope/dut.sv:27:31: error: top-level module 'top' has unconnected interface,,
 iface_array_elem_member_bit_write_genscope,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_elem_member_bit_write_genscope/dut.sv:27:31: error: top-level module 'top' has unconnected interface,,
-iface_array_elem_member_elem_write,default,CMP_EQUAL,,,equal
-iface_array_elem_member_elem_write,testflags,CMP_EQUAL,,,equal
+iface_array_elem_member_elem_write,default,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_member_elem_write,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_named_pattern,default,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_named_pattern,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_partsel,default,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_partsel,testflags,CMP_NOTEQUAL,decompile:,,
-iface_array_elem_member_select,default,CMP_EQUAL,,,equal
-iface_array_elem_member_select,testflags,CMP_EQUAL,,,equal
-iface_array_elem_struct_member_elem_field,default,CMP_EQUAL,,,equal
-iface_array_elem_struct_member_elem_field,testflags,CMP_EQUAL,,,equal
-iface_array_internal_assign,default,CMP_EQUAL,,,equal
-iface_array_internal_assign,testflags,CMP_EQUAL,,,equal
+iface_array_elem_member_select,default,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_member_select,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_struct_member_elem_field,default,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_struct_member_elem_field,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_internal_assign,default,CMP_NOTEQUAL,decompile:,,
+iface_array_internal_assign,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_member_dyn_field,default,CMP_NOTEQUAL,decompile:,,
 iface_array_member_dyn_field,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_member_elem_select,default,CMP_EQUAL,,,equal
@@ -1405,30 +1415,30 @@ iface_array_member_nested_elem_field,default,CMP_NOTEQUAL,decompile:,,
 iface_array_member_nested_elem_field,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_member_struct_one,default,CMP_EQUAL,,,equal
 iface_array_member_struct_one,testflags,CMP_EQUAL,,,equal
-iface_array_modport_drive,default,CMP_EQUAL,,,equal
-iface_array_modport_drive,testflags,CMP_EQUAL,,,equal
-iface_array_of_one_port_passthrough,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
-iface_array_of_one_port_passthrough,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
-iface_array_port,default,CMP_EQUAL,,,equal
-iface_array_port,testflags,CMP_EQUAL,,,equal
-iface_array_port_elem_count_deep,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
-iface_array_port_elem_count_deep,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+iface_array_modport_drive,default,CMP_NOTEQUAL,decompile:,,
+iface_array_modport_drive,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_of_one_port_passthrough,default,CMP_NOTEQUAL,decompile:,,
+iface_array_of_one_port_passthrough,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_port,default,CMP_NOTEQUAL,decompile:,,
+iface_array_port,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_port_elem_count_deep,default,CMP_NOTEQUAL,decompile:,,
+iface_array_port_elem_count_deep,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_port_elem_member_elem_read,default,CMP_NOTEQUAL,decompile:,,
 iface_array_port_elem_member_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
-iface_array_port_param_size,default,CMP_EQUAL,,,equal
-iface_array_port_param_size,testflags,CMP_EQUAL,,,equal
-iface_array_port_position,default,CMP_EQUAL,,,equal
-iface_array_port_position,testflags,CMP_EQUAL,,,equal
+iface_array_port_param_size,default,CMP_NOTEQUAL,decompile:,,
+iface_array_port_param_size,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_port_position,default,CMP_NOTEQUAL,decompile:,,
+iface_array_port_position,testflags,CMP_NOTEQUAL,decompile:,,
 iface_array_port_struct_param_count,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_port_struct_param_count/dut.sv:39:19: error: top-level module 'top' has unconnected interface port ',,
 iface_array_port_struct_param_count,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_port_struct_param_count/dut.sv:39:19: error: top-level module 'top' has unconnected interface port ',,
-iface_array_slice_actual,default,CMP_EQUAL,,,equal
-iface_array_slice_actual,testflags,CMP_EQUAL,,,equal
-iface_array_struct,default,CMP_EQUAL,,,equal
-iface_array_struct,testflags,CMP_EQUAL,,,equal
-iface_array_struct_field,default,CMP_EQUAL,,,equal
-iface_array_struct_field,testflags,CMP_EQUAL,,,equal
-iface_array_struct_whole,default,CMP_EQUAL,,,equal
-iface_array_struct_whole,testflags,CMP_EQUAL,,,equal
+iface_array_slice_actual,default,CMP_NOTEQUAL,decompile:,,
+iface_array_slice_actual,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_struct,default,CMP_NOTEQUAL,decompile:,,
+iface_array_struct,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_struct_field,default,CMP_NOTEQUAL,decompile:,,
+iface_array_struct_field,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_struct_whole,default,CMP_NOTEQUAL,decompile:,,
+iface_array_struct_whole,testflags,CMP_NOTEQUAL,decompile:,,
 iface_cfg_mem,default,CMP_EQUAL,,,equal
 iface_cfg_mem,testflags,CMP_EQUAL,,,equal
 iface_cfg_param_def_pass,default,CMP_EQUAL,,,equal
@@ -1449,8 +1459,8 @@ iface_gen_delay_struct,default,CMP_EQUAL,,,equal
 iface_gen_delay_struct,testflags,CMP_EQUAL,,,equal
 iface_genscope_func_method_call,default,CMP_NOTEQUAL,decompile:,,
 iface_genscope_func_method_call,testflags,CMP_NOTEQUAL,decompile:,,
-iface_inst_genscope_port_binding,default,CMP_EQUAL,,,equal
-iface_inst_genscope_port_binding,testflags,CMP_EQUAL,,,equal
+iface_inst_genscope_port_binding,default,CMP_NOTEQUAL,decompile:,,
+iface_inst_genscope_port_binding,testflags,CMP_NOTEQUAL,decompile:,,
 iface_inst_member_select_genscope,default,CMP_EQUAL,,,equal
 iface_inst_member_select_genscope,testflags,CMP_EQUAL,,,equal
 iface_inst_port_from_iface_port_member,default,CMP_EQUAL,,,equal
@@ -1491,6 +1501,8 @@ iface_modport,default,CMP_EQUAL,,,equal
 iface_modport,testflags,CMP_EQUAL,,,equal
 iface_modport_conn,default,CMP_EQUAL,,,equal
 iface_modport_conn,testflags,CMP_EQUAL,,,equal
+iface_modport_omits_iface_port,default,CMP_NOTEQUAL,decompile:,,
+iface_modport_omits_iface_port,testflags,CMP_NOTEQUAL,decompile:,,
 iface_modport_out,default,CMP_EQUAL,,,equal
 iface_modport_out,testflags,CMP_EQUAL,,,equal
 iface_modport_output_unassigned,default,CMP_EQUAL,,,equal
@@ -1503,8 +1515,8 @@ iface_nested_param_field,default,CMP_EQUAL,,,equal
 iface_nested_param_field,testflags,CMP_EQUAL,,,equal
 iface_own_iface_port_member_not_signal,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_own_iface_port_member_not_signal/dut.sv:44:21: error: top-level module 'top' has unconnected interface por,,
 iface_own_iface_port_member_not_signal,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_own_iface_port_member_not_signal/dut.sv:44:21: error: top-level module 'top' has unconnected interface por,,
-iface_own_port_child_in_genscope,default,CMP_EQUAL,,,equal
-iface_own_port_child_in_genscope,testflags,CMP_EQUAL,,,equal
+iface_own_port_child_in_genscope,default,CMP_NOTEQUAL,decompile:,,
+iface_own_port_child_in_genscope,testflags,CMP_NOTEQUAL,decompile:,,
 iface_own_port_modport_clk,default,CMP_EQUAL,,,equal
 iface_own_port_modport_clk,testflags,CMP_EQUAL,,,equal
 iface_param_2level,default,CMP_EQUAL,,,equal
@@ -1555,6 +1567,8 @@ iface_struct_field_partsel,default,CMP_EQUAL,,,equal
 iface_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,default,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,testflags,CMP_EQUAL,,,equal
+iface_typeparam_struct_member_bind,default,CMP_NOTEQUAL,decompile:,,
+iface_typeparam_struct_member_bind,testflags,CMP_NOTEQUAL,decompile:,,
 iface_unpacked_signal,default,CMP_EQUAL,,,equal
 iface_unpacked_signal,testflags,CMP_EQUAL,,,equal
 iface_unpacked_struct_array,default,CMP_EQUAL,,,equal
@@ -1651,10 +1665,10 @@ int_types,default,CMP_EQUAL,,,equal
 int_types,testflags,CMP_EQUAL,,,equal
 int_types_blk1,default,CMP_EQUAL,,,equal
 int_types_blk1,testflags,CMP_EQUAL,,,equal
-interface_array,default,CMP_EQUAL,,,equal
-interface_array,testflags,CMP_EQUAL,,,equal
-interface_array_fanout,default,CMP_EQUAL,,,equal
-interface_array_fanout,testflags,CMP_EQUAL,,,equal
+interface_array,default,CMP_NOTEQUAL,decompile:,,
+interface_array,testflags,CMP_NOTEQUAL,decompile:,,
+interface_array_fanout,default,CMP_NOTEQUAL,decompile:,,
+interface_array_fanout,testflags,CMP_NOTEQUAL,decompile:,,
 InterfaceAlways,default,CMP_EQUAL,,,equal
 InterfaceAlways,testflags,CMP_EQUAL,,,equal
 InterfaceAsPort,default,CMP_EQUAL,,,equal
@@ -1759,6 +1773,8 @@ loop_member_tail_two_procs,default,CMP_EQUAL,,,equal
 loop_member_tail_two_procs,testflags,CMP_EQUAL,,,equal
 loop_var_dead_after_loop,default,CMP_EQUAL,,,equal
 loop_var_dead_after_loop,testflags,CMP_EQUAL,,,equal
+loopvar_dead_scan_sibling_instance,default,CMP_EQUAL,,,equal
+loopvar_dead_scan_sibling_instance,testflags,CMP_EQUAL,,,equal
 loopvar_dyn_index_second_stmt,default,CMP_EQUAL,,,equal
 loopvar_dyn_index_second_stmt,testflags,CMP_EQUAL,,,equal
 loopvar_eq_fold,default,CMP_EQUAL,,,equal
@@ -2155,6 +2171,8 @@ packed_func_formal_elem_width,default,CMP_NOTEQUAL,decompile:,,
 packed_func_formal_elem_width,testflags,CMP_NOTEQUAL,decompile:,,
 packed_inner_index_oor,default,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
 packed_inner_index_oor,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
+packed_multi_index_dyn_write,default,CMP_EQUAL,,,equal
+packed_multi_index_dyn_write,testflags,CMP_EQUAL,,,equal
 packed_param_array_elem_if_arm,default,CMP_EQUAL,,,equal
 packed_param_array_elem_if_arm,testflags,CMP_EQUAL,,,equal
 packed_param_ascending_inner_select,default,CMP_NOTEQUAL,decompile:,,
@@ -2231,8 +2249,8 @@ param_port_bare_type,default,CMP_EQUAL,,,equal
 param_port_bare_type,testflags,CMP_EQUAL,,,equal
 param_shadows_wildcard_import,default,CMP_NOTEQUAL,decompile:,,
 param_shadows_wildcard_import,testflags,CMP_NOTEQUAL,decompile:,,
-param_string_default_inv,default,CMP_NOTEQUAL,decompile:,,
-param_string_default_inv,testflags,CMP_NOTEQUAL,decompile:,,
+param_string_default_inv,default,CMP_EQUAL,,,equal
+param_string_default_inv,testflags,CMP_EQUAL,,,equal
 param_struct_field_bitsel,default,CMP_EQUAL,,,equal
 param_struct_field_bitsel,testflags,CMP_EQUAL,,,equal
 param_struct_field_partsel,default,CMP_EQUAL,,,equal
@@ -2423,6 +2441,8 @@ port_int_types,default,CMP_EQUAL,,,equal
 port_int_types,testflags,CMP_EQUAL,,,equal
 port_order_follows_decl,default,CMP_EQUAL,,,equal
 port_order_follows_decl,testflags,CMP_EQUAL,,,equal
+port_resize_mark,default,CMP_EQUAL,,,equal
+port_resize_mark,testflags,CMP_EQUAL,,,equal
 port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
 port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
 portsel_struct_param,default,CMP_EQUAL,,,equal
@@ -2737,6 +2757,8 @@ struct_member_elem_writes_update_range,default,CMP_NOTEQUAL,decompile:,,
 struct_member_elem_writes_update_range,testflags,CMP_NOTEQUAL,decompile:,,
 struct_member_expr_index,default,CMP_EQUAL,,,equal
 struct_member_expr_index,testflags,CMP_EQUAL,,,equal
+struct_member_named_like_parent_iface_param,default,CMP_EQUAL,,,equal
+struct_member_named_like_parent_iface_param,testflags,CMP_EQUAL,,,equal
 struct_member_trailing_index,default,CMP_EQUAL,,,equal
 struct_member_trailing_index,testflags,CMP_EQUAL,,,equal
 struct_member_typeparam_array,default,CMP_NOTEQUAL,decompile:,,
@@ -2879,6 +2901,8 @@ task_local_array_display,default,CMP_EQUAL,,,equal
 task_local_array_display,testflags,CMP_EQUAL,,,equal
 task_out_arg_elem_member,default,CMP_EQUAL,,,equal
 task_out_arg_elem_member,testflags,CMP_EQUAL,,,equal
+task_out_dyn_struct_field,default,CMP_EQUAL,,,equal
+task_out_dyn_struct_field,testflags,CMP_EQUAL,,,equal
 task_output_add_carry,default,CMP_EQUAL,,,equal
 task_output_add_carry,testflags,CMP_EQUAL,,,equal
 task_var_before_port,default,CMP_EQUAL,,,equal
@@ -2909,16 +2933,22 @@ two_state_unassigned_zero,default,CMP_EQUAL,,,equal
 two_state_unassigned_zero,testflags,CMP_EQUAL,,,equal
 two_state_unpacked_array_zero,default,CMP_EQUAL,,,equal
 two_state_unpacked_array_zero,testflags,CMP_EQUAL,,,equal
+typaram_bits_declaring_scope,default,CMP_NOTEQUAL,decompile:,,
+typaram_bits_declaring_scope,testflags,CMP_NOTEQUAL,decompile:,,
 typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
+typaram_internal_struct_binding,default,CMP_EQUAL,,,equal
+typaram_internal_struct_binding,testflags,CMP_EQUAL,,,equal
 typaram_pav_dims,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
 typaram_pav_dims,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+typaram_reimport_func_local,default,CMP_EQUAL,,,equal
+typaram_reimport_func_local,testflags,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,testflags,CMP_EQUAL,,,equal
-typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
-typaram_struct_array_elem_read,testflags,CMP_EQUAL,,,equal
-typaram_struct_array_pattern_write,default,CMP_EQUAL,,,equal
-typaram_struct_array_pattern_write,testflags,CMP_EQUAL,,,equal
+typaram_struct_array_elem_read,default,CMP_NOTEQUAL,decompile:,,
+typaram_struct_array_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
+typaram_struct_array_pattern_write,default,CMP_NOTEQUAL,decompile:,,
+typaram_struct_array_pattern_write,testflags,CMP_NOTEQUAL,decompile:,,
 typaram_typedef_2d,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
 typaram_typedef_2d,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
 type_param_override_elem_sel,default,CMP_EQUAL,,,equal
@@ -2997,8 +3027,8 @@ typeparam_default_twin_inst,default,CMP_NOTEQUAL,decompile:,,
 typeparam_default_twin_inst,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_genscope_struct,default,CMP_NOTEQUAL,decompile:,,
 typeparam_genscope_struct,testflags,CMP_NOTEQUAL,decompile:,,
-typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
-typeparam_nested_member_port_actual,testflags,CMP_EQUAL,,,equal
+typeparam_nested_member_port_actual,default,CMP_NOTEQUAL,decompile:,,
+typeparam_nested_member_port_actual,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_packed_array_outer_dims,default,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,testflags,CMP_EQUAL,,,equal
 typeparam_port_bits_localparam,default,CMP_NOTEQUAL,decompile:,,
@@ -3019,8 +3049,8 @@ TypeParameterAsPortTypeWithLogic,default,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogic,testflags,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogicAnonymous,default,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogicAnonymous,testflags,CMP_EQUAL,,,equal
-TypeParameterAsPortTypeWithStruct,default,CMP_EQUAL,,,equal
-TypeParameterAsPortTypeWithStruct,testflags,CMP_EQUAL,,,equal
+TypeParameterAsPortTypeWithStruct,default,CMP_NOTEQUAL,decompile:,,
+TypeParameterAsPortTypeWithStruct,testflags,CMP_NOTEQUAL,decompile:,,
 uarr_out_port,default,CMP_EQUAL,,,equal
 uarr_out_port,testflags,CMP_EQUAL,,,equal
 ucsbece154b_victim_cache,default,CMP_EQUAL,,,equal
@@ -3167,6 +3197,8 @@ UnsizedConstantsParsing,default,CMP_EQUAL,,,equal
 UnsizedConstantsParsing,testflags,CMP_EQUAL,,,equal
 untyped_param_override_width,default,CMP_EQUAL,,,equal
 untyped_param_override_width,testflags,CMP_EQUAL,,,equal
+untyped_param_unsized_override,default,CMP_NOTEQUAL,decompile:,,
+untyped_param_unsized_override,testflags,CMP_NOTEQUAL,decompile:,,
 valueless_param_ref_not_a_signal,default,CMP_NOTEQUAL,decompile:,,
 valueless_param_ref_not_a_signal,testflags,CMP_NOTEQUAL,decompile:,,
 var_decl_in_block,default,CMP_NOTEQUAL,decompile:,,

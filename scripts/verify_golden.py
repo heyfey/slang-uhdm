@@ -370,7 +370,8 @@ FLAG_ARITY = {
 # registers exactly those two names, and `isFilePrecompiled` keys on the leaf
 # alone).  A precompiled file is read from `<surelog-install>/pkg/work/*.slpp`
 # with NO hash check, so the model Surelog emits describes the UVM that ships
-# in the Surelog BUILD TREE (`bin/1800.2-2017-1.0/src`), not the UVM the test
+# in the Surelog BUILD TREE (`bin/1800.2-<release>/src`; 1800.2-2017-1.0 when
+# this was measured, 1800.2-2020.3.1 since Surelog v1.95), not the UVM the test
 # actually named on its command line.
 #
 # Measured on `Scoreboard` (which compiles `third_party/UVM/uvm-1.2`): the
