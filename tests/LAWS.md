@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3976. Cases in the gate: 43120, tied to one law 41869, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3290;
+Laws with a commit on this branch: 3292;
 laws with cases in the gate: 2942.
 
 ## 1. Laws
@@ -32660,7 +32660,7 @@ laws with cases in the gate: 2942.
 - cases in the evidence (tools/probe/): r11u442repro/cases/CE/ce05/dut.sv v11u442repro/cases/VE/ve05/dut.sv
 
 ### `unitFileTypeNoNet615`
-- commits: none on this branch
+- commits: fb10f88d0
 - pass: r11u615repro (verified by v11u615repro)
 - switches: R11U615_OFF R11U615_UNITTYPENONET_OFF R11U615_UNTYPEDOVSZ_OFF R11V615_INCROOT_OFF R11V615_OPSIZE_OFF R11V615_TICKB01_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -33942,7 +33942,7 @@ laws with cases in the gate: 2942.
 - also mentioned by: r11u615repro
 
 ### `untypedOvValueSize615`
-- commits: none on this branch
+- commits: fb10f88d0
 - pass: r11u615repro (verified by v11u615repro)
 - switches: R11U615_OFF R11U615_UNTYPEDOVSZ_OFF R11V615_INCROOT_OFF R11V615_OPSIZE_OFF R11V615_TICKB01_OFF
 - source: src/ParamEmit.cpp(11)
