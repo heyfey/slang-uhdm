@@ -949,8 +949,8 @@ func_local_array,default,CMP_EQUAL,,,equal
 func_local_array,testflags,CMP_EQUAL,,,equal
 func_local_array_elem_fold,default,CMP_EQUAL,,,equal
 func_local_array_elem_fold,testflags,CMP_EQUAL,,,equal
-func_local_bitwrite_return,default,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
-func_local_bitwrite_return,testflags,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
+func_local_bitwrite_return,default,CMP_EQUAL,,,equal
+func_local_bitwrite_return,testflags,CMP_EQUAL,,,equal
 func_local_compound_partselect,default,CMP_EQUAL,,,equal
 func_local_compound_partselect,testflags,CMP_EQUAL,,,equal
 func_local_compound_xor,default,CMP_EQUAL,,,equal
@@ -965,8 +965,8 @@ func_local_localparam_inlined,default,CMP_EQUAL,,,equal
 func_local_localparam_inlined,testflags,CMP_EQUAL,,,equal
 func_local_nested_struct_field_write,default,CMP_EQUAL,,,equal
 func_local_nested_struct_field_write,testflags,CMP_EQUAL,,,equal
-func_local_packed2d_outer_partselect,default,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
-func_local_packed2d_outer_partselect,testflags,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
+func_local_packed2d_outer_partselect,default,CMP_EQUAL,,,equal
+func_local_packed2d_outer_partselect,testflags,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,default,CMP_EQUAL,,,equal
 func_local_read_before_write_loop,testflags,CMP_EQUAL,,,equal
 func_local_shadows_genvar,default,CMP_EQUAL,,,equal
@@ -999,8 +999,8 @@ func_nested_case_no_default,default,CMP_NOTEQUAL,decompile:,,
 func_nested_case_no_default,testflags,CMP_NOTEQUAL,decompile:,,
 func_nested_loop_init_outer_var,default,CMP_EQUAL,,,equal
 func_nested_loop_init_outer_var,testflags,CMP_EQUAL,,,equal
-func_noarg_nested,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
-func_noarg_nested,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+func_noarg_nested,default,CMP_EQUAL,,,equal
+func_noarg_nested,testflags,CMP_EQUAL,,,equal
 func_nonansi_local_init,default,CMP_EQUAL,,,equal
 func_nonansi_local_init,testflags,CMP_EQUAL,,,equal
 func_nonansi_local_partsel_write,default,CMP_EQUAL,,,equal
@@ -1317,8 +1317,8 @@ ibex_alu,default,CMP_EQUAL,,,equal
 ibex_alu,testflags,CMP_EQUAL,,,equal
 ibex_branch_predict,default,CMP_EQUAL,,,equal
 ibex_branch_predict,testflags,CMP_EQUAL,,,equal
-ibex_compressed_decoder,default,STRICT_NOTEQUAL,differ:actual(14),,differ:actual(14)
-ibex_compressed_decoder,testflags,STRICT_NOTEQUAL,differ:actual(14),,differ:actual(14)
+ibex_compressed_decoder,default,CMP_EQUAL,,,equal
+ibex_compressed_decoder,testflags,CMP_EQUAL,,,equal
 ibex_controller,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_controller,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_core,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,

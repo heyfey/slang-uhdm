@@ -28958,6 +28958,36 @@ UHDM::constant* UhdmExporter::typeOpEqConst564(bool value, SourceRange range,
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
+    // § lateBinderOnlyRepointsUnbound609, verifier fix R11V609_LATEPARENT_OFF —
+    // Surelog compiles a plain concatenation's operands BEFORE it parents the
+    // concat operation (CompileExpression.cpp:4176-4193), and a typed
+    // assignment pattern `T'{...}` as a cast (:3372-3414, same order), so a
+    // reference under either has no parent chain to its declaring scope when
+    // bindVariable runs and no window binds it: golden binds the select in
+    // `if ({e, 1'b0} != 0)`, `case ({e, 1'b0})`, `vf({e})`, `if (v[{1'b0, e}])`,
+    // `if (s == s_t'{e, 0})`, the variable in `if ({2{e}} != 0)` (the
+    // replication is parented first, :4210-4218) and `if ({2{e, 1'b0}} != 0)`;
+    // a concatenation written inside the replication counts again
+    // (`{2{{e, 1'b0}}}`: the select).  Grid tools/probe/v11u609repro C / E.
+    struct LateParent609v {
+        bool on = false;
+        ~LateParent609v() {
+            if (on)
+                --lateParentDepth609v();
+        }
+    } lateParent609v;
+    if ((expr.kind == ExpressionKind::Concatenation
+             ? (const void*)&expr != replConcat609v()
+             : (expr.syntax &&
+                expr.syntax->kind == syntax::SyntaxKind::AssignmentPatternExpression &&
+                expr.syntax->as<syntax::AssignmentPatternExpressionSyntax>().type &&
+                (expr.kind == ExpressionKind::SimpleAssignmentPattern ||
+                 expr.kind == ExpressionKind::StructuredAssignmentPattern ||
+                 expr.kind == ExpressionKind::ReplicatedAssignmentPattern))) &&
+        lawFixOn(609, "R11V609_LATEPARENT_OFF")) {
+        ++lateParentDepth609v();
+        lateParent609v.on = true;
+    }
     // § pkgLetCallClones563 — a use of a formal of a package let whose call
     // is being substituted (see the law below): the formal's actual, emitted
     // once per call at the call's parent and located at the written
@@ -40614,6 +40644,78 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 {ref, &nv.symbol, selScopeChain()});
                         if (inLhs)
                             selWholeWrittenVars.insert(&nv.symbol);
+                        // § lateBinderOnlyRepointsUnbound609 — the reference is
+                        // bound at COMPILE time (CompileHelper::bindVariable's
+                        // eager walk, CompileStmt.cpp:3524-3585) when it reads a
+                        // subroutine's own formal or local inside a binding
+                        // window: an if / case / while condition, a case item, a
+                        // statement call's argument (the window model of
+                        // § refVarLocalWindowBinds5 / § uninstIfaceWindowBind218,
+                        // its exclusions included; the call-argument half is
+                        // § 481's statement-call window).  UhdmWriter::lateBinding
+                        // skips a bound reference (`if (ref->Actual_group())
+                        // continue;`, UhdmWriter.cpp:3382), so such a reference
+                        // never takes a select lvalue; endSelTrack reads the set.
+                        if (bind5 && lawOn(609, "R11U609_EARLYBOUND_OFF") && [&] {
+                                // verifier fix R11V609_PROCLOCAL_OFF: an
+                                // unnamed block's local in a module /
+                                // interface PROCESS is bound by the same
+                                // window (grid v11u609repro E, Y cells:
+                                // `initial begin logic [2:0] e; begin e[0] =
+                                // ..; if (e != 0) ..` golden logic_var); a
+                                // subroutine is still required for a formal
+                                // or a body-level local.
+                                const bool proc609v =
+                                    !currentSubSym &&
+                                    lawFixOn(609, "R11V609_PROCLOCAL_OFF");
+                                if (!currentSubSym && !proc609v)
+                                    return false;
+                                // verifier fix R11V609_LATEPARENT_OFF: under a
+                                // plain concatenation or a typed assignment
+                                // pattern the chain is cut (emitExpr's head).
+                                if (lateParentDepth609v() > 0 &&
+                                    lawFixOn(609, "R11V609_LATEPARENT_OFF"))
+                                    return false;
+                                // a call's argument binds only when the call is
+                                // a STATEMENT (§ vifTdRefVarLocalImplicitNet481's
+                                // window): `r = h(e);` is late (grid W x3).
+                                if (!(condBindDepth5 > 0 ||
+                                      ((classArgBindDepth12 > 0 ||
+                                        stmtInstCallArgDepth481v > 0) &&
+                                       stmtCallArgDepth481 > 0)))
+                                    return false;
+                                if (castOperandDepth161v > 0 || recvCallArgDepth52 > 0)
+                                    return false;
+                                if (ipsBoundDepth594v() > 0 &&
+                                    lawFixOn(594, "R11V594_IPSBASE_OFF"))
+                                    return false;
+                                if (methRecvIdxDepth598() > 0)
+                                    return false;
+                                if (recvUserMethodArgDepth107 > 0 && pkgDefViewBody9)
+                                    return false;
+                                if (funcRetSym && &nv.symbol == funcRetSym)
+                                    return false;
+                                auto* ds609 = nv.symbol.getParentScope();
+                                if (!ds609)
+                                    return false;
+                                switch (ds609->asSymbol().kind) {
+                                    case SymbolKind::Subroutine:
+                                        if (!currentSubSym)
+                                            return false;
+                                        if (nv.symbol.kind != SymbolKind::FormalArgument &&
+                                            nv.symbol.kind != SymbolKind::Variable)
+                                            return false;
+                                        return ctrlBodyDepth28 == 0;
+                                    case SymbolKind::StatementBlock:
+                                        return blkLocalSameCtrlDepth57(nv.symbol);
+                                    default:
+                                        return false;
+                                }
+                            }()) {
+                            earlyBoundRefs609().insert(ref);
+                            lawTrace(609, "§ lateBinderOnlyRepointsUnbound609",
+                                     "early " + std::string(nv.symbol.name));
+                        }
                     }
                 }
                 // A GEN-SCOPE cont-assign RHS reference to a `$unit`-scope
@@ -56493,7 +56595,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             suppressConstParent = saved;
             if (cnt)
                 operands->push_back(cnt);
-            if (auto* inner = emitExpr(re.concat(), op, prefix, netMap))
+            // § lateBinderOnlyRepointsUnbound609 (R11V609_LATEPARENT_OFF) —
+            // the replication's own braces are not a late-parented concat.
+            const void* savedRc609v = replConcat609v();
+            replConcat609v() = &re.concat();
+            auto* inner = emitExpr(re.concat(), op, prefix, netMap);
+            replConcat609v() = savedRc609v;
+            if (inner)
                 operands->push_back(inner);
             op->Operands(operands);
             return op;

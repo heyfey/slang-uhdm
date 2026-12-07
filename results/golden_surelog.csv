@@ -191,8 +191,8 @@ BlockingAssignRewrite,default,CMP_EQUAL,,,equal
 BlockingAssignRewrite,testflags,CMP_EQUAL,,,equal
 BuildOVMPkg,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 BuildOVMPkg,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
-BuildUVMPkg,default,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
-BuildUVMPkg,testflags,STRICT_NOTEQUAL,differ:actual(4),,differ:actual(4)
+BuildUVMPkg,default,CMP_EQUAL,,,equal
+BuildUVMPkg,testflags,CMP_EQUAL,,,equal
 BuiltInMethod,default,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
 BuiltInMethod,testflags,SLANG_REJECT,third_party/Surelog/tests/BuiltInMethod/dut.sv:4:10: error: redefinition of 'o' [-Wredefinition],,
 BuiltinMethodNoParens,default,CMP_EQUAL,,,equal

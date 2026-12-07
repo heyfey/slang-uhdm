@@ -1583,4 +1583,30 @@ inline std::optional<std::set<const void*>>& omittedDefault607() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 609
+// § lateBinderOnlyRepointsUnbound609 (r11u609, R11U609_EARLYBOUND_OFF; grid
+// tools/probe/r11u609repro) — the whole references of the select-tracked body
+// that Surelog binds at compile time (a subroutine's formal or local read in a
+// binding window): UhdmWriter::lateBinding never visits them, so endSelTrack
+// leaves them on their declaration.  Cleared with the other select registries.
+inline std::set<const void*>& earlyBoundRefs609() {
+    static std::set<const void*> v;
+    return v;
+}
+// § lateBinderOnlyRepointsUnbound609, verifier fix (v11u609, R11V609_LATEPARENT_OFF;
+// grid tools/probe/v11u609repro) — the depth of the expressions Surelog
+// parents only AFTER it compiled their operands: a plain concatenation and a
+// typed assignment pattern (compiled as a cast).  Below one the parent chain
+// of a reference is cut while bindVariable runs, so no window binds it.  The
+// replication's own braces (`{2{e}}`, parented first) do not count: the
+// replication names its inner concatenation here before emitting it.
+inline int& lateParentDepth609v() {
+    static int v = 0;
+    return v;
+}
+inline const void*& replConcat609v() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

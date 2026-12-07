@@ -823,13 +823,39 @@ bool UhdmExporter::beginSelTrack() {
     selLocalSel122.clear();
     selLocalSelVars122.clear();
     selBlockDecls122.clear();
+    earlyBoundRefs609().clear();
     return true;
 }
 
 void UhdmExporter::endSelTrack() {
+    // § lateBinderOnlyRepointsUnbound609 — Surelog has ONE producer for a whole
+    // reference bound to a select: UhdmWriter::lateBinding's block arm
+    // (UhdmWriter.cpp:3630-3667, the begin's Variables(), then its
+    // Parameters(), then the first DIRECT assignment whose Lhs is a select of
+    // the name), and it runs only on a reference the compile-time walk left
+    // unbound (:3382).  Two clauses of that one rule, read here:
+    //   * a reference bound at compile time never moves (earlyBoundRefs609,
+    //     raised in the NamedValue arm): golden binds the formal or the local
+    //     in an if / case / while condition, a case item and a statement
+    //     call's argument, and the select in an assignment, an expression
+    //     call's argument, a for condition, a cast operand, a system call's
+    //     argument (grid r11u609repro W);
+    //   * a subroutine LOCAL is answered by the block that declares it before
+    //     any select that block holds — § localBlockStmtSelBinds122's walk
+    //     below; this loop's part-select arm re-pointed a local without asking
+    //     the declaring block (grid D: d01 the variable, d02 the select).  It
+    //     keeps the nets and formals (switch R11U609_LOCALDECL_OFF).
+    const bool on609 = lawOn(609, "R11U609_EARLYBOUND_OFF");
+    const bool onLocal609 = lawOn(609, "R11U609_LOCALDECL_OFF");
     for (auto& wr : selWholeRefs) {
         if (!selLhsSelVars.count(wr.sym))
             continue;
+        if ((on609 && earlyBoundRefs609().count(wr.ref)) ||
+            (onLocal609 && localVarDecl122(wr.ref->Actual_group()))) {
+            lawTrace(609, "§ lateBinderOnlyRepointsUnbound609",
+                     "keep1 " + std::string(wr.ref->VpiName()));
+            continue;
+        }
         // Innermost enclosing block first, then its ancestors: a whole ref in
         // a nested block DOES see an outer block's select, but never the
         // reverse (purpose-built golden /tmp/r10scr5_e a1/a3).
@@ -965,6 +991,11 @@ void UhdmExporter::endSelTrack() {
         const UHDM::any* cur = wr.ref->Actual_group();
         if (!localVarDecl122(cur))
             continue;
+        if (on609 && earlyBoundRefs609().count(wr.ref)) {
+            lawTrace(609, "§ lateBinderOnlyRepointsUnbound609",
+                     "keep122 " + std::string(wr.ref->VpiName()));
+            continue;
+        }
         UHDM::expr* sel = nullptr;
         for (int sc : wr.chain) {
             if (selBlockDecls122.count({sc, wr.sym}))
@@ -1016,6 +1047,7 @@ void UhdmExporter::endSelTrack() {
         }
     selNetLhs151().clear();
     selNetNbVars151().clear();
+    earlyBoundRefs609().clear();
     selTrackActive = false;
     selFirstSelect.clear();
     selLhsSelVars.clear();
@@ -1041,6 +1073,63 @@ void UhdmExporter::noteSelectObj(const slang::ast::Symbol* base, UHDM::any* selO
         selLhsSelVars.insert(base);
 }
 
+// § nonAnsiLocalsAreTheSubroutines609 — TRUE for a variable declared in the
+// body of a subroutine whose header is non-ANSI in Surelog's sense: a FUNCTION
+// written without a parenthesised port list (compileFunction skips every
+// leading tf_item_declaration, CompileStmt.cpp:2853-2890), or a TASK without
+// one whose declarations hold a `input` / `output` / `inout` / `ref` port
+// declaration (a portless `task t;` compiles its locals as statements, like
+// `task t();`), and then only a local declared before the first item that is
+// neither a port nor a data declaration: compileTask's run stops there
+// (:2432-2443) and the declarations after it are compiled as statements of
+// the body begin (grid A t6: a `parameter` between the port and the local).
+static bool nonAnsiBodyLocal609(const slang::ast::VariableSymbol& v) {
+    auto* ps = v.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::Subroutine)
+        return false;
+    auto& sub = ps->asSymbol().as<SubroutineSymbol>();
+    auto* syn = sub.getSyntax();
+    if (!syn || (syn->kind != syntax::SyntaxKind::FunctionDeclaration &&
+                 syn->kind != syntax::SyntaxKind::TaskDeclaration))
+        return false;
+    auto& fd = syn->as<syntax::FunctionDeclarationSyntax>();
+    if (!fd.prototype || fd.prototype->portList)
+        return false;
+    // verifier fix R11V609_NONANSIINIT_OFF — a local WITH an initializer:
+    // compileTfPortDecl hands its declaration assignment to
+    // prependTfLocalInits (CompileStmt.cpp:1957, :2075-2109), which puts it
+    // FIRST in the body begin's Stmts(); its Lhs is the variable itself, so
+    // the late binder's assignment scan of that begin answers with the
+    // variable before any select (grid v11u609repro E: NA_init_asg_automatic
+    // logic_var against NA_noinit_automatic bit_select; NA_task_init).
+    if (v.getInitializer() && lawFixOn(609, "R11V609_NONANSIINIT_OFF"))
+        return false;
+    if (sub.subroutineKind == SubroutineKind::Function)
+        return true;
+    bool port = false, before = false, run = true;
+    const syntax::SyntaxNode* decl = v.getSyntax() ? v.getSyntax()->parent : nullptr;
+    for (auto* it : fd.items) {
+        if (it->kind == syntax::SyntaxKind::PortDeclaration) {
+            port = true;
+            continue;
+        }
+        if (it->kind != syntax::SyntaxKind::DataDeclaration) {
+            // the leading run of declarations ends at a statement (portInRun's
+            // scan) and the locals it keeps end at any other item
+            if (it->kind != syntax::SyntaxKind::TypedefDeclaration &&
+                it->kind != syntax::SyntaxKind::ParameterDeclarationStatement &&
+                it->kind != syntax::SyntaxKind::ForwardTypedefDeclaration &&
+                it->kind != syntax::SyntaxKind::LetDeclaration)
+                break;
+            run = false;
+            continue;
+        }
+        if (it == decl && run)
+            before = true;
+    }
+    return port && before;
+}
+
 // § localBlockStmtSelBinds122 — QUESTION 1: the block's own `Variables()`.
 // Registered against the SAME scope id `noteLocalStmtSel122` and
 // `noteSelectObj` use, so "declared here" and "selected here" are always
@@ -1051,9 +1140,23 @@ void UhdmExporter::noteBlockDecls122(const Statement& stmt) {
         return;
     const int id = selScopeStack.back().id;
     auto one = [&](const Statement& st) {
-        if (st.kind == StatementKind::VariableDeclaration)
-            selBlockDecls122.insert(
-                {id, &st.as<VariableDeclStatement>().symbol});
+        if (st.kind != StatementKind::VariableDeclaration)
+            return;
+        // § nonAnsiLocalsAreTheSubroutines609 — a NON-ANSI subroutine's
+        // body-level locals are compiled by compileTfPortDecl onto the
+        // function / task itself (CompileStmt.cpp:2848-2851 for a function
+        // with no parenthesised port list; :2413-2446 for a task whose leading
+        // declarations hold a port), never into the body `begin`'s Variables(),
+        // so that begin answers a whole reference with its first select lvalue
+        // (golden grid r11u609repro A: n1 n3 n4 t2 select; n2 t1 t3 t4 the
+        // variable).
+        const auto& vs609 = st.as<VariableDeclStatement>().symbol;
+        if (nonAnsiBodyLocal609(vs609) && lawOn(609, "R11U609_NONANSI_OFF")) {
+            lawTrace(609, "§ nonAnsiLocalsAreTheSubroutines609",
+                     std::string(vs609.name));
+            return;
+        }
+        selBlockDecls122.insert({id, &vs609});
     };
     // A `begin`'s declarations live in the StatementList slang wraps its body
     // in, and BOTH the Block and that List push a block scope.  The decls are
