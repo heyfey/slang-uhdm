@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3970. Cases in the gate: 42659, tied to one law 41408, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3257;
+Laws with a commit on this branch: 3286;
 laws with cases in the gate: 2936.
 
 ## 1. Laws
@@ -257,7 +257,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u608repro v11u608repro
 
 ### `anonAggNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -1953,7 +1953,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r11u301repro/cases/FP/p13_union_elem/dut.sv r11u301repro/cases/FP/p17_var_kw_ctl/dut.sv r11u301repro/cases/FP/p18_wire_kw_ctl/dut.sv r11u301repro/cases/FP/p24_logic_td_ctl/dut.sv r11u301repro/cases/FP/p26_iface/dut.sv r11u301repro/cases/FP/p27_genblock/dut.sv v11u301repro/cases/VF/vf08_unpacked_of_struct/dut.sv
 
 ### `caFinalNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ExprEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -5197,7 +5197,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u482repro/cases/VA/va04/dut.sv v11u482repro/cases/VA/va06/dut.sv
 
 ### `cloneArrRefsIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -5643,7 +5643,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u476repro
 
 ### `cloneMintTieIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): none
@@ -7792,7 +7792,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u317repro/cases/VH/vh01_forgen_genvar_inner/dut.sv v11u317repro/cases/VH/vh02_param_inner/dut.sv v11u317repro/cases/VH/vh09_macro_idx/dut.sv
 
 ### `defGenSelNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: r11u608repro (verified by v11u608repro)
 - switches: R11U608_DEFGENSELORDER_OFF R11U608_NESTANNOTORDER_OFF R11U608_NESTNAMEORDER_OFF R11U608_OFF R11U608_TSHPNAMEORDER_OFF R11U608_UNITCLSCLONEORDER_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -7881,7 +7881,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u418repro
 
 ### `defMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ModuleEmit.cpp(6)
 - cases in the gate (tests/probe/): v11u608repro/grid/d02_unknown_and_known v11u608repro/grid/d03_iface_two_params v11u608repro/grid/d04_two_nested_same_name v11u608repro/grid/d05_config_cell
@@ -9869,7 +9869,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: v11u591repro
 
 ### `elemWrittenStructAlias608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: - (verified by v11u608repro)
 - switches: R11U608_OFF R11V608_ELEMSTRUCTALIAS_OFF R11V608_FORMALABSTAIN_OFF R11V608_IFPORTALIASELEM_OFF
 - source: src/TypeEmit.cpp(5)
@@ -15020,7 +15020,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u438repro/cases/VI/vi02/dut.sv
 
 ### `ifPortAliasElemDeclaring608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: - (verified by v11u608repro)
 - switches: R11U608_OFF R11V608_ELEMSTRUCTALIAS_OFF R11V608_IFPORTALIASELEM_OFF
 - source: src/TypeEmit.cpp(4)
@@ -17321,7 +17321,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u238repro/cases/B/b09_net/dut.sv v11u238repro/cases/B/b13_modparam/dut.sv
 
 ### `instDescendIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u608repro/grid/i01_pkg_td_two_instances v11u608repro/grid/i03_struct_copy_two_users
@@ -17647,7 +17647,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u250repro/cases/D/d04_same_basename/a/x.sv v11u250repro/cases/D/d04_same_basename/b/x.sv v11u250repro/cases/D/d04_same_basename/pk.sv
 
 ### `kwAliasNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ParamEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -18305,7 +18305,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r10buvm7repro/v7v_A_scope.sv? r10buvm7repro/v7v_B_escape.sv? r10buvm7repro/v7v_D_member.sv? r10buvm7repro/v7v_E_ctx.sv? r10buvm7repro/v7v_F_trail.sv? r10buvm7repro/v7v_G_ref.sv? r10buvm7repro/v7v_H_super.sv? r10buvm7repro/v7v_I_pkgsel.sv? r10buvm7repro/v7v_J_iface.sv? r10buvm7repro/v7v_N_param.sv? r10buvm7repro/v7v_P_import.sv? r10buvm7repro/v7v_Q_unit.sv?
 
 ### `lvIpsChainIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ExprEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -20609,7 +20609,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): none
 
 ### `nestAnnotCopyIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: r11u608repro (verified by v11u608repro)
 - switches: R11U608_DEFGENSELORDER_OFF R11U608_NESTANNOTORDER_OFF R11U608_NESTNAMEORDER_OFF R11U608_OFF R11U608_TSHPNAMEORDER_OFF R11U608_UNITCLSCLONEORDER_OFF
 - source: src/ParamEmit.cpp(1)
@@ -20656,7 +20656,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): none
 
 ### `nestNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: r11u608repro (verified by v11u608repro)
 - switches: R11U608_DEFGENSELORDER_OFF R11U608_NESTANNOTORDER_OFF R11U608_NESTNAMEORDER_OFF R11U608_OFF R11U608_TSHPNAMEORDER_OFF R11U608_UNITCLSCLONEORDER_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -20940,7 +20940,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `netMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ExprEmit.cpp(2) src/ModuleEmit.cpp(4) src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): v11u608repro/grid/n01_port_and_inner_local v11u608repro/grid/n03_iface_fn_and_pkg_fn v11u608repro/grid/n04_same_net_two_gens v11u608repro/grid/n05_same_name_two_modules v11u608repro/grid/n07_modport_expr v11u608repro/grid/n08_implicit_net_two_instances v11u608repro/grid/n09_bits_of_net
@@ -21255,7 +21255,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u166mac r11u170verify r11u574repro
 
 ### `octRespellIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ParamEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -21408,7 +21408,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u403repro
 
 ### `oobMethRenameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -21541,7 +21541,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r11u524repro/cases/M/m03_structbound/dut.sv r11u524repro/cases/M/m05_dims/dut.sv r11u524repro/cases/M/m10_typedeftp/dut.sv r11u524repro/cases/P/p02_typedef/dut.sv r11u524repro/cases/P/p03_pkgtype/dut.sv r11u524repro/cases/P/p09_bodyuse/dut.sv r11u524repro/cases/P/p14_nested/dut.sv r11u524repro/cases/T/t01_chain_top/dut.sv? r11u524repro/cases/T/t02_single_top/dut.sv? r11u524repro/cases/T/t03_single_noport/dut.sv? r11u524repro/cases/T/t04_chain_unused/dut.sv? r11u524repro/cases/T/t05_chain_child/dut.sv? v11u524repro/cases/A/a04_anonstruct/dut.sv? v11u524repro/cases/A/a05_anonenum/dut.sv? v11u524repro/cases/A/a06_typedefdim/dut.sv? v11u524repro/cases/A/a07_typeref/dut.sv? v11u524repro/cases/A/a08_structtd/dut.sv? v11u524repro/cases/B/b01_typekw/dut.sv? v11u524repro/cases/B/b02_typekw_val/dut.sv? v11u524repro/cases/B/b03_val_typekw/dut.sv? v11u524repro/cases/B/b06_typekw_localparam/dut.sv? v11u524repro/cases/B/b08_iface/dut.sv? v11u524repro/cases/B/b09_class/dut.sv? v11u524repro/cases/B/b18_iface_port/dut.sv? v11u524repro/cases/B/b20_kw_then_typekw/dut.sv? v11u524repro/cases/B/b22_hdr_localtype/dut.sv? v11u524repro/cases/C/c01_structover/dut.sv? v11u524repro/cases/C/c07_unpackdim/dut.sv? v11u524repro/cases/C/c08_localtype/dut.sv? v11u524repro/cases/C/c09_genscope/dut.sv? v11u524repro/cases/C/c10_class/dut.sv? v11u524repro/cases/C/c11_posstruct/dut.sv? v11u524repro/cases/C/c17_twoinst_struct/dut.sv? v11u524repro/cases/C/c18_member_tdtp_scoped/dut.sv? v11u524repro/cases/C/c19_funcmember/dut.sv? v11u524repro/cases/C/c20_dep_default_member/dut.sv? v11u524repro/cases/C/c21_dep_two_inst/dut.sv?
 
 ### `orphKeptIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ParamEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -22244,7 +22244,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u162verify
 
 ### `paramMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(1)
 - cases in the gate (tests/probe/): v11u608repro/grid/p03_unit_param v11u608repro/grid/p05_pkg_param_rhs v11u608repro/grid/p06_param_in_two_instances
@@ -23424,7 +23424,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r10uvm206repro
 
 ### `pkgCloneBindIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -25087,7 +25087,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u260repro r11u261repro r11u547repro
 
 ### `pkgSelNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -26349,7 +26349,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u480repro r11u482repro
 
 ### `providerLvFirstIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/TypeEmit.cpp(1)
 - cases in the gate (tests/probe/): none
@@ -26427,7 +26427,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u162verify r11u261repro
 
 ### `ptrMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - switches: SLANG_UHDM_DBG17
 - source: src/ModuleEmit.cpp(2) src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(1) src/TypeEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -27532,7 +27532,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): v11u430repro/cases/VR/vr06/dut.sv v11u430repro/cases/VR/vr16/dut.sv
 
 ### `rootBufferRankOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: - (verified by v11u608repro)
 - switches: R11U480_APSTORED_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -29210,7 +29210,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r11u549repro/cases/F/f04/dut.sv? r11u549repro/cases/F/f06/dut.sv? r11u549repro/cases/F/f09/dut.sv? r11u549repro/cases/G/g02/dut.sv? r11u549repro/cases/G/g06/dut.sv? v11u549repro/cases/A/a04/dut.sv? v11u549repro/cases/A/a06/dut.sv? v11u549repro/cases/A/a07/dut.sv? v11u549repro/cases/A/a10/dut.sv? v11u549repro/cases/A/a12/dut.sv? v11u549repro/cases/A/a18/dut.sv? v11u549repro/cases/A/a19/dut.sv? v11u549repro/cases/A/a24/dut.sv? v11u549repro/cases/A/a25/dut.sv? v11u549repro/cases/A/a26/dut.sv? v11u549repro/cases/B/b01/dut.sv? v11u549repro/cases/B/b03/dut.sv? v11u549repro/cases/B/b06/dut.sv? v11u549repro/cases/B/b11/dut.sv? v11u549repro/cases/B/b15/dut.sv?
 
 ### `subMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - source: src/ExprEmit.cpp(1) src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u608repro/grid/s02_method_and_base v11u608repro/grid/s03_pkg_fn_in_gen v11u608repro/grid/s04_class_param_call_pkg v11u608repro/grid/s06_task_in_two_modules
@@ -29236,7 +29236,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r11u404repro/cases/BC/bc02/dut.sv r11u404repro/cases/BC/bc03/dut.sv v11u404repro/cases/VB/vb01/dut.sv v11u404repro/cases/VB/vb03/dut.sv
 
 ### `subrFormalAbstain608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: - (verified by v11u608repro)
 - switches: R11V608_FORMALABSTAIN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -29748,7 +29748,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r10uvm34repro r10uvm87repro r10uvm91repro
 
 ### `tdMapIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - switches: R10U123_CASTTDDBG
 - source: src/ModuleEmit.cpp(3) src/ParamEmit.cpp(6) src/TaskFuncEmit.cpp(3) src/TypeEmit.cpp(16) src/UhdmExporter.cpp(6)
@@ -30408,7 +30408,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: v11u608repro
 
 ### `thisHitsIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: -
 - switches: SLANG_UHDM_DBG38
 - source: src/TypeEmit.cpp(1)
@@ -31420,7 +31420,7 @@ laws with cases in the gate: 2936.
 - also mentioned by: r11u141verify r11u608repro v11u608repro
 
 ### `tsHpNameIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: r11u608repro (verified by v11u608repro)
 - switches: R11U608_DEFGENSELORDER_OFF R11U608_NESTANNOTORDER_OFF R11U608_NESTNAMEORDER_OFF R11U608_OFF R11U608_TSHPNAMEORDER_OFF R11U608_UNITCLSCLONEORDER_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -32530,7 +32530,7 @@ laws with cases in the gate: 2936.
 - cases in the evidence (tools/probe/): r11u429repro/cases/RC/rc05/dut.sv r11u429repro/cases/RC/rc08/dut.sv r11u429repro/cases/RC/rc13/dut.sv v11u429repro/cases/VC/vc03/dut.sv v11u429repro/cases/VC/vc04/dut.sv v11u429repro/cases/VC/vc07/dut.sv v11u429repro/cases/VC/vc09/dut.sv v11u429repro/cases/VC/vc15/dut.sv v11u429repro/cases/VC/vc17/dut.sv
 
 ### `unitClsCloneIdOrder608`
-- commits: none on this branch
+- commits: c031d889a
 - pass: r11u608repro (verified by v11u608repro)
 - switches: R11U608_DEFGENSELORDER_OFF R11U608_NESTANNOTORDER_OFF R11U608_NESTNAMEORDER_OFF R11U608_OFF R11U608_TSHPNAMEORDER_OFF R11U608_UNITCLSCLONEORDER_OFF
 - source: src/UhdmExporter.cpp(1)
