@@ -15602,6 +15602,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                  !t499->as<syntax::ImplicitTypeSyntax>().signing.valid();
             if (untyped499)
                 untypedOvRows499().push_back(pa);
+            // § untypedOvValueSize615 — THE RECORD (the law is in
+            // drainUnsizedBasedRhs106): an untyped row an instantiation or a
+            // defparam overrides (Surelog's `isOverridenParam`); a -P
+            // command-line override abstains.
+            if (untyped499 && overridden && !cliOv &&
+                body.asSymbol().kind == SymbolKind::InstanceBody &&
+                lawOn(615, "R11U615_UNTYPEDOVSZ_OFF"))
+                untypedOvRows615().push_back({pa, &ps, &body.asSymbol()});
         }
         // § clsScopedOvRhsRefObj483 — THE RECORD (the law is at
         // clsScopedOvActual483; the Rhs is replaced after the loop).
@@ -48773,6 +48781,365 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
         c499->VpiSize(n499);
     }
     untypedOvRows499().clear();
+    // § untypedOvValueSize615 (r11u615, R11U615_UNTYPEDOVSZ_OFF; grid
+    // tools/probe/r11u615repro/cases/US, cases tests/probe/r11u615repro) —
+    // AN UNTYPED PARAMETER'S OVERRIDE KEEPS ITS OWN VALUE AND SIZE.  Surelog
+    // v1.95 a9585d90b5 (NetlistElaboration.cpp:462-470, 588-591, 760-778):
+    // when the instance overrides an untyped parameter (no data type, no
+    // range, no signing: `Parameter::getNodeType()` null) the elaborated
+    // param_assign constant is no longer `adjustSize`d to the DEFAULT's
+    // typespec (v1.94 resized `.A(4'd13)` over `A = 4` to 32 and masked
+    // `.P($clog2(8192))` over `P = 1'b1` to 1); after the sized-decompile
+    // step § untypedOvLitSize499 reproduces, a constant wider than 32 whose
+    // INT/UINT value fits 32 bits is sized 32.  Golden (grid US): the size
+    // is the override's own -- -1 for an unsized based literal ('d5, 'h5,
+    // 'sd5, -'d5) and for a reference to an untyped parameter whose value is
+    // one (through an override chain), else the width of the value's type, which slang gives
+    // the untyped parameter (4'd5 4, `16'(5)` 16, a `[7:0]` localparam 8,
+    // `c ? 4'd5 : 4'd6` 4, `$signed(4'd5)` 4, `$clog2(..)` 32, 40'd5 32,
+    // 40'd4294967296 40,
+    // a defparam's 4'd6 4, a plain 5 32); the value is the override's
+    // unmasked one (`.A(5)` over `A = 1'b1` reads UINT:5, `.P(64'(A))`
+    // over `P = 32'h0` the 64-bit value).  Abstains: a constant shared with
+    // another owner, a row § untypedOvLitSize499 sized from its decompile,
+    // a reference chain through a defparam (or deeper than 64, a cycle guard), a value slang
+    // gives neither as an integer nor as a real, a value slang evaluates
+    // otherwise than Surelog (5000000000, which slang truncates to 32
+    // bits; `unsigned'(-1)`, which Surelog evaluates in 64), a parameter
+    // with no typespec (Surelog's size step is `if (tps)`: US/u52_def_sdec).
+    for (auto& r615 : untypedOvRows615()) {
+        auto* pa = r615.pa;
+        if (!pa || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* c = (UHDM::constant*)pa->Rhs();
+        if (c->VpiParent() != pa)
+            continue;
+        // a STRING value keeps the size the older laws give it (Surelog's
+        // string Value: the surelog suite's ParamFile `.MemInitFile("")` reads
+        // no size, where slang's type is 8 bits)
+        if (c->VpiConstType() == vpiStringConst) {
+            lawTrace(615, "§ untypedOvValueSize615", "abstainString");
+            continue;
+        }
+        // Surelog's size step (litSize / adjustSize / fits-32) sits inside
+        // `if (tps)`: a parameter with NO typespec (a sized-decimal default
+        // `4'd4`, an expression default `16*2`) keeps the evaluator's size,
+        // v1.94's output (golden r11u487 BR/br08 64, where US/u01_dec's `A = 4`
+        // reads 32)
+        {
+            const UHDM::any* lhs = pa->Lhs();
+            if (!lhs || lhs->UhdmType() != UHDM::uhdmparameter ||
+                !((const UHDM::parameter*)lhs)->Typespec()) {
+                lawTrace(615, "§ untypedOvValueSize615", "noParamTypespec");
+                continue;
+            }
+        }
+        const auto& ps = *(const slang::ast::ParameterSymbol*)r615.ps;
+        const auto& ib = *(const slang::ast::InstanceBodySymbol*)r615.body;
+        std::string_view dec = c->VpiDecompile();
+        {   // the § untypedOvLitSize499 step: `<digits>'...` keeps its digits
+            const size_t q = dec.find('\'');
+            if (q != std::string_view::npos && q > 0 &&
+                dec.substr(0, q).find_first_not_of("0123456789") == std::string_view::npos)
+                continue;
+        }
+        // the override's written value: the instantiation's actual, else the
+        // defparam's setter, each read in the scope that wrote it
+        // Surelog's `isOverridenParam` is the INSTANTIATION's override: a
+        // defparam alone keeps the adjustSize (golden US/u42_dp_s4 32, where
+        // u05_s4d's `.A(4'd5)` reads 4); with both, the defparam's value is
+        // the row's (r11u485 DF/df05 reads 4'd6 at 4)
+        const slang::syntax::ExpressionSyntax* act = instOvActual487(ib, ps);
+        const slang::ast::Scope* actScope =
+            ib.parentInstance ? ib.parentInstance->getParentScope() : nullptr;
+        if (!act) {
+            lawTrace(615, "§ untypedOvValueSize615", "noInstOverride " + std::string(ps.name));
+            continue;
+        }
+        if (const auto* dp = dpSetter538(ib, ps)) {
+            act = dp;
+            actScope = nullptr;  // a defparam's names are not followed
+        }
+        if (!act)
+            continue;
+        // unsized-based provenance: 1 yes, 0 no, -1 unknown (abstain)
+        std::function<int(const slang::syntax::ExpressionSyntax*, const slang::ast::Scope*, int)>
+            unsz = [&](const slang::syntax::ExpressionSyntax* e, const slang::ast::Scope* sc,
+                       int depth) -> int {
+            using namespace slang;
+            while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (!e || depth > 64)  // a cycle guard only (US/u51: 11 levels)
+                return -1;
+            if (e->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                const auto& iv = e->as<syntax::IntegerVectorExpressionSyntax>();
+                if (!iv.size.rawText().empty())
+                    return 0;
+                // § untypedOvValueSize615, v11u615 fix (R11V615_TICKB01_OFF):
+                // `'b0` / `'b1` are tokens of their own in Surelog's lexer
+                // (CompileExpression.cpp:682 paNumber_Tickb1) and the
+                // override reads 1'b1 at 1 (golden v11u615 UB/b02_ub0, OV/o31_ub1),
+                // `-'b1` INT:-1 at 32 (UB/b09), where `'b101` reads -1
+                // (UB/b01): abstain on them
+                if (fixOn(615, "R11V615_TICKB01_OFF")) {
+                    const auto b = iv.base.rawText();
+                    const auto v = iv.value.rawText();
+                    if ((b == "'b" || b == "'B") && (v == "0" || v == "1"))
+                        return -1;
+                }
+                return 1;
+            }
+            if (e->kind == syntax::SyntaxKind::UnaryMinusExpression ||
+                e->kind == syntax::SyntaxKind::UnaryPlusExpression)
+                return unsz(e->as<syntax::PrefixUnaryExpressionSyntax>().operand, sc, depth + 1);
+            if (e->kind != syntax::SyntaxKind::IdentifierName)
+                return 0;
+            if (!sc)
+                return -1;
+            const ast::Symbol* s =
+                sc->lookupName(e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+            if (!s || s->kind != ast::SymbolKind::Parameter)
+                return s ? 0 : -1;
+            const auto& p = s->as<ast::ParameterSymbol>();
+            if (auto d = p.getDeclaredType())
+                if (auto t = d->getTypeSyntax())
+                    if (t->kind != syntax::SyntaxKind::ImplicitType ||
+                        !t->as<syntax::ImplicitTypeSyntax>().dimensions.empty() ||
+                        t->as<syntax::ImplicitTypeSyntax>().signing.valid())
+                        return 0;  // typed: its declared width
+            const auto* psc = p.getParentScope();
+            if (psc && psc->asSymbol().kind == ast::SymbolKind::InstanceBody) {
+                const auto& pib = psc->asSymbol().as<ast::InstanceBodySymbol>();
+                if (dpSetter538(pib, p))
+                    return -1;
+                if (const auto* pa2 = instOvActual487(pib, p))
+                    return unsz(pa2, pib.parentInstance ? pib.parentInstance->getParentScope()
+                                                        : nullptr,
+                                depth + 1);
+            }
+            return unsz(paramDefaultSyn(p), psc, depth + 1);
+        };
+        // § untypedOvValueSize615, v11u615 fix (R11V615_OPSIZE_OFF): "the
+        // width of slang's type of the value" is Surelog's size only where
+        // Surelog's evaluator sizes the form the same way (UHDM
+        // ExprEval.cpp reduceExpr): a literal, a cast, a concatenation, a
+        // replication, a system call, a reference, `~` / `-` (the operand's
+        // size), `!`, a reduction, a comparison, `&&` / `||` (1), `+` of two
+        // operands that are not unsized based (the larger size); `-` `*`
+        // `/` `%` `**` `<<` `>>` `&` `|` `^` write 64 (golden v11u615
+        // OP/p01-p08, p21, p22: 32 after the fits-32 step, where slang's
+        // type is 4), `+` with an unsized based operand keeps the other's
+        // size (OP/p13: 4, slang 32), and a conditional keeps the SELECTED
+        // branch's constant (OV/o22 `1'b1 ? 4'd5 : 8'd6` 4, OP/p15
+        // `1'b1 ? 'd5 : 'd6` -1, RF/r12): the law abstains on every other
+        // form and on a conditional whose branches are not two sized
+        // literals of one width
+        std::function<bool(const slang::syntax::ExpressionSyntax*, const slang::ast::Scope*, int)>
+            szOk = [&](const slang::syntax::ExpressionSyntax* e, const slang::ast::Scope* sc,
+                       int depth) -> bool {
+            using namespace slang;
+            using SK = syntax::SyntaxKind;
+            while (e && e->kind == SK::ParenthesizedExpression)
+                e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (!e || depth > 64)
+                return false;
+            switch (e->kind) {
+                case SK::IntegerVectorExpression:
+                case SK::IntegerLiteralExpression:
+                case SK::RealLiteralExpression:
+                case SK::TimeLiteralExpression:
+                case SK::UnbasedUnsizedLiteralExpression:
+                case SK::StringLiteralExpression:
+                case SK::CastExpression:
+                case SK::SignedCastExpression:
+                case SK::ConcatenationExpression:
+                case SK::MultipleConcatenationExpression:
+                case SK::ScopedName:
+                case SK::MemberAccessExpression:
+                case SK::UnaryLogicalNotExpression:
+                case SK::UnaryBitwiseAndExpression:
+                case SK::UnaryBitwiseOrExpression:
+                case SK::UnaryBitwiseXorExpression:
+                case SK::UnaryBitwiseNandExpression:
+                case SK::UnaryBitwiseNorExpression:
+                case SK::UnaryBitwiseXnorExpression:
+                case SK::EqualityExpression:
+                case SK::InequalityExpression:
+                case SK::CaseEqualityExpression:
+                case SK::CaseInequalityExpression:
+                case SK::LessThanExpression:
+                case SK::LessThanEqualExpression:
+                case SK::GreaterThanExpression:
+                case SK::GreaterThanEqualExpression:
+                case SK::LogicalAndExpression:
+                case SK::LogicalOrExpression:
+                    return true;
+                case SK::InvocationExpression: {
+                    // a system call ($clog2, $bits, $signed: golden OV/o23,
+                    // o24, o39); a user function is not measured
+                    const syntax::ExpressionSyntax* l = e->as<syntax::InvocationExpressionSyntax>().left.get();
+                    return l && l->kind == SK::SystemName;
+                }
+                case SK::UnaryMinusExpression:
+                case SK::UnaryPlusExpression:
+                case SK::UnaryBitwiseNotExpression:
+                    return szOk(e->as<syntax::PrefixUnaryExpressionSyntax>().operand, sc, depth + 1);
+                case SK::AddExpression: {
+                    const auto& be = e->as<syntax::BinaryExpressionSyntax>();
+                    return szOk(be.left, sc, depth + 1) && szOk(be.right, sc, depth + 1) &&
+                           unsz(be.left, sc, depth + 1) == 0 && unsz(be.right, sc, depth + 1) == 0;
+                }
+                case SK::ConditionalExpression: {
+                    const auto& ce = e->as<syntax::ConditionalExpressionSyntax>();
+                    auto lit = [](const syntax::ExpressionSyntax* x) -> std::string_view {
+                        while (x && x->kind == SK::ParenthesizedExpression)
+                            x = x->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                        if (!x || x->kind != SK::IntegerVectorExpression)
+                            return {};
+                        return x->as<syntax::IntegerVectorExpressionSyntax>().size.rawText();
+                    };
+                    const auto a = lit(ce.left), b = lit(ce.right);
+                    return !a.empty() && a == b;
+                }
+                case SK::IdentifierName: {
+                    if (!sc)
+                        return false;
+                    const ast::Symbol* s =
+                        sc->lookupName(e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                    if (!s || s->kind != ast::SymbolKind::Parameter)
+                        return s != nullptr;  // an enum constant, a genvar (RF/r06, LC/l09)
+                    const auto& p = s->as<ast::ParameterSymbol>();
+                    if (auto d = p.getDeclaredType())
+                        if (auto t = d->getTypeSyntax())
+                            if (t->kind != SK::ImplicitType ||
+                                !t->as<syntax::ImplicitTypeSyntax>().dimensions.empty() ||
+                                t->as<syntax::ImplicitTypeSyntax>().signing.valid())
+                                return true;  // typed: its declared width
+                    const auto* psc = p.getParentScope();
+                    if (psc && psc->asSymbol().kind == ast::SymbolKind::InstanceBody) {
+                        const auto& pib = psc->asSymbol().as<ast::InstanceBodySymbol>();
+                        if (dpSetter538(pib, p))
+                            return false;
+                        if (const auto* pa2 = instOvActual487(pib, p))
+                            return szOk(pa2,
+                                        pib.parentInstance ? pib.parentInstance->getParentScope()
+                                                           : nullptr,
+                                        depth + 1);
+                    }
+                    return szOk(paramDefaultSyn(p), psc, depth + 1);
+                }
+                default:
+                    return false;
+            }
+        };
+        // a negation nested in the actual whose UNSIGNED result no sized
+        // cast bounds (`$unsigned(-3)`): Surelog's evaluator works it in 64
+        // bits (golden r11u586 OV/v71 UINT:18446744073709551613 at 64) where
+        // slang works it at 32 -- abstain (in the integer arm below); a
+        // negation at the top (`-5`, `-'d5`, `-4'd3`), a signed result
+        // (`$signed(-5)`, v11u586 AO/a09) and a cast (`8'(-1)`, v11u532
+        // CM/c41) are taken
+        bool nestedNeg = false;
+        bool castTop = false;
+        {
+            const slang::syntax::SyntaxNode* top = act;
+            while (top && (top->kind == slang::syntax::SyntaxKind::ParenthesizedExpression ||
+                           top->kind == slang::syntax::SyntaxKind::UnaryMinusExpression ||
+                           top->kind == slang::syntax::SyntaxKind::UnaryPlusExpression))
+                top = top->kind == slang::syntax::SyntaxKind::ParenthesizedExpression
+                          ? (const slang::syntax::SyntaxNode*)top
+                                ->as<slang::syntax::ParenthesizedExpressionSyntax>().expression
+                          : (const slang::syntax::SyntaxNode*)top
+                                ->as<slang::syntax::PrefixUnaryExpressionSyntax>().operand;
+            std::function<bool(const slang::syntax::SyntaxNode*)> negIn =
+                [&](const slang::syntax::SyntaxNode* n) -> bool {
+                if (!n)
+                    return false;
+                if (n->kind == slang::syntax::SyntaxKind::UnaryMinusExpression)
+                    return true;
+                for (size_t i = 0; i < n->getChildCount(); i++)
+                    if (negIn(n->childNode(i)))
+                        return true;
+                return false;
+            };
+            nestedNeg = negIn(top);
+            castTop = top && top->kind == slang::syntax::SyntaxKind::CastExpression;
+        }
+        const int u = unsz(act, actScope, 0);
+        if (u < 0) {
+            lawTrace(615, "§ untypedOvValueSize615", "abstain " + std::string(ps.name));
+            continue;
+        }
+        const auto& cv = ps.getValue();
+        std::string val(c->VpiValue());
+        const bool isU = val.rfind("UINT:", 0) == 0, isI = val.rfind("INT:", 0) == 0;
+        int size = c->VpiSize();
+        std::optional<uint64_t> newU;  // the unmasked value, when ours was masked
+        if (u == 1)
+            size = -1;
+        else if (cv.isInteger()) {
+            const auto& sv = cv.integer();
+            if (sv.hasUnknown())
+                continue;
+            if (nestedNeg && !castTop && !sv.isSigned()) {
+                lawTrace(615, "§ untypedOvValueSize615", "abstainNestedNeg " + std::string(ps.name));
+                continue;
+            }
+            if (fixOn(615, "R11V615_OPSIZE_OFF") && !szOk(act, actScope, 0)) {
+                lawTrace(615, "§ untypedOvValueSize615", "abstainOpSize " + std::string(ps.name));
+                continue;
+            }
+            auto av = sv.as<uint64_t>();
+            if (sv.isSigned() && sv.isNegative())
+                av = sv.as<int64_t>() ? std::optional<uint64_t>((uint64_t)*sv.as<int64_t>())
+                                      : std::nullopt;
+            size = (int)sv.getBitWidth();
+            if (size > 32 && (isU || isI) && av) {
+                const bool fits = sv.isSigned() && sv.isNegative()
+                                      ? (int64_t)*av >= INT32_MIN
+                                      : *av <= 0xFFFFFFFFULL;
+                if (fits)
+                    size = 32;
+            }
+            // ours masked a non-negative override to the default's width:
+            // our digits are slang's value modulo 2^(our size); any other
+            // difference is another face (`-4'd3` INT:-3, `16'(~4'h1)` 14
+            // where slang reads 65534) and keeps our value
+            const std::string dg = val.substr(val.find(':') + 1);
+            const int osz = c->VpiSize();
+            if ((isU || isI) && av && !(sv.isSigned() && sv.isNegative()) &&
+                std::string_view(dec) == dg && !dg.empty() && dg.size() <= 20 &&
+                dg.find_first_not_of("0123456789") == std::string::npos &&
+                dg != std::to_string(*av) && osz > 0 && osz < 64 &&
+                std::stoull(dg) == (*av & ((1ULL << osz) - 1)))
+                newU = *av;
+        }
+        else if (cv.isReal()) {
+            // a real override (`.R(2.0)` over `R = 1.5`) reads as its integer
+            // value, 64 bits wide in the evaluator and sized 32 when it fits:
+            // golden r11u582 OR/o09 and v11u582 OV/o42 UINT:2 at 32 where
+            // ours read 64 (US/u16_real already 32)
+            if (!(isU || isI))
+                continue;
+            const std::string d = val.substr(val.find(':') + 1);
+            if (d.empty() || d.size() > 19 || d.find_first_not_of("0123456789") != std::string::npos)
+                continue;
+            size = std::stoull(d) <= 0xFFFFFFFFULL ? 32 : 64;
+        }
+        else
+            continue;
+        if (size == c->VpiSize() && !newU)
+            continue;
+        lawTrace(615, "§ untypedOvValueSize615",
+                 std::string(ps.name) + " " + val + " " + std::to_string(c->VpiSize()) + " -> " +
+                     (newU ? std::to_string(*newU) + " " : std::string()) + std::to_string(size));
+        if (newU) {
+            c->VpiValue(val.substr(0, val.find(':') + 1) + std::to_string(*newU));
+            c->VpiDecompile(std::to_string(*newU));
+        }
+        c->VpiSize(size);
+    }
+    untypedOvRows615().clear();
     // § octUnszElabRespell423 (EmitHelpers.h): after the 106 drain sized the
     // copy at -1, respell its value as the decimal UINT.
     // § octRespellIdOrder608 (v11u608) — an order that does not reach the

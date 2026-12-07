@@ -1598,7 +1598,7 @@ UnsizedConstantParameterInInstance,IDENTICAL,OK,OK,31,31,,
 UnsizedConstantsParameterParsing,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 UnsizedConstantsParsing,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 untyped_param_override_width,IDENTICAL,OK,OK,1,1,,
-untyped_param_unsized_override,DIVERGENT,OK,OK,5,1,nohier il synth,----------------------------------------------
+untyped_param_unsized_override,IDENTICAL,OK,OK,5,5,,
 valueless_param_ref_not_a_signal,STATUS_DIFF,OK,READ_FAIL,20,0,,
 var_decl_in_block,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 var_port_packed_dim,IDENTICAL,OK,OK,65,65,,

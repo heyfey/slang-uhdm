@@ -1,0 +1,12 @@
+# Clause table of the verifier's fixes of pass 615 (fix-one-test §5); the
+# implementer's clauses are tools/probe/r11u615repro/CLAUSES (kept, one line
+# narrowed).  <law> | B | clause | case | case   or   <law> | A | clause | residue case
+untypedOvValueSize615 | B | the width of slang's type only for a form Surelog's evaluator sizes alike: `+` of two sized operands (the larger size) | tests/probe/v11u615repro/cases/OQ/q01_add | tests/probe/v11u615repro/cases/OQ/q02_sub
+untypedOvValueSize615 | B | not `*` (nor `-`, `/`, `%`, `**`, the shifts, bitwise and, or, xor: Surelog's evaluator writes 64, fits 32) | tests/probe/v11u615repro/cases/OQ/q01_add | tests/probe/v11u615repro/cases/OQ/q03_mul
+untypedOvValueSize615 | A | an operator Surelog sizes at 64 over a default with a typespec (golden 32; the base's adjustSize keeps 4) | tools/probe/v11u615repro/cases/OV/o44_mul_sized
+untypedOvValueSize615 | A | a conditional whose branches are not two sized literals of one width (golden keeps the SELECTED branch's size) | tools/probe/v11u615repro/cases/OQ/q05_tern_mixed
+untypedOvValueSize615 | A | `+` with an unsized based operand (golden keeps the other operand's size) | tools/probe/v11u615repro/cases/OQ/q06_add_unsz
+untypedOvValueSize615 | B | an unsized based literal other than Surelog's `'b0` / `'b1` lexer tokens: -1 | tests/probe/v11u615repro/cases/OQ/q07_ub101 | tools/probe/v11u615repro/cases/OQ/q08_ub1
+untypedOvValueSize615 | A | the `'b0` / `'b1` tokens (golden 1'b1 at 1; `-'b1` INT:-1 at 32) | tools/probe/v11u615repro/cases/OQ/q08_ub1
+untypedOvValueSize615 | A | a scoped reference `pk::P` is not followed to an unsized based value (golden -1) | tools/probe/v11u615repro/cases/RF/r04_pkg_untyped_ud
+unitFileTypeNoNet615 | B | the module's file after include resolution (an `include`d typedef or import sits in the includer's file; another file on the command line does not) | tools/probe/v11u615repro/cases/UM/m01_include_td | tools/probe/r11u615repro/cases/UN/n11_other_file

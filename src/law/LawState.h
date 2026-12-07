@@ -1737,4 +1737,19 @@ inline const void*& declArrGenBlk613() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 615
+// § untypedOvValueSize615's record (r11u615, R11U615_UNTYPEDOVSZ_OFF; law in
+// ParamEmit drainUnsizedBasedRhs106): the elaborated param_assign row of an
+// UNTYPED parameter an instantiation or a defparam overrides, its parameter
+// symbol (slang ParameterSymbol) and its instance body, drained last.
+struct UntypedOvRow615 {
+    UHDM::param_assign* pa = nullptr;
+    const void* ps = nullptr;
+    const void* body = nullptr;
+};
+inline std::vector<UntypedOvRow615>& untypedOvRows615() {
+    static std::vector<UntypedOvRow615> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

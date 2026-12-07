@@ -3197,8 +3197,8 @@ UnsizedConstantsParsing,default,CMP_EQUAL,,,equal
 UnsizedConstantsParsing,testflags,CMP_EQUAL,,,equal
 untyped_param_override_width,default,CMP_EQUAL,,,equal
 untyped_param_override_width,testflags,CMP_EQUAL,,,equal
-untyped_param_unsized_override,default,CMP_NOTEQUAL,decompile:,,
-untyped_param_unsized_override,testflags,CMP_NOTEQUAL,decompile:,,
+untyped_param_unsized_override,default,CMP_EQUAL,,,equal
+untyped_param_unsized_override,testflags,CMP_EQUAL,,,equal
 valueless_param_ref_not_a_signal,default,CMP_NOTEQUAL,decompile:,,
 valueless_param_ref_not_a_signal,testflags,CMP_NOTEQUAL,decompile:,,
 var_decl_in_block,default,CMP_NOTEQUAL,decompile:,,

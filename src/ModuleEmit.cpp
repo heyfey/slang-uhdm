@@ -20365,6 +20365,74 @@ void UhdmExporter::collectTypeParamLateBindNets37(
                            sym->kind == SymbolKind::Variable ||
                            sym->kind == SymbolKind::Port);
         };
+        // § unitFileTypeNoNet615 (r11u615, R11U615_UNITTYPENONET_OFF; grid
+        // tools/probe/r11u615repro/cases/UN, cases tests/probe/r11u615repro)
+        // — Surelog v1.95 3417f6099a (UhdmWriter.cpp:3990-3993,
+        // `lateBinding`): before minting the implicit net it asks the
+        // MODULE'S FILE for a data type of the name (`fC->getDataType`), and
+        // the file's map holds the types declared at file level ($unit
+        // typedefs, CompileHelper.cpp:704) and the types and classes a
+        // file-level `import` brings (CompileHelper.cpp:160-180).  So a
+        // type-parameter default naming such a type mints nothing any more:
+        // golden UN/n01 ($unit struct), n06 (enum), n07 (vector), n08 (a
+        // body `localparam type`), n09 (uninstantiated), n02 / n04 (a $unit
+        // wildcard / explicit import), n10 (a package class through a $unit
+        // import).  A type declared or imported in ANOTHER file is not in
+        // that file's map (abstains: the clause keeps the mint).
+        auto fileType615 = [&](std::string_view nm) {
+            if (!lawOn(615, "R11U615_UNITTYPENONET_OFF"))
+                return false;
+            const Symbol* sym = body.lookupName(nm);
+            if (!sym || (!sym->isType() && sym->kind != SymbolKind::GenericClassDef))
+                return false;
+            const auto* sc = sym->getParentScope();
+            // v11u615 fix (R11V615_INCROOT_OFF): Surelog's "file" is the
+            // preprocessed file, so a typedef or an `import` an `include
+            // brings sits in the includer's map (golden v11u615 UM/m01, m02:
+            // no net, where the bare buffer comparison kept it): compare the
+            // buffers the includes resolve to
+            const auto* sm615 = comp.getSourceManager();
+            const bool incRoot = fixOn(615, "R11V615_INCROOT_OFF");
+            auto rootBuf = [&](slang::BufferID b) {
+                if (!incRoot || !sm615)
+                    return b;
+                for (int guard = 0; guard < 64 && b.valid(); guard++) {
+                    auto up = sm615->getIncludedFrom(b);
+                    if (up == slang::SourceLocation::NoLocation || !up.buffer().valid())
+                        break;
+                    if (sm615->isMacroLoc(up))
+                        up = sm615->getFullyExpandedLoc(up);
+                    if (up == slang::SourceLocation::NoLocation || !up.buffer().valid())
+                        break;
+                    b = up.buffer();
+                }
+                return b;
+            };
+            const auto modBuf = rootBuf(def.location.buffer());
+            if (!sc)
+                return false;
+            bool hit = false;
+            // a $unit CLASS is not in the file's data-type map: it still
+            // mints (golden UN/n05 keeps `logic_net work@child.C`)
+            if (sc->asSymbol().kind == SymbolKind::CompilationUnit)
+                hit = sym->kind == SymbolKind::TypeAlias && rootBuf(sym->location.buffer()) == modBuf;
+            else if (sc->asSymbol().kind == SymbolKind::Package)
+                if (const auto* cu = def.getParentScope();
+                    cu && cu->asSymbol().kind == SymbolKind::CompilationUnit)
+                    for (auto& mb : cu->members()) {
+                        if (rootBuf(mb.location.buffer()) != modBuf)
+                            continue;
+                        if (mb.kind == SymbolKind::WildcardImport &&
+                            mb.as<WildcardImportSymbol>().getPackage() == &sc->asSymbol())
+                            hit = true;
+                        else if (mb.kind == SymbolKind::ExplicitImport &&
+                                 mb.as<ExplicitImportSymbol>().importedSymbol() == sym)
+                            hit = true;
+                    }
+            if (hit)
+                lawTrace(615, "§ unitFileTypeNoNet615", std::string(def.name) + " " + std::string(nm));
+            return hit;
+        };
 
         // v11u37 GATE A — a NESTED definition writes its own late-binding list,
         // never the enclosing module's.  MEASURED (v-grid c4): a `parameter
@@ -20408,7 +20476,7 @@ void UhdmExporter::collectTypeParamLateBindNets37(
                             auto& idn = nt.name->as<IdentifierNameSyntax>();
                             auto nm = idn.identifier.valueText();
                             if (!nm.empty() && !ownScope37(nm) &&
-                                !declaredSignal37(nm))
+                                !declaredSignal37(nm) && !fileType615(nm))
                                 add37(&def, nm, idn.sourceRange());
                         }
                     }
