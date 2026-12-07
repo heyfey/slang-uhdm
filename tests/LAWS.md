@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3931. Cases in the gate: 42467, tied to one law 41216, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3250;
+Laws with a commit on this branch: 3252;
 laws with cases in the gate: 2923.
 
 ## 1. Laws
@@ -17656,7 +17656,7 @@ laws with cases in the gate: 2923.
 - also mentioned by: r11u230map
 
 ### `lateBinderOnlyRepointsUnbound609`
-- commits: none on this branch
+- commits: 6908f6637
 - pass: r11u609repro (verified by v11u609repro)
 - switches: R11U609_EARLYBOUND_OFF R11U609_LOCALDECL_OFF
 - source: src/ExprEmit.cpp(4) src/StmtEmit.cpp(3)
@@ -20995,7 +20995,7 @@ laws with cases in the gate: 2923.
 - also mentioned by: r11u162verify
 
 ### `nonAnsiLocalsAreTheSubroutines609`
-- commits: none on this branch
+- commits: 6908f6637
 - pass: r11u609repro (verified by v11u609repro)
 - switches: R11U609_EARLYBOUND_OFF R11U609_LOCALDECL_OFF R11U609_NONANSI_OFF R11U609_OFF
 - source: src/StmtEmit.cpp(3)
