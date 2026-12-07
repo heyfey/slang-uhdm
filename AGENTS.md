@@ -43,6 +43,7 @@ gate on any machine.
 | `tests/sweep.sh`, `scripts/*.py` | the five-stage gate and its harnesses |
 | `scripts/setup_svtests.sh` | prepares the sv-tests checkout of the fifth stage (pinned commit, generated tests) |
 | `scripts/census.py`, `scripts/fence.py` | the first-divergence census of a sweep; the filter that keeps fenced tests out of any list |
+| `scripts/content_scan.sh` | our databases of one sweep against our databases of a control sweep: the rows whose content a change moved, open rows included |
 | `results/golden_*.csv`, `results/downstream_uhdm2rtlil.csv` | the committed baselines |
 | `tests/probe/<pass>/.../dut.sv` + `LAW` | the probe cases (one law each), stage one of the gate |
 | `tools/probe/<pass>repro/` | per-pass evidence: README, grid scripts, measurements, residue cases |

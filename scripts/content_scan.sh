@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# content_scan.sh <sweep dir> <control sweep dir> <out file> [jobs]
+#
+# What a landing moved that no verdict shows. A gate reads a row's status
+# against golden: a row that is not equal before and after a change reads the
+# same, whatever the change did to it. This scan compares OUR database of every
+# row of one sweep with OUR database of the same row in a control sweep (the
+# sweep of the head the change stands on): for every pair whose bytes differ,
+# uhdm-strictcmp judges control against sweep, and the verdict is written as
+#
+#     <verdict> <stage>/<path of the database>
+#
+# STRICT_EQUAL is a pair that differs in bytes only (ids, the symbol table's
+# order). Any other verdict is content the change moved: in an equal row the
+# gate shows it too; in an open row only this scan does, and each such pair is
+# read against golden before the change lands (land-change, step 3).
+#
+# Both arguments are --workdir directories of tests/sweep.sh runs that kept
+# their databases (probe, surelog, uhdm2rtlil, svtests). The scan is a
+# harness run over every row: start it through scripts/sweep_lock.sh. Fenced
+# tests are left out by scripts/fence.py.
+set -u
+[ $# -ge 3 ] || { echo "usage: $0 <sweep dir> <control sweep dir> <out file> [jobs]" >&2; exit 2; }
+A=$(realpath "$1"); B=$(realpath "$2"); OUT=$3; JOBS=${4:-6}
+ROOT=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
+S=${UHDM_STRICTCMP:-$ROOT/build/uhdm-strictcmp}
+[ -x "$S" ] || { echo "content_scan: no uhdm-strictcmp at $S" >&2; exit 2; }
+one() {
+    r=$1
+    [ -f "$B/$r" ] || { echo "ONLY_SWEEP $r"; return; }
+    cmp -s "$A/$r" "$B/$r" && return
+    v=$(timeout 1800 "$S" "$B/$r" "$A/$r" 2>&1 | tail -n 1 | cut -c1-60)
+    echo "${v:-NO_VERDICT} $r"
+}
+export -f one; export A B S
+stages=$(cd "$A" && ls -d probe surelog uhdm2rtlil svtests 2>/dev/null)
+(cd "$A" && find $stages -name '*.uhdm' ! -path '*/slpp_all/*' ! -name 'surelog.uhdm' ! -name 'golden.uhdm') \
+    | python3 "$ROOT/scripts/fence.py" | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
+echo "pairs with different bytes: $(wc -l < "$OUT")"
+awk '{print $1}' "$OUT" | sort | uniq -c
+n=$(grep -cv '^STRICT_EQUAL' "$OUT")
+echo "content moved: $n"
+[ "$n" = 0 ]

@@ -107,7 +107,13 @@ equal database, and a downstream verdict can move only on a uhdm2rtlil
 row whose database bytes moved. When the pass moves the bytes of rows
 that stay not equal, name them in your report and read each against
 golden (toward or away, line by line on the dumps): that is where a
-downstream verdict could move. Regenerate `tests/LAWS.md` after your last README
+downstream verdict could move, and where a law moves an object away from
+golden with no verdict showing it. `scripts/content_scan.sh <your gate's
+directory> <a sweep directory of the base binary> <out>` (through the
+sweep lock) lists them: every row whose database differs in CONTENT from
+the base binary's; the master keeps a sweep of the base (the control).
+Every listed row that the pass did not name as a mover is read against
+golden; a pass that claims to move no content needs the list empty. Regenerate `tests/LAWS.md` after your last README
 edit and before the run (a stale index fails it for nothing). Ship `/tmp/r11u<N>.verified.patch` = `git diff <base>`
 of the fixed tree.
 

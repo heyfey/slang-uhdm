@@ -107,6 +107,26 @@ directory path, sort (order-blind), diff. Scoreboard/default flips order
 between runs and is attributed only this way. Re-run the largest rows three
 times from their `cmds.txt` command; all hashes agree.
 
+Then the content scan, over all four stages that keep databases (the byte
+comparison above does not reach the probe set and sv-tests, and a byte
+mover is not yet a content mover):
+
+    SWEEP_LANDING=1 scripts/sweep_lock.sh scripts/content_scan.sh /tmp/int<N> /tmp/<control> /tmp/int<N>.content.txt
+
+It judges our database of every row against our database of the same row
+in the control sweep with `uhdm-strictcmp`. A pair that is not
+`STRICT_EQUAL` is content the patch moved. In a row that is equal the
+gate shows it; in an OPEN row (not equal before and after) nothing else
+does, and that is where a law moves an object away from golden unseen.
+Every such pair is a row the pass named as a mover, or it is read against
+golden (`uhdm-dump` of golden, control and patched at the objects that
+moved) before anything lands: toward golden with the law's rule, or the
+patch goes back to its verifier with the row. A pass that claims to move
+no content (an order fix, a refactor of exporter logic) lands only with
+this count at zero. (Pass 608, an order fix, passed the full gate with no
+mover and bound six typespec references away from golden in one open
+uhdm2rtlil row and in Tnoc; this scan found them, the gate could not.)
+
 ## 4. Promote and index
 
 - Converted Surelog or uhdm2rtlil rows: edit the exact row in
