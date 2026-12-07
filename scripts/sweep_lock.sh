@@ -14,24 +14,34 @@
 # cannot be overtaken, so a landing gate stood behind every agent that was
 # already queued (measured: 45 minutes behind three of them), and the fix
 # reached the branch that much later. A poller steps back while the flag is
-# up. A flag older than two hours is a landing that died while it waited; it
-# is ignored.
+# up. The flag holds the process id of the gate that raised it: a flag whose
+# process is gone is a landing that was stopped while it waited, and the
+# first poller that sees it removes it (measured: a stopped landing gate left
+# its flag up and every agent's sweep stood still for 30 minutes). A flag
+# older than two hours is ignored whatever it holds.
 set -u
 D=${SWEEP_LOCK_DIR:?set SWEEP_LOCK_DIR to the lock directory all agents of this machine share}
 [ $# -gt 0 ] || { echo "usage: SWEEP_LOCK_DIR=<dir> [SWEEP_LANDING=1] $0 <command...>" >&2; exit 2; }
 if [ -n "${SWEEP_LANDING:-}" ]; then
-    touch "$D/landing.wait"
+    echo $$ > "$D/landing.wait"   # exec keeps this process id while it waits
     exec flock "$D/heavy.lock" sh -c 'rm -f "$0/landing.wait"; exec "$@"' "$D" "$@"
 fi
 # The pollers go in the order they came: each leaves a ticket named by its
 # arrival time, and only the oldest ticket of a live process tries the lock.
 # Without it the lock went to whichever poller woke first (measured: one
 # gate waited 60 minutes while three later ones ran).
+landing_up() {
+    [ -n "$(find "$D/landing.wait" -mmin -120 2>/dev/null)" ] || return 1
+    p=$(cat "$D/landing.wait" 2>/dev/null)
+    [ -z "$p" ] && return 0            # raised by an older wrapper: no id to check
+    kill -0 "$p" 2>/dev/null && return 0
+    rm -f "$D/landing.wait"; return 1
+}
 Q="$D/queue"; mkdir -p "$Q"
 T="$(date +%s%N).$$"; : > "$Q/$T"; trap 'rm -f "$Q/$T"' EXIT
 exec 9>>"$D/heavy.lock"
 while :; do
-    while [ -n "$(find "$D/landing.wait" -mmin -120 2>/dev/null)" ]; do sleep 20; done
+    while landing_up; do sleep 20; done
     first=
     for t in $(ls "$Q" | sort); do
         if kill -0 "${t##*.}" 2>/dev/null; then first=$t; break; fi
