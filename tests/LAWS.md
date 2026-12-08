@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4032. Cases in the gate: 44546, tied to one law 43295, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3339;
+Laws with a commit on this branch: 3343;
 laws with cases in the gate: 2980.
 
 ## 1. Laws
@@ -2011,7 +2011,7 @@ laws with cases in the gate: 2980.
 - also mentioned by: r11u38repro r11u626repro
 
 ### `caFoldEncLogSize626`
-- commits: none on this branch
+- commits: 3f7f7ad94
 - pass: r11u626repro (verified by v11u626repro)
 - switches: R11U626_LOGSIZE_OFF R11U626_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -14021,7 +14021,7 @@ laws with cases in the gate: 2980.
 - also mentioned by: r11u319repro
 
 ### `genTernArmReduced626`
-- commits: none on this branch
+- commits: 3f7f7ad94
 - pass: r11u626repro (verified by v11u626repro)
 - switches: R11U626_LOGSIZE_OFF R11U626_OFF R11U626_TERNARMREDUCED_OFF
 - source: src/ModuleEmit.cpp(7)
@@ -14029,7 +14029,7 @@ laws with cases in the gate: 2980.
 - cases in the evidence (tools/probe/): r11u626repro/cases/N/n07_bitneg8/dut.sv? r11u626repro/cases/P/p14_net_namesake_add/dut.sv? r11u626repro/cases/P/p14_net_namesake_lit/dut.sv? r11u626repro/cases/P/p17_implicit_net_lit/dut.sv? r11u626repro/cases/T/t24_bitneg32/dut.sv? r11u626repro/cases/T/t25_bitneg8/dut.sv? r11u626repro/cases/T/t35_repl/dut.sv? r11u626repro/cases/T/t39_inside_f/dut.sv? r11u626repro/cases/T/t40_param_k/dut.sv? r11u626repro/cases/T/t41_param_ps/dut.sv? r11u626repro/cases/T/t42_enum/dut.sv? r11u626repro/cases/T/t43_cast16/dut.sv? r11u626repro/cases/V/bit8_sdec8/dut.sv? r11u626repro/cases/V/int_sdec8/dut.sv? r11u626repro/cases/V/w1_sdec8/dut.sv? r11u626repro/cases/V/w32_sdec8/dut.sv? r11u626repro/cases/V/w4_sdec8/dut.sv? r11u626repro/cases/V/w64_sdec8/dut.sv? r11u626repro/cases/V/w8_sdec8/dut.sv? r11u626repro/cases/W/st_lit/dut.sv? r11u626repro/cases/W/st_logand/dut.sv? v11u626repro/cases/B/b05_unszhex_w8/dut.sv? v11u626repro/cases/B/b06_unszdec_w8/dut.sv? v11u626repro/cases/B/b07_unszbin_w8/dut.sv? v11u626repro/cases/B/b08_lcond/dut.sv? v11u626repro/cases/B/b10_pkcond/dut.sv? v11u626repro/cases/B/b30_shex/dut.sv? v11u626repro/cases/B/bp01_genvar/dut.sv? v11u626repro/cases/B/bp02_child_ovr2/dut.sv? v11u626repro/cases/B/bp04_elem/dut.sv? v11u626repro/cases/B/bp07_nest3/dut.sv? v11u626repro/cases/B/bp08_iface/dut.sv? v11u626repro/cases/B/bp09_enumcond/dut.sv? v11u626repro/cases/L/l03_nest3_anc_add/dut.sv? v11u626repro/cases/L/l03_nest3_anc_fls/dut.sv? v11u626repro/cases/L/l03_nest3_anc_lit/dut.sv? v11u626repro/cases/L/l07_elemsel_add/dut.sv? v11u626repro/cases/L/l07_elemsel_fls/dut.sv? v11u626repro/cases/L/l07_elemsel_lit/dut.sv? v11u626repro/cases/L/l08_concat_lhs_add/dut.sv? v11u626repro/cases/L/l08_concat_lhs_fls/dut.sv? v11u626repro/cases/L/l08_concat_lhs_lit/dut.sv? v11u626repro/cases/L/l09_struct_mem_add/dut.sv? v11u626repro/cases/L/l09_struct_mem_fls/dut.sv? v11u626repro/cases/L/l09_struct_mem_lit/dut.sv? v11u626repro/cases/L/l14_unpacked_elem_add/dut.sv? v11u626repro/cases/L/l14_unpacked_elem_fls/dut.sv? v11u626repro/cases/L/l14_unpacked_elem_lit/dut.sv? v11u626repro/cases/N/n03_mod_logand/dut.sv? v11u626repro/cases/N/n04_mod_tern_logor/dut.sv? v11u626repro/cases/N/n08_param_logand/dut.sv? v11u626repro/cases/Q/q02_anc_var_mod/dut.sv? v11u626repro/cases/Q/q04_anc_net_mod/dut.sv? v11u626repro/cases/Q/q08_bound_unszdec/dut.sv? v11u626repro/cases/Q/q10_unb_str16/dut.sv? v11u626repro/cases/Q/q12_var_sel/dut.sv? v11u626repro/cases/U/u10_string/dut.sv? v11u626repro/cases/U/u13_shex8/dut.sv? v11u626repro/cases/U/u17_add_65_8/dut.sv? v11u626repro/cases/U/u19_redand/dut.sv? v11u626repro/cases/U/u23_bits_type/dut.sv? v11u626repro/cases/U/u27_real/dut.sv? v11u626repro/cases/U/u30_xor/dut.sv? v11u626repro/cases/U/u38_cast_signed/dut.sv? v11u626repro/landing/u01_unsized_hex/dut.sv? v11u626repro/landing/u02_unsized_dec/dut.sv? v11u626repro/landing/u03_plain_assign_unsized_hex/dut.sv? v11u626repro/landing/u04_sized_hex/dut.sv? v11u626repro/landing/u05_plain_decimal/dut.sv? v11u626repro/landing/u06_cond_zero_literal/dut.sv? v11u626repro/landing/u07_parenthesized/dut.sv? v11u626repro/landing/u08_ternary_as_operand/dut.sv? v11u626repro/landing/u09_two_ternaries/dut.sv? v11u626repro/landing/u10_ternary_in_concat/dut.sv? v11u626repro/landing/u11_same_arms/dut.sv? v11u626repro/landing/u12_cond_expr_const/dut.sv? v11u626repro/landing/u13_cond_wide_literal/dut.sv? v11u626repro/landing/u14_arm_signal_selected/dut.sv? v11u626repro/landing/u15_arm_signal_unselected/dut.sv? v11u626repro/landing/u16_cond_signal/dut.sv? v11u626repro/landing/u17_target_8_arm_8/dut.sv? v11u626repro/landing/u18_target_8_arm_32/dut.sv? v11u626repro/landing/u19_target_64_arm_8/dut.sv? v11u626repro/landing/u20_logand_in_ternary/dut.sv? v11u626repro/landing/u21_lognot_alone/dut.sv? v11u626repro/landing/u22_logor_three/dut.sv? v11u626repro/landing/u23_logand_signal/dut.sv? v11u626repro/landing/u24_cond_param/dut.sv? v11u626repro/landing/u25_two_assigns_two_vars/dut.sv? v11u626repro/landing/u26_genfor_literal/dut.sv? v11u626repro/landing/u27_genfor_cond_genvar/dut.sv? v11u626repro/landing/u28_child_twice/dut.sv? v11u626repro/landing/u29_bound_two_blocks/dut.sv? v11u626repro/landing/u30_bound_logand/dut.sv? v11u626repro/landing/u31_decl_assign_net/dut.sv? v11u626repro/landing/u32_bound_unsized_dec/dut.sv?
 
 ### `genTernBoundArmKept626`
-- commits: none on this branch
+- commits: 3f7f7ad94
 - pass: r11u626repro (verified by v11u626repro)
 - switches: R11U626_BOUNDARMKEPT_OFF R11U626_NETFOLD_OFF R11U626_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -14046,7 +14046,7 @@ laws with cases in the gate: 2980.
 - also mentioned by: r11u23repro
 
 ### `genTernNetFolds626`
-- commits: none on this branch
+- commits: 3f7f7ad94
 - pass: r11u626repro (verified by v11u626repro)
 - switches: R11U626_BOUNDARMKEPT_OFF R11U626_NETFOLD_OFF R11U626_OFF
 - source: src/ModuleEmit.cpp(2)
