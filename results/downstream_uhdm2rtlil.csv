@@ -1131,7 +1131,7 @@ param_struct_pattern_cast_child_const,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_table_elem_partsel,IDENTICAL,OK,OK,15,15,,
 param_test,IDENTICAL,OK,OK,8,8,,
 param_type_logic_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-param_unit_narrow_fold,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 3 common constant assignments match
+param_unit_narrow_fold,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_unpacked_array_elem_bound,IDENTICAL,OK,OK,10,10,,
 param_unpacked_struct_array,IDENTICAL,OK,OK,21,21,,
 param_unpacked_struct_array_default_pattern,SLANG_REJECT,,,,,,

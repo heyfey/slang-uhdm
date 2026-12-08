@@ -1,0 +1,3 @@
+module dut #(parameter [63:0] A = 1) (input [1:0] a, output [64:0] w);
+  assign w = {A, 1'b0};
+endmodule

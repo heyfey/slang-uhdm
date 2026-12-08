@@ -821,8 +821,8 @@ flipflop,default,CMP_EQUAL,,,equal
 flipflop,testflags,CMP_EQUAL,,,equal
 fmt_always_comb,default,CMP_EQUAL,,,equal
 fmt_always_comb,testflags,CMP_EQUAL,,,equal
-fold_one_bit_op_width,default,CMP_NOTEQUAL,decompile:,,
-fold_one_bit_op_width,testflags,CMP_NOTEQUAL,decompile:,,
+fold_one_bit_op_width,default,CMP_EQUAL,,,equal
+fold_one_bit_op_width,testflags,CMP_EQUAL,,,equal
 for_bound_struct_param,default,CMP_EQUAL,,,equal
 for_bound_struct_param,testflags,CMP_EQUAL,,,equal
 for_break,default,CMP_EQUAL,,,equal

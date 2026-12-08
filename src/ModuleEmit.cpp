@@ -61229,6 +61229,358 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             break;
                         }
             }
+            // § caConcatReduceOperands630 (r11u630, R11U630_CATREDUCE_OFF;
+            // grid tools/probe/r11u630repro/cases/K, uhdm2rtlil
+            // fold_one_bit_op_width) — the elaborated whole-Rhs concatenation
+            // is ExprEval::reduceExpr's vpiConcatOp arm (UHDM templates/
+            // ExprEval.cpp:5465-5772): writeCont_assign replaces the Rhs by
+            // the unlocated BIN constant it builds when every operand
+            // reduces to a constant, and keeps the operation when one does
+            // not.  A PARAMETER read reduces to its value like a literal
+            // (golden `{A, 1'b0}`, `{&EXT, !EXT, EXT == 1}` fold: the old
+            // "a parameter concat stays an operation" reading only held for
+            // a 64-bit operand); the arm aborts (`c1 = nullptr`) on
+            //   * an operand that does not reduce or is not reduced: a
+            //     nested concatenation, a part-select (the constantOperands
+            //     gate, ExprEval.cpp:4496-4520), a signal;
+            //   * an INT / UINT operand of 64 bits in a concat of more than
+            //     one operand (ExprEval.cpp:5586-5631): an unsized decimal,
+            //     a `longint` parameter, and every operator whose reduce
+            //     returns a 64-bit integer: `-` `*` `/` `%` `**` `&` `|` `^`
+            //     `<<` `>>` (ExprEval.cpp:4529-5300), `$bits`, `$clog2`.
+            // Sizes of what folds: a sized literal its width, a parameter its
+            // type's width, `!` and the reductions and the comparisons and
+            // `&&` `||` 1, `~` and unary `-` the operand's, `+` the larger
+            // operand's, `N'(x)` N, a bit-select 1, `{n{x}}` n times x, a
+            // conditional its selected arm.  Anything else is not modelled
+            // and keeps the earlier decision (the generate-scope site and
+            // the function-call operand are abstentions, see the README).
+            if (topView &&
+                stripImplicitConv(ae.right()).kind ==
+                    ExpressionKind::Concatenation &&
+                lawOn(630, "R11U630_CATREDUCE_OFF")) {
+                struct M630 {
+                    int k;        // 1 reduces to a constant, -1 aborts, 0 unknown
+                    int64_t w;    // its vpiSize
+                    bool ik;      // an INT / UINT constant
+                    bool u = false;  // its size is not known (v630 below)
+                };
+                // Verifier fixes of pass 630 (v11u630), read once.
+                const bool vScope630 = fixOn(630, "R11V630_PSCOPE_OFF");
+                const bool vUntyped630 = fixOn(630, "R11V630_UNTYPED_OFF");
+                const bool vCastTern630 = fixOn(630, "R11V630_CASTTERN_OFF");
+                const bool vXz630 = fixOn(630, "R11V630_XZ_OFF");
+                ASTContext cx630(comp.getRoot(), LookupLocation::max);
+                std::function<M630(const Expression&, bool)> m630 =
+                    [&](const Expression& e0, bool direct) -> M630 {
+                    const Expression& e = stripImplicitConv(e0);
+                    const M630 unk{0, 0, false}, ab{-1, 0, false};
+                    auto intW = [&](const slang::ast::Type* t, int64_t& w,
+                                    bool& pre) {
+                        if (!t)
+                            return false;
+                        auto& ct = t->getCanonicalType();
+                        pre = ct.kind == SymbolKind::PredefinedIntegerType;
+                        bool vec = ct.kind == SymbolKind::ScalarType ||
+                                   (ct.kind == SymbolKind::PackedArrayType &&
+                                    ct.as<PackedArrayType>()
+                                            .elementType.getCanonicalType()
+                                            .kind == SymbolKind::ScalarType);
+                        if (!pre && !vec)
+                            return false;
+                        w = (int64_t)ct.getBitWidth();
+                        return w > 0;
+                    };
+                    switch (e.kind) {
+                    case ExpressionKind::IntegerLiteral: {
+                        auto& il = e.as<IntegerLiteral>();
+                        std::string r = rawText(e.sourceRange);
+                        if (il.isDeclaredUnsized)
+                            return r.find('\'') == std::string::npos
+                                       ? M630{1, 64, true}
+                                       : unk;
+                        return M630{1, (int64_t)il.getValue().getBitWidth(), false};
+                    }
+                    case ExpressionKind::NamedValue: {
+                        auto& sym = e.as<NamedValueExpression>().symbol;
+                        if (sym.kind != SymbolKind::Parameter)
+                            return sym.kind == SymbolKind::Variable ||
+                                           sym.kind == SymbolKind::Net
+                                       ? ab
+                                       : unk;
+                        // § caConcatReduceParamScope630v (v11u630,
+                        // R11V630_PSCOPE_OFF) — a parameter of a CLASS
+                        // (`C#(5)::M`) is not reduced: golden keeps the
+                        // operation (tools/probe/v11u630repro L/l25).  Only a
+                        // module's, a package's and the compilation unit's
+                        // parameters are modelled.
+                        if (vScope630) {
+                            auto* ps630 = sym.getParentScope();
+                            auto sk630 = ps630 ? ps630->asSymbol().kind
+                                               : SymbolKind::Unknown;
+                            if (sk630 != SymbolKind::InstanceBody &&
+                                sk630 != SymbolKind::Package &&
+                                sk630 != SymbolKind::CompilationUnit) {
+                                lawTrace(630, "§ caConcatReduceParamScope630v",
+                                         prefix + " " + std::string(sym.name));
+                                return unk;
+                            }
+                        }
+                        // § caConcatReduceUntypedParam630v (v11u630,
+                        // R11V630_UNTYPED_OFF) — an UNTYPED parameter (no
+                        // type, no signing, no range) holds the constant its
+                        // DEFAULT initializer reduces to, not one of slang's
+                        // type width: `A = 5` is UINT size 32 (folds), but
+                        // `A = -5`, `A = 2 + 3`, `A = 1 << 3`, `A = $clog2(16)`
+                        // are 64-bit integers (golden keeps; grid
+                        // tools/probe/v11u630repro B), `A = 'h5` has size -1
+                        // (golden writes BIN:0; not modelled).  The default
+                        // decides even under an override (default `-1`,
+                        // override `5`: golden keeps, O/o04), and an
+                        // overridden one's size follows rules not decoded
+                        // here (override `64'd5`: 32 bits; `-5` over a
+                        // default `4'd1`: kept, O/o12, O/o16): its SIZE is
+                        // unknown (u), so it only folds under an operator
+                        // whose result width does not read it.
+                        bool u630 = false;
+                        if (vUntyped630 && hasBareImplicitType(sym)) {
+                            auto& pa630 = sym.as<ParameterSymbol>();
+                            if (pa630.isOverridden())
+                                u630 = true;
+                            else {
+                                const Expression* in630 =
+                                    pa630.getDeclaredType()->getInitializer();
+                                if (!in630)
+                                    return unk;
+                                auto& ie630 = stripImplicitConv(*in630);
+                                bool plain630 =
+                                    ie630.kind == ExpressionKind::IntegerLiteral ||
+                                    ie630.kind == ExpressionKind::Concatenation ||
+                                    ie630.kind == ExpressionKind::Replication;
+                                if (ie630.kind == ExpressionKind::IntegerLiteral &&
+                                    ie630.as<IntegerLiteral>().isDeclaredUnsized &&
+                                    rawText(ie630.sourceRange).find('\'') !=
+                                        std::string::npos)
+                                    return unk;  // `'h5`: size -1
+                                if (!plain630) {
+                                    M630 im630 = m630(ie630, false);
+                                    if (im630.k != 1)
+                                        return unk;
+                                    if (im630.ik && im630.w == 64)
+                                        return M630{1, 64, true, im630.u};
+                                    u630 = im630.u;
+                                }
+                            }
+                        }
+                        int64_t w = 0;
+                        bool pre = false;
+                        if (!intW(e.type, w, pre))
+                            return unk;
+                        if (w == 64)
+                            return pre ? M630{1, 64, true, u630} : unk;
+                        return M630{1, w, pre, u630};
+                    }
+                    case ExpressionKind::UnaryOp: {
+                        auto& u = e.as<UnaryExpression>();
+                        M630 o = m630(u.operand(), false);
+                        if (o.k != 1)
+                            return o;
+                        switch (u.op) {
+                        case UnaryOperator::LogicalNot:
+                        case UnaryOperator::BitwiseAnd:
+                        case UnaryOperator::BitwiseOr:
+                        case UnaryOperator::BitwiseXor:
+                        case UnaryOperator::BitwiseNand:
+                        case UnaryOperator::BitwiseNor:
+                        case UnaryOperator::BitwiseXnor:
+                            return M630{1, 1, true};
+                        case UnaryOperator::BitwiseNot:
+                        case UnaryOperator::Minus:
+                            return M630{1, o.w, true, o.u};
+                        default:
+                            return unk;
+                        }
+                    }
+                    case ExpressionKind::BinaryOp: {
+                        auto& b = e.as<BinaryExpression>();
+                        M630 l = m630(b.left(), false), r = m630(b.right(), false);
+                        if (l.k == -1 || r.k == -1)
+                            return ab;
+                        if (l.k == 0 || r.k == 0)
+                            return unk;
+                        switch (b.op) {
+                        case BinaryOperator::Add:
+                            return M630{1, std::max(l.w, r.w), true, l.u || r.u};
+                        case BinaryOperator::Equality:
+                        case BinaryOperator::Inequality:
+                        case BinaryOperator::LessThan:
+                        case BinaryOperator::LessThanEqual:
+                        case BinaryOperator::GreaterThan:
+                        case BinaryOperator::GreaterThanEqual:
+                            return M630{1, 1, false};
+                        case BinaryOperator::LogicalAnd:
+                        case BinaryOperator::LogicalOr:
+                            return M630{1, 1, true};
+                        case BinaryOperator::Subtract:
+                        case BinaryOperator::Multiply:
+                        case BinaryOperator::Divide:
+                        case BinaryOperator::Mod:
+                        case BinaryOperator::Power:
+                        case BinaryOperator::BinaryAnd:
+                        case BinaryOperator::BinaryOr:
+                        case BinaryOperator::BinaryXor:
+                        case BinaryOperator::LogicalShiftLeft:
+                        case BinaryOperator::LogicalShiftRight:
+                        case BinaryOperator::ArithmeticShiftLeft:
+                        case BinaryOperator::ArithmeticShiftRight:
+                            return (l.w <= 64 && r.w <= 64)
+                                       ? M630{1, 64, true, l.u || r.u}
+                                       : unk;
+                        default:
+                            return unk;
+                        }
+                    }
+                    case ExpressionKind::ConditionalOp: {
+                        // § caConcatReduceCastTernAbstain630v (v11u630,
+                        // R11V630_CASTTERN_OFF) — a conditional or a size
+                        // cast operand is left to the passes that own those
+                        // folds (625: the ternary arm; 629: the size cast as
+                        // a leaf of the same fold): the earlier decision
+                        // stands, the base's bytes (named abstention, cells
+                        // tools/probe/v11u630repro C/p10, C/p11).
+                        if (vCastTern630)
+                            return unk;
+                        auto& c = e.as<ConditionalExpression>();
+                        if (c.conditions.size() != 1 || c.conditions[0].pattern)
+                            return unk;
+                        M630 cm = m630(*c.conditions[0].expr, false);
+                        if (cm.k != 1)
+                            return cm.k == -1 ? ab : unk;
+                        ConstantValue cv = tryEval557(cx630, *c.conditions[0].expr);
+                        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                            return unk;
+                        return m630((bool)(cv.integer() != 0) ? c.left() : c.right(),
+                                    false);
+                    }
+                    case ExpressionKind::Conversion: {
+                        if (vCastTern630)
+                            return unk;  // § caConcatReduceCastTernAbstain630v
+                        auto& cv = e.as<ConversionExpression>();
+                        if (cv.isImplicit())
+                            return unk;
+                        std::string r = rawText(e.sourceRange);
+                        auto q = r.find("'(");
+                        if (q == std::string::npos || q == 0 ||
+                            r.find_first_not_of("0123456789") != q)
+                            return unk;
+                        M630 o = m630(cv.operand(), false);
+                        if (o.k != 1)
+                            return o;
+                        int64_t n = std::stoll(r.substr(0, q));
+                        return n > 0 && n < 64 ? M630{1, n, true} : unk;
+                    }
+                    case ExpressionKind::Replication: {
+                        auto& rp = e.as<ReplicationExpression>();
+                        auto& in = stripImplicitConv(rp.concat());
+                        if (in.kind != ExpressionKind::Concatenation ||
+                            in.as<ConcatenationExpression>().operands().size() != 1)
+                            return unk;
+                        M630 o = m630(*in.as<ConcatenationExpression>().operands()[0],
+                                      false);
+                        if (o.k != 1)
+                            return o;
+                        ConstantValue n = tryEval557(cx630, rp.count());
+                        if (!n || !n.isInteger() || n.integer().hasUnknown())
+                            return unk;
+                        auto nn = n.integer().as<int64_t>();
+                        if (!nn || *nn <= 0)
+                            return unk;
+                        return M630{1, *nn * o.w, false, o.u};
+                    }
+                    case ExpressionKind::ElementSelect: {
+                        auto& es = e.as<ElementSelectExpression>();
+                        auto& v = stripImplicitConv(es.value());
+                        if (v.kind != ExpressionKind::NamedValue ||
+                            v.as<NamedValueExpression>().symbol.kind !=
+                                SymbolKind::Parameter ||
+                            !e.type || e.type->getBitWidth() != 1)
+                            return unk;
+                        int64_t w = 0;
+                        bool pre = false;
+                        if (!intW(v.type, w, pre) || w >= 64)
+                            return unk;
+                        ConstantValue ix = tryEval557(cx630, es.selector());
+                        if (!ix)
+                            return unk;
+                        return M630{1, 1, false};
+                    }
+                    case ExpressionKind::RangeSelect:
+                        return direct ? ab : unk;
+                    case ExpressionKind::Concatenation:
+                        return ab;
+                    case ExpressionKind::Call: {
+                        auto& ce = e.as<CallExpression>();
+                        if (!ce.isSystemCall())
+                            return unk;
+                        auto nm = ce.getSubroutineName();
+                        if (nm == "$bits" || nm == "$clog2")
+                            return M630{1, 64, true};
+                        return unk;
+                    }
+                    default:
+                        return unk;
+                    }
+                };
+                auto& cc630 =
+                    stripImplicitConv(ae.right()).as<ConcatenationExpression>();
+                const size_t n630 = cc630.operands().size();
+                int v630 = n630 ? 1 : 0;
+                int64_t w630 = 0;
+                for (auto* o630 : cc630.operands()) {
+                    M630 m = o630 ? m630(*o630, true) : M630{0, 0, false};
+                    if (m.k == -1 || (m.k == 1 && m.ik && m.w == 64 && n630 > 1)) {
+                        v630 = -1;
+                        break;
+                    }
+                    if (m.k == 0 || m.u)
+                        v630 = 0;
+                    w630 += m.w;
+                }
+                // The fold's bits are slang's value of the concatenation:
+                // where the arm's operand sizes add up to another width
+                // (`{A + 1}`: the reduce's 64 bits, slang's 32) the value is
+                // not golden's, and the earlier decision stands (cell C/c44).
+                if (v630 == 1 && cc630.type &&
+                    w630 != (int64_t)cc630.type->getBitWidth())
+                    v630 = 0;
+                // § caConcatReduceUnknownBits630v (v11u630, R11V630_XZ_OFF)
+                // — an x / z / ? digit in the value (`{A, 4'bx01z}`, a
+                // parameter `= 4'b1x0z`) under a left side WIDER than the
+                // concatenation: golden's constant is not the reduce's BIN
+                // of the operand widths but one sized at the left side with
+                // a decompile (Z/z02, Z/z04, Z/z06); with the left side as
+                // wide or narrower (Z/z01, Z/z05, Z/z07), or with no unknown
+                // digit (Z/z08), it is the reduce's BIN.  Not modelled: the
+                // operation stays (the base's bytes).
+                if (v630 == 1 && paramConcat && vXz630 && ae.left().type &&
+                    cc630.type &&
+                    ae.left().type->getBitWidth() > cc630.type->getBitWidth()) {
+                    ConstantValue cv630 = tryEval557(cx630, cc630);
+                    if (!cv630 || !cv630.isInteger() ||
+                        cv630.integer().hasUnknown()) {
+                        v630 = 0;
+                        lawTrace(630, "§ caConcatReduceUnknownBits630v", prefix);
+                    }
+                }
+                if (v630 == 1 && paramConcat) {
+                    paramConcat = false;
+                    lawTrace(630, "§ caConcatReduceOperands630", prefix + " fold");
+                }
+                else if (v630 == -1 && !paramConcat) {
+                    paramConcat = true;
+                    lawTrace(630, "§ caConcatReduceOperands630", prefix + " keep");
+                }
+            }
             rhs = (topView && !paramConcat &&
                    stripImplicitConv(ae.right()).kind !=
                        ExpressionKind::UnbasedUnsizedIntegerLiteral &&
