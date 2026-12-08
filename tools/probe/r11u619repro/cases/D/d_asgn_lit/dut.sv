@@ -1,0 +1,4 @@
+package pk; parameter logic [31:0] P = 32'h73; endpackage
+module dut import pk::*; (input logic [31:0] a, output logic o);
+  assign o = a == P;
+endmodule

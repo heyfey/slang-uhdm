@@ -38,6 +38,7 @@
 namespace slang_uhdm {
 extern bool g_svAllFiles188;  // § svModeAllFiles188 (UhdmExporter.cpp)
 void defNetTpPatKeepActual275v();  // § defNetTpPatKeepsActual275v (UhdmExporter.cpp, v11u275)
+void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
 }
 
 using namespace slang;
@@ -1881,6 +1882,12 @@ static int realMain(int argc, char** argv) {
             // tagged-pattern list keeps it out.  A no-op wherever nothing was
             // recorded (the whole uhdm2rtlil corpus, measured).
             exporter.applyPatCaElemUnbind115(design);
+
+            // § modTdSubstOrphanErased619v (v11u619, law and decode at the
+            // function in TypeEmit.cpp): after the adjuster, the detached
+            // operations holding § modTdBoundPkgParamSubst619's constants
+            // leave the serializer.  Switch R11V619_ORPHAN_OFF.
+            slang_uhdm::modTdSubstOrphans619v(serializer, design);
         }
 
         if (synthSubset) {

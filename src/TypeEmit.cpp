@@ -27525,6 +27525,145 @@ static bool eraseExprTree617(UHDM::Serializer& s, UHDM::any* o, const UHDM::any*
     s.Erase(o);
     return true;
 }
+// § pkgRealConvAbstain619v (v11u619, R11V619_REALCONV_OFF) — the two laws
+// of pass 619 take a package parameter's value for a constant; golden does
+// not when the initializer converts a real to an integer EXPLICITLY
+// (`int'(10.0)`, `$rtoi(10.0)`, also inside a sum): Surelog keeps that value
+// an operation in the package and in every import copy, so golden's typedef
+// bound keeps the ref_obj (cells tools/probe/v11u619repro/cases/T/t36, t37)
+// and golden's case item holds no folded constant to stamp (K/k06, k31,
+// k34).  The laws abstain there; an implicit conversion (`int W = 10.0`,
+// T/t38, K/k32) and a cast of an integer (`int'(10)`, T/t39, K/k33) stay
+// substituted.  The same predicate as § foreignPkgBoundComputedTs618's
+// verifier fix (R11V618_PKGBOUNDREALCONV_OFF) at the package typedef.
+bool pkgInitRealConv619v(const ParameterSymbol& p) {
+    if (!fixOn(619, "R11V619_REALCONV_OFF"))
+        return false;
+    bool rc = false;
+    // (a parameter the initializer reads carries its own conversion along:
+    // `Q = int'(2.0); P = Q + 1` is an operation in golden too, cells
+    // K/k35, T/t40)
+    std::set<const ParameterSymbol*> seen;
+    std::function<void(const ParameterSymbol&)> scan = [&](const ParameterSymbol& q) {
+        if (rc || !seen.insert(&q).second)
+            return;
+        if (auto* ini = q.getInitializer())
+            ini->visit(makeVisitor(
+                [&](auto& v, const ConversionExpression& ce) {
+                    if (!ce.isImplicit() && ce.operand().type->isFloating() &&
+                        ce.type->isIntegral())
+                        rc = true;
+                    v.visitDefault(ce);
+                },
+                [&](auto& v, const CallExpression& ce) {
+                    if (ce.isSystemCall() && ce.getSubroutineName() == "$rtoi")
+                        rc = true;
+                    v.visitDefault(ce);
+                },
+                [&](auto&, const NamedValueExpression& nv) {
+                    if (nv.symbol.kind == SymbolKind::Parameter)
+                        scan(nv.symbol.as<ParameterSymbol>());
+                }));
+    };
+    scan(p);
+    if (rc)
+        lawTrace(619, "pkgRealConvAbstain619v", std::string(p.name));
+    return rc;
+}
+
+// § modTdSubstOrphanErased619v (v11u619, R11V619_ORPHAN_OFF) — under
+// --elabuhdm the adjuster reduces an operation nested in a module typedef's
+// bound (`typedef logic [W+W-1:0] t_t`: `W+W` becomes a minted constant)
+// and leaves the replaced operation in the serializer, referenced by
+// nothing.  The base already left that operation (with its `ref_obj W`
+// operands); § modTdBoundPkgParamSubst619 runs before the adjuster and
+// turned the operands into its constants (+ ref_typespec), so the file
+// held one object more per name that golden's file does not hold (cells
+// E/e22, E/e23 elaborated: idnew `constant ^operation`, `ref_typespec
+// ^constant`).  Surelog saves with its garbage collection on, whose
+// reachability is UhdmListener's walk from the designs; golden's file holds
+// no object that walk misses.  So after the elaborated tree is final, every
+// constant the law wrote that the walk misses is erased with the detached
+// operation subtree that holds it (only when its holder is reached and the
+// whole subtree is unreached and of a modelled kind; anything else stays as
+// it was).  Default view: no call.  R11U619_OFF leaves nothing recorded.
+void modTdSubstOrphans619v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& made = modTdMade619();
+    if (made.empty() || !d || !fixOn(619, "R11V619_ORPHAN_OFF")) {
+        made.clear();
+        return;
+    }
+    // (a constant another law erased since is not dereferenced: only the
+    // serializer's live constants are read)
+    std::set<const UHDM::any*> live;
+    s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) { live.insert(k); });
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::function<bool(const UHDM::any*, const UHDM::any*, std::vector<const UHDM::any*>&)> take =
+        [&](const UHDM::any* o, const UHDM::any* par, std::vector<const UHDM::any*>& out) {
+            if (!o)
+                return true;
+            if (vis.count(o) || o->VpiParent() != par)
+                return false;
+            switch (o->UhdmType()) {
+                case UHDM::uhdmconstant:
+                    if (auto* rt = ((const UHDM::constant*)o)->Typespec()) {
+                        if (rt->VpiParent() != o || vis.count(rt))
+                            return false;
+                        if (auto* at = rt->Actual_typespec(); at && at->VpiParent() == rt) {
+                            if (vis.count(at))
+                                return false;
+                            out.push_back(at);
+                        }
+                        out.push_back(rt);
+                    }
+                    break;
+                case UHDM::uhdmref_obj:
+                    break;
+                case UHDM::uhdmoperation:
+                    if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                        for (auto* x : *ops)
+                            if (!take(x, o, out))
+                                return false;
+                    if (auto* rt = ((const UHDM::operation*)o)->Typespec()) {
+                        if (rt->VpiParent() != o || vis.count(rt))
+                            return false;
+                        out.push_back(rt);
+                    }
+                    break;
+                default:
+                    return false;
+            }
+            out.push_back(o);
+            return true;
+        };
+    std::set<const UHDM::any*> roots;
+    for (auto* c : made) {
+        if (!live.count(c) || vis.count(c))
+            continue;
+        const UHDM::any* x = c;
+        while (x->VpiParent() && !vis.count(x->VpiParent()) &&
+               x->VpiParent()->UhdmType() == UHDM::uhdmoperation)
+            x = x->VpiParent();
+        if (x->VpiParent() && vis.count(x->VpiParent()))
+            roots.insert(x);
+    }
+    std::set<const UHDM::any*> gone;
+    for (auto* r : roots) {
+        std::vector<const UHDM::any*> out;
+        if (!take(r, r->VpiParent(), out))
+            continue;
+        for (auto* o : out)
+            if (gone.insert(o).second) {
+                lawTrace(619, "modTdSubstOrphanErased619v",
+                         std::to_string(o->UhdmType()) + " " + std::to_string(o->VpiLineNo()) +
+                             ":" + std::to_string(o->VpiColumnNo()));
+                s.Erase(o);
+            }
+    }
+    made.clear();
+}
 void eraseRanges617(UHDM::Serializer& s, UHDM::VectorOfrange* rv, const UHDM::any* owner) {
     if (!rv || !fixOn(617, "R11V617_ERASE_OFF"))
         return;
@@ -29088,7 +29227,15 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
             tfContext = true;
             typedefTsContext = true;
             g434ModVecTd = true;  // § modTdRangeClogKeeps434
+            // § modTdBoundPkgParamSubst619: a MODULE's typedef only (an
+            // interface's leaves an unparented copy under --elabuhdm, cell E/e25).
+            if (body.getDefinition().definitionKind == DefinitionKind::Module &&
+                lawOn(619, "R11U619_MODTDSUBST_OFF"))
+                modTdBody619() = (const Scope*)&body;
+            modTdRefName619() = prefix + "." + std::string(ta.name);
             auto* lts = makeTypespec(ta, typeSyn);
+            modTdBody619() = nullptr;
+            modTdRefName619().clear();
             g434ModVecTd = false;
             typedefTsContext = false;
             tfContext = savedTf;
@@ -30559,6 +30706,49 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                 sy8->as<ParameterSymbol>(), parent,
                                 syn.sourceRange()))
                             return c8;
+            }
+            // § modTdBoundPkgParamSubst619 (r11u619, R11U619_MODTDSUBST_OFF;
+            // grid tools/probe/r11u619repro/cases/E, C) — a range bound of a
+            // module's VECTOR typedef in the definition listing that names a
+            // PACKAGE parameter is that parameter's value, not a reference:
+            // Surelog compiles the typedef's ranges with Reduce::No, and
+            // compileExpression's component arm (Surelog
+            // src/DesignCompile/CompileExpression.cpp:3884-3936) substitutes a
+            // name whose param_assign in the module is an import copy
+            // (vpiImported, `paramFromPackage`) with a constant Rhs — a clone
+            // of the folded value stamped with the parameter's typespec.  So
+            // golden writes `typedef logic [W-1:0] t_t` (W from `import p::*`,
+            // `W = $clog2(N)`) as operation(constant 10 typed W's int_typespec,
+            // 1), the reference named after the typedef (`work@dut.t_t`), the
+            // same object the definition listing's net / variable bound and a
+            // module struct member's bound already carry (§ defNetBound...,
+            // § modStructMemberPkgFold); ours kept a dangling ref_obj.  A
+            // module parameter or localparam stays the reference (control
+            // cells e17, e18).
+            if (modTdBody619() && !curPkgEmitSym && !structMemberTsCtx &&
+                !defNetTsScope && lawOn(619, "R11U619_MODTDSUBST_OFF")) {
+                ASTContext x619(*(const Scope*)modTdBody619(), LookupLocation::max);
+                auto& e619 = Expression::bind(syn.as<syntax::ExpressionSyntax>(), x619);
+                if (!e619.bad() &&
+                    stripImplicitConv(e619).kind == ExpressionKind::NamedValue) {
+                    auto& sy619 = stripImplicitConv(e619).as<NamedValueExpression>().symbol;
+                    if (sy619.kind == SymbolKind::Parameter && sy619.getParentScope() &&
+                        sy619.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                        !pkgInitRealConv619v(sy619.as<ParameterSymbol>()))
+                        if (auto* c619 =
+                                pkgBoundValueConst9(sy619.as<ParameterSymbol>(), parent)) {
+                            setLoc(c619, syn.sourceRange());
+                            if (auto* rt619 = c619->Typespec())
+                                rt619->VpiFullName(modTdRefName619());
+                            if (auto* rt619 = c619->Typespec())
+                                if (auto* at619 = rt619->Actual_typespec(); at619 && !at619->VpiParent())
+                                    at619->VpiParent(rt619);  // an untyped W's minted int_typespec (e20)
+                            lawTrace(619, "modTdBoundPkgParamSubst619",
+                                     syntaxRefPrefix + " " + std::string(name));
+                            modTdMade619().push_back(c619);  // § modTdSubstOrphanErased619v
+                            return c619;
+                        }
+                }
             }
             auto* ref = s.MakeRef_obj();
             ref->VpiName(name);
@@ -33337,6 +33527,33 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         if (auto* c9 = modStructMemberPkgSubst9(*qp9, parent,
                                                                   sp214))
                             return c9;
+                    }
+                // § modTdBoundPkgParamSubst619 — the QUALIFIED spelling
+                // (`typedef logic [p::W-1:0] t_t`): the same substituted
+                // constant, spanning the qualifier `p::` as golden's struct
+                // member twin does (§ modStructMemberPkgFold, QUALSPAN;
+                // grid cell E/e16).
+                if (modTdBody619() && !curPkgEmitSym && !structMemberTsCtx &&
+                    !defNetTsScope && lawOn(619, "R11U619_MODTDSUBST_OFF"))
+                    if (const ParameterSymbol* qp619 = crossPkgBoundParam9(raw);
+                        qp619 && !pkgInitRealConv619v(*qp619)) {
+                        auto& sep619 = syn.as<syntax::ScopedNameSyntax>().separator;
+                        if (sep619.kind == parsing::TokenKind::DoubleColon &&
+                            sep619.range().end().buffer() ==
+                                syn.sourceRange().start().buffer())
+                            if (auto* c619 = pkgBoundValueConst9(*qp619, parent)) {
+                                setLoc(c619, SourceRange(syn.sourceRange().start(),
+                                                         sep619.range().end()));
+                                if (auto* rt619 = c619->Typespec())
+                                    rt619->VpiFullName(modTdRefName619());
+                                if (auto* rt619 = c619->Typespec())
+                                    if (auto* at619 = rt619->Actual_typespec(); at619 && !at619->VpiParent())
+                                        at619->VpiParent(rt619);  // an untyped W's minted int_typespec (e20)
+                                lawTrace(619, "modTdBoundPkgParamSubst619",
+                                         syntaxRefPrefix + " " + raw);
+                                modTdMade619().push_back(c619);  // § modTdSubstOrphanErased619v
+                                return c619;
+                            }
                     }
                 // § genCondQualPkgParamFold — the SIXTH position of the
                 // package-parameter fold: a def-view GENERATE CONDITION that

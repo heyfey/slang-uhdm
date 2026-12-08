@@ -1,0 +1,11 @@
+package pk;
+  parameter int P = $rtoi(2.0);
+endpackage
+module dut import pk::*; (input logic [7:0] a, output logic o);
+  always_comb begin
+    case (a)
+      P: o = 1'b1;
+      default: o = 1'b0;
+    endcase
+  end
+endmodule

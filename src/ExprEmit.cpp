@@ -33,6 +33,9 @@
 #include <uhdm/UhdmListener.h>
 
 namespace slang_uhdm {
+
+// § pkgRealConvAbstain619v (v11u619) — defined in src/TypeEmit.cpp.
+bool pkgInitRealConv619v(const slang::ast::ParameterSymbol& p);
 // § loopVarReadBindsModuleDecl439 (r11u439) — the declaration a foreach loop
 // variable's read binds by name (see the law at the implicit-net mint in
 // emitExpr's NamedValue branch): walking out from the loop through statement
@@ -36134,6 +36137,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                          caseItemTsOps423(psym) &&
                          lawOn(423, "R11U423_CIOPS_OFF") &&
                          (lawTrace(423, "caseItemPkgFoldTsOps423",
+                                   std::string(psym.name)), true)) ||
+                        // § caseItemPkgFoldTsAnyInit619 (r11u619,
+                        // R11U619_CIANYINIT_OFF; grid
+                        // tools/probe/r11u619repro/cases/D, E/e15) — the
+                        // initializer fence of § caseItemPkgFoldTs116 /
+                        // § caseItemPkgFoldTsOps423 is not golden's
+                        // boundary: Surelog's component arm
+                        // (CompileExpression.cpp:3884-3936) substitutes ANY
+                        // import copy whose Rhs is a constant, with the
+                        // clone parented at that copy's param_assign and
+                        // stamped with the copy's Lhs typespec, whatever
+                        // the package wrote to reach the constant.  Golden
+                        // d_case_cast (`32'(7'h73)`), d_case_cat (`{12'b0,
+                        // 13'b0, 7'h73}`, folded per § pkgPackedConcatFolds496)
+                        // and e15 (`$clog2(N)`) carry the same parent and
+                        // `ref_typespec (work@dut)` -> the declaration's
+                        // typespec as the literal d_case_lit; ours wrote
+                        // them bare.  Not reached: a concatenation the
+                        // package does not fold (the copy is an operation
+                        // and golden keeps the reference, § imppCopyOpReadIsRef114)
+                        // and a value with x/z bits (§ caseItemImpWildParamScopeName210).
+                        (caseItemTs116On() && parent &&
+                         parent->UhdmType() == UHDM::uhdmcase_item &&
+                         !inParamInit && typedPkgParam && psym.getInitializer() &&
+                         !caseItemTs116Lit(psym) && !caseItemTsOps423(psym) &&
+                         (!concatBearing114(*psym.getInitializer()) ||
+                          pkgPackedConcatFolds496(psym)) &&
+                         psym.getValue().isInteger() &&
+                         !psym.getValue().integer().hasUnknown() &&
+                         lawOn(619, "R11U619_CIANYINIT_OFF") &&
+                         !pkgInitRealConv619v(psym) &&  // § pkgRealConvAbstain619v
+                         (lawTrace(619, "caseItemPkgFoldTsAnyInit619",
                                    std::string(psym.name)), true)))
                         // Only a param MATERIALIZED into this module (read
                         // through an import, i.e. UNQUALIFIED) carries the ts

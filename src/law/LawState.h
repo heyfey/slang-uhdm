@@ -1796,6 +1796,29 @@ inline std::vector<UntypedOvRow615>& untypedOvRows615() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 619
+// § modTdBoundPkgParamSubst619 (r11u619, R11U619_MODTDSUBST_OFF; grid
+// tools/probe/r11u619repro): the instance body (slang InstanceBodySymbol, as a
+// Scope) whose DEFINITION-listing vector typedef is being built, set by
+// emitTypedefs around that one makeTypespec; null everywhere else.
+inline const void*& modTdBody619() {
+    static const void* v = nullptr;
+    return v;
+}
+// The full name golden gives the substituted constant's ref_typespec there:
+// `<definition prefix>.<typedef name>` (golden e01, e24 work@child.t_t).
+inline std::string& modTdRefName619() {
+    static std::string v;
+    return v;
+}
+// § modTdSubstOrphanErased619v (v11u619, R11V619_ORPHAN_OFF): every
+// constant § modTdBoundPkgParamSubst619 wrote, in creation order; read once
+// after the --elabuhdm elaborator and adjuster (uhdm_main.cpp).
+inline std::vector<UHDM::any*>& modTdMade619() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+
 // ---------------------------------------------------------------- pass 611
 // § tpMemberReparentsDefault611, verifier fix (v11u611, R11V611_TPFIRSTCOPY_OFF)
 // — the (default object, struct / union member declarator) pairs already

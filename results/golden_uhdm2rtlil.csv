@@ -1375,8 +1375,8 @@ ibex_top,default,CMP_NOTEQUAL,decompile:,,
 ibex_top,testflags,CMP_NOTEQUAL,decompile:,,
 ibex_top_tracing,default,CMP_NOTEQUAL,decompile:,,
 ibex_top_tracing,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_tracer,default,CMP_NOTEQUAL,decompile:,,
-ibex_tracer,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_tracer,default,CMP_EQUAL,,,equal
+ibex_tracer,testflags,CMP_EQUAL,,,equal
 ibex_wb_stage,default,CMP_EQUAL,,,equal
 ibex_wb_stage,testflags,CMP_EQUAL,,,equal
 iface_2d_member_elem_select,default,CMP_EQUAL,,,equal
