@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4067. Cases in the gate: 45123, tied to one law 43862, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3371;
+Laws with a commit on this branch: 3378;
 laws with cases in the gate: 3010.
 
 ## 1. Laws
@@ -1572,7 +1572,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): none
 
 ### `boundLeafGenScope629v`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: - (verified by v11u629repro)
 - switches: R11U629_OFF R11V629_BOUNDLEAFGEN_OFF R11V629_OFF R11V629_UNIQOVGENUNSZ_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -1580,7 +1580,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): v11u629repro/cases/BG/gen_outer/dut.sv? v11u629repro/cases/BG/gen_shadow/dut.sv? v11u629repro/cases/CF/gif_sub_int/dut.sv? v11u629repro/cases/CF/iface_sub_int/dut.sv? v11u629repro/cases/CF/n65_t16_s/dut.sv? v11u629repro/cases/CF/paren_int/dut.sv? v11u629repro/cases/CF/tern_int/dut.sv? v11u629repro/cases/CF/xor_int/dut.sv? v11u629repro/cases/CH/unit_int_m3_s16/dut.sv? v11u629repro/cases/GU/expr_ud_genp/dut.sv? v11u629repro/cases/GU/op_cast_genp/dut.sv? v11u629repro/cases/GU/op_genp_bare/dut.sv? v11u629repro/cases/GU/op_genp_none/dut.sv? v11u629repro/cases/GU/op_gfor_op/dut.sv? v11u629repro/cases/GU/op_op_genp/dut.sv? v11u629repro/cases/GU/op_plain_bare/dut.sv? v11u629repro/cases/OS/sig_one_ud/dut.sv? v11u629repro/cases/OS/uns_one_ud/dut.sv? v11u629repro/landing/b01_shifted_bounds/dut.sv? v11u629repro/landing/b02_mul/dut.sv? v11u629repro/landing/b03_shl/dut.sv? v11u629repro/landing/b04_port_param/dut.sv? v11u629repro/landing/b05_input_only/dut.sv? v11u629repro/landing/b06_output_only/dut.sv? v11u629repro/landing/b07_two_locals/dut.sv? v11u629repro/landing/b08_untyped_local/dut.sv? v11u629repro/landing/b09_plus_base/dut.sv? v11u629repro/landing/b10_sub_form/dut.sv? v11u629repro/landing/c01_internal_wire/dut.sv? v11u629repro/landing/c02_two_assigns/dut.sv? v11u629repro/landing/c03_port_param/dut.sv? v11u629repro/landing/c04_cast_of_sum/dut.sv? v11u629repro/landing/c05_unsized_other/dut.sv? v11u629repro/landing/c06_wider_target/dut.sv? v11u629repro/landing/c07_narrow_target/dut.sv? v11u629repro/landing/c08_cast_right/dut.sv? v11u629repro/landing/c09_wire_output/dut.sv? v11u629repro/landing/c10_pkg_operand/dut.sv? v11u629repro/landing/c11_child_override/dut.sv? v11u629repro/landing/c12_top_named_top/dut.sv? v11u629repro/landing/d01_pkg_parameter/dut.sv? v11u629repro/landing/d02_qualified_with_import/dut.sv? v11u629repro/landing/d03_mixed_homes/dut.sv? v11u629repro/landing/d04_pkg_width/dut.sv? v11u629repro/landing/d05_bare_cast_rhs/dut.sv? v11u629repro/landing/d06_cast_plus_wide/dut.sv? v11u629repro/landing/d07_local_plus_zero/dut.sv? v11u629repro/landing/d08_unary_minus_pkg/dut.sv? v11u629repro/landing/d09_pkg_both_sides/dut.sv? v11u629repro/landing/d10_imported_wide/dut.sv? v11u629repro/landing/d11_child_override_pkg/dut.sv? v11u629repro/landing/d12_unit_shadowed/dut.sv? v11u629repro/landing/d13_two_packages/dut.sv? v11u629repro/landing/u01_two_params_both/dut.sv? v11u629repro/landing/u02_two_params_one_each/dut.sv? v11u629repro/landing/u03_actual_top_param/dut.sv? v11u629repro/landing/u04_actual_hex_unsized/dut.sv? v11u629repro/landing/u05_actual_negative/dut.sv? v11u629repro/landing/u06_actual_local_sum/dut.sv? v11u629repro/landing/u07_three_levels/dut.sv? v11u629repro/landing/u08_top_named_dut/dut.sv? v11u629repro/landing/u09_reader_op/dut.sv? v11u629repro/landing/u10_two_parents/dut.sv? v11u629repro/landing/u11_param_in_port_range/dut.sv? v11u629repro/landing/u12_big_value/dut.sv? v11u629repro/landing/x01_concat_cast_operand/dut.sv? v11u629repro/landing/x02_concat_of_cast_sub/dut.sv? v11u629repro/landing/x03_cast_of_concat/dut.sv? v11u629repro/landing/x04_concat_params_and_cast_assign/dut.sv? v11u629repro/landing/x05_uniq_child_concat/dut.sv? v11u629repro/landing/x06_uniq_child_cast/dut.sv?
 
 ### `boundLeafValueKind629`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: r11u629repro (verified by v11u629repro)
 - switches: R11U629_BOUNDLEAFKIND_OFF R11U629_OFF R11V629_BOUNDLEAFGEN_OFF R11V629_UNIQOVGENUNSZ_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -1860,7 +1860,7 @@ laws with cases in the gate: 3010.
 - also mentioned by: v11u431repro
 
 ### `caCastLeafFold629`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: r11u629repro (verified by v11u629repro)
 - switches: R11U629_CASTLEAF_OFF R11U629_OFF R11V629_BOUNDLEAFGEN_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -3563,7 +3563,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): none
 
 ### `castLeafPkgHome629v`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: - (verified by v11u629repro)
 - switches: R11U629_OFF R11V629_CASTLEAFPKG_OFF R11V629_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -33079,7 +33079,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): none
 
 ### `uniqOvGenPlacedUnsized629v`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: - (verified by v11u629repro)
 - switches: R11U629_OFF R11V629_BOUNDLEAFGEN_OFF R11V629_OFF R11V629_UNIQOVGENUNSZ_OFF
 - source: src/ParamEmit.cpp(2)
@@ -33087,7 +33087,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): v11u629repro/cases/BG/gen_outer/dut.sv? v11u629repro/cases/BG/gen_shadow/dut.sv? v11u629repro/cases/CF/gif_sub_int/dut.sv? v11u629repro/cases/CF/iface_sub_int/dut.sv? v11u629repro/cases/CF/n65_t16_s/dut.sv? v11u629repro/cases/CF/paren_int/dut.sv? v11u629repro/cases/CF/tern_int/dut.sv? v11u629repro/cases/CF/xor_int/dut.sv? v11u629repro/cases/CH/unit_int_m3_s16/dut.sv? v11u629repro/cases/GU/expr_ud_genp/dut.sv? v11u629repro/cases/GU/op_cast_genp/dut.sv? v11u629repro/cases/GU/op_genp_bare/dut.sv? v11u629repro/cases/GU/op_genp_none/dut.sv? v11u629repro/cases/GU/op_gfor_op/dut.sv? v11u629repro/cases/GU/op_op_genp/dut.sv? v11u629repro/cases/GU/op_plain_bare/dut.sv? v11u629repro/cases/OS/sig_one_ud/dut.sv? v11u629repro/cases/OS/uns_one_ud/dut.sv? v11u629repro/landing/b01_shifted_bounds/dut.sv? v11u629repro/landing/b02_mul/dut.sv? v11u629repro/landing/b03_shl/dut.sv? v11u629repro/landing/b04_port_param/dut.sv? v11u629repro/landing/b05_input_only/dut.sv? v11u629repro/landing/b06_output_only/dut.sv? v11u629repro/landing/b07_two_locals/dut.sv? v11u629repro/landing/b08_untyped_local/dut.sv? v11u629repro/landing/b09_plus_base/dut.sv? v11u629repro/landing/b10_sub_form/dut.sv? v11u629repro/landing/c01_internal_wire/dut.sv? v11u629repro/landing/c02_two_assigns/dut.sv? v11u629repro/landing/c03_port_param/dut.sv? v11u629repro/landing/c04_cast_of_sum/dut.sv? v11u629repro/landing/c05_unsized_other/dut.sv? v11u629repro/landing/c06_wider_target/dut.sv? v11u629repro/landing/c07_narrow_target/dut.sv? v11u629repro/landing/c08_cast_right/dut.sv? v11u629repro/landing/c09_wire_output/dut.sv? v11u629repro/landing/c10_pkg_operand/dut.sv? v11u629repro/landing/c11_child_override/dut.sv? v11u629repro/landing/c12_top_named_top/dut.sv? v11u629repro/landing/d01_pkg_parameter/dut.sv? v11u629repro/landing/d02_qualified_with_import/dut.sv? v11u629repro/landing/d03_mixed_homes/dut.sv? v11u629repro/landing/d04_pkg_width/dut.sv? v11u629repro/landing/d05_bare_cast_rhs/dut.sv? v11u629repro/landing/d06_cast_plus_wide/dut.sv? v11u629repro/landing/d07_local_plus_zero/dut.sv? v11u629repro/landing/d08_unary_minus_pkg/dut.sv? v11u629repro/landing/d09_pkg_both_sides/dut.sv? v11u629repro/landing/d10_imported_wide/dut.sv? v11u629repro/landing/d11_child_override_pkg/dut.sv? v11u629repro/landing/d12_unit_shadowed/dut.sv? v11u629repro/landing/d13_two_packages/dut.sv? v11u629repro/landing/u01_two_params_both/dut.sv? v11u629repro/landing/u02_two_params_one_each/dut.sv? v11u629repro/landing/u03_actual_top_param/dut.sv? v11u629repro/landing/u04_actual_hex_unsized/dut.sv? v11u629repro/landing/u05_actual_negative/dut.sv? v11u629repro/landing/u06_actual_local_sum/dut.sv? v11u629repro/landing/u07_three_levels/dut.sv? v11u629repro/landing/u08_top_named_dut/dut.sv? v11u629repro/landing/u09_reader_op/dut.sv? v11u629repro/landing/u10_two_parents/dut.sv? v11u629repro/landing/u11_param_in_port_range/dut.sv? v11u629repro/landing/u12_big_value/dut.sv? v11u629repro/landing/x01_concat_cast_operand/dut.sv? v11u629repro/landing/x02_concat_of_cast_sub/dut.sv? v11u629repro/landing/x03_cast_of_concat/dut.sv? v11u629repro/landing/x04_concat_params_and_cast_assign/dut.sv? v11u629repro/landing/x05_uniq_child_concat/dut.sv? v11u629repro/landing/x06_uniq_child_cast/dut.sv?
 
 ### `uniqOvPlainEnc629`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: r11u629repro (verified by v11u629repro)
 - switches: R11U629_OFF R11U629_UNIQOVPLAIN_OFF R11V629_UNIQOVGENUNSZ_OFF R11V629_UNIQOVSIGNKW_OFF
 - source: src/ParamEmit.cpp(2)
@@ -33095,7 +33095,7 @@ laws with cases in the gate: 3010.
 - cases in the evidence (tools/probe/): r11u629repro/cases/BL/pow_bit_op/dut.sv? r11u629repro/cases/BL/pow_iu_bare/dut.sv? r11u629repro/cases/BL/pow_lv_op/dut.sv? r11u629repro/cases/BL/pow_none_bare/dut.sv? r11u629repro/cases/BL/tern_bit_op/dut.sv? r11u629repro/cases/BL/tern_none_op/dut.sv? r11u629repro/cases/CF/add_negw_o7/dut.sv? r11u629repro/cases/CF/bytecast_o7/dut.sv? r11u629repro/cases/CF/castcast_o7/dut.sv? r11u629repro/cases/CF/gen_minus/dut.sv? r11u629repro/cases/CF/gen_sub/dut.sv? r11u629repro/cases/CF/signedcast_o7/dut.sv? r11u629repro/cases/CF/sub_signed_o7/dut.sv? r11u629repro/cases/CF/wpar_neg_o7/dut.sv? r11u629repro/cases/OU/expr_big_two/dut.sv? r11u629repro/cases/OU/expr_hex_two/dut.sv? r11u629repro/cases/OU/expr_sdec_two/dut.sv? r11u629repro/cases/OU/nodef_ud_two/dut.sv? r11u629repro/cases/OU/ref_dec_iface/dut.sv? r11u629repro/cases/OU/ref_hex_one/dut.sv? r11u629repro/cases/OU/ref_sdec_one/dut.sv? r11u629repro/cases/OU/typed_dec_two/dut.sv? v11u629repro/cases/BG/gen_outer/dut.sv? v11u629repro/cases/BG/gen_shadow/dut.sv? v11u629repro/cases/CF/gif_sub_int/dut.sv? v11u629repro/cases/CF/iface_sub_int/dut.sv? v11u629repro/cases/CF/n65_t16_s/dut.sv? v11u629repro/cases/CF/paren_int/dut.sv? v11u629repro/cases/CF/tern_int/dut.sv? v11u629repro/cases/CF/xor_int/dut.sv? v11u629repro/cases/CH/unit_int_m3_s16/dut.sv? v11u629repro/cases/GU/expr_ud_genp/dut.sv? v11u629repro/cases/GU/op_cast_genp/dut.sv? v11u629repro/cases/GU/op_genp_bare/dut.sv? v11u629repro/cases/GU/op_genp_none/dut.sv? v11u629repro/cases/GU/op_gfor_op/dut.sv? v11u629repro/cases/GU/op_op_genp/dut.sv? v11u629repro/cases/GU/op_plain_bare/dut.sv? v11u629repro/cases/OS/sig_one_ud/dut.sv? v11u629repro/cases/OS/uns_one_ud/dut.sv? v11u629repro/landing/b01_shifted_bounds/dut.sv? v11u629repro/landing/b02_mul/dut.sv? v11u629repro/landing/b03_shl/dut.sv? v11u629repro/landing/b04_port_param/dut.sv? v11u629repro/landing/b05_input_only/dut.sv? v11u629repro/landing/b06_output_only/dut.sv? v11u629repro/landing/b07_two_locals/dut.sv? v11u629repro/landing/b08_untyped_local/dut.sv? v11u629repro/landing/b09_plus_base/dut.sv? v11u629repro/landing/b10_sub_form/dut.sv? v11u629repro/landing/c01_internal_wire/dut.sv? v11u629repro/landing/c02_two_assigns/dut.sv? v11u629repro/landing/c03_port_param/dut.sv? v11u629repro/landing/c04_cast_of_sum/dut.sv? v11u629repro/landing/c05_unsized_other/dut.sv? v11u629repro/landing/c06_wider_target/dut.sv? v11u629repro/landing/c07_narrow_target/dut.sv? v11u629repro/landing/c08_cast_right/dut.sv? v11u629repro/landing/c09_wire_output/dut.sv? v11u629repro/landing/c10_pkg_operand/dut.sv? v11u629repro/landing/c11_child_override/dut.sv? v11u629repro/landing/c12_top_named_top/dut.sv? v11u629repro/landing/d01_pkg_parameter/dut.sv? v11u629repro/landing/d02_qualified_with_import/dut.sv? v11u629repro/landing/d03_mixed_homes/dut.sv? v11u629repro/landing/d04_pkg_width/dut.sv? v11u629repro/landing/d05_bare_cast_rhs/dut.sv? v11u629repro/landing/d06_cast_plus_wide/dut.sv? v11u629repro/landing/d07_local_plus_zero/dut.sv? v11u629repro/landing/d08_unary_minus_pkg/dut.sv? v11u629repro/landing/d09_pkg_both_sides/dut.sv? v11u629repro/landing/d10_imported_wide/dut.sv? v11u629repro/landing/d11_child_override_pkg/dut.sv? v11u629repro/landing/d12_unit_shadowed/dut.sv? v11u629repro/landing/d13_two_packages/dut.sv? v11u629repro/landing/u01_two_params_both/dut.sv? v11u629repro/landing/u02_two_params_one_each/dut.sv? v11u629repro/landing/u03_actual_top_param/dut.sv? v11u629repro/landing/u04_actual_hex_unsized/dut.sv? v11u629repro/landing/u05_actual_negative/dut.sv? v11u629repro/landing/u06_actual_local_sum/dut.sv? v11u629repro/landing/u07_three_levels/dut.sv? v11u629repro/landing/u08_top_named_dut/dut.sv? v11u629repro/landing/u09_reader_op/dut.sv? v11u629repro/landing/u10_two_parents/dut.sv? v11u629repro/landing/u11_param_in_port_range/dut.sv? v11u629repro/landing/u12_big_value/dut.sv? v11u629repro/landing/x01_concat_cast_operand/dut.sv? v11u629repro/landing/x02_concat_of_cast_sub/dut.sv? v11u629repro/landing/x03_cast_of_concat/dut.sv? v11u629repro/landing/x04_concat_params_and_cast_assign/dut.sv? v11u629repro/landing/x05_uniq_child_concat/dut.sv? v11u629repro/landing/x06_uniq_child_cast/dut.sv?
 
 ### `uniqOvSignKw629v`
-- commits: none on this branch
+- commits: 771440c8e
 - pass: - (verified by v11u629repro)
 - switches: R11U629_OFF R11V629_OFF R11V629_UNIQOVSIGNKW_OFF
 - source: src/ParamEmit.cpp(1)
