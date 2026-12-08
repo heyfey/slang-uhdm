@@ -20,7 +20,8 @@
 # is weaker than STRICT_EQUAL and such a row is also read by hand where a law
 # fires in it. Any other verdict is content the change moved: in an equal row the
 # gate shows it too; in an open row only this scan does, and each such pair is
-# read against golden before the change lands (land-change, step 3).
+# read against golden before the change lands (land-change, step 3). A pair
+# whose comparator run ended without a verdict is read a second time alone.
 #
 # Both arguments are --workdir directories of tests/sweep.sh runs that kept
 # their databases (probe, surelog, uhdm2rtlil, svtests). The scan is a
@@ -48,6 +49,17 @@ export -f one; export A B S
 stages=$(cd "$A" && ls -d probe surelog uhdm2rtlil svtests 2>/dev/null)
 (cd "$A" && find $stages -name '*.uhdm' ! -path '*/slpp_all/*' ! -name 'surelog.uhdm' ! -name 'golden.uhdm') \
     | python3 "$ROOT/scripts/fence.py" | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
+# A pair that ended without a verdict line (the comparator was killed: two
+# large databases beside other work is the machine's memory, not content) is
+# read once more, alone. What has no verdict then stays NO_VERDICT and counts
+# as moved.
+if grep -qE '^(RAW_)?NO_VERDICT ' "$OUT"; then
+    grep -E '^(RAW_)?NO_VERDICT ' "$OUT" | awk '{print $2}' > "$OUT.retry"
+    grep -vE '^(RAW_)?NO_VERDICT ' "$OUT" > "$OUT.kept"
+    while read -r r; do one "$r"; done < "$OUT.retry" >> "$OUT.kept"
+    echo "read again alone: $(wc -l < "$OUT.retry")"
+    mv "$OUT.kept" "$OUT"; rm -f "$OUT.retry"
+fi
 echo "pairs with different bytes: $(wc -l < "$OUT")"
 awk '{print $1}' "$OUT" | sort | uniq -c
 n=$(grep -cvE '^(RAW_)?STRICT_EQUAL' "$OUT")
