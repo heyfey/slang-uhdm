@@ -3364,6 +3364,23 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                                                             std::to_string(t->VpiColumnNo()));
                         continue;
                     }
+                    // § tpDimDeclIsVar627 (r11u627) — a packed_array_var of
+                    // the type is makeVar_'s Parameter arm (the written dims
+                    // made the typespec a wrapper, so elabSignal kept the
+                    // variable): getSimpleVarFromTypespec and makeVar_ only
+                    // point refs at the struct and never parent it, so the
+                    // signal is no writer (probe r11u112repro/grid/k/k16: the
+                    // struct stays at the scalar net `s` declared before
+                    // `my_t [1:0] arr`), and a struct only such variables
+                    // take sits at its type parameter as § 273v's variables
+                    // leave it (r11u170verify/cases/bt b02, b03).  Switch
+                    // R11U627_TPDIMVAR_OFF.
+                    if (x->UhdmType() == UHDM::uhdmpacked_array_var &&
+                        lawOn(627, "R11U627_TPDIMVAR_OFF")) {
+                        lawTrace(627, "§ tpDimDeclIsVar627", "no writer " + std::string(x->VpiName()));
+                        varSig.insert(t);
+                        continue;
+                    }
                     if (!np.count(t))
                         order.push_back(t);
                     np[t] = (UHDM::BaseClass*)el;

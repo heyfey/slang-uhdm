@@ -2161,8 +2161,8 @@ packed_array_of_structs_net_elem_write,default,CMP_EQUAL,,,equal
 packed_array_of_structs_net_elem_write,testflags,CMP_EQUAL,,,equal
 packed_array_reset_loop,default,CMP_EQUAL,,,equal
 packed_array_reset_loop,testflags,CMP_EQUAL,,,equal
-packed_array_struct,default,CMP_NOTEQUAL,decompile:,,
-packed_array_struct,testflags,CMP_NOTEQUAL,decompile:,,
+packed_array_struct,default,CMP_EQUAL,,,equal
+packed_array_struct,testflags,CMP_EQUAL,,,equal
 packed_array_struct_port_sel,default,CMP_EQUAL,,,equal
 packed_array_struct_port_sel,testflags,CMP_EQUAL,,,equal
 packed_dim_index_is_part_select,default,CMP_EQUAL,,,equal
@@ -2185,8 +2185,8 @@ packed_struct_2d_row_actual,default,CMP_EQUAL,,,equal
 packed_struct_2d_row_actual,testflags,CMP_EQUAL,,,equal
 packed_struct_array_dyn_field_ff,default,CMP_EQUAL,,,equal
 packed_struct_array_dyn_field_ff,testflags,CMP_EQUAL,,,equal
-packed_struct_array_fifo,default,CMP_NOTEQUAL,decompile:,,
-packed_struct_array_fifo,testflags,CMP_NOTEQUAL,decompile:,,
+packed_struct_array_fifo,default,CMP_EQUAL,,,equal
+packed_struct_array_fifo,testflags,CMP_EQUAL,,,equal
 packed_struct_array_inner_range_slice,default,CMP_NOTEQUAL,decompile:,,
 packed_struct_array_inner_range_slice,testflags,CMP_NOTEQUAL,decompile:,,
 packed_struct_array_member_read,default,CMP_NOTEQUAL,decompile:,,

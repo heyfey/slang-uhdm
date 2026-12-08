@@ -847,6 +847,58 @@ static const slang::ast::TypeParameterSymbol* tpVecLeafAlias120(const slang::ast
     return typeParamOfAlias(leaf->as<TypeAliasType>());
 }
 
+// § tpDimInitAbstains627v (v11u627, R11V627_INITABST_OFF) — a declaration
+// with an initializer (`T [3:0] x = '0;`) abstains from every law of pass
+// 627 and keeps the base's bytes: golden parents the initializer at the
+// packed_array_var, sizes a fill and a concatenation's operands to the whole
+// declaration (48) and folds `'1` to its UINT value, none of which the var
+// road reproduces (it parents the expression at the element struct_var):
+// with the laws on, the declaration read one constant golden and the base do
+// not hold (grid tools/probe/v11u627repro/cases/RS in01-in06).
+static bool tpDimInitAbstains627v(const Symbol& sym) {
+    auto* dt = sym.getDeclaredType();
+    if (!dt || (!dt->getInitializerSyntax() && !dt->getInitializer()))
+        return false;
+    if (!fixOn(627, "R11V627_INITABST_OFF"))
+        return false;
+    lawTrace(627, "§ tpDimInitAbstains627v", std::string(sym.name));
+    return true;
+}
+// The gates and the shape under which tpDimVecWrap510 mints its wrapper over
+// an aggregate default (the caller passes no `into`), read without minting
+// (§ tpDimPortWrapOnce627v).
+static bool tpDimWrapShape627v(const slang::ast::Symbol& decl, const UHDM::typespec* dflt) {
+    using namespace slang::ast;
+    if (!dflt || !lawOn(510, "R11U510_TPDIMWRAP_OFF") ||
+        !lawOn(627, "R11U627_AGGWRAP_OFF") || tpDimInitAbstains627v(decl))
+        return false;
+    if (dflt->UhdmType() != UHDM::uhdmstruct_typespec &&
+        dflt->UhdmType() != UHDM::uhdmunion_typespec &&
+        dflt->UhdmType() != UHDM::uhdmenum_typespec)
+        return false;
+    auto* dt = decl.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn || tsyn->kind != slang::syntax::SyntaxKind::NamedType)
+        return false;
+    const slang::syntax::NameSyntax* nm = tsyn->as<slang::syntax::NamedTypeSyntax>().name;
+    if (!nm || nm->kind != slang::syntax::SyntaxKind::IdentifierSelectName)
+        return false;
+    auto& sels = nm->as<slang::syntax::IdentifierSelectNameSyntax>().selectors;
+    if (sels.empty())
+        return false;
+    for (auto* sel : sels)
+        if (!sel || !sel->selector ||
+            sel->selector->kind != slang::syntax::SyntaxKind::SimpleRangeSelect)
+            return false;
+    size_t n = 0;
+    const Type* t = &dt->getType();
+    while (t->kind == SymbolKind::PackedArrayType && n < sels.size()) {
+        ++n;
+        t = &t->as<PackedArrayType>().elementType;
+    }
+    return n == sels.size() && t->kind == SymbolKind::TypeAlias;
+}
+
 // § tpDimVecWraps510 (r11u510) — Surelog v1.88 (51a0770979, commit 04938d916e
 // "Keep the packed dimension on a type-parameter-typed member") WRAPS a type
 // parameter written with packed dimensions.  compileTypespec's named-type arm
@@ -871,8 +923,24 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
     using namespace slang::ast;
     if (!dflt || !lawOn(510, sw))
         return nullptr;
+    // § tpDimAggWraps627 (r11u627) — the same wrap over an AGGREGATE default
+    // object: CompileType.cpp:2303-2309 makes a packed_array_typespec whose
+    // Elem_typespec refs the struct / union / enum default and whose Ranges
+    // are the written dimensions, located from the type name to the last
+    // dimension (:2335-2345).  Pass 510 left it out (its grid b2, b4); the
+    // v1.87 road bound the default itself and moved its end (§
+    // defNetTypeParamPackedDim144), which golden no longer does: the default
+    // keeps its own span (golden grid tools/probe/r11u627repro/cases/G c01,
+    // c03, c04, c13, c14; probe r11u144repro/grid/tq/d4).  Not for a caller
+    // that fills its own object (`into`).  Switch R11U627_AGGWRAP_OFF.
+    const bool agg627 = !into &&
+                        (dflt->UhdmType() == UHDM::uhdmstruct_typespec ||
+                         dflt->UhdmType() == UHDM::uhdmunion_typespec ||
+                         dflt->UhdmType() == UHDM::uhdmenum_typespec) &&
+                        lawOn(627, "R11U627_AGGWRAP_OFF") &&
+                        !tpDimInitAbstains627v(decl);
     if (dflt->UhdmType() != UHDM::uhdmlogic_typespec &&
-        dflt->UhdmType() != UHDM::uhdmbit_typespec)
+        dflt->UhdmType() != UHDM::uhdmbit_typespec && !agg627)
         return nullptr;
     auto* dt = decl.getDeclaredType();
     if (!dt)
@@ -1140,6 +1208,51 @@ static bool propBodyFenced112(const AssertionExpr& ae) {
 /// unpacked dim (k14, already golden).
 /// Returns the type parameter when the declaration is a keyword-less,
 /// uninitialised Variable written as a type-parameter name (dims or none).
+/// § tpDimDeclIsVar627 (r11u627) — A KEYWORD-LESS DECLARATION WRITTEN AS A
+/// TYPE-PARAMETER NAME CARRYING PACKED DIMENSIONS (`T [3:0] x;`, `input
+/// T [3:0] x`) IS A VARIABLE, WHATEVER T IS BOUND TO.  Surelog v1.88 (commit
+/// 04938d916e, third_party/Surelog/src/DesignCompile/CompileType.cpp:2272-2346)
+/// answers such a name with a WRAPPER (a packed_array_typespec over a
+/// struct / union / enum, a logic_typespec over a vector), so elabSignal's
+/// typespec dispatch (NetlistElaboration.cpp:2335-2340) takes the
+/// `uhdmpacked_array_typespec` arm, which only steps to the element, and
+/// never reaches the `uhdmstruct_typespec` arm whose loose member scan
+/// re-asserted `isNet` (§ tpDefaultStructIsNet41, § tpStructKindNet112 read
+/// v1.87, where the name answered the default struct itself).  The signal
+/// stays a variable: makeVar_'s Parameter arm (ElaborationStep.cpp:2116-2132)
+/// builds getSimpleVarFromTypespec(bound type, packed dims) — a
+/// packed_array_var of struct_vars whose own typespec is the bound type
+/// (golden grid tools/probe/r11u627repro/cases/G c01, c03, c04, c10-c12,
+/// c16-c20, c26, c30; the 35 open probe cases of passes 112, 144, 149, 160,
+/// 170, 206, 213, 273, 301).  The `var` keyword (c24: no element, the
+/// wrapper as typespec) and an explicit net keyword (Surelog stops on
+/// `wire T [3:0] x`, c02) abstain.  Switch R11U627_TPDIMVAR_OFF.
+static const TypeParameterSymbol* tpNameDims627(const Symbol& sym) {
+    auto* dt = sym.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto* ts = dt->getTypeSyntax();
+    if (!ts || ts->kind != syntax::SyntaxKind::NamedType)
+        return nullptr;
+    const syntax::NameSyntax* nm = ts->as<syntax::NamedTypeSyntax>().name;
+    if (!nm || nm->kind != syntax::SyntaxKind::IdentifierSelectName ||
+        nm->as<syntax::IdentifierSelectNameSyntax>().selectors.empty())
+        return nullptr;
+    if (dt->getType().kind != SymbolKind::PackedArrayType)
+        return nullptr;
+    if (hasVarKeywordDecl(sym) || hasExplicitNetKeyword(sym))
+        return nullptr;
+    if (tpDimInitAbstains627v(sym))
+        return nullptr;
+    return tpAnyLeaf41(sym);
+}
+static bool tpDimDeclIsVar627(const Symbol& sym) {
+    if (!tpNameDims627(sym) || !lawOn(627, "R11U627_TPDIMVAR_OFF"))
+        return false;
+    lawTrace(627, "§ tpDimDeclIsVar627", std::string(sym.name));
+    return true;
+}
+
 static const TypeParameterSymbol* tpStructKindNet112(const Symbol& sym) {
     static const bool on = lawOn(112, "R11U112_TPNET_OFF");
     if (!on || sym.kind != SymbolKind::Variable || hasVarKeywordDecl(sym))
@@ -24080,7 +24193,26 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         lawTrace(620, "§ tpNetBindsPkgClone620", fullName);
                         ts = b620;
                     }
-        if (!ts && !implicitNet && !realVar) {
+        // § tpDimWrapOnce627v (v11u627, R11V627_WRAPONCE_OFF) — a declaration
+        // of § tpDimDeclIsVar627's predicate takes no typespec from here
+        // before a var road has had it: the packed_array_var those roads
+        // build (§ tpDimDeclIsVar627's, the packed array of struct / enum
+        // builder below) binds the element's typespec (golden's
+        // `ref_typespec` of the packed_array_var reads the struct), and the
+        // one packed_array_typespec golden holds is the definition's, minted
+        // by § tpDimAggWraps627 at the def net and port sites.  The object
+        // this lookup minted (a wrapper of golden's span over a named
+        // default, a logic stand-in over an anonymous one) was referenced by
+        // nothing: two wrappers in the file where golden has one (grid
+        // tools/probe/v11u627repro/cases/WO; the landing check's u01-u38).
+        // Minted below, after the var roads, if every one declines.
+        bool noTs627v = false;
+        if (!ts && !implicitNet && !realVar && tpNameDims627(*it.sym) &&
+            lawOn(627, "R11U627_TPDIMVAR_OFF") && fixOn(627, "R11V627_WRAPONCE_OFF")) {
+            noTs627v = true;
+            lawTrace(627, "§ tpDimWrapOnce627v", fullName);
+        }
+        if (!ts && !implicitNet && !realVar && !noTs627v) {
             boundOwnerFullName = fullName;
             // § strPortNetTsFromPortDecl277 — a non-ANSI port whose body
             // re-declaration carries a DRIVE STRENGTH (`output [31:0] o;`
@@ -24348,7 +24480,67 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         // the bare identifier, which maps to nothing — grid `x_tps_pk_*` reads
         // no `vpiNetType` where the `pkg::`-scoped neighbour `x_pksq_pk_*`
         // reads 1.  `nets::Compare` reads VpiNetType, so this is judged.
-        if (!implicitNet && !realVar && tpDefaultStructIsNet41(*it.sym, &def)) {
+        // § tpDimDeclIsVar627 — v1.88 wraps the written dims, so neither this
+        // arm nor § tpStructKindNet112's dims cell below makes a net: the
+        // declaration falls through to the packed-array-of-struct VAR road.
+        const bool tpDimVar627 = !implicitNet && !realVar && tpDimDeclIsVar627(*it.sym);
+        // An ANONYMOUS struct bound (c17, c18) has no `typedefTs` entry for
+        // the var builder to find: lend it the parameter's resolved struct
+        // for the one call, as § tpStructKindNet112's dims cell did for the
+        // net builder.
+        if (tpDimVar627)
+            if (auto* tp627 = tpAnyLeaf41(*it.sym))
+                if (auto te627 = typeParamElabTs.find(tp627);
+                    te627 != typeParamElabTs.end() && te627->second &&
+                    te627->second->UhdmType() == UHDM::uhdmstruct_typespec) {
+                    const Symbol* key627 = &tp627->getTypeAlias();
+                    bool lent627 = !typedefTs.count(key627);
+                    if (lent627)
+                        typedefTs[key627] = te627->second;
+                    auto* pav627 = emitPackedStructArrayVar(*it.sym, name, fullName, m);
+                    if (lent627)
+                        typedefTs.erase(key627);
+                    // a NON-ANSI port's variable sits at the port-list name
+                    // (§ nonAnsiTpVarAtHeader299's rule; grid c49)
+                    if (pav627 && it.port && !it.bodyDecl)
+                        setLocNamed(pav627, *it.port);
+                    // The typespec minted for the signal above (an anonymous
+                    // bound has no shared object: a fresh logic stand-in)
+                    // is referenced by nothing now: it leaves the
+                    // serializer, as Surelog's collection takes it (grid
+                    // c48: unreached objects 16 -> 17 otherwise).
+                    if (pav627 && ts && ts != te627->second &&
+                        ts->UhdmType() == UHDM::uhdmlogic_typespec && !ts->VpiParent() &&
+                        !((UHDM::logic_typespec*)ts)->Ranges() &&
+                        !((UHDM::logic_typespec*)ts)->Elem_typespec() &&
+                        !((UHDM::logic_typespec*)ts)->Typedef_alias()) {
+                        // the declaration's own cache entry (every
+                        // declarator of `T [1:0] p, q;` comes here too)
+                        const void* own627 = nullptr;
+                        if (auto* dt627 = it.sym->getDeclaredType())
+                            own627 = dt627->getTypeSyntax();
+                        bool held627 = false;
+                        for (auto& kv627 : netTs)
+                            held627 = held627 || (kv627.second == ts && kv627.first != own627);
+                        for (auto& kv627 : typedefTs)
+                            held627 = held627 || kv627.second == ts;
+                        if (!held627) {
+                            if (auto c627 = netTs.find(own627);
+                                c627 != netTs.end() && c627->second == ts)
+                                netTs.erase(c627);
+                            s.Erase(ts);
+                            ts = nullptr;
+                        }
+                    }
+                    if (pav627) {
+                        topNets[it.sym] = pav627;
+                        sigOrder.emplace_back(it.sym, pav627);
+                        vars->push_back(pav627);
+                        continue;
+                    }
+                }
+        if (!implicitNet && !realVar && !tpDimVar627 &&
+            tpDefaultStructIsNet41(*it.sym, &def)) {
             if (auto* pan41 =
                     emitPackedStructArrayNet(*it.sym, name, fullName, m)) {
                 pan41->VpiNetType(0);
@@ -24363,7 +24555,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         // `typedefTs`: lend it the parameter's resolved struct typespec for
         // the one call.  Header parameters keep 41's DEFAULT-decides gate;
         // an unoverridable body parameter is decided by its own struct.
-        if (!implicitNet && !realVar && !it.port &&
+        if (!implicitNet && !realVar && !it.port && !tpDimVar627 &&
             it.sym->getDeclaredType()->getType().kind ==
                 SymbolKind::PackedArrayType)
             if (auto* tp112 = tpStructKindNet112(*it.sym))
@@ -24668,6 +24860,13 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 vars->push_back(vav);
                 continue;
             }
+        }
+        // § tpDimWrapOnce627v: every var road above declined, the
+        // declaration takes the typespec it would have had.
+        if (noTs627v && !ts) {
+            boundOwnerFullName = fullName;
+            ts = sharedTypespec(*it.sym, netTs, nullptr);
+            boundOwnerFullName.clear();
         }
         // A directionless TYPED ANSI port (`module m(logic [3:0] a, b)`)
         // elaborates as a variable whose typespec Surelog re-creates BARE at
@@ -28317,6 +28516,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                            ++defInstSeen[&def] == ditc->second &&
                            defPortTsInterchangeable(def);
         auto* ports = s.MakePortVec();
+        // § tpDimPortDeclShare627v: the elaborated wrapper per port declaration.
+        std::map<const void*, UHDM::typespec*> declWrap627c;
         for (auto portBase : body.getPortList()) {
             // Elab InterfacePort: emitted in the pre-children pass above.
             if (portBase->kind == SymbolKind::InterfacePort) {
@@ -31392,9 +31593,26 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // § tpDimVecWraps510 (v11u510 fix, R11V510_AGGOVR_OFF)
                         // — the elaborated port's wrapper over a vector
                         // default overridden with an aggregate.
-                        if (fixOn(510, "R11V510_AGGOVR_OFF"))
-                            if (auto* w510 = tpDimVecWrap510(*internal, pts, true, "R11U510_TPDIMWRAP_OFF"))
+                        // § tpDimPortDeclShare627v (the child road): the
+                        // ports of one port declaration share one elaborated
+                        // wrapper over an aggregate default (WO wo18 wo19).
+                        const void* dk627c = nullptr;
+                        if ((pts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                             pts->UhdmType() == UHDM::uhdmunion_typespec ||
+                             pts->UhdmType() == UHDM::uhdmenum_typespec) &&
+                            fixOn(627, "R11V627_PORTSHARE_OFF"))
+                            if (auto* dt627c = internal->getDeclaredType())
+                                dk627c = dt627c->getTypeSyntax();
+                        if (auto f627c = dk627c ? declWrap627c.find(dk627c) : declWrap627c.end();
+                            f627c != declWrap627c.end()) {
+                            pts = f627c->second;
+                            lawTrace(627, "§ tpDimPortDeclShare627v", std::string(ps.name));
+                        } else if (fixOn(510, "R11V510_AGGOVR_OFF"))
+                            if (auto* w510 = tpDimVecWrap510(*internal, pts, true, "R11U510_TPDIMWRAP_OFF")) {
                                 pts = w510;
+                                if (dk627c)
+                                    declWrap627c.emplace(dk627c, w510);
+                            }
                     }
                 }
             // § tpDimVecPortTsIsDefault120 — the vector leaf (child road).
@@ -47592,6 +47810,8 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
     drainFuncRet(/*pkgOnly=*/true);
     auto* ports = s.MakePortVec();
     std::set<const Symbol*> explicitPortTs;
+    // § tpDimPortDeclShare627v: the elaborated wrapper per port declaration.
+    std::map<const void*, UHDM::typespec*> declWrap627v;
     for (auto portBase : body.getPortList()) {
         if (portBase->kind == SymbolKind::MultiPort) {
             if (auto* pe = emitPortExprPort(*portBase, tp.m, tp.prefix, tp.nets)) {
@@ -47749,8 +47969,30 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         // data_o` @15553 -> 67.  Built BEFORE the def's recompile because
         // golden's elaborated port typespecs precede the def listing's in the
         // arena (top-port ts ids 8108111..8108139 vs def-port 8192001..8192028).
+        // § tpDimPortWrapOnce627v (v11u627, R11V627_PORTWRAPONCE_OFF) — a
+        // port § tpDimAggWraps627 wraps below (the type parameter's
+        // aggregate default found, the wrap's gates and shape) takes no
+        // typespec from the two lookups here: both views' typespecs are the
+        // wrappers that law mints or binds (the elaborated port's folded,
+        // the definition port's the definition road's), and the lookups'
+        // objects (packed_array_typespecs of golden's span) were referenced by
+        // nothing: four wrappers where golden holds two for an ANSI port
+        // (grid tools/probe/v11u627repro/cases/WO wo04 wo05 wo11 wo12; the
+        // landing check's u34 u35).
+        bool noPts627v = false;
+        if (internal && !portTypeParam(*internal) && fixOn(627, "R11V627_PORTWRAPONCE_OFF"))
+            if (auto* tpd627v = tpAggregateLeafAlias41(*internal))
+                if (auto td627v = typeParamDefaultTs.find(
+                        {(const void*)&tp.inst->getDefinition(), std::string(tpd627v->name)});
+                    td627v != typeParamDefaultTs.end() && td627v->second &&
+                    td627v->second->UhdmType() != UHDM::uhdmlogic_typespec &&
+                    td627v->second->UhdmType() != UHDM::uhdmbit_typespec &&
+                    tpDimWrapShape627v(*internal, td627v->second)) {
+                    noPts627v = true;
+                    lawTrace(627, "§ tpDimPortWrapOnce627v", std::string(ps.name));
+                }
         UHDM::typespec* elabPts = nullptr;
-        if (defRt && !defActual) {
+        if (defRt && !defActual && !noPts627v) {
             auto* savedScope9 = currentScope;
             currentScope = &body;
             elabPts = makeTypespec(*internal, nullptr, &ps);
@@ -47765,7 +48007,7 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         // parameter's own int_typespec (golden EvalFuncNamed).
         auto* savedDnts9 = defNetTsScope;
         defNetTsScope = internal->getParentScope();
-        auto* pts = makeTypespec(*internal, nullptr, &ps);
+        auto* pts = noPts627v ? nullptr : makeTypespec(*internal, nullptr, &ps);
         defNetTsScope = savedDnts9;
         tfContext = false;
         // An UNPACKED-array port's DEF-side re-bound typespec is an
@@ -47902,6 +48144,48 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 if (td41 != typeParamDefaultTs.end()) {
                     topActual = td41->second;
                     defPts = td41->second;
+                    // § tpDimAggWraps627 — one wrapper per view over an
+                    // aggregate default (golden grid c03, c04).
+                    if (td41->second &&
+                        td41->second->UhdmType() != UHDM::uhdmlogic_typespec &&
+                        td41->second->UhdmType() != UHDM::uhdmbit_typespec) {
+                        // § tpDimPortDeclShare627v (v11u627,
+                        // R11V627_PORTSHARE_OFF) — the ports of ONE port
+                        // declaration (`input T [3:0] i, j`) share ONE
+                        // elaborated wrapper; the definition ports keep one
+                        // each (golden w04: 3 wrappers for two ports, the
+                        // elaborated `i` and `j` bound to one; grid
+                        // tools/probe/v11u627repro/cases/WO wo14-wo17).
+                        const void* dk627v = nullptr;
+                        if (fixOn(627, "R11V627_PORTSHARE_OFF"))
+                            if (auto* dt627v = internal->getDeclaredType())
+                                dk627v = dt627v->getTypeSyntax();
+                        UHDM::typespec* sh627v = nullptr;
+                        if (dk627v)
+                            if (auto f627v = declWrap627v.find(dk627v); f627v != declWrap627v.end()) {
+                                sh627v = f627v->second;
+                                lawTrace(627, "§ tpDimPortDeclShare627v", std::string(ps.name));
+                            }
+                        if (auto* w627 = sh627v ? sh627v
+                                                : tpDimVecWrap510(*internal, td41->second, true, "R11U510_TPDIMWRAP_OFF")) {
+                            if (dk627v)
+                                declWrap627v.emplace(dk627v, w627);
+                            topActual = w627;
+                            // the definition port's own wrapper, when the
+                            // definition road already minted it (no orphan)
+                            auto* da627 = defRt ? defRt->Actual_typespec() : nullptr;
+                            auto* de627 = da627 && da627->UhdmType() ==
+                                                       UHDM::uhdmpacked_array_typespec
+                                              ? ((const UHDM::packed_array_typespec*)da627)
+                                                    ->Elem_typespec()
+                                              : nullptr;
+                            if (de627 && de627->Actual_typespec() == td41->second)
+                                defPts = (UHDM::typespec*)da627;
+                            else
+                                defPts = tpDimVecWrap510(*internal, td41->second, false,
+                                                         "R11U510_TPDIMWRAP_OFF");
+                        }
+                    }
                 }
             }
             // § tpDimVecPortTsIsDefault120 — the vector leaf (top road).
@@ -49468,6 +49752,8 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                              TsCache* sharedTs) {
     auto* ports = s.MakePortVec();
     std::set<const Symbol*> explicitPortTs;
+    // § tpDimPortDeclShare627v: the elaborated wrapper per port declaration.
+    std::map<const void*, UHDM::typespec*> declWrap627p;
     // § caIfacePortDeclNetMint93 face ORDER — an INTERFACE's `getPorts()` was
     // filled by the same `found == false` arm as its `getSignals()`, so the
     // PORT vector is in PORT-DECLARATION order too (pb16_ifdeclorder: golden's
@@ -50059,9 +50345,27 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                             // port still compiles against the default, so it
                             // is the wrapper over it (uhdm2rtlil
                             // packed_array_struct_port_sel `#(.T(my_t))`).
-                            if (fixOn(510, "R11V510_AGGOVR_OFF"))
-                                if (auto* w510 = tpDimVecWrap510(*internal, ts, topView, "R11U510_TPDIMWRAP_OFF"))
+                            // § tpDimPortDeclShare627v (an elaborated
+                            // child's ports): one wrapper per port
+                            // declaration over an aggregate default.
+                            const void* dk627p = nullptr;
+                            if (topView &&
+                                (ts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                                 ts->UhdmType() == UHDM::uhdmunion_typespec ||
+                                 ts->UhdmType() == UHDM::uhdmenum_typespec) &&
+                                fixOn(627, "R11V627_PORTSHARE_OFF"))
+                                if (auto* dt627p = internal->getDeclaredType())
+                                    dk627p = dt627p->getTypeSyntax();
+                            if (auto f627p = dk627p ? declWrap627p.find(dk627p) : declWrap627p.end();
+                                f627p != declWrap627p.end()) {
+                                ts = f627p->second;
+                                lawTrace(627, "§ tpDimPortDeclShare627v", std::string(ps.name));
+                            } else if (fixOn(510, "R11V510_AGGOVR_OFF"))
+                                if (auto* w510 = tpDimVecWrap510(*internal, ts, topView, "R11U510_TPDIMWRAP_OFF")) {
                                     ts = w510;
+                                    if (dk627p)
+                                        declWrap627p.emplace(dk627p, w510);
+                                }
                         }
                     }
                 // § tpDimVecPortTsIsDefault120 — the vector leaf (def road).
@@ -58194,7 +58498,28 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // definition's constant as § initHierFillKept225 does.  Grid
                 // tools/probe/r11u301repro/cases/FP.  Switch
                 // R11U301_FILLAGGELAB_OFF.
-                if (cv && !fill225 && caFillPackedAggregateKeepsRaw43(ae.left()) &&
+                // § tpDimFillElemWidth627 — the elaborated `'1` onto the
+                // type-parameter-dims variable: adjustSize has the bound type's
+                // typespec here (see the definition site), so the fill is
+                // masked to that width and minted fresh (golden grid
+                // tools/probe/r11u627repro/cases/G c46: UINT:4095 size 12 for
+                // a 4 x 12-bit struct), not § caFillPackedAggElabSharesDef301's
+                // shared definition constant.
+                int32_t w627e = -2;
+                if (cv && !fill225 && cv.isInteger() && !cv.integer().hasUnknown() &&
+                    stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue) {
+                    auto& ls627 = stripImplicitConv(ae.left()).as<NamedValueExpression>().symbol;
+                    if (tpNameDims627(ls627) && lawOn(627, "R11U627_FILLELEM_OFF")) {
+                        const Type* el627 = &ls627.getDeclaredType()->getType();
+                        while (el627->kind == SymbolKind::PackedArrayType)
+                            el627 = &el627->as<PackedArrayType>().elementType;
+                        w627e = (int32_t)el627->getBitWidth();
+                        if (w627e > 0 && (uint32_t)w627e < cv.integer().getBitWidth())
+                            cv = ConstantValue(cv.integer().trunc((slang::bitwidth_t)w627e));
+                        lawTrace(627, "§ tpDimFillElemWidth627", "elab " + std::string(ls627.name));
+                    }
+                }
+                if (cv && !fill225 && w627e == -2 && caFillPackedAggregateKeepsRaw43(ae.left()) &&
                     defInfo && myIdx < defInfo->contAssigns.size() &&
                     defInfo->contAssigns[myIdx] &&
                     defInfo->contAssigns[myIdx]->Rhs() &&
@@ -58216,7 +58541,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     auto* c = s.MakeConstant();
                     std::string digits = cv.integer().toString(LiteralBase::Decimal, false);
                     c->VpiDecompile(digits);
-                    c->VpiSize((int32_t)ae.right().type->getBitWidth());
+                    c->VpiSize(w627e > 0 ? w627e : (int32_t)ae.right().type->getBitWidth());
                     c->VpiValue("UINT:" + digits);
                     c->VpiConstType(vpiUIntConst);
                     c->VpiParent(ca);
@@ -61926,7 +62251,48 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     progCaNoReduce593() && fixOn(593, "R11V593_FILL_OFF");
                 if (progFill593)
                     lawTrace(593, "§ progFillUnsized593", prefix);
-                if (!raw43 && !progFill593)
+                // § tpDimFillElemWidth627 (r11u627) — onto a keyword-less
+                // type-parameter-name-with-dims declaration (the variable of
+                // § tpDimDeclIsVar627) the size is the BOUND TYPE's width, not
+                // the declaration's: writeCont_assign hands adjustSize the
+                // typespec of the variable bindVariable finds
+                // (UhdmWriter.cpp:2133-2167), and makeVar_'s Parameter arm
+                // gave that packed_array_var the bound type itself
+                // (ElaborationStep.cpp:2116-2132), the written dims living on
+                // its ranges only.  The first instance's binding sizes the
+                // shared definition constant (golden grid
+                // tools/probe/r11u627repro/cases/G: c01 12 for a 4 x 12-bit
+                // struct, c13 40, c14 union 8, c15 enum 2, c29 vector 8,
+                // c25 the override's 12, c31/c32 the first instance's 16).
+                // Switch R11U627_FILLELEM_OFF.
+                // § tpDimFillIfcRaw627v (v11u627, R11V627_FILLIFC_OFF) — not in
+                // an INTERFACE: golden keeps an interface's `'0` at -1 (no
+                // instance's adjustSize sizes the definition constant there;
+                // tests/probe/v11u627repro/cases/IF if01 `T [1:0] q = '0` in
+                // an instantiated interface, if02 uninstantiated, against the
+                // module's tests/probe/r11u627repro/cases/P/p01_tp_dims), so
+                // the declaration keeps the base's raw constant.
+                const bool ifc627v =
+                    body.getDefinition().definitionKind == DefinitionKind::Interface &&
+                    fixOn(627, "R11V627_FILLIFC_OFF");
+                int32_t w627 = -2;
+                if (!progFill593 && !ifc627v) {
+                    auto& lsym627 = stripImplicitConv(ae.left())
+                                        .as<NamedValueExpression>()
+                                        .symbol;
+                    if (tpNameDims627(lsym627) &&
+                        lawOn(627, "R11U627_FILLELEM_OFF")) {
+                        const Type* el627 = &lsym627.getDeclaredType()->getType();
+                        while (el627->kind == SymbolKind::PackedArrayType)
+                            el627 = &el627->as<PackedArrayType>().elementType;
+                        w627 = (int32_t)el627->getBitWidth();
+                        lawTrace(627, "§ tpDimFillElemWidth627",
+                                 std::string(lsym627.name) + " " + std::to_string(w627));
+                    }
+                }
+                if (w627 != -2)
+                    ((UHDM::constant*)rhs)->VpiSize(w627);
+                else if (!raw43 && !progFill593)
                     ((UHDM::constant*)rhs)
                         ->VpiSize((int32_t)ae.left().type->getBitWidth());
             }
@@ -62017,6 +62383,29 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             int32_t w27 = 0;
             std::string ln27;
             bool bnd27 = caLhsAdjustBind106(ae.left(), w27, ln27) && w27 > 0;
+            // § tpDimFillWideElem627v (v11u627, R11V627_FILLWIDE_OFF) — Law B
+            // below reads the target width; onto the variable of
+            // § tpDimDeclIsVar627 adjustSize's typespec is the BOUND type
+            // (§ tpDimFillElemWidth627), so the width is the element's: a
+            // 33-bit element keeps § tpDimFillElemWidth627's UINT mask at 33
+            // (golden UINT:8589934591, where the whole 66 wrote 66 ones) and a
+            // 65-bit one is 65 ones, not 130 (tests/probe/v11u627repro/cases/FW
+            // fw01, fw02 against fw03 at 32).
+            if (bnd27 && stripImplicitConv(ae.right()).kind ==
+                             ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue) {
+                auto& ls627w = stripImplicitConv(ae.left()).as<NamedValueExpression>().symbol;
+                if (tpNameDims627(ls627w) && lawOn(627, "R11U627_FILLELEM_OFF") &&
+                    fixOn(627, "R11V627_FILLWIDE_OFF")) {
+                    const Type* el627w = &ls627w.getDeclaredType()->getType();
+                    while (el627w->kind == SymbolKind::PackedArrayType)
+                        el627w = &el627w->as<PackedArrayType>().elementType;
+                    if (el627w->getBitWidth() > 0) {
+                        w27 = (int32_t)el627w->getBitWidth();
+                        lawTrace(627, "§ tpDimFillWideElem627v", std::string(ls627w.name));
+                    }
+                }
+            }
             auto* c27 = (UHDM::constant*)rhs;
             if (bnd27 && rt27.kind != ExpressionKind::ConditionalOp) {
                 int32_t ct27 = 0, sz27 = 0;
@@ -70867,13 +71256,42 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             // R11V523_TDDIMS_OFF): `var s_t [1:0] y;` and `ea_t [1:0] x;`
             // (ea_t holding dims) keep the old road.
             lawOn(523, "R11U523_IFCPKAGG_OFF") && !varKwFence523(*it.sym) &&
-            !tdDimsFence523(it.sym->getDeclaredType()->getType()))
-            if (auto* pav523 = emitPackedStructArrayVar(*it.sym, name, fullName, iface)) {
+            !tdDimsFence523(it.sym->getDeclaredType()->getType())) {
+            // § tpDimIfcAnonLend627v (v11u627, R11V627_IFCANON_OFF) — the
+            // interface road of § tpDimDeclIsVar627: `T [1:0] q;` in an
+            // interface whose T is an ANONYMOUS struct has no `typedefTs`
+            // entry, so the var builder declined and makeVar wrote a
+            // struct_var over a logic stand-in; with § tpDimAggWraps627's
+            // definition wrapper that stand-in became the struct_var's
+            // typespec (an object neither golden nor the base binds).  Golden
+            // writes the packed_array_var of struct_var it writes in a module
+            // (tests/probe/v11u627repro/cases/IA ia01 against base): lend the
+            // parameter's resolved struct for the one call, as the module
+            // road does.
+            const UHDM::typespec* lent627v = nullptr;
+            const Symbol* key627v = nullptr;
+            if (tpNameDims627(*it.sym) && lawOn(627, "R11U627_TPDIMVAR_OFF") &&
+                fixOn(627, "R11V627_IFCANON_OFF"))
+                if (auto* tp627v = tpAnyLeaf41(*it.sym))
+                    if (auto te627v = typeParamElabTs.find(tp627v);
+                        te627v != typeParamElabTs.end() && te627v->second &&
+                        te627v->second->UhdmType() == UHDM::uhdmstruct_typespec &&
+                        !typedefTs.count(&tp627v->getTypeAlias())) {
+                        key627v = &tp627v->getTypeAlias();
+                        lent627v = te627v->second;
+                        typedefTs[key627v] = te627v->second;
+                        lawTrace(627, "§ tpDimIfcAnonLend627v", fullName);
+                    }
+            auto* pav523 = emitPackedStructArrayVar(*it.sym, name, fullName, iface);
+            if (lent627v)
+                typedefTs.erase(key627v);
+            if (pav523) {
                 lawTrace(523, "§ ifcVarPackedAggWrap523", fullName);
                 netMap[it.sym] = pav523;
                 vars->push_back(pav523);
                 continue;
             }
+        }
         auto* v = makeVar(*it.sym, /*portBacked=*/pb450);
         if (pb450 && !v)
             lawTrace(450, "ifcAnsiLogicPortNet450", fullName);

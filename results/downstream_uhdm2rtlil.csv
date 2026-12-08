@@ -1080,7 +1080,7 @@ packed_array_enum_alias_elem_read,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il syn
 packed_array_enum_alias_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 2 common constant assignments match
 packed_array_of_structs_net_elem_write,IDENTICAL,OK,OK,79,79,,
 packed_array_reset_loop,IDENTICAL,OK,OK,8,8,,
-packed_array_struct,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 3 common constant assignments match
+packed_array_struct,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_array_struct_port_sel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_dim_index_is_part_select,IDENTICAL,OK,OK,28,28,,
 packed_func_formal_elem_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 7 common constant assignments match
@@ -1092,7 +1092,7 @@ packed_range_inlined_localparam,IDENTICAL,OK,OK,174,174,,
 packed_single_row_range,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_struct_2d_row_actual,IDENTICAL,OK,OK,433,433,,
 packed_struct_array_dyn_field_ff,IDENTICAL,OK,OK,65,65,,
-packed_struct_array_fifo,EQUIVALENT,OK,OK,32,32,nohier il synth,✅ Formal equivalence check PASSED for <work>/packed_struct_array_fifo/equiv/packed_struct_array_fifo
+packed_struct_array_fifo,IDENTICAL,OK,OK,32,32,,
 packed_struct_array_inner_range_slice,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_struct_array_member_read,EQUIVALENT,OK,OK,768,768,nohier il synth,✅ Formal equivalence check PASSED for <work>/packed_struct_array_member_read/equiv/packed_struct_array_member_read
 packed_struct_array_net_elem,IDENTICAL,OK,OK,8,8,,
