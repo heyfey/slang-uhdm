@@ -583,7 +583,7 @@ generate_scope_implicit_net,IDENTICAL,OK,OK,2,2,,
 generate_test,IDENTICAL,OK,OK,108,108,,
 generic_iface_port_member_dir,IDENTICAL,OK,OK,4,4,,
 generic_interface_port,IDENTICAL,OK,OK,10,10,,
-genfor_local_unpacked_array_pattern_assign,EQUIVALENT,OK,OK,24,24,nohier il,✅ Formal equivalence check PASSED for <work>/genfor_local_unpacked_array_pattern_assign/equiv/genfor_local_unpacked_arra
+genfor_local_unpacked_array_pattern_assign,IDENTICAL,OK,OK,24,24,,
 genfor_unit_param_bound,IDENTICAL,OK,OK,1,1,,
 genif_array_comb_slice_write_child_inst,IDENTICAL,OK,OK,180,180,,
 genif_else_bare_loop,IDENTICAL,OK,OK,4,4,,

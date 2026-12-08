@@ -19555,6 +19555,298 @@ struct PatValGuard112 {
 // index constant is `UINT:<n>`, `VpiSize` 64, `vpiConstType` 9 (vpiUIntConst),
 // `VpiDecompile` the decimal, spanning the genvar TOKEN (109:26-109:27 in the
 // corpus head; every arm cell agrees).
+//
+// § patCaGenIpsBaseReduce623 / § connIpsBaseReduceEnc623 — the reduction
+// Surelog applies to an indexed part-select BASE compiled with Reduce::Yes:
+// `compileExpression` of the base hands it to `reduceExpr`
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:4407), whose
+// operator arms write the folded constant's encoding: vpiMultOp, vpiSubOp,
+// vpiDivOp, vpiModOp `INT` at 64 (:4925, :4889), vpiLShiftOp / vpiRShiftOp
+// and the bitwise vpiBitOrOp / vpiBitAndOp / vpiBitXorOp `UINT` at 64
+// (:4631, :4725), vpiAddOp `UINT` when neither operand is an INT / DEC /
+// STRING / REAL constant and `INT` otherwise, at the wider operand's size
+// (:4654-4720), vpiMinusOp `INT` at the operand's size; a genvar is its
+// value `UINT` at 64 and an unsized decimal literal `UINT` at 64.  `red623`
+// computes that encoding for the forms measured in tools/probe/r11u623repro
+// /cases/B (leaves: integer literals, genvars, parameters, `$bits`,
+// `$clog2`; operators: the ones above) and abstains on every other form.
+// `enc` says the (uns, size) pair is known — only vpiAddOp and vpiMinusOp
+// read it from their operands.
+struct Red623 {
+    int64_t v = 0;
+    bool uns = true;
+    int32_t size = 64;
+    bool enc = false;
+};
+static bool red623(const Expression& e0, const ASTContext& cx, Red623& r,
+                   int depth = 0) {
+    if (depth > 16)
+        return false;
+    const Expression& e = stripImplicitConv(e0);
+    auto i64 = [](const SVInt& v, int64_t& out) {
+        if (v.hasUnknown())
+            return false;
+        auto o = v.as<int64_t>();
+        if (!o)
+            return false;
+        out = *o;
+        return true;
+    };
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral: {
+            if (!i64(e.as<IntegerLiteral>().getValue(), r.v))
+                return false;
+            r.uns = true;
+            r.size = 64;
+            r.enc = e.syntax &&
+                    e.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+            return true;
+        }
+        case ExpressionKind::NamedValue: {
+            auto& sy = e.as<NamedValueExpression>().symbol;
+            if (sy.kind != SymbolKind::Parameter)
+                return false;
+            auto& ps = sy.as<ParameterSymbol>();
+            auto& cv = ps.getValue();
+            if (!cv.isInteger() || !i64(cv.integer(), r.v))
+                return false;
+            r.uns = true;
+            if (ps.isFromGenvar()) {
+                r.size = 64;
+                r.enc = true;
+            } else {
+                r.size = (int32_t)ps.getType().getBitWidth();
+                r.enc = r.v >= 0 && r.size > 0 && r.size <= 64;
+                // § paramLeafInitEnc623v (v11u623, R11V623_PARAMLEAF_OFF) —
+                // a parameter operand stands in `reduceExpr` as its VALUE
+                // constant, whose kind is the one its initializer (the
+                // instance's override expression when overridden: slang's
+                // `getInitializer()` returns it) reduced to: a plain decimal
+                // literal UINT, an operation or another parameter the kind
+                // `red623` gives it.  Golden
+                // (tools/probe/v11u623repro, grid F and P): `L = q*2+1`,
+                // `K = 2*1`, `K = 3-1`, an override `.K(2*2)` are INT, so
+                // `q+L` is INT; `K = 1`, `K = 'h1`, `K = 1+1`, `LK = K+1`
+                // are UINT; a based literal is INT for a decimal base and
+                // UINT otherwise; `$clog2` / `$bits` UINT.  Any other
+                // initializer (a cast, a parenthesised literal, a unary
+                // operator: not measured or not one rule) leaves the leaf
+                // without a known kind, and `+` / unary minus abstain on it.
+                if (r.enc && fixOn(623, "R11V623_PARAMLEAF_OFF")) {
+                    const Expression* in = ps.getInitializer();
+                    const Expression* ix =
+                        in ? &stripImplicitConv(*in) : nullptr;
+                    bool known = false;
+                    if (ix && ix->kind == ExpressionKind::IntegerLiteral &&
+                        ix->syntax) {
+                        if (ix->syntax->kind ==
+                            syntax::SyntaxKind::IntegerLiteralExpression)
+                            known = true;  // unsized decimal: UINT
+                        else if (ix->syntax->kind ==
+                                 syntax::SyntaxKind::IntegerVectorExpression) {
+                            // a based literal, sized or not: a DECIMAL base
+                            // (`'d1`, `32'd1`, `4'sd1`) is INT, a hex,
+                            // binary or octal one UINT (grid L)
+                            auto bt = ix->syntax
+                                          ->as<syntax::IntegerVectorExpressionSyntax>()
+                                          .base.rawText();
+                            known = true;
+                            r.uns = bt.find_first_of("dD") == std::string_view::npos;
+                        }
+                    } else if (ix && ix->kind == ExpressionKind::Call &&
+                               ix->as<CallExpression>().isSystemCall() &&
+                               (ix->as<CallExpression>().getSubroutineName() ==
+                                    "$clog2" ||
+                                ix->as<CallExpression>().getSubroutineName() ==
+                                    "$bits")) {
+                        known = true;  // UINT (grid F f08, H h08, L)
+                    } else if (ix && (ix->kind == ExpressionKind::BinaryOp ||
+                                      ix->kind == ExpressionKind::NamedValue)) {
+                        Red623 ir;
+                        if (red623(*in, cx, ir, depth + 1) && ir.enc) {
+                            known = true;
+                            r.uns = ir.uns;
+                        }
+                    }
+                    r.enc = known;
+                }
+            }
+            return true;
+        }
+        case ExpressionKind::Call: {
+            auto& c = e.as<CallExpression>();
+            if (!c.isSystemCall())
+                return false;
+            auto nm = c.getSubroutineName();
+            if (nm != "$bits" && nm != "$clog2")
+                return false;
+            auto cv = tryEval557(cx, e);
+            if (!cv.isInteger() || !i64(cv.integer(), r.v))
+                return false;
+            r.enc = false;
+            return true;
+        }
+        case ExpressionKind::UnaryOp: {
+            auto& u = e.as<UnaryExpression>();
+            if (u.op != UnaryOperator::Minus)
+                return false;
+            Red623 a;
+            if (!red623(u.operand(), cx, a, depth + 1))
+                return false;
+            r.v = -a.v;
+            r.uns = false;
+            r.size = a.enc ? a.size : 64;
+            r.enc = a.enc;
+            return true;
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            Red623 a, c;
+            if (!red623(b.left(), cx, a, depth + 1) ||
+                !red623(b.right(), cx, c, depth + 1))
+                return false;
+            r.enc = true;
+            r.size = 64;
+            switch (b.op) {
+                case BinaryOperator::Multiply:
+                    r.v = a.v * c.v;
+                    r.uns = false;
+                    return true;
+                case BinaryOperator::Subtract:
+                    r.v = a.v - c.v;
+                    r.uns = false;
+                    return true;
+                case BinaryOperator::Divide:
+                    if (c.v == 0)
+                        return false;
+                    r.v = a.v / c.v;
+                    r.uns = false;
+                    return true;
+                case BinaryOperator::Mod:
+                    if (c.v == 0)
+                        return false;
+                    r.v = a.v % c.v;
+                    r.uns = false;
+                    return true;
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::ArithmeticShiftLeft:
+                    if (c.v < 0 || c.v >= 64)
+                        return false;
+                    r.v = (int64_t)((uint64_t)a.v << (uint64_t)c.v);
+                    r.uns = true;
+                    return true;
+                case BinaryOperator::LogicalShiftRight:
+                case BinaryOperator::ArithmeticShiftRight:
+                    if (a.v < 0 || c.v < 0 || c.v >= 64)
+                        return false;
+                    r.v = (int64_t)((uint64_t)a.v >> (uint64_t)c.v);
+                    r.uns = true;
+                    return true;
+                case BinaryOperator::BinaryOr:
+                case BinaryOperator::BinaryAnd:
+                case BinaryOperator::BinaryXor:
+                    if (a.v < 0 || c.v < 0)
+                        return false;
+                    r.v = b.op == BinaryOperator::BinaryOr    ? (a.v | c.v)
+                          : b.op == BinaryOperator::BinaryAnd ? (a.v & c.v)
+                                                              : (a.v ^ c.v);
+                    r.uns = true;
+                    return true;
+                case BinaryOperator::Add:
+                    if (!a.enc || !c.enc)
+                        return false;
+                    r.v = a.v + c.v;
+                    r.uns = a.uns && c.uns;
+                    r.size = std::max(a.size, c.size);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        default:
+            return false;
+    }
+}
+// The folded constant's location: Surelog's reduce hands back a constant
+// located at the FIRST OPERAND of the base's outermost binary operation
+// (parentheses around the whole base read through, parentheses around that
+// operand kept: cases B/b04, b38, b45), or at the genvar itself (b01).
+static bool redSpan623(const Expression& base, SourceRange& out) {
+    const syntax::SyntaxNode* sn =
+        base.syntax ? base.syntax : stripImplicitConv(base).syntax;
+    if (!sn)
+        return false;
+    while (sn && sn->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        sn = sn->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    if (!sn)
+        return false;
+    if (syntax::BinaryExpressionSyntax::isKind(sn->kind)) {
+        out = sn->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
+        return true;
+    }
+    if (sn->kind == syntax::SyntaxKind::IdentifierName) {
+        out = sn->sourceRange();
+        return true;
+    }
+    return false;
+}
+// § patCaGenIpsBaseReduce623 (r11u623, R11U623_PATIPSBASE_OFF) — the
+// indexed part-select BASE inside an assignment-pattern operand of an
+// ELABORATED generate-scope continuous assignment.  Surelog's
+// `compileAssignmentPattern` turns `reduce` to Reduce::Yes for an instance
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4751-4755)
+// and compiles every member value with it; the indexed part-select arm hands
+// that `reduce` to its base, so the base folds through `reduceExpr` (the
+// encoding above) — a constant with NO parent at the first operand's span —
+// where the same select one statement away (a plain cont_assign Rhs, B/p01,
+// a concatenation, P/p03) keeps its operation.  Measured on golden, grid
+// tools/probe/r11u623repro/cases/B (both listings, both modes):
+//   folded: genvar alone (b01, UINT), genvar arithmetic `*` `+` `-` `/` `%`
+//   `<<` `>>` `|` `&` and unary minus (b02-b05, b11, b19, b21, b28, b33,
+//   b34, b38-b45), module parameters in an operation (b05, b29, b37,
+//   b20 a generate-if), a generate localparam in an operation (b36),
+//   `$bits` / `$clog2` operands (b13, b35), under a cast (b14) and a system
+//   call (b16), in a keyed (b17), nested (b18) or struct (b32) pattern, two
+//   nested generates (b21), a child instantiated twice (b24);
+//   kept: a USER call's argument (b15: compileTfCallArguments compiles with
+//   `pexpr = call`), the module body (b23, P/p06, P/p09: no instance).
+// Abstains (residues, README): a bare non-genvar parameter base (b06, b07:
+// golden writes the parameter's own value object), a conditional (b12:
+// golden writes the chosen arm), an operation with a signal operand (b26:
+// golden substitutes the genvar operand only), a dotted path's select (b31,
+// another builder), a pattern in an `always_comb` (b22: not a cont_assign).
+// The gate (elaborated gen-scope cont_assign, inside a pattern value, not on
+// the Lhs, not in a user call's argument, no port connection) is spelled at
+// the call site; this builds the constant and its span or abstains.
+static UHDM::constant* patIpsBaseReduce623(UHDM::Serializer& s,
+                                           const Expression& base,
+                                           const ASTContext& cx,
+                                           SourceRange& sp,
+                                           const char* sw,
+                                           const char* law) {
+    const Expression& bx = stripImplicitConv(base);
+    if (bx.kind == ExpressionKind::NamedValue) {
+        auto& sy = bx.as<NamedValueExpression>().symbol;
+        if (sy.kind != SymbolKind::Parameter ||
+            !sy.as<ParameterSymbol>().isFromGenvar())
+            return nullptr;
+    } else if (bx.kind != ExpressionKind::BinaryOp) {
+        return nullptr;
+    }
+    Red623 r;
+    if (!red623(base, cx, r) || !redSpan623(base, sp))
+        return nullptr;
+    if (!lawOn(623, sw))
+        return nullptr;
+    auto* c = s.MakeConstant();
+    std::string d = r.uns ? std::to_string((uint64_t)r.v) : std::to_string(r.v);
+    c->VpiDecompile(d);
+    c->VpiSize(r.size);
+    c->VpiValue((r.uns ? "UINT:" : "INT:") + d);
+    c->VpiConstType(r.uns ? vpiUIntConst : vpiIntConst);
+    lawTrace(623, law, d);
+    return c;
+}
 UHDM::constant* UhdmExporter::patCaGenIdxFold112(const Expression& sel) {
     if (!inGenScopeCa67 || patValDepth112 <= 0)
         return nullptr;
@@ -58554,7 +58846,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // § genHopFoldSelName198 — the select's own name
                 genLpIdxOpSelName198 = joinRef(prefix, nv.symbol.name);
             }
-            auto* ix = emitExpr(es.selector(), bs, idxPrefix, netMap);
+            // § patCaGenBitSelIdxReduce623 (r11u623, R11U623_PATBSIDX_OFF) —
+            // the same Reduce::Yes on a bit-select INDEX that is an operation
+            // (§ patCaGenIdxValueRender112 takes the bare genvar): golden folds
+            // it with `reduceExpr`'s encoding at the first operand's span and
+            // parents it at the bit_select (cases/X x01-x04 `a_i[g*4]`,
+            // `a_i[g+1]` UINT, `a_i[(g<<1)]` UINT, x10 `a_i[K*4]`).  Folded
+            // before the index is emitted, so no operation is left behind.
+            UHDM::any* bi623 = nullptr;
+            if (inGenScopeCa67 && patValDepth112 > 0 && !genvarConnFold &&
+                !inLhs && callArgDepth - sysCallArgDepth22 == 0 &&
+                stripImplicitConv(es.selector()).kind ==
+                    ExpressionKind::BinaryOp) {
+                ASTContext cx623(comp.getRoot(), LookupLocation::max);
+                SourceRange sp623;
+                if (auto* c623 = patIpsBaseReduce623(
+                        s, es.selector(), cx623, sp623, "R11U623_PATBSIDX_OFF",
+                        "§ patCaGenBitSelIdxReduce623")) {
+                    setLoc(c623, sp623);
+                    c623->VpiParent(bs);
+                    bi623 = c623;
+                }
+            }
+            auto* ix = bi623 ? bi623 : emitExpr(es.selector(), bs, idxPrefix, netMap);
             genLpIdxOpPrefix112 = savedGl112;
             genLpIdxOpSelName198 = savedSel198;
             genCaSelBasePfx = savedSelB9;
@@ -61343,6 +61657,42 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         if (!tok9)
                             tok9 = d9.size();
                         setLoc(c9, SourceRange(st9, st9 + tok9));
+                        // § connIpsBaseReduceEnc623 (r11u623,
+                        // R11U623_CONNIPSENC_OFF) — the conn base is the same
+                        // `reduceExpr` fold, so it takes that fold's ENCODING
+                        // (helper `red623`): a bare genvar, `+` of unsigned
+                        // operands, a shift and a bitwise operator are `UINT`
+                        // where this arm wrote `INT` for every computed base
+                        // (golden cases/B b25 `.x(a_i[g +: 4])`, b46 `g+1`,
+                        // b47 `g<<2`, b50 `g|2`: UINT at 64; b48 `g*4`, b49
+                        // `(g&1)*4`: INT, unchanged).  A bare non-genvar
+                        // parameter and a literal keep this arm's bytes.
+                        {
+                            const Expression& bx623 = stripImplicitConv(rs.left());
+                            bool form623 =
+                                bx623.kind == ExpressionKind::BinaryOp ||
+                                (bx623.kind == ExpressionKind::NamedValue &&
+                                 bx623.as<NamedValueExpression>().symbol.kind ==
+                                     SymbolKind::Parameter &&
+                                 bx623.as<NamedValueExpression>()
+                                     .symbol.as<ParameterSymbol>()
+                                     .isFromGenvar());
+                            Red623 r623;
+                            if (form623 && red623(rs.left(), gcx9, r623) &&
+                                lawOn(623, "R11U623_CONNIPSENC_OFF")) {
+                                std::string d623 =
+                                    r623.uns ? std::to_string((uint64_t)r623.v)
+                                             : std::to_string(r623.v);
+                                if (d623 == d9 &&
+                                    (r623.uns || r623.size != 64)) {
+                                    lawTrace(623, "§ connIpsBaseReduceEnc623", d623);
+                                    c9->VpiValue((r623.uns ? "UINT:" : "INT:") + d9);
+                                    c9->VpiConstType(r623.uns ? vpiUIntConst
+                                                              : vpiIntConst);
+                                    c9->VpiSize(r623.size);
+                                }
+                            }
+                        }
                         bf9 = c9;
                     }
                     if (auto wv9 = tryEval557(gcx9, rs.right());
@@ -61404,9 +61754,28 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     IpsBound594v() { ++ipsBoundDepth594v(); }
                     ~IpsBound594v() { --ipsBoundDepth594v(); }
                 } ipsb594v;
+                // § patCaGenIpsBaseReduce623 (r11u623) — the base of an
+                // indexed part-select inside an assignment-pattern value of
+                // an elaborated gen-scope cont_assign is Surelog's reduced
+                // constant, parentless (helper above patCaGenIdxFold112).
+                UHDM::constant* pb623 = nullptr;
+                if (inGenScopeCa67 && patValDepth112 > 0 && !genvarConnFold &&
+                    !inLhs && callArgDepth - sysCallArgDepth22 == 0) {
+                    ASTContext cx623(comp.getRoot(), LookupLocation::max);
+                    SourceRange sp623;
+                    pb623 = patIpsBaseReduce623(s, rs.left(), cx623, sp623,
+                                                "R11U623_PATIPSBASE_OFF",
+                                                "§ patCaGenIpsBaseReduce623");
+                    if (pb623) {
+                        setLoc(pb623, sp623);
+                        patIpsBase623().insert(pb623);
+                    }
+                }
                 // § genLpUseFoldParentScope47 — CALL SITE 3 of 4: the
                 // whole-variable indexed part-select (`d[0 +: LPA]`).
-                if (auto* bf47 = genLpUseFoldBound47(rs.left(), prefix))
+                if (pb623)
+                    ips->Base_expr(pb623);
+                else if (auto* bf47 = genLpUseFoldBound47(rs.left(), prefix))
                     ips->Base_expr(bf47);
                 else if (auto* b = emitExpr(rs.left(), ips, boundPfx(rs.left()), netMap))
                     ips->Base_expr((UHDM::expr*)b);

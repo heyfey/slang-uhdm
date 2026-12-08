@@ -31944,8 +31944,14 @@ void UhdmExporter::flattenPatternCaRhs(UHDM::operation* op,
         if (!n)
             return;
         auto parentConst = [](UHDM::expr* e, UHDM::any* p) {
-            if (e && e->UhdmType() == UHDM::uhdmconstant && !e->VpiParent())
+            if (e && e->UhdmType() == UHDM::uhdmconstant && !e->VpiParent()) {
+                // § patCaGenIpsBaseReduce623 (r11u623) — the reduced base
+                // stays parentless in golden's flattened copy too (cases/B
+                // b32); R11U623_PATIPSBASE_OFF never fills the set.
+                if (patIpsBase623().count(e))
+                    return;
                 e->VpiParent(p);
+            }
         };
         switch (n->UhdmType()) {
             case UHDM::uhdmhier_path: {

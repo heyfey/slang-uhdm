@@ -1856,4 +1856,15 @@ inline std::vector<std::pair<void*, void*>>& elabOpTsPrtPairs618v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 623
+// § patCaGenIpsBaseReduce623 (r11u623) — the indexed part-select bases the law
+// wrote as Surelog's reduced constant: they stay parentless, so the struct
+// pattern flatten (flattenPatternCaRhs, which parents every select constant of
+// the deep-cloned cont_assign) leaves them as golden does (cases/B b32).
+// Membership only, never iterated.
+inline std::unordered_set<const void*>& patIpsBase623() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
