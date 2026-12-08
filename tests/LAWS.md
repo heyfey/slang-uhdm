@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4007. Cases in the gate: 44039, tied to one law 42788, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3316;
+Laws with a commit on this branch: 3320;
 laws with cases in the gate: 2962.
 
 ## 1. Laws
@@ -6834,7 +6834,7 @@ laws with cases in the gate: 2962.
 - cases in the evidence (tools/probe/): r11u574repro/cases/gs/gs12_else_if_net_named_else_empty_then/dut.sv? r11u574repro/cases/gt/gt04_op_ctl/dut.sv? r11u574repro/cases/gt/gt07_param/dut.sv? r11u574repro/cases/hb/hb13_gen_bsel/dut.sv? r11u574repro/cases/ik/ik02_union/dut.sv? r11u574repro/cases/pk/pk09_ansi_unpacked_ctl/dut.sv? r11u574repro/cases/pk/pk11_ansi_wire/dut.sv? r11u574repro/cases/ta/ta02_hdr_localparam/dut.sv? r11u574repro/cases/ta/ta03_body_localparam/dut.sv? r11u574repro/cases/ta/ta10_interface/dut.sv? v11u574repro/cases/bs/b12_sysfunc_arg/dut.sv? v11u574repro/cases/bs/b15_unary/dut.sv? v11u574repro/cases/cf/c01_shift/dut.sv? v11u574repro/cases/gs/s01_named_outer_else/dut.sv? v11u574repro/cases/gs/s08_else_has_two/dut.sv? v11u574repro/cases/gs/s10_in_for_named_else/dut.sv? v11u574repro/cases/gs/s13_else_if_then_lp/dut.sv? v11u574repro/cases/gs/s15_else_two_ifs/dut.sv? v11u574repro/cases/gt/g04_strength_delay/dut.sv? v11u574repro/cases/gt/g08_param_term/dut.sv? v11u574repro/cases/gt/g09_const_expr/dut.sv? v11u574repro/cases/gt/g12_const_out_first/dut.sv? v11u574repro/cases/hb/h06_three_comp/dut.sv? v11u574repro/cases/hb/h11_pkg_param/dut.sv? v11u574repro/cases/ic/i04_array_inst/dut.sv? v11u574repro/cases/ic/i08_two_insts/dut.sv? v11u574repro/cases/ic/i09_generic_port/dut.sv? v11u574repro/cases/icx/m01_mod_named/dut.sv? v11u574repro/cases/icx/m02_mod_pos/dut.sv? v11u574repro/cases/icx/m03_mod_three/dut.sv? v11u574repro/cases/icx/m04_mod_none/dut.sv? v11u574repro/cases/ik/k01_union/dut.sv? v11u574repro/cases/lt/l02_default/dut.sv? v11u574repro/cases/lt/l03_gen/dut.sv? v11u574repro/cases/lt/l08_in_call/dut.sv? v11u574repro/cases/lt/l14_two_inst/dut.sv? v11u574repro/cases/pk/k02_typedef_arr_port/dut.sv? v11u574repro/cases/pk/k03_shared_type/dut.sv? v11u574repro/cases/pk/k04_unpacked_too/dut.sv? v11u574repro/cases/pk/k06_iface_port/dut.sv? v11u574repro/cases/pk/k07_net_kw/dut.sv? v11u574repro/cases/ta/t02_iface_param/dut.sv? v11u574repro/cases/ta/t04_qualified_formal/dut.sv?
 
 ### `connIpsBaseReduceEnc623`
-- commits: none on this branch
+- commits: 53a51ad4e
 - pass: r11u623repro (verified by v11u623repro)
 - switches: R11U623_CONNIPSENC_OFF R11U623_OFF R11U623_PATBSIDX_OFF R11V623_PARAMLEAF_OFF
 - source: src/ExprEmit.cpp(3)
@@ -22407,7 +22407,7 @@ laws with cases in the gate: 2962.
 - also mentioned by: r11u162verify
 
 ### `paramLeafInitEnc623v`
-- commits: none on this branch
+- commits: 53a51ad4e
 - pass: - (verified by v11u623repro)
 - switches: R11U623_OFF R11V623_PARAMLEAF_OFF
 - source: src/ExprEmit.cpp(1)
@@ -22751,7 +22751,7 @@ laws with cases in the gate: 2962.
 - also mentioned by: r10earl117repro r10earl121repro r10vearl117repro
 
 ### `patCaGenBitSelIdxReduce623`
-- commits: none on this branch
+- commits: 53a51ad4e
 - pass: r11u623repro (verified by v11u623repro)
 - switches: R11U623_CONNIPSENC_OFF R11U623_OFF R11U623_PATBSIDX_OFF R11V623_PARAMLEAF_OFF
 - source: src/ExprEmit.cpp(2)
@@ -22792,7 +22792,7 @@ laws with cases in the gate: 2962.
 - also mentioned by: r10earl113repro r10earl117repro r11u623repro
 
 ### `patCaGenIpsBaseReduce623`
-- commits: none on this branch
+- commits: 53a51ad4e
 - pass: r11u623repro (verified by v11u623repro)
 - switches: R11U623_PATIPSBASE_OFF R11V623_PARAMLEAF_OFF
 - source: src/ExprEmit.cpp(4) src/ModuleEmit.cpp(1)
