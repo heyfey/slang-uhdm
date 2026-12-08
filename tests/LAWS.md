@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4002. Cases in the gate: 43494, tied to one law 42243, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3311;
+Laws with a commit on this branch: 3315;
 laws with cases in the gate: 2957.
 
 ## 1. Laws
@@ -3316,7 +3316,7 @@ laws with cases in the gate: 2957.
 - also mentioned by: r11u423repro r11u583repro r11u619repro v11u619repro
 
 ### `caseItemPkgFoldTsAnyInit619`
-- commits: none on this branch
+- commits: 4a310dc05
 - pass: r11u619repro (verified by v11u619repro)
 - switches: R11U619_CIANYINIT_OFF R11U619_MODTDSUBST_OFF R11U619_OFF R11V619_ORPHAN_OFF R11V619_REALCONV_OFF
 - source: src/ExprEmit.cpp(1)
@@ -11700,7 +11700,7 @@ laws with cases in the gate: 2957.
 - cases in the evidence (tools/probe/): r11u403repro/cases/FE/fe05_unit_import_queue_dyn_fixed/dut.sv r11u403repro/cases/FE/fe06_explicit_unit_import_keeps_array/dut.sv r11u403repro/cases/FE/fe07_unit_import_other_pkg/dut.sv v11u403repro/cases/VI/vi02_int_queue_control/dut.sv
 
 ### `foreignPkgBoundComputedTs618`
-- commits: 40873a84a
+- commits: 4a310dc05 40873a84a
 - pass: r11u618repro (verified by v11u618repro)
 - switches: R11U618_ELABOPTSANY_OFF R11U618_NOSUBSTOPTS_OFF R11U618_OFF R11U618_PKGBOUNDCOMPTS_OFF
 - source: src/TypeEmit.cpp(5)
@@ -19956,7 +19956,7 @@ laws with cases in the gate: 2957.
 - cases in the evidence (tools/probe/): r11u517repro/cases/sp/s04_nodef_inline_pat/dut.sv r11u517repro/cases/tdel/e04_unp_csize/dut.sv r11u517repro/cases/tdel/e05_unp_range/dut.sv r11u517repro/cases/tdpk/c03_pkg_struct_dim/dut.sv r11u517repro/cases/tdpk/c04_iface_struct_dim/dut.sv r11u517repro/cases/tdpk/c07_mod_two_dims/dut.sv r11u517repro/cases/tdpk/c09_mod_pkg_struct_dim/dut.sv r11u517repro/cases/tdpk/c10_unit_struct_dim/dut.sv r11u517repro/cases/tdpk/c12_mod_two_inst/dut.sv v11u517repro/cases/atk/a01_union_dim/dut.sv? v11u517repro/cases/atk/a02_logic_vec_named/dut.sv? v11u517repro/cases/atk/a03_anon_enum_dim/dut.sv? v11u517repro/cases/atk/a09_pkg_param_bound/dut.sv? v11u517repro/cases/atk/a10_gen_scope/dut.sv? v11u517repro/cases/atk/a12_chain_of_arr/dut.sv? v11u517repro/cases/atk/a13_iface_named/dut.sv? v11u517repro/cases/atk/a15_unused_typedef/dut.sv? v11u517repro/cases/atk/a16_mixed_lit_sym/dut.sv? v11u517repro/cases/atk/a17_port_of_type/dut.sv? v11u517repro/cases/atk/a22_unpacked_too/dut.sv? v11u517repro/cases/atk/a24_three_inst_same/dut.sv? v11u517repro/cases/atk/a25_param_of_type/dut.sv? v11u517repro/cases/atk/a27_unpacked_struct_body/dut.sv? v11u517repro/cases/sp/v01_nodef_pos_lit/dut.sv? v11u517repro/cases/sp/v08_nodef_gen/dut.sv? v11u517repro/cases/sp/v09_nodef_relay/dut.sv? v11u517repro/cases/sp/v10_nodef_union/dut.sv? v11u517repro/cases/sp/v12_nodef_localmod_struct/dut.sv? v11u517repro/cases/tdel/f03_mod_vec_unp_2inst/dut.sv? v11u517repro/cases/tdel/f04_mod_bit_unp/dut.sv? v11u517repro/cases/tdel/i12_int_range/dut.sv?
 
 ### `modTdBoundPkgParamSubst619`
-- commits: none on this branch
+- commits: 4a310dc05
 - pass: r11u619repro (verified by v11u619repro)
 - switches: R11U619_MODTDSUBST_OFF R11V619_ORPHAN_OFF R11V619_REALCONV_OFF
 - source: src/TypeEmit.cpp(4) uhdm_main.cpp(1)
@@ -20041,7 +20041,7 @@ laws with cases in the gate: 2957.
 - also mentioned by: r10earl_repro
 
 ### `modTdSubstOrphanErased619v`
-- commits: none on this branch
+- commits: 4a310dc05
 - pass: r11u619repro (verified by v11u619repro)
 - switches: R11V619_ORPHAN_OFF R11V619_REALCONV_OFF
 - source: src/TypeEmit.cpp(3) uhdm_main.cpp(2)
@@ -24963,7 +24963,7 @@ laws with cases in the gate: 2957.
 - cases in the evidence (tools/probe/): r11u475repro/cases/RC/rc01/dut.sv r11u475repro/cases/RC/rc02/dut.sv
 
 ### `pkgRealConvAbstain619v`
-- commits: none on this branch
+- commits: 4a310dc05
 - pass: r11u619repro (verified by v11u619repro)
 - switches: R11U619_OFF R11V619_ORPHAN_OFF R11V619_REALCONV_OFF
 - source: src/ExprEmit.cpp(2) src/TypeEmit.cpp(1)
