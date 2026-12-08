@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3992. Cases in the gate: 43354, tied to one law 42103, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3295;
+Laws with a commit on this branch: 3307;
 laws with cases in the gate: 2952.
 
 ## 1. Laws
@@ -67,7 +67,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): none
 
 ### `adjusterMintsOfCopyCollected617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/TypeEmit.cpp(1) uhdm_main.cpp(1)
@@ -7099,7 +7099,7 @@ laws with cases in the gate: 2952.
 - also mentioned by: r10buvm13repro r10buvm15repro r10buvm18repro r10buvm19repro r10buvm20repro r10buvm21repro r10buvm23repro r10buvm24repro r10buvm31repro r10buvm5repro r10uvm108repro r10uvm144repro r10uvm161repro r10uvm165repro r10uvm176repro r10uvm218repro r10uvm52repro r10uvm57repro r10uvm64repro r10v121repro r10v144repro r10v164repro r10v176repro r10v186repro r10vbuvm20repro r10vbuvm21repro r10vbuvm24repro r10vbuvm31repro r10vbuvm32repro r11u594repro
 
 ### `copyAbstainsTypeArg617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11V617_IMPLICIT_OFF
 - source: src/ParamEmit.cpp(3) src/StmtEmit.cpp(3) src/TypeEmit.cpp(1)
@@ -7124,7 +7124,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): none
 
 ### `copyKeepsUnparentedOperand617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/TypeEmit.cpp(1)
@@ -11421,7 +11421,7 @@ laws with cases in the gate: 2952.
 - also mentioned by: r11u238repro
 
 ### `foreachCopyAbstainsEnumRef617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/TypeEmit.cpp(1)
@@ -11490,7 +11490,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): r11u595repro/cases/P/f01_int_ic/dut.sv? r11u595repro/cases/P/f01_int_vc/dut.sv? r11u595repro/cases/P/f02_logic_ic/dut.sv? r11u595repro/cases/P/f03_scoped_ic/dut.sv? r11u595repro/cases/P/f03_scoped_vc/dut.sv? r11u595repro/cases/P/f06_icscoped_in_vc/dut.sv? r11u595repro/cases/R/r02_virtual_ret/dut.sv? r11u595repro/cases/S/s04_unit_vc/dut.sv? v11u595repro/cases/I/c05_extends_impl_base_after/dut.sv? v11u595repro/cases/I/c10_mod_param_impl/dut.sv? v11u595repro/cases/L/a07_attr/dut.sv? v11u595repro/cases/L/a11_scoped_only/dut.sv? v11u595repro/cases/M/b05_typedef_param/dut.sv? v11u595repro/cases/M/b06_classret/dut.sv? v11u595repro/cases/Q/j04_iface_one_spec/dut.sv? v11u595repro/cases/Q/j09_iface_param_member/dut.sv? v11u595repro/cases/R/e04_ret_typedef_of_typedef/dut.sv? v11u595repro/cases/S/h03_pkg_full_scope/dut.sv? v11u595repro/cases/S/h04_pkg_tdtd/dut.sv? v11u595repro/cases/S/h05_pkg_var_cast/dut.sv? v11u595repro/cases/S/h06_pkg_param_ic/dut.sv? v11u595repro/cases/S/k02_tdtd/dut.sv? v11u595repro/cases/S/k03_tdtd_inclass/dut.sv? v11u595repro/cases/S/k04_enum/dut.sv? v11u595repro/cases/S/k06_tdtd_logic/dut.sv? v11u595repro/cases/S/k08_typeref/dut.sv? v11u595repro/cases/T/m02_param_iface_in_mod_noimpl/dut.sv? v11u595repro/cases/T/m05_attr_virtual/dut.sv? v11u595repro/cases/T/m06_scoped_only_virtual/dut.sv? v11u595repro/cases/T/m07_classret_virtual/dut.sv? v11u595repro/cases/T/m08_typedef_param_virtual/dut.sv? v11u595repro/cases/T/m10_ret_tdtd_virtual/dut.sv? v11u595repro/cases/T/m12_iface_one_spec_nomember/dut.sv? v11u595repro/cases/T/m15_c05_no_implements/dut.sv? v11u595repro/cases/T/m16_mod_param_member/dut.sv? v11u595repro/cases/T/m17_iface_plain_class_W/dut.sv? v11u595repro/cases/T/m18_iface_param_member_noover/dut.sv? v11u595repro/cases/U/u01_tdtd_iface/dut.sv? v11u595repro/cases/U/u02_tdtd_virtual/dut.sv? v11u595repro/cases/U/u03_enum_iface/dut.sv? v11u595repro/cases/U/u04_enum_virtual/dut.sv? v11u595repro/cases/landing/i01_three_implements/dut.sv? v11u595repro/cases/landing/i02_extends_and_implements/dut.sv? v11u595repro/cases/landing/i03_base_implements_only/dut.sv? v11u595repro/cases/landing/i04_virtual_partial/dut.sv? v11u595repro/cases/landing/i05_param_iface_class/dut.sv? v11u595repro/cases/landing/i06_iface_extends_chain/dut.sv? v11u595repro/cases/landing/i07_diamond/dut.sv? v11u595repro/cases/landing/i08_unit_scope/dut.sv? v11u595repro/cases/landing/i09_module_scope/dut.sv? v11u595repro/cases/landing/i10_two_packages_scoped/dut.sv? v11u595repro/cases/landing/i11_two_packages_import/dut.sv? v11u595repro/cases/landing/i12_handle_and_call/dut.sv? v11u595repro/cases/landing/i13_iface_typedef_param/dut.sv? v11u595repro/cases/landing/i14_methods_forms/dut.sv? v11u595repro/cases/landing/i15_never_referenced/dut.sv? v11u595repro/cases/landing/i16_end_labels/dut.sv? v11u595repro/cases/landing/i17_forward_typedef/dut.sv? v11u595repro/cases/landing/i18_nested_in_class/dut.sv? v11u595repro/cases/landing/i19_extends_three_bases/dut.sv? v11u595repro/cases/landing/i20_param_class_implements/dut.sv? v11u595repro/cases/landing/i21_program_and_interface_home/dut.sv? v11u595repro/cases/landing/i22_iface_class_var_types/dut.sv? v11u595repro/cases/landing/i23_scoped_typedef_reads/dut.sv? v11u595repro/cases/landing/i24_class_in_interface_body/dut.sv?
 
 ### `foreachImplicitVecDecl617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11V617_IMPLICIT_OFF
 - source: src/StmtEmit.cpp(1)
@@ -11538,7 +11538,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): none
 
 ### `foreachLoopVarDeclVecTs617`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: r11u617repro (verified by v11u617repro)
 - switches: R11U617_FEDECLTS_OFF
 - source: src/StmtEmit.cpp(3) src/TypeEmit.cpp(1) src/UhdmExporter.cpp(4)
@@ -27428,7 +27428,7 @@ laws with cases in the gate: 2952.
 - also mentioned by: r10oth5repro
 
 ### `replacedRangesErased617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/ParamEmit.cpp(4) src/TypeEmit.cpp(2)
@@ -30954,7 +30954,7 @@ laws with cases in the gate: 2952.
 - also mentioned by: r11u209repro r11u213verify r11u524repro
 
 ### `tpCloneAbstainsAliasCa617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/ParamEmit.cpp(2)
@@ -30962,7 +30962,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): v11u617repro/cases/FE/a03_wire_logic/dut.sv? v11u617repro/cases/FE/a05_param_vec/dut.sv? v11u617repro/cases/FE/a06_struct_member/dut.sv? v11u617repro/cases/FE/a07_unpacked_of_vec/dut.sv? v11u617repro/cases/FE/a08_hier_child/dut.sv? v11u617repro/cases/FE/a11_pkg_var/dut.sv? v11u617repro/cases/FE/a16_mixed_pu/dut.sv? v11u617repro/cases/FE/a23_func_modvar/dut.sv? v11u617repro/cases/FE/a29_bound_bits/dut.sv? v11u617repro/cases/FE/a31_iface_inst_member/dut.sv? v11u617repro/cases/FE/a35_const_func_bound/dut.sv? v11u617repro/cases/FE/a36_task_port/dut.sv? v11u617repro/cases/FE/a37_foreach_unpacked_vec_param_dim/dut.sv? v11u617repro/cases/FE/a39_iface_internal_foreach/dut.sv? v11u617repro/cases/FE/a43_implicit_wire_noinit/dut.sv? v11u617repro/cases/FE/a47_bits_int_lit/dut.sv? v11u617repro/cases/FE/a50_implicit_wire_two/dut.sv? v11u617repro/cases/FE/a52_implicit_2d_bits/dut.sv? v11u617repro/cases/FE/a54_bits_kw_pair/dut.sv? v11u617repro/cases/FE/u01_neglit_left/dut.sv? v11u617repro/cases/FE/u02_negparam_only/dut.sv? v11u617repro/cases/FE/u05_neg_paren/dut.sv? v11u617repro/cases/FE/u06_plus/dut.sv? v11u617repro/cases/FE/u09_negative/dut.sv? v11u617repro/cases/FE/u10_enum_const/dut.sv? v11u617repro/cases/FE/u11_struct_param_member/dut.sv? v11u617repro/cases/TP/b06_two_tparams/dut.sv? v11u617repro/cases/TP/b09_uses/dut.sv? v11u617repro/cases/TP/b12_name_clash/dut.sv? v11u617repro/cases/TP/b19_bits_int/dut.sv? v11u617repro/cases/TP/b20_bits_td/dut.sv? v11u617repro/cases/TP/b21_constfunc/dut.sv? v11u617repro/cases/TP/v03_child_typedef_of_T/dut.sv? v11u617repro/cases/TP/v04_alias_relayed/dut.sv? v11u617repro/cases/TP/v05_alias_child_twice/dut.sv? v11u617repro/cases/TP/v13_iface_holder/dut.sv? v11u617repro/cases/TP/v15_child_localparam_type_alias/dut.sv? v11u617repro/cases/TP/v16_two_typedefs_same_bounds/dut.sv? v11u617repro/landing/e01_asc/dut.sv? v11u617repro/landing/e02_one_based/dut.sv? v11u617repro/landing/e03_paren/dut.sv? v11u617repro/landing/e04_untyped_param/dut.sv? v11u617repro/landing/e05_ranged_param/dut.sv? v11u617repro/landing/e06_integer_param/dut.sv? v11u617repro/landing/e07_sized_literal/dut.sv? v11u617repro/landing/e08_hex_literal/dut.sv? v11u617repro/landing/e09_negative/dut.sv? v11u617repro/landing/e10_two_ops/dut.sv? v11u617repro/landing/e11_div/dut.sv? v11u617repro/landing/e12_shift/dut.sv? v11u617repro/landing/e13_macro/dut.sv? v11u617repro/landing/e14_both_param/dut.sv? v11u617repro/landing/e15_unary/dut.sv? v11u617repro/landing/e16_enum_const/dut.sv? v11u617repro/landing/e17_struct_param_member/dut.sv? v11u617repro/landing/e18_array_param_elem/dut.sv? v11u617repro/landing/e19_localparam_in_unit/dut.sv? v11u617repro/landing/e20_body_localparam/dut.sv? v11u617repro/landing/e21_write_lhs/dut.sv? v11u617repro/landing/e22_loopvar_shadows_param/dut.sv? v11u617repro/landing/e23_two_modules_same_name/dut.sv? v11u617repro/landing/e24_two_by_two/dut.sv? v11u617repro/landing/e25_defparam/dut.sv? v11u617repro/landing/e26_in_if_and_for/dut.sv? v11u617repro/landing/e27_initial_and_always/dut.sv? v11u617repro/landing/p01_positional/dut.sv? v11u617repro/landing/p02_asc/dut.sv? v11u617repro/landing/p03_one_based/dut.sv? v11u617repro/landing/p04_paren/dut.sv? v11u617repro/landing/p05_untyped_param/dut.sv? v11u617repro/landing/p06_ranged_param/dut.sv? v11u617repro/landing/p07_literal_only/dut.sv? v11u617repro/landing/p08_sized_literal/dut.sv? v11u617repro/landing/p09_macro/dut.sv? v11u617repro/landing/p10_enum_const/dut.sv? v11u617repro/landing/p11_unit_localparam/dut.sv? v11u617repro/landing/p12_default_vector/dut.sv? v11u617repro/landing/p13_default_int/dut.sv? v11u617repro/landing/p14_typedef_also_used_locally/dut.sv? v11u617repro/landing/p15_same_typedef_two_children/dut.sv? v11u617repro/landing/p16_two_typedefs_same_bounds/dut.sv? v11u617repro/landing/p17_dut_twice_defparam/dut.sv? v11u617repro/landing/p18_child_in_genif/dut.sv? v11u617repro/landing/p19_child_localparam_type_alias/dut.sv? v11u617repro/landing/p20_typedef_after_instance/dut.sv? v11u617repro/landing/p21_iface_holder/dut.sv? v11u617repro/landing/p22_three_relays_twice/dut.sv? v11u617repro/landing/q01_plain_vec/dut.sv? v11u617repro/landing/q02_typedef_vec/dut.sv? v11u617repro/landing/q03_overridden/dut.sv? v11u617repro/landing/q04_not_overridden/dut.sv? v11u617repro/landing/r01_neg_both/dut.sv? v11u617repro/landing/r02_neg_right_only/dut.sv? v11u617repro/landing/r03_neg_param_left/dut.sv? v11u617repro/landing/r04_neg_paren/dut.sv? v11u617repro/landing/r05_plus_literal/dut.sv? v11u617repro/landing/r06_tilde/dut.sv? v11u617repro/landing/r07_neg_literal_only/dut.sv? v11u617repro/landing/r08_enum_bare/dut.sv? v11u617repro/landing/r09_enum_in_body/dut.sv? v11u617repro/landing/s01_ordered_two_types/dut.sv? v11u617repro/landing/s02_ordered_value_then_type/dut.sv? v11u617repro/landing/s03_ordered_first_named_absent/dut.sv? v11u617repro/landing/s04_named_two_types/dut.sv? v11u617repro/landing/s05_named_second_only/dut.sv? v11u617repro/landing/s06_alias_typedef_ca/dut.sv? v11u617repro/landing/s07_alias_no_ca/dut.sv? v11u617repro/landing/s08_alias_ca_child_twice/dut.sv? v11u617repro/landing/s09_alias_relayed/dut.sv? v11u617repro/landing/s10_iface_holder_twice/dut.sv? v11u617repro/landing/s11_module_holder_iface_child/dut.sv? v11u617repro/landing/s12_relay_genfor_two/dut.sv? v11u617repro/landing/s13_relay_genif_dut_twice/dut.sv? v11u617repro/landing/s14_foreach_in_tp_child/dut.sv? v11u617repro/landing/s15_foreach_over_tp_var/dut.sv?
 
 ### `tpCloneAbstainsIfaceHolder617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/ParamEmit.cpp(1)
@@ -30970,7 +30970,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): v11u617repro/cases/FE/a03_wire_logic/dut.sv? v11u617repro/cases/FE/a05_param_vec/dut.sv? v11u617repro/cases/FE/a06_struct_member/dut.sv? v11u617repro/cases/FE/a07_unpacked_of_vec/dut.sv? v11u617repro/cases/FE/a08_hier_child/dut.sv? v11u617repro/cases/FE/a11_pkg_var/dut.sv? v11u617repro/cases/FE/a16_mixed_pu/dut.sv? v11u617repro/cases/FE/a23_func_modvar/dut.sv? v11u617repro/cases/FE/a29_bound_bits/dut.sv? v11u617repro/cases/FE/a31_iface_inst_member/dut.sv? v11u617repro/cases/FE/a35_const_func_bound/dut.sv? v11u617repro/cases/FE/a36_task_port/dut.sv? v11u617repro/cases/FE/a37_foreach_unpacked_vec_param_dim/dut.sv? v11u617repro/cases/FE/a39_iface_internal_foreach/dut.sv? v11u617repro/cases/FE/a43_implicit_wire_noinit/dut.sv? v11u617repro/cases/FE/a47_bits_int_lit/dut.sv? v11u617repro/cases/FE/a50_implicit_wire_two/dut.sv? v11u617repro/cases/FE/a52_implicit_2d_bits/dut.sv? v11u617repro/cases/FE/a54_bits_kw_pair/dut.sv? v11u617repro/cases/FE/u01_neglit_left/dut.sv? v11u617repro/cases/FE/u02_negparam_only/dut.sv? v11u617repro/cases/FE/u05_neg_paren/dut.sv? v11u617repro/cases/FE/u06_plus/dut.sv? v11u617repro/cases/FE/u09_negative/dut.sv? v11u617repro/cases/FE/u10_enum_const/dut.sv? v11u617repro/cases/FE/u11_struct_param_member/dut.sv? v11u617repro/cases/TP/b06_two_tparams/dut.sv? v11u617repro/cases/TP/b09_uses/dut.sv? v11u617repro/cases/TP/b12_name_clash/dut.sv? v11u617repro/cases/TP/b19_bits_int/dut.sv? v11u617repro/cases/TP/b20_bits_td/dut.sv? v11u617repro/cases/TP/b21_constfunc/dut.sv? v11u617repro/cases/TP/v03_child_typedef_of_T/dut.sv? v11u617repro/cases/TP/v04_alias_relayed/dut.sv? v11u617repro/cases/TP/v05_alias_child_twice/dut.sv? v11u617repro/cases/TP/v13_iface_holder/dut.sv? v11u617repro/cases/TP/v15_child_localparam_type_alias/dut.sv? v11u617repro/cases/TP/v16_two_typedefs_same_bounds/dut.sv? v11u617repro/landing/e01_asc/dut.sv? v11u617repro/landing/e02_one_based/dut.sv? v11u617repro/landing/e03_paren/dut.sv? v11u617repro/landing/e04_untyped_param/dut.sv? v11u617repro/landing/e05_ranged_param/dut.sv? v11u617repro/landing/e06_integer_param/dut.sv? v11u617repro/landing/e07_sized_literal/dut.sv? v11u617repro/landing/e08_hex_literal/dut.sv? v11u617repro/landing/e09_negative/dut.sv? v11u617repro/landing/e10_two_ops/dut.sv? v11u617repro/landing/e11_div/dut.sv? v11u617repro/landing/e12_shift/dut.sv? v11u617repro/landing/e13_macro/dut.sv? v11u617repro/landing/e14_both_param/dut.sv? v11u617repro/landing/e15_unary/dut.sv? v11u617repro/landing/e16_enum_const/dut.sv? v11u617repro/landing/e17_struct_param_member/dut.sv? v11u617repro/landing/e18_array_param_elem/dut.sv? v11u617repro/landing/e19_localparam_in_unit/dut.sv? v11u617repro/landing/e20_body_localparam/dut.sv? v11u617repro/landing/e21_write_lhs/dut.sv? v11u617repro/landing/e22_loopvar_shadows_param/dut.sv? v11u617repro/landing/e23_two_modules_same_name/dut.sv? v11u617repro/landing/e24_two_by_two/dut.sv? v11u617repro/landing/e25_defparam/dut.sv? v11u617repro/landing/e26_in_if_and_for/dut.sv? v11u617repro/landing/e27_initial_and_always/dut.sv? v11u617repro/landing/p01_positional/dut.sv? v11u617repro/landing/p02_asc/dut.sv? v11u617repro/landing/p03_one_based/dut.sv? v11u617repro/landing/p04_paren/dut.sv? v11u617repro/landing/p05_untyped_param/dut.sv? v11u617repro/landing/p06_ranged_param/dut.sv? v11u617repro/landing/p07_literal_only/dut.sv? v11u617repro/landing/p08_sized_literal/dut.sv? v11u617repro/landing/p09_macro/dut.sv? v11u617repro/landing/p10_enum_const/dut.sv? v11u617repro/landing/p11_unit_localparam/dut.sv? v11u617repro/landing/p12_default_vector/dut.sv? v11u617repro/landing/p13_default_int/dut.sv? v11u617repro/landing/p14_typedef_also_used_locally/dut.sv? v11u617repro/landing/p15_same_typedef_two_children/dut.sv? v11u617repro/landing/p16_two_typedefs_same_bounds/dut.sv? v11u617repro/landing/p17_dut_twice_defparam/dut.sv? v11u617repro/landing/p18_child_in_genif/dut.sv? v11u617repro/landing/p19_child_localparam_type_alias/dut.sv? v11u617repro/landing/p20_typedef_after_instance/dut.sv? v11u617repro/landing/p21_iface_holder/dut.sv? v11u617repro/landing/p22_three_relays_twice/dut.sv? v11u617repro/landing/q01_plain_vec/dut.sv? v11u617repro/landing/q02_typedef_vec/dut.sv? v11u617repro/landing/q03_overridden/dut.sv? v11u617repro/landing/q04_not_overridden/dut.sv? v11u617repro/landing/r01_neg_both/dut.sv? v11u617repro/landing/r02_neg_right_only/dut.sv? v11u617repro/landing/r03_neg_param_left/dut.sv? v11u617repro/landing/r04_neg_paren/dut.sv? v11u617repro/landing/r05_plus_literal/dut.sv? v11u617repro/landing/r06_tilde/dut.sv? v11u617repro/landing/r07_neg_literal_only/dut.sv? v11u617repro/landing/r08_enum_bare/dut.sv? v11u617repro/landing/r09_enum_in_body/dut.sv? v11u617repro/landing/s01_ordered_two_types/dut.sv? v11u617repro/landing/s02_ordered_value_then_type/dut.sv? v11u617repro/landing/s03_ordered_first_named_absent/dut.sv? v11u617repro/landing/s04_named_two_types/dut.sv? v11u617repro/landing/s05_named_second_only/dut.sv? v11u617repro/landing/s06_alias_typedef_ca/dut.sv? v11u617repro/landing/s07_alias_no_ca/dut.sv? v11u617repro/landing/s08_alias_ca_child_twice/dut.sv? v11u617repro/landing/s09_alias_relayed/dut.sv? v11u617repro/landing/s10_iface_holder_twice/dut.sv? v11u617repro/landing/s11_module_holder_iface_child/dut.sv? v11u617repro/landing/s12_relay_genfor_two/dut.sv? v11u617repro/landing/s13_relay_genif_dut_twice/dut.sv? v11u617repro/landing/s14_foreach_in_tp_child/dut.sv? v11u617repro/landing/s15_foreach_over_tp_var/dut.sv?
 
 ### `tpCloneAbstainsOrdered617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/ParamEmit.cpp(2)
@@ -31199,7 +31199,7 @@ laws with cases in the gate: 2952.
 - cases in the evidence (tools/probe/): r11u111repro/grid/f1/a01_q_lit_ovr/dut.sv? r11u111repro/grid/f1/a02_q_sym_ovr/dut.sv? r11u111repro/grid/f1/a05_q_bitvec/dut.sv? r11u111repro/grid/f1/a08_imp_wild_hdr/dut.sv? r11u111repro/grid/f1/a11_modlocal_ctl/dut.sv? r11u111repro/grid/f1/a13_q_iface/dut.sv? r11u111repro/grid/f1/a16_pkgparam_q_otherpkg/dut.sv? r11u111repro/grid/f1/a22_cfg_copy/dut.sv? r11u111repro/grid/f1/a23_func_in_pkg/dut.sv? r11u111repro/grid/f2/b01_q_q_w16/dut.sv? r11u111repro/grid/f2/b02_imp_imp_w16/dut.sv? r11u111repro/grid/f2/b09_imp_imp_w64/dut.sv? r11u111repro/grid/f2/b15_q_q_w16_bitmember/dut.sv? r11u111repro/grid/f2/b16_q_q_w16_litmember/dut.sv? r11u111repro/grid/f2/b18_q_q_w16_pattern/dut.sv? r11u111repro/grid/f2/b19_k10k/dut.sv? r11u111repro/grid/f2/b20_k10l/dut.sv? r11u111repro/grid/f2/b21_k10j/dut.sv? r11u111repro/grid/f2/b22_lv2s/dut.sv? r11u111repro/grid/f2/b23_k10e/dut.sv? r11u111repro/grid/f2/b24_lv2s_corpus/dut.sv? r11u111repro/grid/f3/c13_multidim_member/dut.sv? r11u111repro/grid/f3/k05_param_a/dut.sv? r11u111repro/grid/f3/k12_member_arr_dims/dut.sv? r11u111repro/grid/f3/k13_member_nested_stamp/dut.sv? r11u111repro/grid/f3/k14_member_nested_nodim/dut.sv? r11u111repro/grid/f3/k15_member_vec_dim/dut.sv? r11u111repro/grid/f3/n01_multi2/dut.sv? r11u111repro/grid/f3/n02_multi3/dut.sv? r11u111repro/grid/f3/s00_stamped_corpus/dut.sv? r11u111repro/grid/f3/t02_var_use/dut.sv? r11u111repro/grid/f3/t03_member_only/dut.sv? r11u111repro/grid/f3/t04_member_dim/dut.sv? r11u111repro/grid/f3/t05_bit_base/dut.sv? r11u111repro/grid/f3/t06_scalar_base/dut.sv? r11u111repro/grid/f3/t07_sym_range/dut.sv? r11u111repro/grid/f3/t08_param_only/dut.sv? r11u111repro/grid/f3/t10_pat_row_member/dut.sv? r11u111repro/grid/f3/t11_pat_anon_named_member/dut.sv? r11u111repro/grid/f4/d01_arr_elem_dep/dut.sv? r11u111repro/grid/f4/d03_arr_elem_dep_recv_param/dut.sv? r11u111repro/grid/f4/d04_arr_elem_lit_ctl/dut.sv? r11u111repro/grid/f5/e14_repl_enum/dut.sv? r11u111repro/grid/f5/e15_concat_plus/dut.sv? r11u111repro/grid/f5/e17_tern_concat_branch/dut.sv? r11u111repro/grid/f5/e19_reexport/dut.sv? r11u111repro/grid/f5/e20_qual_enum/dut.sv? r11u111repro/grid/f5/e21_cast_concat/dut.sv? r11u111repro/grid/f5/e22_int_concat/dut.sv? r11u111repro/grid/f6/a35_pkg_struct_packed_ovr/dut.sv? r11u111repro/grid/f6/q01_local_struct_dims/dut.sv? r11u111repro/grid/f6/q02_pkg_vec_dims/dut.sv? r11u111repro/grid/f6/q03_local_vec_dims/dut.sv? r11u111repro/grid/f6/q04_pkg_struct_nodims_ctl/dut.sv? r11u111repro/grid/f6/q05_unit_td_dims/dut.sv?
 
 ### `tpOvrTdCloneKeepsDefRange617`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: r11u617repro (verified by v11u617repro)
 - switches: R11U617_TPTDRANGE_OFF
 - source: src/ParamEmit.cpp(6) src/TypeEmit.cpp(1)
@@ -31328,7 +31328,7 @@ laws with cases in the gate: 2952.
 - also mentioned by: r11u617repro v11u617repro
 
 ### `tpRelayKeepsCopyRefNames617v`
-- commits: none on this branch
+- commits: 8ccb043a0
 - pass: - (verified by v11u617repro)
 - switches: R11U617_OFF R11V617_ADJGC_OFF R11V617_ALIASCA_OFF R11V617_ENUMREF_OFF R11V617_ERASE_OFF R11V617_IFACEHOLDER_OFF R11V617_ORDERED_OFF R11V617_PARENTMIRROR_OFF R11V617_RELAYNAME_OFF
 - source: src/ParamEmit.cpp(2)
