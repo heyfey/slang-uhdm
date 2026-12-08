@@ -252,6 +252,10 @@ void castRhsCloneDrain176(UHDM::Serializer& s); // § castRhsClonePerInst176 (Mo
 void structParamCaDrain279(UHDM::Serializer& s); // § structParamCaReadsPaValue279 (ModuleEmit.cpp)
 void retLitShareDrain273(UHDM::Serializer& s); // § fnRetLitRhsSharesDefConst273 (ModuleEmit.cpp)
 void paramValShareDrain273(UHDM::design* d); // § paramValRhsSharesParamConst273 (ModuleEmit.cpp)
+void drainIfaceBoundLeafTs624(UHDM::design* d); // § ifaceBoundLeafTs624 (ModuleEmit.cpp)
+void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
+                                 slang::ast::Compilation& comp); // § defaultParamPatternClone624 (ModuleEmit.cpp)
+void drainLocalEnumClone624(); // § localEnumMemberClone624 (ModuleEmit.cpp)
 void unsizedRhsCloneDrain193(UHDM::Serializer& s); // § caUnsizedRhsClonePerInst193 (ModuleEmit.cpp)
 void progViewDrain176(); // § progPlainPortViewUnparented176 (ModuleEmit.cpp)
 std::map<const UHDM::any*, std::array<size_t, 4>>& r257vHcPos(); // § ifacePortHcConnOrder257v (ModuleEmit.cpp)
@@ -23571,6 +23575,13 @@ UHDM::design* UhdmExporter::exportDesign() {
     // parameter's member read by an elaborated continuous assignment; after
     // every cont_assign producer and drain above.
     stampPatMemberReadTs498(d);
+    // § ifaceBoundLeafTs624 — the member typespec of an interface array's
+    // folded struct-parameter-field bound (TypeEmit.cpp, the § 168 site).
+    drainIfaceBoundLeafTs624(d);
+    // § defaultParamPatternClone624 — a top module's `'{default: P}`: the
+    // instance's value cloned in, the definition's value flattened.
+    defaultParamPatternClone624(s, d, comp);
+    drainLocalEnumClone624();
     // § impCopyCastFold — the folded size-cast constant names the SAME
     // declared-type typespec its parameter does; that link is only final now.
     for (auto& [rt9, up9] : castFoldTsFix9)

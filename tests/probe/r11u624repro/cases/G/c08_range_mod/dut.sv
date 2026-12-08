@@ -1,0 +1,10 @@
+package p;
+  typedef struct packed { logic [7:0] a; int unsigned n; } s_t;
+  localparam s_t B = '{a: 8'd2, n: 11};
+endpackage
+module kid #(parameter p::s_t C = p::B) (output logic [31:0] o);
+  logic [C.n-1:0] x;
+  assign x = '1;
+  assign o = x;
+endmodule
+module top(output logic [31:0] o); kid k(.o(o)); endmodule

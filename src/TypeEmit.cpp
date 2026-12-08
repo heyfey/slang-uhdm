@@ -24580,6 +24580,43 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                         fts = ecl;
                         memberEnumClone = true;
                     }
+                    // § localEnumMemberClone624 (r11u624) — a struct PARAM
+                    // clone's member typed by an enum typedef of the MODULE
+                    // (not a package) owns a fresh copy of that enum too, as
+                    // the package arm above: golden's copy is named by the
+                    // bare typedef name, spans the typedef, its base logic
+                    // ref is named `<member ref>.<enum>` and it takes the
+                    // struct copy's instance (set late, drainLocalEnumClone624).
+                    // Grid tools/probe/r11u624repro (A a18 a22 a23; uhdm2rtlil
+                    // array_default_struct_enum_member).  Switch
+                    // R11U624_LOCALENUMCLONE_OFF.
+                    static const bool lec624 = lawOn(624, "R11U624_LOCALENUMCLONE_OFF");
+                    if (!enumPkg && lec624 && etAlias.getParentScope() &&
+                        etAlias.getParentScope()->asSymbol().kind ==
+                            SymbolKind::InstanceBody) {
+                        std::string enumNm(etAlias.name);
+                        std::string memRefFull =
+                            aliasName.empty()
+                                ? std::string(fm.name)
+                                : aliasName + memberSep + std::string(fm.name);
+                        const syntax::SyntaxNode* eSyn = nullptr;
+                        if (auto dS = etAlias.getSyntax();
+                            dS && dS->kind == syntax::SyntaxKind::TypedefDeclaration)
+                            eSyn = dS->as<syntax::TypedefDeclarationSyntax>().type;
+                        auto* ecl = buildEnumTs(mdt.getCanonicalType().as<EnumType>(), eSyn,
+                                                memRefFull + "." + enumNm);
+                        ecl->VpiName(enumNm);
+                        if (auto dS = etAlias.getSyntax())
+                            setLoc(ecl, dS->sourceRange());
+                        ecl->Instance(nullptr);
+                        if (ecl->Base_typespec() && ecl->Base_typespec()->Actual_typespec())
+                            ecl->Base_typespec()->Actual_typespec()->VpiParent(
+                                ecl->Base_typespec());
+                        localEnumClone624().push_back(ecl);
+                        lawTrace(624, "§ localEnumMemberClone624", memRefFull + "." + enumNm);
+                        fts = ecl;
+                        memberEnumClone = true;
+                    }
                 }
             }
             // § structInlineEnumMemberTs113 (r11u113) — AN INLINE ANONYMOUS
@@ -34972,7 +35009,8 @@ static bool dottedNameBound(const slang::syntax::ExpressionSyntax* es) {
 static bool structParamLeaf168(const slang::ast::Scope* scope,
                                const slang::syntax::ExpressionSyntax* es,
                                slang::SourceRange& leafRange, bool& named,
-                               uint32_t& namedWidth) {
+                               uint32_t& namedWidth,
+                               const slang::ast::FieldSymbol** fieldOut = nullptr) {
     namespace syntax = slang::syntax;
     using namespace slang::ast;
     if (!scope || !dottedNameBound(es))
@@ -35098,6 +35136,8 @@ static bool structParamLeaf168(const slang::ast::Scope* scope,
     leafRange = e->sourceRange;
     named = flat;
     namedWidth = flat && lastField ? (uint32_t)lastField->getType().getBitWidth() : 0;
+    if (fieldOut)
+        *fieldOut = lastField;  // § ifaceBoundLeafTs624
     return true;
 }
 
@@ -38023,11 +38063,76 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                 slang::SourceRange leaf168;
                 bool named168 = false;
                 uint32_t nw168 = 0;
+                const FieldSymbol* fld624 = nullptr;
                 if (es && spLeaf168 && arrParentIdBound &&
-                    structParamLeaf168(sym.getParentScope(), es, leaf168, named168, nw168)) {
+                    structParamLeaf168(sym.getParentScope(), es, leaf168, named168, nw168,
+                                       &fld624)) {
                     setLoc(c, leaf168);
                     if (named168 && nw168)
                         c->VpiSize((int32_t)nw168);
+                    // § ifaceBoundLeafTs624 (r11u624) — the folded bound
+                    // is the pattern's leaf constant hierarchicalSelector
+                    // walked (UHDM templates/ExprEval.cpp:3947-3971 named,
+                    // :4021-4033 positional), so it carries a ref_typespec
+                    // to the MEMBER's declared typespec, named after the
+                    // array being declared (golden: `work@top.b.dly`;
+                    // grid tools/probe/r11u624repro/cases/R r01 flat, r04
+                    // left bound, r05 override, r06 two instances, r08 an
+                    // interface-local struct, r13 a localparam; probe
+                    // r11u168repro and v11u168repro R: byte, shortint,
+                    // longint, integer, bit, logic, int members).  Golden
+                    // SHARES that leaf with every other read of the same
+                    // member in the interface (r02 a generate-for bound and
+                    // r10 a generate-if condition: unnamed ref; r11 a
+                    // continuous assignment: the instance's name; r12 a
+                    // second array: the second array's name): the law
+                    // abstains when the member path is read more than once
+                    // in the interface.  The member's typespec is bound
+                    // after emission (drainIfaceBoundLeafTs624).  Switch
+                    // R11U624_IFACEBOUNDLEAFTS_OFF.
+                    if (fld624 && lawOn(624, "R11U624_IFACEBOUNDLEAFTS_OFF")) {
+                        std::string txt624(rawText(es->sourceRange()));
+                        txt624.erase(std::remove_if(txt624.begin(), txt624.end(),
+                                                    [](char ch) { return std::isspace((unsigned char)ch); }),
+                                     txt624.end());
+                        int reads624 = 0;
+                        if (auto* dsx = sym.getParentScope()->asSymbol().getSyntax()) {
+                            const syntax::SyntaxNode* top624 = dsx;
+                            auto cnt = [&](auto&& self, const syntax::SyntaxNode& n) -> void {
+                                if (n.kind == syntax::SyntaxKind::ScopedName) {
+                                    std::string t(rawText(n.sourceRange()));
+                                    t.erase(std::remove_if(t.begin(), t.end(),
+                                                           [](char ch) { return std::isspace((unsigned char)ch); }),
+                                            t.end());
+                                    if (t == txt624)
+                                        ++reads624;
+                                    return;
+                                }
+                                for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                                    if (auto* ch = n.childNode(i))
+                                        self(self, *ch);
+                            };
+                            cnt(cnt, *top624);
+                        }
+                        if (reads624 == 1) {
+                            auto* rt624 = s.MakeRef_typespec();
+                            rt624->VpiParent(c);
+                            rt624->VpiFullName(std::string(
+                                parent->UhdmType() == UHDM::uhdmarray_var
+                                    ? ((UHDM::array_var*)parent)->VpiFullName()
+                                    : ((UHDM::array_net*)parent)->VpiFullName()));
+                            c->Typespec(rt624);
+                            std::string f624;
+                            uint32_t k624[4];
+                            locKey497(SourceRange(fld624->location,
+                                                  fld624->location + fld624->name.length()),
+                                      f624, k624);
+                            ifaceBoundLeafTs624().push_back({rt624, c, f624, k624[0], k624[1]});
+                            lawTrace(624, "§ ifaceBoundLeafTs624", txt624);
+                        } else {
+                            lawTrace(624, "§ ifaceBoundLeafTs624", "abstain reads " + txt624);
+                        }
+                    }
                     return c;
                 }
                 if (es)

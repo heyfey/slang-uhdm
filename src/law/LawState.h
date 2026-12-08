@@ -1893,4 +1893,27 @@ inline std::vector<UHDM::any*>& connIpsMinted622() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 624
+// § ifaceBoundLeafTs624 — the ref_typespecs hung on an interface array's
+// folded struct-parameter-field bound, waiting for the member's typespec:
+// (ref, file, line, column of the member's name).  Drained after emission
+// (drainIfaceBoundLeafTs624, src/ModuleEmit.cpp).
+struct IfaceBoundLeafTs624 {
+    void* ref;
+    void* holder;
+    std::string file;
+    uint32_t line;
+    uint32_t col;
+};
+// § localEnumMemberClone624: the enum copies a struct param clone's members
+// own; each takes its struct copy's instance at the end (drainLocalEnumClone624).
+inline std::vector<void*>& localEnumClone624() {
+    static std::vector<void*> v;
+    return v;
+}
+inline std::vector<IfaceBoundLeafTs624>& ifaceBoundLeafTs624() {
+    static std::vector<IfaceBoundLeafTs624> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

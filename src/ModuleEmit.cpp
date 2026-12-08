@@ -80612,6 +80612,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
     // name -> (index and name of `a`, index and name of `b`) of `P.a.b`)
     std::map<std::string, std::map<std::string, std::set<std::tuple<int, std::string, int, std::string>>>>
         want570;
+    // § genScopeConstReadInPlaceTs624: instance full name -> (parameter name
+    // -> field indices read by a constant generate-block right side)
+    std::map<std::string, std::map<std::string, std::set<std::pair<int, std::string>>>> want624;
     auto patValued =[](const ParameterSymbol& ps) { return patValued498(ps); };
     // `N.m` written with a bare name `N`: 1; any other member read (nested,
     // package-qualified, off a call or a select): 2; not a member read: 0.
@@ -81222,9 +81225,181 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             walk(walk, is.body, true);
         } else if (sx)
             scan(scan, *sx, false);
+        // § genScopeConstReadInPlaceTs624 (r11u624) — a CONSTANT right side
+        // of a continuous assignment (or a net's declaration assignment) in
+        // an instantiated GENERATE block that reads `P.m`, `P` the
+        // instance's own pattern-valued struct parameter, is reduced by
+        // Surelog with the generate block's scope as `parent`: the block's
+        // complex-value map is empty, so ModuleInstance::getComplexValue
+        // (Design/ModuleInstance.cpp:74-114) hands hierarchicalSelector the
+        // module netlist's param_assign Rhs, the database object, and its
+        // positional constant operand for `m` is typed in place (UHDM
+        // templates/ExprEval.cpp:4021-4033), the ref named after the
+        // instance (the decoding of § patMemberReadGenCondTs530 above).  At
+        // module level the instance's own clone is walked instead and the
+        // operand stays bare (golden).  Grid tools/probe/r11u624repro/cases
+        // G: typed for a generate if / for / case / unnamed / nested block,
+        // a default, a literal default, an override, a localparam, a
+        // positional value, an interface, two instances, a unary, binary,
+        // select, concatenation, cast, `$clog2` and a constant `?:` over the
+        // read; bare: a module-level read, a right side that reads a signal
+        // (`C.n + s`, `s ? C.n : 0`), procedural code, a variable's
+        // initializer.  Abstains (residues): a member some declaration's
+        // dimension in a generate block reads (golden's ref is then the
+        // declaration's: unnamed for a packed dimension, the variable's
+        // name for an unpacked one), a call of a user function, a nested
+        // read `P.a.b`.  Switch R11U624_GENCONSTREAD_OFF.
+        if (lawOn(624, "R11U624_GENCONSTREAD_OFF")) {
+            const std::string full624 = "work@" + is.getHierarchicalPath();
+            // (parameter, member) pairs a declaration's dimension in a
+            // generate block reads: the abstention
+            std::set<std::pair<const Symbol*, std::string>> dimRead624;
+            std::vector<std::tuple<const Symbol*, int, std::string>> reads624;
+            // a depth-one member read of the instance's own struct parameter
+            auto ownRead = [&](const Expression& e, int& at, std::string& mem) -> const Symbol* {
+                if (e.kind != ExpressionKind::MemberAccess)
+                    return nullptr;
+                auto& ma = e.as<MemberAccessExpression>();
+                auto& b = stripImplicitConv(ma.value());
+                if (b.kind != ExpressionKind::NamedValue || ma.member.kind != SymbolKind::Field)
+                    return nullptr;
+                auto& ps = b.as<NamedValueExpression>().symbol;
+                if (ps.kind != SymbolKind::Parameter || ps.getParentScope() != &is.body)
+                    return nullptr;
+                auto& ct = ps.as<ParameterSymbol>().getType().getCanonicalType();
+                if ((ct.kind != SymbolKind::PackedStructType &&
+                     ct.kind != SymbolKind::UnpackedStructType) ||
+                    !patValued498(ps.as<ParameterSymbol>()))
+                    return nullptr;
+                int idx = 0;
+                at = -1;
+                for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
+                    if (&f == &ma.member)
+                        at = idx;
+                    ++idx;
+                }
+                mem = std::string(ma.member.name);
+                return at >= 0 ? &ps : nullptr;
+            };
+            // a constant right side: every name a parameter (a genvar's
+            // value included), no call of a user subroutine
+            auto rhs624 = [&](const Expression& r) {
+                bool ok = true;
+                std::vector<std::tuple<const Symbol*, int, std::string>> got;
+                r.visit(makeVisitor(
+                    [&](auto& v, const MemberAccessExpression& ma) {
+                        int at;
+                        std::string mem;
+                        if (auto* ps = ownRead(ma, at, mem)) {
+                            got.emplace_back(ps, at, mem);
+                            return;
+                        }
+                        if (stripImplicitConv(ma.value()).kind == ExpressionKind::MemberAccess)
+                            ok = false;  // a nested read abstains
+                        v.visitDefault(ma);
+                    },
+                    [&](auto&, const NamedValueExpression& nv) {
+                        if (nv.symbol.kind != SymbolKind::Parameter &&
+                            nv.symbol.kind != SymbolKind::EnumValue)
+                            ok = false;
+                    },
+                    [&](auto&, const HierarchicalValueExpression&) { ok = false; },
+                    [&](auto& v, const CallExpression& ce) {
+                        if (!ce.isSystemCall())
+                            ok = false;
+                        v.visitDefault(ce);
+                    }));
+                if (ok)
+                    reads624.insert(reads624.end(), got.begin(), got.end());
+            };
+            auto dims624 = [&](const Symbol& m) {
+                auto* ds = m.getSyntax();
+                if (!ds || ds->kind != syntax::SyntaxKind::Declarator)
+                    return;
+                auto& dcl = ds->as<syntax::DeclaratorSyntax>();
+                std::vector<const syntax::SyntaxNode*> nodes;
+                for (auto* dm : dcl.dimensions)
+                    nodes.push_back(dm);
+                if (const syntax::SyntaxNode* dp = dcl.parent) {
+                    if (dp->kind == syntax::SyntaxKind::DataDeclaration)
+                        nodes.push_back(dp->as<syntax::DataDeclarationSyntax>().type.get());
+                    else if (dp->kind == syntax::SyntaxKind::NetDeclaration)
+                        nodes.push_back(dp->as<syntax::NetDeclarationSyntax>().type.get());
+                }
+                auto look = [&](auto&& self, const syntax::SyntaxNode& n) -> void {
+                    if (n.kind == syntax::SyntaxKind::ScopedName) {
+                        auto& sn = n.as<syntax::ScopedNameSyntax>();
+                        if (sn.separator.kind == parsing::TokenKind::Dot &&
+                            sn.left->kind == syntax::SyntaxKind::IdentifierName) {
+                            auto nm = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                            std::string mem;
+                            if (sn.right->kind == syntax::SyntaxKind::IdentifierName)
+                                mem = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                            else if (sn.right->kind == syntax::SyntaxKind::IdentifierSelectName)
+                                mem = sn.right->as<syntax::IdentifierSelectNameSyntax>().identifier.valueText();
+                            if (auto* ps = m.getParentScope()->lookupName(nm); ps && !mem.empty())
+                                dimRead624.insert({ps, mem});
+                        }
+                    }
+                    for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                        if (auto* ch = n.childNode(i))
+                            self(self, *ch);
+                };
+                for (auto* nd : nodes)
+                    if (nd)
+                        look(look, *nd);
+            };
+            auto gen624 = [&](auto&& self, const Scope& sc, bool inGen) -> void {
+                for (auto& m : sc.members()) {
+                    if (m.kind == SymbolKind::GenerateBlock) {
+                        if (!m.as<GenerateBlockSymbol>().isUninstantiated)
+                            self(self, m.as<GenerateBlockSymbol>(), true);
+                    } else if (m.kind == SymbolKind::GenerateBlockArray) {
+                        auto& ga = m.as<GenerateBlockArraySymbol>();
+                        if (ga.valid)
+                            for (auto* e : ga.entries)
+                                if (e && !e->isUninstantiated)
+                                    self(self, *e, true);
+                    } else if (!inGen) {
+                        continue;
+                    } else if (m.kind == SymbolKind::ContinuousAssign) {
+                        auto& ae0 = m.as<ContinuousAssignSymbol>().getAssignment();
+                        if (ae0.kind == ExpressionKind::Assignment)
+                            rhs624(ae0.as<AssignmentExpression>().right());
+                    } else if (m.kind == SymbolKind::Net || m.kind == SymbolKind::Variable) {
+                        dims624(m);
+                        if (m.kind == SymbolKind::Net)
+                            if (auto* ini = m.as<NetSymbol>().getInitializer())
+                                rhs624(*ini);
+                    }
+                }
+            };
+            gen624(gen624, is.body, false);
+            // an INTERFACE whose generate blocks read the member twice:
+            // golden shares the operand with a block's continuous
+            // assignment, typed by that block's ref (grid G g04 g08: the
+            // base already writes it; one read, b12 g09: the instance's)
+            std::map<std::pair<const Symbol*, std::string>, int> nread624;
+            for (auto& [ps, at, mem] : reads624)
+                ++nread624[{ps, mem}];
+            const bool iface624 =
+                is.body.getDefinition().definitionKind == DefinitionKind::Interface;
+            for (auto& [ps, at, mem] : reads624) {
+                if (iface624 && nread624[{ps, mem}] > 1) {
+                    lawTrace(624, "§ genScopeConstReadInPlaceTs624", "abstain iface twice " + full624 + " " + mem);
+                    continue;
+                }
+                if (dimRead624.count({ps, mem})) {
+                    lawTrace(624, "§ genScopeConstReadInPlaceTs624", "abstain dim " + full624 + " " + mem);
+                    continue;
+                }
+                want624[full624][std::string(ps->name)].insert({at, mem});
+                lawTrace(624, "§ genScopeConstReadInPlaceTs624", full624 + " " + std::string(ps->name) + "." + mem);
+            }
+        }
         v.visitDefault(is);
     }));
-    if (want.empty() && want530.empty() && want570.empty())
+    if (want.empty() && want530.empty() && want570.empty() && want624.empty())
         return;
     struct LI final : public UHDM::UhdmListener {
         std::function<void(const UHDM::any*)> on;
@@ -81282,6 +81457,67 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         }
     }
     lawTrace(498, "§ patMemberReadInPlaceTs498", "stamped " + std::to_string(n));
+    // § genScopeConstReadInPlaceTs624 — the stamp (see the scan above).  Only
+    // an operand written as an UNSIZED literal (a `vpiUIntConst`): a sized
+    // literal (`8'd2`, grid G b10) stays bare, and an enum member's value
+    // (f02) is the object golden shares with the block's continuous
+    // assignment, typed by the block's ref: both abstain.
+    int n624 = 0;
+    for (auto* sc : insts) {
+        auto wi = want624.find(std::string(sc->VpiFullName()));
+        if (wi == want624.end() || !sc->Param_assigns())
+            continue;
+        for (auto* pa : *sc->Param_assigns()) {
+            if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                continue;
+            std::string ln(pa->Lhs()->VpiName());
+            if (auto c = ln.rfind('.'); c != std::string::npos)
+                ln = ln.substr(c + 1);
+            auto pi = wi->second.find(ln);
+            if (pi == wi->second.end())
+                continue;
+            auto* op = (const UHDM::operation*)pa->Rhs();
+            if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands())
+                continue;
+            const UHDM::struct_typespec* st = nullptr;
+            if (op->Typespec() && op->Typespec()->Actual_typespec())
+                st = any_cast<const UHDM::struct_typespec*>(op->Typespec()->Actual_typespec());
+            if (!st || !st->Members())
+                continue;
+            auto& ops = *op->Operands();
+            for (auto& [at, mname] : pi->second) {
+                if (at >= (int)ops.size() || at >= (int)st->Members()->size())
+                    continue;
+                auto* o = ops[at];
+                if (o->UhdmType() != UHDM::uhdmconstant)
+                    continue;
+                auto* c = (UHDM::constant*)o;
+                auto* mem = (*st->Members())[at];
+                // An operand a generate-scope continuous assignment already
+                // took as its own right side (§ genCaStructParamSharesPaOperand287
+                // re-parents it there) is golden's shared object, typed by the
+                // generate scope's ref: abstain (r11u287repro GS s09).
+                if (c->VpiParent() != op) {
+                    lawTrace(624, "§ genScopeConstReadInPlaceTs624",
+                             "abstain shared " + std::string(sc->VpiFullName()) + " " + ln + "." +
+                                 mname);
+                    continue;
+                }
+                if (c->Typespec() || c->VpiConstType() != vpiUIntConst ||
+                    mem->VpiName() != mname || !mem->Typespec() ||
+                    !mem->Typespec()->Actual_typespec())
+                    continue;
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(c);
+                rt->VpiFullName(sc->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(mem->Typespec()->Actual_typespec()));
+                c->Typespec(rt);
+                ++n624;
+                lawTrace(624, "§ genScopeConstReadInPlaceTs624",
+                         "stamp " + std::string(sc->VpiFullName()) + " " + ln + "." + mname);
+            }
+        }
+    }
     // § patNestedMemberReadInPlaceTs570 — the stamp (see the scan above)
     int n570 = 0;
     for (auto* sc : insts) {
@@ -82316,6 +82552,387 @@ static void stampPatElemMemberRead583(
     lawTrace(583, "§ patElemMemberReadTs583", "stamped " + std::to_string(n));
 }
 
+// § ifaceBoundLeafTs624 — the drain: every ref the TypeEmit site hung on
+// a folded interface bound is bound to the member's declared typespec (the
+// emitted typespec_member at the field's name, a package's, a module's or a
+// `$unit` one, the lookup order of § patMemberReadTs498); a ref whose member
+// is not found is taken off its constant again (and traced).
+void drainIfaceBoundLeafTs624(UHDM::design* d) {
+    auto& v = ifaceBoundLeafTs624();
+    if (v.empty() || !d)
+        return;
+    std::map<std::tuple<std::string, uint32_t, uint32_t>, const UHDM::typespec*> memTs;
+    struct L final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterTypespec_member(const UHDM::typespec_member* const o) override { on(o); }
+    };
+    L l;
+    l.on = [&](const UHDM::any* o) {
+        auto* tm = (const UHDM::typespec_member*)o;
+        if (!tm->Typespec() || !tm->Typespec()->Actual_typespec())
+            return;
+        memTs.emplace(std::make_tuple(std::string(tm->VpiFile()), tm->VpiLineNo(),
+                                      tm->VpiColumnNo()),
+                      tm->Typespec()->Actual_typespec());
+    };
+    if (d->AllPackages())
+        for (auto* p : *d->AllPackages())
+            l.listenAny(p);
+    if (d->TopPackages())
+        for (auto* p : *d->TopPackages())
+            l.listenAny(p);
+    if (d->TopModules())
+        for (auto* m : *d->TopModules())
+            l.listenAny(m);
+    if (d->Typespecs())
+        for (auto* t : *d->Typespecs())
+            l.listenAny(t);
+    if (d->AllModules())
+        for (auto* m : *d->AllModules())
+            l.listenAny(m);
+    for (auto& e : v) {
+        auto* rt = (UHDM::ref_typespec*)e.ref;
+        auto it = memTs.find(std::make_tuple(e.file, e.line, e.col));
+        if (it != memTs.end()) {
+            rt->Actual_typespec(const_cast<UHDM::typespec*>(it->second));
+            continue;
+        }
+        ((UHDM::constant*)e.holder)->Typespec(nullptr);
+        lawTrace(624, "§ ifaceBoundLeafTs624", "no member typespec " + e.file + ":" +
+                                                     std::to_string(e.line));
+    }
+    v.clear();
+}
+
+// § localEnumMemberClone624 (src/TypeEmit.cpp): an enum copy owned by a
+// struct param clone's member takes the struct copy's instance (golden: the
+// parameter's copy carries the module, the operation's copy none).
+void drainLocalEnumClone624() {
+    for (void* v : localEnumClone624()) {
+        auto* e = (UHDM::enum_typespec*)v;
+        const UHDM::any* r = e->VpiParent();
+        const UHDM::any* m = r ? r->VpiParent() : nullptr;
+        const UHDM::any* st = m && m->UhdmType() == UHDM::uhdmtypespec_member ? m->VpiParent() : nullptr;
+        if (st && st->UhdmType() == UHDM::uhdmstruct_typespec)
+            e->Instance(const_cast<UHDM::instance*>(((const UHDM::struct_typespec*)st)->Instance()));
+    }
+    localEnumClone624().clear();
+}
+
+// § defaultParamPatternClone624 (r11u624, R11U624_DEFAULTPARAM_OFF) — a
+// `'{default: P}` pattern whose value is a struct parameter `P` of a TOP
+// module given by an assignment pattern.  Golden (tools/probe/r11u624repro
+// cases/A):
+//   * the default's pattern is not a reference to `P` but a CLONE of the
+//     top instance's elaborated `P` param_assign Rhs (its typed operation,
+//     the operands at their member widths), one clone per default site
+//     (a15, a20: two sites, two clones), parented at that param_assign;
+//   * the DEFINITION's `P` param_assign Rhs, when it holds tagged
+//     (named-key) operands, is flattened in place: its operands become the
+//     instance's constants in declared member order (a19 reordered keys, a21
+//     unsized members at their member width) and it takes a ref_typespec
+//     with no parent bound to the definition's struct typespec; a positional
+//     value (a11) keeps its operation untouched.
+// Abstains (base bytes): a module with a parameter PORT (a06 a type, a07 a
+// value: golden keeps the reference; a body `parameter` flattens, a16), a
+// module that is not a top (a08, a09: golden binds a fresh struct copy named
+// after the definition, not reproduced), a variable initializer (a14: another
+// shape), a value whose operands are not all constants.
+void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
+                                 slang::ast::Compilation& comp) {
+    if (!d || !d->TopModules() || !lawOn(624, "R11U624_DEFAULTPARAM_OFF"))
+        return;
+    std::set<std::string> noPortParam;
+    for (auto* ti : comp.getRoot().topInstances) {
+        bool port = false;
+        for (auto* pb : ti->body.getParameters())
+            port = port || pb->isPortParam();
+        if (!port)
+            noPortParam.insert("work@" + std::string(ti->name));
+    }
+    struct L final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterTagged_pattern(const UHDM::tagged_pattern* const o) override { on(o); }
+    };
+    auto isDefaultKey = [](const UHDM::tagged_pattern* tp) {
+        auto* rt = tp->Typespec();
+        auto* st = rt ? rt->Actual_typespec() : nullptr;
+        return st && st->UhdmType() == UHDM::uhdmstring_typespec && st->VpiName() == "default";
+    };
+    auto findPa = [](const UHDM::module_inst* m, std::string_view n) -> UHDM::param_assign* {
+        if (!m || !m->Param_assigns())
+            return nullptr;
+        for (auto* pa : *m->Param_assigns())
+            if (pa->Lhs() && pa->Lhs()->VpiName() == n)
+                return pa;
+        return nullptr;
+    };
+    auto isPatOp = [](const UHDM::any* o) {
+        return o && o->UhdmType() == UHDM::uhdmoperation &&
+               ((const UHDM::operation*)o)->VpiOpType() == vpiAssignmentPatternOp &&
+               ((const UHDM::operation*)o)->Operands();
+    };
+    for (auto* t : *d->TopModules()) {
+        // a top module_inst carries its `work@` name in vpiName (no full name)
+        if (t->UhdmType() != UHDM::uhdmmodule_inst ||
+            !noPortParam.count(std::string(t->VpiName().empty() ? t->VpiFullName()
+                                                                : t->VpiName())))
+            continue;
+        auto* top = (UHDM::module_inst*)t;
+        UHDM::module_inst* def = nullptr;
+        if (d->AllModules())
+            for (auto* m : *d->AllModules())
+                if (m->VpiDefName() == top->VpiDefName())
+                    def = m;
+        std::vector<UHDM::tagged_pattern*> sites;
+        std::set<const UHDM::any*> seen;
+        // § defaultSiteOwnInstance624v (v11u624, R11V624_DPSITEOWN_OFF) — a
+        // site is this top's or its definition's: the listener walks into
+        // another top's processes (two tops each with their own `P`, grid
+        // tools/probe/v11u624repro D d27: top2's default took top's value).
+        static const bool own624v = fixOn(624, "R11V624_DPSITEOWN_OFF");
+        auto ownSite = [&](const UHDM::any* o) {
+            if (!own624v)
+                return true;
+            for (auto* up = o->VpiParent(); up; up = up->VpiParent())
+                if (up->UhdmType() == UHDM::uhdmmodule_inst)
+                    return up == top || up == def;
+            return false;
+        };
+        L l;
+        l.on = [&](const UHDM::any* o) {
+            auto* tp = (UHDM::tagged_pattern*)o;
+            if (seen.insert(tp).second && isDefaultKey(tp) && tp->Pattern() &&
+                tp->Pattern()->UhdmType() == UHDM::uhdmref_obj && ownSite(tp))
+                sites.push_back(tp);
+        };
+        auto scan = [&](const UHDM::module_inst* m) {
+            if (!m)
+                return;
+            if (m->Process())
+                for (auto* p : *m->Process())
+                    l.listenAny(p);
+            if (m->Cont_assigns())
+                for (auto* c : *m->Cont_assigns())
+                    l.listenAny(c);
+        };
+        scan(def);
+        scan(top);
+        std::set<UHDM::param_assign*> flattened;
+        for (auto* tp : sites) {
+            auto* ro = (UHDM::ref_obj*)tp->Pattern();
+            // the reference names one of the top's own parameters (ours
+            // leaves it unbound: its name is the key)
+            bool isParam = false;
+            if (top->Parameters())
+                for (auto* pp : *top->Parameters())
+                    isParam = isParam || (pp->UhdmType() == UHDM::uhdmparameter &&
+                                          pp->VpiName() == ro->VpiName());
+            if (!isParam || (ro->Actual_group() &&
+                             ro->Actual_group()->UhdmType() != UHDM::uhdmparameter))
+                continue;
+            // only a process statement or a continuous assignment: a
+            // variable's initializer is another shape (a14)
+            bool inProc = false;
+            for (auto* up = tp->VpiParent(); up && !inProc; up = up->VpiParent())
+                inProc = up->UhdmType() == UHDM::uhdmalways || up->UhdmType() == UHDM::uhdminitial ||
+                         up->UhdmType() == UHDM::uhdmfinal_stmt ||
+                         (up->UhdmType() == UHDM::uhdmcont_assign &&
+                          !((const UHDM::cont_assign*)up)->VpiNetDeclAssign());
+            if (!inProc) {
+                lawTrace(624, "§ defaultParamPatternClone624", "abstain init " + std::string(ro->VpiName()));
+                continue;
+            }
+            // the definition's value must hold named keys: a positional
+            // value's clone is typed where the instance's value is not (a11)
+            {
+                auto* dpa0 = findPa(def, ro->VpiName());
+                bool tagged0 = false;
+                if (dpa0 && isPatOp(dpa0->Rhs()))
+                    for (auto* x : *((const UHDM::operation*)dpa0->Rhs())->Operands())
+                        tagged0 = tagged0 || x->UhdmType() == UHDM::uhdmtagged_pattern;
+                if (!tagged0 && !flattened.count(dpa0)) {
+                    lawTrace(624, "§ defaultParamPatternClone624",
+                             "abstain positional " + std::string(ro->VpiName()));
+                    continue;
+                }
+            }
+            auto* ipa = findPa(top, ro->VpiName());
+            if (!ipa || !isPatOp(ipa->Rhs()))
+                continue;
+            auto* iop = (const UHDM::operation*)ipa->Rhs();
+            bool allConst = true;
+            for (auto* x : *iop->Operands())
+                allConst = allConst && x->UhdmType() == UHDM::uhdmconstant;
+            if (!allConst) {
+                lawTrace(624, "§ defaultParamPatternClone624", "abstain operands " + std::string(ro->VpiName()));
+                continue;
+            }
+            // § defaultFlattenLiteralNarrow624v (v11u624, R11V624_DPFLATGUARD_OFF)
+            // — golden flattens the definition's value only when every member
+            // is at most 64 bits wide (grid tools/probe/v11u624repro E: a
+            // 64-bit member flattens, a 65-bit one keeps its tagged operands
+            // and the site clones THAT value, e063/e064, e10/e11), and
+            // writes the instance's constants only for a literal operand: a
+            // unary minus keeps the tags (e04, e06), a parameter reference or
+            // a binary operation is kept as written in the flattened value
+            // (e05, e08, D d25).  Abstain on both (base bytes; residues).
+            if (fixOn(624, "R11V624_DPFLATGUARD_OFF")) {
+                bool wide = false, expr = false;
+                for (auto* x : *iop->Operands())
+                    wide = wide || ((const UHDM::constant*)x)->VpiSize() > 64;
+                if (auto* dpa1 = findPa(def, ro->VpiName()); dpa1 && isPatOp(dpa1->Rhs()))
+                    for (auto* x : *((const UHDM::operation*)dpa1->Rhs())->Operands())
+                        if (x->UhdmType() == UHDM::uhdmtagged_pattern) {
+                            // a literal WRITTEN at the key: a parameter
+                            // reference our definition value already holds
+                            // folded (its constant at the parameter's own
+                            // declaration, E e05) is not one
+                            auto* pp = ((const UHDM::tagged_pattern*)x)->Pattern();
+                            expr = expr || !pp || pp->UhdmType() != UHDM::uhdmconstant ||
+                                   pp->VpiLineNo() != x->VpiLineNo() ||
+                                   pp->VpiColumnNo() != x->VpiColumnNo();
+                        }
+                // § defaultFlattenDigitValue624v (v11u624,
+                // R11V624_DPFLATDIGIT_OFF) — and golden flattens only a key
+                // whose literal reads as a number from its first digit: a
+                // sized based literal whose LEADING digit is x, z or ? (any
+                // case, any radix: `2'bx1` `2'bZ1` `4'hx` `8'ox7` `2'dx`
+                // `4'd?`) or a real keeps every tag, while an x further
+                // right (`2'b1x` `4'b10x1` `8'h0x`), an unsized fill (`'x`
+                // `'z` `'1` `'0`), a string or a time literal in a packed
+                // member flattens (grid tools/probe/v11u624repro QB: b03/b21,
+                // b23/b24, b29/b31, b30, b28, b06-b09).  Abstain (base bytes).
+                bool digit = false;
+                if (fixOn(624, "R11V624_DPFLATDIGIT_OFF") && !wide && !expr)
+                    if (auto* dpa2 = findPa(def, ro->VpiName()); dpa2 && isPatOp(dpa2->Rhs()))
+                        for (auto* x : *((const UHDM::operation*)dpa2->Rhs())->Operands()) {
+                            if (x->UhdmType() != UHDM::uhdmtagged_pattern)
+                                continue;
+                            auto* pc2 = (const UHDM::constant*)((const UHDM::tagged_pattern*)x)->Pattern();
+                            int ct = pc2->VpiConstType();
+                            if (ct == vpiRealConst) {
+                                digit = true;
+                                continue;
+                            }
+                            if (pc2->VpiSize() <= 0 ||
+                                (ct != vpiBinaryConst && ct != vpiOctConst &&
+                                 ct != vpiDecConst && ct != vpiHexConst))
+                                continue;
+                            std::string_view val = pc2->VpiValue();
+                            auto colon = val.find(':');
+                            if (colon != std::string_view::npos && colon + 1 < val.size() &&
+                                std::string_view("xXzZ?").find(val[colon + 1]) != std::string_view::npos)
+                                digit = true;
+                        }
+                if (digit) {
+                    lawTrace(624, "defaultFlattenDigitValue624v", "abstain digit " + std::string(ro->VpiName()));
+                    continue;
+                }
+                // § defaultFlattenPackedOnly624v (v11u624, R11V624_DPPACKED_OFF)
+                // — an UNPACKED struct (needed for a real or a string member)
+                // flattens in golden onto a fresh copy of the struct typespec
+                // that this law does not write: the patched binary binds one
+                // ref_typespec more than golden and the base (grid QB b20, the
+                // b01 control unpacked).  Abstain (base bytes; residue).
+                if (fixOn(624, "R11V624_DPPACKED_OFF"))
+                    if (auto* dpa3 = findPa(def, ro->VpiName());
+                        dpa3 && dpa3->Lhs() && dpa3->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                        ((const UHDM::parameter*)dpa3->Lhs())->Typespec()) {
+                        auto* st3 = ((const UHDM::parameter*)dpa3->Lhs())->Typespec()->Actual_typespec();
+                        if (st3 && st3->UhdmType() == UHDM::uhdmstruct_typespec &&
+                            !((const UHDM::struct_typespec*)st3)->VpiPacked()) {
+                            lawTrace(624, "defaultFlattenPackedOnly624v", "abstain unpacked " + std::string(ro->VpiName()));
+                            continue;
+                        }
+                    }
+                if (wide || expr) {
+                    lawTrace(624, "defaultFlattenLiteralNarrow624v",
+                             std::string(wide ? "abstain wide " : "abstain expr ") +
+                                 std::string(ro->VpiName()));
+                    continue;
+                }
+            }
+            UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+            auto* cp = UHDM::clone_tree(iop, &ctx);
+            if (!cp)
+                continue;
+            cp->VpiParent(ipa);
+            tp->Pattern(cp);
+            bool listed = false;
+            if (auto* po = tp->VpiParent(); po && po->UhdmType() == UHDM::uhdmoperation &&
+                                            ((const UHDM::operation*)po)->Operands())
+                for (auto* x : *((const UHDM::operation*)po)->Operands())
+                    listed = listed || x == ro;
+            if (!listed && (ro->VpiParent() == tp || ro->VpiParent() == tp->VpiParent()))
+                s.Erase(ro);
+            lawTrace(624, "§ defaultParamPatternClone624",
+                     "clone " + std::string(top->VpiName()) + " " + std::string(ro->VpiName()));
+            // the definition's value, flattened in place once
+            auto* dpa = findPa(def, ro->VpiName());
+            if (!dpa || !isPatOp(dpa->Rhs()) || !flattened.insert(dpa).second)
+                continue;
+            auto* dop = (UHDM::operation*)dpa->Rhs();
+            bool tagged = false;
+            for (auto* x : *dop->Operands())
+                tagged = tagged || x->UhdmType() == UHDM::uhdmtagged_pattern;
+            auto* dts = dpa->Lhs() && dpa->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                                ((const UHDM::parameter*)dpa->Lhs())->Typespec()
+                            ? ((const UHDM::parameter*)dpa->Lhs())->Typespec()->Actual_typespec()
+                            : nullptr;
+            if (!tagged || dop->Typespec() || !dts || dts->UhdmType() != UHDM::uhdmstruct_typespec)
+                continue;
+            for (auto* x : *dop->Operands()) {
+                if (x->UhdmType() != UHDM::uhdmtagged_pattern || x->VpiParent() != dop)
+                    continue;
+                auto* otp = (UHDM::tagged_pattern*)x;
+                if (auto* rt = otp->Typespec(); rt && rt->VpiParent() == otp) {
+                    if (auto* st = rt->Actual_typespec();
+                        st && st->UhdmType() == UHDM::uhdmstring_typespec && st->VpiParent() == otp)
+                        s.Erase(st);
+                    s.Erase(rt);
+                }
+                // § defaultFlattenEraseOpParented624v (v11u624,
+                // R11V624_DPERASEOP_OFF) — a time literal's constant is
+                // parented at the pattern's operation, not at its key: it
+                // is the key's own value all the same, erase it too or it
+                // stays as an unreachable object (grid QB b19).
+                static const bool eraseOp624v = fixOn(624, "R11V624_DPERASEOP_OFF");
+                if (auto* pc = otp->Pattern(); pc && pc->UhdmType() == UHDM::uhdmconstant &&
+                                               (pc->VpiParent() == otp || !pc->VpiParent() ||
+                                                (eraseOp624v && pc->VpiParent() == dop))) {
+                    // § defaultFlattenEraseConstTs624v (v11u624,
+                    // R11V624_DPERASE_OFF) — a typed literal (`4'sd2`)
+                    // owns a ref_typespec: erase it with its constant, or a
+                    // later drain reads the freed parent (segfault, grid
+                    // tools/probe/v11u624repro E e03).
+                    if (auto* crt = ((const UHDM::constant*)pc)->Typespec();
+                        crt && crt->VpiParent() == pc && fixOn(624, "R11V624_DPERASE_OFF")) {
+                        if (auto* ca = crt->Actual_typespec(); ca && ca->VpiParent() == crt)
+                            s.Erase(ca);
+                        s.Erase(crt);
+                    }
+                    s.Erase(pc);
+                }
+                s.Erase(otp);
+            }
+            auto* nops = s.MakeAnyVec();
+            for (auto* x : *iop->Operands()) {
+                UHDM::ElaboratorContext cx(&s, false, /*muteErrors=*/true);
+                auto* c = UHDM::clone_tree(x, &cx);
+                c->VpiParent(dop);
+                nops->push_back(c);
+            }
+            dop->Operands(nops);
+            auto* rt = s.MakeRef_typespec();
+            rt->Actual_typespec(const_cast<UHDM::typespec*>(dts));
+            dop->Typespec(rt);
+            lawTrace(624, "§ defaultParamPatternClone624",
+                     "flatten " + std::string(def->VpiName()) + " " + std::string(ro->VpiName()));
+        }
+    }
+}
+
 // § patMemberReadTs498 (r11u498) — the v1.88 typespec on the constant a
 // STRUCT-PATTERN PARAMETER's member read hands an elaborated continuous
 // assignment.  UHDM's ExprEval::hierarchicalSelector (Surelog's bundled UHDM
@@ -82399,7 +83016,132 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
         }
         v.visitDefault(ca);
     }));
-    if (reads.empty())
+    // § pkgMemberSelReadOperandTs624 (r11u624, R11U624_PKGMEMBERSEL_OFF) —
+    // the member read is not the whole right side: `P.m[3:0]`, `P.m[0][1:0]`,
+    // `{P.a[1:0], P.b[1:0]} ^ 4'h5`, `{P.a, P.b}`, `P.b + 1`, P an imported
+    // PACKAGE struct parameter given by a pattern.  reduceExpr still walks
+    // every member read through hierarchicalSelector, which types the
+    // instance's import copy operand for `m` in place (ref named after the
+    // cont_assign's scope, bound to the member's typespec), sized or not
+    // (golden grid tools/probe/r11u624repro/cases/B b02-b12; uhdm2rtlil
+    // genloop_inst_no_override_pkg_param_child).  Only a CONSTANT right side
+    // is reduced: one that reads a signal (b14) or a procedural assignment
+    // (b13) leaves the operand bare.  A nested member read (`P.a.b`) and a
+    // module's own parameter abstain.
+    // cont_assign span -> (package parameter, member index, member name location)
+    using Sel624 = std::tuple<std::string, int, std::string, uint32_t, uint32_t>;
+    std::map<Key, std::set<Sel624>> pkgSel624;
+    if (lawOn(624, "R11U624_PKGMEMBERSEL_OFF"))
+        comp.getRoot().visit(makeVisitor([&](auto& v, const ContinuousAssignSymbol& ca) {
+            v.visitDefault(ca);
+            auto& ae0 = ca.getAssignment();
+            if (ae0.kind != ExpressionKind::Assignment)
+                return;
+            auto& ae = ae0.as<AssignmentExpression>();
+            if (stripImplicitConv(ae.right()).kind == ExpressionKind::MemberAccess)
+                return;  // § patMemberReadTs498's own ground
+            bool ok = true;
+            std::set<Sel624> got;
+            ae.right().visit(makeVisitor(
+                [&](auto& self, const MemberAccessExpression& ma) {
+                    auto& base = stripImplicitConv(ma.value());
+                    if (base.kind == ExpressionKind::MemberAccess) {
+                        ok = false;
+                        return;
+                    }
+                    if (base.kind != ExpressionKind::NamedValue ||
+                        ma.member.kind != SymbolKind::Field) {
+                        self.visitDefault(ma);
+                        return;
+                    }
+                    auto& bs = base.as<NamedValueExpression>().symbol;
+                    if (bs.kind != SymbolKind::Parameter) {
+                        ok = false;
+                        return;
+                    }
+                    auto& ps = bs.as<ParameterSymbol>();
+                    auto* psc = ps.getParentScope();
+                    auto ck = ps.getType().getCanonicalType().kind;
+                    if (!psc || psc->asSymbol().kind != SymbolKind::Package ||
+                        (ck != SymbolKind::PackedStructType &&
+                         ck != SymbolKind::UnpackedStructType) ||
+                        !patValued498(ps)) {
+                        ok = false;
+                        return;
+                    }
+                    int idx = 0, at = -1;
+                    for (auto& f2 : ps.getType().getCanonicalType().as<Scope>()
+                                        .membersOfType<FieldSymbol>()) {
+                        if (&f2 == &ma.member)
+                            at = idx;
+                        ++idx;
+                    }
+                    // § pkgMemberSelUnqualified624v (v11u624,
+                    // R11V624_PKGSELQUAL_OFF) — only a read through the
+                    // import (`P.m`) types the import copy's operand; a
+                    // package-qualified read (`pkg::P.m`) resolves the
+                    // package's own value and leaves it bare, with a wildcard
+                    // import, a by-name import or none, on either operand
+                    // side (grid tools/probe/v11u624repro QA a01/a02,
+                    // a04/a05, a07; a10: the unqualified member of two is
+                    // typed, the qualified one not).  The read is skipped,
+                    // the rest of the right side still counts.
+                    static const bool qual624v = fixOn(624, "R11V624_PKGSELQUAL_OFF");
+                    if (qual624v) {
+                        // the written base: `::` inside its range, or right
+                        // before it (the range may start at the name)
+                        bool qual = false;
+                        const auto* smq = comp.getSourceManager();
+                        auto br = base.sourceRange;
+                        if (smq && br.start().buffer().valid() &&
+                            br.start().buffer() == br.end().buffer() &&
+                            !smq->isMacroLoc(br.start())) {
+                            std::string_view txt = smq->getSourceText(br.start().buffer());
+                            size_t b0 = br.start().offset(), e0 = br.end().offset();
+                            if (b0 <= e0 && e0 <= txt.size()) {
+                                qual = txt.substr(b0, e0 - b0).find("::") != std::string_view::npos;
+                                size_t k = b0;
+                                while (!qual && k > 0 && (txt[k - 1] == ' ' || txt[k - 1] == '\t'))
+                                    --k;
+                                qual = qual || (k >= 2 && txt[k - 1] == ':' && txt[k - 2] == ':');
+                            }
+                        }
+                        if (qual) {
+                            lawTrace(624, "pkgMemberSelUnqualified624v",
+                                     "abstain qualified " + std::string(ps.name));
+                            return;
+                        }
+                    }
+                    std::string mf;
+                    uint32_t mk[4];
+                    locKey497(SourceRange(ma.member.location,
+                                          ma.member.location + ma.member.name.length()),
+                              mf, mk);
+                    if (at >= 0)
+                        got.insert({std::string(ps.name), at, mf, mk[0], mk[1]});
+                },
+                [&](auto&, const NamedValueExpression& nv) {
+                    if (nv.symbol.kind != SymbolKind::Parameter &&
+                        nv.symbol.kind != SymbolKind::EnumValue)
+                        ok = false;
+                },
+                [&](auto&, const HierarchicalValueExpression&) { ok = false; },
+                [&](auto& self, const CallExpression& ce) {
+                    if (!ce.isSystemCall())
+                        ok = false;
+                    else
+                        self.visitDefault(ce);
+                }));
+            if (!ok || got.empty())
+                return;
+            std::string f;
+            uint32_t k[4];
+            locKey497(ae.sourceRange, f, k);
+            if (!k[0])
+                return;
+            pkgSel624[Key{f, k[0], k[1], k[2], k[3]}].insert(got.begin(), got.end());
+        }));
+    if (reads.empty() && pkgSel624.empty())
         return;
     // typespec_member name location -> the member's declared typespec
     std::map<std::tuple<std::string, uint32_t, uint32_t>, const UHDM::typespec*> memTs;
@@ -82547,6 +83289,106 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                      std::to_string(c->VpiColumnNo()) + " " + scope);
     }
     lawTrace(498, "§ patMemberReadTs498", "stamped " + std::to_string(n498));
+    // § pkgMemberSelReadOperandTs624 — the stamp (see the scan above)
+    for (auto* ca : cas) {
+        auto it = pkgSel624.find(Key{std::string(ca->VpiFile()), ca->VpiLineNo(),
+                                     ca->VpiColumnNo(), ca->VpiEndLineNo(),
+                                     ca->VpiEndColumnNo()});
+        if (it == pkgSel624.end())
+            continue;
+        std::string scope;
+        const UHDM::instance* in = nullptr;
+        for (const UHDM::any* up = ca->VpiParent(); up; up = up->VpiParent()) {
+            if (scope.empty() && up->UhdmType() == UHDM::uhdmgen_scope)
+                scope = std::string(((const UHDM::gen_scope*)up)->VpiFullName());
+            if ((in = any_cast<const UHDM::instance*>(up))) {
+                if (scope.empty())
+                    scope = std::string(in->VpiFullName());
+                break;
+            }
+        }
+        if (!in || !in->Param_assigns())
+            continue;
+        for (auto& [pn, at, mf, ml, mc] : it->second) {
+            auto mt = memTs.find(std::make_tuple(mf, ml, mc));
+            if (mt == memTs.end())
+                continue;
+            for (auto* pa : *in->Param_assigns()) {
+                if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                    continue;
+                std::string ln(pa->Lhs()->VpiName());
+                if (auto cp = ln.rfind('.'); cp != std::string::npos)
+                    ln = ln.substr(cp + 1);
+                if (auto cp = ln.rfind("::"); cp != std::string::npos)
+                    ln = ln.substr(cp + 2);
+                if (ln != pn)
+                    continue;
+                auto* op = (const UHDM::operation*)pa->Rhs();
+                if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands() ||
+                    at >= (int)op->Operands()->size())
+                    continue;
+                auto* o = (*op->Operands())[at];
+                if (o->UhdmType() != UHDM::uhdmconstant || ((UHDM::constant*)o)->Typespec() ||
+                    o->VpiParent() != op)
+                    continue;
+                // § pkgMemberSelFoldedRangeOnly624v (v11u624,
+                // R11V624_PKGSELRANGE_OFF) — golden binds a member typespec
+                // whose ranges are folded constants; where ours still holds
+                // the range as an operation (`[N-1:0]`, N a package localparam
+                // set from another package) that object is not golden's
+                // (STRICT_NOTEQUAL type) and the elaborator mints an
+                // unparented constant for it in -elabuhdm mode: abstain
+                // (grid tools/probe/v11u624repro K k02 against k20 k21;
+                // uhdm2rtlil genloop_inst_no_override_pkg_param_child).
+                if (fixOn(624, "R11V624_PKGSELRANGE_OFF")) {
+                    std::function<bool(const UHDM::typespec*)> opRange =
+                        [&](const UHDM::typespec* t) -> bool {
+                        if (!t)
+                            return false;
+                        const UHDM::VectorOfrange* rs = nullptr;
+                        const UHDM::ref_typespec* el = nullptr;
+                        switch (t->UhdmType()) {
+                        case UHDM::uhdmlogic_typespec:
+                            rs = ((const UHDM::logic_typespec*)t)->Ranges();
+                            el = ((const UHDM::logic_typespec*)t)->Elem_typespec();
+                            break;
+                        case UHDM::uhdmbit_typespec:
+                            rs = ((const UHDM::bit_typespec*)t)->Ranges();
+                            break;
+                        case UHDM::uhdmpacked_array_typespec:
+                            rs = ((const UHDM::packed_array_typespec*)t)->Ranges();
+                            el = ((const UHDM::packed_array_typespec*)t)->Elem_typespec();
+                            break;
+                        case UHDM::uhdmarray_typespec:
+                            rs = ((const UHDM::array_typespec*)t)->Ranges();
+                            el = ((const UHDM::array_typespec*)t)->Elem_typespec();
+                            break;
+                        default:
+                            break;
+                        }
+                        if (rs)
+                            for (auto* r : *rs)
+                                if (!r->Left_expr() || !r->Right_expr() ||
+                                    r->Left_expr()->UhdmType() != UHDM::uhdmconstant ||
+                                    r->Right_expr()->UhdmType() != UHDM::uhdmconstant)
+                                    return true;
+                        return el && el->Actual_typespec() != t && opRange(el->Actual_typespec());
+                    };
+                    if (opRange(mt->second)) {
+                        lawTrace(624, "pkgMemberSelFoldedRangeOnly624v",
+                                 "abstain " + scope + " " + pn + "#" + std::to_string(at));
+                        continue;
+                    }
+                }
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(o);
+                rt->VpiFullName(scope);
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(mt->second));
+                ((UHDM::constant*)o)->Typespec(rt);
+                lawTrace(624, "§ pkgMemberSelReadOperandTs624", scope + " " + pn + "#" + std::to_string(at));
+            }
+        }
+    }
 }
 
 } // namespace slang_uhdm
