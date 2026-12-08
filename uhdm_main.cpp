@@ -38,6 +38,7 @@
 namespace slang_uhdm {
 extern bool g_svAllFiles188;  // § svModeAllFiles188 (UhdmExporter.cpp)
 void defNetTpPatKeepActual275v();  // § defNetTpPatKeepsActual275v (UhdmExporter.cpp, v11u275)
+void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBoundParamValue622 (ExprEmit.cpp, r11u622)
 void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
 }
 
@@ -2366,6 +2367,10 @@ static int realMain(int argc, char** argv) {
     // UHDM's Serializer::Save opens the output without truncation: an older,
     // larger database at the same path would keep its tail after the new one.
     // Remove it first, so the file is exactly this run's database.
+    // § connIpsBoundParamValue622 (src/ExprEmit.cpp): the replaced bound
+    // references nothing reaches leave the file, last before the save.
+    slang_uhdm::connIpsReplacedSweep622(serializer, design);
+
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {
         std::error_code ec;

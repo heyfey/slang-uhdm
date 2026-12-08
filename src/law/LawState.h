@@ -1877,4 +1877,20 @@ inline std::map<const UHDM::typespec*, UHDM::typespec*>& tpBoundCopy620() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 622
+// § connIpsBoundParamValue622 (r11u622, R11U622_CONNIPSBOUND_OFF), and the
+// left-side reach of § childLoopCaLhsWindow622 / § loopCaLhsSelIdxFold622:
+// every ref_obj these laws replaced by a constant; the ones nothing reaches
+// leave the serializer before the save (connIpsReplacedSweep622, ExprEmit.cpp).
+inline std::vector<UHDM::any*>& connIpsReplaced622() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+// the left-side constants § childLoopCaLhsWindow622 / § loopCaLhsSelIdxFold622
+// minted; an unreached one drops its own typespec in the same sweep
+inline std::vector<UHDM::any*>& connIpsMinted622() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

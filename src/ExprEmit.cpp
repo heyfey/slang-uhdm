@@ -30240,6 +30240,95 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                  std::string(ps433.name) + " " + std::string(c433->VpiValue()));
         return c433;
     };
+    // § connIpsBoundParamValue622 (r11u622, R11U622_CONNIPSBOUND_OFF; grid
+    // tools/probe/r11u622repro/cases/HC) — the BASE and the WIDTH of an
+    // indexed part-select written on a plain name (`a[WB +: BB]`, no member
+    // path) inside an ELABORATED port High_conn, each a bare read of a
+    // module-scope parameter, are the parameter's stored Value.
+    // NetlistElaboration::high_conn_ recompiles the actual in the parent
+    // instance with Reduce::Yes, compileSelectExpression's indexed arm hands
+    // that reduce to both bounds (CompileExpression.cpp, the indexed arm),
+    // and the identifier arm answers `instance->getValue(name)`: the
+    // producers § connHpIpsBaseNonOvParamFold84 (a typed, not overridden
+    // parameter: the value re-sized at the declared type, a bare signed
+    // int_typespec for a signed int / bit / logic type, NO parent),
+    // § connBitSelIdxNonOvParamFold431 (the untyped one, the same Value
+    // unparented), § connBitSelIdxModParamFold81 (an override by a bare
+    // decimal: UINT at 64, unparented) and § connIdxUnitParamFold433 (a
+    // $unit parameter) already transcribe for the member-path base and the
+    // bit-select index.  Golden: cases HC h01 (int localparams, base and
+    // width), h06 (untyped), h07 (module parameters), h08 (overridden),
+    // h11 ($unit), h14 (`-:`), h18 (an output port), h19 / h21 (logic,
+    // byte, int unsigned, integer).  Ours kept the ref_obj.  An operation
+    // bound (h17 `WB+1`, golden reduces it whole) and a package parameter
+    // (§ selFold9's) are not this law's; a bound some earlier law already
+    // folded arrives as a constant and is left alone.  The replaced
+    // reference is recorded and leaves the file when nothing reaches it
+    // (connIpsReplaced622, swept before the save).  Null to abstain.
+    auto connIpsBoundValue622 = [&](const Expression& b622, UHDM::any* got622,
+                                    UHDM::any* ips622) -> UHDM::any* {
+        // (got622 null: the generate-scope connection fold below, which
+        // mints its bounds without emitting them first)
+        if (!elabConnEmit21 || connFromBind84 ||
+            (got622 && got622->UhdmType() != UHDM::uhdmref_obj) ||
+            callArgDepth - sysCallArgDepth22 != 0)
+            return nullptr;
+        auto& core622 = stripImplicitConv(b622);
+        if (core622.kind != ExpressionKind::NamedValue ||
+            core622.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+            return nullptr;
+        static const bool on622 = lawOn(622, "R11U622_CONNIPSBOUND_OFF");
+        if (!on622)
+            return nullptr;
+        const std::string nm622(core622.as<NamedValueExpression>().symbol.name);
+        // § connIpsDefparamAbstain622v (v11u622, R11V622_DEFPARAM_OFF; cases
+        // tools/probe/v11u622repro/cases/A a18 / T t10) — a parameter a
+        // `defparam` overrides is an OVERRIDDEN parameter to Surelog (golden
+        // a18: UINT:2 size 64, no typespec, the override producer's form) but
+        // not to isOverriddenParam's span test nor to slang's isOverridden()
+        // (§ defparamHidesTheOverride90v: the defparam lives in the instance
+        // body's hierarchy override node): the typed producer below would
+        // answer with a re-sized value and a typespec golden lacks.  Abstain.
+        if (auto& ps622 = core622.as<NamedValueExpression>()
+                              .symbol.as<ParameterSymbol>();
+            hierNodeOverridden90(ps622) && !isOverriddenParam(ps622) &&
+            fixOn(622, "R11V622_DEFPARAM_OFF")) {
+            lawTrace(622, "connIpsDefparamAbstain622v", "abstain " + nm622);
+            return nullptr;
+        }
+        UHDM::any* f622 = unitParamFold433(b622, ips622, "connIpsBoundParamValue622");
+        const char* via622 = "unit";
+        // the $unit clone is parented at the $unit parameter's own
+        // param_assign, the owner of the Rhs it copies (golden HC h11)
+        if (f622)
+            if (auto rit622 = unitParamRhs.find(&core622.as<NamedValueExpression>().symbol);
+                rit622 != unitParamRhs.end() && rit622->second &&
+                rit622->second->VpiParent() &&
+                rit622->second->VpiParent()->UhdmType() == UHDM::uhdmparam_assign)
+                f622->VpiParent(const_cast<UHDM::BaseClass*>(rit622->second->VpiParent()));
+        if (!f622) {
+            f622 = connHpIpsBaseNonOvParamFold84(b622, ips622);
+            via622 = "typed";
+        }
+        if (!f622) {
+            if ((f622 = nonOvParamFold431(b622, ips622)))
+                f622->VpiParent(nullptr);
+            via622 = "value";
+        }
+        if (!f622) {
+            if ((f622 = connBitSelIdxModParamFold81(b622, ips622)))
+                f622->VpiParent(nullptr);
+            via622 = "override";
+        }
+        if (!f622) {
+            lawTrace(622, "connIpsBoundParamValue622", "abstain " + nm622);
+            return nullptr;
+        }
+        lawTrace(622, "connIpsBoundParamValue622", std::string(via622) + " " + nm622);
+        if (got622)
+            connIpsReplaced622().push_back(got622);
+        return f622;
+    };
     // § operatorAttrsListed403 (r11u403, R11U403_OPATTR_OFF) — attributes
     // written on an operator (`b + (* mode = "cla" *) c`, `b ? (* no_glitch
     // *) c : d`) are listed on the operation as vpiAttribute objects parented
@@ -38776,11 +38865,117 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 const bool loopPlainNew105 =
                     !genCaLoopParamFold && genCaChildLoopFold21 &&
                     !caLoopSelPos21;
+                // § loopCaLhsSelIdxFold622 (r11u622, R11U622_LOOPLHSIDX_OFF;
+                // grid tools/probe/r11u622repro/cases/GC) — on the LEFT side
+                // of a loop-generate body's continuous assignment a parameter
+                // read as a bit-select INDEX (`q[BW] = ..`, `q[BW+b] = ..`)
+                // folds as it does on the right side: golden g21, g22 (top
+                // module) and g11, g12 (child instance) hold the parameter's
+                // constant named by the select (`work@dut.g[0].q`).  The
+                // left side reached this arm only in a part-select bound.
+                // A genvar (a parameter of the generate block in slang) is
+                // not a parameter read: it keeps its own fold (g24's `q[b]`).
+                static const bool lhsIdx622 = lawOn(622, "R11U622_LOOPLHSIDX_OFF");
+                const bool lhsIdxReach622 =
+                    lhsIdx622 && caLoopSelPos21 &&
+                    nv.symbol.kind == SymbolKind::Parameter &&
+                    !nv.symbol.as<ParameterSymbol>().isFromGenvar();
+                // § lhsMintExact622v (v11u622, R11V622_LHSEXACT_OFF; grid
+                // tools/probe/v11u622repro/cases/T) — the left-side reach
+                // § childLoopCaLhsWindow622 (a child's window) and
+                // § loopCaLhsSelIdxFold622 (an index) opened is answered only
+                // where the fold below builds golden's clone exactly.  Its
+                // mint is a decimal over an int_typespec, the window's
+                // encoding copies (§ loopCaParamReadKeepsLiteral116 for an
+                // `int`, § loopCaParamReadBitLogic568 for a `bit` / `logic`)
+                // run in the top module's window only.  Golden's clone carries
+                // the declaration's own typespec (byte_typespec for `byte`,
+                // integer_typespec, short_int_typespec, a logic_typespec in a
+                // child: t1 shows the landed right side writing the same
+                // wrong int_typespec there) and the elaborated value's own
+                // spelling (HEX `'h8`, `4'h4` overrides: t13, t17, t18, t23).
+                // Measured: t11 t12 t15 t16 t19 b26 t3 t5..t8 (typespec), t13
+                // t17 t18 t21 t23 (encoding).  And a select under a member
+                // path (`q.hi[IX]`, b06 / t26) names the clone's ref_typespec
+                // through the hier_path in golden (`...q.hi[3].hi`), a name
+                // the fold does not build (the landed right side neither:
+                // t27).  Abstaining writes the base's ref_obj.
+                bool veto622 = false;
+                if (inLhs && nv.symbol.kind == SymbolKind::Parameter &&
+                    ((genCaChildLoopFold21 && !genCaLoopParamFold) ||
+                     (lhsIdxReach622 && !inPsBound)) &&
+                    fixOn(622, "R11V622_LHSEXACT_OFF")) {
+                    auto& psX622 = nv.symbol.as<ParameterSymbol>();
+                    const UHDM::constant* rhsX622 = nullptr;
+                    if (auto pitX = elabParamPa.find(&nv.symbol);
+                        pitX != elabParamPa.end() && pitX->second)
+                        if (auto* prX = pitX->second->Rhs();
+                            prX && prX->UhdmType() == UHDM::uhdmconstant)
+                            rhsX622 = (const UHDM::constant*)prX;
+                    const bool decX622 =
+                        rhsX622 &&
+                        (rhsX622->VpiConstType() == vpiDecConst ||
+                         rhsX622->VpiConstType() == vpiIntConst ||
+                         rhsX622->VpiConstType() == vpiUIntConst) &&
+                        std::string(rhsX622->VpiDecompile()).find('\'') ==
+                            std::string::npos;
+                    bool plainX622 = false;  // untyped, no range, no signing
+                    if (auto dtX = psX622.getDeclaredType()) {
+                        auto tsX = dtX->getTypeSyntax();
+                        plainX622 =
+                            !tsX ||
+                            (tsX->kind == syntax::SyntaxKind::ImplicitType &&
+                             tsX->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                             !tsX->as<syntax::ImplicitTypeSyntax>().signing);
+                    }
+                    const bool intKwX622 = loopCaLit116Typed(psX622);
+                    bool exactX622 =
+                        ((intKwX622 || plainX622) && decX622) ||
+                        (genCaLoopParamFold && intKwX622);
+                    if (!exactX622 && genCaLoopParamFold && rhsX622 &&
+                        loopCaBitLogicTyped568(psX622) &&
+                        lawOn(568, "R11U568_LOOPBITLOGIC_OFF")) {
+                        std::string evX, edX;
+                        int32_t ctX = 0, szX = 0;
+                        exactX622 = adjustCopiedParamConst64(psX622, rhsX622, evX,
+                                                             ctX, szX, edX) &&
+                                    baseSpellingOk105(ctX, edX);
+                    }
+                    bool hpX622 = false;
+                    for (const UHDM::BaseClass* up = parent; up;
+                         up = up->VpiParent()) {
+                        if (up->UhdmType() == UHDM::uhdmhier_path) {
+                            hpX622 = true;
+                            break;
+                        }
+                        if (up->UhdmType() == UHDM::uhdmcont_assign)
+                            break;
+                    }
+                    veto622 = !exactX622 || hpX622;
+                    if (veto622)
+                        lawTrace(622, "lhsMintExact622v",
+                                 "abstain " + std::string(nv.symbol.name) +
+                                     (hpX622 ? " hier_path" : ""));
+                }
                 if ((genCaLoopParamFold ||
                      (genCaChildLoopFold21 && caLoopSelPos21) ||
                      loopPlainNew105) &&
-                    (!inLhs || inPsBound) && callArgDepth == 0 &&
+                    (!inLhs || inPsBound || lhsIdxReach622) && !veto622 &&
+                    callArgDepth == 0 &&
                     nv.symbol.kind == SymbolKind::Parameter) {
+                    // ...parented at the select position it reads, the
+                    // bit_select or the index operation (golden g12, g21;
+                    // g11, g22), not at the parameter's param_assign.
+                    const bool lhsIdxPar622 = inLhs && !inPsBound && lhsIdxReach622;
+                    if (lhsIdxPar622)
+                        lawTrace(622, "loopCaLhsSelIdxFold622", std::string(nv.symbol.name));
+                    // § childLoopCaLhsWindow622 / § loopCaLhsSelIdxFold622 —
+                    // the reference this arm replaces is left to the sweep
+                    // (connIpsReplacedSweep622) on the left-side reach these
+                    // laws opened: a child instance's window (only ever set on
+                    // the left side by § childLoopCaLhsWindow622) or an index.
+                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                        connIpsReplaced622().push_back(ref);
                     bool outerParam9 = false;
                     for (auto sc9 = nv.symbol.getParentScope(); sc9;
                          sc9 = sc9->asSymbol().getParentScope()) {
@@ -38934,6 +39129,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         src5->VpiConstType(),
                                         std::string(src5->VpiDecompile()))) {
                                     auto* c5 = s.MakeConstant();
+                                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                                        connIpsMinted622().push_back(c5);  // § childLoopCaLhsWindow622
                                     c5->VpiDecompile(
                                         std::string(src5->VpiDecompile()));
                                     c5->VpiSize(src5->VpiSize());
@@ -38944,7 +39141,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         genCaSelBasePfx.empty() ? prefix
                                                                 : genCaSelBasePfx;
                                     if (pa9) {
-                                        c5->VpiParent(pa9);
+                                        c5->VpiParent(lhsIdxPar622 ? (UHDM::BaseClass*)parent
+                                                                   : (UHDM::BaseClass*)pa9);
                                         if (mi9 && genCaSelBasePfx.empty())
                                             tsN5 = mi9->VpiFullName();
                                         // § genCaFoldTsChainNamed169 — the
@@ -39085,6 +39283,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                          (loopPlainNew105 && encSrc105)) &&
                         cvL9.isInteger() && !cvL9.integer().hasUnknown()) {
                         auto* c9 = s.MakeConstant();
+                        if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                            connIpsMinted622().push_back(c9);  // § childLoopCaLhsWindow622
                         std::string dL9 = cvL9.integer().toString(
                             LiteralBase::Decimal, false);
                         // § loopCaParamReadKeepsLiteral116 (r11u116 FACE 1) —
@@ -39167,7 +39367,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         setLoc(c9, expr.sourceRange);
                         std::string tsName9 = prefix;
                         if (pa9) {
-                            c9->VpiParent(pa9);
+                            c9->VpiParent(lhsIdxPar622 ? (UHDM::BaseClass*)parent
+                                                       : (UHDM::BaseClass*)pa9);
                             if (mi9)
                                 tsName9 = mi9->VpiFullName();
                             // § genCaFoldTsChainNamed169 (r11u169) — THE
@@ -61578,7 +61779,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ASTContext gcx9(comp.getRoot(), LookupLocation::max);
                     UHDM::expr* bf9 = nullptr;
                     UHDM::expr* wf9 = nullptr;
-                    if (auto bv9 = tryEval557(gcx9, rs.left());
+                    // § connIpsBoundParamValue622 — SITE 2: in a generate
+                    // scope's connection a BASE that is a bare parameter read
+                    // is the same stored Value (golden HC h12 / h13: UINT:2
+                    // size 32 + the bare signed int_typespec, where the
+                    // computed-base fold below wrote INT:2 size 64).
+                    if (auto* v622 = connIpsBoundValue622(rs.left(), nullptr, ips))
+                        bf9 = (UHDM::expr*)v622;
+                    else if (auto bv9 = tryEval557(gcx9, rs.left());
                         bv9 && bv9.isInteger() &&
                         !bv9.integer().hasUnknown()) {
                         auto* c9 = s.MakeConstant();
@@ -61777,13 +61985,21 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ips->Base_expr(pb623);
                 else if (auto* bf47 = genLpUseFoldBound47(rs.left(), prefix))
                     ips->Base_expr(bf47);
-                else if (auto* b = emitExpr(rs.left(), ips, boundPfx(rs.left()), netMap))
+                else if (auto* b = emitExpr(rs.left(), ips, boundPfx(rs.left()), netMap)) {
+                    // § connIpsBoundParamValue622 — the base
+                    if (auto* v622 = connIpsBoundValue622(rs.left(), b, ips))
+                        b = v622;
                     ips->Base_expr((UHDM::expr*)b);
+                }
                 suppressConstParent = isLiteralExpr(rs.right());
                 if (auto* wf47 = genLpUseFoldBound47(rs.right(), prefix))
                     ips->Width_expr(wf47);
-                else if (auto* w = emitExpr(rs.right(), ips, boundPfx(rs.right()), netMap))
+                else if (auto* w = emitExpr(rs.right(), ips, boundPfx(rs.right()), netMap)) {
+                    // § connIpsBoundParamValue622 — the width
+                    if (auto* v622 = connIpsBoundValue622(rs.right(), w, ips))
+                        w = v622;
                     ips->Width_expr((UHDM::expr*)w);
+                }
                 inPsBound = savedPsB9;
                 suppressConstParent = savedSup;
                 selectBasePrefix = savedSel;
@@ -69069,5 +69285,204 @@ void rzWithParentDrain288() {
         lawTrace(288, "RZPARENT", idx == 0 ? "operand-left" : "operand");
     }
     rzWith288().clear();
+}
+
+// § connIpsBoundParamValue622 — the references the law replaced (and the
+// ones § childLoopCaLhsWindow622 / § loopCaLhsSelIdxFold622 replaced on the
+// left side of a loop-generate assignment).  Surelog
+// saves with its garbage collection on (the reachability of UhdmListener's
+// walk from the designs), so its file holds no object that walk misses; the
+// replaced ref_obj is such an object.  Run last, right before the save (later
+// passes over recorded references have all run): a recorded reference the
+// walk does not reach, that no live object names as its parent, is erased.
+void connIpsReplacedSweep622(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = connIpsReplaced622();
+    auto& mint = connIpsMinted622();
+    if ((rec.empty() && mint.empty()) || !d) {
+        rec.clear();
+        mint.clear();
+        return;
+    }
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    // § unreachedCopyDropsMint622v (v11u622, R11V622_UNREACHDROP_OFF; cases
+    // tests/probe/r11u622repro/cases/GC g01 g02 g13 g18, --elabuhdm) — in the
+    // copy of a generate body the --elabuhdm elaborator leaves unreached, a
+    // left-side constant these laws minted stands where the base wrote a
+    // reference golden's file does not hold either, and the constant (with
+    // its typespec) is an object golden's file does not hold: the key
+    // `constant ^operation` counts golden 1, base 3, the law 5 in g01.  The
+    // reference it replaced never got its parent or span (the law returned
+    // first), so it cannot go back; the constant leaves the unreached holder
+    // (an operation's operand, a select's index or bound) and the file, with
+    // its own typespec.  A constant some reached object holds is reached and
+    // stays; one no known holder holds keeps the typespec strip below.
+    if (fixOn(622, "R11V622_UNREACHDROP_OFF") && !mint.empty()) {
+        std::set<UHDM::any*> um;
+        for (auto* c : mint)
+            if (c && !vis.count(c) && c->UhdmType() == UHDM::uhdmconstant)
+                um.insert(c);
+        struct Slot { UHDM::any* holder; int which; UHDM::any* c; };
+        std::vector<Slot> slots;
+        if (!um.empty())
+            for (auto& [o, id] : s.AllObjects()) {
+                (void)id;
+                if (!o || vis.count(o))
+                    continue;
+                auto* h = (UHDM::any*)o;
+                auto take = [&](int which, const UHDM::any* x) {
+                    if (x && um.count((UHDM::any*)x))
+                        slots.push_back({h, which, (UHDM::any*)x});
+                };
+                switch (h->UhdmType()) {
+                    case UHDM::uhdmoperation:
+                        if (auto* ops = ((UHDM::operation*)h)->Operands())
+                            for (auto* x : *ops)
+                                take(0, x);
+                        break;
+                    case UHDM::uhdmbit_select:
+                        take(1, ((UHDM::bit_select*)h)->VpiIndex());
+                        break;
+                    case UHDM::uhdmindexed_part_select:
+                        take(2, ((UHDM::indexed_part_select*)h)->Base_expr());
+                        take(3, ((UHDM::indexed_part_select*)h)->Width_expr());
+                        break;
+                    case UHDM::uhdmpart_select:
+                        take(4, ((UHDM::part_select*)h)->Left_range());
+                        take(5, ((UHDM::part_select*)h)->Right_range());
+                        break;
+                    default:
+                        break;
+                }
+            }
+        std::set<UHDM::any*> gone;
+        for (auto& sl : slots) {
+            auto* p = sl.c->VpiParent();
+            // only a constant parented at a holder kind or at a param_assign
+            // (the shapes the fold mints) is dropped
+            if (!p || !(p->UhdmType() == UHDM::uhdmoperation ||
+                        p->UhdmType() == UHDM::uhdmbit_select ||
+                        p->UhdmType() == UHDM::uhdmindexed_part_select ||
+                        p->UhdmType() == UHDM::uhdmpart_select ||
+                        p->UhdmType() == UHDM::uhdmparam_assign))
+                continue;
+            switch (sl.which) {
+                case 0: {
+                    auto* ops = ((UHDM::operation*)sl.holder)->Operands();
+                    ops->erase(std::remove(ops->begin(), ops->end(), sl.c), ops->end());
+                    break;
+                }
+                case 1: ((UHDM::bit_select*)sl.holder)->VpiIndex(nullptr); break;
+                case 2: ((UHDM::indexed_part_select*)sl.holder)->Base_expr(nullptr); break;
+                case 3: ((UHDM::indexed_part_select*)sl.holder)->Width_expr(nullptr); break;
+                case 4: ((UHDM::part_select*)sl.holder)->Left_range(nullptr); break;
+                case 5: ((UHDM::part_select*)sl.holder)->Right_range(nullptr); break;
+            }
+            gone.insert(sl.c);
+        }
+        for (auto* c : gone) {
+            auto* k = (UHDM::constant*)c;
+            lawTrace(622, "unreachedCopyDropsMint622v", std::string(k->VpiDecompile()));
+            if (auto* rt = k->Typespec(); rt && rt->VpiParent() == k) {
+                const UHDM::any* it = rt->Actual_typespec();
+                bool shared = false;
+                if (it && it->VpiParent() == rt)
+                    for (auto& [o, id] : s.AllObjects()) {
+                        (void)id;
+                        if (o && o != rt && o->UhdmType() == UHDM::uhdmref_typespec &&
+                            ((const UHDM::ref_typespec*)o)->Actual_typespec() == it)
+                            shared = true;
+                    }
+                k->Typespec(nullptr);
+                s.Erase(rt);
+                if (it && it->VpiParent() == rt && !shared)
+                    s.Erase(it);
+            }
+            for (auto& m : mint)
+                if (m == c)
+                    m = nullptr;
+            s.Erase(k);
+        }
+    }
+    std::set<const UHDM::any*> cand;
+    for (auto* r : rec)
+        if (r && !vis.count(r))
+            cand.insert(r);
+    // a reference still held by the select or operation it was emitted
+    // under (an unreached copy the --elabuhdm elaborator left, which the
+    // save still writes) is kept
+    auto held622 = [](const UHDM::any* r) {
+        const UHDM::any* h = r->VpiParent();
+        if (!h)
+            return false;
+        switch (h->UhdmType()) {
+            case UHDM::uhdmbit_select:
+                return ((const UHDM::bit_select*)h)->VpiIndex() == r;
+            case UHDM::uhdmindexed_part_select:
+                return ((const UHDM::indexed_part_select*)h)->Base_expr() == r ||
+                       ((const UHDM::indexed_part_select*)h)->Width_expr() == r;
+            case UHDM::uhdmpart_select:
+                return ((const UHDM::part_select*)h)->Left_range() == r ||
+                       ((const UHDM::part_select*)h)->Right_range() == r;
+            case UHDM::uhdmoperation:
+                if (auto* ops = ((const UHDM::operation*)h)->Operands())
+                    for (auto* x : *ops)
+                        if (x == r)
+                            return true;
+                return false;
+            default:
+                return true;  // a holder this sweep does not read: keep
+        }
+    };
+    if (!cand.empty()) {
+        std::set<const UHDM::any*> live;
+        for (auto& [o, id] : s.AllObjects()) {
+            (void)id;
+            if (cand.count(o) && !held622(o))
+                live.insert(o);
+        }
+        for (auto& [o, id] : s.AllObjects()) {
+            (void)id;
+            if (o && o->VpiParent() && live.count(o->VpiParent()))
+                live.erase(o->VpiParent());
+        }
+        for (auto* o : live) {
+            lawTrace(622, "connIpsReplacedSweep622",
+                     std::string(((const UHDM::ref_obj*)o)->VpiName()));
+            s.Erase(o);
+        }
+    }
+    rec.clear();
+    // A left-side constant minted in an unreached copy of a generate body
+    // (the --elabuhdm elaborator's, where the base wrote one ref_obj) keeps
+    // no typespec of its own: one object stands where one stood.
+    std::set<const UHDM::any*> drop;
+    for (auto* c : mint) {
+        if (!c || vis.count(c) || c->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* k = (UHDM::constant*)c;
+        auto* rt = k->Typespec();
+        if (!rt || rt->VpiParent() != k)
+            continue;
+        const UHDM::any* it = rt->Actual_typespec();
+        if (it && it->VpiParent() == rt)
+            drop.insert(it);
+        k->Typespec(nullptr);
+        s.Erase(rt);
+    }
+    if (!drop.empty()) {
+        for (auto& [o, id] : s.AllObjects()) {
+            (void)id;
+            if (o && o->UhdmType() == UHDM::uhdmref_typespec &&
+                drop.count(((const UHDM::ref_typespec*)o)->Actual_typespec()))
+                drop.erase(((const UHDM::ref_typespec*)o)->Actual_typespec());
+            if (o && o->VpiParent() && drop.count(o->VpiParent()))
+                drop.erase(o->VpiParent());
+        }
+        for (auto* o : drop)
+            s.Erase(o);
+    }
+    mint.clear();
 }
 }  // namespace slang_uhdm

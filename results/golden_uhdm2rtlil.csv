@@ -613,8 +613,8 @@ dyn_packed_elem_write_sync,default,CMP_EQUAL,,,equal
 dyn_packed_elem_write_sync,testflags,CMP_EQUAL,,,equal
 dyn_packed_multidim,default,CMP_EQUAL,,,equal
 dyn_packed_multidim,testflags,CMP_EQUAL,,,equal
-dyn_packed_row_nonzero_lsb_idx,default,CMP_NOTEQUAL,decompile:,,
-dyn_packed_row_nonzero_lsb_idx,testflags,CMP_NOTEQUAL,decompile:,,
+dyn_packed_row_nonzero_lsb_idx,default,CMP_EQUAL,,,equal
+dyn_packed_row_nonzero_lsb_idx,testflags,CMP_EQUAL,,,equal
 dyn_packed_row_write_ff,default,CMP_EQUAL,,,equal
 dyn_packed_row_write_ff,testflags,CMP_EQUAL,,,equal
 dyn_partsel_compound_temp_width,default,CMP_EQUAL,,,equal
@@ -811,8 +811,8 @@ FileLevelParameter,default,CMP_EQUAL,,,equal
 FileLevelParameter,testflags,CMP_EQUAL,,,equal
 FileLevelUnionWithMultirange,default,CMP_EQUAL,,,equal
 FileLevelUnionWithMultirange,testflags,CMP_EQUAL,,,equal
-fill_const_instance_port,default,CMP_NOTEQUAL,decompile:,,
-fill_const_instance_port,testflags,CMP_NOTEQUAL,decompile:,,
+fill_const_instance_port,default,CMP_EQUAL,,,equal
+fill_const_instance_port,testflags,CMP_EQUAL,,,equal
 fill_literal_compare,default,CMP_EQUAL,,,equal
 fill_literal_compare,testflags,CMP_EQUAL,,,equal
 filterprotected_macro_def,default,CMP_EQUAL,,,equal

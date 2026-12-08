@@ -1,0 +1,5 @@
+module ff2 #(parameter int W = 1) (input logic [W-1:0] d);
+endmodule
+module dut #(parameter int WB = 2, parameter int BB = 2) (input logic [7:0] a);
+  ff2 #(.W(BB)) u (.d(a[WB +: BB]));
+endmodule

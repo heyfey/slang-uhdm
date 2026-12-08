@@ -43989,6 +43989,23 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 prefix.find('.') == std::string::npos &&
                 parentFull.find('.') == std::string::npos &&
                 genBlkIsLoopBody(blk);
+            // § childLoopCaLhsWindow622 (r11u622, R11U622_CHILDLHS_OFF; grid
+            // tools/probe/r11u622repro/cases/GC) — the CHILD-INSTANCE half
+            // § genCaChildLoopSelFold21 opened for the right side, on the
+            // left side too: in a child instance's TOP-LEVEL loop-generate
+            // body a parameter read in a select position of the assignment's
+            // left side (a part-select bound, an indexed part-select base or
+            // width, a bit-select index) is the parameter's constant exactly
+            // as in a top module (golden g06, g09, g13, g16, g17, g19, g20,
+            // fill_const_instance_port; ours kept the ref_obj).  A NESTED
+            // loop body keeps the reference in golden as on the right side
+            // (g14), and a conditional generate block is not a loop body.
+            const bool savedChild622 = genCaChildLoopFold21;
+            if (!genCaLoopParamFold && parentFull == prefix && genBlkIsLoopBody(blk) &&
+                lawOn(622, "R11U622_CHILDLHS_OFF")) {
+                genCaChildLoopFold21 = true;
+                lawTrace(622, "childLoopCaLhsWindow622", prefix);
+            }
             genCaLhsReelab =
                 !blkInLoop2 && isLiteralExpr(stripImplicitConv(ae.right()));
             if (auto* l = emitExpr(ae.left(), ca, fullName, netMap)) {
@@ -44039,6 +44056,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             genCaLhsParamFold = false;
             genCaPoolScope95 = nullptr;
             genCaLoopParamFold = false;
+            genCaChildLoopFold21 = savedChild622;  // § childLoopCaLhsWindow622
             if (lhsSuppress)
                 suppressRefActual = false;
             inLhs = false;
