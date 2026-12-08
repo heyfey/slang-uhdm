@@ -1561,8 +1561,8 @@ iface_struct_field,default,CMP_EQUAL,,,equal
 iface_struct_field,testflags,CMP_EQUAL,,,equal
 iface_struct_field_bitselect,default,CMP_EQUAL,,,equal
 iface_struct_field_bitselect,testflags,CMP_EQUAL,,,equal
-iface_struct_field_param_width,default,CMP_NOTEQUAL,decompile:,,
-iface_struct_field_param_width,testflags,CMP_NOTEQUAL,decompile:,,
+iface_struct_field_param_width,default,CMP_EQUAL,,,equal
+iface_struct_field_param_width,testflags,CMP_EQUAL,,,equal
 iface_struct_field_partsel,default,CMP_EQUAL,,,equal
 iface_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,default,CMP_EQUAL,,,equal

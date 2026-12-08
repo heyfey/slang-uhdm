@@ -1807,4 +1807,30 @@ inline std::set<std::pair<const void*, const void*>>& tpReparented611v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 618
+// § elabParamOpTsAnyType618, verifier fix (v11u618, R11V618_AGGOPSHARE_OFF)
+// — the ref_typespec the law hangs on a packed struct / union parameter's
+// kept operation: it binds the parameter's own elaborated typespec (golden
+// shares that object), never the per-operation clone mintParamOpClones and
+// the drain build for an assignment pattern.
+inline std::set<const void*>& elabOpTsAgg618v() {
+    static std::set<const void*> v;
+    return v;
+}
+// ...and (R11V618_OPPRTSHARE_OFF) every ref_typespec § elabParamOpTsAnyType618
+// and § noSubstOpTsAnyOp618 hang on a kept operation: after the drain it binds
+// the object the parameter's own elaborated ref binds (Surelog stamps
+// `p->getTypespec()`, the parameter's typespec itself).
+inline std::set<const void*>& elabOpTsPrt618v() {
+    static std::set<const void*> v;
+    return v;
+}
+// ...the (operation ref, parameter ref) pairs the drain met, re-bound after the
+// definition-share drain (pendingShareDefParamTs), which would otherwise hand
+// the operation the definition's alias copy.
+inline std::vector<std::pair<void*, void*>>& elabOpTsPrtPairs618v() {
+    static std::vector<std::pair<void*, void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

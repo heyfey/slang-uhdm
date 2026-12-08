@@ -1241,6 +1241,20 @@ static std::optional<SourceRange> arrQueryBoundLoc158(const Expression& e) {
     return (pickLeft ? l : r)->sourceRange();
 }
 
+// § elabParamOpTsAnyType618 / § noSubstOpTsAnyOp618, verifier fix (v11u618):
+// the parameter's declared type is a bare name that resolves to a TYPE
+// PARAMETER of its scope.
+static bool typeParamTyped618v(const ParameterSymbol& ps) {
+    // slang's lookup hands a type parameter out as its TypeAliasType, whose
+    // syntax is the parameter's TypeAssignment declarator (a typedef's is a
+    // TypedefDeclaration).
+    auto& t = ps.getDeclaredType()->getType();
+    if (t.kind != SymbolKind::TypeAlias)
+        return false;
+    auto* sy = t.getSyntax();
+    return sy && sy->kind == slang::syntax::SyntaxKind::TypeAssignment;
+}
+
 static bool containsElabFoldingSysCall(const Expression& e) {
     bool found = false, blocked = false;
     e.visit(makeVisitor([&](auto& v, const CallExpression& c) {
@@ -16256,6 +16270,94 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // typespec (Surelog tags the operation it could not expand)
                 // and parents its operands, unlike the def-view form.
                 UHDM::ref_typespec* opRt9 = nullptr;
+                // § noSubstOpTsAnyOp618 (law text in tools/probe/
+                // r11u618repro/README.md) — DesignElaboration.cpp:2938-2962
+                // stamps the parameter's typespec on whatever OPERATION the
+                // instance keeps as its value, not only on an assignment
+                // pattern: NoParamSubs `.P(~X)` keeps vpiBitNegOp typed by
+                // P's logic_typespec.  The pattern-only work below (size,
+                // operand parents) stays the pattern's.
+                if (rhs9->UhdmType() == UHDM::uhdmoperation &&
+                    ((UHDM::operation*)rhs9)->VpiOpType() !=
+                        vpiAssignmentPatternOp &&
+                    prt && !inPackage &&
+                    !((UHDM::operation*)rhs9)->Typespec() &&
+                    // Abstains when the parameter's packed range names
+                    // another parameter (`bit [size-1:0] P`): golden types
+                    // the operation there too, but our typespec's range
+                    // reference is bound to an instance parameter golden's
+                    // leaves unbound, so linking it publishes an object
+                    // golden lacks (ParamComplexVerilator; residue cases/NS
+                    // ns12 ns15).
+                    [&] {
+                        const syntax::DataTypeSyntax* ty618 =
+                            ps.getDeclaredType()->getTypeSyntax();
+                        if (!ty618)
+                            return true;
+                        const syntax::SyntaxList<syntax::VariableDimensionSyntax>*
+                            dims618 = nullptr;
+                        if (ty618->kind == syntax::SyntaxKind::ImplicitType)
+                            dims618 = &ty618->as<syntax::ImplicitTypeSyntax>().dimensions;
+                        else if (syntax::IntegerTypeSyntax::isKind(ty618->kind))
+                            dims618 = &ty618->as<syntax::IntegerTypeSyntax>().dimensions;
+                        if (!dims618)
+                            return true;
+                        std::function<bool(const syntax::SyntaxNode*)> named618 =
+                            [&](const syntax::SyntaxNode* n) -> bool {
+                            if (!n)
+                                return false;
+                            switch (n->kind) {
+                                case syntax::SyntaxKind::IdentifierName:
+                                case syntax::SyntaxKind::IdentifierSelectName:
+                                case syntax::SyntaxKind::ScopedName:
+                                    return true;
+                                default:
+                                    break;
+                            }
+                            for (size_t i = 0, c = n->getChildCount(); i < c; i++)
+                                if (named618(n->childNode(i)))
+                                    return true;
+                            return false;
+                        };
+                        for (auto* d618 : *dims618)
+                            if (named618(d618))
+                                return false;
+                        return true;
+                    }() &&
+                    // verifier fix (v11u618, R11V618_TYPEPARAM_OFF): abstains
+                    // for a parameter typed by a type parameter: our
+                    // parameter's typespec there is another object than
+                    // golden's (golden links T's default type, nv01, or
+                    // nothing when the instance overrides T, ns_t11; residue
+                    // cases tools/probe/v11u618repro/cases/NS).
+                    !(typeParamTyped618v(ps) &&
+                      fixOn(618, "R11V618_TYPEPARAM_OFF")) &&
+                    lawOn(618, "R11U618_NOSUBSTOPTS_OFF")) {
+                    auto* op618 = (UHDM::operation*)rhs9;
+                    opRt9 = s.MakeRef_typespec();
+                    std::string tsPfx618 = prefix;
+                    if (tsPfx618.size() >= 2 &&
+                        tsPfx618.compare(tsPfx618.size() - 2, 2, "::") == 0)
+                        tsPfx618.resize(tsPfx618.size() - 2);
+                    opRt9->VpiFullName(tsPfx618);
+                    opRt9->VpiParent(op618);
+                    op618->Typespec(opRt9);
+                    // verifier fix (v11u618): a packed struct / union target
+                    // binds the parameter's own typespec, not a per-operation
+                    // clone (R11V618_AGGOPSHARE_OFF), and every target binds
+                    // the object the parameter's ref binds
+                    // (R11V618_OPPRTSHARE_OFF).
+                    {
+                        auto& ctN618 = ps.getType().getCanonicalType();
+                        if ((ctN618.kind == SymbolKind::PackedStructType ||
+                             ctN618.kind == SymbolKind::PackedUnionType) &&
+                            fixOn(618, "R11V618_AGGOPSHARE_OFF"))
+                            elabOpTsAgg618v().insert(opRt9);
+                        if (fixOn(618, "R11V618_OPPRTSHARE_OFF"))
+                            elabOpTsPrt618v().insert(opRt9);
+                    }
+                    lawTrace(618, "§ noSubstOpTsAnyOp618", joinPath(prefix, ps.name));
+                }
                 if (rhs9->UhdmType() == UHDM::uhdmoperation &&
                     ((UHDM::operation*)rhs9)->VpiOpType() ==
                         vpiAssignmentPatternOp) {
@@ -32737,6 +32839,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             }
         }
         auto* paRhs9 = pa->Rhs();
+        bool via618 = false;  // § elabParamOpTsAnyType618 typed this operation
         if (topView && !inPackage && !isImported && !rhsRt && paRhs9 &&
             paRhs9->UhdmType() == UHDM::uhdmoperation &&
             !((UHDM::operation*)paRhs9)->Typespec() && [&] {
@@ -32763,16 +32866,85 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // (Earlgrey id 89611, span 41:14-41:30), which is what the
                 // default arm of the drain binds via `shareDefParamTs`.
                 bool bail85 = shiftBailPa85.count(pa) != 0;
-                return ct9.isIntegral() &&
-                       (bail85 || ct9.kind != SymbolKind::PackedArrayType) &&
-                       ct9.kind != SymbolKind::PackedStructType &&
-                       ct9.kind != SymbolKind::PackedUnionType;
+                if (ct9.isIntegral() &&
+                    (bail85 || ct9.kind != SymbolKind::PackedArrayType) &&
+                    ct9.kind != SymbolKind::PackedStructType &&
+                    ct9.kind != SymbolKind::PackedUnionType)
+                    return true;
+                // § elabParamOpTsAnyType618 (law text in tools/probe/
+                // r11u618repro/README.md) — DesignElaboration.cpp:2938-2962
+                // stamps the parameter's typespec on EVERY operation an
+                // instance keeps as a parameter's value, whatever the type:
+                // `if (p) if (ts = p->getTypespec()) ... op->Typespec()->
+                // Actual_typespec(ts)` (not an unsupported_typespec).  The arm
+                // above kept the integer atoms only; a real/shortreal/
+                // realtime, a packed vector, a packed struct or union and an
+                // unpacked struct kept as an operation carried none.  The
+                // typespec object is the one the parameter's own reference
+                // binds (the shared definition typespec, the drain below).
+                if (!lawOn(618, "R11U618_ELABOPTSANY_OFF"))
+                    return false;
+                // verifier fix (v11u618, R11V618_TYPEPARAM_OFF): a parameter
+                // typed by a TYPE PARAMETER (`parameter type T = logic [3:0],
+                // parameter T P = 10/0`) abstains: golden types the operation
+                // with T's default type, our parameter's own typespec there
+                // is another object (an int_typespec; residue cases/TP tp01).
+                if (typeParamTyped618v(ps) &&
+                    fixOn(618, "R11V618_TYPEPARAM_OFF"))
+                    return false;
+                // An UNTYPED parameter has no Surelog typespec to stamp
+                // (`parameter p = 1.0/0.0`: golden's operation carries
+                // none; pair cases/OT ot01 / ot04).
+                if (auto dt618 = ps.getDeclaredType())
+                    if (auto ty618 = dt618->getTypeSyntax();
+                        !ty618 ||
+                        (ty618->kind == syntax::SyntaxKind::ImplicitType &&
+                         !ty618->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                         ty618->as<syntax::ImplicitTypeSyntax>().dimensions.empty()))
+                        return false;
+                // A floating type only when written `real` itself: our
+                // parameter's own typespec is golden's kind there, and
+                // a `shortreal`, a `realtime` or a typedef of `real` is
+                // typed by another typespec object than golden's (a
+                // real_typespec where golden has short_real_typespec,
+                // time_typespec or the named typedef) — abstentions,
+                // cases/OT ot03 ot25 ot18.
+                bool realKw618 = false;
+                if (auto dt618 = ps.getDeclaredType())
+                    if (auto ty618 = dt618->getTypeSyntax())
+                        realKw618 = ty618->kind == syntax::SyntaxKind::RealType;
+                const bool any618 =
+                    (ct9.isFloating() && realKw618) ||
+                    ct9.kind == SymbolKind::PackedArrayType ||
+                    ct9.kind == SymbolKind::PackedStructType ||
+                    ct9.kind == SymbolKind::PackedUnionType ||
+                    ct9.kind == SymbolKind::UnpackedStructType;
+                if (any618)
+                    lawTrace(618, "§ elabParamOpTsAnyType618", joinPath(prefix, ps.name));
+                via618 = any618;
+                return any618;
             }()) {
             auto* rtOp9 = s.MakeRef_typespec();
             rtOp9->VpiFullName(prefix);
             rtOp9->VpiParent(paRhs9);
             ((UHDM::operation*)paRhs9)->Typespec(rtOp9);
             rhsRt = rtOp9;
+            // § elabParamOpTsAnyType618, verifier fix (v11u618,
+            // R11V618_AGGOPSHARE_OFF): a packed struct / union parameter's
+            // kept operation (`parameter s_t p = 10/0`) binds the parameter's
+            // OWN elaborated typespec, the object its param ref binds: golden
+            // has one struct_typespec there, not the per-operation clone an
+            // assignment pattern's operation takes (pair cases tests/probe/
+            // v11u618repro/cases/AG/ag01 / ag02).
+            if (via618) {
+                auto& ctA618 = ps.getType().getCanonicalType();
+                if ((ctA618.kind == SymbolKind::PackedStructType ||
+                     ctA618.kind == SymbolKind::PackedUnionType) &&
+                    fixOn(618, "R11V618_AGGOPSHARE_OFF"))
+                    elabOpTsAgg618v().insert(rtOp9);
+                if (fixOn(618, "R11V618_OPPRTSHARE_OFF"))
+                    elabOpTsPrt618v().insert(rtOp9);
+            }
         }
         // § modPkgRefIntTsRhs9 — the FOLDED Rhs constant of an untyped module
         // param defaulted from a package param shares the parameter's own
@@ -45025,6 +45197,8 @@ void UhdmExporter::mintParamOpClones(size_t lo, size_t hi) {
             continue;
         if (paramOpClones.count(rhsRt))
             continue;
+        if (elabOpTsAgg618v().count(rhsRt))  // § elabParamOpTsAnyType618 (v11u618)
+            continue;
         std::string savedPfx = syntaxRefPrefix;
         std::string full(prt->VpiFullName());
         auto dot = full.rfind('.');
@@ -45347,7 +45521,8 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
             rhsRt && oit != paramOpClones.end())
             opClone = oit->second; // minted at elaboration (mintParamOpClones)
         else if (aggParam && rhsRt && rhsRt->VpiParent() &&
-                 rhsRt->VpiParent()->UhdmType() == UHDM::uhdmoperation) {
+                 rhsRt->VpiParent()->UhdmType() == UHDM::uhdmoperation &&
+                 !elabOpTsAgg618v().count(rhsRt)) {  // § elabParamOpTsAnyType618 (v11u618)
             std::string full(prt->VpiFullName());
             auto dot = full.rfind('.');
             syntaxRefPrefix = dot == std::string::npos ? full : full.substr(0, dot);
@@ -46231,6 +46406,14 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
         if (auto rb9 = pendingParamTsRebind.find(i);
             rb9 != pendingParamTsRebind.end() && rb9->second)
             prt->Actual_typespec(rb9->second);
+        // § elabParamOpTsAnyType618 / § noSubstOpTsAnyOp618, verifier fix
+        // (v11u618, R11V618_OPPRTSHARE_OFF): the kept operation's typespec is
+        // the parameter's own, the object its elaborated ref binds (a
+        // qualified package typedef `pk::v_t P = 10/0`: golden's operation
+        // binds `pk::v_t`, not the definition's alias copy; pair cases
+        // tests/probe/v11u618repro/cases/PQ).
+        if (rhsRt && elabOpTsPrt618v().count(rhsRt))
+            elabOpTsPrtPairs618v().emplace_back(rhsRt, prt);
         (void)up;
     }
 }
@@ -48541,6 +48724,13 @@ void UhdmExporter::drainShareDefParamTs() {
         }
     }
     pendingShareDefParamTs.clear();
+    // § elabParamOpTsAnyType618 / § noSubstOpTsAnyOp618, verifier fix
+    // (v11u618, R11V618_OPPRTSHARE_OFF): the operation's ref binds what the
+    // parameter's own elaborated ref binds, last (the pairs above).
+    for (auto& [rt618, prt618] : elabOpTsPrtPairs618v())
+        if (auto* a618 = ((UHDM::ref_typespec*)prt618)->Actual_typespec())
+            ((UHDM::ref_typespec*)rt618)->Actual_typespec(a618);
+    elabOpTsPrtPairs618v().clear();
     shareDefOwn262().clear();
     impPaLhsDisjointClone133(s, d);  // § impPaLhsDisjointClone133
     arrTsLhsOwnCopy140(s, d);  // § impLhsCloneArrayTsOwnCopy140

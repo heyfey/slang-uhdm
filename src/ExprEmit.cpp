@@ -42761,7 +42761,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // A real literal in an ELAB PARAM INIT decompiles %f (the
             // param-fold form, realexpr); the def view and expression
             // literals keep the source text.
-            if (inParamInit && !paramInitDef)
+            // § realOperandKeepsText618 (law text in tools/probe/
+            // r11u618repro/README.md) — ...but an OPERAND of an operation the
+            // elaborated value keeps (`1.0/0.0`, golden decompile `1.0` and
+            // `0.0`, value REAL:1.000000) is compiled, never folded: it keeps
+            // the source text; a literal outside a kept operation keeps the
+            // form above (pair cases/OT ot01 / ot26).
+            if (inParamInit && !paramInitDef &&
+                !(parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                  lawOn(618, "R11U618_REALOPNDTEXT_OFF")))
                 c->VpiDecompile(buf);
             // § realLitValueIsText124 — and so does their VALUE: Surelog's
             // `slRealConst` arm writes `StrCat("REAL:", SymName(token))`

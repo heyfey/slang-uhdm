@@ -421,8 +421,8 @@ DiffSimpleIncludeAndMacros,default,SURELOG_FAIL,[   NOTE] : 16,,
 DiffSimpleIncludeAndMacros,testflags,UNTRANSLATABLE,UHDM-relevant flag not implemented in slang-uhdm,-diffcompunit,
 Disable,default,CMP_EQUAL,,,equal
 Disable,testflags,CMP_EQUAL,,,equal
-DivByZeroWarning,default,CMP_NOTEQUAL,decompile:,,
-DivByZeroWarning,testflags,CMP_NOTEQUAL,decompile:,,
+DivByZeroWarning,default,CMP_EQUAL,,,equal
+DivByZeroWarning,testflags,CMP_EQUAL,,,equal
 DollarBits,default,CMP_EQUAL,,,equal
 DollarBits,testflags,CMP_EQUAL,,,equal
 DollarBitsUnary,default,SLANG_REJECT,third_party/Surelog/tests/DollarBitsUnary/dut.sv:8:15: error: use of undeclared identifier 'dr_x'; did you mean 'dr_q'?,,
@@ -1088,7 +1088,7 @@ NonSynthError,testflags,CMP_EQUAL,,,equal
 NonSynthUnusedMod,default,CMP_EQUAL,,,equal
 NonSynthUnusedMod,testflags,CMP_EQUAL,,,equal
 NoParamSubs,default,CMP_EQUAL,,,equal
-NoParamSubs,testflags,CMP_NOTEQUAL,decompile:,,
+NoParamSubs,testflags,CMP_EQUAL,,,equal
 NoReducTypespec,default,CMP_EQUAL,,,equal
 NoReducTypespec,testflags,CMP_EQUAL,,,equal
 NyuziProcessor,default,SLANG_REJECT,third_party/Surelog/third_party/tests/NyuziProcessor/hardware/testbench/sim_sdmmc.sv:196:21: error: unknown system name '$c' [-Wunknown-sys-,,

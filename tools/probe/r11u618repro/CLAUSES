@@ -1,0 +1,29 @@
+# Clause table of pass 618 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+elabParamOpTsAnyType618 | B | the parameter is typed (an untyped `parameter p = 1.0/0.0` keeps an untyped operation) | tests/probe/r11u618repro/cases/OT/ot01 | tests/probe/r11u618repro/cases/OT/ot04
+elabParamOpTsAnyType618 | B | a range alone types it (`parameter [3:0] p`) | tests/probe/r11u618repro/cases/OT/ot07 | tests/probe/r11u618repro/cases/OT/ot04
+elabParamOpTsAnyType618 | B | a signing alone types it (`parameter signed p`) | tests/probe/r11u618repro/cases/OT/ot08 | tests/probe/r11u618repro/cases/OT/ot04
+elabParamOpTsAnyType618 | B | any packed type: a packed vector of logic or bit, 2-D, signed, a typedef, a packed struct, a packed union | tests/probe/r11u618repro/cases/OT/ot05 | tests/probe/r11u618repro/cases/OT/ot04
+elabParamOpTsAnyType618 | B | the value is kept as an operation (a folded value carries the constant's own typespec) | tests/probe/r11u618repro/cases/OT/ot01 | tests/probe/r11u618repro/cases/OT/ot26
+elabParamOpTsAnyType618 | B | a parameter of a port list, a localparam, an interface, a module instantiated twice | tests/probe/r11u618repro/cases/OT/ot19 | tests/probe/r11u618repro/cases/OT/ot04
+elabParamOpTsAnyType618 | A | a floating type other than the `real` keyword (shortreal, realtime, a typedef of real: our typespec object is not golden's kind or name) | tools/probe/r11u618repro/cases/OT/ot03 | tools/probe/r11u618repro/cases/OT/ot25 | tools/probe/r11u618repro/cases/OT/ot18
+elabParamOpTsAnyType618 | A | a parameter in a generate block (the elab site is not this one) | tools/probe/r11u618repro/cases/OT/ot20
+elabParamOpTsAnyType618 | A | a package parameter (golden's operation carries none either) | tools/probe/r11u618repro/cases/OT/ot22
+elabParamOpTsAnyType618 | A | a value golden folds and we keep as an operation (pass 617's folding; the law does fire on our operation there: verifier README §3) | tools/probe/r11u618repro/cases/OT/ot12
+elabParamOpTsAnyType618 | A | an unpacked struct: the link lands, the cell stays open on its pattern members (tagged-pattern typespecs) | tools/probe/r11u618repro/cases/OT/ot23 | tools/probe/r11u618repro/cases/OK/k4_unpacked_struct_real
+realOperandKeepsText618 | B | the real literal is an operand of an operation the elaborated value keeps (a literal that is the value itself keeps its form) | tests/probe/r11u618repro/cases/OT/ot01 | tests/probe/r11u618repro/cases/OT/ot26
+realOperandKeepsText618 | B | typed or untyped parameter alike | tests/probe/r11u618repro/cases/OT/ot04 | tests/probe/r11u618repro/cases/OT/ot26
+noSubstOpTsAnyOp618 | B | an override kept as an operation (a plain reference `.P(X)` is a ref_obj and stays untyped) | tools/probe/r11u618repro/cases/NS/ns01 | tools/probe/r11u618repro/cases/NS/ns03
+noSubstOpTsAnyOp618 | B | any operator (`~`, `&`, `+`) | tools/probe/r11u618repro/cases/NS/ns04 | tools/probe/r11u618repro/cases/NS/ns03
+noSubstOpTsAnyOp618 | B | any declared type of the target, untyped included (int, bit, logic, none) | tools/probe/r11u618repro/cases/NS/ns02 | tools/probe/r11u618repro/cases/NS/ns03
+noSubstOpTsAnyOp618 | B | the override's value stays an operation (a literal X folds `~X` to a constant: no operation to type) | tools/probe/r11u618repro/cases/NS/ns01 | tools/probe/r11u618repro/cases/NS/ns08
+noSubstOpTsAnyOp618 | A | a default (non-overridden) operation is the existing arm's | tools/probe/r11u618repro/cases/NS/ns09 | tools/probe/r11u618repro/cases/NS/ns10
+foreignPkgBoundComputedTs618 | B | the bound reads the parameter through an import (`p::W` written qualified is not substituted here) | tests/probe/r11u618repro/cases/PB/pb10 | tests/probe/r11u618repro/cases/PB/pb11
+foreignPkgBoundComputedTs618 | B | a computed initializer ($clog2, a shift, a sum, a reference) gets the parameter's typespec as a literal one does | tests/probe/r11u618repro/cases/PB/pb02 | tests/probe/r11u618repro/cases/PB/pb01
+foreignPkgBoundComputedTs618 | B | an untyped source parameter: a fresh instance-less int_typespec spanning the declaration (a typed one binds its own) | tests/probe/r11u618repro/cases/PB/pb06 | tests/probe/r11u618repro/cases/PB/pb02
+foreignPkgBoundComputedTs618 | B | wildcard or explicit import; any typed kind (int, int unsigned, integer, logic/bit vector); the bound inside an expression or a packed struct member | tests/probe/r11u618repro/cases/PB/pb04 | tests/probe/r11u618repro/cases/PB/pb11
+foreignPkgBoundComputedTs618 | A | an untyped parameter with a range or a signing: the fresh-int_typespec arm abstains (golden's typespec is not the implicit int; the parameter-object arm still binds a ranged one's own typespec, pb13, golden's) | tools/probe/r11u618repro/cases/PB/pb12 | tools/probe/r11u618repro/cases/PB/pb13
+foreignPkgBoundComputedTs618 | A | a package localparam's range (another site) | tools/probe/r11u618repro/cases/PB/pb18
+noSubstOpTsAnyOp618 | B | a packed range of literals, the sibling parameter overridden or not (`bit [1:0] P` with `.size(2)`) | tools/probe/r11u618repro/cases/NS/ns14 | tools/probe/r11u618repro/cases/NS/ns13
+noSubstOpTsAnyOp618 | A | the parameter's packed range names another parameter (`bit [size-1:0] P`): golden types the operation, our typespec's range reference is bound to an instance parameter golden's leaves unbound (the surelog suite's ParamComplexVerilator, testflags) | tools/probe/r11u618repro/cases/NS/ns12 | tools/probe/r11u618repro/cases/NS/ns13 | tools/probe/r11u618repro/cases/NS/ns15

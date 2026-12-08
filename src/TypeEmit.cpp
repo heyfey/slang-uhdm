@@ -30452,6 +30452,82 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                 rt9->Actual_typespec(sa9);
                                 c9->Typespec(rt9);
                             }
+                    // § foreignPkgBoundComputedTs618 (law text in
+                    // tools/probe/r11u618repro/README.md) — the substituted
+                    // value carries the source parameter's typespec whatever
+                    // its initializer: a COMPUTED one (`5+5`, `$clog2(N)`)
+                    // registers no pkgParamConst entry, and the constant
+                    // went out untyped where golden binds the parameter's
+                    // own int_typespec (grid cases/PB).  Read off the
+                    // package parameter object; abstains when it has none.
+                    // verifier fix (v11u618, R11V618_PKGBOUNDREALCONV_OFF):
+                    // abstains when the source's initializer converts a real
+                    // to an integer explicitly (`int'(8.0)`, `$rtoi(8.0)`):
+                    // Surelog keeps that value an operation and leaves the
+                    // bound a ref_obj, unsubstituted and untyped (pair
+                    // tools/probe/v11u618repro/cases/PB/pk11 `int'(8)` /
+                    // pk07 `int'(8.0)`); an implicit conversion (`int W =
+                    // 8.0`, pk16) is substituted and typed.
+                    bool realConv618v = false;
+                    if (auto* ini618 = fp9.getInitializer();
+                        ini618 && fixOn(618, "R11V618_PKGBOUNDREALCONV_OFF"))
+                        ini618->visit(makeVisitor(
+                            [&](auto& v, const ConversionExpression& ce) {
+                                if (!ce.isImplicit() && ce.operand().type->isFloating() &&
+                                    ce.type->isIntegral())
+                                    realConv618v = true;
+                                v.visitDefault(ce);
+                            },
+                            [&](auto& v, const CallExpression& ce) {
+                                if (ce.isSystemCall() && ce.getSubroutineName() == "$rtoi")
+                                    realConv618v = true;
+                                v.visitDefault(ce);
+                            }));
+                    if (realConv618v)
+                        lawTrace(618, "§ foreignPkgBoundComputedTs618",
+                                 "abstain realconv " + std::string(fp9.name));
+                    if (!c9->Typespec() && !realConv618v &&
+                        lawOn(618, "R11U618_PKGBOUNDCOMPTS_OFF"))
+                        if (auto po618 = pkgParamObj.find(pkgTsParam9);
+                            po618 != pkgParamObj.end() && po618->second &&
+                            po618->second->Typespec())
+                            if (auto* sa618 =
+                                    po618->second->Typespec()->Actual_typespec()) {
+                                auto* rt618 = s.MakeRef_typespec();
+                                rt618->VpiParent(c9);
+                                rt618->Actual_typespec(sa618);
+                                c9->Typespec(rt618);
+                                lawTrace(618, "§ foreignPkgBoundComputedTs618",
+                                         std::string(fp9.name));
+                            }
+                    // ...and an UNTYPED source parameter (`localparam W =
+                    // $clog2(N)`), whose parameter object carries none on
+                    // our side, takes the implicit int_typespec Surelog
+                    // gives it: unsigned, spanning the whole declaration,
+                    // instance-less (the shape § modStructMemberPkgSubst9
+                    // mints; pair cases/PB pb06 / pb02).
+                    if (!c9->Typespec() && !realConv618v &&
+                        lawOn(618, "R11U618_PKGBOUNDCOMPTS_OFF"))
+                        if (auto dt618 = fp9.getDeclaredType())
+                            if (auto* ty618 = dt618->getTypeSyntax();
+                                ty618 &&
+                                ty618->kind == syntax::SyntaxKind::ImplicitType &&
+                                ty618->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                                !ty618->as<syntax::ImplicitTypeSyntax>().signing.valid())
+                                for (auto q618 = fp9.getSyntax(); q618; q618 = q618->parent)
+                                    if (q618->kind ==
+                                        syntax::SyntaxKind::ParameterDeclaration) {
+                                        auto* its618 = s.MakeInt_typespec();
+                                        setLoc(its618, q618->sourceRange());
+                                        auto* rt618 = s.MakeRef_typespec();
+                                        rt618->VpiParent(c9);
+                                        rt618->Actual_typespec(its618);
+                                        its618->VpiParent(rt618);
+                                        c9->Typespec(rt618);
+                                        lawTrace(618, "§ foreignPkgBoundComputedTs618",
+                                                 "untyped " + std::string(fp9.name));
+                                        break;
+                                    }
                     return c9;
                 }
             }
