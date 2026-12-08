@@ -20,6 +20,7 @@
 #include <uhdm/clone_tree.h>
 
 namespace slang_uhdm {
+bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);  // TypeEmit.cpp, § copyAbstainsTypeArg617v
 extern std::vector<std::pair<UHDM::typespec*, UHDM::ref_typespec*>>
     g_cloneArrTs241; // § cloneLocalArrayTsParented241 (TaskFuncEmit.cpp)
 
@@ -8016,6 +8017,134 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                  "array " + std::string(arrSym->name));
                     }
                 }
+                // § foreachLoopVarDeclVecTs617 (r11u617, R11U617_FEDECLTS_OFF)
+                // — THE LOOP VARIABLE OVER A MODULE'S PACKED VECTOR TAKES THE
+                // DECLARATION'S OWN TYPESPEC, WRITTEN BOUNDS UNFOLDED IN THE
+                // DEFINITION.  Golden `foreach (s[i])` over `input logic
+                // [N-1:0] s` in `module dut #(parameter int N = 3)` lists the
+                // definition's logic_var `i` over a logic_typespec whose left
+                // bound is the operation `N-1` (Surelog's
+                // getSimpleVarFromTypespec is handed the declaration's
+                // typespec, UhdmWriter lateTypedefBinding), where ours minted
+                // a fresh one from the elaborated type (2, or 4 under an
+                // override).  The loop variable takes a COPY of the emitted
+                // declaration's typespec (declVecTsCopy617, src/TypeEmit.cpp):
+                // under `--elabuhdm` golden binds the copy's `N` to the
+                // parameter and leaves the declaration's unbound; in the
+                // elaborated listing the declaration's typespec is the folded
+                // one, the bytes the fresh copy had.  A port and a body variable or
+                // net alike, an always_ff and an always_comb, a child with
+                // an override, a task of the module, two instances with
+                // different overrides (grid tools/probe/r11u617repro/cases/FE).
+                // Clauses: a logic or bit vector written with packed ranges
+                // and no type name (a typedef'd vector, f08, and an implicit
+                // `wire [N-1:0]`, f15, abstain: golden differs there in
+                // another object); an unpacked array is drilled to its element
+                // elsewhere (equal at the base, f04).  Abstains (the base's
+                // fresh typespec stays) for a statement under a generate
+                // construct (f20), in an interface (f11), and in the drain for
+                // a scoped name in a bound (`pk::W`, golden substitutes its
+                // value, f23; the imported `W` is shared, f28).  The binding is
+                // taken in the drain (src/UhdmExporter.cpp): a port's typespec
+                // is bound to the port after the statements are emitted.
+                const UHDM::ref_typespec* decl617 = nullptr;
+                bool port617 = false, take617 = false;
+                if (!lv && arrSym && !foreachUnres9 &&
+                    (arrSym->kind == SymbolKind::Net ||
+                     arrSym->kind == SymbolKind::Variable) &&
+                    arrSym->getParentScope() &&
+                    arrSym->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+                    lawOn(617, "R11U617_FEDECLTS_OFF")) {
+                    // The declaration's written type: a logic/bit vector
+                    // with packed dimensions, no typedef name.
+                    bool vec617 = false;
+                    // § foreachImplicitVecDecl617v (v11u617,
+                    // R11V617_IMPLICIT_OFF): an implicit-type declaration
+                    // with packed ranges (`input [W-1:0] a`, `wire [W-1:0]
+                    // w`) is the same in golden: its loop variable takes the
+                    // declaration's unreduced copy (verifier grid fe/a04,
+                    // a43, a44, a46 against the base's folded mint).
+                    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims617 = nullptr;
+                    if (auto* dt617 = arrSym->getDeclaredType())
+                        if (auto* ts617 = dt617->getTypeSyntax()) {
+                            if (syntax::IntegerTypeSyntax::isKind(ts617->kind))
+                                dims617 = &ts617->as<syntax::IntegerTypeSyntax>().dimensions;
+                            else if (ts617->kind == syntax::SyntaxKind::ImplicitType &&
+                                     fixOn(617, "R11V617_IMPLICIT_OFF"))
+                                dims617 = &ts617->as<syntax::ImplicitTypeSyntax>().dimensions;
+                        }
+                    if (dims617 && !dims617->empty()) {
+                            const Type& ct617 = arrSym->as<ValueSymbol>().getType().getCanonicalType();
+                            const Type* lf617 = &ct617;
+                            while (lf617->kind == SymbolKind::PackedArrayType)
+                                lf617 = &lf617->as<PackedArrayType>().elementType.getCanonicalType();
+                            if (ct617.kind == SymbolKind::PackedArrayType &&
+                                lf617->kind == SymbolKind::ScalarType)
+                                vec617 = true;
+                            // § copyAbstainsTypeArg617v (v11u617): a type
+                            // keyword in a bound (`$bits(int)`): abstain.
+                            if (vec617 && fixOn(617, "R11V617_TYPEARG_OFF")) {
+                                bool ty617 = false;
+                                for (auto* dm617 : *dims617)
+                                    if (dimsTypeArg617(dm617, nullptr))
+                                        ty617 = true;
+                                if (ty617) {
+                                    vec617 = false;
+                                    lawTrace(617, "§ copyAbstainsTypeArg617v",
+                                             "foreach " + std::string(arrSym->name));
+                                }
+                            }
+                        }
+                    // The declaration's own ref_typespec: the variable's or
+                    // net's; a PORT's net carries none in the definition
+                    // listing (the port does), so the port of that name on
+                    // the enclosing module or interface is read instead.
+                    UHDM::ref_typespec* own617 = nullptr;
+                    if (vec617)
+                        if (auto n617 = netMap.find(arrSym); n617 != netMap.end())
+                            own617 = lvActualTs9(n617->second);
+                    if (vec617 && !own617 && implicitNetModule)
+                        for (auto* ps617 : arrSym->getParentScope()
+                                               ->asSymbol()
+                                               .as<InstanceBodySymbol>()
+                                               .getPortList())
+                            if (ps617 && ps617->kind == SymbolKind::Port &&
+                                ps617->as<PortSymbol>().internalSymbol == arrSym) {
+                                port617 = true;
+                                break;
+                            }
+                    // Abstentions: a statement under a generate construct
+                    // (golden binds the catch-all there, grid FE/f20) and
+                    // an interface's declaration (re-pointed after the
+                    // drain, FE/f11): the base's minted typespec stays.
+                    bool gen617 = false;
+                    for (const UHDM::any* g617 = parent; g617; g617 = g617->VpiParent()) {
+                        auto t617 = g617->UhdmType();
+                        if (t617 == UHDM::uhdmmodule_inst || t617 == UHDM::uhdminterface_inst)
+                            break;
+                        if (t617 == UHDM::uhdmgen_if || t617 == UHDM::uhdmgen_if_else ||
+                            t617 == UHDM::uhdmgen_case || t617 == UHDM::uhdmgen_for ||
+                            t617 == UHDM::uhdmgen_region || t617 == UHDM::uhdmgen_scope ||
+                            t617 == UHDM::uhdmgen_scope_array) {
+                            gen617 = true;
+                            break;
+                        }
+                    }
+                    if (vec617 && (gen617 || !implicitNetModule ||
+                                   implicitNetModule->UhdmType() != UHDM::uhdmmodule_inst)) {
+                        lawTrace(617, "§ foreachLoopVarDeclVecTs617",
+                                 "abstain gen/interface " + std::string(arrSym->name));
+                        own617 = nullptr;
+                        port617 = false;
+                    }
+                    if (vec617 && (own617 || port617)) {
+                        decl617 = own617;
+                        take617 = true;
+                        lawTrace(617, "§ foreachLoopVarDeclVecTs617",
+                                 std::string(own617 ? "decl " : "port ") +
+                                     std::string(arrSym->name));
+                    }
+                }
                 if (!lv)
                     lts = (arrSym && !foreachUnres9) ? makeTypespec(*arrSym)
                                                      : nullptr;
@@ -8194,6 +8323,10 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     pendingLoopVarTs9.push_back({lrt, deferTs238});
                     deferredStrTs238().push_back(lrt);
                 }
+                if (take617 && lts)
+                    foreachPortLv617().push_back({lrt, std::string(arrSym->name),
+                                                  implicitNetModule, decl617,
+                                                  (int)lts->UhdmType()});
                 lv->Typespec(lrt);
                 lvars->push_back(lv);
                 openForeachVars[lvn] = lv;

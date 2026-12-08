@@ -1705,8 +1705,8 @@ TypeParamOverride,default,CMP_NOTEQUAL,decompile:,,
 TypeParamOverride,testflags,CMP_NOTEQUAL,decompile:,,
 TypeParamPortBits,default,CMP_NOTEQUAL,decompile:,,
 TypeParamPortBits,testflags,CMP_NOTEQUAL,decompile:,,
-TypeParamRelayBitsScope,default,CMP_NOTEQUAL,decompile:,,
-TypeParamRelayBitsScope,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParamRelayBitsScope,default,CMP_EQUAL,,,equal
+TypeParamRelayBitsScope,testflags,CMP_EQUAL,,,equal
 TypeParamRelayNameCapture,default,CMP_EQUAL,,,equal
 TypeParamRelayNameCapture,testflags,CMP_EQUAL,,,equal
 TypeParamSignalOverride,default,CMP_NOTEQUAL,decompile:,,

@@ -19,6 +19,18 @@
 #include "law/LawState.h"
 namespace slang_uhdm {
 
+// § tpOvrTdCloneKeepsDefRange617 — defined in src/TypeEmit.cpp.
+UHDM::VectorOfrange* tdDefRangeCopy617(UHDM::Serializer& s,
+                                       const UHDM::VectorOfrange* src,
+                                       UHDM::any* parent,
+                                       const std::string& refPrefix,
+                                       bool mirrorParents = false);
+// § replacedRangesErased617v (v11u617) — defined in src/TypeEmit.cpp.
+bool tdDefRangeAble617(const UHDM::VectorOfrange* src);
+void eraseRanges617(UHDM::Serializer& s, UHDM::VectorOfrange* rv, const UHDM::any* owner);
+// § copyAbstainsTypeArg617v (v11u617) — defined in src/TypeEmit.cpp.
+bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);
+
 // ---- pass 487 helpers (§ dpDepPreDefparamValue487, § bareOvRefUint64_487) ----
 // The elaborated constants § dpDepPreDefparamValue487 re-valued: the only
 // param_assign Rhs whose value § caFoldValueFollowsPa487 copies onto a
@@ -12649,6 +12661,51 @@ static bool tpCaWritesWhole577(const Scope& body, const TypeParameterSymbol& tps
     }
     return false;
 }
+// § tpCloneAbstainsAliasCa617v (v11u617, R11V617_ALIASCA_OFF) — true when a
+// continuous assignment of `body` writes WHOLE a signal whose type names the
+// type parameter `tps` through ANOTHER alias (`localparam type U = T; U r;
+// assign r = d;`, `typedef T u_t; u_t r; assign r = '0;`).  Golden keeps the
+// type parameter's clone parented there (lc617 p19_child_localparam_type_alias,
+// verifier cells tp/v03, v05), where the base unparents it as for a signal
+// typed T itself (tp/v09, v10: golden unparents too), and a copy's bound
+// reference is then named through the unparented clone (`tag_t.TW` where
+// golden reads `work@dut.c.T.tag_t.TW`): the copy abstains (the base's bytes).
+static bool tpCaWritesAliasOf617(const Scope& body, const TypeParameterSymbol& tps) {
+    for (auto& m : body.members()) {
+        if (m.kind == SymbolKind::GenerateBlock) {
+            if (!m.as<GenerateBlockSymbol>().isUninstantiated &&
+                tpCaWritesAliasOf617(m.as<GenerateBlockSymbol>(), tps))
+                return true;
+            continue;
+        }
+        if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && !e->isUninstantiated && tpCaWritesAliasOf617(*e, tps))
+                    return true;
+            continue;
+        }
+        if (m.kind != SymbolKind::ContinuousAssign)
+            continue;
+        auto& ae = m.as<ContinuousAssignSymbol>().getAssignment();
+        if (ae.kind != ExpressionKind::Assignment)
+            continue;
+        auto& l = stripImplicitConv(ae.as<AssignmentExpression>().left());
+        if (l.kind != ExpressionKind::NamedValue)
+            continue;
+        const Type* t = &l.as<NamedValueExpression>().symbol.getType();
+        const Type* tgt = &tps.getTypeAlias().as<TypeAliasType>().targetType.getType();
+        if (t == &tps.getTypeAlias() || t == tgt)
+            continue;
+        // (slang resolves `U = T` to the override's own type, the type T
+        // aliases: the chain meets T's alias or that type)
+        for (int guard = 0; t && t->kind == SymbolKind::TypeAlias && guard < 64; ++guard) {
+            if (t == &tps.getTypeAlias() || t == tgt)
+                return true;
+            t = &t->as<TypeAliasType>().targetType.getType();
+        }
+    }
+    return false;
+}
 static void noteTpRelayRefs577(const UHDM::typespec* its, const std::string& pfx,
                                bool caUnparents) {
     if (!its || its->UhdmType() != UHDM::uhdmlogic_typespec ||
@@ -12704,6 +12761,19 @@ static void noteTpRelayRefs577(const UHDM::typespec* its, const std::string& pfx
                 break;
         }
     };
+    // § tpRelayKeepsCopyRefNames617v (v11u617, R11V617_RELAYNAME_OFF): the
+    // references of a 617 copy are named by the reader through the copy's
+    // own parent (verifier cell tp/v04_alias_relayed, a `localparam type U =
+    // T` relayed to a grandchild: golden `work@top.c.T.m_t.M`, ours stamped
+    // `work@top.c.g.T.M` here once the copy had references to stamp).
+    if (auto* rs = ((const UHDM::logic_typespec*)its)->Ranges();
+        rs && fixOn(617, "R11V617_RELAYNAME_OFF"))
+        for (auto* r : *rs)
+            for (auto& c : copyRange617())
+                if (c.r == r) {
+                    lawTrace(617, "§ tpRelayKeepsCopyRefNames617v", pfx);
+                    return;
+                }
     if (auto* rs = ((const UHDM::logic_typespec*)its)->Ranges())
         for (auto* r : *rs) {
             walk(r->Left_expr());
@@ -34350,9 +34420,67 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             if (auto* srcTp9 = typeParamOfAlias(ta9)) {
                 if (auto e9 = typeParamElabTs.find(srcTp9);
                     e9 != typeParamElabTs.end() && e9->second) {
-                    rt->Actual_typespec(e9->second);
+                    // § tpOvrTdCloneKeepsDefRange617: a relay of an
+                    // OVERRIDDEN type parameter whose clone the law wrote
+                    // takes its own clone, built as the source's was (golden
+                    // TypeParamRelayBitsScope: `work@dut.r.c.tag_t` has its
+                    // own logic_typespec, its `TW` bound to r.c's parameter
+                    // in the elaborated listing; ours pointed at r's clone).
+                    UHDM::typespec* own617 = nullptr;
+                    if (tps.isOverridden() && srcTp9->isOverridden() &&
+                        lawOn(617, "R11U617_TPTDRANGE_OFF"))
+                        if (auto c617 = tpTdClone617().find(e9->second);
+                            c617 != tpTdClone617().end()) {
+                            auto& rta617 = *(const TypeAliasType*)c617->second.first;
+                            auto* rtg617 = (const syntax::SyntaxNode*)c617->second.second;
+                            const UHDM::VectorOfrange* sr617 = nullptr;
+                            if (e9->second->UhdmType() == UHDM::uhdmlogic_typespec)
+                                sr617 = ((UHDM::logic_typespec*)e9->second)->Ranges();
+                            else if (e9->second->UhdmType() == UHDM::uhdmbit_typespec)
+                                sr617 = ((UHDM::bit_typespec*)e9->second)->Ranges();
+                            const UHDM::VectorOfrange* dr617 = nullptr;
+                            if (auto d617 = typedefTsSite62.find(rta617.getSyntax());
+                                d617 != typedefTsSite62.end() && d617->second &&
+                                d617->second->UhdmType() == e9->second->UhdmType())
+                                dr617 = d617->second->UhdmType() == UHDM::uhdmlogic_typespec
+                                            ? ((UHDM::logic_typespec*)d617->second)->Ranges()
+                                            : ((UHDM::bit_typespec*)d617->second)->Ranges();
+                            // § replacedRangesErased617v: ask before minting.
+                            if (sr617 && dr617 &&
+                                (!fixOn(617, "R11V617_ERASE_OFF") || tdDefRangeAble617(dr617))) {
+                                bypassTypedefShare = true;
+                                own617 = makeTypespec(rta617, rtg617);
+                                bypassTypedefShare = false;
+                            }
+                            UHDM::VectorOfrange* rv617 = nullptr;
+                            if (own617 && sr617 && dr617 &&
+                                own617->UhdmType() == e9->second->UhdmType())
+                                rv617 = tdDefRangeCopy617(
+                                    s, dr617, own617,
+                                    joinPath(joinPath(prefix, tps.name), rta617.name));
+                            if (rv617) {
+                                // § replacedRangesErased617v: the minted
+                                // clone's folded ranges leave the serializer.
+                                if (own617->UhdmType() == UHDM::uhdmlogic_typespec) {
+                                    eraseRanges617(s, ((UHDM::logic_typespec*)own617)->Ranges(), own617);
+                                    ((UHDM::logic_typespec*)own617)->Ranges(rv617);
+                                }
+                                else {
+                                    eraseRanges617(s, ((UHDM::bit_typespec*)own617)->Ranges(), own617);
+                                    ((UHDM::bit_typespec*)own617)->Ranges(rv617);
+                                }
+                                own617->VpiName(rta617.name);
+                                own617->VpiParent(tp);
+                                tpTdClone617()[own617] = c617->second;
+                                lawTrace(617, "§ tpOvrTdCloneKeepsDefRange617 relay",
+                                         joinPath(prefix, tps.name));
+                            }
+                            else
+                                own617 = nullptr;
+                        }
+                    rt->Actual_typespec(own617 ? own617 : e9->second);
                     tp->Typespec(rt);
-                    typeParamElabTs[&tps] = e9->second;
+                    typeParamElabTs[&tps] = own617 ? own617 : e9->second;
                     // § tpRelayCopyRefChainName577 (the helper above
                     // emitParameters): the source parameter's DEFAULT is in
                     // force, so Surelog's copy is this instance's own.
@@ -34601,6 +34729,151 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 bypassTypedefShare = true;
                 its = makeTypespec(ta9, tgt9);
                 bypassTypedefShare = false;
+                // § tpOvrTdCloneKeepsDefRange617 (r11u617,
+                // R11U617_TPTDRANGE_OFF) — THE CLONE A TYPE PARAMETER TAKES
+                // FOR A MODULE-LOCAL VECTOR TYPEDEF IS A COPY OF THE
+                // DEFINITION'S TYPESPEC: ITS WRITTEN RANGE BOUNDS ARE NOT
+                // FOLDED.  Golden (Surelog v1.95) writes `child #(.T(tag_t))`
+                // under `typedef logic [TW-1:0] tag_t;` with the copy's
+                // left bound the operation `TW-1` (its `TW` reference named
+                // through the copy, `work@dut.c.T.tag_t.TW`) where ours
+                // folded it to 43: the def listing's object is what Surelog
+                // elaborates (`elabTypeParameter_` clones the typedef's
+                // typespec, CompileHelper.cpp), and the clone keeps its
+                // compiled bound.  The same for a literal expression (`8-1`),
+                // a module parameter, an overridden parent (both instances),
+                // two instances, a child port typed T (shares the clone).
+                // Only a logic/bit vector typedef: a struct's and an enum's
+                // inner typespecs are the def's objects already (equal at
+                // the base).  Takes the bounds over from the reduced
+                // ranges makeTypespec builds.  Grid
+                // tools/probe/r11u617repro/cases/TP.
+                // Clauses (tools/probe/r11u617repro/CLAUSES): the parameter is
+                // OVERRIDDEN (a body `localparam type T = l_t` in force has
+                // no elaborated type_parameter in golden at all, case t21);
+                // the typedef's written type is the VECTOR itself, `logic
+                // [..]` / `bit [..]` (an alias `typedef tag_t tag2_t` reads
+                // the target's object in golden, t15); every reference in a
+                // bound names a PARAMETER OF THE TYPEDEF'S OWN MODULE (a
+                // package parameter, qualified or imported, is substituted
+                // by its value constant in golden's def object, t20 t26, and
+                // ours keeps the reference there).
+                auto refsLocal617 = [&](const UHDM::VectorOfrange* rv) -> bool {
+                    const Scope* sc617 = ta9.getParentScope();
+                    if (!sc617 || !rv)
+                        return false;
+                    bool ok617 = true;
+                    std::function<void(const UHDM::any*)> walk617 = [&](const UHDM::any* o) {
+                        if (!o || !ok617)
+                            return;
+                        if (o->UhdmType() == UHDM::uhdmref_obj) {
+                            auto* f617 = sc617->find(o->VpiName());
+                            if (!f617 || f617->kind != SymbolKind::Parameter)
+                                ok617 = false;
+                        }
+                        else if (o->UhdmType() == UHDM::uhdmoperation) {
+                            if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                                for (auto* x : *ops)
+                                    walk617(x);
+                        }
+                        else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+                            if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                                for (auto* x : *as)
+                                    walk617(x);
+                        }
+                    };
+                    for (auto* r617 : *rv) {
+                        walk617(r617->Left_expr());
+                        walk617(r617->Right_expr());
+                    }
+                    return ok617;
+                };
+                // § tpCloneAbstainsIfaceHolder617v (v11u617,
+                // R11V617_IFACEHOLDER_OFF): a typedef declared in an
+                // INTERFACE that instantiates the holder (lc617
+                // p21_iface_holder): the base lists that interface as a
+                // module and the clone moved objects away from golden
+                // there; the law abstains (the base's bytes).
+                bool ifHolder617 = false;
+                if (auto* hs617 = ta9.getParentScope();
+                    hs617 && hs617->asSymbol().kind == SymbolKind::InstanceBody &&
+                    hs617->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                        DefinitionKind::Interface &&
+                    fixOn(617, "R11V617_IFACEHOLDER_OFF"))
+                    ifHolder617 = true;
+                // § tpCloneAbstainsOrdered617v (v11u617,
+                // R11V617_ORDERED_OFF): an ORDERED override (`child #(tag_t)`,
+                // lc617 p01_positional): golden lists no clone of the typedef
+                // under the type parameter at all, the base lists one with
+                // folded bounds, and the copy would add the bound's operation
+                // to it; the law abstains (the base's bytes).
+                if (!ifHolder617 && tps.getParentScope() &&
+                    tpCaWritesAliasOf617(*tps.getParentScope(), tps) &&
+                    fixOn(617, "R11V617_ALIASCA_OFF")) {
+                    lawTrace(617, "§ tpCloneAbstainsAliasCa617v", joinPath(prefix, tps.name));
+                    ifHolder617 = true;
+                }
+                if (!ifHolder617 && fixOn(617, "R11V617_ORDERED_OFF"))
+                    if (auto* ps617 = tps.getParentScope();
+                        ps617 && ps617->asSymbol().kind == SymbolKind::InstanceBody)
+                        if (auto* pi617 = ps617->asSymbol().as<InstanceBodySymbol>().parentInstance)
+                            for (auto* p617 = pi617->getSyntax(); p617; p617 = p617->parent)
+                                if (p617->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+                                    auto* pva617 = p617->as<syntax::HierarchyInstantiationSyntax>().parameters;
+                                    if (pva617 && !pva617->parameters.empty() && pva617->parameters[0] &&
+                                        pva617->parameters[0]->kind ==
+                                            syntax::SyntaxKind::OrderedParamAssignment) {
+                                        lawTrace(617, "§ tpCloneAbstainsOrdered617v",
+                                                 joinPath(prefix, tps.name));
+                                        ifHolder617 = true;
+                                    }
+                                    break;
+                                }
+                if (its && tps.isOverridden() && tgt9 && !ifHolder617 &&
+                    syntax::IntegerTypeSyntax::isKind(tgt9->kind) &&
+                    lawOn(617, "R11U617_TPTDRANGE_OFF"))
+                    if (auto* tsyn617 = ta9.getSyntax())
+                        if (auto d617 = typedefTsSite62.find(tsyn617);
+                            d617 != typedefTsSite62.end() && d617->second &&
+                            d617->second->UhdmType() == its->UhdmType()) {
+                            const UHDM::VectorOfrange* dr617 = nullptr;
+                            if (its->UhdmType() == UHDM::uhdmlogic_typespec)
+                                dr617 = ((UHDM::logic_typespec*)d617->second)->Ranges();
+                            else if (its->UhdmType() == UHDM::uhdmbit_typespec)
+                                dr617 = ((UHDM::bit_typespec*)d617->second)->Ranges();
+                            if (!refsLocal617(dr617))
+                                lawTrace(617, "§ tpOvrTdCloneKeepsDefRange617 abstain non-local ref",
+                                         joinPath(prefix, tps.name));
+                            // § copyAbstainsTypeArg617v (v11u617,
+                            // R11V617_TYPEARG_OFF): a type in a bound
+                            // (`$bits(int)`, `$bits(a_t)`): abstain.
+                            else if (fixOn(617, "R11V617_TYPEARG_OFF") &&
+                                     [&] {
+                                         for (auto* dm617 : tgt9->as<syntax::IntegerTypeSyntax>().dimensions)
+                                             if (dimsTypeArg617(dm617, ta9.getParentScope()))
+                                                 return true;
+                                         return false;
+                                     }())
+                                lawTrace(617, "§ copyAbstainsTypeArg617v",
+                                         joinPath(prefix, tps.name));
+                            else if (auto* rv617 = tdDefRangeCopy617(
+                                    s, dr617, its,
+                                    joinPath(joinPath(prefix, tps.name), ta9.name))) {
+                                // § replacedRangesErased617v: the folded
+                                // ranges makeTypespec built leave the serializer.
+                                if (its->UhdmType() == UHDM::uhdmlogic_typespec) {
+                                    eraseRanges617(s, ((UHDM::logic_typespec*)its)->Ranges(), its);
+                                    ((UHDM::logic_typespec*)its)->Ranges(rv617);
+                                }
+                                else {
+                                    eraseRanges617(s, ((UHDM::bit_typespec*)its)->Ranges(), its);
+                                    ((UHDM::bit_typespec*)its)->Ranges(rv617);
+                                }
+                                lawTrace(617, "§ tpOvrTdCloneKeepsDefRange617",
+                                         joinPath(prefix, tps.name));
+                                tpTdClone617()[its] = {(const void*)&ta9, (const void*)tgt9};
+                            }
+                        }
             }
             if (its && !sharedPkgTs9) {
                 its->VpiName(ta9.name);

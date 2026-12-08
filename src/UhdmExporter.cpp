@@ -27,6 +27,7 @@
 
 namespace slang_uhdm {
 void reHomeLateDrain476(UHDM::Serializer& s);  // TypeEmit.cpp
+UHDM::typespec* declVecTsCopy617(UHDM::Serializer& s, const UHDM::typespec* src, UHDM::typespec* loc);  // TypeEmit.cpp, § foreachLoopVarDeclVecTs617
 const UHDM::task_func* cloneProvider476(const UHDM::task_func* ctf);  // TypeEmit.cpp
 void clsScopedRangeNames474();  // § clsScopedRangeKept474 (TypeEmit.cpp)
 // § clsMethodLocalForeignPkgSpec428 (TypeEmit.cpp) — the class-method local site.
@@ -23047,6 +23048,75 @@ UHDM::design* UhdmExporter::exportDesign() {
     }
     pendingForeachArrayTs.clear();
 
+    // § foreachLoopVarDeclVecTs617 (src/StmtEmit.cpp) — a loop variable over
+    // a PORT takes that instance's port typespec (the definition listing's,
+    // written bounds unfolded); none found leaves the typespec minted at
+    // the statement.
+    for (auto& f617 : foreachPortLv617()) {
+        const UHDM::typespec* t617 = nullptr;
+        if (f617.decl)
+            t617 = f617.decl->Actual_typespec();
+        else {
+            const UHDM::VectorOfport* ps617 = nullptr;
+            if (f617.inst && f617.inst->UhdmType() == UHDM::uhdmmodule_inst)
+                ps617 = ((const UHDM::module_inst*)f617.inst)->Ports();
+            else if (f617.inst && f617.inst->UhdmType() == UHDM::uhdminterface_inst)
+                ps617 = ((const UHDM::interface_inst*)f617.inst)->Ports();
+            if (ps617)
+                for (auto* p617 : *ps617)
+                    if (p617 && p617->VpiName() == f617.name && p617->Typespec()) {
+                        t617 = p617->Typespec()->Actual_typespec();
+                        break;
+                    }
+        }
+        // A scoped name in a bound (`pk::W`): golden writes a copy with the
+        // value substituted (grid FE/f23 against the imported f28): abstain.
+        std::function<bool(const UHDM::any*)> scoped617 = [&](const UHDM::any* x) {
+            if (!x)
+                return false;
+            if (x->UhdmType() == UHDM::uhdmref_obj)
+                return x->VpiName().find("::") != std::string_view::npos;
+            if (x->UhdmType() == UHDM::uhdmoperation) {
+                if (auto* os = ((const UHDM::operation*)x)->Operands())
+                    for (auto* o : *os)
+                        if (scoped617(o))
+                            return true;
+            }
+            else if (x->UhdmType() == UHDM::uhdmsys_func_call) {
+                if (auto* as = ((const UHDM::sys_func_call*)x)->Tf_call_args())
+                    for (auto* a : *as)
+                        if (scoped617(a))
+                            return true;
+            }
+            return false;
+        };
+        bool sc617 = false;
+        auto rngs617 = [&](const UHDM::VectorOfrange* rs) {
+            if (rs)
+                for (auto* r : *rs)
+                    if (scoped617(r->Left_expr()) || scoped617(r->Right_expr()))
+                        sc617 = true;
+        };
+        if (t617 && t617->UhdmType() == UHDM::uhdmlogic_typespec)
+            rngs617(((const UHDM::logic_typespec*)t617)->Ranges());
+        else if (t617 && t617->UhdmType() == UHDM::uhdmbit_typespec)
+            rngs617(((const UHDM::bit_typespec*)t617)->Ranges());
+        if (sc617) {
+            lawTrace(617, "§ foreachLoopVarDeclVecTs617", "abstain scoped " + f617.name);
+            continue;
+        }
+        // A COPY, not the declaration's object: in the elaborated listing
+        // golden binds the copy's references and leaves the declaration's
+        // unbound (`--elabuhdm`, f01).
+        UHDM::typespec* c617 = nullptr;
+        if (t617 && (int)t617->UhdmType() == f617.kind)
+            c617 = declVecTsCopy617(s, t617, f617.rt->Actual_typespec());
+        if (c617)
+            f617.rt->Actual_typespec(c617);
+        else
+            lawTrace(617, "§ foreachLoopVarDeclVecTs617", "unbound " + f617.name);
+    }
+    foreachPortLv617().clear();
     // A shadowing foreach loop variable mirrors the declaration's typespec.
     for (auto& [dst9, src9] : pendingLoopVarTs9)
         if (!dst9->Actual_typespec() && src9->Actual_typespec())

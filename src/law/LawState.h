@@ -1698,6 +1698,50 @@ inline std::vector<const typename C::value_type*> byId608(const C& c, F id,
     return v;
 }
 
+// ---------------------------------------------------------------- pass 617
+// § foreachLoopVarDeclVecTs617 (r11u617, R11U617_FEDECLTS_OFF; grid
+// tools/probe/r11u617repro/cases/FE) — every loop variable over a module's
+// or interface's packed vector, whose declaration's typespec is bound after
+// the statement: (the loop variable's ref_typespec, the declaration's name,
+// the instance object being emitted, the variable's or net's own
+// ref_typespec or null for a port, the typespec class minted).  Drained
+// before pendingLoopVarTs9 (src/UhdmExporter.cpp).
+struct ForeachPortLv617 {
+    UHDM::ref_typespec* rt;
+    std::string name;
+    const UHDM::any* inst;
+    const UHDM::ref_typespec* decl;  // the variable's or net's own (null: a port)
+    int kind;                        // the typespec class the loop var was minted for
+};
+inline std::vector<ForeachPortLv617>& foreachPortLv617() {
+    static std::vector<ForeachPortLv617> v;
+    return v;
+}
+
+// § tpOvrTdCloneKeepsDefRange617 (r11u617, R11U617_TPTDRANGE_OFF; grid
+// tools/probe/r11u617repro/cases/TP) — every type parameter clone the law
+// wrote: clone -> (the module-local TypeAliasType, its typedef's type
+// syntax), so a relay (`cache #(.tag_t(tag_t))` inside an overridden
+// `relay`) builds its own clone the same way (case t29).
+inline std::map<const void*, std::pair<const void*, const void*>>& tpTdClone617() {
+    static std::map<const void*, std::pair<const void*, const void*>> v;
+    return v;
+}
+
+// § adjusterMintsOfCopyCollected617v (v11u617, R11V617_ADJGC_OFF) — every
+// range the two 617 copies wrote (both laws), by span, so the objects UhdmAdjuster
+// mints for an operation in one of them and attaches nowhere leave the
+// serializer as Surelog's garbage collection takes them (uhdm_main.cpp).
+struct CopyRangeSpan617 {
+    const UHDM::range* r;  // the copy's range (no law erases one)
+    std::string file;
+    uint32_t line, col, endLine, endCol;
+};
+inline std::vector<CopyRangeSpan617>& copyRange617() {
+    static std::vector<CopyRangeSpan617> v;
+    return v;
+}
+
 // ---------------------------------------------------------------- pass 614
 // § evalBodyUnboundLocalArgTs614 (r11u614, R11U614_EVALLOCALARG_OFF; grid
 // tools/probe/r11u614repro/cases/L) — per subroutine (SubroutineSymbol*):

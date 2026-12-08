@@ -1661,8 +1661,184 @@ static int realMain(int argc, char** argv) {
                         adjSz223.push_back({ca, ca->Rhs(), w});
                 }
             }
+            // § adjusterMintsOfCopyCollected617v (v11u617, R11V617_ADJGC_OFF)
+            // -- the adjuster reduces the operations in a range of a 617 copy
+            // (the loop variable's, the type parameter clone's: both are
+            // reached through a ref_typespec of the elaborated tree, in
+            // golden's run as in ours): an operation under an operation is
+            // replaced by the minted constant, which leaves the replaced
+            // operand subtree referenced by nothing, and an operation under
+            // the range itself mints a constant attached nowhere.  Surelog
+            // saves with its garbage collection on (CommandLineParser
+            // m_gc(true)), which drops every object its listener does not
+            // reach; this exporter saves without it.  So what the adjuster
+            // cut out of a copy, and what it minted in a copy's span and
+            // attached nowhere, leaves the serializer here (landing check
+            // lc617: e01_asc, e10_two_ops elaborated: a `constant ^-`, a
+            // detached `2*N`, golden lists neither).  Every other object
+            // keeps the base's bytes.  An object still referenced by an
+            // expression holder, or the parent of a kept object, stays.
+            const bool adjGc617 = !slang_uhdm::copyRange617().empty() &&
+                                  slang_uhdm::fixOn(617, "R11V617_ADJGC_OFF");
+            auto copyTree617 = [](std::set<const UHDM::any*>& out) {
+                std::function<void(const UHDM::any*)> walk = [&](const UHDM::any* o) {
+                    if (!o || !out.insert(o).second)
+                        return;
+                    if (o->UhdmType() == UHDM::uhdmoperation) {
+                        if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                            for (auto* x : *ops)
+                                walk(x);
+                    }
+                    else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+                        if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                            for (auto* x : *as)
+                                walk(x);
+                    }
+                    else if (o->UhdmType() == UHDM::uhdmconstant)
+                        walk(((const UHDM::constant*)o)->Typespec());
+                };
+                for (auto& c : slang_uhdm::copyRange617()) {
+                    walk(c.r->Left_expr());
+                    walk(c.r->Right_expr());
+                }
+            };
+            std::set<const UHDM::any*> pre617, t0617;
+            if (adjGc617) {
+                for (auto& kv : serializer.AllObjects())
+                    pre617.insert((const UHDM::any*)kv.first);
+                copyTree617(t0617);
+            }
             UHDM::UhdmAdjuster adjuster(&serializer, design);
             adjuster.listenDesigns(designs);
+            if (adjGc617) {
+                auto inCopy617 = [](const UHDM::any* o) {
+                    if (o->VpiLineNo() == 0)
+                        return false;
+                    for (auto& c : slang_uhdm::copyRange617()) {
+                        if (o->VpiFile() != c.file)
+                            continue;
+                        auto a = std::make_pair(o->VpiLineNo(), o->VpiColumnNo());
+                        auto b = std::make_pair(o->VpiEndLineNo(), o->VpiEndColumnNo());
+                        if (a >= std::make_pair(c.line, c.col) &&
+                            b <= std::make_pair(c.endLine, c.endCol))
+                            return true;
+                    }
+                    return false;
+                };
+                std::set<const UHDM::any*> t1617, gone617;
+                copyTree617(t1617);
+                std::vector<const UHDM::any*> all617;
+                for (auto& kv : serializer.AllObjects())
+                    all617.push_back((const UHDM::any*)kv.first);
+                for (auto* o : t0617)
+                    if (!t1617.count(o))
+                        gone617.insert(o);
+                for (auto* o : all617)
+                    if (!pre617.count(o) && !t1617.count(o) && inCopy617(o))
+                        gone617.insert(o);
+                // (a reduction's location-less intermediate constants -- the
+                // value of `$clog2(N)` in `$clog2(N)-1` -- are minted just
+                // before its located result: in creation order, a run of new
+                // unparented location-less constants followed by a new
+                // constant in a copy's span belongs to that copy's reduction;
+                // verifier cells f26_clog2, t13_clog2, fe/a42, tp/b14)
+                {
+                    std::vector<const UHDM::any*> ks;
+                    serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                        ks.push_back((const UHDM::any*)k);
+                    });
+                    std::vector<const UHDM::any*> run;
+                    for (auto* k : ks) {
+                        if (pre617.count(k)) {
+                            run.clear();
+                            continue;
+                        }
+                        if (k->VpiLineNo() == 0 && !k->VpiParent()) {
+                            run.push_back(k);
+                            continue;
+                        }
+                        if (inCopy617(k))
+                            gone617.insert(run.begin(), run.end());
+                        run.clear();
+                    }
+                }
+                // (a typespec reference a detached constant owns goes with it)
+                for (auto* o : all617)
+                    if (o->UhdmType() == UHDM::uhdmref_typespec && o->VpiParent() &&
+                        gone617.count(o->VpiParent()))
+                        gone617.insert(o);
+                for (bool changed = !gone617.empty(); changed;) {
+                    changed = false;
+                    std::set<const UHDM::any*> ref;
+                    auto add = [&](const UHDM::any* x) {
+                        if (x)
+                            ref.insert(x);
+                    };
+                    for (auto* o : all617) {
+                        if (gone617.count(o))
+                            continue;
+                        add(o->VpiParent() && gone617.count(o->VpiParent()) ? o->VpiParent()
+                                                                            : nullptr);
+                        switch (o->UhdmType()) {
+                            case UHDM::uhdmoperation:
+                                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                                    for (auto* x : *ops)
+                                        add(x);
+                                break;
+                            case UHDM::uhdmsys_func_call:
+                                if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                                    for (auto* x : *as)
+                                        add(x);
+                                break;
+                            case UHDM::uhdmconstant:
+                                add(((const UHDM::constant*)o)->Typespec());
+                                break;
+                            case UHDM::uhdmrange:
+                                add(((const UHDM::range*)o)->Left_expr());
+                                add(((const UHDM::range*)o)->Right_expr());
+                                break;
+                            case UHDM::uhdmcont_assign:
+                                add(((const UHDM::cont_assign*)o)->Lhs());
+                                add(((const UHDM::cont_assign*)o)->Rhs());
+                                break;
+                            case UHDM::uhdmpart_select:
+                                add(((const UHDM::part_select*)o)->Left_range());
+                                add(((const UHDM::part_select*)o)->Right_range());
+                                break;
+                            case UHDM::uhdmindexed_part_select:
+                                add(((const UHDM::indexed_part_select*)o)->Base_expr());
+                                add(((const UHDM::indexed_part_select*)o)->Width_expr());
+                                break;
+                            case UHDM::uhdmbit_select:
+                                add(((const UHDM::bit_select*)o)->VpiIndex());
+                                break;
+                            case UHDM::uhdmreturn_stmt:
+                                add(((const UHDM::return_stmt*)o)->VpiCondition());
+                                break;
+                            case UHDM::uhdmcase_stmt:
+                                add(((const UHDM::case_stmt*)o)->VpiCondition());
+                                break;
+                            case UHDM::uhdmcase_item:
+                                if (auto* es = ((const UHDM::case_item*)o)->VpiExprs())
+                                    for (auto* x : *es)
+                                        add(x);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    for (auto* x : ref)
+                        if (gone617.erase(x))
+                            changed = true;
+                }
+                for (auto* o : gone617) {
+                    slang_uhdm::lawTrace(617, "adjusterMintsOfCopyCollected617v",
+                                         std::to_string(o->UhdmType()) + " " +
+                                             std::to_string(o->VpiLineNo()) + ":" +
+                                             std::to_string(o->VpiColumnNo()));
+                    serializer.Erase(o);
+                }
+            }
             for (auto* av223 : noElem223)
                 if (av223->Variables() == &phVec223)
                     av223->Variables(nullptr);

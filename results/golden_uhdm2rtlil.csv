@@ -833,8 +833,8 @@ for_decl_shadow,default,CMP_EQUAL,,,equal
 for_decl_shadow,testflags,CMP_EQUAL,,,equal
 for_loop_nonconst_bound,default,CMP_EQUAL,,,equal
 for_loop_nonconst_bound,testflags,CMP_EQUAL,,,equal
-foreach_comb,default,CMP_NOTEQUAL,decompile:,,
-foreach_comb,testflags,CMP_NOTEQUAL,decompile:,,
+foreach_comb,default,CMP_EQUAL,,,equal
+foreach_comb,testflags,CMP_EQUAL,,,equal
 foreach_index_signed_shift,default,CMP_EQUAL,,,equal
 foreach_index_signed_shift,testflags,CMP_EQUAL,,,equal
 foreach_member_update_range,default,CMP_EQUAL,,,equal
@@ -2933,8 +2933,8 @@ two_state_unassigned_zero,default,CMP_EQUAL,,,equal
 two_state_unassigned_zero,testflags,CMP_EQUAL,,,equal
 two_state_unpacked_array_zero,default,CMP_EQUAL,,,equal
 two_state_unpacked_array_zero,testflags,CMP_EQUAL,,,equal
-typaram_bits_declaring_scope,default,CMP_NOTEQUAL,decompile:,,
-typaram_bits_declaring_scope,testflags,CMP_NOTEQUAL,decompile:,,
+typaram_bits_declaring_scope,default,CMP_EQUAL,,,equal
+typaram_bits_declaring_scope,testflags,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
 typaram_internal_struct_binding,default,CMP_EQUAL,,,equal

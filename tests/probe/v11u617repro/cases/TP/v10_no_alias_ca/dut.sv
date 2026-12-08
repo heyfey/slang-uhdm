@@ -1,0 +1,9 @@
+module child #(parameter type T = logic) (input T d, output logic [31:0] w);
+  T r;
+  assign r = d;
+  assign w = $bits(T) + r[0];
+endmodule
+module dut #(parameter int TW = 44) (input logic [TW-1:0] d, output logic [31:0] w);
+  typedef logic [TW-1:0] tag_t;
+  child #(.T(tag_t)) c (.d(d), .w(w));
+endmodule

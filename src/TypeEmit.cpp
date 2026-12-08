@@ -27489,6 +27489,329 @@ static UHDM::VectorOfrange* copyRangeVec(UHDM::Serializer& s,
     return rv;
 }
 
+// § replacedRangesErased617v (v11u617, R11V617_ERASE_OFF) — the ranges a
+// 617 law replaces leave the serializer: a typespec whose bounds the law
+// takes over (the foreach loop variable's minted typespec, the type
+// parameter's clone) kept its old `range` and bound objects in the database
+// file although no walk reaches them, objects golden's file does not have
+// (landing check lc617: e07 78 / 78 / 82 objects).  Erased bottom-up, only
+// objects whose parent is the tree being erased (a shared object stays), the
+// way § structPatFallback107 erases its fallback typespec (s.Erase).
+static bool eraseExprTree617(UHDM::Serializer& s, UHDM::any* o, const UHDM::any* par) {
+    if (!o || o->VpiParent() != par)
+        return false;
+    switch (o->UhdmType()) {
+        case UHDM::uhdmconstant:
+            if (auto* rt = ((UHDM::constant*)o)->Typespec(); rt && rt->VpiParent() == o)
+                s.Erase(rt);
+            break;
+        case UHDM::uhdmref_obj:
+            break;
+        case UHDM::uhdmoperation:
+            if (auto* ops = ((UHDM::operation*)o)->Operands())
+                for (auto* x : *ops)
+                    eraseExprTree617(s, x, o);
+            if (auto* rt = ((UHDM::operation*)o)->Typespec(); rt && rt->VpiParent() == o)
+                s.Erase(rt);
+            break;
+        case UHDM::uhdmsys_func_call:
+            if (auto* as = ((UHDM::sys_func_call*)o)->Tf_call_args())
+                for (auto* x : *as)
+                    eraseExprTree617(s, x, o);
+            break;
+        default:
+            return false;  // a form not modelled here stays
+    }
+    s.Erase(o);
+    return true;
+}
+void eraseRanges617(UHDM::Serializer& s, UHDM::VectorOfrange* rv, const UHDM::any* owner) {
+    if (!rv || !fixOn(617, "R11V617_ERASE_OFF"))
+        return;
+    for (auto* r : *rv) {
+        if (!r || r->VpiParent() != owner)
+            continue;
+        eraseExprTree617(s, r->Left_expr(), r);
+        eraseExprTree617(s, r->Right_expr(), r);
+        s.Erase(r);
+    }
+}
+
+// § tpOvrTdCloneKeepsDefRange617 (r11u617; the law is at its site in
+// src/ParamEmit.cpp, the elaborated type_parameter's typedef clone) — the
+// definition listing's range vector of a module-local typedef, copied for
+// the clone: every bound written as an expression keeps its compiled tree
+// (references re-scoped `<refPrefix>.<name>`, as golden's reader names
+// them through the copy).  Null, and nothing minted, when a bound holds a
+// form the copy does not model (copyRangeVec would share it).
+// Whether tdDefRangeCopy617 models every bound of `src` (asked before
+// anything is minted).
+bool tdDefRangeAble617(const UHDM::VectorOfrange* src) {
+    if (!src || src->empty())
+        return false;
+    std::function<bool(const UHDM::any*)> able = [&](const UHDM::any* o) -> bool {
+        if (!o)
+            return false;
+        switch (o->UhdmType()) {
+            case UHDM::uhdmconstant:
+            case UHDM::uhdmref_obj:
+                return true;
+            case UHDM::uhdmoperation:
+                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                    for (auto* x : *ops)
+                        if (!able(x))
+                            return false;
+                return true;
+            case UHDM::uhdmsys_func_call:
+                if (!lawOn(303, "R11U303_BOUNDSYSCLONE_OFF"))
+                    return false;
+                if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                    for (auto* x : *as)
+                        if (!able(x))
+                            return false;
+                return true;
+            default:
+                return false;
+        }
+    };
+    for (auto* r0 : *src)
+        if (!r0 || !able(r0->Left_expr()) || !able(r0->Right_expr()))
+            return false;
+    return true;
+}
+
+UHDM::VectorOfrange* tdDefRangeCopy617(UHDM::Serializer& s,
+                                       const UHDM::VectorOfrange* src,
+                                       UHDM::any* parent,
+                                       const std::string& refPrefix,
+                                       bool mirrorParents) {
+    if (!src || src->empty() || refPrefix.empty())
+        return nullptr;
+    if (!tdDefRangeAble617(src))
+        return nullptr;
+    auto* rv = copyRangeVec(s, src, parent, refPrefix);
+    // Golden's copy stores no full name on its references: the reader names
+    // them through the copy's parent chain (`work@dut.c.T.tag_t.TW` under a
+    // parented copy, `tag_t.TW` under one a whole-signal continuous
+    // assignment of the child left unparented, § tpEnumCaBindsInstVar184v's
+    // cell).  So the copy's references store none either.
+    std::function<void(UHDM::any*)> unname = [&](UHDM::any* o) {
+        if (!o)
+            return;
+        if (o->UhdmType() == UHDM::uhdmref_obj)
+            ((UHDM::ref_obj*)o)->VpiFullName("");
+        else if (o->UhdmType() == UHDM::uhdmoperation) {
+            if (auto* ops = ((UHDM::operation*)o)->Operands())
+                for (auto* x : *ops)
+                    unname(x);
+        }
+        else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+            if (auto* as = ((UHDM::sys_func_call*)o)->Tf_call_args())
+                for (auto* x : *as)
+                    unname(x);
+        }
+    };
+    if (rv)
+        for (auto* r : *rv) {
+            unname(r->Left_expr());
+            unname(r->Right_expr());
+            copyRange617().push_back({r, std::string(r->VpiFile()), r->VpiLineNo(),
+                                      r->VpiColumnNo(), r->VpiEndLineNo(),
+                                      r->VpiEndColumnNo()});  // § adjusterMintsOfCopyCollected617v
+        }
+    // § copyKeepsUnparentedOperand617v (v11u617, R11V617_PARENTMIRROR_OFF) —
+    // a copy is a copy: an operand the source holds WITHOUT a parent stays
+    // without one in the copy.  Golden's `[-1:-N]` holds the literal operand
+    // of the unary minus unparented in the declaration's typespec and in the
+    // loop variable's copy alike (landing check lc617 e09_negative: ours
+    // parented the copy's constant to its operation, a `vpiParent` line
+    // neither golden nor the base has).  The two trees are walked in step.
+    // The foreach copy only: the type parameter's clone of `[M:-1]` has its
+    // operand PARENTED in golden (verifier cell tp/v01_neg_td against
+    // fe/u03_neglit_only).
+    if (rv && mirrorParents && fixOn(617, "R11V617_PARENTMIRROR_OFF")) {
+        std::function<void(const UHDM::any*, UHDM::any*)> mirror =
+            [&](const UHDM::any* a, UHDM::any* b) {
+                if (!a || !b || a->UhdmType() != b->UhdmType())
+                    return;
+                if (!a->VpiParent() && b->VpiParent())
+                    b->VpiParent(nullptr);
+                if (a->UhdmType() == UHDM::uhdmoperation) {
+                    auto* oa = ((const UHDM::operation*)a)->Operands();
+                    auto* ob = ((UHDM::operation*)b)->Operands();
+                    if (oa && ob && oa->size() == ob->size())
+                        for (size_t i = 0; i < oa->size(); ++i)
+                            mirror((*oa)[i], (*ob)[i]);
+                }
+                else if (a->UhdmType() == UHDM::uhdmsys_func_call) {
+                    auto* oa = ((const UHDM::sys_func_call*)a)->Tf_call_args();
+                    auto* ob = ((UHDM::sys_func_call*)b)->Tf_call_args();
+                    if (oa && ob && oa->size() == ob->size())
+                        for (size_t i = 0; i < oa->size(); ++i)
+                            mirror((*oa)[i], (*ob)[i]);
+                }
+            };
+        for (size_t i = 0; i < src->size() && i < rv->size(); ++i) {
+            mirror((*src)[i]->Left_expr(), (*rv)[i]->Left_expr());
+            mirror((*src)[i]->Right_expr(), (*rv)[i]->Right_expr());
+        }
+    }
+    return rv;
+}
+
+// § copyAbstainsTypeArg617v (v11u617, R11V617_TYPEARG_OFF) — true when a
+// written dimension holds a TYPE where an expression stands: a data type
+// keyword (`$bits(int)`) anywhere, and, given the declaring scope, a name
+// that scope declares as a type (`$bits(a_t)`).  The definition listing's
+// object the two 617 copies are taken from is not golden's there (the base
+// writes `$bits(ref_obj int)` where golden has `$bits(int_var)`, and folds
+// `$bits(a_t)` / `$bits(int)` in a typedef's bound where golden keeps the
+// call or another span), so a copy would carry the base's object into a
+// place golden lacks it (verifier grid v11u617repro: fe/a29, a47; tp/b19,
+// b20): the copies abstain.
+bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc) {
+    if (!n)
+        return false;
+    if (syntax::DataTypeSyntax::isKind(n->kind) && n->kind != syntax::SyntaxKind::NamedType)
+        return true;
+    if (sc && n->kind == syntax::SyntaxKind::IdentifierName)
+        if (auto* f = sc->find(n->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+            f && f->isType())
+            return true;
+    for (size_t i = 0; i < n->getChildCount(); ++i)
+        if (auto* c = n->childNode(i))
+            if (dimsTypeArg617(c, sc))
+                return true;
+    return false;
+}
+
+// § foreachLoopVarDeclVecTs617 (r11u617; the law is at its site in
+// src/StmtEmit.cpp and its drain in src/UhdmExporter.cpp) — the loop
+// variable's copy of a declaration's logic/bit vector typespec: same class,
+// signedness, the minted typespec's span, no parent, the written bounds copied by
+// tdDefRangeCopy617 (references storing no full name).  Null, nothing
+// minted, when a bound holds a form the copy does not model.
+UHDM::typespec* declVecTsCopy617(UHDM::Serializer& s, const UHDM::typespec* src,
+                                 UHDM::typespec* loc) {
+    if (!src || (src->UhdmType() != UHDM::uhdmlogic_typespec &&
+                 src->UhdmType() != UHDM::uhdmbit_typespec))
+        return nullptr;
+    bool lg = src->UhdmType() == UHDM::uhdmlogic_typespec;
+    const UHDM::VectorOfrange* rs = lg ? ((const UHDM::logic_typespec*)src)->Ranges()
+                                       : ((const UHDM::bit_typespec*)src)->Ranges();
+    if (!rs || rs->empty())
+        return nullptr;
+    // § replacedRangesErased617v: ask before minting (an abstention leaves
+    // nothing: lc617 e17, e18 kept an unparented shell), and write the copy
+    // INTO the typespec minted at the statement (`loc`, same class), whose
+    // own folded ranges leave the serializer.
+    if (fixOn(617, "R11V617_ERASE_OFF") && !tdDefRangeAble617(rs))
+        return nullptr;
+    // § foreachCopyAbstainsEnumRef617v (v11u617, R11V617_ENUMREF_OFF): a
+    // bound naming an ENUM CONSTANT (`[EB-1:0]`, lc617 e16_enum_const): the
+    // base's reading of the declaration is not golden's there and the
+    // adjuster's fold of the copy leaves location-less constants golden does
+    // not list; the copy abstains (the base's bytes).
+    if (fixOn(617, "R11V617_ENUMREF_OFF")) {
+        bool en = false;
+        std::function<void(const UHDM::any*)> w = [&](const UHDM::any* o) {
+            if (!o || en)
+                return;
+            if (o->UhdmType() == UHDM::uhdmref_obj) {
+                if (auto* a = ((const UHDM::ref_obj*)o)->Actual_group();
+                    a && a->UhdmType() == UHDM::uhdmenum_const)
+                    en = true;
+            }
+            else if (o->UhdmType() == UHDM::uhdmoperation) {
+                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                    for (auto* x : *ops)
+                        w(x);
+            }
+            else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+                if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                    for (auto* x : *as)
+                        w(x);
+            }
+        };
+        for (auto* r : *rs) {
+            w(r->Left_expr());
+            w(r->Right_expr());
+        }
+        if (en)
+            return nullptr;
+    }
+    bool into617 = loc && loc->UhdmType() == src->UhdmType() &&
+                   fixOn(617, "R11V617_ERASE_OFF");
+    UHDM::typespec* out = into617 ? loc
+                          : lg ? (UHDM::typespec*)s.MakeLogic_typespec()
+                               : (UHDM::typespec*)s.MakeBit_typespec();
+    auto* rv = tdDefRangeCopy617(s, rs, out, "work@617", true);
+    if (!rv)
+        return nullptr;  // (the minted shell stays unreferenced)
+    if (into617)
+        eraseRanges617(s, lg ? ((UHDM::logic_typespec*)out)->Ranges()
+                             : ((UHDM::bit_typespec*)out)->Ranges(),
+                       out);
+    // A constant bound keeps its typespec reference (an imported package
+    // parameter's substituted value `W` is a constant typed `int`, f28):
+    // the copy's constant points at the same typespec.
+    std::function<void(const UHDM::any*, UHDM::any*)> tsc =
+        [&](const UHDM::any* a, UHDM::any* b) {
+            if (!a || !b || a->UhdmType() != b->UhdmType())
+                return;
+            if (a->UhdmType() == UHDM::uhdmconstant) {
+                auto* ca = (const UHDM::constant*)a;
+                auto* cb = (UHDM::constant*)b;
+                if (ca->Typespec() && !cb->Typespec()) {
+                    auto* rt = s.MakeRef_typespec();
+                    rt->VpiParent(cb);
+                    rt->VpiName(ca->Typespec()->VpiName());
+                    rt->VpiFullName(ca->Typespec()->VpiFullName());
+                    rt->Actual_typespec(
+                        const_cast<UHDM::typespec*>(ca->Typespec()->Actual_typespec()));
+                    cb->Typespec(rt);
+                }
+            }
+            else if (a->UhdmType() == UHDM::uhdmoperation) {
+                auto* oa = ((const UHDM::operation*)a)->Operands();
+                auto* ob = ((UHDM::operation*)b)->Operands();
+                if (oa && ob && oa->size() == ob->size())
+                    for (size_t i = 0; i < oa->size(); ++i)
+                        tsc((*oa)[i], (*ob)[i]);
+            }
+            else if (a->UhdmType() == UHDM::uhdmsys_func_call) {
+                auto* oa = ((const UHDM::sys_func_call*)a)->Tf_call_args();
+                auto* ob = ((UHDM::sys_func_call*)b)->Tf_call_args();
+                if (oa && ob && oa->size() == ob->size())
+                    for (size_t i = 0; i < oa->size(); ++i)
+                        tsc((*oa)[i], (*ob)[i]);
+            }
+        };
+    for (size_t i = 0; i < rs->size() && i < rv->size(); ++i) {
+        tsc((*rs)[i]->Left_expr(), (*rv)[i]->Left_expr());
+        tsc((*rs)[i]->Right_expr(), (*rv)[i]->Right_expr());
+    }
+    // The span is the minted typespec's (`loc`, the whole written type):
+    // golden's copy of `logic [3:0][3:0] d` ends after the last dimension
+    // where the declaration's own object ends after the first (probe
+    // r11u587repro FG/var_vec2).
+    const UHDM::typespec* l = loc ? loc : src;
+    out->VpiFile(l->VpiFile());
+    out->VpiLineNo(l->VpiLineNo());
+    out->VpiColumnNo(l->VpiColumnNo());
+    out->VpiEndLineNo(l->VpiEndLineNo());
+    out->VpiEndColumnNo(l->VpiEndColumnNo());
+    if (lg) {
+        ((UHDM::logic_typespec*)out)->VpiSigned(((const UHDM::logic_typespec*)src)->VpiSigned());
+        ((UHDM::logic_typespec*)out)->Ranges(rv);
+    }
+    else {
+        ((UHDM::bit_typespec*)out)->VpiSigned(((const UHDM::bit_typespec*)src)->VpiSigned());
+        ((UHDM::bit_typespec*)out)->Ranges(rv);
+    }
+    return out;
+}
+
 // A leaf typespec Surelog re-mints inside a per-reference typedef copy: same
 // class, span and signedness, no children beyond a vector's ranges.
 // Aggregates (enum/struct/union) have no cheap copy — the caller shares those,
