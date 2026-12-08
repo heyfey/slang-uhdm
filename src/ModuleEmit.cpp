@@ -13704,6 +13704,62 @@ bool UhdmExporter::foldBareParamBoundIn(const InstanceBodySymbol* body,
                 rt->Actual_typespec(its);
                 c->Typespec(rt);
             }
+            // § boundLeafValueKind629 (r11u629, R11U629_BOUNDLEAFKIND_OFF;
+            // cases tests/probe/r11u629repro/cases/BL) — the leaf is the
+            // parameter's VALUE as Surelog evaluated it, so its kind is the
+            // value's: the identifier arm of reduceExpr answers
+            // `inst->getValue(name)` (UHDM templates/ExprEval.cpp, the
+            // ref_obj arm), the very Value the instance's param_assign
+            // carries.  `2**I`, `I - 0`, `I * 2`, `8 / I`, `-(0 - I) + 2`
+            // and a conditional selecting `2**I` evaluate INT
+            // (vpiPowerOp / vpiSubOp / vpiMultOp / vpiDivOp / vpiMinusOp),
+            // `I + 2`, `I | 1`, `1 << I`, `$clog2(I) + 3`, a literal and a
+            // reference UINT, whatever the declared type (int unsigned,
+            // int, integer, logic [7:0], bit [7:0], none): golden BL
+            // pow_iu_op INT:4 against add_iu_op UINT:4, the base UINT:4 in
+            // both.  The instantiating instance's param_assign of the same
+            // parameter already writes that kind (constCallValueKind621
+            // and the operator folds of the parameter emitter), so the leaf
+            // takes it from there when it carries the same digits.  Not
+            // this law's: a bare bound (`a[H:0]`, foldBareParamBound alone;
+            // golden installs the param_assign's own constant there, BL
+            // *_bare), the typespec KIND of a `bit` / `logic` / `integer`
+            // parameter's leaf (golden its own bit / logic / integer
+            // typespec, ours int_typespec: BL pow_bit_op, pow_lv_op), and a
+            // conditional whose param_assign is itself UINT where golden
+            // writes INT (BL tern_none_op): residues.
+            // § boundLeafGenScope629v (v11u629, R11V629_BOUNDLEAFGEN_OFF;
+            // cases tools/probe/v11u629repro/cases/BG) — not for a
+            // connection that stands in a generate scope: the leaf's name
+            // is matched in the instance's param_assigns, which a generate
+            // block's own parameter of the same name shadows (BG gen_shadow:
+            // golden UINT:4 for the block's `I+2`, the law copied INT:4 from
+            // the body's `2**I`, judge-equal on the base, not equal under
+            // the law), and golden keeps the reference unfolded there anyway
+            // (BG gen_outer, the base's residue).
+            if (parentM && parentM->Param_assigns() &&
+                !(boundLeafGen629v() && fixOn(629, "R11V629_BOUNDLEAFGEN_OFF")) &&
+                lawOn(629, "R11U629_BOUNDLEAFKIND_OFF")) {
+                const std::string rn629(((const UHDM::ref_obj*)slot)->VpiName());
+                for (auto* pa629 : *parentM->Param_assigns()) {
+                    const UHDM::any* l629 = pa629->Lhs();
+                    if (!l629 || l629->UhdmType() != UHDM::uhdmparameter ||
+                        l629->VpiName() != rn629)
+                        continue;
+                    const UHDM::any* r629 = pa629->Rhs();
+                    if (r629 && r629->UhdmType() == UHDM::uhdmconstant) {
+                        std::string_view v629 = ((const UHDM::constant*)r629)->VpiValue();
+                        std::string_view cv629 = c->VpiValue();
+                        if (v629.rfind("INT:", 0) == 0 && cv629.rfind("UINT:", 0) == 0 &&
+                            v629.substr(4) == cv629.substr(5)) {
+                            c->VpiValue(std::string(v629));
+                            c->VpiConstType(vpiIntConst);
+                            lawTrace(629, "§ boundLeafValueKind629", rn629 + " " + std::string(v629));
+                        }
+                    }
+                    break;
+                }
+            }
             c->VpiParent(op);
             slot = c;
             any = true;
@@ -30106,6 +30162,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 rb261(pselA9->Right_range());
                             }
                         }
+                        // § boundLeafGenScope629v — the instance stands in a
+                        // generate scope of its body
+                        boundLeafGen629v() =
+                            inst.getParentScope() &&
+                            inst.getParentScope()->asSymbol().kind !=
+                                SymbolKind::InstanceBody;
                         if (auto* lcA9 =
                                 foldBareParamBound(s, encA9, pselA9->Left_range())) {
                             lcA9->VpiParent(pselA9);
@@ -30124,6 +30186,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             foldBareParamBoundIn(
                                 encA9, parentM, pselA9->Right_range(),
                                 std::string(pselA9->VpiFullName()));
+                        boundLeafGen629v() = false;
                         // ...and the actual's emission (ExprEmit emitExpr)
                         // already froze it through the same lazy getter:
                         // the chain name without the generate scope is
@@ -35254,11 +35317,154 @@ static std::optional<int64_t> genTernDeclVal22(const slang::SVInt& iv22) {
     return genTernRawBits22(iv22);
 }
 
+// § caCastLeafFold629 (r11u629, R11U629_CASTLEAF_OFF; grid
+// tests/probe/r11u629repro/cases/CF) — A SIZE CAST IS A LEAF OF THE FOLD.
+// `reduceExpr`'s vpiCastOp arm (UHDM templates/ExprEval.cpp:5774-6085) folds
+// `N'(e)` and `W'(e)` like any other operand, and the operator arms then
+// combine the cast's constant with the int64 machine above: golden
+// `8'(3) - W'(5)` INT:-2, `-W'(5)` INT:-5, `8'(-1) + 8'd1` INT:256 (the add
+// does not wrap at the casts' 8 bits), `W'(5) + W'(P)` UINT:260 on a 16-bit
+// target, where the base wrote slang's 8-bit values (UINT:254, UINT:251,
+// INT:0, UINT:4).  The cast's constant, transcribed:
+//  * a LITERAL width `N'(e)` (the integer_typespec arm, :5899-6015): the
+//    operand's value masked to N bits, `UINT:` at N; sign-extended and `INT:`
+//    when the operand carries a SIGNED typespec, which a parameter of a signed
+//    predefined integer type does (golden `8'(P) - 8'd1` with `int P = 255`
+//    INT:-2, `int N = -3` INT:-4) and a literal, a negated literal, an
+//    operation, an untyped parameter or an unsigned vector parameter does not
+//    (`8'(-1)` is 255; `localparam P2 = 255` and `logic [7:0] PL = 255`
+//    give `8'(P2) - 8'd1` INT:254);
+//  * a PARAMETER width `W'(e)` (the logic_typespec arm, :6016-6085): the value
+//    masked to W bits, `UINT:` at W; a negative operand is not folded at all
+//    (golden keeps the whole operation for `W'(-1) + 8'd1`: abstain).
+// Abstains: a width wider than 64 or written otherwise (`(W+1)'(e)`), a type
+// cast (`byte'(e)`, a typedef), `signed'` / `unsigned'` (golden INT:-2 for
+// `signed'(8'd3) - 8'd5`, CF signedcast, residue), a cast of a cast (CF
+// castcast, residue), an operand parameter that is a signed vector or signed
+// untyped, an operand that is not a constant of the int64 machine (x / z
+// digits), and the same expression in a generate scope (golden folds it too:
+// CF gen_sub / gen_minus, residues; another install).  Raised only at the
+// module-scope install (caCastLeaf629, LawState.h).
+static std::optional<int64_t> genTernInt64Eval22(const Expression& e0,
+                                                 ASTContext& ctx, int depth);
+struct CastLeaf629 {
+    int32_t width = 0;
+    bool litWidth = false;
+    const Expression* operand = nullptr;
+};
+static std::optional<CastLeaf629> castLeaf629(const Expression& e) {
+    if (e.kind != ExpressionKind::Conversion)
+        return std::nullopt;
+    auto& cx = e.as<ConversionExpression>();
+    if (cx.isImplicit() || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::CastExpression || !e.type ||
+        !e.type->isIntegral() || e.type->isAlias())
+        return std::nullopt;
+    auto& cs = e.syntax->as<syntax::CastExpressionSyntax>();
+    CastLeaf629 r;
+    if (cs.left->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+        r.litWidth = true;
+    else if (cs.left->kind != syntax::SyntaxKind::IdentifierName)
+        return std::nullopt;
+    auto bw = e.type->getBitWidth();
+    if (bw == 0 || bw > 64)
+        return std::nullopt;
+    r.width = (int32_t)bw;
+    r.operand = &stripImplicitConv(cx.operand());
+    if (r.operand->kind == ExpressionKind::Conversion)
+        return std::nullopt;
+    return r;
+}
+// the operand's signedness as the cast arm reads it: -1 abstain, 0 no, 1 yes
+static int castLeafOperandSigned629(const Expression& op) {
+    if (op.kind != ExpressionKind::NamedValue)
+        return 0;
+    auto& sym = op.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return -1;
+    auto& ps = sym.as<ParameterSymbol>();
+    auto dt = ps.getDeclaredType();
+    auto tsn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsn)
+        return -1;
+    // an untyped parameter (no signing, no range) carries no signed typespec
+    // (golden `8'(P2) - 8'd1`, `localparam P2 = 255`: INT:254)
+    if (tsn->kind == syntax::SyntaxKind::ImplicitType) {
+        auto& it = tsn->as<syntax::ImplicitTypeSyntax>();
+        return (it.signing.valid() || !it.dimensions.empty()) ? -1 : 0;
+    }
+    auto& ct = ps.getType().getCanonicalType();
+    if (!ct.isIntegral())
+        return -1;
+    if (ct.kind == SymbolKind::PredefinedIntegerType) {
+        // § castLeafPkgHome629v (v11u629, R11V629_CASTLEAFPKG_OFF; grid
+        // tools/probe/v11u629repro/grid/gen_ch.py, cases
+        // tests/probe/v11u629repro/cases/CH) — the cast arm reads the
+        // operand's signedness from the typespec on the constant the operand
+        // reduced to.  A package parameter named by scope (`pk::P`) and a
+        // `$unit` parameter reduce to a constant that carries none: golden
+        // `8'(pk::P) - 8'd1` with `int P = 255` INT:254 and with `int P = -3`
+        // INT:252, the same as an `int unsigned` operand, where a module's own
+        // localparam, a parameter port (its default or an override), the
+        // same package parameter reached through `import pk::*` or
+        // `import pk::P`, and a localparam initialized from `pk::P` sign-extend
+        // (INT:-2, INT:-4).  For every signed predefined integer type
+        // (int, shortint, byte, integer, longint).
+        if (ct.isSigned() && fixOn(629, "R11V629_CASTLEAFPKG_OFF")) {
+            // the operand's syntax is the cast's parenthesized expression
+            const syntax::SyntaxNode* sx629v = op.syntax;
+            while (sx629v && sx629v->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                sx629v = sx629v->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            const bool scoped629v =
+                sx629v && sx629v->kind == syntax::SyntaxKind::ScopedName;
+            auto* home629v = ps.getParentScope();
+            const bool unit629v =
+                home629v && home629v->asSymbol().kind == SymbolKind::CompilationUnit;
+            if (scoped629v || unit629v) {
+                lawTrace(629, "§ castLeafPkgHome629v", std::string(ps.name));
+                return 0;
+            }
+        }
+        return ct.isSigned() ? 1 : 0;
+    }
+    // an unsigned vector (`logic [7:0] PL = 255`: golden INT:254)
+    return ct.isSigned() ? -1 : 0;
+}
+static std::optional<int64_t> castLeafValue629(const CastLeaf629& cl, ASTContext& ctx,
+                                               int depth, bool& isInt) {
+    int sg = castLeafOperandSigned629(*cl.operand);
+    if (sg < 0)
+        return std::nullopt;
+    auto v = genTernInt64Eval22(*cl.operand, ctx, depth + 1);
+    if (!v)
+        return std::nullopt;
+    const uint64_t mask = cl.width >= 64 ? ~0ULL : ((1ULL << cl.width) - 1ULL);
+    uint64_t res = (uint64_t)*v & mask;
+    isInt = false;
+    if (!cl.litWidth) {
+        if (*v < 0)
+            return std::nullopt;
+        return (int64_t)res;
+    }
+    if (sg == 1) {
+        isInt = true;
+        if (cl.width < 64 && (res & (1ULL << (cl.width - 1))))
+            return (int64_t)(res | ~mask);
+    }
+    return (int64_t)res;
+}
+
 static std::optional<int64_t> genTernInt64Eval22(const Expression& e0,
                                                  ASTContext& ctx, int depth) {
     if (depth > 24)
         return std::nullopt;
     auto& e22 = stripImplicitConv(e0);
+    if (caCastLeaf629()) {
+        if (auto cl629 = castLeaf629(e22)) {
+            bool int629 = false;
+            return castLeafValue629(*cl629, ctx, depth, int629);
+        }
+    }
     auto leaf22 = [&](bool decl22) -> std::optional<int64_t> {
         ConstantValue cv22 = tryEval557(ctx, e22);
         if (!cv22 || !cv22.isInteger())
@@ -35588,6 +35794,22 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
             return s27 <= 64;
         return true;
     };
+    // § caCastLeafFold629 — the cast arm's constant: `UINT:` at the cast's
+    // width, `INT:` for a literal-width cast of a signed parameter
+    if (caCastLeaf629()) {
+        if (auto cl629 = castLeaf629(e27)) {
+            int sg629 = castLeafOperandSigned629(*cl629->operand);
+            if (sg629 < 0)
+                return false;
+            int32_t oct629 = 0, osz629 = 0;
+            if (cl629->operand->kind != ExpressionKind::NamedValue &&
+                !caFoldEnc27(*cl629->operand, depth + 1, oct629, osz629))
+                return false;
+            ct = (cl629->litWidth && sg629 == 1) ? vpiIntConst : vpiUIntConst;
+            size = cl629->width;
+            return true;
+        }
+    }
     switch (e27.kind) {
         case ExpressionKind::IntegerLiteral: {
             if (!caLeafEnc27(e27, ct, size))
@@ -62797,6 +63019,47 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         c27->VpiDecompile(dg27);
                         c27->VpiConstType(vpiIntConst);
                         c27->VpiSize(w27);
+                    }
+                }
+                // § caCastLeafFold629 — the same install with a size cast as
+                // a leaf (the fold above declines every cast).  An INT fold
+                // is written as above; a UINT one is `adjustSize`d to the
+                // target (CompileHelper.cpp adjustSize: `UINT:<v & mask>` at
+                // the target's width; golden `W'(5) + W'(P)` UINT:260 on 16
+                // bits, UINT:4 on 8).  Only a right side that holds a cast.
+                else if (caFoldMintShape27(rt27) && genTernOpsEvalable22(rt27) &&
+                         w27 <= 64 && lawOn(629, "R11U629_CASTLEAF_OFF")) {
+                    bool hasCast629 = false;
+                    rt27.visit(makeVisitor([&](auto& v629, const ConversionExpression& cx629) {
+                        if (!cx629.isImplicit())
+                            hasCast629 = true;
+                        v629.visitDefault(cx629);
+                    }));
+                    if (hasCast629) {
+                        caCastLeaf629() = true;
+                        std::optional<int64_t> v629;
+                        int32_t ct629 = 0, sz629 = 0;
+                        if (caFoldEnc27(rt27, 0, ct629, sz629) &&
+                            (ct629 == vpiIntConst || ct629 == vpiUIntConst))
+                            v629 = genTernInt64Eval22(rt27, ectx27, 0);
+                        caCastLeaf629() = false;
+                        if (v629) {
+                            std::string dg629;
+                            if (ct629 == vpiIntConst)
+                                dg629 = std::to_string(*v629);
+                            else {
+                                const uint64_t m629 =
+                                    w27 >= 64 ? ~0ULL : ((1ULL << w27) - 1ULL);
+                                dg629 = std::to_string((uint64_t)*v629 & m629);
+                            }
+                            c27->VpiValue((ct629 == vpiIntConst ? "INT:" : "UINT:") + dg629);
+                            c27->VpiDecompile(dg629);
+                            c27->VpiConstType(ct629);
+                            c27->VpiSize(w27);
+                            lawTrace(629, "§ caCastLeafFold629",
+                                     std::string(c27->VpiValue()) + " size " +
+                                         std::to_string(w27));
+                        }
                     }
                 }
             }

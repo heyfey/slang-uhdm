@@ -18437,6 +18437,58 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                          psc9->asSymbol().kind ==
                              SymbolKind::GenerateBlockArray))
                         genChild = true;
+                // § uniqOvPlainEnc629 (r11u629, R11U629_UNIQOVPLAIN_OFF;
+                // cases tests/probe/r11u629repro/cases/OU) — Surelog v1.95
+                // encodes an UNTYPED parameter's override the same way
+                // whether or not the instance is uniquified: golden reads one
+                // constant per (default form, override form) across a child
+                // instantiated once, twice alike, twice with different values
+                // (isMultiParamDef), a child holding a generate block, an
+                // interface instance and a child placed in a generate block
+                // (OU *_one, *_same, *_two, *_gen, *_iface, *_genp): `.B(2)`
+                // over `B = A` is UINT:2 at 64, `.B('d3)` INT:3 at -1, where
+                // the uniquified arm here wrote v1.87's UINT at the value's
+                // width (32).  So an untyped, unranged parameter with a
+                // default takes the plain instance's arms below.  Abstains: a
+                // SIZED based literal actual (`4'd3`, `8'h3`: the plain arms
+                // write them otherwise than golden over a default with no
+                // typespec, OU ref_sdec_one / ref_hex_one, residues), and a
+                // parameter with no default (noDefLitMP's 64-bit fold; golden
+                // INT:3 at -1 for `.B('d3)`, OU nodef_ud_two, residue).
+                // § uniqOvSignKw629v (v11u629, R11V629_UNIQOVSIGNKW_OFF;
+                // cases tests/probe/v11u629repro/cases/OS) — an untyped
+                // parameter written with a `signed` / `unsigned` keyword
+                // keeps the uniquified arm: golden reads one constant for it
+                // in the plain and the uniquified child alike (`.B('d3)`
+                // INT:3 at 8 with the parameter's int_typespec), which the
+                // uniquified arm writes and the plain arms do not (OS
+                // sig_two_ud / uns_two_ud: STRICT_EQUAL on the base, not
+                // equal under the law; tools/probe/v11u629repro/cases/OS
+                // sig_one_ud / uns_one_ud, the plain arm's own residue).
+                bool signKw629v = false;
+                if (auto dt629v = ps.getDeclaredType())
+                    if (auto* ts629v = dt629v->getTypeSyntax();
+                        ts629v && ts629v->kind == syntax::SyntaxKind::ImplicitType)
+                        signKw629v =
+                            ts629v->as<syntax::ImplicitTypeSyntax>().signing.valid();
+                bool plain629v = false;
+                if (genChild && !typedParam && !isRangedUntypedParam(ps) &&
+                    hasDefault && boundInit &&
+                    !(signKw629v && fixOn(629, "R11V629_UNIQOVSIGNKW_OFF")) &&
+                    lawOn(629, "R11U629_UNIQOVPLAIN_OFF")) {
+                    bool sizedLit629 = false;
+                    auto& bo629 = stripImplicitConv(*boundInit);
+                    if (bo629.kind == ExpressionKind::IntegerLiteral) {
+                        std::string raw629(rawText(bo629.sourceRange));
+                        auto t629 = raw629.find('\'');
+                        sizedLit629 = t629 != std::string::npos && t629 > 0;
+                    }
+                    if (!sizedLit629) {
+                        genChild = false;
+                        plain629v = true;
+                        lawTrace(629, "§ uniqOvPlainEnc629", std::string(ps.name));
+                    }
+                }
                 // A VECTOR-TYPEDEF param's literal override keeps its SOURCE
                 // base form (384'b1 -> BIN:1, binary const) — Surelog.
                 bool vecAliasOv8 = false;
@@ -20249,6 +20301,42 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         c->VpiSize(-1);
                     }
                 }
+                // § uniqOvGenPlacedUnsized629v (v11u629,
+                // R11V629_UNIQOVGENUNSZ_OFF; cases
+                // tools/probe/v11u629repro/cases/GU) — a child placed in
+                // a generate block whose override the plain arms write as an
+                // UNSIZED constant carrying no typespec (vpiSize -1: `.B('d3)`
+                // over a default with no typespec: an operation, a reference,
+                // a based literal) keeps the uniquified arm; over a plain
+                // literal default the constant carries the parameter's
+                // int_typespec and the law stands (tests/probe/v11u629repro/
+                // cases/OU gfor_ud, genp_ud: STRICT_EQUAL).  UHDM's clone_tree
+                // copies a size -1 constant instead of sharing it
+                // (templates/clone_tree.cpp:295), so the generate scope's
+                // copies of the instance each get their own (elab GU
+                // op_genp_bare: golden 0 param_assign constants, the base 1,
+                // the law 2; op_gfor_op: STRICT_EQUAL with two unreached
+                // constants golden lacks), where golden's is resized
+                // by the reading continuous assignment before (the
+                // elabCaReusesParamValueConst reuse, which declines a -1
+                // constant here).  Abstains: golden writes the plain
+                // encoding there too (GU op_genp_none, residue).
+                if (plain629v && c->VpiSize() == -1 && !wantTs &&
+                    fixOn(629, "R11V629_UNIQOVGENUNSZ_OFF") &&
+                    body.asSymbol().kind == SymbolKind::InstanceBody &&
+                    body.asSymbol().as<InstanceBodySymbol>().parentInstance)
+                    if (auto psc629 = body.asSymbol()
+                                          .as<InstanceBodySymbol>()
+                                          .parentInstance->getParentScope();
+                        psc629 &&
+                        (psc629->asSymbol().kind == SymbolKind::GenerateBlock ||
+                         psc629->asSymbol().kind == SymbolKind::GenerateBlockArray)) {
+                        // the uniquified arm's encoding, as the base wrote it
+                        c->VpiValue("UINT:" + digits);
+                        c->VpiConstType(vpiUIntConst);
+                        c->VpiSize((int32_t)iv.getBitWidth());
+                        lawTrace(629, "§ uniqOvGenPlacedUnsized629v", std::string(ps.name));
+                    }
                 c->VpiParent(pa);
                 if (defaultInit)
                     setLoc(c, stripImplicitConv(*defaultInit).sourceRange);

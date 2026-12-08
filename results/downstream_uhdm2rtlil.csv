@@ -1172,7 +1172,7 @@ paramod_genscope_child,IDENTICAL,OK,OK,1,1,,
 paramod_override_inlined_localparam,IDENTICAL,OK,OK,20,20,,
 paramod_struct_default_array_fill,IDENTICAL,OK,OK,3,3,,
 paramod_struct_param,IDENTICAL,OK,OK,2,2,,
-paramod_wide_array_param,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 4 common constant assignments match
+paramod_wide_array_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 partsel_nonzero_lsb_child_inflight,IDENTICAL,OK,OK,170,170,,
 partsel_param_bound,IDENTICAL,OK,OK,11,11,,
 partsel_simple,IDENTICAL,OK,OK,28,28,,

@@ -1916,4 +1916,22 @@ inline std::vector<IfaceBoundLeafTs624>& ifaceBoundLeafTs624() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 629
+// § caCastLeafFold629 (r11u629, R11U629_CASTLEAF_OFF) — raised only while the
+// module-scope continuous-assignment install (ModuleEmit.cpp, the
+// caNonTernFoldEnc27 site) asks caFoldEnc27 / genTernInt64Eval22 about its
+// right side: a size cast is a leaf of the fold there and nowhere else.
+inline bool& caCastLeaf629() {
+    static bool v = false;
+    return v;
+}
+// § boundLeafGenScope629v (v11u629, R11V629_BOUNDLEAFGEN_OFF) — raised only
+// while the connection-select bound fold (ModuleEmit.cpp, the part-select
+// HighConn site) folds the bound of an instance that stands in a generate
+// scope of its enclosing body: § boundLeafValueKind629 abstains there.
+inline bool& boundLeafGen629v() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm
