@@ -1,0 +1,7 @@
+module dut(output logic [63:0] o);
+  logic [63:0] lv;
+  if (1) begin : g
+    assign lv = 1'b1 ? 6'o17 : '0;
+  end
+  assign o = 64'(lv);
+endmodule

@@ -35246,6 +35246,39 @@ static std::optional<int64_t> genTernInt64Eval22(const Expression& e0,
 // (`assign x = K`), `Ua33`/`Ma33` (`(32'd5)`), `Ua34`/`Ma34` (`5`) and
 // `u07`/`m07` (`32'd5`) are byte-identical to golden on the PRISTINE binary,
 // so the fence costs no arm and removes the whole class.
+// Pass 626 switches (see § genTernArmReduced626 and § caFoldEncLogSize626).
+static bool genTernArmReduced626On() {
+    static const bool on = lawOn(626, "R11U626_TERNARMREDUCED_OFF");
+    return on;
+}
+static bool genTernNetFolds626On() {
+    static const bool on = lawOn(626, "R11U626_NETFOLD_OFF");
+    return on;
+}
+static bool genTernBoundArmKept626On() {
+    static const bool on = lawOn(626, "R11U626_BOUNDARMKEPT_OFF");
+    return on;
+}
+// § genTernBoundArmKept626's abstention: emitting the producer's orphaned
+// ternary clone through `emitExpr` mints, for every parameter or enum-constant
+// read inside it, a stray location-less `ref_obj` no walk reaches (the same
+// stray the base binary leaves for a kept gen-scope `P + a`): an object golden
+// does not have.  Such a cell keeps the law-22 mint (b07, d20, v02, v13).
+static bool genTernReadsParam626(const Expression& e0) {
+    bool found = false;
+    e0.visit(makeVisitor([&](auto& v, const NamedValueExpression& n) {
+        if (n.symbol.kind == SymbolKind::Parameter ||
+            n.symbol.kind == SymbolKind::EnumValue)
+            found = true;
+        v.visitDefault(n);
+    }));
+    return found;
+}
+static bool caFoldEncLogSize626On() {
+    static const bool on = lawOn(626, "R11U626_LOGSIZE_OFF");
+    return on;
+}
+
 static bool caFoldMintShape27(const Expression& e0) {
     switch (stripImplicitConv(e0).kind) {
         case ExpressionKind::BinaryOp:
@@ -35437,7 +35470,9 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
                     return true;
                 case UnaryOperator::LogicalNot:
                     ct = vpiUIntConst;
-                    size = 64;
+                    // § caFoldEncLogSize626 — v1.95's `vpiNotOp` mints at ONE
+                    // bit (`ExprEval.cpp`, `case vpiNotOp`: `VpiSize(1)`).
+                    size = caFoldEncLogSize626On() ? 1 : 64;
                     return true;
                 default:
                     // Unary PLUS falls through the producer's two-operand
@@ -35472,10 +35507,24 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
                     ct = vpiIntConst;
                     size = 64;
                     return true;
-                case BinaryOperator::BinaryAnd:
-                case BinaryOperator::BinaryOr:
                 case BinaryOperator::LogicalAnd:
                 case BinaryOperator::LogicalOr:
+                    // § caFoldEncLogSize626 (r11u626) — Surelog v1.95's
+                    // `vpiLogAndOp` / `vpiLogOrOp` arms of `reduceExpr`
+                    // (`UHDM/templates/ExprEval.cpp`, `case vpiLogOrOp` /
+                    // `case vpiLogAndOp`) mint `UINT:<0|1>` at ONE bit where
+                    // v1.87 minted at 64 (N n01/n02/n09, T t21/t22, and an
+                    // operand of an add: n05, t45 size max(32, 1)).
+                    if (caFoldEncLogSize626On()) {
+                        ct = vpiUIntConst;
+                        size = 1;
+                        return true;
+                    }
+                    ct = vpiUIntConst;
+                    size = 64;
+                    return true;
+                case BinaryOperator::BinaryAnd:
+                case BinaryOperator::BinaryOr:
                 case BinaryOperator::LogicalShiftLeft:
                 case BinaryOperator::LogicalShiftRight:
                 case BinaryOperator::ArithmeticShiftLeft:
@@ -40354,6 +40403,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             const Expression* genTernArm22 = nullptr;
             const Expression* genTernFill22 = nullptr;
             int32_t genTernW22 = 0;
+            // § genTernBoundArmKept626 — the arm installed AS the literal
+            // operand of the producer's orphaned ternary clone, and the
+            // condition path that selects it.
+            bool genTernBoundLit626 = false;
+            int32_t genTernBoundResize626 = 0;
+            std::vector<bool> genTernPath626;
             // § genCaUnboundTernFold23 (r11u23) — the UNBOUND twin of the
             // three above.  There is no width here at all: `adjustSize`
             // returns at once on a null typespec, so a fill arm keeps
@@ -40361,6 +40416,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // `reduceExpr`'s own constant at 64.
             const Expression* genTernArm23 = nullptr;
             bool genTernFillRaw23 = false;
+            // § genTernArmReduced626 — the installed literal arm is
+            // `res->VpiParent(assign)`'s object: parent it at the cont_assign.
+            bool genTernLitParent626 = false;
             // A gen CA reading a BLOCK localparam SHARES the param_assign's
             // fold constant (its parent becomes this cont_assign).
             if (auto& rcp0 = stripImplicitConv(ae.right());
@@ -40890,6 +40948,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         if (!pv22)
                             break;
                         sawTern22 = true;
+                        genTernPath626.push_back(*pv22);
                         sel22 = &stripImplicitConv(*pv22 ? co22.left()
                                                          : co22.right());
                     }
@@ -40936,7 +40995,95 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 v22 = genTernInt64Eval22(*sel22, tctx22, 0);
                                 cv22 = tryEval557(tctx22, *sel22);
                             }
-                            if (v22) {
+                            // § genTernBoundArmKept626 (r11u626) — the
+                            // BOUND half of § genTernArmReduced626.  v1.95's
+                            // `vpiConditionOp` arm hands back the reduced arm
+                            // when it is a SIZED constant, and a sized
+                            // literal reduces to ITSELF: the object
+                            // `writeCont_assign` installs is the literal
+                            // operand of the cloned ternary
+                            // (`UhdmWriter.cpp:2133-2163`), still parented at
+                            // that clone, which is left behind parented at
+                            // the cont_assign.  `adjustSize(tps, …, true)`
+                            // (`CompileHelper.cpp:4506`) then leaves it
+                            // untouched when its width is its own: a
+                            // `vpiDecConst` keeps `orig_size` whatever the
+                            // target, and a HEX / BIN / OCT literal no wider
+                            // than the target is neither truncated nor
+                            // re-sized (V v01-v04 at 1, 8, 32, 64 bits; r11v22
+                            // v35/v39/v47/v48/v50).  ABSTAINS: a SIGNED
+                            // literal (`adjustSize`'s two's-complement arm),
+                            // an UNBASED one (its `vpiUIntConst` arm clones
+                            // and re-sizes), and a HEX / BIN / OCT literal
+                            // wider than the target (truncated IN PLACE to
+                            // `BIN:`) keep the INT mint below.
+                            if (v22 && genTernBoundArmKept626On() &&
+                                sel22->kind ==
+                                    ExpressionKind::IntegerLiteral &&
+                                !genTernReadsParam626(ae.right())) {
+                                int32_t lct626 = 0, lsz626 = 0;
+                                std::string raw626 =
+                                    rawText(sel22->sourceRange);
+                                auto q626 = raw626.find('\'');
+                                bool sgn626 =
+                                    q626 != std::string::npos &&
+                                    q626 + 1 < raw626.size() &&
+                                    (raw626[q626 + 1] == 's' ||
+                                     raw626[q626 + 1] == 'S');
+                                bool enc626 = caLeafEnc27(*sel22, lct626,
+                                                          lsz626);
+                                if (q626 != std::string::npos && !sgn626 &&
+                                    enc626 && lsz626 > 0 &&
+                                    (lct626 == vpiDecConst ||
+                                     lct626 == vpiHexConst ||
+                                     lct626 == vpiOctConst ||
+                                     (lct626 == vpiBinaryConst &&
+                                      lsz626 <= w22))) {
+                                    // DEC and BIN: untouched.  HEX and OCT:
+                                    // `get_value` refuses them in
+                                    // `adjustSize`'s context, whose
+                                    // `invalidValue` tail re-sizes the
+                                    // shared literal IN PLACE at
+                                    // `Bits(tps)` whatever its own width
+                                    // (V w1/w4/w8/w32/w64/int x hex4/hex8/
+                                    // oct6: `HEX:FF` at 4, 32, ...).
+                                    genTernArm22 = sel22;
+                                    genTernBoundLit626 = true;
+                                    if (lct626 == vpiHexConst ||
+                                        lct626 == vpiOctConst)
+                                        genTernBoundResize626 = w22;
+                                    lawTrace(626, "§ genTernBoundArmKept626",
+                                             fullName + " " + raw626);
+                                }
+                                else if (q626 == std::string::npos && enc626 &&
+                                         lct626 == vpiUIntConst && w22 <= 64) {
+                                    // An UNBASED literal: `adjustSize`'s
+                                    // `vpiUIntConst` arm CLONES it
+                                    // (`uniquify`) and masks it at
+                                    // `Bits(tps)`: `UINT:<v & mask>` at the
+                                    // target width, the literal's span, no
+                                    // parent — and nothing references the
+                                    // ternary clone any more (V *_unb).
+                                    uint64_t m626 =
+                                        w22 >= 64 ? ~0ULL
+                                                  : ((1ULL << w22) - 1ULL);
+                                    std::string d626 = std::to_string(
+                                        (uint64_t)*v22 & m626);
+                                    auto* c626 = s.MakeConstant();
+                                    c626->VpiValue("UINT:" + d626);
+                                    c626->VpiDecompile(d626);
+                                    c626->VpiSize(w22);
+                                    c626->VpiConstType(vpiUIntConst);
+                                    setLoc(c626, sel22->sourceRange);
+                                    rhs = c626;
+                                    genTernBoundLit626 = true;
+                                    lawTrace(626, "§ genTernBoundArmKept626",
+                                             fullName + " unbased " + raw626);
+                                }
+                            }
+                            if (genTernBoundLit626) {
+                            }
+                            else if (v22) {
                                 // ONE fresh `INT:<val>` constant, LOCATION-
                                 // LESS and PARENT-LESS — `reduceExpr` mints it
                                 // with nothing but a value, a decompile, a
@@ -41018,11 +41165,49 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             if (!genTernArm22 && !off22() && !off23()) {
                 auto& rt23 = stripImplicitConv(ae.right());
                 std::string ln23;
-                if (rt23.kind == ExpressionKind::ConditionalOp &&
-                    caLhsUnboundOwnLocal23(ae.left(), blk, ln23)) {
+                // § genTernNetFolds626 (r11u626) — the FOLD reaches every
+                // generate-local target `bindVariable` cannot find, not only
+                // the own-scope variable § caLhsUnboundOwnLocal23 names.
+                // `bindVariable` (`CompileStmt.cpp`) searches the enclosing
+                // module's `Nets()` / `Variables()` by name and never a gen
+                // scope, so `writeCont_assign` reaches the same
+                // `simplified == false` arm, and v1.95's golden folds the
+                // ternary on a gen-local `wire` (P p08, p12) and on a
+                // variable of an ANCESTOR gen scope (P p11) exactly as on an
+                // own-scope `logic` (T t01), while a module-body namesake
+                // binds it (P p14, the bound half; not this law).  The
+                // own-scope variable clause of § caLhsUnboundOwnLocal23 was
+                // written for the binding face (a cloned Lhs loses its late
+                // binding there, a06/f14 do not); it stays there, the other
+                // unbound targets join the FOLD only.
+                bool ubVar626 = rt23.kind == ExpressionKind::ConditionalOp &&
+                                caLhsUnboundOwnLocal23(ae.left(), blk, ln23);
+                bool ubNet626 = false;
+                if (!ubVar626 && rt23.kind == ExpressionKind::ConditionalOp &&
+                    genTernNetFolds626On()) {
+                    auto& l626 = stripImplicitConv(ae.left());
+                    if (l626.kind == ExpressionKind::NamedValue) {
+                        auto& ns626 = l626.as<NamedValueExpression>().symbol;
+                        auto* nsc626 = ns626.getParentScope();
+                        if (((ns626.kind == SymbolKind::Net &&
+                              !ns626.as<NetSymbol>().isImplicit) ||
+                             ns626.kind == SymbolKind::Variable) &&
+                            nsc626 &&
+                            nsc626->asSymbol().kind ==
+                                SymbolKind::GenerateBlock &&
+                            !caLhsBindVariableFinds25(ae.left())) {
+                            ubNet626 = true;
+                            lawTrace(626, "§ genTernNetFolds626",
+                                     fullName + " " +
+                                         std::string(ns626.name));
+                        }
+                    }
+                }
+                if (ubVar626 || ubNet626) {
                     // THE CLONE-WITHOUT-FOLD half, which needs no evaluation
                     // at all: any unsized literal anywhere in the Rhs makes
                     // the producer clone, and a cloned Lhs is never late-bound.
+                    if (ubVar626)
                     genTernUnsizedNoBind23 = genTernHasUnsized23(ae.right());
                     if (!rhs) {
                         ASTContext tctx23(comp.getRoot(), LookupLocation::max);
@@ -41083,7 +41268,159 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                     v23 = genTernInt64Eval22(*sel23, tctx23, 0);
                                     cv23 = tryEval557(tctx23, *sel23);
                                 }
-                                if (v23) {
+                                // § genTernArmReduced626 (r11u626) — WHAT
+                                // the unbound half installs.  Surelog v1.95's
+                                // `reduceExpr` `vpiConditionOp` arm
+                                // (`UHDM/templates/ExprEval.cpp:5309-5355`)
+                                // reduces the selected arm and hands back
+                                // THAT object whenever it is a constant with
+                                // `VpiSize() > 0` ("a SIZED constant arm keeps
+                                // its own width"); the `INT:<v>` / 64 mint the
+                                // law above transcribed from v1.87 is left only
+                                // for an arm that values without being a sized
+                                // constant.  With `tps == nullptr`
+                                // `adjustSize` returns it untouched and
+                                // `res->VpiParent(assign)`
+                                // (`UhdmWriter.cpp:2274`) parents it at the
+                                // cont_assign.  So the installed object is:
+                                //   * an INTEGER LITERAL arm: the literal
+                                //     ITSELF, its span, decompile, encoding
+                                //     and size (T t01-t09, t48, t50, x22,
+                                //     x23, v50, v53, d10, e06, e07);
+                                //   * an OPERATOR / concatenation / system
+                                //     call arm: `reduceExpr`'s own mint, the
+                                //     encoding of § caFoldEnc27 as v1.95 sizes
+                                //     it (§ caFoldEncLogSize626), parented at
+                                //     the cont_assign (T t10-t34, t36-t38,
+                                //     t44-t47);
+                                //   * an `inside` arm: `UINT:1` at one bit
+                                //     when it holds; when it does not,
+                                //     `reduceExpr` hands the operation back,
+                                //     the conditional's `the_val` is not a
+                                //     constant and golden KEEPS THE WHOLE
+                                //     TERNARY (t38 / t39).
+                                // A replication (t35: golden adds a decompile
+                                // of the bits and an `int_typespec`), a
+                                // parameter or enum reference (t40-t42: the
+                                // parameter's own value constant with its
+                                // typespec) and a cast (t43) are NOT
+                                // transcribed: they keep the law-23 mint.
+                                bool done626 = false;
+                                if (v23 && genTernArmReduced626On()) {
+                                    auto& sk626 = *sel23;
+                                    if (sk626.kind ==
+                                        ExpressionKind::IntegerLiteral) {
+                                        genTernArm23 = sel23;
+                                        genTernLitParent626 = true;
+                                        done626 = true;
+                                        lawTrace(626, "§ genTernArmReduced626",
+                                                 fullName + " literal");
+                                    }
+                                    else if (sk626.kind ==
+                                             ExpressionKind::Inside) {
+                                        // When the `inside` does NOT hold
+                                        // golden keeps the whole ternary, and
+                                        // its `inside` operands UNPARENTED,
+                                        // which this emitter's ternary does
+                                        // not reproduce: that cell (t39)
+                                        // keeps the law-23 mint.
+                                        if (*v23 == 1) {
+                                            auto* c626 = s.MakeConstant();
+                                            c626->VpiValue("UINT:1");
+                                            c626->VpiDecompile("1");
+                                            c626->VpiSize(1);
+                                            c626->VpiConstType(vpiUIntConst);
+                                            c626->VpiParent(ca);
+                                            rhs = c626;
+                                            done626 = true;
+                                            lawTrace(626,
+                                                     "§ genTernArmReduced626",
+                                                     fullName + " inside");
+                                        }
+                                    }
+                                    else if (sk626.kind !=
+                                                 ExpressionKind::Replication &&
+                                             (caFoldMintShape27(sk626) ||
+                                              (sk626.kind ==
+                                                   ExpressionKind::Call &&
+                                               sk626.as<CallExpression>()
+                                                   .isSystemCall()))) {
+                                        int32_t ct626 = 0, sz626 = 0;
+                                        if (caFoldEnc27(sk626, 0, ct626,
+                                                        sz626) &&
+                                            sz626 > 0) {
+                                            UHDM::constant* c626 = nullptr;
+                                            if (ct626 == vpiIntConst) {
+                                                std::string d626 =
+                                                    std::to_string(*v23);
+                                                c626 = s.MakeConstant();
+                                                c626->VpiValue("INT:" + d626);
+                                                c626->VpiDecompile(d626);
+                                            }
+                                            else if (ct626 == vpiUIntConst) {
+                                                std::string d626 =
+                                                    std::to_string(
+                                                        (uint64_t)*v23);
+                                                c626 = s.MakeConstant();
+                                                c626->VpiValue("UINT:" + d626);
+                                                c626->VpiDecompile(d626);
+                                            }
+                                            else if (ct626 == vpiBinaryConst &&
+                                                     sz626 == 1) {
+                                                std::string d626 =
+                                                    std::to_string(*v23 ? 1
+                                                                        : 0);
+                                                c626 = s.MakeConstant();
+                                                c626->VpiValue("BIN:" + d626);
+                                                c626->VpiDecompile(d626);
+                                            }
+                                            else if (ct626 == vpiBinaryConst &&
+                                                     sz626 > 1 &&
+                                                     sz626 <= 65536) {
+                                                // The concat arm's bit string
+                                                // (`ExprEval.cpp:5465`), no
+                                                // decompile.
+                                                if (cv23 && cv23.isInteger() &&
+                                                    !cv23.integer()
+                                                         .hasUnknown() &&
+                                                    (int32_t)cv23.integer()
+                                                            .getBitWidth() ==
+                                                        sz626) {
+                                                    auto iv626 =
+                                                        cv23.integer();
+                                                    std::string b626;
+                                                    for (int32_t i626 =
+                                                             sz626 - 1;
+                                                         i626 >= 0; --i626)
+                                                        b626 +=
+                                                            iv626[i626].value
+                                                                ? '1'
+                                                                : '0';
+                                                    c626 = s.MakeConstant();
+                                                    c626->VpiValue("BIN:" +
+                                                                   b626);
+                                                }
+                                            }
+                                            if (c626) {
+                                                c626->VpiConstType(ct626);
+                                                c626->VpiSize(sz626);
+                                                c626->VpiParent(ca);
+                                                rhs = c626;
+                                                done626 = true;
+                                                lawTrace(
+                                                    626,
+                                                    "§ genTernArmReduced626",
+                                                    fullName + " mint ct=" +
+                                                        std::to_string(ct626) +
+                                                        " size=" +
+                                                        std::to_string(sz626));
+                                            }
+                                        }
+                                    }
+                                }
+                                if (done626) {
+                                }
+                                else if (v23) {
                                     // `ExprEval.cpp:3888-3895` verbatim: one
                                     // fresh constant, `INT:<v>`, the decimal
                                     // decompile, `vpiIntConst`, and
@@ -42713,11 +43050,42 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                          std::to_string(w216));
                     }
                 }
+                if (!rhs && genTernBoundLit626) {
+                    // § genTernBoundArmKept626 — the whole ternary is emitted
+                    // (it is the producer's orphaned clone, parented at the
+                    // cont_assign) and the selected literal operand IS the
+                    // installed Rhs, its parent left at that clone.
+                    auto* top626 = emitExpr(ae.right(), ca, fullName, netMap);
+                    UHDM::any* cur626 = top626;
+                    for (bool b626 : genTernPath626) {
+                        if (!cur626 ||
+                            cur626->UhdmType() != UHDM::uhdmoperation) {
+                            cur626 = nullptr;
+                            break;
+                        }
+                        auto* op626 = (UHDM::operation*)cur626;
+                        if (op626->VpiOpType() != vpiConditionOp ||
+                            !op626->Operands() ||
+                            op626->Operands()->size() != 3) {
+                            cur626 = nullptr;
+                            break;
+                        }
+                        cur626 = (*op626->Operands())[b626 ? 1 : 2];
+                    }
+                    if (cur626 && cur626->UhdmType() == UHDM::uhdmconstant) {
+                        rhs = cur626;
+                        if (genTernBoundResize626 > 0)
+                            ((UHDM::constant*)cur626)
+                                ->VpiSize(genTernBoundResize626);
+                    }
+                }
                 if (!rhs)
                 rhs = emitExpr(genTernArm22   ? *genTernArm22
                                : genTernArm23 ? *genTernArm23
                                               : ae.right(),
                                ca, fullName, netMap);
+                if (genTernLitParent626 && rhs)
+                    ((UHDM::expr*)rhs)->VpiParent(ca);
                 // § genCaUnboundTernFold23 (r11u23) — the UNBOUND install,
                 // and it is `adjustSize(ts == nullptr)` returning `c`
                 // UNTOUCHED (`CompileHelper.cpp:4218`).  Measured on the

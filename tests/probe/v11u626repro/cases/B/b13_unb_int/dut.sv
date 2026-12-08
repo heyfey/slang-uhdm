@@ -1,0 +1,11 @@
+package pk;
+  parameter bit PB = 1;
+endpackage
+module dut(input logic a, output logic [63:0] o);
+  localparam bit LB = 1;
+  int r;
+  generate if (1) begin : gb
+    assign r = 1'b1 ? 5 : 0;
+  end endgenerate
+  assign o = 64'(r);
+endmodule

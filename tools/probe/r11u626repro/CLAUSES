@@ -1,0 +1,32 @@
+# Clause table of pass 626 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+genTernArmReduced626 | B | an integer-literal arm installs the literal itself (span, decompile, encoding, size), parented at the cont_assign | tests/probe/r11u626repro/cases/T/t01_dec32 | tests/probe/r11u626repro/cases/T/t12_add_dec
+genTernArmReduced626 | B | an operator arm installs the v1.95 mint, encoded by caFoldEnc27 (an add of HEX operands is UINT, of DEC operands INT, at the wider operand size) | tests/probe/r11u626repro/cases/T/t13_add_hex | tests/probe/r11u626repro/cases/T/t12_add_dec
+genTernArmReduced626 | B | a concatenation arm installs BIN at the natural width with no decompile; a replication is not transcribed | tests/probe/r11u626repro/cases/T/t29_concat16 | tools/probe/r11u626repro/cases/T/t35_repl
+genTernArmReduced626 | B | an inside arm that holds installs UINT:1 at one bit | tests/probe/r11u626repro/cases/T/t38_inside_t | tools/probe/r11u626repro/cases/T/t39_inside_f
+genTernArmReduced626 | A | an inside arm that does not hold (golden keeps the ternary, its inside operands unparented) keeps the law-23 mint | tools/probe/r11u626repro/cases/T/t39_inside_f
+genTernArmReduced626 | A | a replication arm (golden adds a bit-string decompile and an int_typespec) | tools/probe/r11u626repro/cases/T/t35_repl
+genTernArmReduced626 | A | a parameter or enum-constant reference arm (golden installs the parameter's own value constant with its typespec) | tools/probe/r11u626repro/cases/T/t40_param_k | tools/probe/r11u626repro/cases/T/t42_enum
+genTernArmReduced626 | A | a cast arm | tools/probe/r11u626repro/cases/T/t43_cast16
+genTernArmReduced626 | A | a bitwise-negation arm (the law-22/23 operator fence refuses it) | tools/probe/r11u626repro/cases/T/t24_bitneg32
+genTernArmReduced626 | A | a signed literal arm: installed, but golden's literal typespec reference carries the gen scope's name | tools/probe/r11u626repro/cases/T/t08_sdec32
+genTernNetFolds626 | B | a generate-local net folds like a variable (Net or Variable): an ancestor block's net against the same net in the module body (the declaration's place alone) | tests/probe/v11u626repro/cases/Q/q03_anc_net_gen | tools/probe/v11u626repro/cases/Q/q04_anc_net_mod
+genTernNetFolds626 | B | the target is declared in a generate block, the own one or an ancestor (GenerateBlock parent scope): own-scope net, the declaration's place alone | tests/probe/v11u626repro/cases/Q/q05_own_net_gen | tests/probe/v11u626repro/cases/Q/q06_own_net_mod
+genTernNetFolds626 | B | the target is declared in a generate block, the own one or an ancestor (GenerateBlock parent scope): an ancestor block's variable, the declaration's place alone | tests/probe/v11u626repro/cases/Q/q01_anc_var_gen | tools/probe/v11u626repro/cases/Q/q02_anc_var_mod
+genTernNetFolds626 | B | bindVariable does not find it (!caLhsBindVariableFinds25: a module-body namesake binds) | tests/probe/r11u626repro/cases/P/p08_gen_net_lit | tools/probe/r11u626repro/cases/P/p14_net_namesake_lit
+genTernNetFolds626 | A | an implicit net (!isImplicit) | tools/probe/r11u626repro/cases/P/p17_implicit_net_lit
+genTernBoundArmKept626 | B | a sized literal arm is installed as itself, the operand of the orphaned ternary clone | tests/probe/r11u626repro/cases/V/w32_dec8 | tests/probe/r11u626repro/cases/V/w32_add
+genTernBoundArmKept626 | B | a HEX / OCT literal is re-sized at the target width (vpiHexConst / vpiOctConst) | tests/probe/r11u626repro/cases/V/w4_hex5 | tests/probe/r11u626repro/cases/V/w4_dec8
+genTernBoundArmKept626 | B | an unbased literal installs a UINT clone masked at the target width, unparented (q626 == npos) | tests/probe/r11u626repro/cases/V/w32_unb | tests/probe/r11u626repro/cases/V/w32_dec32
+genTernBoundArmKept626 | A | a BIN literal wider than the target (lsz626 <= w22) | tools/probe/r11u626repro/cases/V/w4_bin8
+genTernBoundArmKept626 | A | a signed literal (!sgn626) | tools/probe/r11u626repro/cases/V/w32_sdec8
+genTernBoundArmKept626 | A | an unbased literal into a target wider than 64 bits (w22 <= 64) | tools/probe/r11u626repro/cases/V/w72_unb
+genTernBoundArmKept626 | A | the ternary reads a parameter or enum constant (!genTernReadsParam626: emitting the orphan clone mints a stray ref_obj) | tools/probe/r11u626repro/cases/V/w32_dec8_pcond | tests/probe/r11u626repro/cases/V/w32_dec8_lcond
+caFoldEncLogSize626 | B | a logical AND or OR (vpiLogAndOp, vpiLogOrOp) mints UINT at one bit | tests/probe/r11u626repro/cases/N/n01_logand | tests/probe/r11u626repro/cases/N/n13_bitand
+caFoldEncLogSize626 | B | a logical ! mints UINT at one bit | tests/probe/r11u626repro/cases/N/n03_lognot | tests/probe/r11u626repro/cases/N/n14_neg0
+genTernNetFolds626 | A | a whole-signal Lhs (NamedValue): a part-select Lhs keeps the ternary where golden installs the literal (q11 converts, q12 does not) | tools/probe/v11u626repro/cases/Q/q12_var_sel | tools/probe/v11u626repro/cases/L/l09_struct_mem_lit
+genTernArmReduced626 | A | an integer-literal arm (IntegerLiteral): a string-literal arm keeps the ternary where golden installs the string constant | tools/probe/v11u626repro/cases/Q/q10_unb_str16 | tools/probe/v11u626repro/cases/U/u27_real
+genTernArmReduced626 | A | an operator arm caFoldEnc27 encodes: a reduction, an xor, a 65-bit add and a signed cast keep the ternary where golden folds | tools/probe/v11u626repro/cases/U/u19_redand | tools/probe/v11u626repro/cases/U/u30_xor
+genTernArmReduced626 | A | a $bits of a type argument: golden's operand is already a located constant (folded at compile), the law's mint is location-less | tools/probe/v11u626repro/cases/U/u23_bits_type
+genTernBoundArmKept626 | A | a sized literal (lsz626 > 0): an unsized based literal ('d5, 'hF, 'b101) keeps the law-22 mint where golden installs the literal at size -1 (q07 converts, q08 does not) | tools/probe/v11u626repro/cases/Q/q08_bound_unszdec | tools/probe/v11u626repro/cases/B/b06_unszdec_w8
