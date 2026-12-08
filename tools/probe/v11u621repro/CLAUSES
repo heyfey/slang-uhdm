@@ -1,0 +1,12 @@
+# Clause table of the verifier's fixes of pass 621 (fix-one-test §5); the
+# implementer's clauses are tools/probe/r11u621repro/CLAUSES (kept, the
+# return-form line narrowed as below).
+# <law> | B | clause | case | case   or   <law> | A | clause | residue case
+constCallValueKind621 | B | the call's kind is the kind EVERY store to the return variable (`<f> = <e>;` and `return <e>;`) agrees on (R11V621_RETJOIN_OFF) | tests/probe/v11u621repro/cases/B/b37_ifelse_ret_sub_sub | tests/probe/v11u621repro/cases/B/b01_ifelse_ret_lit_sub
+constCallValueKind621 | A | return-variable stores that disagree: the law abstains (golden follows the executed store) | tools/probe/v11u621repro/cases/B/b02_ifret_sub_then_lit | tools/probe/v11u621repro/cases/B/b04_assign_then_return_lit
+constCallValueKind621 | A | a returned shape the model does not know (comparison, concatenation, replication, `->`, `<->`) keeps the base's return-form arms | tools/probe/v11u621repro/cases/B/b26_ret_eqeq | tools/probe/v11u621repro/cases/B/b32_ret_concat
+constCallValueKind621 | B | the one return-form shape outside the model: the only store to a four-state packed return is an ordered / logical-equality comparison: BIN at the return width (R11V621_RETJOIN_OFF) | tests/probe/v11u621repro/cases/P/p06_logic_ret_cmp_single | tools/probe/v11u621repro/cases/P/p13_bit_ret_cmp
+constCallValueKind621 | A | a returned `===` / `==?` (golden keeps the call) and a comparison that is not the only store | tools/probe/v11u621repro/cases/P/p15_logic_ret_ceq | tools/probe/v11u621repro/cases/P/p07_logic_ret_cmp_two
+constCallValueKind621 | B | the kind is taken only where Surelog's 64-bit replay of the call (SrlgFold, with loops and local arrays) gives the digits we write (R11V621_DIGITS_OFF) | tests/probe/v11u621repro/cases/T/logic8_mul | tools/probe/v11u621repro/cases/T/logic8_negmul
+constCallValueKind621 | A | digits that differ (a value wider than a local or the return, an unsigned return holding a negative word) or a body the replay does not model: the law abstains | tools/probe/v11u621repro/cases/O/o02_loc_big | tools/probe/v11u621repro/cases/O/o04_intuns_sub
+constCallValueKind621 | A | a static function of a class: the model stays off (golden keeps the call unfolded; the base folds it) (R11V621_CLASSFN_OFF) | tools/probe/v11u621repro/cases/S/s22_class_static

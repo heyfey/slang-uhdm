@@ -10409,11 +10409,259 @@ enum class ConstCallEnc { Uint, BoolBin, ConcatBin, Int, SelBin };
 //   return <whole local>    , param bit [5:0] -> UINT:20    size 6  (param)
 // so it is the RETURN EXPRESSION's shape, not the declared type, that decides —
 // and the width follows the select, not the parameter.
+// § constCallValueKind621 (r11u621, R11U621_CALLKIND_OFF; grids
+// tools/probe/r11u621repro/cases/FR, FV, FK) — EvalFunc runs the body and
+// hands the caller the very constant object the executed statements left in
+// the return variable (UHDM templates/ExprEval.cpp:8925-8996: for a
+// non-logic return typespec the Rhs is returned verbatim), so the signedness
+// of the fold is the signedness of the value as it FLOWED, not the shape of
+// the return assignment's own expression alone:
+//   - `return <e>;` and `<f> = <e>;` fold alike (FR: twelve pairs, golden
+//     identical in each; the arm below only ever classified a ternary or a
+//     select of the return form);
+//   - reduceExpr's arms (ExprEval.cpp vpiMinusOp / vpiSubOp / vpiMultOp /
+//     vpiDivOp / vpiModOp / vpiPowerOp) build `INT:`; vpiAddOp is INT when
+//     an operand is INT, UINT when both are UINT (FK k05, k17 vs FR a02);
+//     `&`, `|`, `^`, `<<`, `>>`, `~` are UINT whatever the operands (FK
+//     k01-k04, k07, k08); an unsized decimal literal is UINT (FR a06);
+//   - a read of a local variable or of an element of a local unpacked array
+//     is the object last stored there (FV v01, v03, v05, v06, v08, v11 INT
+//     beside v02, v04, v10, v12 UINT; ConstFuncNegRangeArray).
+// The kind of a variable is the kind every store to it agrees on (a fixed
+// point over the body); a variable whose stores disagree or are not
+// modelled (a compound assignment, `++`, a sized literal, a formal: its kind
+// is the call's argument's) reads Unknown, and an expression whose kind is
+// Unknown keeps the arms below (abstention: FK k12, k13, k16, cases kept as
+// residues).  Only for a PREDEFINED-integer return (a logic return is
+// re-encoded UINT by evalFunc's logic_typespec arm, ExprEval.cpp:8955-8988).
+enum class CallKind621 { Pending, Int, Uint, Unknown };
+
+static std::function<CallKind621(const Expression&)>
+callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
+    struct St {
+        std::map<const Symbol*, std::vector<const Expression*>> stores;
+        std::set<const Symbol*> poisoned;
+        std::map<const Symbol*, CallKind621> kinds;
+        std::function<CallKind621(const Expression&)> kindOf;
+    };
+    auto st = std::make_shared<St>();
+    auto storeSym = [](const Expression& l) -> const Symbol* {
+        auto& sl = stripImplicitConv(l);
+        if (sl.kind == ExpressionKind::NamedValue)
+            return &sl.as<NamedValueExpression>().symbol;
+        if (sl.kind == ExpressionKind::ElementSelect) {
+            auto& b = stripImplicitConv(sl.as<ElementSelectExpression>().value());
+            if (b.kind == ExpressionKind::NamedValue && b.type &&
+                b.type->isUnpackedArray())
+                return &b.as<NamedValueExpression>().symbol;
+        }
+        return nullptr;
+    };
+    body557(sub).visit(makeVisitor(
+        [&](auto& v, const AssignmentExpression& a) {
+            if (auto* sy = storeSym(a.left())) {
+                if (a.isCompound())
+                    st->poisoned.insert(sy);
+                else
+                    st->stores[sy].push_back(&a.right());
+            }
+            v.visitDefault(a);
+        },
+        [&](auto& v, const UnaryExpression& u) {
+            switch (u.op) {
+                case UnaryOperator::Preincrement:
+                case UnaryOperator::Predecrement:
+                case UnaryOperator::Postincrement:
+                case UnaryOperator::Postdecrement:
+                    if (auto* sy = storeSym(u.operand()))
+                        st->poisoned.insert(sy);
+                    break;
+                default:
+                    break;
+            }
+            v.visitDefault(u);
+        },
+        [&](auto& v, const VariableDeclStatement& d) {
+            if (auto* in = d.symbol.getInitializer())
+                st->stores[&d.symbol].push_back(in);
+            v.visitDefault(d);
+        },
+        [&](auto& v, const ForLoopStatement& f) {
+            for (auto* lv : f.loopVars)
+                if (auto* in = lv->getInitializer())
+                    st->stores[lv].push_back(in);
+            v.visitDefault(f);
+        },
+        // verifier fix R11V621_RETJOIN_OFF (v11u621) — a `return <e>;` is a
+        // store to the return variable like `<f> = <e>;`: the call's kind is
+        // the kind EVERY store to the return variable agrees on, not the
+        // textually last one (golden v11u621 B b01 `if (x > 1) return 1;
+        // else return x - 1;` UINT:1, b03, b07: the executed return decides,
+        // and the model does not execute).
+        [&](auto& v, const ReturnStatement& r) {
+            if (r.expr && sub.returnValVar && fixOn(621, "R11V621_RETJOIN_OFF"))
+                st->stores[(const Symbol*)sub.returnValVar].push_back(r.expr);
+            v.visitDefault(r);
+        }));
+    St* stp = st.get();
+    st->kindOf = [stp](const Expression& e) -> CallKind621 {
+        auto& se = stripImplicitConv(e);
+        auto* st = stp;
+        auto& kindOf = stp->kindOf;
+        auto rd = [&](const Symbol* sy) {
+            if (!sy || sy->kind != SymbolKind::Variable || st->poisoned.count(sy))
+                return CallKind621::Unknown;
+            auto it = st->kinds.find(sy);
+            return it == st->kinds.end() ? CallKind621::Unknown : it->second;
+        };
+        switch (se.kind) {
+            case ExpressionKind::IntegerLiteral:
+                if (se.as<IntegerLiteral>().isDeclaredUnsized && se.syntax &&
+                    se.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                    return CallKind621::Uint;
+                return CallKind621::Unknown;
+            case ExpressionKind::NamedValue:
+                return rd(&se.as<NamedValueExpression>().symbol);
+            case ExpressionKind::ElementSelect: {
+                auto& b = stripImplicitConv(se.as<ElementSelectExpression>().value());
+                if (b.kind == ExpressionKind::NamedValue && b.type &&
+                    b.type->isUnpackedArray())
+                    return rd(&b.as<NamedValueExpression>().symbol);
+                return CallKind621::Unknown;
+            }
+            case ExpressionKind::UnaryOp: {
+                auto op = se.as<UnaryExpression>().op;
+                if (op == UnaryOperator::Minus)
+                    return CallKind621::Int;
+                if (op == UnaryOperator::BitwiseNot)
+                    return CallKind621::Uint;
+                return CallKind621::Unknown;
+            }
+            case ExpressionKind::BinaryOp: {
+                auto& bo = se.as<BinaryExpression>();
+                switch (bo.op) {
+                    case BinaryOperator::Subtract:
+                    case BinaryOperator::Multiply:
+                    case BinaryOperator::Divide:
+                    case BinaryOperator::Mod:
+                    case BinaryOperator::Power:
+                        return CallKind621::Int;
+                    case BinaryOperator::BinaryAnd:
+                    case BinaryOperator::BinaryOr:
+                    case BinaryOperator::BinaryXor:
+                    case BinaryOperator::LogicalShiftLeft:
+                    case BinaryOperator::LogicalShiftRight:
+                        return CallKind621::Uint;
+                    case BinaryOperator::Add: {
+                        auto l = kindOf(bo.left());
+                        auto r = kindOf(bo.right());
+                        if (l == CallKind621::Int || r == CallKind621::Int)
+                            return CallKind621::Int;
+                        if (l == CallKind621::Uint && r == CallKind621::Uint)
+                            return CallKind621::Uint;
+                        if (l == CallKind621::Pending || r == CallKind621::Pending)
+                            return CallKind621::Pending;
+                        return CallKind621::Unknown;
+                    }
+                    default:
+                        return CallKind621::Unknown;
+                }
+            }
+            default:
+                return CallKind621::Unknown;
+        }
+    };
+    // The fixed point: a variable not settled yet reads Pending, which a
+    // store's join ignores; a store that reads Unknown or disagrees makes the
+    // variable Unknown.
+    for (auto& [sy, v] : st->stores)
+        st->kinds[sy] = CallKind621::Pending;
+    for (int it = 0; it < 16; it++) {
+        bool changed = false;
+        for (auto& [sy, v] : st->stores) {
+            if (st->kinds[sy] == CallKind621::Unknown)
+                continue;
+            CallKind621 j = CallKind621::Pending;
+            for (auto* e : v) {
+                auto k = st->kindOf(*e);
+                if (k == CallKind621::Pending)
+                    continue;
+                if (k == CallKind621::Unknown ||
+                    (j != CallKind621::Pending && j != k)) {
+                    j = CallKind621::Unknown;
+                    break;
+                }
+                j = k;
+            }
+            if (j != st->kinds[sy]) {
+                st->kinds[sy] = j;
+                changed = true;
+            }
+        }
+        if (!changed)
+            break;
+    }
+    for (auto& [sy, k] : st->kinds)
+        if (k == CallKind621::Pending)
+            k = CallKind621::Unknown;
+    if (retKind) {
+        auto it = sub.returnValVar
+                      ? st->kinds.find((const Symbol*)sub.returnValVar)
+                      : st->kinds.end();
+        *retKind = it == st->kinds.end() || st->poisoned.count(it->first)
+                       ? CallKind621::Unknown
+                       : it->second;
+    }
+    return [st](const Expression& e) {
+        auto k = st->kindOf(e);
+        return k == CallKind621::Pending ? CallKind621::Unknown : k;
+    };
+}
+
 static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
-                                      int32_t* selWidth = nullptr) {
+                                      int32_t* selWidth = nullptr,
+                                      bool model621 = true,
+                                      bool* by621 = nullptr) {
     ConstCallEnc enc = ConstCallEnc::Uint;
     if (selWidth)
         *selWidth = 0;
+    // § constCallValueKind621 — the flow model, built once per call of this
+    // classifier (see the law above).
+    static const bool on621 = lawOn(621, "R11U621_CALLKIND_OFF");
+    if (by621)
+        *by621 = false;
+    std::function<CallKind621(const Expression&)> kind621;
+    // verifier fix R11V621_CLASSFN_OFF (v11u621) — a static function of a
+    // CLASS is not folded by golden at all (v11u621 S s22: the param_assign
+    // keeps the func_call); the model stays off there (the base's bytes).
+    static const bool cls621 = fixOn(621, "R11V621_CLASSFN_OFF");
+    const bool inClass621 =
+        cls621 && sub.getParentScope() &&
+        sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType;
+    CallKind621 rk621 = CallKind621::Unknown;
+    if (on621 && model621 && !inClass621 &&
+        sub.getReturnType().isPredefinedInteger())
+        kind621 = callKindModel621(sub, &rk621);
+    // verifier fix R11V621_RETJOIN_OFF (v11u621) — the call takes the kind
+    // every store to the return variable (`<f> = <e>;` and `return <e>;`)
+    // agrees on; when they do not agree, or one is not modelled, the law
+    // abstains and the base's shape arms decide, return form included
+    // (golden v11u621 B b01, b03, b07: the executed return decides; B
+    // b26-b35: a returned comparison, concatenation or `->` the base left
+    // UINT and the assignment-form arm would make another wrong constant).
+    static const bool retjoin621 = on621 && fixOn(621, "R11V621_RETJOIN_OFF");
+    if (retjoin621 && kind621) {
+        if (rk621 == CallKind621::Int || rk621 == CallKind621::Uint) {
+            lawTrace(621, "§ constCallValueKind621",
+                     std::string(sub.name) +
+                         (rk621 == CallKind621::Int ? " INT" : " UINT"));
+            if (by621)
+                *by621 = true;
+            return rk621 == CallKind621::Int ? ConstCallEnc::Int
+                                             : ConstCallEnc::Uint;
+        }
+        kind621 = nullptr;
+    }
     // § ternArmEncKeeps533 (r11u533, R11U533_TERNARMENC_OFF; grid
     // tools/probe/r11u533repro/cases/TE) — UHDM v1.88's vpiConditionOp arm
     // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:5150-5200)
@@ -10472,6 +10720,26 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
     };
     auto classify = [&](const Expression& rhs) {
         auto& se = stripImplicitConv(rhs);
+        // § constCallValueKind621 — a value whose flowed kind the model knows
+        // takes it; Unknown keeps the shape arms below.
+        if (kind621 &&
+            (se.kind == ExpressionKind::BinaryOp ||
+             se.kind == ExpressionKind::UnaryOp ||
+             se.kind == ExpressionKind::NamedValue ||
+             se.kind == ExpressionKind::ElementSelect ||
+             se.kind == ExpressionKind::IntegerLiteral)) {
+            auto k621 = kind621(se);
+            if (k621 == CallKind621::Int || k621 == CallKind621::Uint) {
+                lawTrace(621, "§ constCallValueKind621",
+                         std::string(sub.name) +
+                             (k621 == CallKind621::Int ? " INT" : " UINT"));
+                if (by621)
+                    *by621 = true;
+                enc = k621 == CallKind621::Int ? ConstCallEnc::Int
+                                               : ConstCallEnc::Uint;
+                return;
+            }
+        }
         // A REPLICATION is a concat in ExprEval's eyes (vpiConcatOp /
         // vpiMultiConcatOp share the `{`-shaped BIN-at-own-width arm), so a
         // body whose return assignment is `{N{x}}` folds BIN at the RETURN
@@ -10489,7 +10757,19 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
             enc = ternArmEnc533(se);
         else if (se.kind == ExpressionKind::BinaryOp) {
             auto bop = se.as<BinaryExpression>().op;
-            if (OpInfo::isComparison(bop) || bop == BinaryOperator::LogicalAnd ||
+            // § constCallValueKind621 — `&&` and `||` are not in the
+            // boolean-BIN set: golden reads `f = x && 1` and `return x && 1`
+            // UINT:1 for a logic, a bit and an int return alike (FL l07a/r,
+            // b07a/r, i07a/r, l08a/r), the reading § constCallFoldAdjustSize63
+            // already measured on its own arm.
+            if ((bop == BinaryOperator::LogicalAnd ||
+                 bop == BinaryOperator::LogicalOr) &&
+                on621) {
+                lawTrace(621, "§ constCallValueKind621",
+                         std::string(sub.name) + " logical UINT");
+                enc = ConstCallEnc::Uint;
+            }
+            else if (OpInfo::isComparison(bop) || bop == BinaryOperator::LogicalAnd ||
                 bop == BinaryOperator::LogicalOr ||
                 bop == BinaryOperator::LogicalImplication ||
                 bop == BinaryOperator::LogicalEquivalence)
@@ -10545,10 +10825,64 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
     // A `return <expr>;` body carries no assignment to the return var, so the
     // visitor above never sees it; classify the TERNARY case here (the only
     // encoding ExprEval forces regardless of the branch expressions).
+    // verifier fix R11V621_RETJOIN_OFF (v11u621) — where the model does not
+    // decide, the return form keeps the base's arms but for ONE shape: the
+    // only store to a four-state packed return (logic / reg, not bit, not a
+    // predefined integer) is `return <a> <cmp> <b>;` with an ordered or
+    // logical-equality operator: golden folds it BIN at the return's width
+    // as the assignment form (v11u621 P p06, p09, p10, p12, p14; FL l02r),
+    // while a bit return reads BIN at ONE bit (P p13) and `===` / `==?`
+    // stay calls (P p15, p16): residues, the base's bytes.
+    int nRetStores621 = 0;
+    bool cmpRet621 = false;
+    if (retjoin621 && model621) {
+        auto& rty = sub.getReturnType();
+        cmpRet621 = rty.isIntegral() && rty.isFourState() &&
+                    !rty.isPredefinedInteger() && !rty.isEnum();
+        if (cmpRet621)
+            body557(sub).visit(makeVisitor(
+                [&](auto& v, const ReturnStatement& r) {
+                    if (r.expr)
+                        nRetStores621++;
+                    v.visitDefault(r);
+                },
+                [&](auto& v, const AssignmentExpression& a) {
+                    auto& l = stripImplicitConv(a.left());
+                    if (sub.returnValVar && l.kind == ExpressionKind::NamedValue &&
+                        &l.as<NamedValueExpression>().symbol ==
+                            (const Symbol*)sub.returnValVar)
+                        nRetStores621++;
+                    v.visitDefault(a);
+                }));
+    }
+    auto cmpOp621 = [](const Expression& e) {
+        if (e.kind != ExpressionKind::BinaryOp)
+            return false;
+        switch (e.as<BinaryExpression>().op) {
+            case BinaryOperator::Equality:
+            case BinaryOperator::Inequality:
+            case BinaryOperator::LessThan:
+            case BinaryOperator::LessThanEqual:
+            case BinaryOperator::GreaterThan:
+            case BinaryOperator::GreaterThanEqual:
+                return true;
+            default:
+                return false;
+        }
+    };
     body557(sub).visit(makeVisitor([&](auto& v, const ReturnStatement& r) {
         if (r.expr) {
             auto& re = stripImplicitConv(*r.expr);
-            if (re.kind == ExpressionKind::ConditionalOp)
+            // § constCallValueKind621 — the return form folds as the
+            // assignment form does (FR: twelve pairs): every shape.
+            if (on621 && model621 && !retjoin621)
+                classify(re);
+            else if (cmpRet621 && nRetStores621 == 1 && cmpOp621(re)) {
+                lawTrace(621, "§ constCallValueKind621",
+                         std::string(sub.name) + " return cmp");
+                classify(re);
+            }
+            else if (re.kind == ExpressionKind::ConditionalOp)
                 enc = ternArmEnc533(re);
             // § selCallBin — `return <select>;` carries no assignment to the
             // return var either, so classify it here (only this shape; the
@@ -10835,8 +11169,79 @@ public:
     // the function's return type — governs the inlined fold.
     const Expression* resultSource() const { return topRetSrc; }
 
+    // verifier fix R11V621_DIGITS_OFF (v11u621) — the replay of `for`,
+    // `while` and `repeat` loops, of increments, of element stores to and
+    // reads of a local unpacked array and of `**`, used only by
+    // § constCallValueKind621's digit check (off for every other caller:
+    // their bytes do not move).
+    bool ext621 = false;
+
 private:
     std::map<const Symbol*, int64_t> env;
+    std::map<std::pair<const Symbol*, int64_t>, int64_t> arr621;
+    int64_t steps621 = 0;
+    // an element of a local unpacked array: the array's symbol, or null
+    static const Symbol* arrSym621(const Expression& e) {
+        if (e.kind != ExpressionKind::ElementSelect)
+            return nullptr;
+        auto& b = stripImplicitConv(e.as<ElementSelectExpression>().value());
+        if (b.kind != ExpressionKind::NamedValue || !b.type ||
+            !b.type->isUnpackedArray())
+            return nullptr;
+        auto& sy = b.as<NamedValueExpression>().symbol;
+        return sy.kind == SymbolKind::Variable ? &sy : nullptr;
+    }
+    // a statement or step expression: a plain store or an increment
+    bool sideEffect621(const Expression& e0) {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind == ExpressionKind::Assignment) {
+            auto& asn = e.as<AssignmentExpression>();
+            if (asn.isCompound())
+                return false;
+            auto& lhs = stripImplicitConv(asn.left());
+            auto v = evalExpr(asn.right());
+            if (!v)
+                return false;
+            if (lhs.kind == ExpressionKind::NamedValue) {
+                auto& tsym = lhs.as<NamedValueExpression>().symbol;
+                env[&tsym] = *v;
+                if (&tsym == retVar)
+                    retSrc = &asn.right();
+                return true;
+            }
+            if (auto* as = arrSym621(lhs)) {
+                auto ix = evalExpr(lhs.as<ElementSelectExpression>().selector());
+                if (!ix)
+                    return false;
+                arr621[{as, *ix}] = *v;
+                return true;
+            }
+            return false;
+        }
+        if (e.kind == ExpressionKind::UnaryOp) {
+            auto& uo = e.as<UnaryExpression>();
+            auto& opd = stripImplicitConv(uo.operand());
+            if (opd.kind != ExpressionKind::NamedValue)
+                return false;
+            auto it = env.find(&opd.as<NamedValueExpression>().symbol);
+            if (it == env.end())
+                return false;
+            switch (uo.op) {
+                case UnaryOperator::Preincrement:
+                case UnaryOperator::Postincrement:
+                    it->second++;
+                    return true;
+                case UnaryOperator::Predecrement:
+                case UnaryOperator::Postdecrement:
+                    it->second--;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        return false;
+    }
+    bool loopTick621() { return ++steps621 <= 100000; }
     const Symbol* retVar = nullptr;
     const Expression* retSrc = nullptr;
     const Expression* topRetSrc = nullptr;
@@ -10861,6 +11266,8 @@ private:
             return std::nullopt;
         }
         auto savedEnv = env;
+        auto savedArr = arr621;
+        arr621.clear();
         auto* savedRet = retVar;
         auto* savedSrc = retSrc;
         env.clear();
@@ -10895,6 +11302,7 @@ private:
         if (depth == 1 && !bad)
             topRetSrc = retSrc;
         env = savedEnv;
+        arr621 = savedArr;
         retVar = savedRet;
         retSrc = savedSrc;
         depth--;
@@ -10929,6 +11337,11 @@ private:
             }
             case StatementKind::ExpressionStatement: {
                 auto& e = st.as<ExpressionStatement>().expr;
+                if (ext621) {
+                    if (!sideEffect621(e))
+                        bad = true;
+                    return;
+                }
                 if (e.kind != ExpressionKind::Assignment) {
                     bad = true;
                     return;
@@ -10964,6 +11377,79 @@ private:
                     bad = true;
                 return;
             }
+            case StatementKind::ForLoop: {
+                if (!ext621)
+                    break;
+                auto& fl = st.as<ForLoopStatement>();
+                for (auto* lv : fl.loopVars) {
+                    auto* in = lv->getInitializer();
+                    auto v = in ? evalExpr(*in) : std::nullopt;
+                    if (!v) {
+                        bad = true;
+                        return;
+                    }
+                    env[lv] = *v;
+                }
+                for (auto* in : fl.initializers)
+                    if (!sideEffect621(*in)) {
+                        bad = true;
+                        return;
+                    }
+                if (!fl.stopExpr) {
+                    bad = true;
+                    return;
+                }
+                while (true) {
+                    auto c = evalExpr(*fl.stopExpr);
+                    if (!c || !loopTick621()) {
+                        bad = true;
+                        return;
+                    }
+                    if (*c == 0)
+                        return;
+                    evalStmt(fl.body, returned);
+                    if (bad || returned)
+                        return;
+                    for (auto* sx : fl.steps)
+                        if (!sideEffect621(*sx)) {
+                            bad = true;
+                            return;
+                        }
+                }
+            }
+            case StatementKind::WhileLoop: {
+                if (!ext621)
+                    break;
+                auto& wl = st.as<WhileLoopStatement>();
+                while (true) {
+                    auto c = evalExpr(wl.cond);
+                    if (!c || !loopTick621()) {
+                        bad = true;
+                        return;
+                    }
+                    if (*c == 0)
+                        return;
+                    evalStmt(wl.body, returned);
+                    if (bad || returned)
+                        return;
+                }
+            }
+            case StatementKind::RepeatLoop: {
+                if (!ext621)
+                    break;
+                auto& rl = st.as<RepeatLoopStatement>();
+                auto n = evalExpr(rl.count);
+                if (!n || *n < 0 || *n > 100000) {
+                    bad = true;
+                    return;
+                }
+                for (int64_t i = 0; i < *n; i++) {
+                    evalStmt(rl.body, returned);
+                    if (bad || returned)
+                        return;
+                }
+                return;
+            }
             case StatementKind::Conditional: {
                 auto& cs = st.as<ConditionalStatement>();
                 if (cs.conditions.size() != 1 || cs.conditions[0].pattern) {
@@ -10982,9 +11468,9 @@ private:
                 return;
             }
             default:
-                bad = true;
-                return;
+                break;
         }
+        bad = true;
     }
 
     std::optional<int64_t> evalExpr(const Expression& e) {
@@ -11006,6 +11492,19 @@ private:
                     return it->second;
                 if (sym.kind == SymbolKind::Parameter)
                     return srlgWord(sym.as<ParameterSymbol>().getValue());
+                break;
+            }
+            case ExpressionKind::ElementSelect: {
+                if (!ext621)
+                    break;
+                if (auto* as = arrSym621(e)) {
+                    auto ix = evalExpr(e.as<ElementSelectExpression>().selector());
+                    if (!ix)
+                        break;
+                    auto it = arr621.find({as, *ix});
+                    if (it != arr621.end())
+                        return it->second;
+                }
                 break;
             }
             case ExpressionKind::UnaryOp: {
@@ -11111,6 +11610,14 @@ private:
                         if (ur >= 64)
                             break;
                         return (int64_t)(ul << ur);
+                    case BinaryOperator::Power: {
+                        if (!ext621 || *r < 0 || *r > 64)
+                            break;
+                        uint64_t pw = 1;
+                        for (int64_t i = 0; i < *r; i++)
+                            pw *= ul;
+                        return (int64_t)pw;
+                    }
                     default:
                         break;
                 }
@@ -27664,8 +28171,43 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // up front: a select-returning body overrides the
                             // param-width arms below with the SELECT's width.
                             int32_t selW9 = 0;
+                            bool by621 = false;
                             ConstCallEnc encPre9 =
-                                constCallEncoding(*csub9, &selW9);
+                                constCallEncoding(*csub9, &selW9, true, &by621);
+                            // verifier fix R11V621_DIGITS_OFF (v11u621) —
+                            // § constCallValueKind621 changes the KIND only;
+                            // the digits are slang's value at the declared
+                            // types, golden's are the unmasked 64-bit word
+                            // that flowed (v11u621 O o02 `t = x * 1000000000`
+                            // INT:3000000000; o04 `int unsigned` return
+                            // `x - 5` INT:-2; T bit8_negmul through a
+                            // `bit [7:0]` local INT:-9).  The kind is taken
+                            // only where Surelog's replay of the call
+                            // (SrlgFold) gives the very value we write;
+                            // elsewhere the law abstains.
+                            if (by621 && fixOn(621, "R11V621_DIGITS_OFF")) {
+                                SrlgFold df621;
+                                df621.ext621 = true;
+                                auto dv621 = df621.call(
+                                    *csub9,
+                                    icc9.as<CallExpression>().arguments());
+                                // the digits the writer below prints
+                                // against the word golden prints (INT
+                                // signed, UINT unsigned)
+                                bool ok621 =
+                                    dv621 &&
+                                    iv9.toString(LiteralBase::Decimal, false) ==
+                                        (encPre9 == ConstCallEnc::Int
+                                             ? std::to_string(*dv621)
+                                             : std::to_string((uint64_t)*dv621));
+                                if (!ok621) {
+                                    lawTrace(621, "§ constCallValueKind621",
+                                             std::string(csub9->name) +
+                                                 " digits abstain");
+                                    encPre9 = constCallEncoding(
+                                        *csub9, &selW9, false);
+                                }
+                            }
                             bool selBin9 =
                                 encPre9 == ConstCallEnc::SelBin && selW9 > 0;
                             // A RANGED-UNTYPED localparam const-call fold

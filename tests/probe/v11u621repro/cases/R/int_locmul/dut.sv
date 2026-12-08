@@ -1,0 +1,8 @@
+module top();
+  typedef int int_t;
+  typedef enum int {A=0,B=21,C=22} e_t;
+  function int f(input integer x);
+    integer t; t = x * 7; f = t;
+  endfunction
+  localparam P = f(3);
+endmodule

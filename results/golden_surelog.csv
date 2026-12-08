@@ -361,8 +361,8 @@ ConstFuncDefaultArg,default,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDefa
 ConstFuncDefaultArg,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDefaultArg/dut.sv:10:52: error: reference to non-constant variable 'x' is not allowed in a constant expre,,
 ConstFuncDisable,default,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDisable/dut.sv:45:26: error: disable statement must specify a task or block name,,
 ConstFuncDisable,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstFuncDisable/dut.sv:45:26: error: disable statement must specify a task or block name,,
-ConstFuncNegRangeArray,default,CMP_NOTEQUAL,decompile:,,
-ConstFuncNegRangeArray,testflags,CMP_NOTEQUAL,decompile:,,
+ConstFuncNegRangeArray,default,CMP_EQUAL,,,equal
+ConstFuncNegRangeArray,testflags,CMP_EQUAL,,,equal
 ConstHighConn,default,SLANG_REJECT,third_party/Surelog/tests/ConstHighConn/dut.sv:7:13: error: expression is not assignable,,
 ConstHighConn,testflags,SLANG_REJECT,third_party/Surelog/tests/ConstHighConn/dut.sv:7:13: error: expression is not assignable,,
 ConstPort,default,CMP_EQUAL,,,equal

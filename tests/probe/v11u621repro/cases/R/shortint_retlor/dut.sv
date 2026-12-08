@@ -1,0 +1,8 @@
+module top();
+  typedef int int_t;
+  typedef enum int {A=0,B=21,C=22} e_t;
+  function shortint f(input integer x);
+    return x || 0;
+  endfunction
+  localparam P = f(3);
+endmodule
