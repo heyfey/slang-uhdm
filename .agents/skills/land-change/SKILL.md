@@ -68,6 +68,22 @@ building:
   verification round on that axis; do not patch it form by form at
   landing. (On pass 583 this sample found five such cells in 54 after an
   accepting verification with three fixes.)
+- Read the held-out cells by the list of ALL objects of the database,
+  in both modes, not only by the walk: a law that replaces an object and
+  leaves the old one in the serializer writes a file golden does not
+  write, and neither comparator nor a dump shows it. Build
+  `tools/probe/r11u608repro/idlist.cpp` against the pinned UHDM once;
+  `IDLIST=<idlist> python3 tools/probe/v11u608repro/bin/idnew.py
+  <golden> <base> <patched>` prints every object key (kind, name, line,
+  parent kind) the patched database has more often than golden and the
+  base both: it prints nothing, or the patch goes back (the user's
+  decision; pass 617 went back for three to five leftover objects in
+  every cell its laws fired in).
+- What sends a patch back is a cell that is further from golden than the
+  base wrote it. A cell the law leaves at the base's bytes, or moves
+  toward golden without reaching it, is a residue: name it in the
+  verifier's README and in the commit message and land (the user's
+  decision: a residue no worse than the base does not hold a landing).
 - The commit message says what the held-out grid read (coverage per law,
   cells right before and wrong after: 0) and what the rerun pairs showed.
 
@@ -100,6 +116,12 @@ control (the previous landing's sweep directory; on a machine that has none,
 sweep HEAD once first: that sweep is the control):
 
     for c in surelog uhdm2rtlil downstream; do bash tools/probe/r10oth4repro/byteverify.sh /tmp/int<N>/$c /tmp/<control>/$c | tail -n 2; done
+
+A row whose bytes moved and whose verdict did not (equal before and
+after, or open before and after) is read against golden before and after
+the patch, by the all-objects list above and by `uhdm-strictcmp --parent
+2` (the parent of every object, which the gate does not compare): the
+count of differences from golden does not rise in either reading.
 
 Every mover must be one the pass predicted by name. An unpredicted mover is
 attributed before anything lands: `uhdm-dump` both databases, strip the work
