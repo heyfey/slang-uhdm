@@ -2945,10 +2945,10 @@ typaram_reimport_func_local,default,CMP_EQUAL,,,equal
 typaram_reimport_func_local,testflags,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,testflags,CMP_EQUAL,,,equal
-typaram_struct_array_elem_read,default,CMP_NOTEQUAL,decompile:,,
-typaram_struct_array_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
-typaram_struct_array_pattern_write,default,CMP_NOTEQUAL,decompile:,,
-typaram_struct_array_pattern_write,testflags,CMP_NOTEQUAL,decompile:,,
+typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
+typaram_struct_array_elem_read,testflags,CMP_EQUAL,,,equal
+typaram_struct_array_pattern_write,default,CMP_EQUAL,,,equal
+typaram_struct_array_pattern_write,testflags,CMP_EQUAL,,,equal
 typaram_typedef_2d,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
 typaram_typedef_2d,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
 type_param_override_elem_sel,default,CMP_EQUAL,,,equal
@@ -3027,8 +3027,8 @@ typeparam_default_twin_inst,default,CMP_NOTEQUAL,decompile:,,
 typeparam_default_twin_inst,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_genscope_struct,default,CMP_NOTEQUAL,decompile:,,
 typeparam_genscope_struct,testflags,CMP_NOTEQUAL,decompile:,,
-typeparam_nested_member_port_actual,default,CMP_NOTEQUAL,decompile:,,
-typeparam_nested_member_port_actual,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
+typeparam_nested_member_port_actual,testflags,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,default,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,testflags,CMP_EQUAL,,,equal
 typeparam_port_bits_localparam,default,CMP_NOTEQUAL,decompile:,,
@@ -3049,8 +3049,8 @@ TypeParameterAsPortTypeWithLogic,default,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogic,testflags,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogicAnonymous,default,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithLogicAnonymous,testflags,CMP_EQUAL,,,equal
-TypeParameterAsPortTypeWithStruct,default,CMP_NOTEQUAL,decompile:,,
-TypeParameterAsPortTypeWithStruct,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParameterAsPortTypeWithStruct,default,CMP_EQUAL,,,equal
+TypeParameterAsPortTypeWithStruct,testflags,CMP_EQUAL,,,equal
 uarr_out_port,default,CMP_EQUAL,,,equal
 uarr_out_port,testflags,CMP_EQUAL,,,equal
 ucsbece154b_victim_cache,default,CMP_EQUAL,,,equal

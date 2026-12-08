@@ -2139,6 +2139,92 @@ inline const TypeParameterSymbol* portTypeParam(const Symbol& internal) {
     return nullptr;
 }
 
+// § tpPkgBound620 (r11u620) — THE PACKAGE TYPE A TYPE PARAMETER'S NAMED
+// OVERRIDE BINDS.  Surelog v1.95 (b12f15bcdd, CompileType.cpp
+// bindInstanceTypeParam) compiles a declaration written with a type
+// parameter's name against the INSTANCE's own overridden type parameters
+// (ModuleInstance::getTypeParams, which DesignElaboration fills from a named
+// `.T(x)` and a positional data-type actual) and, when the bound typespec is
+// self-contained (owned by a package, or a `::` name with no owner), takes a
+// clone of it instead of the definition's default.  Golden (grid
+// tests/probe/r11u620repro/cases/P; residues tools/probe/r11u620repro/cases/P): a named override with a package typedef
+// binds (p01, p08, p09, p12, p13); a positional one does not (p03: the
+// Parameter Surelog builds for it holds no package-owned typespec); a $unit
+// (p04), module-local (p05), builtin (p06) or class-scoped (p14) actual does
+// not; a default (p07) is not an override.  The override is followed through
+// a relay `.T(T)` of an enclosing instance's type parameter (r11u291 TB/b24,
+// v11u547 TR/r1) and through packed dimensions written in the actual, which
+// Surelog's compile of the actual drops (`.T(pk::w_t [1:0])` binds `w_t`,
+// r11u291 TB/b02).  Returns the package typedef, or null.
+inline const TypeAliasType* tpPkgBound620(const TypeParameterSymbol& tp) {
+    if (!tp.isOverridden() || tp.isLocalParam())
+        return nullptr;
+    auto* sc = tp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    auto& body = sc->asSymbol().as<InstanceBodySymbol>();
+    const syntax::SyntaxNode* hs =
+        body.parentInstance ? body.parentInstance->getSyntax() : nullptr;
+    const syntax::SyntaxNode* hi = hs ? (const syntax::SyntaxNode*)hs->parent : nullptr;
+    if (!hi || hi->kind != syntax::SyntaxKind::HierarchyInstantiation)
+        return nullptr;
+    auto* pv = hi->as<syntax::HierarchyInstantiationSyntax>().parameters;
+    if (!pv)
+        return nullptr;
+    bool named = false;
+    for (auto* pa : pv->parameters)
+        if (pa && pa->kind == syntax::SyntaxKind::NamedParamAssignment &&
+            pa->as<syntax::NamedParamAssignmentSyntax>().name.valueText() == tp.name)
+            named = true;
+    if (!named)
+        return nullptr;
+    const Type* t = &tp.getTypeAlias().as<TypeAliasType>().targetType.getType();
+    for (int guard = 0; t && guard < 32; guard++) {
+        if (t->kind == SymbolKind::PackedArrayType) {
+            t = &t->as<PackedArrayType>().elementType;
+            continue;
+        }
+        if (t->kind != SymbolKind::TypeAlias)
+            return nullptr;
+        auto& ta = t->as<TypeAliasType>();
+        auto* ps = ta.getParentScope();
+        if (!ps)
+            return nullptr;
+        if (auto* f = ps->find(ta.name); f && f->kind == SymbolKind::TypeParameter &&
+                                         &f->as<TypeParameterSymbol>().getTypeAlias() == (const Type*)&ta) {
+            // § tpRelayNamedOnly620v (v11u620, R11V620_RELAYPOS_OFF) — a relay
+            // `.T(T)` of an enclosing parameter that its own instantiation
+            // OVERRIDES binds only when that override binds (named, package):
+            // golden keeps the default under a relay of a positional
+            // `mid #(pk::s_t)` (tests/probe/v11u620repro/cases/N n11, logic_var
+            // `work@dut.u.k.r`) and binds under a named one (n12) and under an
+            // enclosing DEFAULT `parameter type T = pk::s_t` (n13).
+            auto& etp = f->as<TypeParameterSymbol>();
+            if (etp.isOverridden() && !etp.isLocalParam() &&
+                fixOn(620, "R11V620_RELAYPOS_OFF"))
+                return tpPkgBound620(etp);
+            t = &ta.targetType.getType();
+            continue;
+        }
+        if (ps->asSymbol().kind == SymbolKind::Package)
+            return &ta;
+        // § tpLocalAliasOfPkg620v (v11u620, R11V620_LOCALALIAS_OFF) — a
+        // typedef of the instantiating module or of `$unit` that ALIASES a
+        // package typedef (`typedef pk::s_t m_t; .T(m_t)`) binds that package
+        // typedef: golden's port and signal take `pk::s_t` (struct_net) and
+        // the bare `d_t` copy exactly as for `.T(pk::s_t)` (v11u620 cases H
+        // h09s / h09d / h11s against h03s, a module-local typedef WRITTEN with
+        // its own type, which does not bind).
+        if (ta.targetType.getType().kind == SymbolKind::TypeAlias &&
+            fixOn(620, "R11V620_LOCALALIAS_OFF")) {
+            t = &ta.targetType.getType();
+            continue;
+        }
+        return nullptr;
+    }
+    return nullptr;
+}
+
 // § pkgBodyCallNeverListsOnHolder20 — does the BARE name of this package
 // subroutine actually resolve to a package subroutine of that name FROM this
 // scope?  That is the question Surelog's own resolver answers before a module

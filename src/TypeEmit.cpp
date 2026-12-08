@@ -12184,7 +12184,24 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         // type: PackageTypeParam's `input TYPE_PARAMETER input_struct` uses the
         // parameter's own `new_package::zzz` DEFAULT and stays a struct_net in
         // every view.
-        if (auto* tpp9 = portTypeParam(internal); tpp9 && tpp9->isOverridden()) {
+        // § tpSigPkgOvrIsNet620 (r11u620, R11U620_TPNET_OFF) — not when the
+        // override names a PACKAGE type by name (tpPkgBound620): Surelog
+        // v1.95 compiles the port's type against the instance, gets the bound
+        // struct_typespec, and its member scan makes the port a struct_net like
+        // any `pk::s_t` port (grid tests/probe/r11u620repro/cases/S).  An
+        // INTERFACE's own port abstains: golden's struct_net there is built
+        // by the interface's port path, which ours does not take (residue
+        // tools/probe/r11u620repro/cases/X x12).
+        auto modBody620 = [](const TypeParameterSymbol& tp) {
+            auto* sc = tp.getParentScope();
+            return sc && sc->asSymbol().kind == SymbolKind::InstanceBody &&
+                   sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                       DefinitionKind::Module;
+        };
+        if (auto* tpp9 = portTypeParam(internal);
+            tpp9 && tpp9->isOverridden() &&
+            !(tpPkgBound620(*tpp9) && modBody620(*tpp9) &&
+              lawOn(620, "R11U620_TPNET_OFF"))) {
             auto* v = s.MakeStruct_var();
             v->VpiVisibility(1);
             return v;
@@ -39498,6 +39515,17 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
          (lct.isIntegral() && lct.isFourState())) &&
         portTypeParam(sym) && portTypeParam(sym)->isOverridden() &&
         !tpDefaultIsPackedStruct547(*portTypeParam(sym)) &&
+        // § tpArrPkgOvrIsNet620 (r11u620, R11U620_TPARRNET_OFF) — a named
+        // override with a PACKAGE type (tpPkgBound620) is compiled to the
+        // bound typespec by Surelog v1.95 (CompileType.cpp
+        // bindInstanceTypeParam, b12f15bcdd), so the member scan runs on it
+        // and the array is decided as a `pk::s_t a [N]` one is (grid
+        // tests/probe/r11u620repro/cases/A a01 struct net; residue
+        // tools/probe/r11u620repro/cases/A a02: a vector
+        // element keeps the variable, elabSignal's member scan being the
+        // struct arm's only).
+        !(lct.kind == SymbolKind::PackedStructType && tpPkgBound620(*portTypeParam(sym)) &&
+          lawOn(620, "R11U620_TPARRNET_OFF")) &&
         lawOn(547, "R11U547_TPARRVAR_OFF") &&
         // v11u547: a net keyword keeps the net (NetlistElaboration.cpp:2206
         // `netKeyword != slNoType` -> isNet; golden TA d06 `wire T w [1:0]`

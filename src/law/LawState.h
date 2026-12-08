@@ -1867,4 +1867,14 @@ inline std::unordered_set<const void*>& patIpsBase623() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 620
+// § tpPortBindsPkgOvr620 (r11u620; UhdmExporter::tpPkgBoundTs620) — the copy
+// of each listing typespec a type parameter's named package override binds:
+// listing object -> its bare copy (or the listing object itself, for a struct
+// / union / enum written with its body). One copy per listing object.
+inline std::map<const UHDM::typespec*, UHDM::typespec*>& tpBoundCopy620() {
+    static std::map<const UHDM::typespec*, UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

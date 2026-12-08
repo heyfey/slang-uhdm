@@ -1701,16 +1701,16 @@ TypeParamElab,default,CMP_EQUAL,,,equal
 TypeParamElab,testflags,CMP_EQUAL,,,equal
 TypeParamMemberAccess,default,CMP_NOTEQUAL,decompile:,,
 TypeParamMemberAccess,testflags,CMP_NOTEQUAL,decompile:,,
-TypeParamOverride,default,CMP_NOTEQUAL,decompile:,,
-TypeParamOverride,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParamOverride,default,CMP_EQUAL,,,equal
+TypeParamOverride,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 TypeParamPortBits,default,CMP_NOTEQUAL,decompile:,,
 TypeParamPortBits,testflags,CMP_NOTEQUAL,decompile:,,
 TypeParamRelayBitsScope,default,CMP_EQUAL,,,equal
 TypeParamRelayBitsScope,testflags,CMP_EQUAL,,,equal
 TypeParamRelayNameCapture,default,CMP_EQUAL,,,equal
 TypeParamRelayNameCapture,testflags,CMP_EQUAL,,,equal
-TypeParamSignalOverride,default,CMP_NOTEQUAL,decompile:,,
-TypeParamSignalOverride,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParamSignalOverride,default,CMP_EQUAL,,,equal
+TypeParamSignalOverride,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 TypespecBits,default,SLANG_REJECT,third_party/Surelog/tests/TypespecBits/dut.sv:7:20: error: cannot select range of [49:25] from 'logic[31:0]' [-Wrange-oob],,
 TypespecBits,testflags,SLANG_REJECT,third_party/Surelog/tests/TypespecBits/dut.sv:7:20: error: cannot select range of [49:25] from 'logic[31:0]' [-Wrange-oob],,
 TypespecExpr,default,CMP_EQUAL,,,equal

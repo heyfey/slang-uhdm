@@ -36,6 +36,32 @@ bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);
 // param_assign Rhs whose value § caFoldValueFollowsPa487 copies onto a
 // continuous assignment's UINT fold (a Rhs left at another face keeps the
 // fold's own value).
+// § tpListBareBound620 (r11u620) — is the named override of this type
+// parameter WRITTEN as a bare identifier (`.T(w_t)` through an import,
+// `.T(T)` relaying an enclosing type parameter)?  See the law at its use.
+static bool tpOvrWrittenBare620(const slang::ast::TypeParameterSymbol& tp) {
+    using namespace slang::ast;
+    auto* sc = tp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto& body = sc->asSymbol().as<InstanceBodySymbol>();
+    const slang::syntax::SyntaxNode* hs =
+        body.parentInstance ? body.parentInstance->getSyntax() : nullptr;
+    const slang::syntax::SyntaxNode* hi = hs ? (const slang::syntax::SyntaxNode*)hs->parent : nullptr;
+    if (!hi || hi->kind != slang::syntax::SyntaxKind::HierarchyInstantiation)
+        return false;
+    auto* pv = hi->as<slang::syntax::HierarchyInstantiationSyntax>().parameters;
+    if (!pv)
+        return false;
+    for (auto* pa : pv->parameters)
+        if (pa && pa->kind == slang::syntax::SyntaxKind::NamedParamAssignment) {
+            auto& np = pa->as<slang::syntax::NamedParamAssignmentSyntax>();
+            if (np.name.valueText() == tp.name)
+                return np.expr && np.expr->kind == slang::syntax::SyntaxKind::IdentifierName;
+        }
+    return false;
+}
+
 static std::set<const UHDM::any*>& dpReval487() {
     static std::set<const UHDM::any*> v;
     return v;
@@ -35192,6 +35218,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             else
                                 own617 = nullptr;
                         }
+                    // § tpListBareBound620 (r11u620, R11U620_TPLIST_OFF) — a
+                    // relay `.T(T)` of an enclosing parameter bound to a
+                    // package type lists Surelog v1.95's clone of the bound
+                    // type (bare `w_t`), not the package's object: golden
+                    // r11u291repro TB/b24 `work@dut.m.l.T` -> `w_t` while
+                    // `work@dut.m.T` (`.T(pk::w_t)`) -> `pk::w_t`.
+                    if (!own617)
+                        if (auto* ta620 = tpPkgBound620(tps);
+                            ta620 && tpOvrWrittenBare620(tps) &&
+                            lawOn(620, "R11U620_TPLIST_OFF"))
+                            if (auto* b620 = tpPkgBoundTs620(*ta620)) {
+                                lawTrace(620, "§ tpListBareBound620 relay", joinPath(prefix, tps.name));
+                                own617 = b620;
+                            }
                     rt->Actual_typespec(own617 ? own617 : e9->second);
                     tp->Typespec(rt);
                     typeParamElabTs[&tps] = own617 ? own617 : e9->second;
@@ -35241,6 +35281,24 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 else if (auto d9 = typedefTs.find((const Symbol*)&ta9);
                          d9 != typedefTs.end())
                     its = d9->second;
+                // § tpListBareBound620 (r11u620, R11U620_TPLIST_OFF) — the
+                // override written as a BARE name (`.T(w_t)` through an
+                // import) lists Surelog v1.95's clone of the bound type, which
+                // reads bare (`w_t`); a qualified `.T(pk::w_t)` lists the
+                // package's own object (golden r11u291repro TB/b08 against
+                // tests/probe/r11u620repro/cases/P p01).  Surelog's compile
+                // of the override in the parent finds the typedef through the
+                // import before UhdmWriter qualifies it
+                // (ElaborationStep.cpp ~1860, CompileType.cpp
+                // bindInstanceTypeParam).
+                if (its)
+                    if (auto* ta620 = tpPkgBound620(tps);
+                        ta620 && ta620 == &ta9 && tpOvrWrittenBare620(tps) &&
+                        lawOn(620, "R11U620_TPLIST_OFF"))
+                        if (auto* b620 = tpPkgBoundTs620(*ta620)) {
+                            lawTrace(620, "§ tpListBareBound620 import", joinPath(prefix, tps.name));
+                            its = b620;
+                        }
             }
             bool sharedPkgTs9 = its != nullptr;
             if (!its && ta9.getCanonicalType().kind == SymbolKind::EnumType) {

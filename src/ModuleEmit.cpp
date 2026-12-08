@@ -21827,6 +21827,386 @@ static bool hcKeepKind518(const UHDM::any* o) {
     }
 }
 
+UHDM::typespec* UhdmExporter::tpPkgBoundTs620(const TypeAliasType& ta) {
+    UHDM::typespec* ts = nullptr;
+    if (auto it = pkgTopTypedefTs.find(&ta); it != pkgTopTypedefTs.end())
+        ts = it->second;
+    else if (auto jt = typedefTs.find(&ta); jt != typedefTs.end())
+        ts = jt->second;
+    if (!ts)
+        return nullptr;
+    // Surelog clone_tree's the typespec its compile of the override holds,
+    // which is the listing object BEFORE UhdmWriter qualified its name: so
+    // the copy and every typespec on its Typedef_alias / element chain are
+    // named bare (`w_t`, the LAW S copy; `a_t -> b_t` for a typedef of a
+    // typedef, r11u284 A/a06_logic_typeovr; `row_t -> ... -> ut_e` for a
+    // packed array of a typedef, E/e01_typeovr; a typedef of a struct,
+    // A/a06_struct_typeovr), except a struct / union / enum typedef written
+    // with its body, which Surelog names qualified when it compiles it
+    // (`pk::s_t`, `pk::e_t`): that one is the listing object itself (the
+    // copy reads equal); a typedef of an enum typedef is a bare copy (P p15).
+    auto& memo620 = tpBoundCopy620();
+    std::string path620;
+    std::function<UHDM::typespec*(const UHDM::typespec*, int)> cp620 =
+        [&](const UHDM::typespec* src, int depth) -> UHDM::typespec* {
+        if (!src || depth > 16)
+            return (UHDM::typespec*)src;
+        if (auto m = memo620.find(src); m != memo620.end())
+            return m->second;
+        auto bare = [](std::string_view n) {
+            auto p = n.rfind("::");
+            return std::string(p == std::string_view::npos ? n : n.substr(p + 2));
+        };
+        UHDM::typespec* cp = nullptr;
+        auto k = src->UhdmType();
+        // The clone's members are clones too: their type links read
+        // `a_t.x` where the listing's read `pk::a_t.x`.
+        auto members620 = [&](UHDM::VectorOftypespec_member* ms,
+                              UHDM::typespec* owner) -> UHDM::VectorOftypespec_member* {
+            if (!ms)
+                return ms;
+            auto* out = s.MakeTypespec_memberVec();
+            for (auto* m0 : *ms) {
+                auto* m = s.MakeTypespec_member();
+                m->VpiName(m0->VpiName());
+                m->VpiParent(owner);
+                m->VpiFile(m0->VpiFile());
+                m->VpiLineNo(m0->VpiLineNo());
+                m->VpiColumnNo(m0->VpiColumnNo());
+                m->VpiEndLineNo(m0->VpiEndLineNo());
+                m->VpiEndColumnNo(m0->VpiEndColumnNo());
+                m->VpiRandType(m0->VpiRandType());
+                m->VpiRefFile(m0->VpiRefFile());
+                m->VpiRefLineNo(m0->VpiRefLineNo());
+                m->VpiRefColumnNo(m0->VpiRefColumnNo());
+                m->VpiRefEndLineNo(m0->VpiRefEndLineNo());
+                m->VpiRefEndColumnNo(m0->VpiRefEndColumnNo());
+                m->Default_value((UHDM::expr*)m0->Default_value());
+                if (auto* r0 = m0->Typespec()) {
+                    auto* r = s.MakeRef_typespec();
+                    r->VpiName(r0->VpiName());
+                    r->VpiFullName(std::string(owner->VpiName()) + "." +
+                                   std::string(m0->VpiName()));
+                    r->VpiParent(m);
+                    r->Actual_typespec((UHDM::typespec*)r0->Actual_typespec());
+                    m->Typespec(r);
+                }
+                out->push_back(m);
+            }
+            return out;
+        };
+        if (k == UHDM::uhdmenum_typespec) {
+            // a typedef of an enum typedef (grid P p15): a bare copy whose
+            // base and constants are the listing's
+            if (!src->Typedef_alias()) {
+                memo620[src] = (UHDM::typespec*)src;
+                return (UHDM::typespec*)src;
+            }
+            auto* a = (const UHDM::enum_typespec*)src;
+            auto* c = s.MakeEnum_typespec();
+            c->Enum_consts(a->Enum_consts());
+            if (auto* b0 = a->Base_typespec()) {
+                auto* b = s.MakeRef_typespec();
+                b->VpiName(b0->VpiName());
+                b->VpiFullName(bare(src->VpiName()));
+                b->VpiParent(c);
+                b->Actual_typespec((UHDM::typespec*)b0->Actual_typespec());
+                c->Base_typespec(b);
+            }
+            cp = c;
+            cp->VpiName(bare(src->VpiName()));
+            cp->VpiFile(src->VpiFile());
+            cp->VpiLineNo(src->VpiLineNo());
+            cp->VpiColumnNo(src->VpiColumnNo());
+            cp->VpiEndLineNo(src->VpiEndLineNo());
+            cp->VpiEndColumnNo(src->VpiEndColumnNo());
+            cp->Instance(((UHDM::typespec*)src)->Instance());
+        } else if (k == UHDM::uhdmstruct_typespec || k == UHDM::uhdmunion_typespec) {
+            // a struct written with its body is the listing object (golden's
+            // clone of it reads equal: its member links carry no full name
+            // of their own); v11u305repro VT/vt21, a member typed by another
+            // package typedef, is the abstention
+            if (!src->Typedef_alias()) {
+                memo620[src] = (UHDM::typespec*)src;
+                return (UHDM::typespec*)src;
+            }
+            if (k == UHDM::uhdmstruct_typespec) {
+                auto* a = (const UHDM::struct_typespec*)src;
+                auto* c = s.MakeStruct_typespec();
+                c->VpiPacked(a->VpiPacked());
+                c->Members(((UHDM::struct_typespec*)a)->Members());
+                cp = c;
+            } else {
+                auto* a = (const UHDM::union_typespec*)src;
+                auto* c = s.MakeUnion_typespec();
+                c->VpiPacked(a->VpiPacked());
+                c->VpiTagged(a->VpiTagged());
+                c->Members(((UHDM::union_typespec*)a)->Members());
+                cp = c;
+            }
+            cp->VpiName(bare(src->VpiName()));
+            cp->VpiFile(src->VpiFile());
+            cp->VpiLineNo(src->VpiLineNo());
+            cp->VpiColumnNo(src->VpiColumnNo());
+            cp->VpiEndLineNo(src->VpiEndLineNo());
+            cp->VpiEndColumnNo(src->VpiEndColumnNo());
+            cp->Instance(((UHDM::typespec*)src)->Instance());
+            memo620[src] = cp;
+            if (k == UHDM::uhdmstruct_typespec)
+                ((UHDM::struct_typespec*)cp)
+                    ->Members(members620(((UHDM::struct_typespec*)src)->Members(), cp));
+            else
+                ((UHDM::union_typespec*)cp)
+                    ->Members(members620(((UHDM::union_typespec*)src)->Members(), cp));
+        } else if (src->VpiName().find("::") != std::string_view::npos) {
+            // § tpBoundBindsBaseCopy620v (v11u620, R11V620_BASECOPY_OFF) —
+            // the copy count.  For a package typedef of a type WITHOUT a
+            // range (`int`, `integer`, `byte`, `shortint`, `longint`,
+            // `int unsigned`, `time`, a scalar `bit` / `logic`, `real`,
+            // `shortreal`, `string`) golden holds one bare copy per bound
+            // PORT of the child (v11u620 K a01 one port: 1, a02 two ports: 2,
+            // a03 a port and a signal: 1, a04 two instances: 2, a05 two
+            // typedefs: 1 each, a06 a relay: 2) and binds a port or signal of
+            // the PARENT written `pk::x_t` to the listing object, where the
+            // base writes a bare copy (K a10, no type parameter: golden 0,
+            // base 2).  Beside the base's copies a minted one is one more
+            // than golden's file holds (lc620 k01 `typedef int x_t`, two
+            // parent ports, two child ports: golden 2, base 2, minted 3), so
+            // for these kinds the law binds a bare copy the base already
+            // wrote of the same listing object (parentless, the bare name,
+            // the listing's package and position, no alias: golden's copy
+            // carries none, lc620 u01) and mints one only when none exists.
+            // A typedef WITH a range is not bound to the base's copy: golden
+            // holds more copies there (lc620 k10 `bit [3:0]`, the same shape:
+            // golden 4, base 2, minted 3; binding would leave 2).  A typedef
+            // of a typedef (the listing is aliased) is the chain's walk
+            // below; a link of a chain (depth above 0) is golden's own object
+            // under its reference.
+            const UHDM::typespec* rng620 = nullptr;
+            bool atom620 = true;
+            if (k == UHDM::uhdmlogic_typespec)
+                atom620 = !((const UHDM::logic_typespec*)src)->Ranges();
+            else if (k == UHDM::uhdmbit_typespec)
+                atom620 = !((const UHDM::bit_typespec*)src)->Ranges();
+            else
+                switch (k) {
+                case UHDM::uhdmint_typespec: case UHDM::uhdminteger_typespec:
+                case UHDM::uhdmbyte_typespec: case UHDM::uhdmshort_int_typespec:
+                case UHDM::uhdmlong_int_typespec: case UHDM::uhdmstring_typespec:
+                case UHDM::uhdmtime_typespec: case UHDM::uhdmreal_typespec:
+                case UHDM::uhdmshort_real_typespec:
+                    break;
+                default:
+                    atom620 = false;
+                }
+            if (atom620 && depth == 0 && !src->Typedef_alias() &&
+                fixOn(620, "R11V620_BASECOPY_OFF")) {
+                std::string_view qn = src->VpiName();
+                std::string_view bn = qn.substr(qn.rfind("::") + 2);
+                auto* sin620 = ((UHDM::typespec*)src)->Instance();
+                s.ForEachObject(k, [&](UHDM::BaseClass* o) {
+                    auto* t = (const UHDM::typespec*)o;
+                    if (!rng620 && t != src && !t->VpiParent() && t->VpiName() == bn &&
+                        sin620 && t->Instance() &&
+                        t->Instance()->VpiName() == sin620->VpiName() &&
+                        t->VpiLineNo() == src->VpiLineNo() &&
+                        t->VpiColumnNo() == src->VpiColumnNo() &&
+                        t->VpiFile() == src->VpiFile() && !t->Typedef_alias())
+                        rng620 = t;
+                });
+            }
+            if (rng620) {
+                lawTrace(620, "§ tpBoundBindsBaseCopy620v", std::string(src->VpiName()));
+                memo620[src] = (UHDM::typespec*)rng620;
+                return (UHDM::typespec*)rng620;
+            } else {
+                cp = bareScalarTdCopyOfFresh16(src);
+                // ...and the base's design-final LAW S rebind, run after the
+                // law, binds the law's copy where it would mint its own for
+                // the same listing object (the element of `T r [2]`: v11u620
+                // W w04, r11u620 P p10; golden holds one bare `d_t`, with no
+                // alias, for the port and the element: golden 1, base 1,
+                // minted 2)
+                if (cp && depth == 0 && !src->Typedef_alias() &&
+                    fixOn(620, "R11V620_BASECOPY_OFF") &&
+                    !bareScalarTdCopy.count(src))
+                    bareScalarTdCopy[src] = cp;
+            }
+        } else if (k == UHDM::uhdmlogic_typespec) {
+            // a bare or anonymous link of the chain: copied so the links
+            // below it can take their bare copies
+            auto* a = (const UHDM::logic_typespec*)src;
+            auto* c = s.MakeLogic_typespec();
+            c->VpiVector(a->VpiVector());
+            c->VpiSigned(a->VpiSigned());
+            c->Ranges(((UHDM::logic_typespec*)a)->Ranges());
+            cp = c;
+        } else if (k == UHDM::uhdmbit_typespec) {
+            auto* a = (const UHDM::bit_typespec*)src;
+            auto* c = s.MakeBit_typespec();
+            c->VpiVector(a->VpiVector());
+            c->VpiSigned(a->VpiSigned());
+            c->Ranges(((UHDM::bit_typespec*)a)->Ranges());
+            cp = c;
+        }
+        if (cp && cp != src && k != UHDM::uhdmstruct_typespec &&
+            k != UHDM::uhdmunion_typespec && k != UHDM::uhdmenum_typespec) {
+            // § tpChainCopyLeafLine620v (v11u620, R11V620_LEAFLINE_OFF) — the
+            // bare copy of a typedef of a typedef stands at the LEAF type's
+            // declaration, as golden's listing object does (lc620 u18
+            // `typedef w_t a_t`: golden's `a_t` copies at `w_t`'s 3:11;
+            // v11u620 W w12 `typedef b_t c_t` over `typedef a_t b_t`: golden's
+            // `c_t` at `a_t`'s 1:21, where the base's two-level listing
+            // stands at its own line 1:46).
+            const UHDM::typespec* pos620 = src;
+            if (src->VpiName().find("::") != std::string_view::npos &&
+                fixOn(620, "R11V620_LEAFLINE_OFF"))
+                for (int g620 = 0; g620 < 16; ++g620) {
+                    const UHDM::typespec* nx = pos620->Typedef_alias()
+                                                   ? pos620->Typedef_alias()->Actual_typespec()
+                                                   : nullptr;
+                    // a LAW S bare copy (its alias bound later, or none yet):
+                    // its listing object, by the maps or by the package's
+                    // object of its name
+                    if (!nx && pos620->VpiName().find("::") == std::string_view::npos) {
+                        for (auto* m : {&bareScalarTdCopy, &bareScalarTdCopyNoAlias})
+                            for (auto& [k0, v0] : *m)
+                                if (v0 == pos620 && !nx)
+                                    nx = k0;
+                        if (auto* in0 = ((UHDM::typespec*)pos620)->Instance();
+                            !nx && in0 && in0->UhdmType() == UHDM::uhdmpackage)
+                            for (auto& [k0, v0] : pkgTopTypedefTs)
+                                if (!nx && v0 && v0 != pos620 &&
+                                    v0->UhdmType() == pos620->UhdmType() &&
+                                    v0->VpiName() == std::string(in0->VpiName()) + "::" +
+                                                         std::string(pos620->VpiName()))
+                                    nx = v0;
+                    }
+                    if (!nx || nx == pos620)
+                        break;
+                    pos620 = nx;
+                }
+            cp->VpiName(bare(src->VpiName()));
+            cp->VpiFile(pos620->VpiFile());
+            cp->VpiLineNo(pos620->VpiLineNo());
+            cp->VpiColumnNo(pos620->VpiColumnNo());
+            cp->VpiEndLineNo(pos620->VpiEndLineNo());
+            cp->VpiEndColumnNo(pos620->VpiEndColumnNo());
+            cp->Instance(((UHDM::typespec*)src)->Instance());
+        }
+        if (!cp) {
+            memo620[src] = (UHDM::typespec*)src;
+            return (UHDM::typespec*)src;
+        }
+        memo620[src] = cp;
+        auto ref620 = [&](const UHDM::ref_typespec* r0) -> UHDM::ref_typespec* {
+            if (!r0)
+                return nullptr;
+            const UHDM::typespec* t0 = r0->Actual_typespec();
+            if (!t0)
+                // a LAW S bare copy whose alias is bound later: its target
+                // is the listing object it copies
+                for (auto* m : {&bareScalarTdCopy, &bareScalarTdCopyNoAlias})
+                    for (auto& [k0, v0] : *m)
+                        if (v0 == src && !t0)
+                            t0 = k0;
+            if (!t0)
+                // ...or, bound nowhere yet, the package's object of its name
+                if (auto* in0 = ((UHDM::typespec*)src)->Instance();
+                    in0 && in0->UhdmType() == UHDM::uhdmpackage)
+                    for (auto& [k0, v0] : pkgTopTypedefTs)
+                        if (!t0 && v0 && v0 != src && v0->UhdmType() == src->UhdmType() &&
+                            v0->VpiName() == std::string(in0->VpiName()) + "::" +
+                                                 std::string(src->VpiName()))
+                            t0 = v0;
+            if (!t0)
+                return nullptr;
+            // § tpChainSkipsBareCopy620v (v11u620, R11V620_CHAINBARE_OFF) — a
+            // link that is itself a LAW S bare copy of a listing object (the
+            // base's package listing of `typedef b_t c_t` aliases the bare `b_t`
+            // copy) stands for the listing object it copies: golden's clone of
+            // `.T(pk::c_t)`, `typedef a_t b_t; typedef b_t c_t`, is
+            // c_t -> b_t -> a_t, one link per typedef (v11u620 W/w12; the walk
+            // through the copy wrote a second `b_t` link, `c_t.b_t.b_t`).
+            // The copy is recognised by its shape: a bare name whose own alias
+            // is bound to an object of the same name (the package's, or the
+            // base's own bare `b_t` at the typedef's line).  The base's copy
+            // already in the file is bound as it is, not copied again: a
+            // second `b_t` link beside it is one more `b_t` than golden's
+            // file holds (§ tpBoundBindsBaseCopy620v, the link's half).
+            // (an alias still unbound here is the listing object the copy
+            // was made from, as below)
+            auto aliasOf620 = [&](const UHDM::typespec* x) -> const UHDM::typespec* {
+                if (!x->Typedef_alias())
+                    return nullptr;
+                if (auto* a = x->Typedef_alias()->Actual_typespec())
+                    return a;
+                for (auto* m : {&bareScalarTdCopy, &bareScalarTdCopyNoAlias})
+                    for (auto& [k0, v0] : *m)
+                        if (v0 == x)
+                            return k0;
+                return nullptr;
+            };
+            // ...and a bare copy with no alias yet stands for the package's
+            // object of its name (the walk's own fallback above)
+            auto listingOf620 = [&](const UHDM::typespec* x) -> const UHDM::typespec* {
+                if (auto* a = aliasOf620(x))
+                    return a;
+                if (auto* in0 = ((UHDM::typespec*)x)->Instance();
+                    in0 && in0->UhdmType() == UHDM::uhdmpackage)
+                    for (auto& [k0, v0] : pkgTopTypedefTs)
+                        if (v0 && v0 != x && v0->UhdmType() == x->UhdmType() &&
+                            v0->VpiName() == std::string(in0->VpiName()) + "::" +
+                                                 std::string(x->VpiName()))
+                            return v0;
+                return nullptr;
+            };
+            bool asIs620 = false;
+            if (fixOn(620, "R11V620_CHAINBARE_OFF") &&
+                t0->VpiName().find("::") == std::string_view::npos)
+                if (auto* l0 = listingOf620(t0);
+                    l0 && l0 != t0 && l0->UhdmType() == t0->UhdmType()) {
+                    std::string_view ln = l0->VpiName();
+                    auto lp = ln.rfind("::");
+                    // (golden's own last pair, `a_t` -> the leaf `a_t`, is
+                    // kept: a link onto a LEAF is not skipped)
+                    if ((lp == std::string_view::npos ? ln : ln.substr(lp + 2)) == t0->VpiName() &&
+                        aliasOf620(l0)) {
+                        if (!t0->VpiParent() && fixOn(620, "R11V620_BASECOPY_OFF"))
+                            asIs620 = true;
+                        else
+                            t0 = l0;
+                    }
+                }
+            // golden names a link of the clone through the links above it
+            // (`a_t`, then `a_t.b_t`; `row_t.ut_e`; anonymous links skipped)
+            std::string fn(cp->VpiName());
+            if (!path620.empty())
+                fn = fn.empty() ? path620 : path620 + "." + fn;
+            auto* r = s.MakeRef_typespec();
+            r->VpiName(r0->VpiName());
+            r->VpiFullName(fn);
+            r->VpiParent(cp);
+            std::string saved620 = path620;
+            path620 = fn;
+            auto* a620 = asIs620 ? (UHDM::typespec*)t0 : cp620(t0, depth + 1);
+            // a link golden clones hangs under the reference that holds it
+            if (a620 && a620 != t0 && !a620->VpiParent())
+                a620->VpiParent(r);
+            r->Actual_typespec(a620);
+            path620 = saved620;
+            return r;
+        };
+        if (auto* al = ref620(src->Typedef_alias()))
+            cp->Typedef_alias(al);
+        if (cp->UhdmType() == UHDM::uhdmlogic_typespec)
+            ((UHDM::logic_typespec*)cp)
+                ->Elem_typespec(ref620(((const UHDM::logic_typespec*)src)->Elem_typespec()));
+        return cp;
+    };
+    return cp620(ts, 0);
+}
+
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -23661,6 +24041,45 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     tit != typeParamElabTs.end())
                     ts = tit->second;
         }
+        // § tpNetBindsPkgClone620 (r11u620, R11U620_TPNETTS_OFF) — a struct
+        // or union signal whose type parameter the instantiation overrides by
+        // name with a package type (tpPkgBound620) is typed by Surelog v1.95's
+        // clone of the bound type (CompileType.cpp bindInstanceTypeParam,
+        // b12f15bcdd), not by the type parameter's object: golden's
+        // `struct_net a` of `.T(pk::a_t)`, `typedef b_t a_t`, binds a struct
+        // named `a_t` (r11u284 A/a06_struct_typeovr), where a logic variable
+        // keeps the parameter's `pk::a_t` (A/a06_logic_typeovr).
+        // A struct the member scan makes a struct_var (a top-level atom,
+        // enum, union or 2-state field: makeVar) keeps the parameter's object
+        // (S s21, enum member, golden `p::a_t`, against s22, golden `a_t`).
+        auto varStruct620 = [&]() {
+            if (it.port || it.sym->kind != SymbolKind::Variable ||
+                !it.sym->getDeclaredType() || it.sym->getDeclaredType()->getInitializer())
+                return false;
+            auto& ct620 = it.sym->getDeclaredType()->getType().getCanonicalType();
+            if (ct620.kind != SymbolKind::PackedStructType)
+                return false;
+            for (auto& fm : ct620.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+                auto& fct = fm.getType().getCanonicalType();
+                if (fct.kind == SymbolKind::PredefinedIntegerType ||
+                    fct.kind == SymbolKind::EnumType ||
+                    fct.kind == SymbolKind::PackedUnionType || !fct.isFourState())
+                    return true;
+            }
+            return false;
+        };
+        if (ts && !implicitNet && !realVar &&
+            (ts->UhdmType() == UHDM::uhdmstruct_typespec ||
+             ts->UhdmType() == UHDM::uhdmunion_typespec) &&
+            !varStruct620())
+            if (auto* tp620 = portTypeParam(*it.sym))
+                if (auto* ta620 = tpPkgBound620(*tp620);
+                    ta620 && lawOn(620, "R11U620_TPNETTS_OFF"))
+                    if (auto* b620 = tpPkgBoundTs620(*ta620);
+                        b620 && b620->UhdmType() == ts->UhdmType()) {
+                        lawTrace(620, "§ tpNetBindsPkgClone620", fullName);
+                        ts = b620;
+                    }
         if (!ts && !implicitNet && !realVar) {
             boundOwnerFullName = fullName;
             // § strPortNetTsFromPortDecl277 — a non-ANSI port whose body
@@ -25440,6 +25859,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     tp112 && (tp112->isLocalParam() || !tp112->isOverridden()) &&
                     ts && ts->UhdmType() == UHDM::uhdmstruct_typespec &&
                     structTsIsNetLike(ts))
+                    typeParamTyped = false;
+            // § tpSigPkgOvrIsNet620 (r11u620, R11U620_TPNET_OFF) — nor a type
+            // parameter the instantiation overrides BY NAME with a package
+            // type (tpPkgBound620): Surelog v1.95 compiles the name against
+            // the instance to the bound struct_typespec (CompileType.cpp
+            // bindInstanceTypeParam, b12f15bcdd), so the member scan decides
+            // it as it decides a `pk::s_t r;` (grid
+            // tests/probe/r11u620repro/cases/S).
+            if (typeParamTyped)
+                if (auto* tp620 = portTypeParam(*it.sym);
+                    tp620 && tpPkgBound620(*tp620) && lawOn(620, "R11U620_TPNET_OFF"))
                     typeParamTyped = false;
             // The member scan is NOT port-conditional in Surelog —
             // elab_signal_ runs the same `ttmp == uhdmstruct_typespec` arm on
@@ -30922,9 +31352,29 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // A `parameter type T`-typed port's vpiTypedef shares the ONE
             // def-view type-param DEFAULT typespec object (Surelog).
             if (auto* tpp = portTypeParam(*internal)) {
+                // § tpPortBindsPkgOvr620 (r11u620, R11U620_TPPORT_OFF) — a
+                // port whose type parameter the instantiation overrides BY
+                // NAME with a package type (tpPkgBound620) carries a clone of
+                // the bound type (Surelog CompileType.cpp
+                // bindInstanceTypeParam, b12f15bcdd), not the definition's
+                // default: golden names a scalar typedef's clone bare (`w_t`,
+                // the LAW S unaliased copy) and an aggregate's qualified
+                // (`pk::s_t`).  Grid tests/probe/r11u620repro/cases/P.
+                // § tpPortModuleOnly620v (v11u620, R11V620_PROGPORT_OFF): a
+                // PROGRAM's port keeps the default (golden v11u620 W/w20
+                // `prg #(.T(pk::s_t))`: port `i` -> the default's
+                // logic_typespec, while the program's body signal binds).
+                if (auto* ta620 = tpPkgBound620(*tpp);
+                    ta620 && lawOn(620, "R11U620_TPPORT_OFF") &&
+                    (inst.getDefinition().definitionKind == DefinitionKind::Module ||
+                     !fixOn(620, "R11V620_PROGPORT_OFF")))
+                    if (auto* b620 = tpPkgBoundTs620(*ta620)) {
+                        lawTrace(620, "§ tpPortBindsPkgOvr620", prefix + "." + std::string(ps.name));
+                        pts = b620;
+                    }
                 auto tit = typeParamDefaultTs.find(
                     {(const void*)&inst.getDefinition(), std::string(tpp->name)});
-                if (tit != typeParamDefaultTs.end())
+                if (!pts && tit != typeParamDefaultTs.end())
                     pts = tit->second;
             }
             // § tpDimPortTsIsDefault41 — the SAME rule at the DIMENSIONED
@@ -53593,6 +54043,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 else if (pkgPatShare9 && mnet->Typespec() &&
                          mnet->Typespec()->Actual_typespec())
                     rt->Actual_typespec(mnet->Typespec()->Actual_typespec());
+                // § tpNetBindsPkgClone620 — the cell's fresh Lhs of a net
+                // declared `T x = ...;` with T bound to a package struct
+                // takes the bound type too (golden v11u275repro VV/vv09:
+                // the Lhs struct_net -> `p::s_t`).
+                else if (isStructNet && mnet->Typespec() &&
+                         mnet->Typespec()->Actual_typespec() && portTypeParam(*it.sym) &&
+                         tpPkgBound620(*portTypeParam(*it.sym)) &&
+                         lawOn(620, "R11U620_TPNETTS_OFF"))
+                    rt->Actual_typespec(mnet->Typespec()->Actual_typespec());
                 else
                     pendingNetDeclTs.push_back({rt, it.sym});
             }
@@ -69864,6 +70323,19 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             if (auto tt = pkgTopTypedefTs.find(&it.sym->getDeclaredType()->getType());
                 tt != pkgTopTypedefTs.end())
                 ts = tt->second;
+            // § ifaceTpBindsPkgOvr620 (r11u620, R11U620_IFTP_OFF) — an
+            // interface signal written with a type parameter the
+            // instantiation overrides by name with a package type
+            // (tpPkgBound620) is typed by Surelog v1.95's clone of the bound
+            // type (CompileType.cpp bindInstanceTypeParam, b12f15bcdd: "in a
+            // module and in an interface alike"), where ours compiled the
+            // name at its token (grid tests/probe/r11u620repro/cases/S s11).
+            if (!ts)
+                if (auto* tp620 = portTypeParam(*it.sym))
+                    if (auto* ta620 = tpPkgBound620(*tp620);
+                        ta620 && lawOn(620, "R11U620_IFTP_OFF"))
+                        if ((ts = tpPkgBoundTs620(*ta620)))
+                            lawTrace(620, "§ ifaceTpBindsPkgOvr620", fullName);
             if (!ts) {
                 ts = makeTypespec(*it.sym);
                 // § ifaceElabInlineSuKeyword130 (r11u130) — the ELABORATED

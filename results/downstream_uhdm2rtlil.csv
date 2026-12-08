@@ -783,7 +783,7 @@ iface_struct_field_bitselect,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_struct_field_param_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_struct_field_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_struct_field_slice_read,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-iface_typeparam_struct_member_bind,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/iface_typeparam_struct_member_bind/equiv/iface_typeparam_struct_member_bind - 
+iface_typeparam_struct_member_bind,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_unpacked_signal,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_unpacked_struct_array,IDENTICAL,OK,OK,16,16,,
 iface_wholestruct_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,

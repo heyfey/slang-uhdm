@@ -672,6 +672,10 @@ private:
     // The bare copy of one qualified listing object (memoized).
     UHDM::typespec* bareScalarTdCopyOf(const UHDM::typespec* src,
                                        bool withAlias);
+    // § tpPortBindsPkgOvr620 — the typespec a type parameter's named
+    // package override binds at a use: the LAW S unaliased bare copy of a
+    // scalar typedef's listing object, the shared object of an aggregate.
+    UHDM::typespec* tpPkgBoundTs620(const slang::ast::TypeAliasType& ta);
     // ...and one UNMEMOIZED, alias-less copy of the same (§
     // importCloneBareTdAlias16 needs an object the home bodies do not share).
     UHDM::typespec* bareScalarTdCopyOfFresh16(const UHDM::typespec* src);
