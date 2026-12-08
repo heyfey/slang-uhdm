@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 3997. Cases in the gate: 43419, tied to one law 42168, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3307;
+Laws with a commit on this branch: 3311;
 laws with cases in the gate: 2955.
 
 ## 1. Laws
@@ -9548,7 +9548,7 @@ laws with cases in the gate: 2955.
 - also mentioned by: r11u169repro r11u274repro r11u612repro
 
 ### `elabParamOpTsAnyType618`
-- commits: none on this branch
+- commits: 40873a84a
 - pass: r11u618repro (verified by v11u618repro)
 - switches: R11U618_ELABOPTSANY_OFF R11U618_OFF
 - source: src/ParamEmit.cpp(9)
@@ -11685,7 +11685,7 @@ laws with cases in the gate: 2955.
 - cases in the evidence (tools/probe/): r11u403repro/cases/FE/fe05_unit_import_queue_dyn_fixed/dut.sv r11u403repro/cases/FE/fe06_explicit_unit_import_keeps_array/dut.sv r11u403repro/cases/FE/fe07_unit_import_other_pkg/dut.sv v11u403repro/cases/VI/vi02_int_queue_control/dut.sv
 
 ### `foreignPkgBoundComputedTs618`
-- commits: none on this branch
+- commits: 40873a84a
 - pass: r11u618repro (verified by v11u618repro)
 - switches: R11U618_ELABOPTSANY_OFF R11U618_NOSUBSTOPTS_OFF R11U618_OFF R11U618_PKGBOUNDCOMPTS_OFF
 - source: src/TypeEmit.cpp(4)
@@ -21233,7 +21233,7 @@ laws with cases in the gate: 2955.
 - also mentioned by: r10buvm13repro r11u614repro r11u615repro
 
 ### `noSubstOpTsAnyOp618`
-- commits: none on this branch
+- commits: 40873a84a
 - pass: r11u618repro (verified by v11u618repro)
 - switches: R11U618_ELABOPTSANY_OFF R11U618_NOSUBSTOPTS_OFF R11U618_OFF R11U618_PKGBOUNDCOMPTS_OFF R11U618_REALOPNDTEXT_OFF
 - source: src/ParamEmit.cpp(5)
@@ -27130,7 +27130,7 @@ laws with cases in the gate: 2955.
 - cases in the evidence (tools/probe/): r11u124repro/real/r03_exp/dut.sv r11u124repro/real/r05_trail/dut.sv r11u124repro/real/r06_pkg/dut.sv r11u124repro/real/r07_intparam_real/dut.sv r11u124repro/real/r08_override/dut.sv r11u124repro/real/r10_E/dut.sv r11v124repro/rx/r03_neg/dut.sv r11v124repro/rx/r06_pkgqual/dut.sv r11v124repro/rx/r07_genparam/dut.sv r11v124repro/rx/r08_macroarg/dut.sv r11v124repro/rx/r09_func/dut.sv r11v124repro/rx/r10_exp_under/dut.sv r11v124repro/rx/r11_override_real/dut.sv r11v124repro/rx/r12_localparam_expr/dut.sv r11v124repro/rx/r18_gen_ca/dut.sv
 
 ### `realOperandKeepsText618`
-- commits: none on this branch
+- commits: 40873a84a
 - pass: r11u618repro (verified by v11u618repro)
 - switches: R11U618_ELABOPTSANY_OFF R11U618_NOSUBSTOPTS_OFF R11U618_OFF R11U618_REALOPNDTEXT_OFF
 - source: src/ExprEmit.cpp(1)
