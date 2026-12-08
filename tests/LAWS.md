@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4003. Cases in the gate: 43785, tied to one law 42534, listed with `?`
 under several 630, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3315;
+Laws with a commit on this branch: 3316;
 laws with cases in the gate: 2958.
 
 ## 1. Laws
@@ -6994,7 +6994,7 @@ laws with cases in the gate: 2958.
 - also mentioned by: r11u143verify r11u509repro v11u509repro
 
 ### `constCallValueKind621`
-- commits: none on this branch
+- commits: cc056724e
 - pass: r11u621repro (verified by v11u621repro)
 - switches: R11U621_CALLKIND_OFF R11U621_OFF R11V621_CLASSFN_OFF R11V621_DIGITS_OFF R11V621_RETJOIN_OFF
 - source: src/ParamEmit.cpp(12)
