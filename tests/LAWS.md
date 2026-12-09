@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4069. Cases in the gate: 45284, tied to one law 44023, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3378;
+Laws with a commit on this branch: 3380;
 laws with cases in the gate: 3012.
 
 ## 1. Laws
@@ -2814,7 +2814,7 @@ laws with cases in the gate: 3012.
 - also mentioned by: r11u199verify
 
 ### `caRealCondKeeps631`
-- commits: none on this branch
+- commits: f799fc8e4
 - pass: r11u631repro (verified by v11u631repro)
 - switches: R11U631_OFF R11U631_REALCOND_OFF
 - source: src/ModuleEmit.cpp(7)
@@ -2822,7 +2822,7 @@ laws with cases in the gate: 3012.
 - cases in the evidence (tools/probe/): r11u631repro/cases/B/b01_port_alias/dut.sv r11u631repro/cases/B/b02_port_base/dut.sv r11u631repro/cases/B/b03_port_alias_logic/dut.sv r11u631repro/cases/B/b04_local_alias/dut.sv r11u631repro/cases/B/b05_wild_alias/dut.sv r11u631repro/cases/B/b06_ca_rhs/dut.sv r11u631repro/cases/B/b07_param/dut.sv r11u631repro/cases/B/b08_net/dut.sv r11u631repro/cases/B/b09_alias_alias/dut.sv r11u631repro/cases/B/b10_alias_enum/dut.sv r11u631repro/cases/B/b11_port_alias_nominus/dut.sv r11u631repro/cases/B/b12_pkg_only/dut.sv r11u631repro/cases/R/r11_tern_q_gen/dut.sv r11u631repro/cases/R/r14_param_val/dut.sv r11u631repro/cases/R/r18_tern_pkgq/dut.sv r11u631repro/cases/R/r19_tern_pkgq_one/dut.sv r11u631repro/cases/R/r20_tern_wild_one/dut.sv r11u631repro/cases/R/r21_tern_wild_q/dut.sv r11u631repro/cases/R/r24_tern_nested/dut.sv r11u631repro/cases/R/r26b_or_one/dut.sv r11u631repro/cases/R/r27b_and_one/dut.sv r11u631repro/cases/R/r30_tern_expr/dut.sv r11u631repro/cases/R/r35_var_init/dut.sv r11u631repro/cases/R/r37_iface/dut.sv r11u631repro/cases/R/r42_shortreal/dut.sv r11u631repro/cases/R/r45b_or_right_one/dut.sv r11u631repro/cases/R/r49_child_once/dut.sv r11u631repro/cases/R/r51_real_huge/dut.sv r11u631repro/cases/R/r56_whole_fill_arm/dut.sv r11u631repro/cases/R/r57_whole_concat_lhs/dut.sv r11u631repro/cases/R/r60_int_expr_arm/dut.sv v11u631repro/cases/V/G3_n_f15/dut.sv? v11u631repro/cases/V/G3_t_f10/dut.sv? v11u631repro/cases/V/G3_t_ov_sum/dut.sv? v11u631repro/cases/V/G4_w_defparam/dut.sv? v11u631repro/cases/V/G5_m_intdiv/dut.sv? v11u631repro/cases/V/G5_m_pkgref_frac/dut.sv? v11u631repro/cases/V/G5_m_wildref/dut.sv? v11u631repro/cases/V/G6_k_half_up/dut.sv? v11u631repro/cases/V/G6_k_nested/dut.sv? v11u631repro/cases/V/G6_k_ref/dut.sv? v11u631repro/cases/V/G7_s_lit/dut.sv? v11u631repro/cases/V/G_c_intovreal/dut.sv? v11u631repro/cases/V/G_h_byname/dut.sv? v11u631repro/cases/V/G_h_pkq/dut.sv? v11u631repro/cases/V/G_h_pkq_not/dut.sv? v11u631repro/cases/V/G_h_unit/dut.sv? v11u631repro/cases/V/G_h_unit_or/dut.sv? v11u631repro/cases/V/G_h_wild/dut.sv? v11u631repro/cases/V/G_o_v1p0/dut.sv? v11u631repro/cases/V/G_p_gen/dut.sv? v11u631repro/cases/V/G_p_iface/dut.sv? v11u631repro/cases/V/G_p_portconn/dut.sv? v11u631repro/cases/V/G_t_v1e19/dut.sv? v11u631repro/cases/V/G_t_vfz/dut.sv? v11u631repro/cases/V/G_ty_int/dut.sv? v11u631repro/cases/V/G_ty_realtime/dut.sv? v11u631repro/cases/V/G_ty_short/dut.sv? v11u631repro/cases/V/G_x_add/dut.sv? v11u631repro/cases/V/G_x_intcast/dut.sv? v11u631repro/cases/V/G_x_neg/dut.sv? v11u631repro/cases/V/G_x_rtoi/dut.sv? v11u631repro/landing/m01_arms_signals/dut.sv? v11u631repro/landing/m02_arms_exprs/dut.sv? v11u631repro/landing/m03_arms_concat/dut.sv? v11u631repro/landing/m04_arms_const_concat/dut.sv? v11u631repro/landing/m05_nested_tern_true_arm/dut.sv? v11u631repro/landing/m06_nested_tern_cond/dut.sv? v11u631repro/landing/m07_not_not/dut.sv? v11u631repro/landing/m08_and_two_reals/dut.sv? v11u631repro/landing/m09_or_real_zero_int/dut.sv? v11u631repro/landing/m10_tern_int_cond_real_free/dut.sv? v11u631repro/landing/m11_tern_cond_compare/dut.sv? v11u631repro/landing/m12_tern_cond_real_literal/dut.sv? v11u631repro/landing/m13_not_real_literal/dut.sv? v11u631repro/landing/m14_tern_in_binary/dut.sv? v11u631repro/landing/m15_and_with_signal/dut.sv? v11u631repro/landing/m16_wide_lhs_zero/dut.sv? v11u631repro/landing/m17_real_param_port/dut.sv? v11u631repro/landing/m19_two_assigns/dut.sv? v11u631repro/landing/m20_neg_half/dut.sv? v11u631repro/landing/m21_genscope/dut.sv? v11u631repro/landing/m22_procedural/dut.sv? v11u631repro/landing/n01_cast_leaf_in_arm/dut.sv? v11u631repro/landing/n02_cast_fold_beside/dut.sv? v11u631repro/landing/n03_cast_and_tern_operands/dut.sv? v11u631repro/landing/z01_signal_cond_cast_arm/dut.sv? v11u631repro/landing/z02_signal_cond_nested_tern/dut.sv?
 
 ### `caRealCondRounded631v`
-- commits: none on this branch
+- commits: f799fc8e4
 - pass: - (verified by v11u631repro)
 - switches: R11U631_REALCOND_OFF R11V631_OFF R11V631_ROUND_OFF
 - source: src/ModuleEmit.cpp(4)
