@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4147. Cases in the gate: 46613, tied to one law 45352, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3455;
+Laws with a commit on this branch: 3458;
 laws with cases in the gate: 3075.
 
 ## 1. Laws
@@ -28360,7 +28360,7 @@ laws with cases in the gate: 3075.
 - also mentioned by: r10uvm191repro r10uvm194repro r10v186repro r10v191repro r10v193repro r10v194repro
 
 ### `retNameBareImportTdAliasPair644`
-- commits: none on this branch
+- commits: 85c443095
 - pass: r11u644repro (verified by v11u644repro)
 - switches: R11U644_RETBAREIMPORT_OFF R11V644_FOLD_OFF R11V644_IMPORTSITE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -28368,7 +28368,7 @@ laws with cases in the gate: 3075.
 - cases in the evidence (tools/probe/): r11u644repro/cases/RV/rv07_td_of_td/dut.sv r11u644repro/cases/RV/rv09_iface/dut.sv r11u644repro/cases/RV/rv10_pkg_fn/dut.sv r11u644repro/cases/RV/rv20_pkg_fn_named_import/dut.sv r11u644repro/cases/SM/sm01_alias/dut.sv r11u644repro/cases/SM/sm02_alias_dim/dut.sv v11u644repro/cases/VA/va02_export_chain/dut.sv? v11u644repro/cases/VA/va06_packed_dim/dut.sv? v11u644repro/cases/VA/va12_fwd_typedef/dut.sv? v11u644repro/cases/VA/va14_recursive/dut.sv? v11u644repro/cases/VA/va16_bitsel_ref/dut.sv? v11u644repro/cases/VA/va19_genblk_import_inside/dut.sv? v11u644repro/cases/VA/va24_module_td_alias/dut.sv? v11u644repro/cases/VA/va30_pkg_unit_import/dut.sv? v11u644repro/cases/VA/va31_pkg_export_chain/dut.sv? v11u644repro/cases/VA/va33_param_range_qualified/dut.sv? v11u644repro/cases/VA/va36_param_range_unit_td/dut.sv? v11u644repro/cases/VA/va37_param_range_samepkg/dut.sv? v11u644repro/cases/VA/va38_pkg_named_import_unit/dut.sv? v11u644repro/cases/VA/va39_program/dut.sv? v11u644repro/cases/VA/va45_named_import_chain/dut.sv? v11u644repro/cases/VA/va46_unit_import_chain/dut.sv? v11u644repro/cases/VA/va48_named_import_direct/dut.sv? v11u644repro/cases/VA/vb01_two_importers/dut.sv? v11u644repro/cases/VA/vb02_wild_importer_unused/dut.sv? v11u644repro/cases/VA/vb03_wild_importer_used/dut.sv? v11u644repro/landing/b00_plain_control/dut.sv? v11u644repro/landing/b01_return_name_in_case_no_default/dut.sv? v11u644repro/landing/b02_return_name_in_if_else/dut.sv? v11u644repro/landing/b03_return_name_in_for_loop/dut.sv? v11u644repro/landing/b04_nested_case_in_if/dut.sv? v11u644repro/landing/b05_argument_of_the_same_typedef/dut.sv? v11u644repro/landing/b06_two_functions_same_typedef/dut.sv? v11u644repro/landing/b07_two_functions_two_typedefs/dut.sv? v11u644repro/landing/b08_scalar_logic_typedef/dut.sv? v11u644repro/landing/b09_two_packed_dimensions/dut.sv? v11u644repro/landing/b10_signed_typedef/dut.sv? v11u644repro/landing/b11_non_ansi_function/dut.sv? v11u644repro/landing/b12_function_calls_function/dut.sv? v11u644repro/landing/b13_child_instantiated_twice/dut.sv? v11u644repro/landing/b14_return_name_and_return_statement/dut.sv? v11u644repro/landing/b15_return_name_compound_assign/dut.sv? v11u644repro/landing/b16_return_name_part_select_write/dut.sv? v11u644repro/landing/b17_variable_of_typedef_beside_function/dut.sv? v11u644repro/landing/b18_port_of_typedef_beside_function/dut.sv? v11u644repro/landing/b19_one_qualified_one_bare/dut.sv? v11u644repro/landing/b20_function_in_always_ff_caller/dut.sv? v11u644repro/landing/b21_function_with_local_begin_block/dut.sv? v11u644repro/landing/b22_typedef_used_as_param_type/dut.sv? v11u644repro/landing/b23_named_import_in_header/dut.sv? v11u644repro/landing/b24_function_in_genif_else_branch/dut.sv? v11u644repro/landing/b25_variable_after_function/dut.sv? v11u644repro/landing/b26_two_variables_before_function/dut.sv? v11u644repro/landing/b27_qualified_variable_beside_function/dut.sv? v11u644repro/landing/b28_wire_of_typedef_beside_function/dut.sv? v11u644repro/landing/b29_variable_in_generate_block/dut.sv? v11u644repro/landing/b30_variable_in_child_module/dut.sv? v11u644repro/landing/b31_localparam_of_typedef_beside_function/dut.sv? v11u644repro/landing/b32_variable_of_typedef_no_function/dut.sv? v11u644repro/landing/b33_variable_array_of_typedef_beside_function/dut.sv? v11u644repro/landing/b34_variable_in_always_comb_target/dut.sv?
 
 ### `retNameImportSite644v`
-- commits: none on this branch
+- commits: 85c443095
 - pass: - (verified by v11u644repro)
 - switches: R11U644_RETBAREIMPORT_OFF R11V644_FOLD_OFF R11V644_IMPORTSITE_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -28429,7 +28429,7 @@ laws with cases in the gate: 3075.
 - also mentioned by: r10uvm184repro
 
 ### `retNameTdFold644v`
-- commits: none on this branch
+- commits: 85c443095
 - pass: - (verified by v11u644repro)
 - switches: R11U644_RETBAREIMPORT_OFF R11V644_FOLD_OFF R11V644_IMPORTSITE_OFF
 - source: src/ModuleEmit.cpp(1)
