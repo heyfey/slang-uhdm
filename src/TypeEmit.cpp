@@ -6990,7 +6990,48 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         .type;
                         bool sv9 = bypassTypedefShare;
                         bypassTypedefShare = true;
+                        // § unitElemCloneRangeFolds638 (r11u638,
+                        // R11U638_ELEMCLONEFOLD_OFF) — the per-use named
+                        // clone of a $unit element typedef is the TYPEDEF's
+                        // own typespec again (Surelog compileTypespec on the
+                        // typedef's declaration, CompileType.cpp, the
+                        // typedef arm with Reduce::Yes), so its range folds
+                        // in EVERY view: golden folds `logic [W-1:0]` to
+                        // INT:3 at `W`'s span on the clone the definition
+                        // port's write-phase recompile lists too, where ours
+                        // built that clone under the recompile's tfContext
+                        // and kept `W-1`.  Grid tools/probe/r11u638repro
+                        // (CLAUSES).
+                        // (The NON-TOP definition's ports keep their own
+                        // bounds symbolic under defPortDim; the clone is the
+                        // typedef's, so that flag is cleared for it too.)
+                        // § unitElemCloneKeywordOnly638v (v11u638,
+                        // R11V638_CLONEKW_OFF) — only an element typedef
+                        // WRITTEN with a keyword vector type (`typedef logic
+                        // [W-1:0] T`); one written over another typedef with
+                        // dims (`typedef T [1:0] U`) recompiles outside
+                        // tfContext into a second arm and mints a duplicate
+                        // U and T clone golden lacks (tools/probe/v11u638repro
+                        // cases M/m10_aliasarr, C/c20_aliasarr_wm1: residue).
+                        const bool kw638v =
+                            (etSyn9 && syntax::IntegerTypeSyntax::isKind(etSyn9->kind)) ||
+                            !fixOn(638, "R11V638_CLONEKW_OFF");
+                        if (!kw638v)
+                            lawTrace(638, "§ unitElemCloneKeywordOnly638v",
+                                     std::string(declSymbol.name));
+                        bool svTf638 = tfContext, svDpd638 = defPortDim;
+                        if ((tfContext || defPortDim) && kw638v &&
+                            lawOn(638, "R11U638_ELEMCLONEFOLD_OFF")) {
+                            tfContext = false;
+                            defPortDim = false;
+                            lawTrace(638, "§ unitElemCloneRangeFolds638",
+                                     std::string(declSymbol.name) +
+                                         (svTf638 ? " tf" : "") +
+                                         (svDpd638 ? " defportdim" : ""));
+                        }
                         auto* ecl9 = makeTypespec(eta9, etSyn9);
+                        tfContext = svTf638;
+                        defPortDim = svDpd638;
                         bypassTypedefShare = sv9;
                         if (ecl9 &&
                             ecl9->UhdmType() == UHDM::uhdmlogic_typespec) {
@@ -7100,9 +7141,59 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         dsyn9.size() > i576 ? dsyn9[i576].first : nullptr;
                     const syntax::ExpressionSyntax* dr9 =
                         dsyn9.size() > i576 ? dsyn9[i576].second : nullptr;
+                    // The declaration is a PORT's (ANSI or non-ANSI):
+                    // § tdElemPortDimFolds638's clause.
+                    bool portDecl638 = portCtx != nullptr;
+                    for (auto* pp638 = declSymbol.getSyntax(); pp638 && !portDecl638;
+                         pp638 = pp638->parent) {
+                        if (pp638->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                            pp638->kind == syntax::SyntaxKind::PortDeclaration)
+                            portDecl638 = true;
+                        if (pp638->kind == syntax::SyntaxKind::ModuleDeclaration)
+                            break;
+                    }
                     auto mk9 = [&](int64_t v, const SourceRange* loc,
                                    const syntax::ExpressionSyntax* bs9)
                         -> UHDM::expr* {
+                        // § tdElemPortDimFolds638 (r11u638,
+                        // R11U638_TDPORTDIMFOLD_OFF) — a PORT's typespec
+                        // built outside the write-phase recompile (the object
+                        // the elaborated port keeps: the definition's own,
+                        // or the deferred elaborated mint of an overridden
+                        // instance) carries an ARITHMETIC array bound FOLDED,
+                        // as a port of a keyword type does: Surelog compiles
+                        // the port declaration's packed dims with Reduce::Yes
+                        // (CompileType.cpp, the named type's
+                        // paPacked_dimension loop through compileRanges ->
+                        // ExprEval::reduceExpr), so the constant is
+                        // reduceExpr's (INT for -,*,/, UINT for +, 64 bits)
+                        // at the LEFT operand's span (§ dimExprBoundFold79's
+                        // table) with the instance's value.  A net or
+                        // variable (not a port) keeps the operation (golden
+                        // a5 / pair cells), and the write-phase definition
+                        // port (tfContext) keeps it.  Grid
+                        // tools/probe/r11u638repro (CLAUSES).
+                        if (bs9 && !tfContext && !moduleDefEmit && !defPortDim &&
+                            syntax::BinaryExpressionSyntax::isKind(bs9->kind) &&
+                            portDecl638 &&
+                            lawOn(638, "R11U638_TDPORTDIMFOLD_OFF")) {
+                            int32_t ct638 = 0, sz638 = 0;
+                            if (boundReduceEnc33(*bs9, declSymbol.getParentScope(),
+                                                 v, ct638, sz638)) {
+                                auto* c638 = s.MakeConstant();
+                                std::string dg638 = std::to_string(v);
+                                c638->VpiDecompile(dg638);
+                                c638->VpiSize(sz638);
+                                c638->VpiValue((ct638 == vpiIntConst ? "INT:" : "UINT:") +
+                                               dg638);
+                                c638->VpiConstType(ct638);
+                                c638->VpiParent(rng9);
+                                setLoc(c638, dimFoldSpan79(*bs9));
+                                lawTrace(638, "§ tdElemPortDimFolds638",
+                                         std::string(declSymbol.name) + " " + dg638);
+                                return c638;
+                            }
+                        }
                         if (bs9 &&
                             syntax::BinaryExpressionSyntax::isKind(bs9->kind))
                             if (auto* e9 = emitSyntaxExpr(*bs9, rng9))

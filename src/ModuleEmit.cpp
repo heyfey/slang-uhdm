@@ -24298,10 +24298,32 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         if (!ts && !implicitNet && !realVar) {
             if (auto dtv3 = it.sym->getDeclaredType()) {
                 auto& tv3 = dtv3->getType();
+                // § unitVecArrayElabNetAnyDims638 (r11u638,
+                // R11U638_ELABNETMULTIDIM_OFF) — the collapse reads the
+                // INNERMOST element under EVERY packed dim: golden's
+                // elaborated net of `T [1:0][1:0] x` (a port's net or a
+                // `wire`) binds the shared design T exactly as `T [1:0] x`'s
+                // does (pairs in tools/probe/r11u638repro/CLAUSES); ours
+                // stopped at the first dim and minted a second anonymous
+                // typespec and a second named clone for the net.
+                const Type* tvIn638 = &tv3;
                 if (tv3.kind == SymbolKind::PackedArrayType &&
                     tv3.as<PackedArrayType>().elementType.kind ==
+                        SymbolKind::PackedArrayType &&
+                    lawOn(638, "R11U638_ELABNETMULTIDIM_OFF")) {
+                    tvIn638 = &tv3.as<PackedArrayType>().elementType;
+                    while (tvIn638->as<PackedArrayType>().elementType.kind ==
+                           SymbolKind::PackedArrayType)
+                        tvIn638 = &tvIn638->as<PackedArrayType>().elementType;
+                    if (tvIn638->as<PackedArrayType>().elementType.kind ==
+                        SymbolKind::TypeAlias)
+                        lawTrace(638, "§ unitVecArrayElabNetAnyDims638",
+                                 std::string(it.sym->name));
+                }
+                if (tv3.kind == SymbolKind::PackedArrayType &&
+                    tvIn638->as<PackedArrayType>().elementType.kind ==
                         SymbolKind::TypeAlias) {
-                    auto& el3 = tv3.as<PackedArrayType>().elementType;
+                    auto& el3 = tvIn638->as<PackedArrayType>().elementType;
                     auto& ta3 = el3.as<TypeAliasType>();
                     auto tit3 = typedefTs.find(&el3);
                     bool fileLevel3 = false;
@@ -47938,7 +47960,30 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                         tgtSyn =
                             asyn->as<syntax::TypedefDeclarationSyntax>().type;
                 bypassTypedefShare = true;
+                // § unitElemCloneRangeFolds638 — the definition net's clone
+                // of a $unit element typedef is built as the $unit typedef
+                // is (its range folded where the typedef's folds), not under
+                // the write phase's tfContext; a MODULE typedef's clone keeps
+                // its bounds unfolded as that typedef does (TypeEmit.cpp,
+                // the law's site comment).
+                bool svTf638 = tfContext;
+                // § unitElemCloneKeywordOnly638v — the same abstention as
+                // the TypeEmit site: an element typedef written over another
+                // typedef (`typedef T [1:0] U`) keeps the base's clone
+                // (tools/probe/v11u638repro cases M/m17_aliasarr_var).
+                const bool kw638v =
+                    (tgtSyn && syntax::IntegerTypeSyntax::isKind(tgtSyn->kind)) ||
+                    !fixOn(638, "R11V638_CLONEKW_OFF");
+                if (tfContext && kw638v && vtaElem->getParentScope() &&
+                    vtaElem->getParentScope()->asSymbol().kind ==
+                        SymbolKind::CompilationUnit &&
+                    lawOn(638, "R11U638_ELEMCLONEFOLD_OFF")) {
+                    tfContext = false;
+                    lawTrace(638, "§ unitElemCloneRangeFolds638",
+                             "defnet " + std::string(pn.sym->name));
+                }
                 auto* cl = makeTypespec(*vtaElem, tgtSyn);
+                tfContext = svTf638;
                 bypassTypedefShare = false;
                 // § defElemCloneSharedName — the DEF-view element clone takes
                 // the SHARED base object's name, not the bare typedef

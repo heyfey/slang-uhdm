@@ -2243,8 +2243,8 @@ packed_struct_elem_field,default,CMP_EQUAL,,,equal
 packed_struct_elem_field,testflags,CMP_EQUAL,,,equal
 packed_typedef_array_child_dyn_read,default,CMP_EQUAL,,,equal
 packed_typedef_array_child_dyn_read,testflags,CMP_EQUAL,,,equal
-packed_typedef_elem_leaf_width,default,CMP_NOTEQUAL,decompile:,,
-packed_typedef_elem_leaf_width,testflags,CMP_NOTEQUAL,decompile:,,
+packed_typedef_elem_leaf_width,default,CMP_EQUAL,,,equal
+packed_typedef_elem_leaf_width,testflags,CMP_EQUAL,,,equal
 packed_typedef_elem_select,default,STRICT_NOTEQUAL,differ:name(6),,differ:name(6)
 packed_typedef_elem_select,testflags,STRICT_NOTEQUAL,differ:name(6),,differ:name(6)
 packed_typeparam_elem_three_levels,default,CMP_EQUAL,,,equal
