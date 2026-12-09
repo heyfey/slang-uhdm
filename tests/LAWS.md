@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4108. Cases in the gate: 46010, tied to one law 44749, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3412;
+Laws with a commit on this branch: 3419;
 laws with cases in the gate: 3048.
 
 ## 1. Laws
@@ -6881,7 +6881,7 @@ laws with cases in the gate: 3048.
 - also mentioned by: r11u433repro
 
 ### `connCallArgDefNet636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CONNCALLARGDEF_OFF R11U636_CONNCALLNET_OFF R11U636_CONNCALLOPARG_OFF R11U636_DEFCONNCALLARG_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -6898,7 +6898,7 @@ laws with cases in the gate: 3048.
 - also mentioned by: r10earl67repro r10earl83repro r10vearl71repro
 
 ### `connCallImplicitNet636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CONNCALLARGDEF_OFF R11U636_CONNCALLNET_OFF R11U636_CONNCALLOPARG_OFF R11U636_DEFCONNCALLARG_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -6906,7 +6906,7 @@ laws with cases in the gate: 3048.
 - cases in the evidence (tools/probe/): r11u636repro/cases/F/f04/dut.sv r11u636repro/cases/F/f05/dut.sv r11u636repro/cases/F/f06/dut.sv r11u636repro/cases/F/f08/dut.sv r11u636repro/cases/F/f16/dut.sv r11u636repro/cases/P/c04/dut.sv r11u636repro/cases/P/c06/dut.sv r11u636repro/cases/P/e02/dut.sv r11u636repro/cases/P/e04/dut.sv r11u636repro/cases/P/e11/dut.sv r11u636repro/cases/P/e12/dut.sv r11u636repro/cases/P/p07/dut.sv r11u636repro/cases/P/p09/dut.sv r11u636repro/cases/P/p18/dut.sv r11u636repro/cases/P/p19/dut.sv r11u636repro/cases/P/p20/dut.sv r11u636repro/cases/P/p21/dut.sv r11u636repro/cases/P/p28/dut.sv r11u636repro/cases/P/p29/dut.sv r11u636repro/cases/U/u02/dut.sv r11u636repro/cases/U/u03/dut.sv r11u636repro/cases/U/u05/dut.sv r11u636repro/cases/U/u06/dut.sv r11u636repro/cases/U/u07/dut.sv r11u636repro/cases/U/u09/dut.sv v11u636repro/cases/C/c06_user2nd/dut.sv? v11u636repro/cases/C/c09_pkgfn/dut.sv? v11u636repro/cases/C/c16_countones/dut.sv? v11u636repro/cases/C/c18_bits_of_expr/dut.sv? v11u636repro/cases/F/f05_constarg/dut.sv? v11u636repro/cases/F/f07_pkgfn/dut.sv? v11u636repro/cases/F/f09_unitfn/dut.sv? v11u636repro/cases/F/f12_concat/dut.sv? v11u636repro/cases/F/f13_ternary/dut.sv? v11u636repro/cases/F/f19_netsame/dut.sv? v11u636repro/cases/F/f21_paramarg/dut.sv? v11u636repro/cases/F/f28_inst_array/dut.sv? v11u636repro/cases/F/f33_gen_with632/dut.sv? v11u636repro/cases/F/f36_memberarg/dut.sv? v11u636repro/cases/F/f37_namedarg/dut.sv? v11u636repro/cases/F/f38_genfor_twice/dut.sv? v11u636repro/cases/F/f39_hierarg/dut.sv? v11u636repro/cases/F/f45_genif_imported/dut.sv? v11u636repro/cases/T/t02_true/dut.sv? v11u636repro/cases/T/t03_false/dut.sv? v11u636repro/cases/T/t09_nested_f/dut.sv? v11u636repro/cases/T/t17_all3/dut.sv? v11u636repro/cases/T/t18_true_false_both/dut.sv? v11u636repro/cases/T/t25_iface/dut.sv? v11u636repro/cases/T/t26_childtwice_cond/dut.sv? v11u636repro/cases/T/t31_true_op/dut.sv? v11u636repro/cases/T/t33_ca_false_op/dut.sv? v11u636repro/cases/U/u09_hex/dut.sv? v11u636repro/cases/U/u12_gen/dut.sv? v11u636repro/cases/U/u20_decl_assign/dut.sv? v11u636repro/cases/U/u23_bin/dut.sv? v11u636repro/cases/U/u24_signed_neg/dut.sv? v11u636repro/landing/ca01_two_refs_in_call/dut.sv? v11u636repro/landing/ca02_module_function/dut.sv? v11u636repro/landing/ca03_genif_condition/dut.sv? v11u636repro/landing/ca04_call_in_port_range/dut.sv? v11u636repro/landing/fa01_zero_arg/dut.sv? v11u636repro/landing/fa02_nested_call/dut.sv? v11u636repro/landing/fa03_two_functions_two_ports/dut.sv? v11u636repro/landing/fa04_function_after_instance/dut.sv? v11u636repro/landing/fa05_interface_instance/dut.sv? v11u636repro/landing/fa06_genfor_two_args/dut.sv? v11u636repro/landing/fa07_param_child/dut.sv? v11u636repro/landing/fa08_param_bounded_select/dut.sv? v11u636repro/landing/fa09_implicit_return_static/dut.sv? v11u636repro/landing/fa10_header_import/dut.sv? v11u636repro/landing/fa11_default_argument/dut.sv? v11u636repro/landing/fa12_gate_primitive/dut.sv? v11u636repro/landing/fa13_same_call_two_instances/dut.sv? v11u636repro/landing/fa14_output_port_and_input_call/dut.sv? v11u636repro/landing/ta01_two_packages/dut.sv? v11u636repro/landing/ta02_comparison_condition/dut.sv? v11u636repro/landing/ta03_override_actual/dut.sv? v11u636repro/landing/ta04_conditional_in_range/dut.sv? v11u636repro/landing/ua01_two_unit_params/dut.sv? v11u636repro/landing/ua02_unit_in_gen_child/dut.sv? v11u636repro/landing/ua03_unit_partselect_lhs/dut.sv? v11u636repro/landing/ua04_unit_in_conditional/dut.sv?
 
 ### `connCallOpArgByPort636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CONNCALLARGDEF_OFF R11U636_CONNCALLNET_OFF R11U636_CONNCALLOPARG_OFF R11U636_DEFCONNCALLARG_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -7617,7 +7617,7 @@ laws with cases in the gate: 3048.
 - also mentioned by: r11u187repro v11u187repro
 
 ### `defConnCallArgBare636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CONNCALLARGDEF_OFF R11U636_CONNCALLOPARG_OFF R11U636_DEFCONNCALLARG_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -27380,7 +27380,7 @@ laws with cases in the gate: 3048.
 - also mentioned by: r10uvm145repro r10v145repro
 
 ### `qualPkgFoldCallArgBare636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CALLARGBARE_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -27388,7 +27388,7 @@ laws with cases in the gate: 3048.
 - cases in the evidence (tools/probe/): v11u636repro/cases/C/c06_user2nd/dut.sv? v11u636repro/cases/C/c09_pkgfn/dut.sv? v11u636repro/cases/C/c16_countones/dut.sv? v11u636repro/cases/C/c18_bits_of_expr/dut.sv? v11u636repro/cases/F/f05_constarg/dut.sv? v11u636repro/cases/F/f07_pkgfn/dut.sv? v11u636repro/cases/F/f09_unitfn/dut.sv? v11u636repro/cases/F/f12_concat/dut.sv? v11u636repro/cases/F/f13_ternary/dut.sv? v11u636repro/cases/F/f19_netsame/dut.sv? v11u636repro/cases/F/f21_paramarg/dut.sv? v11u636repro/cases/F/f28_inst_array/dut.sv? v11u636repro/cases/F/f33_gen_with632/dut.sv? v11u636repro/cases/F/f36_memberarg/dut.sv? v11u636repro/cases/F/f37_namedarg/dut.sv? v11u636repro/cases/F/f38_genfor_twice/dut.sv? v11u636repro/cases/F/f39_hierarg/dut.sv? v11u636repro/cases/F/f45_genif_imported/dut.sv? v11u636repro/cases/T/t02_true/dut.sv? v11u636repro/cases/T/t03_false/dut.sv? v11u636repro/cases/T/t09_nested_f/dut.sv? v11u636repro/cases/T/t17_all3/dut.sv? v11u636repro/cases/T/t18_true_false_both/dut.sv? v11u636repro/cases/T/t25_iface/dut.sv? v11u636repro/cases/T/t26_childtwice_cond/dut.sv? v11u636repro/cases/T/t31_true_op/dut.sv? v11u636repro/cases/T/t33_ca_false_op/dut.sv? v11u636repro/cases/U/u09_hex/dut.sv? v11u636repro/cases/U/u12_gen/dut.sv? v11u636repro/cases/U/u20_decl_assign/dut.sv? v11u636repro/cases/U/u23_bin/dut.sv? v11u636repro/cases/U/u24_signed_neg/dut.sv? v11u636repro/landing/ca01_two_refs_in_call/dut.sv? v11u636repro/landing/ca02_module_function/dut.sv? v11u636repro/landing/ca03_genif_condition/dut.sv? v11u636repro/landing/ca04_call_in_port_range/dut.sv? v11u636repro/landing/fa01_zero_arg/dut.sv? v11u636repro/landing/fa02_nested_call/dut.sv? v11u636repro/landing/fa03_two_functions_two_ports/dut.sv? v11u636repro/landing/fa04_function_after_instance/dut.sv? v11u636repro/landing/fa05_interface_instance/dut.sv? v11u636repro/landing/fa06_genfor_two_args/dut.sv? v11u636repro/landing/fa07_param_child/dut.sv? v11u636repro/landing/fa08_param_bounded_select/dut.sv? v11u636repro/landing/fa09_implicit_return_static/dut.sv? v11u636repro/landing/fa10_header_import/dut.sv? v11u636repro/landing/fa11_default_argument/dut.sv? v11u636repro/landing/fa12_gate_primitive/dut.sv? v11u636repro/landing/fa13_same_call_two_instances/dut.sv? v11u636repro/landing/fa14_output_port_and_input_call/dut.sv? v11u636repro/landing/ta01_two_packages/dut.sv? v11u636repro/landing/ta02_comparison_condition/dut.sv? v11u636repro/landing/ta03_override_actual/dut.sv? v11u636repro/landing/ta04_conditional_in_range/dut.sv? v11u636repro/landing/ua01_two_unit_params/dut.sv? v11u636repro/landing/ua02_unit_in_gen_child/dut.sv? v11u636repro/landing/ua03_unit_partselect_lhs/dut.sv? v11u636repro/landing/ua04_unit_in_conditional/dut.sv?
 
 ### `qualPkgFoldTernSpan636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CALLARGBARE_OFF R11U636_TERNSPAN_OFF
 - source: src/ExprEmit.cpp(2)
@@ -34037,7 +34037,7 @@ laws with cases in the gate: 3048.
 - also mentioned by: r11u581repro
 
 ### `unitParamCaRhsNoLocTs636`
-- commits: none on this branch
+- commits: e97664eaf
 - pass: r11u636repro (verified by v11u636repro)
 - switches: R11U636_CALLARGBARE_OFF R11U636_DEFCONNCALLARG_OFF R11U636_TERNSPAN_OFF R11U636_UNITCARHS_OFF
 - source: src/ModuleEmit.cpp(3)
