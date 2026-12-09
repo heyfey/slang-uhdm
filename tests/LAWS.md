@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4095. Cases in the gate: 45811, tied to one law 44550, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3399;
+Laws with a commit on this branch: 3406;
 laws with cases in the gate: 3035.
 
 ## 1. Laws
@@ -15883,7 +15883,7 @@ laws with cases in the gate: 3035.
 - cases in the evidence (tools/probe/): r11u278repro/cases/I/i09/dut.sv r11u278repro/cases/I/i14/dut.sv r11u278repro/cases/I/i15/dut.sv r11u278repro/cases/I/i18/dut.sv v11u278repro/cases/VI/vi03/dut.sv v11u278repro/cases/VI/vi04/dut.sv v11u278repro/cases/VI/vi05/dut.sv v11u278repro/cases/VI/vi06/dut.sv v11u278repro/cases/VI/vi07/dut.sv v11u278repro/cases/VI/vi09/dut.sv v11u278repro/cases/VI/vi10/dut.sv v11u278repro/cases/VI/vi11/dut.sv v11u278repro/cases/VI/vi13/dut.sv v11u278repro/cases/VI/vi16/dut.sv v11u278repro/cases/VI/vi17/dut.sv v11u278repro/cases/VI/vi26/dut.sv
 
 ### `ifaceElemCallElabCaIdxAtElem635v`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: - (verified by v11u635repro)
 - switches: R11U635_OFF R11V635_ELABCAIDX_OFF R11V635_OFF R11V635_PKGSCOPEDUNIT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -15891,7 +15891,7 @@ laws with cases in the gate: 3035.
 - cases in the evidence (tools/probe/): v11u635repro/cases/G/c03_nested/dut.sv? v11u635repro/cases/G/c13_pkgvar/dut.sv? v11u635repro/cases/G/c18_pkgfunc/dut.sv? v11u635repro/cases/G/f04_pkgfunc/dut.sv? v11u635repro/cases/G/f09_twouse/dut.sv? v11u635repro/cases/G/f10_pkgparamdim/dut.sv? v11u635repro/cases/M/d02_sized/dut.sv? v11u635repro/cases/M/d04_expr/dut.sv? v11u635repro/cases/M/d05_pkgparam/dut.sv? v11u635repro/cases/M/d06_genvar/dut.sv? v11u635repro/cases/M/d09_task/dut.sv? v11u635repro/cases/M/d12_portactual/dut.sv? v11u635repro/cases/M/d15_genif/dut.sv? v11u635repro/cases/M/d18_hex/dut.sv? v11u635repro/cases/M/d21_genvar_expr/dut.sv? v11u635repro/cases/M/d24_space/dut.sv? v11u635repro/cases/M/d27_unsizeddec/dut.sv? v11u635repro/cases/M/d30_paramingen/dut.sv? v11u635repro/cases/M/d31_localingen/dut.sv? v11u635repro/cases/M/d33_modarray/dut.sv? v11u635repro/cases/M/e03_callbinop_genvar/dut.sv? v11u635repro/cases/Q/b05_dimpkgparam/dut.sv? v11u635repro/cases/Q/b06_dimlocal/dut.sv? v11u635repro/cases/Q/b07_twoplaces/dut.sv? v11u635repro/cases/Q/b15_class/dut.sv? v11u635repro/cases/Q/b17_bareimported/dut.sv? v11u635repro/cases/Q/b18_unit/dut.sv? v11u635repro/cases/Q/b19_sizedlit/dut.sv? v11u635repro/cases/Q/b22_generate/dut.sv? v11u635repro/cases/Q/b23_funclocal/dut.sv? v11u635repro/cases/Q/b27_dimparam_t/dut.sv? v11u635repro/cases/Q/b29_unitscoped/dut.sv? v11u635repro/cases/Q/b30_classscoped/dut.sv? v11u635repro/cases/Q/b34_paramclass/dut.sv? v11u635repro/cases/Q/b36_pkgvar_and_member/dut.sv? v11u635repro/cases/V/a05_tdoftd/dut.sv? v11u635repro/cases/V/a06_thirdpkg/dut.sv? v11u635repro/cases/V/a10_export/dut.sv? v11u635repro/cases/V/a11_paramsame/dut.sv? v11u635repro/cases/V/a15_qualnoimp/dut.sv? v11u635repro/cases/V/a16_qualplusimp/dut.sv? v11u635repro/cases/V/a19_packeddim/dut.sv? v11u635repro/cases/V/a21_anon/dut.sv? v11u635repro/cases/V/a26_initval/dut.sv? v11u635repro/cases/V/a27_iface/dut.sv? v11u635repro/cases/V/a31_unitsamename/dut.sv? v11u635repro/cases/V/a34_transwild/dut.sv? v11u635repro/cases/V/a35_modtdsamename_diff/dut.sv? v11u635repro/cases/V/a36_unpacked/dut.sv? v11u635repro/cases/V/a37_unitimpvar/dut.sv? v11u635repro/cases/V/a38_qualtype/dut.sv? v11u635repro/cases/X/x06_paramsized_t_module/dut.sv? v11u635repro/landing/ia1_child_twice/dut.sv? v11u635repro/landing/ia2_child_in_gen/dut.sv? v11u635repro/landing/ia3_import_in_header/dut.sv? v11u635repro/landing/ia4_two_vars_one_type/dut.sv? v11u635repro/landing/ia5_enum_var/dut.sv? v11u635repro/landing/ia6_vector_typedef_var/dut.sv? v11u635repro/landing/ia7_union_var/dut.sv? v11u635repro/landing/ia8_var_in_gen_block/dut.sv? v11u635repro/landing/ia9_type_used_by_port_too/dut.sv? v11u635repro/landing/ma1_child_twice/dut.sv? v11u635repro/landing/ma2_iface_array_port/dut.sv? v11u635repro/landing/ma3_param_index_child/dut.sv? v11u635repro/landing/ma4_call_arg_signal/dut.sv? v11u635repro/landing/ma5_assign_two_calls/dut.sv? v11u635repro/landing/ma6_call_in_if_cond/dut.sv? v11u635repro/landing/ma7_genfor_child/dut.sv? v11u635repro/landing/pa1_child_twice/dut.sv? v11u635repro/landing/pa2_struct_elem/dut.sv? v11u635repro/landing/pa3_enum_elem/dut.sv? v11u635repro/landing/pa4_param_dim/dut.sv? v11u635repro/landing/pa5_two_members_same_type/dut.sv? v11u635repro/landing/pa6_type_used_elsewhere/dut.sv? v11u635repro/landing/pa7_variable_not_port/dut.sv? v11u635repro/landing/pa8_module_struct_child/dut.sv?
 
 ### `ifaceElemCallHierPath635`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: r11u635repro (verified by v11u635repro)
 - switches: R11U635_IFACEELEMCALL_OFF R11U635_OFF R11U635_PKGAGGALIASINST_OFF R11U635_PKGSCOPEDVECMEM_OFF R11V635_OFF
 - source: src/ExprEmit.cpp(2)
@@ -16857,7 +16857,7 @@ laws with cases in the gate: 3035.
 - cases in the evidence (tools/probe/): r11u252repro/cases/S/s07_member_read_parent/dut.sv r11u252repro/cases/S/s08_member_read_module/dut.sv r11u252repro/cases/S/s10_whole_read_ctl/dut.sv r11u252repro/cases/S/s18_const_slot_member/dut.sv r11u252repro/cases/S/s21_untaken_branch_read/dut.sv r11u252repro/cases/S/s22_reexporter_read_ctl/dut.sv v11u252repro/cases/VS/vs05_qual_read_own_pkg/dut.sv v11u252repro/cases/VS/vs09_memread_in_fn/dut.sv v11u252repro/cases/VS/vs10_unpacked_struct/dut.sv v11u252repro/cases/VS/vs11_gen_inst_depth/dut.sv v11u252repro/cases/VS/vs17_memread_other_pkg_read/dut.sv
 
 ### `impPkgVarTdUnseenDefTs635`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: r11u635repro (verified by v11u635repro)
 - switches: R11U635_IMPVARTDUNSEEN_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -16865,7 +16865,7 @@ laws with cases in the gate: 3035.
 - cases in the evidence (tools/probe/): v11u635repro/cases/G/c03_nested/dut.sv? v11u635repro/cases/G/c13_pkgvar/dut.sv? v11u635repro/cases/G/c18_pkgfunc/dut.sv? v11u635repro/cases/G/f04_pkgfunc/dut.sv? v11u635repro/cases/G/f09_twouse/dut.sv? v11u635repro/cases/G/f10_pkgparamdim/dut.sv? v11u635repro/cases/M/d02_sized/dut.sv? v11u635repro/cases/M/d04_expr/dut.sv? v11u635repro/cases/M/d05_pkgparam/dut.sv? v11u635repro/cases/M/d06_genvar/dut.sv? v11u635repro/cases/M/d09_task/dut.sv? v11u635repro/cases/M/d12_portactual/dut.sv? v11u635repro/cases/M/d15_genif/dut.sv? v11u635repro/cases/M/d18_hex/dut.sv? v11u635repro/cases/M/d21_genvar_expr/dut.sv? v11u635repro/cases/M/d24_space/dut.sv? v11u635repro/cases/M/d27_unsizeddec/dut.sv? v11u635repro/cases/M/d30_paramingen/dut.sv? v11u635repro/cases/M/d31_localingen/dut.sv? v11u635repro/cases/M/d33_modarray/dut.sv? v11u635repro/cases/M/e03_callbinop_genvar/dut.sv? v11u635repro/cases/Q/b05_dimpkgparam/dut.sv? v11u635repro/cases/Q/b06_dimlocal/dut.sv? v11u635repro/cases/Q/b07_twoplaces/dut.sv? v11u635repro/cases/Q/b15_class/dut.sv? v11u635repro/cases/Q/b17_bareimported/dut.sv? v11u635repro/cases/Q/b18_unit/dut.sv? v11u635repro/cases/Q/b19_sizedlit/dut.sv? v11u635repro/cases/Q/b22_generate/dut.sv? v11u635repro/cases/Q/b23_funclocal/dut.sv? v11u635repro/cases/Q/b27_dimparam_t/dut.sv? v11u635repro/cases/Q/b29_unitscoped/dut.sv? v11u635repro/cases/Q/b30_classscoped/dut.sv? v11u635repro/cases/Q/b34_paramclass/dut.sv? v11u635repro/cases/Q/b36_pkgvar_and_member/dut.sv? v11u635repro/cases/V/a05_tdoftd/dut.sv? v11u635repro/cases/V/a06_thirdpkg/dut.sv? v11u635repro/cases/V/a10_export/dut.sv? v11u635repro/cases/V/a11_paramsame/dut.sv? v11u635repro/cases/V/a15_qualnoimp/dut.sv? v11u635repro/cases/V/a16_qualplusimp/dut.sv? v11u635repro/cases/V/a19_packeddim/dut.sv? v11u635repro/cases/V/a21_anon/dut.sv? v11u635repro/cases/V/a26_initval/dut.sv? v11u635repro/cases/V/a27_iface/dut.sv? v11u635repro/cases/V/a31_unitsamename/dut.sv? v11u635repro/cases/V/a34_transwild/dut.sv? v11u635repro/cases/V/a35_modtdsamename_diff/dut.sv? v11u635repro/cases/V/a36_unpacked/dut.sv? v11u635repro/cases/V/a37_unitimpvar/dut.sv? v11u635repro/cases/V/a38_qualtype/dut.sv? v11u635repro/cases/X/x06_paramsized_t_module/dut.sv? v11u635repro/landing/ia1_child_twice/dut.sv? v11u635repro/landing/ia2_child_in_gen/dut.sv? v11u635repro/landing/ia3_import_in_header/dut.sv? v11u635repro/landing/ia4_two_vars_one_type/dut.sv? v11u635repro/landing/ia5_enum_var/dut.sv? v11u635repro/landing/ia6_vector_typedef_var/dut.sv? v11u635repro/landing/ia7_union_var/dut.sv? v11u635repro/landing/ia8_var_in_gen_block/dut.sv? v11u635repro/landing/ia9_type_used_by_port_too/dut.sv? v11u635repro/landing/ma1_child_twice/dut.sv? v11u635repro/landing/ma2_iface_array_port/dut.sv? v11u635repro/landing/ma3_param_index_child/dut.sv? v11u635repro/landing/ma4_call_arg_signal/dut.sv? v11u635repro/landing/ma5_assign_two_calls/dut.sv? v11u635repro/landing/ma6_call_in_if_cond/dut.sv? v11u635repro/landing/ma7_genfor_child/dut.sv? v11u635repro/landing/pa1_child_twice/dut.sv? v11u635repro/landing/pa2_struct_elem/dut.sv? v11u635repro/landing/pa3_enum_elem/dut.sv? v11u635repro/landing/pa4_param_dim/dut.sv? v11u635repro/landing/pa5_two_members_same_type/dut.sv? v11u635repro/landing/pa6_type_used_elsewhere/dut.sv? v11u635repro/landing/pa7_variable_not_port/dut.sv? v11u635repro/landing/pa8_module_struct_child/dut.sv?
 
 ### `impPkgVarTdUnseenVarKind635`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: r11u635repro (verified by v11u635repro)
 - switches: R11U635_IMPVARTDUNSEENKIND_OFF R11U635_IMPVARTDUNSEEN_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -23787,7 +23787,7 @@ laws with cases in the gate: 3035.
 - also mentioned by: r11u217verify
 
 ### `pkgAggElabAliasInstance635`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: r11u635repro (verified by v11u635repro)
 - switches: R11U635_IMPVARTDUNSEENKIND_OFF R11U635_OFF R11U635_PKGAGGALIASINST_OFF R11U635_PKGSCOPEDVECMEM_OFF
 - source: src/TypeEmit.cpp(3)
@@ -25698,7 +25698,7 @@ laws with cases in the gate: 3035.
 - also mentioned by: r10earl88repro
 
 ### `pkgScopedVecMemberElemShares635`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: r11u635repro (verified by v11u635repro)
 - switches: R11U635_IMPVARTDUNSEENKIND_OFF R11U635_IMPVARTDUNSEEN_OFF R11U635_PKGSCOPEDVECMEM_OFF
 - source: src/TypeEmit.cpp(9) src/UhdmExporter.cpp(1)
@@ -25706,7 +25706,7 @@ laws with cases in the gate: 3035.
 - cases in the evidence (tools/probe/): v11u635repro/cases/G/c03_nested/dut.sv? v11u635repro/cases/G/c13_pkgvar/dut.sv? v11u635repro/cases/G/c18_pkgfunc/dut.sv? v11u635repro/cases/G/f04_pkgfunc/dut.sv? v11u635repro/cases/G/f09_twouse/dut.sv? v11u635repro/cases/G/f10_pkgparamdim/dut.sv? v11u635repro/cases/M/d02_sized/dut.sv? v11u635repro/cases/M/d04_expr/dut.sv? v11u635repro/cases/M/d05_pkgparam/dut.sv? v11u635repro/cases/M/d06_genvar/dut.sv? v11u635repro/cases/M/d09_task/dut.sv? v11u635repro/cases/M/d12_portactual/dut.sv? v11u635repro/cases/M/d15_genif/dut.sv? v11u635repro/cases/M/d18_hex/dut.sv? v11u635repro/cases/M/d21_genvar_expr/dut.sv? v11u635repro/cases/M/d24_space/dut.sv? v11u635repro/cases/M/d27_unsizeddec/dut.sv? v11u635repro/cases/M/d30_paramingen/dut.sv? v11u635repro/cases/M/d31_localingen/dut.sv? v11u635repro/cases/M/d33_modarray/dut.sv? v11u635repro/cases/M/e03_callbinop_genvar/dut.sv? v11u635repro/cases/Q/b05_dimpkgparam/dut.sv? v11u635repro/cases/Q/b06_dimlocal/dut.sv? v11u635repro/cases/Q/b07_twoplaces/dut.sv? v11u635repro/cases/Q/b15_class/dut.sv? v11u635repro/cases/Q/b17_bareimported/dut.sv? v11u635repro/cases/Q/b18_unit/dut.sv? v11u635repro/cases/Q/b19_sizedlit/dut.sv? v11u635repro/cases/Q/b22_generate/dut.sv? v11u635repro/cases/Q/b23_funclocal/dut.sv? v11u635repro/cases/Q/b27_dimparam_t/dut.sv? v11u635repro/cases/Q/b29_unitscoped/dut.sv? v11u635repro/cases/Q/b30_classscoped/dut.sv? v11u635repro/cases/Q/b34_paramclass/dut.sv? v11u635repro/cases/Q/b36_pkgvar_and_member/dut.sv? v11u635repro/cases/V/a05_tdoftd/dut.sv? v11u635repro/cases/V/a06_thirdpkg/dut.sv? v11u635repro/cases/V/a10_export/dut.sv? v11u635repro/cases/V/a11_paramsame/dut.sv? v11u635repro/cases/V/a15_qualnoimp/dut.sv? v11u635repro/cases/V/a16_qualplusimp/dut.sv? v11u635repro/cases/V/a19_packeddim/dut.sv? v11u635repro/cases/V/a21_anon/dut.sv? v11u635repro/cases/V/a26_initval/dut.sv? v11u635repro/cases/V/a27_iface/dut.sv? v11u635repro/cases/V/a31_unitsamename/dut.sv? v11u635repro/cases/V/a34_transwild/dut.sv? v11u635repro/cases/V/a35_modtdsamename_diff/dut.sv? v11u635repro/cases/V/a36_unpacked/dut.sv? v11u635repro/cases/V/a37_unitimpvar/dut.sv? v11u635repro/cases/V/a38_qualtype/dut.sv? v11u635repro/cases/X/x06_paramsized_t_module/dut.sv? v11u635repro/landing/ia1_child_twice/dut.sv? v11u635repro/landing/ia2_child_in_gen/dut.sv? v11u635repro/landing/ia3_import_in_header/dut.sv? v11u635repro/landing/ia4_two_vars_one_type/dut.sv? v11u635repro/landing/ia5_enum_var/dut.sv? v11u635repro/landing/ia6_vector_typedef_var/dut.sv? v11u635repro/landing/ia7_union_var/dut.sv? v11u635repro/landing/ia8_var_in_gen_block/dut.sv? v11u635repro/landing/ia9_type_used_by_port_too/dut.sv? v11u635repro/landing/ma1_child_twice/dut.sv? v11u635repro/landing/ma2_iface_array_port/dut.sv? v11u635repro/landing/ma3_param_index_child/dut.sv? v11u635repro/landing/ma4_call_arg_signal/dut.sv? v11u635repro/landing/ma5_assign_two_calls/dut.sv? v11u635repro/landing/ma6_call_in_if_cond/dut.sv? v11u635repro/landing/ma7_genfor_child/dut.sv? v11u635repro/landing/pa1_child_twice/dut.sv? v11u635repro/landing/pa2_struct_elem/dut.sv? v11u635repro/landing/pa3_enum_elem/dut.sv? v11u635repro/landing/pa4_param_dim/dut.sv? v11u635repro/landing/pa5_two_members_same_type/dut.sv? v11u635repro/landing/pa6_type_used_elsewhere/dut.sv? v11u635repro/landing/pa7_variable_not_port/dut.sv? v11u635repro/landing/pa8_module_struct_child/dut.sv?
 
 ### `pkgScopedVecMemberUnit635v`
-- commits: none on this branch
+- commits: d908d74cc
 - pass: - (verified by v11u635repro)
 - switches: R11U635_OFF R11V635_OFF R11V635_PKGSCOPEDUNIT_OFF
 - source: src/TypeEmit.cpp(1)
