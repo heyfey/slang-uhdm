@@ -545,8 +545,8 @@ cs_registers,default,CMP_EQUAL,,,equal
 cs_registers,testflags,CMP_EQUAL,,,equal
 custom_map_incomp,default,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_incomp/dut.sv:2:9: error: unknown module 'ALU',,
 custom_map_incomp,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_incomp/dut.sv:2:9: error: unknown module 'ALU',,
-cva6_struct_param_field,default,CMP_NOTEQUAL,decompile:,,
-cva6_struct_param_field,testflags,CMP_NOTEQUAL,decompile:,,
+cva6_struct_param_field,default,CMP_EQUAL,,,equal
+cva6_struct_param_field,testflags,CMP_EQUAL,,,equal
 decimal_question_mark_z,default,CMP_EQUAL,,,equal
 decimal_question_mark_z,testflags,CMP_EQUAL,,,equal
 DeclarationInFor,default,CMP_EQUAL,,,equal

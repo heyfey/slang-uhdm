@@ -65720,7 +65720,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // ExprEval reads unsigned only, as at ParamEmit's
                             // elaborated branch (patCastOperandSignedLeaf435).
                             if (lawOn(435, "R11U435_PATCASTMASKDEF_OFF")) {
-                                auto ub7 = srlgSizeCastUbMask93(sc7);
+                                // § patCastWideKeepsBits642 (r11u642,
+                                // R11U642_PATCASTWIDE_OFF) — the DEF face: a
+                                // 64-bit cast keeps its operand (ParamEmit's
+                                // site states the law).
+                                static const bool wide642 =
+                                    lawOn(642, "R11U642_PATCASTWIDE_OFF");
+                                auto ub7 = srlgSizeCastUbMask93(sc7, wide642);
+                                if (wide642 && ub7.fires && ub7.depth == 1)
+                                    lawTrace(642, "§ patCastWideKeepsBits642",
+                                             "def " + dg7);
                                 ASTContext ox7(comp.getRoot(),
                                                LookupLocation::max);
                                 auto ov7 = tryEval557(ox7, 

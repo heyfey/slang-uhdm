@@ -23233,6 +23233,86 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                            (r->UhdmType() != UHDM::uhdmstruct_var ||
                             !spVoidCastCaseB109On())))
                     return -1;
+                // § spDottedCastFolds642 (r11u642, R11U642_DOTCASTFOLD_OFF)
+                // takes CASE A over: since Surelog v1.88 the dotted size cast
+                // `Cfg.M'(x)` compiles to a size cast of width `Cfg.M`
+                // (CompileExpression.cpp:3327-3421, the logic_typespec
+                // [Cfg.M-1:0] of § dottedSizeCastLogicTs506) and the
+                // elaborated value's Reduce::Yes folds it through ExprEval's
+                // vpiCastOp arm like every size cast (templates/
+                // ExprEval.cpp:6144-6200): a constant UINT of the operand at
+                // the cast's width, no void_typespec.  ParamEmit's member
+                // fold already writes that constant, so the cast is not a
+                // void cast here.  Golden grid tools/probe/r11u642repro/cases/A
+                // (and tests/probe/r11u109repro/grid/f1, the v1.87 cells
+                // re-read on v1.96).  Case A only: a parameter whose value is
+                // an assignment PATTERN (directly, through a package
+                // parameter, by an override); a value from a constant
+                // FUNCTION (case B's struct_var, case C's constant) keeps the
+                // cast as an operation over a logic_typespec in golden
+                // (StructParamPatternInitCast, StructParamFuncBodyFieldCompare)
+                // and stays with this law's other arms (abstention).
+                static const bool fold642 =
+                    lawOn(642, "R11U642_DOTCASTFOLD_OFF");
+                // § spDottedCastPatternOnly642v (v11u642,
+                // R11V642_PATONLY_OFF) — the elaborated value must be the
+                // assignment PATTERN itself (vpiAssignmentPatternOp): a
+                // struct parameter valued by a concatenation `{32'd12,
+                // 32'd8}` (op33) or by a cast over a pattern `conf_t'{...}`
+                // (op67, § 639) keeps the cast op67 over a logic_typespec in
+                // golden, where the bare operation test folded it to a
+                // constant (tests/probe/v11u642repro/cases/G g01_base
+                // against tools/probe/v11u642repro/cases/G g09_concat,
+                // g10_castpat).  The base's void cast stays there.
+                // A REPLICATED pattern `'{2{32'd12}}` is golden's op76 and
+                // keeps the cast too (g36_replpat), where this exporter's
+                // elaborated value flattens it to op75: read the source
+                // (the parameter's initializer, through parameter
+                // references) for it.
+                static const bool patOnly642v =
+                    fixOn(642, "R11V642_PATONLY_OFF");
+                auto replPat642v = [&]() -> bool {
+                    const ParameterSymbol* pp =
+                        &ps->as<ParameterSymbol>();
+                    for (int g = 0; pp && g < 8; g++) {
+                        auto* in = pp->getInitializer();
+                        if (!in)
+                            return false;
+                        auto& ie = stripImplicitConv(*in);
+                        lawTrace(642, "§ spDottedCastPatternOnly642v",
+                                 std::string(pp->name) + " " +
+                                     std::string(toString(ie.kind)));
+                        // slang binds a replicated pattern of a STRUCT as a
+                        // SimpleAssignmentPattern: read the written form.
+                        if (ie.kind ==
+                            ExpressionKind::ReplicatedAssignmentPattern)
+                            return true;
+                        if (ie.syntax &&
+                            ie.syntax->kind ==
+                                syntax::SyntaxKind::AssignmentPatternExpression &&
+                            ie.syntax
+                                    ->as<syntax::AssignmentPatternExpressionSyntax>()
+                                    .pattern->kind ==
+                                syntax::SyntaxKind::ReplicatedAssignmentPattern)
+                            return true;
+                        if (ie.kind != ExpressionKind::NamedValue ||
+                            ie.as<NamedValueExpression>().symbol.kind !=
+                                SymbolKind::Parameter)
+                            return false;
+                        pp = &ie.as<NamedValueExpression>()
+                                  .symbol.as<ParameterSymbol>();
+                    }
+                    return false;
+                };
+                if (fold642 && r->UhdmType() == UHDM::uhdmoperation &&
+                    (!patOnly642v ||
+                     (((const UHDM::operation*)r)->VpiOpType() ==
+                          vpiAssignmentPatternOp &&
+                      !replPat642v()))) {
+                    lawTrace(642, "§ spDottedCastFolds642",
+                             std::string(tok.valueText()));
+                    return 0;
+                }
                 idr = tok.range();
                 return 1;
             };

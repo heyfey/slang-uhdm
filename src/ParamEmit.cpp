@@ -26100,7 +26100,26 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     od435 && ov435 && ov435.isInteger() &&
                                     !ov435.integer().hasUnknown() &&
                                     ov435.integer().getBitWidth() <= 64;
-                                auto ub435 = srlgSizeCastUbMask93(*se);
+                                // § patCastWideKeepsBits642 (r11u642,
+                                // R11U642_PATCASTWIDE_OFF) — the v1.88
+                                // ExprEval fix (templates/ExprEval.cpp:
+                                // 6144-6149: `mask = cast_to >= 64 ? ~0ULL :
+                                // ...`, the same fix § sizeCastWideKeepsBits550
+                                // reads at the param_assign fold) reaches the
+                                // struct-pattern member too: a size cast of 64
+                                // bits or more keeps the operand's low 64 bits
+                                // (`W'(1)`, W = 64, UINT:1 where the UB mask
+                                // wrote UINT:0; `65'(-1)` UINT:2^64-1; the
+                                // signed arm `64'(K)` INT:K, `66'(K)` K = -2
+                                // INT:-2), a narrower cast still masks.  Grid
+                                // tools/probe/r11u642repro/cases/B and the
+                                // r11u435 / v11u435 cells PM, PD, PS, VM, VD.
+                                static const bool wide642 =
+                                    lawOn(642, "R11U642_PATCASTWIDE_OFF");
+                                auto ub435 = srlgSizeCastUbMask93(*se, wide642);
+                                if (wide642 && ub435.fires && ub435.depth == 1)
+                                    lawTrace(642, "§ patCastWideKeepsBits642",
+                                             std::string(ps.name));
                                 if (lawOn(435, "R11U435_PATCASTMASK_OFF") &&
                                     okOp435 && sl435 == 0 && ub435.fires &&
                                     ub435.depth == 1 && !uvm.hasUnknown()) {

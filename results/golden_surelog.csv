@@ -1561,8 +1561,8 @@ StructPackedSigned,default,CMP_EQUAL,,,equal
 StructPackedSigned,testflags,CMP_EQUAL,,,equal
 StructParamConstFunction,default,CMP_EQUAL,,,equal
 StructParamConstFunction,testflags,CMP_EQUAL,,,equal
-StructParamFieldRange,default,CMP_NOTEQUAL,decompile:,,
-StructParamFieldRange,testflags,CMP_NOTEQUAL,decompile:,,
+StructParamFieldRange,default,CMP_EQUAL,,,equal
+StructParamFieldRange,testflags,CMP_EQUAL,,,equal
 StructParamFuncBodyFieldCompare,default,CMP_NOTEQUAL,decompile:,,
 StructParamFuncBodyFieldCompare,testflags,CMP_NOTEQUAL,decompile:,,
 StructParamMemberCast,default,CMP_EQUAL,,,equal

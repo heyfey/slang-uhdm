@@ -1,0 +1,15 @@
+# Clause table of the verifier of pass 642 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only, the first case on the side the law writes) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+# Extra lines for the implementer's laws (its own lines stay in tools/probe/r11u642repro/CLAUSES).
+spDottedCastFolds642 | A | a dotted cast inside a NESTED struct pattern, or in an unpacked struct's pattern: golden folds, r11u109 keeps the cast there | tools/probe/v11u642repro/cases/G/g24_nested | tools/probe/v11u642repro/cases/G/g33_unpackedI
+spDottedCastFolds642 | A | a width of a nested member `Cf.Sb.Wd'(x)` or a parenthesized width `(Cf.Wd)'(x)`: r11u109 declines the shape, the base's bytes stay | tools/probe/v11u642repro/cases/G/g25_nestwidth | tools/probe/v11u642repro/cases/G/g14_parenwidth
+spDottedCastFolds642 | A | an operand `-1` or a signed parameter: golden keeps op67, ours folds on both binaries (not the law's) | tools/probe/v11u642repro/cases/G/g03_opneg | tools/probe/v11u642repro/cases/G/g06_opsigned
+spDottedCastPatternOnly642v | B | the parameter's elaborated value is an assignment pattern (op75): golden folds the dotted cast; the same parameter valued by a concatenation keeps op67 over a logic_typespec (default mode) | tests/probe/v11u642repro/cases/G/g01_base | tools/probe/v11u642repro/cases/G/g09_concat
+spDottedCastPatternOnly642v | B | valued by a cast over the pattern `conf_t'{...}`: golden keeps op67 | tests/probe/v11u642repro/cases/G/g01_base | tools/probe/v11u642repro/cases/G/g10_castpat
+spDottedCastPatternOnly642v | B | valued by a replicated pattern `'{2{...}}` (golden op76, read from the written initializer): golden keeps op67 | tests/probe/v11u642repro/cases/G/g01_base | tools/probe/v11u642repro/cases/G/g36_replpat
+spDottedCastPatternOnly642v | B | the written initializer is followed through a parameter reference: `Cf = Base` with Base a pattern folds, with Base a replicated pattern keeps op67 | tools/probe/v11u642repro/cases/G/g11_viaparam | tools/probe/v11u642repro/cases/G/g42_replviaparam
+spDottedCastPatternOnly642v | A | in the elab mode golden folds the concatenation-valued cell too; the fix keeps the base's bytes in both modes | tools/probe/v11u642repro/cases/G/g09_concat
+patCastWideKeepsBits642 | B | the DEF face, operand `-1`: a 64-bit cast keeps every bit, a 63-bit cast masks | tests/probe/v11u642repro/cases/H/p_neg64 | tests/probe/v11u642repro/cases/H/p_c63neg
+patCastWideKeepsBits642 | A | an operand wider than 64 bits (`128'('1)`, `65'(...)`, `72'h...`): the member branch abstains (okOp435), golden UINT:2^64-1 or op67 | tools/probe/v11u642repro/cases/H/e_m128fill | tools/probe/v11u642repro/cases/H/e_op65 | tools/probe/v11u642repro/cases/H/e_wideop
+patCastWideKeepsBits642 | A | the DEF face over a signed or longint parameter: golden INT, ours UINT with the same bits | tools/probe/v11u642repro/cases/H/p_ksigned | tools/probe/v11u642repro/cases/H/p_klong
