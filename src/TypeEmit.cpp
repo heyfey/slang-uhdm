@@ -11394,7 +11394,59 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             }
                             if (currentScope) {
                                 ASTContext bctx(*currentScope, LookupLocation::max);
-                                auto& be = Expression::bind(*bsyn, bctx);
+                                const Expression* bep643 = &Expression::bind(*bsyn, bctx);
+                                // § boundBindsInDeclBody643 (r11u643,
+                                // R11U643_BOUNDDECLBODY_OFF) — an ELABORATED
+                                // instance's content is emitted with
+                                // `currentScope` left at the definition
+                                // compiled last (§ castSizeElabScopeBind57),
+                                // so a module port's `[W:0]` bound failed to
+                                // bind once that definition was another
+                                // module (a child the instance holds) and
+                                // fell to the bare 64-bit fold.  Golden
+                                // sizes the bound at the typed parameter's
+                                // width (32, `int unsigned W`) whatever the
+                                // instance holds (residue/RS rs01 with a
+                                // child, rs02 without).  A failed bind is
+                                // re-bound in the declaration's own instance
+                                // body; a bind that succeeds is untouched.
+                                // § boundBindsInDeclBody643v (v11u643,
+                                // R11V643_DECLSCOPE_OFF) — the verifier's fix:
+                                // a bind that SUCCEEDS in the stale scope is
+                                // just as wrong when that scope declares the
+                                // name too (a child with its own `W`: ours
+                                // took the child's width, 8 / 1 / 64, where
+                                // golden has the declaring module's, grid
+                                // tools/probe/v11u643repro att/RS a01-a08).
+                                // The bound is bound in the declaration's own
+                                // instance body whenever that body is not
+                                // `currentScope`.
+                                static const bool declScope643v =
+                                    fixOn(643, "R11V643_DECLSCOPE_OFF");
+                                if (bep643->bad() ||
+                                    (declScope643v && declSymbol.getParentScope() &&
+                                     declSymbol.getParentScope() != currentScope))
+                                    if (auto* ds643 = declSymbol.getParentScope();
+                                        ds643 && ds643 != currentScope &&
+                                        (ds643->asSymbol().kind == SymbolKind::InstanceBody ||
+                                         // § boundBindsInDeclBody643v
+                                         // (R11V643_GENBLK_OFF): a generate
+                                         // block's declaration too (att/RS
+                                         // a34: golden 32 with the child at
+                                         // module level, ours 64; its
+                                         // no-child twin is equal)
+                                         (ds643->asSymbol().kind == SymbolKind::GenerateBlock &&
+                                          fixOn(643, "R11V643_GENBLK_OFF"))) &&
+                                        lawOn(643, "R11U643_BOUNDDECLBODY_OFF")) {
+                                        ASTContext dctx643(*ds643, LookupLocation::max);
+                                        auto& rb643 = Expression::bind(*bsyn, dctx643);
+                                        if (!rb643.bad()) {
+                                            lawTrace(643, "§ boundBindsInDeclBody643",
+                                                     std::string(declSymbol.name));
+                                            bep643 = &rb643;
+                                        }
+                                    }
+                                auto& be = *bep643;
                                 if (!be.bad()) {
                                     intEnc = isIntEncoded(be);
                                     auto& bee = stripImplicitConv(be);

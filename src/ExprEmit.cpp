@@ -57487,6 +57487,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (bitsEnumNoBaseValue28(*bitsArg27, z28))
                         staticBits9 = z28;
                 }
+                // § bitsStructTpDefaultsDef643 (r11u643, R11U643_BITSTPDEF_OFF)
+                // — `$bits` of a packed struct or union typedef of a module
+                // whose members reach the module's type parameters (or of a
+                // module signal of that type) folds with every type parameter
+                // at its WRITTEN DEFAULT where the module's own typedef is
+                // what Surelog sizes: in the DEFINITION listing of the
+                // parameters (an operand, grid BT b09) and in a continuous
+                // assignment (b11; golden `UINT:2` for `struct packed { tag_t
+                // tag; logic v; }` under `tag_t = logic` overridden to `logic
+                // [43:0]`, where ours wrote the instance's 45).  The parameter
+                // emitter writes the parameter objects' value
+                // (ParamEmit.cpp); the elaborated param_assign keeps the
+                // instance's width.  Width model and abstentions:
+                // structTpDefaultBits643 (EmitHelpers.h); clauses in
+                // tools/probe/r11u643repro/CLAUSES.
+                if (name == "$bits" && ((bitsDefView643() && !reemitting) || contAssignView != 0) &&
+                    !call.arguments().empty() && (staticBits9 || (cv && cv.isInteger())) &&
+                    lawOn(643, "R11U643_BITSTPDEF_OFF")) {
+                    uint64_t w643 = 0;
+                    // § bitsStructTpDefaultsDef643v: in the definition
+                    // listing the argument must be the listed module's own
+                    if (bitsArgTpDefaultBits643(
+                            *bitsArg27, w643,
+                            (bitsDefView643() && !reemitting) ? bitsDefHome643v() : nullptr)) {
+                        lawTrace(643, "§ bitsStructTpDefaultsDef643", std::to_string(w643));
+                        staticBits9 = w643;
+                    }
+                }
                 if (staticBits9) {
                     auto* c = s.MakeConstant();
                     std::string digits = std::to_string(*staticBits9);

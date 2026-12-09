@@ -223,8 +223,8 @@ bits_of_type_param,default,CMP_EQUAL,,,equal
 bits_of_type_param,testflags,CMP_EQUAL,,,equal
 bits_pkg_typedef_alias,default,CMP_NOTEQUAL,decompile:,,
 bits_pkg_typedef_alias,testflags,CMP_NOTEQUAL,decompile:,,
-bits_type_param,default,CMP_NOTEQUAL,decompile:,,
-bits_type_param,testflags,CMP_NOTEQUAL,decompile:,,
+bits_type_param,default,CMP_EQUAL,,,equal
+bits_type_param,testflags,CMP_EQUAL,,,equal
 bits_typeparam_override_scope,default,CMP_EQUAL,,,equal
 bits_typeparam_override_scope,testflags,CMP_EQUAL,,,equal
 BitsCallOnExpression,default,CMP_EQUAL,,,equal
@@ -2287,8 +2287,8 @@ param_packed_array_subst,default,CMP_EQUAL,,,equal
 param_packed_array_subst,testflags,CMP_EQUAL,,,equal
 param_port_bare_type,default,CMP_EQUAL,,,equal
 param_port_bare_type,testflags,CMP_EQUAL,,,equal
-param_shadows_wildcard_import,default,CMP_NOTEQUAL,decompile:,,
-param_shadows_wildcard_import,testflags,CMP_NOTEQUAL,decompile:,,
+param_shadows_wildcard_import,default,CMP_EQUAL,,,equal
+param_shadows_wildcard_import,testflags,CMP_EQUAL,,,equal
 param_string_default_inv,default,CMP_EQUAL,,,equal
 param_string_default_inv,testflags,CMP_EQUAL,,,equal
 param_struct_field_bitsel,default,CMP_EQUAL,,,equal

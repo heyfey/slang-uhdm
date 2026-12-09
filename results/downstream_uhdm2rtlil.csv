@@ -111,7 +111,7 @@ bits_of_anonymous_packed_type,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_local_typedef,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_type_param,IDENTICAL,OK,OK,193,193,,
 bits_pkg_typedef_alias,EQUIVALENT,OK,OK,48,48,nohier il,✅ Formal equivalence check PASSED for <work>/bits_pkg_typedef_alias/equiv/bits_pkg_typedef_alias
-bits_type_param,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier,✅ All 2 common constant assignments match
+bits_type_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_typeparam_override_scope,IDENTICAL,OK,OK,8,8,,
 BitsCallOnExpression,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 BitsCallOnParametetrizedTypeFromPackage,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -1143,7 +1143,7 @@ param_packed_2d_elem_select_int_typespec,DIVERGENT,OK,OK,32,19,nohier il synth,-
 param_packed_3d_elem_override,EQUIVALENT,OK,OK,8,8,nohier il,✅ Formal equivalence check PASSED for <work>/param_packed_3d_elem_override/equiv/param_packed_3d_elem_override
 param_packed_array_subst,IDENTICAL,OK,OK,1,1,,
 param_port_bare_type,IDENTICAL,OK,OK,32,32,,
-param_shadows_wildcard_import,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 2 common constant assignments match
+param_shadows_wildcard_import,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_string_default_inv,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_struct_field_bitsel,IDENTICAL,OK,OK,6,6,,
 param_struct_field_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,

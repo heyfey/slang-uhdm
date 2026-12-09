@@ -1,0 +1,8 @@
+module leaf #(parameter type tag_t = logic) (output logic [31:0] y);
+  typedef tag_t [1:0] pair_t;
+  localparam int unsigned B = $bits(pair_t);
+  assign y = B;
+endmodule
+module dut (output logic [31:0] y);
+  leaf #(.tag_t(logic [43:0])) u (.y(y));
+endmodule

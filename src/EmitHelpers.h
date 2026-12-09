@@ -1195,6 +1195,152 @@ inline bool tpDefaultNamesTypeParam500(const TypeParameterSymbol& tp) {
     return found;
 }
 
+// § bitsStructTpDefaultsDef643 — the width Surelog's compile of a module's
+// own typedefs gives a packed struct or union typedef whose members reach the
+// module's TYPE PARAMETERS: every type parameter at its WRITTEN DEFAULT (the
+// typedef is compiled once, in the definition, where no override is bound).
+// The width walks typedef names, packed dimensions, nested packed structs
+// (sum) and unions (widest member); a default naming another type parameter
+// takes that one's default in turn.  Answers only when the top type is a
+// packed struct or union and at least one type parameter was reached; any
+// other type on the way (an enum, a class, a non-integral type) abstains.
+inline bool tpDefaultWidth643(const slang::ast::Type& x, uint64_t& w, bool& sawTp, int depth = 0) {
+    using namespace slang::ast;
+    if (depth > 16)
+        return false;
+    if (typeParamAliasType53(&x)) {
+        auto* scope = x.getParentScope();
+        auto* sym = scope ? scope->find(std::string(x.name)) : nullptr;
+        if (!sym || sym->kind != SymbolKind::TypeParameter)
+            return false;
+        auto& tp = sym->as<TypeParameterSymbol>();
+        // A MODULE's type parameter only: an interface's is pass 641's
+        // ground (grid BT b17 abstains).
+        auto* home643 = tp.getParentScope() ? &tp.getParentScope()->asSymbol() : nullptr;
+        if (!home643 || home643->kind != SymbolKind::InstanceBody ||
+            home643->as<InstanceBodySymbol>().getDefinition().definitionKind !=
+                DefinitionKind::Module)
+            return false;
+        // The WRITTEN default (slang's ParameterBuilder keeps it as
+        // `defaultValSyntax` on the elaborated symbol, which carries no
+        // syntax of its own there).
+        auto* dvs = tp.defaultValSyntax;
+        if (!dvs || !syntax::DataTypeSyntax::isKind(dvs->kind) || !tp.getParentScope())
+            return false;
+        // Compiled in a context that sees the module's names: a default
+        // naming another type parameter yields that parameter's alias,
+        // which this walk resolves to ITS default in turn.
+        ASTContext ac(*tp.getParentScope(), LookupLocation::max);
+        auto& dt = tp.getParentScope()->getCompilation().getType(
+            dvs->as<syntax::DataTypeSyntax>(), ac);
+        if (dt.isError())
+            return false;
+        // § bitsStructTpDefaultsDef643v (v11u643, R11V643_BITSMODEL_OFF) —
+        // a DEFAULT that is a packed array of a struct or union
+        // (`p::s6_t [2:0]`): golden sizes it without its dimensions (7 for
+        // `{tag_t tag; logic v;}` over a 6-bit struct, att/BT c11, c11b),
+        // where the model multiplied (13, 19): the model abstains.
+        if (dt.kind == SymbolKind::PackedArrayType && fixOn(643, "R11V643_BITSMODEL_OFF")) {
+            auto& el = dt.as<PackedArrayType>().elementType.getCanonicalType();
+            if (el.kind == SymbolKind::PackedStructType || el.kind == SymbolKind::PackedUnionType)
+                return false;
+        }
+        sawTp = true;
+        return tpDefaultWidth643(dt, w, sawTp, depth + 1);
+    }
+    if (x.kind == SymbolKind::TypeAlias) {
+        // § bitsStructTpDefaultsDef643v (R11V643_BITSMODEL_OFF) — a typedef
+        // whose target is a type parameter (`typedef tag_t t2_t;`, also
+        // through further aliases or a packed vector of it): golden keeps
+        // the `$bits` call in the definition (att/BT c16, c16b, c16c; the
+        // implementer's b03 / b05 for the typedef itself), where the model
+        // folded the default: the model abstains.
+        if (fixOn(643, "R11V643_BITSMODEL_OFF")) {
+            const Type* t = &x.as<TypeAliasType>().targetType.getType();
+            while (!typeParamAliasType53(t) && (t->kind == SymbolKind::TypeAlias ||
+                                                t->kind == SymbolKind::PackedArrayType))
+                t = t->kind == SymbolKind::TypeAlias
+                        ? &t->as<TypeAliasType>().targetType.getType()
+                        : &t->as<PackedArrayType>().elementType;
+            if (typeParamAliasType53(t))
+                return false;
+        }
+        return tpDefaultWidth643(x.as<TypeAliasType>().targetType.getType(), w, sawTp, depth + 1);
+    }
+    if (x.kind == SymbolKind::PackedArrayType) {
+        auto& pa = x.as<PackedArrayType>();
+        uint64_t ew = 0;
+        if (!tpDefaultWidth643(pa.elementType, ew, sawTp, depth + 1))
+            return false;
+        w = ew * (uint64_t)pa.range.width();
+        return true;
+    }
+    if (x.kind == SymbolKind::PackedStructType || x.kind == SymbolKind::PackedUnionType) {
+        const bool isUnion = x.kind == SymbolKind::PackedUnionType;
+        uint64_t acc = 0;
+        for (auto& f : x.as<Scope>().membersOfType<FieldSymbol>()) {
+            uint64_t fw = 0;
+            if (!tpDefaultWidth643(f.getType(), fw, sawTp, depth + 1))
+                return false;
+            acc = isUnion ? std::max(acc, fw) : acc + fw;
+        }
+        w = acc;
+        return true;
+    }
+    auto& ct = x.getCanonicalType();
+    if (ct.kind == SymbolKind::PackedStructType || ct.kind == SymbolKind::PackedUnionType ||
+        ct.kind == SymbolKind::PackedArrayType || !ct.isIntegral() || ct.kind == SymbolKind::EnumType)
+        return false;
+    w = ct.getBitWidth();
+    return true;
+}
+inline bool structTpDefaultBits643(const slang::ast::Type& t0, uint64_t& w) {
+    using namespace slang::ast;
+    const Type* t = &t0;
+    while (t->kind == SymbolKind::TypeAlias && !typeParamAliasType53(t))
+        t = &t->as<TypeAliasType>().targetType.getType();
+    if (t->kind != SymbolKind::PackedStructType && t->kind != SymbolKind::PackedUnionType)
+        return false;
+    bool sawTp = false;
+    uint64_t r = 0;
+    if (!tpDefaultWidth643(*t, r, sawTp) || !sawTp)
+        return false;
+    w = r;
+    return true;
+}
+// The `$bits` argument the rule owns: a data type, or a module-level net or
+// variable declared with that type (`$bits(e)`, `entry_t e`).
+// § bitsStructTpDefaultsDef643v (v11u643, R11V643_BITSHOME_OFF) — `home`,
+// when given, is the scope whose listing is written: the type or signal must
+// be declared there.  A parameter whose value comes from its instantiation
+// (`sub #(.N($bits(entry_t))) s`, entry_t the PARENT's) is not the module's
+// own typedef: golden keeps the instance width on it (att/BT s07, s07c),
+// where the law wrote the parent's default width.
+inline bool bitsArgTpDefaultBits643(const slang::ast::Expression& a0, uint64_t& w,
+                                    const slang::ast::Scope* home = nullptr) {
+    using namespace slang::ast;
+    auto& a = stripImplicitConv(a0);
+    if (home && !fixOn(643, "R11V643_BITSHOME_OFF"))
+        home = nullptr;
+    if (a.kind == ExpressionKind::DataType && a.type) {
+        if (home && a.type->getParentScope() != home)
+            return false;
+        return structTpDefaultBits643(*a.type, w);
+    }
+    if (a.kind == ExpressionKind::NamedValue) {
+        auto& sym = a.as<NamedValueExpression>().symbol;
+        if (sym.kind != SymbolKind::Net && sym.kind != SymbolKind::Variable)
+            return false;
+        auto* ps = sym.getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+            return false;
+        if (home && ps != home)
+            return false;
+        return structTpDefaultBits643(sym.getDeclaredType()->getType(), w);
+    }
+    return false;
+}
+
 // v11u500 (R11V500_CHAINDEF_OFF) — does the WRITTEN DEFAULT of the type
 // parameter a signal is declared over resolve the member / select chain
 // `arg` (root first)?  Surelog's definition compile sizes `$bits(r.a)`

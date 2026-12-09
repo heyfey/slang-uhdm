@@ -13684,6 +13684,22 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         bool v;
         ~EpdRestore() { f = v; }
     } epdRestore{elabParamDim, savedEpd};
+    // § bitsStructTpDefaultsDef643: the DEFINITION listing of a module's
+    // parameters (the law is at the `$bits` fold, ExprEmit.cpp).
+    bool savedBitsDef643 = bitsDefView643();
+    bitsDefView643() = !topView && !inPackage && !funcScope;
+    // § bitsStructTpDefaultsDef643v: the scope of that listing (the `$bits`
+    // argument must be declared there; EmitHelpers.h)
+    const slang::ast::Scope* savedBitsHome643v = bitsDefHome643v();
+    bitsDefHome643v() = &body;
+    struct BitsDef643Restore {
+        bool v;
+        const slang::ast::Scope* h;
+        ~BitsDef643Restore() {
+            bitsDefView643() = v;
+            bitsDefHome643v() = h;
+        }
+    } bitsDef643Restore{savedBitsDef643, savedBitsHome643v};
     // § pkgSizeCastRefBindsRhs506: the package listing a parameter
     // initializer's size-cast width ref belongs to.
     UHDM::instance* savedPkgParam506 = pkgParamListing506();
@@ -14166,6 +14182,36 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                              " -> " + z459.toString(LiteralBase::Decimal, false) +
                              " in " + prefix);
                 zv459 = ConstantValue(z459);
+            }
+        }
+        // § bitsStructTpDefaultsDef643 (r11u643, R11U643_BITSTPDEF_OFF) — a
+        // module parameter initialized by `$bits` of a packed struct typedef
+        // whose members are typed by the module's type parameters (or of a
+        // module signal of that type) holds the DEFINITION compile's value:
+        // every such member at its parameter's written default.  Golden
+        // writes it on the parameter object of BOTH views and on the
+        // definition's param_assign; the elaborated param_assign keeps the
+        // instance's width (it is re-evaluated in the instance).  Grid
+        // tests/probe/r11u643repro/cases/BT; clauses in
+        // tools/probe/r11u643repro/CLAUSES.
+        if (auto* bi643 = ps.getInitializer();
+            !zv459 && bi643 && !inPackage && !funcScope &&
+            lawOn(643, "R11U643_BITSTPDEF_OFF")) {
+            auto& bc643 = stripImplicitConv(*bi643);
+            uint64_t w643 = 0;
+            const ConstantValue& b643 = ps.getValue();
+            if (bc643.kind == ExpressionKind::Call &&
+                bc643.as<CallExpression>().isSystemCall() &&
+                bc643.as<CallExpression>().getSubroutineName() == "$bits" &&
+                !bc643.as<CallExpression>().arguments().empty() &&
+                b643.isInteger() && !b643.integer().hasUnknown() &&
+                bitsArgTpDefaultBits643(*bc643.as<CallExpression>().arguments()[0], w643,
+                                        ps.getParentScope())) {
+                slang::SVInt z643(b643.integer().getBitWidth(), w643,
+                                  b643.integer().isSigned());
+                lawTrace(643, "§ bitsStructTpDefaultsDef643",
+                         prefix + "." + std::string(ps.name) + " " + std::to_string(w643));
+                zv459 = ConstantValue(z643);
             }
         }
         auto psValue459 = [&]() -> const ConstantValue& {
@@ -36515,7 +36561,96 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
     // at the own parameter with the own value).  Switch
     // R11V547_MULTIPHANTOM_OFF.
     static const bool multiPh547 = fixOn(547, "R11V547_MULTIPHANTOM_OFF");
+    // § phantomKeepsImportUnderNamedParent643 (r11u643,
+    // R11U643_PHKEEPIMP_OFF) — the phantom keeps the IMPORT's value when the
+    // scope that instantiates this module sees a value parameter of the same
+    // name.  Surelog fills the phantom from `instance->getValue(name)`
+    // (NetlistElaboration.cpp:536-586, ModuleInstance.cpp:143-204), which
+    // for a child instance reads the name through the value map its parent's
+    // elaboration left, and there the import's own value stands; a top
+    // instance, or a child whose parent has no such name, reads its own
+    // value (§ ownParamPhantomElabPa547).  Golden (tools/probe/r11u643repro,
+    // cases PS): the phantom's Rhs is the import's constant (value, size,
+    // type, its typespec) or pattern, its Lhs still the own parameter, and a
+    // leading phantom's folded read keeps the phantom's value.  The name
+    // counts when the lookup from the instantiation's scope ends at a value
+    // parameter of the parent's body or of one of its generate blocks (a
+    // header or body parameter, a localparam declared after the instance, a
+    // genvar: p08, p10, p21, p15, p24, p28) or of a package (a header, body,
+    // explicit or `$unit` import: p05, p17, p18, p33); it does not count for
+    // a net or a type parameter of that name (p11, p26), a `$unit`
+    // localparam (p25), a grandparent's parameter (p12) or another name
+    // (p09).  Abstains for an interface instance (p20, residue).
+    auto parentSeesName643 = [&](std::string_view nm643) -> bool {
+        if (!m || m->UhdmType() != UHDM::uhdmmodule_inst ||
+            body.asSymbol().kind != SymbolKind::InstanceBody)
+            return false;
+        auto* inst643 = body.asSymbol().as<InstanceBodySymbol>().parentInstance;
+        const Scope* isc643 = inst643 ? inst643->getParentScope() : nullptr;
+        if (!isc643)
+            return false;
+        // the instance body that holds the instantiation (through generate
+        // blocks); none for a top instance
+        const Symbol* pb643 = nullptr;
+        for (const Scope* sc643 = isc643; sc643;) {
+            auto& sy643 = sc643->asSymbol();
+            if (sy643.kind == SymbolKind::InstanceBody) {
+                pb643 = &sy643;
+                break;
+            }
+            if (sy643.kind == SymbolKind::CompilationUnit || sy643.kind == SymbolKind::Root)
+                break;
+            sc643 = sy643.getParentScope();
+        }
+        if (!pb643)
+            return false;
+        const Symbol* f643 = isc643->lookupName(nm643);
+        if (!f643 || f643->kind != SymbolKind::Parameter)
+            return false;
+        for (const Scope* sc643 = f643->getParentScope(); sc643;) {
+            auto& sy643 = sc643->asSymbol();
+            if (sy643.kind == SymbolKind::Package)
+                return true;
+            if (sy643.kind == SymbolKind::InstanceBody)
+                return &sy643 == pb643;
+            if (sy643.kind == SymbolKind::CompilationUnit || sy643.kind == SymbolKind::Root)
+                return false;
+            sc643 = sy643.getParentScope();
+        }
+        return false;
+    };
+    static const bool keepImp643 = lawOn(643, "R11U643_PHKEEPIMP_OFF");
+    // § phantomKeepsImportUnderNamedParent643v (v11u643,
+    // R11V643_PKGPARAM_OFF) — the verifier's fix: the import is kept only
+    // when the package declares the name with the `localparam` keyword.
+    // Golden pair tests/probe/r11u643repro/cases/PS/p08 (package
+    // `localparam W`: the phantom holds the import's 10) against
+    // tools/probe/v11u643repro att/PS q28 (package `parameter W`, nothing
+    // else changed: the phantom holds the own 9).  slang marks both local, so
+    // the keyword is read off the declaration's syntax.
+    static const bool pkgParam643v = fixOn(643, "R11V643_PKGPARAM_OFF");
+    auto importIsPkgParamKw643v = [&](std::string_view nm) -> bool {
+        for (auto& wi : body.membersOfType<WildcardImportSymbol>()) {
+            auto* pk = wi.getPackage();
+            auto* sy = pk ? pk->find(nm) : nullptr;
+            if (!sy || sy->kind != SymbolKind::Parameter)
+                continue;
+            auto* sx = sy->getSyntax();
+            if (!sx)
+                continue;
+            const syntax::SyntaxNode* dx = sx->parent;
+            if (dx && dx->kind == syntax::SyntaxKind::ParameterDeclaration)
+                return dx->as<syntax::ParameterDeclarationSyntax>().keyword.kind ==
+                       parsing::TokenKind::ParameterKeyword;
+        }
+        return false;
+    };
     for (auto* up547 : phantomUp547) {
+        const bool kept643 = keepImp643 && parentSeesName643(up547->VpiName()) &&
+                             !(pkgParam643v && importIsPkgParamKw643v(up547->VpiName()));
+        if (kept643)
+            lawTrace(643, "§ phantomKeepsImportUnderNamedParent643",
+                     prefix + " " + std::string(up547->VpiName()));
         std::vector<UHDM::param_assign*> phs547;
         UHDM::param_assign* own547 = nullptr;
         for (auto* pa547 : *passigns) {
@@ -36540,7 +36675,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         UHDM::param_assign* ph547 = phs547[phi547];
         const UHDM::any* orhs = own547 ? own547->Rhs() : nullptr;
         bool ok547 = false;
-        if (orhs && ph547->Rhs()) {
+        if (kept643 && orhs && ph547->Rhs()) {
+            // § phantomKeepsImportUnderNamedParent643: the import's Rhs stays
+            ok547 = (orhs->UhdmType() == UHDM::uhdmconstant &&
+                     ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) ||
+                    orhs->UhdmType() != UHDM::uhdmconstant;
+            // a kept pattern: golden's typespec reference under it has no
+            // parent and no full name (Surelog shares the package's), ours
+            // names it (residue PS p30, STRICT_NOTEQUAL fullname)
+        }
+        else if (orhs && ph547->Rhs()) {
             if (orhs->UhdmType() == UHDM::uhdmconstant &&
                 ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) {
                 auto* oc = (const UHDM::constant*)orhs;
@@ -36583,17 +36727,22 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // `y = N` -> constant 3:21 over int_typespec 7:14), so it becomes the
         // name's elaborated assign.
         const bool lead547 = own547 && !portPa9.count(own547) && phi547 == 0;
-        if (ok547 && orhs->UhdmType() != UHDM::uhdmconstant)
+        if (ok547 && !kept643 && orhs->UhdmType() != UHDM::uhdmconstant)
             phantomRhsTs547().push_back({(UHDM::any*)ph547->Rhs(), orhs});
         if (ok547 && lead547 && orhs->UhdmType() == UHDM::uhdmconstant &&
             ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) {
             auto* oc547 = (const UHDM::constant*)orhs;
             auto* pc547 = (UHDM::constant*)ph547->Rhs();
-            phantomRhsTs547().push_back({pc547, oc547});
+            // § phantomKeepsImportUnderNamedParent643: the kept phantom keeps
+            // its import typespec, and its folded reads take its value (p22)
+            if (!kept643)
+                phantomRhsTs547().push_back({pc547, oc547});
+            else
+                phantomKeptLead643().insert(pc547);
             phantomLead547().push_back({pc547, oc547});
             // a fresh reference: a deferred typespec patch still holds the
             // import copy's one
-            if (oc547->Typespec() && oc547->Typespec()->Actual_typespec() &&
+            if (!kept643 && oc547->Typespec() && oc547->Typespec()->Actual_typespec() &&
                 pc547->Typespec()) {
                 auto* nrt547 = s.MakeRef_typespec();
                 nrt547->VpiParent(pc547);
@@ -39793,6 +39942,21 @@ void UhdmExporter::drainPaNameCopySrc38() {
                 r547->VpiEndColumnNo() != own547->VpiEndColumnNo() ||
                 r547->VpiFile() != own547->VpiFile())
                 continue;
+            // § phantomKeepsImportUnderNamedParent643 — the fold of a kept
+            // phantom reads its value and its typespec (golden PS p22)
+            if (phantomKeptLead643().count(ph547) && ph547->UhdmType() == UHDM::uhdmconstant) {
+                auto* pk643 = (const UHDM::constant*)ph547;
+                auto* rk643 = (UHDM::constant*)r547;
+                rk643->VpiValue(pk643->VpiValue());
+                rk643->VpiDecompile(pk643->VpiDecompile());
+                rk643->VpiSize(pk643->VpiSize());
+                rk643->VpiConstType(pk643->VpiConstType());
+                if (rk643->Typespec() && pk643->Typespec() &&
+                    pk643->Typespec()->Actual_typespec())
+                    rk643->Typespec()->Actual_typespec(
+                        (UHDM::typespec*)pk643->Typespec()->Actual_typespec());
+                lawTrace(643, "§ phantomKeepsImportUnderNamedParent643", "ca fold");
+            }
             r547->VpiFile(ph547->VpiFile());
             r547->VpiLineNo(ph547->VpiLineNo());
             r547->VpiColumnNo(ph547->VpiColumnNo());
@@ -39802,6 +39966,7 @@ void UhdmExporter::drainPaNameCopySrc38() {
         }
     }
     phantomLead547().clear();
+    phantomKeptLead643().clear();
     refFullNameThroughNamedExpr175(s);
     drainHierPathSelIdx178(s);
     drainMisevalSpliceChain290();  // § elabMisevalSpliceRefChain290 (r11u290)

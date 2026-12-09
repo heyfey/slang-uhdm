@@ -2020,4 +2020,33 @@ inline std::set<const void*>& pvTpListed641v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 643
+// § phantomKeepsImportUnderNamedParent643 (r11u643, R11U643_PHKEEPIMP_OFF) —
+// the leading phantom constants that kept the import's value: the
+// design-final drain of § ownParamPhantomElabPa547 gives their folded reads
+// that value and typespec (ParamEmit.cpp).
+inline std::set<const UHDM::any*>& phantomKeptLead643() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
+// § bitsStructTpDefaultsDef643 (r11u643, R11U643_BITSTPDEF_OFF) — set while
+// emitParameters writes a module's DEFINITION listing (ParamEmit.cpp); the
+// `$bits` fold reads it (ExprEmit.cpp).
+inline bool& bitsDefView643() {
+    static bool v = false;
+    return v;
+}
+}  // namespace slang_uhdm
+namespace slang::ast {
+class Scope;
+}
+namespace slang_uhdm {
+// § bitsStructTpDefaultsDef643v (v11u643, R11V643_BITSHOME_OFF) — the scope
+// whose definition listing bitsDefView643 marks (ParamEmit.cpp).
+inline const slang::ast::Scope*& bitsDefHome643v() {
+    static const slang::ast::Scope* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm
