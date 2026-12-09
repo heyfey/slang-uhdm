@@ -1934,4 +1934,20 @@ inline bool& boundLeafGen629v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 616
+// § clsScopedTdPropResolved616 (r11u616, law at UhdmExporter.cpp's class
+// property arm) — the class properties whose typespec the write phase mints
+// as golden v1.95's FRESH copy of the owner typedef's written type: the
+// property's (or array element's) variable -> {the form (2 keyword target,
+// 3 enum with a base), the declaring class property symbol}.
+inline std::map<const void*, std::pair<int, const void*>>& clsTdFresh616() {
+    static std::map<const void*, std::pair<int, const void*>> m;
+    return m;
+}
+// The array elements of that map, in creation order (the drain's walk order).
+inline std::vector<const void*>& clsTdFreshOrder616() {
+    static std::vector<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

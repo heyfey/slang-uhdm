@@ -10436,7 +10436,41 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
         // measured clauses; it is read HERE, ahead of every emission arm,
         // because the degradation outranks the ARRAY arm too (a5 c_qual_qtd: a
         // class-scope QUEUE typedef is a logic_var, not an array_var).
-        const bool foreignTd73 = classScopedTypedefProp73(cp, cls);
+        // § clsScopedTdPropResolved616 (r11u616, R11U616_CLSTDPROP_OFF; the
+        // form helper and its Surelog reading in EmitHelpers.h, the grid in
+        // tools/probe/r11u616repro) — Surelog v1.95 RESOLVES a property
+        // written `CLS::T` whose owner class its lookup reaches (commit
+        // 3192da6144, CompileType.cpp:1828-1890), so the property is no longer
+        // § classScopedTypedefPropIsBareLogicVar73's bare logic_var: golden
+        // grid K/R reads the typed variable (int_var, struct_var, enum_var,
+        // class_var, ...) bound by FORM — a named target shares the owner's
+        // listing object (the ordinary path below), a keyword target and an
+        // enum with a base get a fresh copy the write phase mints
+        // (clsTdFresh616).  Abstains (law 73 stands): a typedef with unpacked
+        // dimensions, a chandle / event / virtual-interface target, and an
+        // enum form without builtins (the owner's enum listing object is not
+        // built under --nobuiltin).
+        const bool deg73 = classScopedTypedefProp73(cp, cls);
+        int form616 = 0;
+        if (deg73 && lawOn(616, "R11U616_CLSTDPROP_OFF")) {
+            form616 = clsScopedTdForm616(cp.getType(),
+                                         cp.getDeclaredType()->getTypeSyntax(),
+                                         cls);
+            if (!builtins &&
+                (form616 == 3 ||
+                 (form616 == 1 && ct.kind == SymbolKind::EnumType)))
+                form616 = -1;
+            // An enum property's INITIALIZER (`= pol::A`) is not reproduced
+            // (grid R r14_init_e: golden names the reference `pol::A`).
+            if (form616 > 0 && ct.kind == SymbolKind::EnumType &&
+                cp.getInitializer())
+                form616 = -1;
+            if (form616 != 0)
+                lawTrace(616, "§ clsScopedTdPropResolved616",
+                         fullName + "::" + std::string(cp.name) + " form " +
+                             std::to_string(form616));
+        }
+        const bool foreignTd73 = deg73 && form616 <= 0;
         // § clsPropWholeArrTd249 (r11u249, R11U249_WHOLEARRTD_OFF; grid
         // tools/probe/r11u249repro/cases/A) — a property whose declared type
         // is a typedef NAME of a WHOLE unpacked array (fixed, dynamic, queue
@@ -12296,6 +12330,8 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
         // The property ts is created in the write phase (arena order): the
         // ref is patched then.
         pendingClassPropTs.push_back({rt, &cp, v});
+        if (form616 >= 2)
+            clsTdFresh616()[(const void*)v] = {form616, (const void*)&cp};
         v->Typespec(rt);
         vars->push_back(v);
     }
@@ -12866,7 +12902,44 @@ UHDM::variables* UhdmExporter::classAssocElemVar(const Symbol& cp,
         auto sc = named->getParentScope();
         if (sc && sc->asSymbol().kind == SymbolKind::ClassType &&
             &sc->asSymbol() != (const Symbol*)&owner) {
-            (void)cp;
+            // § clsScopedTdPropResolved616, the ARRAY ELEMENT half (grid R
+            // r16, e03, e04; BuildUVMPkg uvm_recorder::m_recur_states): the
+            // element of `CLS::T m[...]` resolves exactly as the scalar
+            // property does; the bare inherited spelling (form 0) stays.
+            int f616 = 0;
+            if (cp.getDeclaredType() && lawOn(616, "R11U616_CLSTDPROP_OFF")) {
+                f616 = clsScopedTdForm616(*named,
+                                          cp.getDeclaredType()->getTypeSyntax(),
+                                          owner);
+                if (!builtins &&
+                    (f616 == 3 ||
+                     (f616 == 1 && named->getCanonicalType().kind ==
+                                       SymbolKind::EnumType)))
+                    f616 = -1;
+                // A bit / logic / reg target (scalar or vector) as an ARRAY
+                // ELEMENT is not reproduced (grid E e_l_*: the element path
+                // binds a per-declaration typedef copy, not golden's fresh
+                // keyword copy); the scalar property reproduces it (K k02).
+                if (f616 == 2 &&
+                    (named->getCanonicalType().kind == SymbolKind::ScalarType ||
+                     named->getCanonicalType().kind == SymbolKind::PackedArrayType))
+                    f616 = -1;
+                if (f616 != 0)
+                    lawTrace(616, "§ clsScopedTdPropResolved616 elem",
+                             std::string(cp.name) + " form " + std::to_string(f616));
+            }
+            if (f616 > 0) {
+                // A keyword target builds the element from the RESOLVED type
+                // (no per-declaration typedef copy to clone): the drain then
+                // re-spans that fresh object at the typedef's written type.
+                auto* ev616 = classElemVar(
+                    f616 == 2 ? elemType.getCanonicalType() : elemType, &cp);
+                if (ev616 && f616 >= 2) {
+                    clsTdFresh616()[(const void*)ev616] = {f616, (const void*)&cp};
+                    clsTdFreshOrder616().push_back((const void*)ev616);
+                }
+                return ev616;
+            }
             return s.MakeLogic_var();
         }
     }
@@ -16168,6 +16241,90 @@ static std::string clsTdContainerPath279(const ClassType& cls) {
     for (auto it = parts.rbegin(); it != parts.rend(); ++it)
         out += "::" + *it;
     return out;
+}
+
+// § clsScopedTdPropResolved616 — golden v1.95's FRESH copy of a class-scoped
+// typedef's written type (forms 2 and 3 of clsScopedTdForm616, EmitHelpers.h):
+// the owner typedef's definition node compiled anew for the declaration
+// (CompileType.cpp:1872-1880).  A keyword target: an unnamed copy spanned at
+// the typedef's written type (grid K k01 k02 k03 k17 k22 k27 k28 k31 k32 k37
+// k38).  An enum with a base: an unnamed, unlocated copy whose base reference
+// is named by the declaration and bound to a fresh, unparented copy of the
+// base (grid K k05 k06 k21, builtins).  The listing object is never touched:
+// a shared one is cloned, a per-declaration one (string, real) re-spanned.
+UHDM::typespec* UhdmExporter::clsTdFreshCopy616(UHDM::typespec* ts,
+                                                const Symbol& cp, int form,
+                                                UHDM::variables* var) {
+    auto* dt616 = cp.getDeclaredType();
+    bool shared616 = !ts->VpiName().empty() ||
+                     (dt616 && isSharedAliasTs(dt616->getType(), ts));
+    UHDM::ElaboratorContext ctx616(&s, false, /*muteErrors=*/true);
+    UHDM::typespec* src616 = ts;
+    if (shared616)
+        ts = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx616);
+    ts->VpiName("");
+    ts->Typedef_alias(nullptr);
+    // § clsTdListingSpan616v (v11u616, R11V616_LISTSPAN_OFF) — the fresh
+    // copy is spanned as the owner's LISTING object of the typedef: golden
+    // spans both alike, and the listing drops a signing that repeats the
+    // keyword's default (`int signed`, `byte signed`, `integer signed`,
+    // `time unsigned`: the keyword alone; `int unsigned`, `logic signed`:
+    // the whole type), which the written type's range does not (grid
+    // tools/probe/v11u616repro cases A a29 c01-c09, d01-d05 as array
+    // elements).  No listing object, or an unlocated one: the written type.
+    static const bool listSpan616v = fixOn(616, "R11V616_LISTSPAN_OFF");
+    if (form == 2) {
+        const Type* al616 = dt616 ? &dt616->getType() : nullptr;
+        while (al616 && al616->kind != SymbolKind::TypeAlias &&
+               al616->isUnpackedArray())
+            al616 = al616->getArrayElementType();
+        if (dt616 && al616 && al616->kind != SymbolKind::TypeAlias)
+            al616 = nullptr;
+        const UHDM::typespec* lst616v = nullptr;
+        if (listSpan616v && al616)
+            if (auto it = typedefTs.find((const Symbol*)al616);
+                it != typedefTs.end() && it->second &&
+                it->second->VpiLineNo() != 0)
+                lst616v = it->second;
+        if (lst616v) {
+            ts->VpiFile(std::string(lst616v->VpiFile()));
+            ts->VpiLineNo(lst616v->VpiLineNo());
+            ts->VpiColumnNo(lst616v->VpiColumnNo());
+            ts->VpiEndLineNo(lst616v->VpiEndLineNo());
+            ts->VpiEndColumnNo(lst616v->VpiEndColumnNo());
+        }
+        else if (al616)
+            if (auto* ts616 = al616->getSyntax();
+                ts616 && ts616->kind == syntax::SyntaxKind::TypedefDeclaration)
+                setLoc(ts, ts616->as<syntax::TypedefDeclarationSyntax>()
+                               .type->sourceRange());
+    }
+    else if (ts->UhdmType() == UHDM::uhdmenum_typespec) {
+        ts->VpiFile("");
+        ts->VpiLineNo(0);
+        ts->VpiColumnNo(0);
+        ts->VpiEndLineNo(0);
+        ts->VpiEndColumnNo(0);
+        auto* ets616 = (UHDM::enum_typespec*)ts;
+        if (auto* br616 = ets616->Base_typespec()) {
+            br616->VpiFullName(std::string(var->VpiFullName()));
+            const UHDM::typespec* orig616 = nullptr;
+            if (src616->UhdmType() == UHDM::uhdmenum_typespec)
+                if (auto* obr = ((UHDM::enum_typespec*)src616)->Base_typespec())
+                    orig616 = obr->Actual_typespec();
+            if (auto* ba616 = br616->Actual_typespec()) {
+                // clone_tree already copied the base when it copied the
+                // listing: reparent that copy, never mint a second one.
+                if (ba616 == orig616)
+                    ba616 = (UHDM::typespec*)UHDM::clone_tree(ba616, &ctx616);
+                ba616->VpiParent(nullptr);
+                br616->Actual_typespec(ba616);
+            }
+        }
+    }
+    lawTrace(616, "§ clsScopedTdPropResolved616 fresh",
+             std::string(var->VpiFullName()));
+    return ts;
 }
 
 void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
@@ -22567,6 +22724,11 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Class property typespecs materialize post-elab (write phase).
     for (auto& pc : pendingClassPropTs) {
         auto* ts = makeTypespec(*pc.sym);
+        // § clsScopedTdPropResolved616, the FRESH copy (forms 2 and 3).
+        if (auto f616 = clsTdFresh616().find((const void*)pc.var);
+            ts && f616 != clsTdFresh616().end())
+            ts = clsTdFreshCopy616(ts, *pc.sym, f616->second.first,
+                                   (UHDM::variables*)pc.var);
         pc.rt->Actual_typespec(ts);
         // NOTE § classPropNoStampShared50 — this stamp is unconditional today,
         // which is § sharedAliasNoStamp41's forbidden move the moment
@@ -22594,6 +22756,24 @@ UHDM::design* UhdmExporter::exportDesign() {
         }
     }
     pendingClassPropTs.clear();
+    // § clsScopedTdPropResolved616, the ARRAY ELEMENT half of the fresh copy:
+    // the element variable classAssocElemVar recorded takes the same copy of
+    // whatever typespec its reference was bound to.
+    for (auto* var616 : clsTdFreshOrder616()) {
+        auto& fs616 = clsTdFresh616()[var616];
+        auto* ev616 = (UHDM::variables*)var616;
+        if (ev616->VpiParent() == nullptr ||
+            ev616->VpiParent()->UhdmType() != UHDM::uhdmarray_var)
+            continue;
+        auto* rt616 = (UHDM::ref_typespec*)ev616->Typespec();
+        if (!rt616 || !rt616->Actual_typespec())
+            continue;
+        auto* ts616 = clsTdFreshCopy616(rt616->Actual_typespec(),
+                                        *(const Symbol*)fs616.second, fs616.first,
+                                        ev616);
+        ts616->VpiParent(ev616);
+        rt616->Actual_typespec(ts616);
+    }
     // Write phase: walk defs NAME-SORTED; top defs write their ports +
     // deferred typespecs, other defs materialize their local-net typespecs
     // (Surelog write-phase arena order).

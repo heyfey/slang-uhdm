@@ -2769,6 +2769,11 @@ private:
     UHDM::typespec* makeTypespec(const slang::ast::Symbol& declSymbol,
                                  const slang::syntax::SyntaxNode* typeSynOverride = nullptr,
                                  const slang::ast::PortSymbol* portCtx = nullptr);
+    /// § clsScopedTdPropResolved616 — golden v1.95's fresh copy of a
+    /// class-scoped typedef's written type (src/UhdmExporter.cpp).
+    UHDM::typespec* clsTdFreshCopy616(UHDM::typespec* ts,
+                                      const slang::ast::Symbol& cp, int form,
+                                      UHDM::variables* var);
     /// § stmtScopeTdListedOnEnclosingScope157 — THE STATEMENT-SCOPE TYPEDEF
     /// LISTING.  Builds the `Typespecs()` vector Surelog's
     /// `CompileHelper::compileTypeDef` pushes onto the enclosing `scope` when

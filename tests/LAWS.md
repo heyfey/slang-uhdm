@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 4069. Cases in the gate: 45284, tied to one law 44023, listed with `?`
+Laws: 4072. Cases in the gate: 45376, tied to one law 44115, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3380;
-laws with cases in the gate: 3012.
+laws with cases in the gate: 3015.
 
 ## 1. Laws
 
@@ -4909,7 +4909,7 @@ laws with cases in the gate: 3012.
 ### `classScopedTypedefPropIsBareLogicVar73`
 - commits: 11643b614 c6b3768f0 61d5e3628
 - pass: r10uvm73repro
-- source: src/UhdmExporter.cpp(9)
+- source: src/UhdmExporter.cpp(10)
 - corpus tests: BuildUVMPkg MiniAmiq Scoreboard SeqDriver SimpleUVM
 - cases in the gate (tests/probe/): r10sd10repro/g4_foreign_td_control
 - cases in the evidence (tools/probe/): r10buvm3repro/a3_overfire.sv r10sd11repro/grid9/g4_foreign_td_control.sv r10sd12repro/grid9/g4_foreign_td_control.sv r10sd9repro/grid9/g4_foreign_td_control.sv r10uvm73repro/a1_scoped.sv r10uvm73repro/a2_alias.sv r10uvm73repro/a3_chain.sv r10uvm73repro/a5_shape.sv r10uvm73repro/v1_spec.sv r10uvm73repro/v2_init.sv r10uvm73repro/v3_size.sv r10uvm73repro/v4_neg.sv r10v136repro/arms/v136_k_qual.sv
@@ -6487,6 +6487,14 @@ laws with cases in the gate: 3012.
 - cases in the evidence (tools/probe/): r10uvm202repro/grid202/g202_d_drivers.sv r10v198repro/arms198v/v198_1_shadow.sv r10v198repro/arms198v/v198_2_kinds.sv r10v198repro/arms198v/v198_3_scopes.sv r10v198repro/arms198v/v198_4_sites.sv r10v198repro/arms198v/v198_5_imports.sv r10v198repro/arms198v/v198_6_nestctl.sv
 - also mentioned by: r10uvm202repro v11u215repro
 
+### `clsScopedTdPropResolved616`
+- commits: none on this branch
+- pass: r11u616repro (verified by v11u616repro)
+- switches: R11U616_CLSTDPROP_OFF R11U616_OFF R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
+- source: include/UhdmExporter.h(1) src/UhdmExporter.cpp(8)
+- cases in the gate (tests/probe/): r11u616repro/cases/E/e_c_a r11u616repro/cases/E/e_c_q r11u616repro/cases/E/e_i_f r11u616repro/cases/E/e_i_q r11u616repro/cases/E/e_s_aa r11u616repro/cases/E/e_s_q r11u616repro/cases/E/x_s_import r11u616repro/cases/E/x_s_inhbare r11u616repro/cases/K/k01_int r11u616repro/cases/K/k02_logic4 r11u616repro/cases/K/k07_pstruct r11u616repro/cases/K/k08_ustruct r11u616repro/cases/K/k09_punion r11u616repro/cases/K/k10_clshandle r11u616repro/cases/K/k17_packedarr r11u616repro/cases/K/k22_byte r11u616repro/cases/K/k27_int_unsigned r11u616repro/cases/K/k31_integer r11u616repro/cases/R/r01_unrel_i r11u616repro/cases/R/r01_unrel_s r11u616repro/cases/R/r02_derived_i r11u616repro/cases/R/r03_otherpkg_import_i r11u616repro/cases/R/r05_unit_i r11u616repro/cases/R/r06_nested_in_user_i r11u616repro/cases/R/r07_nested_sibling_i r11u616repro/cases/R/r08_own_scoped_i r11u616repro/cases/R/r09_param_default_i r11u616repro/cases/R/r12_static_i r11u616repro/cases/R/r13_rand_i r11u616repro/cases/R/r14_init_i r11u616repro/cases/R/r15_unit_in_module_i r11u616repro/cases/R/r17_owner_in_base_i r11u616repro/cases/R/r18_module_both_i r11u616repro/cases/R/r19_generic_own_i r11u616repro/cases/R/r20_generic_user_i r11u616repro/cases/R/r21_unit_owner_pkg_user_i r11u616repro/cases/R/r23_interface_i r11u616repro/cases/R/r26_base_otherpkg_nested_i r11u616repro/cases/R/r29_owner_nested_in_unrel_i r11u616repro/cases/R2/p1_generic_own_scoped r11u616repro/cases/R2/p2_generic_own_specialized r11u616repro/cases/R2/p3_scope_is_class r11u616repro/cases/R2/p4_scope_is_typedef r11u616repro/cases/R2/p5_owner_in_user_pkg r11u616repro/cases/R2/p6_owner_imported r11u616repro/cases/R2/p7_owner_nested_in_base r11u616repro/cases/R2/p8_owner_imported_base v11u616repro/cases/A/a09_class_handle v11u616repro/cases/A/a20_bit_2d v11u616repro/cases/A/a27_param_class_handle v11u616repro/cases/A/a28_class_handle_fwd v11u616repro/cases/A/c17_reg_signed v11u616repro/cases/B/b01_two_declarators_i v11u616repro/cases/B/b09_assoc_h v11u616repro/cases/B/b13_user_extends_owner_i v11u616repro/cases/B/b14_three_seg_nested_i v11u616repro/cases/B/b15_owner_nested_in_user_i v11u616repro/cases/B/b18_pkg_import_name_i v11u616repro/cases/B/b19_pkg_qual_three_i v11u616repro/cases/B/b20_user_in_module_i v11u616repro/cases/B/b21_both_in_module_h v11u616repro/cases/B/b24_const_i v11u616repro/cases/B/b25_in_interface_s v11u616repro/cases/B/b26_two_deep_extends_i v11u616repro/cases/B/b27_static_queue_i v11u616repro/cases/B/b32_unit_owner_pkg_user_i v11u616repro/cases/B/b33_local_qual_i v11u616repro/cases/B/b34_owner_param_i v11u616repro/cases/B/b36_two_owners_same_T_i v11u616repro/cases/F/f05_same_name_cls_and_td v11u616repro/cases/F/f06_user_instantiated v11u616repro/cases/F/f10_virtual_user
+- cases in the evidence (tools/probe/): r11u616repro/cases/E/e_b_q/dut.sv r11u616repro/cases/E/e_e_q/dut.sv r11u616repro/cases/E/e_l_q/dut.sv r11u616repro/cases/E/e_t_q/dut.sv r11u616repro/cases/K/k04_enum_nobase/dut.sv r11u616repro/cases/K/k05_enum_bit2/dut.sv r11u616repro/cases/K/k06_enum_int/dut.sv r11u616repro/cases/K/k11_td_of_td/dut.sv r11u616repro/cases/K/k12_string/dut.sv r11u616repro/cases/K/k13_queue/dut.sv r11u616repro/cases/K/k16_fixed/dut.sv r11u616repro/cases/K/k18_real/dut.sv r11u616repro/cases/K/k19_pkgtd/dut.sv r11u616repro/cases/K/k21_enum_logic/dut.sv r11u616repro/cases/K/k24_pstruct_arr/dut.sv r11u616repro/cases/K/k29_chandle/dut.sv r11u616repro/cases/K/k30_event/dut.sv r11u616repro/cases/K/k33_shortreal/dut.sv r11u616repro/cases/K/k34_enum_named_base/dut.sv r11u616repro/cases/K/k39_pkg_enum_td/dut.sv r11u616repro/cases/K/k40_param_dim/dut.sv r11u616repro/cases/K/k41_realtime/dut.sv r11u616repro/cases/R/r01_unrel_e/dut.sv r11u616repro/cases/R/r14_init_e/dut.sv r11u616repro/cases/R/r14_init_s/dut.sv r11u616repro/cases/R/r16_unpacked_use_e/dut.sv r11u616repro/cases/S/s01_local_i/dut.sv r11u616repro/cases/S/s02_formal_i/dut.sv r11u616repro/cases/S/s03_return_i/dut.sv r11u616repro/cases/S/s04_task_out_i/dut.sv r11u616repro/cases/S/s06_alias_i/dut.sv r11u616repro/cases/S/s08_struct_member_i/dut.sv r11u616repro/cases/S/s09_cast_i/dut.sv r11u616repro/cases/S/s10_bits_i/dut.sv r11u616repro/cases/S/s11_pkg_var_i/dut.sv r11u616repro/cases/S/s12_module_var_i/dut.sv r11u616repro/cases/S/s13_block_local_i/dut.sv r11u616repro/cases/S/s14_formal_dir_i/dut.sv v11u616repro/cases/A/a04_string/dut.sv? v11u616repro/cases/A/a17_td_of_td/dut.sv? v11u616repro/cases/A/c12_neg_bounds/dut.sv? v11u616repro/cases/A/c13_paren_bound/dut.sv? v11u616repro/cases/A/c16_enum_bit_hexbound/dut.sv? v11u616repro/cases/A/d07_real_dyn/dut.sv? v11u616repro/cases/B/b15_owner_nested_in_user_e/dut.sv? v11u616repro/cases/F/f08_enum_init_member/dut.sv? v11u616repro/cases/F/f09_param_value_bound/dut.sv? v11u616repro/landing/k01_bound_pkg_param/dut.sv? v11u616repro/landing/k02_bound_class_param_override/dut.sv? v11u616repro/landing/k03_bound_expr/dut.sv? v11u616repro/landing/k04_bound_clog2/dut.sv? v11u616repro/landing/k05_bound_class_localparam/dut.sv? v11u616repro/landing/k06_owner_uses_too/dut.sv? v11u616repro/landing/k07_also_method_formal/dut.sv? v11u616repro/landing/k08_also_method_return/dut.sv? v11u616repro/landing/k09_also_method_local/dut.sv? v11u616repro/landing/k10_also_module_var/dut.sv? v11u616repro/landing/k11_typedef_of_type_param/dut.sv? v11u616repro/landing/k12_struct_member/dut.sv? v11u616repro/landing/k13_enum_const_read/dut.sv? v11u616repro/landing/k14_scalar_and_queue/dut.sv? v11u616repro/landing/k15_owner_and_two_users/dut.sv? v11u616repro/landing/k16_init_cast/dut.sv? v11u616repro/landing/k17_unpacked_dim_class_param/dut.sv? v11u616repro/landing/k18_enum_base_param_bound/dut.sv? v11u616repro/landing/k19_struct_of_class_typedefs/dut.sv? v11u616repro/landing/k20_interface_class_owner/dut.sv? v11u616repro/landing/k21_pkg_function_formal/dut.sv? v11u616repro/landing/k22_rand_constraint/dut.sv?
+
 ### `clsShortRealAliasElem464`
 - commits: e79fb32e4
 - pass: r11u464repro (verified by v11u464repro)
@@ -6570,6 +6578,14 @@ laws with cases in the gate: 3012.
 - cases in the gate (tests/probe/): r11u251repro/cases/AI/a01_param_cls r11u251repro/cases/AI/a03_param_cls_used r11u251repro/cases/AI/a04_int_idx r11u251repro/cases/AI/a05_unit_cls v11u251repro/cases/AI/v_byte v11u251repro/cases/AI/v_integer v11u251repro/cases/AI/v_intunsigned v11u251repro/cases/AI/v_longint v11u251repro/cases/AI/v_modtd_int v11u251repro/cases/AI/v_shortint v11u251repro/cases/AI/v_spaced v11u251repro/cases/AI/v_unittd_string
 - cases in the evidence (tools/probe/): r11u251repro/cases/AI/a02_plain_cls/dut.sv r11u251repro/cases/AI/a06_kw_elem_str/dut.sv r11u251repro/cases/AI/a08_byte_idx/dut.sv r11u251repro/cases/AI/a09_td_idx_ctl/dut.sv v11u251repro/cases/AI/v_bitvec/dut.sv v11u251repro/cases/AI/v_pkgtd_string/dut.sv v11u251repro/cases/AI/v_unitcls_nonparam/dut.sv
 
+### `clsTdBasedBound616v`
+- commits: none on this branch
+- pass: - (verified by v11u616repro)
+- switches: R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
+- source: not in the source
+- cases in the gate (tests/probe/): v11u616repro/cases/A/a21_logic_hexbound v11u616repro/cases/A/a22_logic_sizedbound v11u616repro/cases/A/c10_bin_bound v11u616repro/cases/A/c11_unsized_based v11u616repro/cases/A/c14_two_dims_mixed v11u616repro/cases/A/c15_hex_bound_signed v11u616repro/cases/A/c19_dec_bound
+- cases in the evidence (tools/probe/): v11u616repro/cases/A/a04_string/dut.sv? v11u616repro/cases/A/a17_td_of_td/dut.sv? v11u616repro/cases/A/c12_neg_bounds/dut.sv? v11u616repro/cases/A/c13_paren_bound/dut.sv? v11u616repro/cases/A/c16_enum_bit_hexbound/dut.sv? v11u616repro/cases/A/d07_real_dyn/dut.sv? v11u616repro/cases/B/b15_owner_nested_in_user_e/dut.sv? v11u616repro/cases/F/f08_enum_init_member/dut.sv? v11u616repro/cases/F/f09_param_value_bound/dut.sv? v11u616repro/landing/k01_bound_pkg_param/dut.sv? v11u616repro/landing/k02_bound_class_param_override/dut.sv? v11u616repro/landing/k03_bound_expr/dut.sv? v11u616repro/landing/k04_bound_clog2/dut.sv? v11u616repro/landing/k05_bound_class_localparam/dut.sv? v11u616repro/landing/k06_owner_uses_too/dut.sv? v11u616repro/landing/k07_also_method_formal/dut.sv? v11u616repro/landing/k08_also_method_return/dut.sv? v11u616repro/landing/k09_also_method_local/dut.sv? v11u616repro/landing/k10_also_module_var/dut.sv? v11u616repro/landing/k11_typedef_of_type_param/dut.sv? v11u616repro/landing/k12_struct_member/dut.sv? v11u616repro/landing/k13_enum_const_read/dut.sv? v11u616repro/landing/k14_scalar_and_queue/dut.sv? v11u616repro/landing/k15_owner_and_two_users/dut.sv? v11u616repro/landing/k16_init_cast/dut.sv? v11u616repro/landing/k17_unpacked_dim_class_param/dut.sv? v11u616repro/landing/k18_enum_base_param_bound/dut.sv? v11u616repro/landing/k19_struct_of_class_typedefs/dut.sv? v11u616repro/landing/k20_interface_class_owner/dut.sv? v11u616repro/landing/k21_pkg_function_formal/dut.sv? v11u616repro/landing/k22_rand_constraint/dut.sv?
+
 ### `clsTdClassElemRetSharesListing234`
 - commits: a219b8481 18eec5986
 - pass: -
@@ -6597,6 +6613,14 @@ laws with cases in the gate: 3012.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): v11u442repro/cases/VM/vm01 v11u442repro/cases/VM/vm02 v11u442repro/cases/VM/vm15 v11u442repro/cases/VM/vm21
 - cases in the evidence (tools/probe/): none
+
+### `clsTdListingSpan616v`
+- commits: none on this branch
+- pass: - (verified by v11u616repro)
+- switches: R11U616_CLSTDPROP_OFF R11U616_OFF R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
+- source: src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): v11u616repro/cases/A/a15_int_uns v11u616repro/cases/A/a29_int_signed v11u616repro/cases/A/c01_byte_signed v11u616repro/cases/A/c03_longint_signed v11u616repro/cases/A/c04_integer_signed v11u616repro/cases/A/c05_integer_unsigned v11u616repro/cases/A/c06_time_unsigned v11u616repro/cases/A/c09_int_signed v11u616repro/cases/A/d01_int_signed_q v11u616repro/cases/A/d02_time_unsigned_dyn v11u616repro/cases/A/d03_integer_signed_fixed v11u616repro/cases/A/d04_int_unsigned_q v11u616repro/cases/A/d05_byte_signed_assoc
+- cases in the evidence (tools/probe/): v11u616repro/cases/A/a04_string/dut.sv? v11u616repro/cases/A/a17_td_of_td/dut.sv? v11u616repro/cases/A/c12_neg_bounds/dut.sv? v11u616repro/cases/A/c13_paren_bound/dut.sv? v11u616repro/cases/A/c16_enum_bit_hexbound/dut.sv? v11u616repro/cases/A/d07_real_dyn/dut.sv? v11u616repro/cases/B/b15_owner_nested_in_user_e/dut.sv? v11u616repro/cases/F/f08_enum_init_member/dut.sv? v11u616repro/cases/F/f09_param_value_bound/dut.sv? v11u616repro/landing/k01_bound_pkg_param/dut.sv? v11u616repro/landing/k02_bound_class_param_override/dut.sv? v11u616repro/landing/k03_bound_expr/dut.sv? v11u616repro/landing/k04_bound_clog2/dut.sv? v11u616repro/landing/k05_bound_class_localparam/dut.sv? v11u616repro/landing/k06_owner_uses_too/dut.sv? v11u616repro/landing/k07_also_method_formal/dut.sv? v11u616repro/landing/k08_also_method_return/dut.sv? v11u616repro/landing/k09_also_method_local/dut.sv? v11u616repro/landing/k10_also_module_var/dut.sv? v11u616repro/landing/k11_typedef_of_type_param/dut.sv? v11u616repro/landing/k12_struct_member/dut.sv? v11u616repro/landing/k13_enum_const_read/dut.sv? v11u616repro/landing/k14_scalar_and_queue/dut.sv? v11u616repro/landing/k15_owner_and_two_users/dut.sv? v11u616repro/landing/k16_init_cast/dut.sv? v11u616repro/landing/k17_unpacked_dim_class_param/dut.sv? v11u616repro/landing/k18_enum_base_param_bound/dut.sv? v11u616repro/landing/k19_struct_of_class_typedefs/dut.sv? v11u616repro/landing/k20_interface_class_owner/dut.sv? v11u616repro/landing/k21_pkg_function_formal/dut.sv? v11u616repro/landing/k22_rand_constraint/dut.sv?
 
 ### `clsTdMemberContainerPath279`
 - commits: aa8941fdd
@@ -36371,6 +36395,7 @@ lists it under the law).
 | r11u613repro |  | `declIfaceArrayElab613` | 61 | 9 |
 | r11u614repro |  | `evalBodyUnboundLocalArgTs614` `logicFormalTruncOnly614` `typedFormalKeepsDefault614` | 72 | 24 |
 | r11u615repro |  | `unitFileTypeNoNet615` `untypedOvValueSize615` | 41 | 25 |
+| r11u616repro |  | `clsScopedTdPropResolved616` | 47 | 38 |
 | r11u617repro |  | `foreachLoopVarDeclVecTs617` `tpOvrTdCloneKeepsDefRange617` | 45 | 19 |
 | r11u618repro |  | `elabParamOpTsAnyType618` `foreignPkgBoundComputedTs618` `noSubstOpTsAnyOp618` `realOperandKeepsText618` | 33 | 27 |
 | r11u619repro |  | `caseItemPkgFoldTsAnyInit619` `modTdBoundPkgParamSubst619` `modTdSubstOrphanErased619v` `pkgRealConvAbstain619v` | 32 | 60 |
@@ -36858,6 +36883,7 @@ lists it under the law).
 | v11u613repro | r11u613repro | `declIfaceArrayElab613` | 113 | 75 |
 | v11u614repro | r11u614repro | `evalBodyUnboundLocalArgTs614` `logicFormalTruncOnly614` `typedFormalKeepsDefault614` | 86 | 107 |
 | v11u615repro | r11u615repro | `unitFileTypeNoNet615` `untypedOvValueSize615` | 88 | 236 |
+| v11u616repro | r11u616repro | `clsScopedTdPropResolved616` `clsTdBasedBound616v` `clsTdListingSpan616v` | 45 | 31 |
 | v11u617repro | r11u617repro | `adjusterMintsOfCopyCollected617v` `copyAbstainsTypeArg617v` `copyKeepsUnparentedOperand617v` `foreachCopyAbstainsEnumRef617v` `foreachImplicitVecDecl617v` `foreachLoopVarDeclVecTs617` `replacedRangesErased617v` `tpCloneAbstainsAliasCa617v` `tpCloneAbstainsIfaceHolder617v` `tpCloneAbstainsOrdered617v` `tpOvrTdCloneKeepsDefRange617` `tpRelayKeepsCopyRefNames617v` | 58 | 115 |
 | v11u618repro | r11u618repro | `elabParamOpTsAnyType618` `foreignPkgBoundComputedTs618` `noSubstOpTsAnyOp618` `realOperandKeepsText618` | 32 | 96 |
 | v11u619repro | r11u619repro | `caseItemPkgFoldTsAnyInit619` `modTdBoundPkgParamSubst619` `modTdSubstOrphanErased619v` `pkgRealConvAbstain619v` | 43 | 79 |

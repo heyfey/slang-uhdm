@@ -7507,6 +7507,145 @@ inline bool classScopedTypedefProp73(const slang::ast::ClassPropertySymbol& cp,
 }
 
 // ---------------------------------------------------------------------------
+// § clsScopedTdPropResolved616 — the FORM of a class-scoped typedef name that
+// Surelog v1.95 RESOLVES (r11u616; the law, its grid and its residues are in
+// tools/probe/r11u616repro/README.md; the site is the class property arm of
+// UhdmExporter.cpp).
+//
+// v1.95 (third_party/Surelog commit 3192da6144,
+// src/DesignCompile/CompileType.cpp compileTypespec's paClass_scope arm,
+// lines 1828-1890) looks a `CLS::T` whose scope is not a package up as a
+// CLASS: by the written name, by `work@<name>`, then `<scope>::<name>` for
+// the declaring component and each scope above it -- and only when the scope
+// is not specialized (`C#(...)::t` keeps the unsupported typespec) and the
+// use adds no packed range.  It then follows the member's definition chain:
+// a typespec already bound on the way, or the typedef's own definition node
+// compiled anew in the owner class.  compileTypeDef
+// (src/DesignCompile/CompileHelper.cpp:696-1250) chose that node per form,
+// which is what the three answers below are:
+//   1  a NAMED target -- a struct or union (the node is the typedef's NAME,
+//      which resolves back to the typedef's own typespec), an enum without a
+//      base type (no node: the chain reaches the Enum's typespec), a type name
+//      (the DummyType's bound typespec): the owner's LISTING object, shared;
+//   2  a KEYWORD target (integer, vector, real, string): the keyword type
+//      compiled anew -- an unnamed copy, spanned at the typedef's written
+//      type, parented by the declaration;
+//   3  an enum WITH a base type: the enum compiled anew -- an unnamed,
+//      unlocated enum_typespec whose base reference is a fresh copy of the
+//      base.
+// 0 = not resolved (the earlier laws stand); -1 = resolved, form not
+// reproduced (abstained: README residues).
+inline int clsScopedTdForm616(const slang::ast::Type& dt,
+                              const slang::syntax::SyntaxNode* declTypeSyn,
+                              const slang::ast::Symbol& userCls) {
+    using namespace slang::syntax;
+    if (dt.kind != slang::ast::SymbolKind::TypeAlias || !declTypeSyn)
+        return 0;
+    // (a) WRITTEN `CLS::T`: one unspecialized class segment.
+    auto* nts = declTypeSyn->as_if<NamedTypeSyntax>();
+    if (!nts || !nts->name || nts->name->kind != SyntaxKind::ScopedName)
+        return 0;
+    auto& sn = nts->name->as<ScopedNameSyntax>();
+    if (sn.left->kind != SyntaxKind::IdentifierName ||
+        sn.right->kind != SyntaxKind::IdentifierName ||
+        sn.separator.kind != slang::parsing::TokenKind::DoubleColon)
+        return 0;
+    // (b) the scope names the typedef's own class (not a typedef of it), and
+    // that class is one Surelog's lookup reaches: one in the compilation
+    // unit, a NESTED class (reached lexically or through a base class, in any
+    // package), or one declared in a scope enclosing the user class -- not a
+    // class of another package reached through an import.
+    const slang::ast::Scope* home = dt.getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return 0;
+    if (sn.left->as<IdentifierNameSyntax>().identifier.valueText() !=
+        home->asSymbol().name)
+        return 0;
+    const slang::ast::Scope* ownerParent = home->asSymbol().getParentScope();
+    if (!ownerParent)
+        return 0;
+    bool reach = ownerParent->asSymbol().kind ==
+                     slang::ast::SymbolKind::CompilationUnit ||
+                 ownerParent->asSymbol().kind == slang::ast::SymbolKind::ClassType;
+    for (const slang::ast::Symbol* sc = &userCls; sc && !reach;) {
+        if (sc->isScope() && &sc->as<slang::ast::Scope>() == ownerParent)
+            reach = true;
+        auto* ps = sc->getParentScope();
+        sc = ps ? &ps->asSymbol() : nullptr;
+    }
+    if (!reach)
+        return 0;
+    // (c) the form of the owner typedef's written target.
+    auto* tsyn = dt.getSyntax();
+    if (!tsyn || tsyn->kind != SyntaxKind::TypedefDeclaration)
+        return -1;
+    auto& td = tsyn->as<TypedefDeclarationSyntax>();
+    if (!td.dimensions.empty())
+        return -1;
+    const SyntaxNode* tt = td.type;
+    if (!tt)
+        return -1;
+    switch (tt->kind) {
+        case SyntaxKind::StructType:
+        case SyntaxKind::UnionType:
+        case SyntaxKind::NamedType:
+            return 1;
+        case SyntaxKind::EnumType: {
+            // A NAMED base (`enum ptd_t {...}`) is not reproduced (grid K
+            // k34: golden's base copy is the bare-named recompile).
+            auto* bt = tt->as<EnumTypeSyntax>().baseType;
+            if (!bt)
+                return 1;
+            return bt->kind == SyntaxKind::NamedType ? -1 : 3;
+        }
+        case SyntaxKind::BitType:
+        case SyntaxKind::LogicType:
+        case SyntaxKind::RegType: {
+            // A packed range golden's fresh copy FOLDS (`logic [W-1:0]`: a
+            // constant where the listing keeps the operation, grid K k40) is
+            // not reproduced: only literal bounds.
+            for (auto* d : tt->as<IntegerTypeSyntax>().dimensions) {
+                auto* sp = d->specifier;
+                if (!sp || sp->kind != SyntaxKind::RangeDimensionSpecifier)
+                    return -1;
+                const SelectorSyntax* sel =
+                    sp->as<RangeDimensionSpecifierSyntax>().selector.get();
+                auto* rs = sel->as_if<RangeSelectSyntax>();
+                // § clsTdBasedBound616v (v11u616, R11V616_BASEDBOUND_OFF) — a
+                // BASED literal bound (`4'h7`, `3'b111`, `'d7`) is a literal
+                // too: golden's fresh copy keeps its form (HEX / BIN / DEC,
+                // its size) exactly as the listing does, no fold (grid
+                // tools/probe/v11u616repro cases A c10 c11 a21 a22); a signed
+                // or parenthesized bound stays abstained (golden folds it).
+                static const bool based616v =
+                    fixOn(616, "R11V616_BASEDBOUND_OFF");
+                auto lit616 = [&](const ExpressionSyntax* e) {
+                    return e->kind == SyntaxKind::IntegerLiteralExpression ||
+                           (based616v &&
+                            e->kind == SyntaxKind::IntegerVectorExpression);
+                };
+                if (!rs || !lit616(rs->left) || !lit616(rs->right))
+                    return -1;
+            }
+            return 2;
+        }
+        case SyntaxKind::ByteType:
+        case SyntaxKind::ShortIntType:
+        case SyntaxKind::IntType:
+        case SyntaxKind::LongIntType:
+        case SyntaxKind::IntegerType:
+        case SyntaxKind::TimeType:
+        case SyntaxKind::RealType:
+        case SyntaxKind::StringType:
+            return 2;
+        // `shortreal` is golden's bare logic_var (grid K k33): no variable
+        // kind follows it; `realtime` unmeasured (k41).
+        default:
+            return -1;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // § classTdLocalVarKindFollowsCompileOrder10
 //
 // THE LAW.  A SUBROUTINE-scope declaration — a body local, a block-item local
