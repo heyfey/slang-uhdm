@@ -40687,8 +40687,28 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // LOCALS still bind (module-level signals stay unbound);
                     // the DEF view binds nothing, and CA-suppress contexts
                     // keep their own rules.
+                    // § loopGenProcLocalBinds634 (R11U634_LOOPGENLOCAL_OFF;
+                    // cases tests/probe/r11u634repro/cases/L) — Surelog
+                    // v1.95's late binder (UhdmWriter.cpp:3645, the
+                    // `uhdmbegin` arm of lateBinding: a begin's Variables(),
+                    // ref_var skipped) now reaches the process copies of a
+                    // MODULE's for-generate scope too: a reference to a
+                    // statement-block local binds there as in an if / case
+                    // generate scope (l01, l05, l07 to l11, l13, l18, l21,
+                    // l22, l19 against l03 / l04, which the arm below already
+                    // binds), and a reference to the scope's own generate-
+                    // block variable binds inside a procedural for body as
+                    // well (l14, l33 against l12, which bound at depth 0
+                    // already).  The arm below runs for the loop scope,
+                    // its size-cast arm included (C c11: golden binds the
+                    // operand of `1'(a)` in a for-generate process as in
+                    // an if-generate one, c01); an array net keeps the
+                    // loop arm's exclusion (l31, the base's bytes).
+                    const bool loopGen634 =
+                        genScopeProcInLoop &&
+                        lawOn(634, "R11U634_LOOPGENLOCAL_OFF");
                     if (!defGenProcessEmit && inGenScopeProc &&
-                        !genScopeProcInLoop) {
+                        (!genScopeProcInLoop || loopGen634)) {
                         // Stmt-block locals (loop vars) always bind;
                         // gen-block locals bind only OUTSIDE for-loop bodies
                         // (refs escaping a for stay unbound — Surelog).
@@ -40712,13 +40732,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 it0->second->UhdmType() !=
                                     UHDM::uhdmlogic_net &&
                                 it0->second->UhdmType() !=
-                                    UHDM::uhdmstruct_net)
+                                    UHDM::uhdmstruct_net &&
+                                !(loopGen634 &&
+                                  it0->second->UhdmType() ==
+                                      UHDM::uhdmarray_net))
                                 ref->Actual_group(it0->second);
                         }
                         // A ref that is the OPERAND of a size-cast op (op 67)
                         // binds even for module-level signals (Surelog
                         // re-elaborates the cast).
-                        else if (parent &&
+                        // § genProcCastInForBare634 (R11U634_CASTINFOR_OFF;
+                        // cases tests/probe/r11u634repro/cases/C) — but not
+                        // anywhere inside a procedural FOR statement: its
+                        // initializer (c13), condition (c10), step (c14) or
+                        // body (c03, c04, c15) keep the operand bare, while
+                        // a while body (c06), a repeat body (c07) and an if
+                        // body (c09) bind it as a process's top level does
+                        // (c01, c02).  procForAllDepth9 is the counter that
+                        // covers the whole for statement.  With
+                        // § loopGenProcLocalBinds634 the arm runs in a
+                        // for-generate scope too (c11 binds, c12 is bare).
+                        else if (!(procForAllDepth9 > 0 &&
+                                   lawOn(634, "R11U634_CASTINFOR_OFF")) &&
+                                 parent &&
                                  parent->UhdmType() == UHDM::uhdmoperation &&
                                  ((UHDM::operation*)parent)->VpiOpType() ==
                                      vpiCastOp) {
@@ -61133,7 +61169,90 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 std::string(rawText(rs.right().sourceRange)));
                         };
                         std::string selText;
-                        if (rs.getSelectionKind() == RangeSelectionKind::Simple)
+                        // § dottedMacroBoundPretty634 (R11U634_DOTMACROBND_OFF;
+                        // cases tests/probe/r11u634repro/cases/N) — on this
+                        // dotted (interface-member) arm a [l:r] bound written
+                        // through a MACRO has no source text to space, and the
+                        // name lost it (`resp[1].haddr[:0]`); golden names the
+                        // select with Surelog's decompile of the bound
+                        // (ExprEval::prettyPrint, the table ppIdxText92
+                        // transcribes: `$clog2({32'h20005000,...} ^ ... >>
+                        // 32 * 1 & {32{{1'b1}}}) - 1`), as pass 405's
+                        // hierSelMacroBoundPretty405 already does on the
+                        // plain-member arm (N n01 and n04, a parameter leaf
+                        // kept by its name, against n02, the same bound
+                        // written without a macro; n07, a user call, which
+                        // renders empty).  Abstains on a bound with a package
+                        // parameter leaf (n08: golden substitutes its value,
+                        // pass 405's pf9) and on any other leaf kind (a
+                        // member, a hierarchical read: not measured).
+                        std::string mac634;
+                        if (rs.getSelectionKind() == RangeSelectionKind::Simple && sm &&
+                            (sm->isMacroLoc(rs.left().sourceRange.start()) ||
+                             sm->isMacroLoc(rs.right().sourceRange.start()))) {
+                            // True unless every leaf is a literal, a plain
+                            // name that is not a package parameter, or a user
+                            // call, under the operator, concatenation,
+                            // replication and system call rows.
+                            std::function<bool(const Expression&)> named634 =
+                                [&](const Expression& x0) -> bool {
+                                const Expression& x = stripImplicitConv(x0);
+                                switch (x.kind) {
+                                    case ExpressionKind::IntegerLiteral:
+                                    case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                                        return false;
+                                    case ExpressionKind::NamedValue: {
+                                        // A package parameter is substituted
+                                        // before Surelog decompiles (pass 405's
+                                        // pf9); not modelled on this arm.
+                                        const Symbol& v = x.as<NamedValueExpression>().symbol;
+                                        return v.kind == SymbolKind::Parameter &&
+                                               v.getParentScope() &&
+                                               v.getParentScope()->asSymbol().kind ==
+                                                   SymbolKind::Package;
+                                    }
+                                    case ExpressionKind::BinaryOp:
+                                        return named634(x.as<BinaryExpression>().left()) ||
+                                               named634(x.as<BinaryExpression>().right());
+                                    case ExpressionKind::UnaryOp:
+                                        return named634(x.as<UnaryExpression>().operand());
+                                    case ExpressionKind::Concatenation:
+                                        for (auto* o : x.as<ConcatenationExpression>().operands())
+                                            if (named634(*o))
+                                                return true;
+                                        return false;
+                                    case ExpressionKind::Replication:
+                                        return named634(x.as<ReplicationExpression>().count()) ||
+                                               named634(x.as<ReplicationExpression>().concat());
+                                    case ExpressionKind::Call: {
+                                        auto& c = x.as<CallExpression>();
+                                        // A user call has no decompile row and
+                                        // renders empty, arguments and all (n07).
+                                        if (!c.isSystemCall())
+                                            return false;
+                                        for (auto* a : c.arguments())
+                                            if (named634(*a))
+                                                return true;
+                                        return false;
+                                    }
+                                    default:
+                                        return true;
+                                }
+                            };
+                            std::string l634, r634;
+                            if (!named634(rs.left()) && !named634(rs.right()) &&
+                                ppIdxText92(rs.left(), nullptr, 0, l634) &&
+                                ppIdxText92(rs.right(), nullptr, 0, r634) &&
+                                !l634.empty() && !r634.empty() &&
+                                lawOn(634, "R11U634_DOTMACROBND_OFF")) {
+                                mac634 = selName(baseDotted) + "[" + l634 + ":" +
+                                         r634 + "]";
+                                lawTrace(634, "§ dottedMacroBoundPretty634", mac634);
+                            }
+                        }
+                        if (!mac634.empty())
+                            selText = mac634;
+                        else if (rs.getSelectionKind() == RangeSelectionKind::Simple)
                             selText = selName(baseDotted) + "[" +
                                       renderBound9(rs.left()) + ":" +
                                       renderBound9(rs.right()) + "]";
@@ -61409,13 +61528,89 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                                    RangeSelectionKind::Simple
                                                ? hpPsRightEnd453(rs)  // § hpPartSelParenRightEnd453
                                                : ipsRightEnd264(rs.right()));
+                        // § lvBaseSelRangeTailSplit634
+                        // (R11U634_LVBASESELSPLIT_OFF; cases
+                        // tests/probe/r11u634repro/cases/H) — a WRITTEN path
+                        // (an assignment, a nonblocking assignment or a
+                        // continuous assignment Lhs) whose BASE carries one
+                        // element select and whose last member carries a
+                        // range select (`c[1].tag[1:0] = w`) is Surelog's
+                        // base-selected lvalue builder (the one
+                        // emitMixedHierPath's baseSelMode models): the
+                        // hier_path spans the base token alone, and the
+                        // member and its range are two path elements, a
+                        // ref_obj named by the member (full name the dotted
+                        // text) and an UNNAMED part_select /
+                        // indexed_part_select at the bounds' span, full name
+                        // through the scope, a bound reference named through
+                        // it (h02, h11, h12, h13, h14, h08 against h06: a
+                        // bare base keeps the one named select; against h05
+                        // and h07: a read keeps it too).  Abstains on a base
+                        // with two selects (h10: golden writes one
+                        // bit_select per select), on an indexed select with a
+                        // non-literal base or width (not measured), and when
+                        // only a middle member is selected (h09, the named
+                        // select stays).
+                        const bool split634 = [&] {
+                            if (!inLhs || !lvSelNamedByChain154(inLhs, parent) ||
+                                comps.size() < 2 || compSel.empty() ||
+                                !compSel[0])
+                                return false;
+                            // § lvSplitOperandAbstains634v
+                            // (R11V634_LVSPLITOPND_OFF; verifier, cases
+                            // tests/probe/v11u634repro/cases/H) — a path
+                            // written as an OPERAND (a concatenation Lhs
+                            // `{c[1].tag[1:0], ..} = w`, an increment
+                            // `c[1].tag[1:0]++`) is not this builder's:
+                            // golden writes a bare part_select there, no
+                            // hier_path (v11u634 H h20, h34, h35, h38, h36
+                            // against h01, h03).  Abstain: the base's bytes.
+                            if (parent &&
+                                parent->UhdmType() == UHDM::uhdmoperation &&
+                                fixOn(634, "R11V634_LVSPLITOPND_OFF"))
+                                return false;
+                            const std::string& b634 = comps[0].first;
+                            size_t lb634 = b634.find('[');
+                            if (lb634 == std::string::npos ||
+                                b634.find('[', lb634 + 1) != std::string::npos)
+                                return false;
+                            if (rs.getSelectionKind() != RangeSelectionKind::Simple &&
+                                !(isLiteralExpr(rs.left()) &&
+                                  isLiteralExpr(rs.right())))
+                                return false;
+                            return lawOn(634, "R11U634_LVBASESELSPLIT_OFF");
+                        }();
+                        if (split634) {
+                            const std::string& b634 = comps[0].first;
+                            setLoc(hp, SourceRange(exprStart + comps[0].second,
+                                                   exprStart + comps[0].second +
+                                                       b634.find('[')));
+                            auto* rm634 = s.MakeRef_obj();
+                            rm634->VpiName(lastName);
+                            {
+                                std::string bd634 = selName(baseDotted);
+                                rm634->VpiFullName(
+                                    selText.compare(0, bd634.size(), bd634) == 0
+                                        ? bd634
+                                        : selText.substr(0, selText.rfind('[')));
+                            }
+                            rm634->VpiParent(hp);
+                            setLoc(rm634, SourceRange(exprStart + lastOff,
+                                                      exprStart + lastOff +
+                                                          lastName.size()));
+                            elems->push_back(rm634);
+                            selLoc = SourceRange(rs.left().sourceRange.start(),
+                                                 selLoc.end());
+                            lawTrace(634, "§ lvBaseSelRangeTailSplit634", selText);
+                        }
                         bool sup = suppressConstParent;
                         if (rs.getSelectionKind() == RangeSelectionKind::Simple) {
                             auto* ps2 = s.MakePart_select();
-                            ps2->VpiName(lastName);
-                            ps2->VpiFullName(selText);
+                            ps2->VpiName(split634 ? std::string() : lastName);
+                            ps2->VpiFullName(split634 ? joinRef(prefix, selText)
+                                                      : selText);
                             // § lvPathSelNamedByChain154 (EmitHelpers.h).
-                            if (lvSelNamedByChain154(inLhs, parent)) {
+                            if (!split634 && lvSelNamedByChain154(inLhs, parent)) {
                                 ps2->VpiDefName(lastName);
                                 ps2->VpiFullName(joinRef(joinRef(prefix, selText),
                                                          lastName));
@@ -61433,7 +61628,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // are named through the path and the select.
                             {
                                 std::string b154 =
-                                    joinRef(joinRef(prefix, selText), lastName);
+                                    split634 ? joinRef(prefix, selText)
+                                             : joinRef(joinRef(prefix, selText), lastName);
                                 hpPsBoundNames154((UHDM::any*)ps2->Left_range(), ps2, b154);
                                 hpPsBoundNames154((UHDM::any*)ps2->Right_range(), ps2, b154);
                             }
@@ -61441,7 +61637,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                         else {
                             auto* ips2 = s.MakeIndexed_part_select();
-                            ips2->VpiName(lastName);
+                            ips2->VpiName(split634 ? std::string() : lastName);
                             // A procedural WRITE freezes the select's scoped
                             // (member-doubled) name and carries vpiDefName; a
                             // READ keeps the bare hier text (Surelog).
@@ -61454,13 +61650,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // `work@m.bs.rqq.adr[k+:2].adr`, vpiDefName).
                             if (!wrSel9 && lvSelNamedByChain154(inLhs, parent))
                                 wrSel9 = true;
+                            if (split634)  // § lvBaseSelRangeTailSplit634
+                                wrSel9 = false;
                             if (wrSel9) {
                                 ips2->VpiDefName(lastName);
                                 ips2->VpiFullName(prefix + "." + selText + "." +
                                                   lastName);
                             }
                             else
-                                ips2->VpiFullName(selText);
+                                ips2->VpiFullName(split634 ? joinRef(prefix, selText)
+                                                           : selText);
                             ips2->VpiParent(hp);
                             setLoc(ips2, selLoc);
                             ips2->VpiIndexedPartSelectType(

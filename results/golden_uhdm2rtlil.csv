@@ -1131,8 +1131,8 @@ gen_scope_iface_member_clk_actual,default,CMP_EQUAL,,,equal
 gen_scope_iface_member_clk_actual,testflags,CMP_EQUAL,,,equal
 gen_scope_numports,default,CMP_EQUAL,,,equal
 gen_scope_numports,testflags,CMP_EQUAL,,,equal
-gen_scope_two_blocks_same_local,default,CMP_NOTEQUAL,decompile:,,
-gen_scope_two_blocks_same_local,testflags,CMP_NOTEQUAL,decompile:,,
+gen_scope_two_blocks_same_local,default,CMP_EQUAL,,,equal
+gen_scope_two_blocks_same_local,testflags,CMP_EQUAL,,,equal
 gen_scope_typaram,default,CMP_EQUAL,,,equal
 gen_scope_typaram,testflags,CMP_EQUAL,,,equal
 gen_struct_access,default,CMP_EQUAL,,,equal
@@ -1195,8 +1195,8 @@ genscope_cells,default,CMP_EQUAL,,,equal
 genscope_cells,testflags,CMP_EQUAL,,,equal
 genscope_comb_arrays,default,CMP_NOTEQUAL,decompile:,,
 genscope_comb_arrays,testflags,CMP_NOTEQUAL,decompile:,,
-genscope_comb_automatic_local,default,CMP_NOTEQUAL,decompile:,,
-genscope_comb_automatic_local,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_comb_automatic_local,default,CMP_EQUAL,,,equal
+genscope_comb_automatic_local,testflags,CMP_EQUAL,,,equal
 genscope_comb_local_thread,default,CMP_NOTEQUAL,decompile:,,
 genscope_comb_local_thread,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_cond_fold_runtime_arm,default,CMP_EQUAL,,,equal
@@ -1237,8 +1237,8 @@ genscope_packed3d_indexed_partsel,default,CMP_NOTEQUAL,decompile:,,
 genscope_packed3d_indexed_partsel,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_packed_array_dyn_write,default,CMP_EQUAL,,,equal
 genscope_packed_array_dyn_write,testflags,CMP_EQUAL,,,equal
-genscope_packed_be,default,CMP_NOTEQUAL,decompile:,,
-genscope_packed_be,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_packed_be,default,CMP_EQUAL,,,equal
+genscope_packed_be,testflags,CMP_EQUAL,,,equal
 genscope_packed_elem_range_port_actual,default,CMP_EQUAL,,,equal
 genscope_packed_elem_range_port_actual,testflags,CMP_EQUAL,,,equal
 genscope_param_table,default,CMP_EQUAL,,,equal
@@ -1321,8 +1321,8 @@ hierdefparam,default,CMP_EQUAL,,,equal
 hierdefparam,testflags,CMP_EQUAL,,,equal
 hierpath_elem_nested_field_partsel,default,CMP_EQUAL,,,equal
 hierpath_elem_nested_field_partsel,testflags,CMP_EQUAL,,,equal
-hierpath_packed_elem_field_partsel,default,CMP_NOTEQUAL,decompile:,,
-hierpath_packed_elem_field_partsel,testflags,CMP_NOTEQUAL,decompile:,,
+hierpath_packed_elem_field_partsel,default,CMP_EQUAL,,,equal
+hierpath_packed_elem_field_partsel,testflags,CMP_EQUAL,,,equal
 ibex_alu,default,CMP_EQUAL,,,equal
 ibex_alu,testflags,CMP_EQUAL,,,equal
 ibex_branch_predict,default,CMP_EQUAL,,,equal
@@ -1397,8 +1397,8 @@ iface_array_elem_member_elem_write,default,CMP_EQUAL,,,equal
 iface_array_elem_member_elem_write,testflags,CMP_EQUAL,,,equal
 iface_array_elem_member_named_pattern,default,CMP_NOTEQUAL,decompile:,,
 iface_array_elem_member_named_pattern,testflags,CMP_NOTEQUAL,decompile:,,
-iface_array_elem_member_partsel,default,CMP_NOTEQUAL,decompile:,,
-iface_array_elem_member_partsel,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_member_partsel,default,CMP_EQUAL,,,equal
+iface_array_elem_member_partsel,testflags,CMP_EQUAL,,,equal
 iface_array_elem_member_select,default,CMP_EQUAL,,,equal
 iface_array_elem_member_select,testflags,CMP_EQUAL,,,equal
 iface_array_elem_struct_member_elem_field,default,CMP_EQUAL,,,equal
@@ -2147,8 +2147,8 @@ packed2d_elem_range,default,CMP_EQUAL,,,equal
 packed2d_elem_range,testflags,CMP_EQUAL,,,equal
 packed2d_indexed_partsel_cont_assign_elems,default,CMP_EQUAL,,,equal
 packed2d_indexed_partsel_cont_assign_elems,testflags,CMP_EQUAL,,,equal
-packed2d_ips_read,default,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
-packed2d_ips_read,testflags,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
+packed2d_ips_read,default,CMP_EQUAL,,,equal
+packed2d_ips_read,testflags,CMP_EQUAL,,,equal
 packed_2d_row_single_index,default,CMP_EQUAL,,,equal
 packed_2d_row_single_index,testflags,CMP_EQUAL,,,equal
 packed_array_elem_select,default,CMP_EQUAL,,,equal

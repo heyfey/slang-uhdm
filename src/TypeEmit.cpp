@@ -40031,6 +40031,83 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
         if (auto* hs0 = elAl0.getParentScope();
             hs0 && hs0->asSymbol().kind == SymbolKind::Package)
             plainCl->Instance(tit->second->Instance());
+        // § vecTdCloneOpBoundBare634 (R11U634_VECTDOPBOUND_OFF; cases
+        // tests/probe/r11u634repro/cases/V) — in this per-variable bare
+        // clone a typedef range bound WRITTEN AS A BINARY OPERATION
+        // (`typedef logic [W/2-1:0] be_t;`) is the constant UHDM's
+        // reduceExpr returns for the operation: no location, no parent
+        // (V v01, v05 against v04, a literal bound that keeps both).
+        // Abstains on a bound written as a bare parameter (v03: golden
+        // shares the parameter's param_assign value object) and on every
+        // other form (unary, ternary, call: not measured).  The typedef's
+        // scope: a module or interface body always (v08, v09, v13); a
+        // typedef of the compilation unit only when the bound reads a
+        // package-qualified name (v15 against v11, a literal operation, v12,
+        // a compilation-unit parameter, and v14, a macro bound: golden keeps
+        // the location and parent there; Surelog suite Scr1SvTests
+        // scr1_arch_types.svh:23 is v14's shape); a package's typedef
+        // abstains (v16, v17: golden differs elsewhere, not measured).
+        const Scope* sc634 = elAl0.getParentScope();
+        const SymbolKind sk634 =
+            sc634 ? sc634->asSymbol().kind : SymbolKind::Unknown;
+        std::function<bool(const syntax::SyntaxNode*)> pkgName634 =
+            [&](const syntax::SyntaxNode* n) -> bool {
+            if (!n)
+                return false;
+            if (n->kind == syntax::SyntaxKind::ScopedName)
+                return true;
+            for (size_t i = 0; i < n->getChildCount(); i++)
+                if (pkgName634(n->childNode(i)))
+                    return true;
+            return false;
+        };
+        // § vecTdCloneNetAbstains634v (R11V634_VECTDNET_OFF; verifier, cases
+        // tools/probe/v11u634repro/cases/V) — a NET declared over the typedef
+        // (`wire td_t [1:0] vv;`) has no such variable in golden (the
+        // packed_array_var here is the base's own extra object, V f25): the
+        // law abstains there, the base's bytes.
+        const bool net634v =
+            sym.kind == SymbolKind::Net && fixOn(634, "R11V634_VECTDNET_OFF");
+        if (plainCl && tgtSyn0 && !net634v &&
+            plainCl->UhdmType() == UHDM::uhdmlogic_typespec &&
+            (sk634 == SymbolKind::InstanceBody ||
+             sk634 == SymbolKind::CompilationUnit) &&
+            syntax::IntegerTypeSyntax::isKind(tgtSyn0->kind) &&
+            lawOn(634, "R11U634_VECTDOPBOUND_OFF")) {
+            auto& its634 = tgtSyn0->as<syntax::IntegerTypeSyntax>();
+            auto* rv634 = ((UHDM::logic_typespec*)plainCl)->Ranges();
+            size_t k634 = 0;
+            for (auto* d634 : its634.dimensions) {
+                if (!rv634 || k634 >= rv634->size())
+                    break;
+                auto* r634 = (*rv634)[k634++];
+                if (!d634->specifier ||
+                    d634->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                    continue;
+                auto& sel634 = *d634->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                    .selector;
+                if (sel634.kind != syntax::SyntaxKind::SimpleRangeSelect)
+                    continue;
+                auto& rs634 = sel634.as<syntax::RangeSelectSyntax>();
+                auto bare634 = [&](const syntax::ExpressionSyntax* bs,
+                                   UHDM::expr* b) {
+                    if (!bs || !b || b->UhdmType() != UHDM::uhdmconstant ||
+                        !syntax::BinaryExpressionSyntax::isKind(bs->kind))
+                        return;
+                    if (sk634 == SymbolKind::CompilationUnit && !pkgName634(bs))
+                        return;
+                    b->VpiParent(nullptr);
+                    b->VpiFile("");
+                    b->VpiLineNo(0);
+                    b->VpiColumnNo(0);
+                    b->VpiEndLineNo(0);
+                    b->VpiEndColumnNo(0);
+                    lawTrace(634, "§ vecTdCloneOpBoundBare634", fullName);
+                };
+                bare634(rs634.left, (UHDM::expr*)r634->Left_expr());
+                bare634(rs634.right, (UHDM::expr*)r634->Right_expr());
+            }
+        }
     }
     if (!pkElem523)
         (void)makeTypespec(sym);

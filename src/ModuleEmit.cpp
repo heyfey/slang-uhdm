@@ -77238,8 +77238,55 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                         .as<PackedArrayType>()
                                         .elementType;
                         auto pk9 = pel9->getCanonicalType().kind;
+                        // § defGenPackedNamedScalarStmt634
+                        // (R11U634_DEFGENPANAMED_OFF; cases
+                        // tests/probe/r11u634repro/cases/D) — the element
+                        // kind does not decide it: a packed array over a
+                        // named VECTOR / SCALAR type (`be_t [1:0] be;`,
+                        // be_t = logic [1:0]) stmt-ifies exactly as one over
+                        // a struct or an enum does (D d01 against d11:
+                        // golden ref_var -> unsupported_typespec `be_t`
+                        // spanning `be_t [1:0]` on both; the base wrote
+                        // nothing for d01).  Abstains where golden binds the
+                        // name instead (a packed_array_var): when the name
+                        // resolves in the definition's compilation unit (a
+                        // `$unit` typedef, d03; a file-scope import, d10) or
+                        // to a typedef of the same block (d04).
+                        bool scal634 = false;
+                        if (pk9 == SymbolKind::ScalarType &&
+                            lawOn(634, "R11U634_DEFGENPANAMED_OFF")) {
+                            std::string tn634(rawText(dd.type->sourceRange()));
+                            tn634 = tn634.substr(0, tn634.find('['));
+                            size_t e634 = tn634.find_last_not_of(" \t\r\n");
+                            tn634 = e634 == std::string::npos
+                                        ? tn634
+                                        : tn634.substr(0, e634 + 1);
+                            bool blk634 = false;
+                            for (auto& mb634 : astBlock->members())
+                                if (mb634.kind == SymbolKind::TypeAlias &&
+                                    mb634.name == tn634)
+                                    blk634 = true;
+                            const Symbol* u634 = nullptr;
+                            const Scope* up634 = astBlock;
+                            while (up634 && up634->asSymbol().kind !=
+                                                SymbolKind::InstanceBody)
+                                up634 = up634->asSymbol().getParentScope();
+                            if (up634)
+                                if (auto* cu634 = up634->asSymbol()
+                                                      .as<InstanceBodySymbol>()
+                                                      .getDefinition()
+                                                      .getParentScope();
+                                    cu634 && cu634->asSymbol().kind ==
+                                                 SymbolKind::CompilationUnit)
+                                    u634 = cu634->lookupName(tn634);
+                            scal634 = !blk634 && !u634 &&
+                                      tn634.find("::") == std::string::npos;
+                            lawTrace(634, "§ defGenPackedNamedScalarStmt634",
+                                     branchPrefix + "." + vname +
+                                         (scal634 ? " stmt" : " abstain"));
+                        }
                         if (pk9 != SymbolKind::PackedStructType &&
-                            pk9 != SymbolKind::EnumType)
+                            pk9 != SymbolKind::EnumType && !scal634)
                             continue;
                         auto* asP = s.MakeAssignment();
                         asP->VpiParent(b);
@@ -77269,6 +77316,20 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         {
                             SourceLocation tb = dd.type->sourceRange().start();
                             SourceLocation te = dcl->name.location();
+                            // § defGenSecondDeclSpan634v
+                            // (R11V634_DEFGENSPAN_OFF; verifier, cases
+                            // tools/probe/v11u634repro/cases/D) — for a
+                            // LATER declarator (`be_t [1:0] vv, ww;`) the
+                            // text up to its name holds the earlier ones;
+                            // golden's typespec spans the type alone
+                            // (`be_t [1:0]`) for every declarator (D e17,
+                            // e25).  Scalar arm of
+                            // § defGenPackedNamedScalarStmt634 only (the
+                            // struct and enum arms show the same in golden,
+                            // e22, e24: left to their own pass).
+                            if (scal634 &&
+                                fixOn(634, "R11V634_DEFGENSPAN_OFF"))
+                                te = dd.type->sourceRange().end();
                             std::string gap(rawText(SourceRange(tb, te)));
                             size_t n9 = gap.find_last_not_of(" \t\r\n");
                             setLoc(utP,

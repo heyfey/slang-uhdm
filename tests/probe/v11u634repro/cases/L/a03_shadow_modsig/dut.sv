@@ -1,0 +1,11 @@
+module top(input logic [3:0] din, output logic [3:0] q);
+  logic tv;
+  assign tv = din[0];
+  for (genvar gi = 0; gi < 4; gi++) begin : gl
+    always_comb begin : pr
+      logic tv;
+      tv = din[gi];
+      q[gi] = tv;
+    end
+  end
+endmodule

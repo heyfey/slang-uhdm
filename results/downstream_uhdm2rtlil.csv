@@ -660,7 +660,7 @@ hier_ref_named_block,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 hier_undriven_port,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 hierdefparam,IDENTICAL,OK,OK,26,26,,
 hierpath_elem_nested_field_partsel,IDENTICAL,OK,OK,13,13,,
-hierpath_packed_elem_field_partsel,EQUIVALENT,OK,OK,40,40,nohier il,✅ Formal equivalence check PASSED for <work>/hierpath_packed_elem_field_partsel/equiv/hierpath_packed_elem_field_partsel
+hierpath_packed_elem_field_partsel,IDENTICAL,OK,OK,40,40,,
 ibex_alu,IDENTICAL,OK,OK,1001,1001,,
 ibex_branch_predict,IDENTICAL,OK,OK,251,251,,
 ibex_compressed_decoder,IDENTICAL,OK,OK,2054,2054,,

@@ -1,0 +1,7 @@
+module sub(output logic [3:0] ov); assign ov = 4'h3; endmodule
+module top(input logic [3:0] wv, input logic [1:0] k, output logic o);
+  typedef struct packed { logic [3:0] fa; logic [1:0] fb; } el_t;
+  el_t sa [2];
+  sub u(.ov(sa[1].fa[3:0]));
+  assign o = sa[0].fa[0];
+endmodule
