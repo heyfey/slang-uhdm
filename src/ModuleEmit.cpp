@@ -54588,6 +54588,38 @@ static bool caRealCondKeeps631(const Expression& rhs0) {
     return false;
 }
 
+namespace {
+// § bareLetReadIsName645 — whether an expression holds a port-less let read
+// without parentheses (the predicate is UhdmExporter::bareLetRead645).
+struct BareLetFind645
+    : public slang::ast::ASTVisitor<BareLetFind645, slang::ast::VisitFlags::Expressions> {
+    std::function<bool(const Expression&)> pred;
+    bool found = false;
+    // an expansion of a let with formals (`F(2)`): abstain (l14)
+    bool letCall = false;
+    template<typename T>
+    void handle(const T& t) {
+        if (found || letCall)
+            return;
+        if constexpr (std::is_base_of_v<Expression, T>) {
+            if (pred(t)) {
+                found = true;
+                return;
+            }
+            for (const slang::syntax::SyntaxNode* a = t.syntax; a; a = a->parent)
+                if (a->kind == slang::syntax::SyntaxKind::LetDeclaration) {
+                    if (a->template as<slang::syntax::LetDeclarationSyntax>().portList) {
+                        letCall = true;
+                        return;
+                    }
+                    break;
+                }
+        }
+        visitDefault(t);
+    }
+};
+} // namespace
+
 void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instance* m,
                                    const std::string& prefix, NetMap& netMap, bool topView,
                                    DefInfo* defInfo, bool shareWithDef,
@@ -57747,11 +57779,22 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § bareLetReadIsName645 — a function that returns a port-less let
+        // read without parentheses returns a name Surelog does not reduce:
+        // the call is not folded and the elaborated listing shares the
+        // definition's cell (golden l11).
+        bool bareLetFn645 = false;
+        if (cfr && !cfr.param && cfr.lit && bareLetRead645(*cfr.lit) &&
+            lawOn(645, "R11U645_BARELET_OFF")) {
+            bareLetFn645 = true;
+            cfr = CallFold{};
+            lawTrace(645, "§ bareLetReadIsName645", prefix + " call kept");
+        }
         const Expression* constFnRet = (cfr && !cfr.param) ? cfr.lit : nullptr;
         // Calls with args still fold when evaluable: a LOC-LESS constant
         // shaped by the result type (signed int -> INT/vpiIntConst).
         std::optional<ConstantValue> callFold;
-        if (topView && !cfr && !typedefRet && !evalKeep148) {
+        if (topView && !cfr && !typedefRet && !evalKeep148 && !bareLetFn645) {
             auto& rc = stripImplicitConv(ae.right());
             if (rc.kind == ExpressionKind::Call && !rc.as<CallExpression>().isSystemCall()) {
                 ASTContext ctx(comp.getRoot(), LookupLocation::max);
@@ -59172,8 +59215,50 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
             }
         }
+        // § bareLetReadIsName645 — a whole right side that is a port-less let
+        // read without parentheses is a reference Surelog does not reduce:
+        // the elaborated listing shares the definition's cell (golden l01,
+        // l15, l16 against l02).
+        // § bareLetCallShares645v (v11u645, R11V645_CALLSHARE_OFF; cases
+        // tests/probe/v11u645repro/cases/L a13 a14, AC c03 c04 against
+        // L a25 a34) — a right side that is a CALL (a system or a user
+        // function) whose arguments hold such a read is not reduced either:
+        // golden's elaborated listing shares the definition's cell, with an
+        // unsized constant among the arguments too (c03 `$clog2(A + 1)`,
+        // c04 `g(A + 1)`), where ours wrote a fresh cell holding a second
+        // call golden lacks.  An operation over the read stays the clone
+        // below (a25 `~A`, a34 `A + A`: golden's instance cell is its own).
+        bool bareLetCall645v = false;
+        if (topView && shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
+            plainLhs && stripImplicitConv(ae.right()).kind == ExpressionKind::Call &&
+            lawOn(645, "R11U645_BARELET_OFF") && fixOn(645, "R11V645_CALLSHARE_OFF")) {
+            BareLetFind645 fc645;
+            fc645.pred = [this](const Expression& e) { return bareLetRead645(e) != nullptr; };
+            stripImplicitConv(ae.right()).visit(fc645);
+            bareLetCall645v = fc645.found && !fc645.letCall;
+            if (bareLetCall645v)
+                lawTrace(645, "§ bareLetCallShares645v", prefix);
+        }
+        // § bareLetSelLhsShares645v (v11u645, R11V645_SELLHSSHARE_OFF;
+        // cases tests/probe/v11u645repro/cases/AC c06 c13 c15 against c14)
+        // — the whole read shares the definition's cell under a select on
+        // the left too (`assign o[1:0] = A;`, `o[0]`, `o[P]`): golden lists
+        // one cell, the base and the law two.
+        const bool bareLetSelLhs645v =
+            !plainLhs && bareLetRead645(stripImplicitConv(ae.right())) &&
+            fixOn(645, "R11V645_SELLHSSHARE_OFF");
+        if (topView && bareLetSelLhs645v)
+            lawTrace(645, "§ bareLetSelLhsShares645v", prefix);
+        const bool bareLetShare645 =
+            topView && shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
+            ((plainLhs && (bareLetRead645(stripImplicitConv(ae.right())) || bareLetCall645v)) ||
+             bareLetSelLhs645v) &&
+            lawOn(645, "R11U645_BARELET_OFF");
+        if (bareLetShare645)
+            lawTrace(645, "§ bareLetReadIsName645", prefix + " elab share");
         const bool shareCell301 =
-            bitsTpShare540 || (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
+            bareLetShare645 || bitsTpShare540 ||
+            (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
@@ -59460,12 +59545,50 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             continue;
         }
         UHDM::any* rhs = nullptr;
+        // § bareLetReadIsName645 — an elaborated right side that holds a
+        // port-less let read without parentheses inside an operation is not
+        // reduced: Surelog's writeCont_assign clones the cell with the
+        // written operation and the reference bound to the definition's
+        // implicit wire (golden l03, l09 against l04).  A whole-name read
+        // shares the cell (bareLetShare645 above).  Abstains where the
+        // right side expands a let with formals (l14: the formal's actual
+        // is the base's let-formal residue, cloning it would add objects).
+        bool bareLetOp645 = false;
+        if (topView && lawOn(645, "R11U645_BARELET_OFF")) {
+            BareLetFind645 f645;
+            f645.pred = [this](const Expression& e) { return bareLetRead645(e) != nullptr; };
+            ae.right().visit(f645);
+            bareLetOp645 = f645.found && !f645.letCall;
+        }
+        if (bareLetOp645) {
+            int savedCav645 = contAssignView;
+            contAssignView = 2;
+            // § bareLetCloneParentsConsts645v (v11u645,
+            // R11V645_CLONEPARENT_OFF; cases tests/probe/v11u645repro/cases/L
+            // a15 against l03) — the clone is a whole copy: every constant in
+            // it is parented at its holder, the bounds of a part-select too
+            // (golden a15 `{A, b[2:0]}`: `2` and `0` under the part_select,
+            // as the base's instance cell had them; the clone left them
+            // unparented, as the definition's cell has them).
+            const bool fcp645v = forceConstParent;
+            if (fixOn(645, "R11V645_CLONEPARENT_OFF"))
+                forceConstParent = true;
+            rhs = emitExpr(ae.right(), ca, prefix, netMap);
+            forceConstParent = fcp645v;
+            contAssignView = savedCav645;
+            // § bareLetLeftoverGc645v — the cell is the collector's when the
+            // elaborator leaves it unreached (uhdm_main.cpp).
+            bareLetGc645v().push_back(ca);
+            lawTrace(645, "§ bareLetReadIsName645", prefix + " elab clone");
+        }
         // § srlgCondOpInstValueTernFold9 (r10rgg9) — the reducer's OWN
         // constant: `INT:<get_value of the taken arm>`, vpiSize 64,
         // vpiConstType vpiIntConst, and NO LOCATION (`s.MakeConstant()` in
         // ExprEval's vpiConditionOp arm never gets one, and the `tps`-null
         // `adjustSize` on writeCont's next line leaves the 64 alone).
-        if (ternLitArm545) {
+        if (rhs) {
+        }
+        else if (ternLitArm545) {
             rhs = ternLitArm545;
         }
         else if (ternFold9) {

@@ -959,8 +959,8 @@ LetFormalSubst,default,CMP_EQUAL,,,equal
 LetFormalSubst,testflags,CMP_EQUAL,,,equal
 LetInlined,default,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
 LetInlined,testflags,SLANG_REJECT,third_party/Surelog/tests/LetInlined/dut.sv:6:33: error: use of undeclared identifier 'clock',,
-LetNoPortList,default,CMP_NOTEQUAL,decompile:,,
-LetNoPortList,testflags,CMP_NOTEQUAL,decompile:,,
+LetNoPortList,default,CMP_EQUAL,,,equal
+LetNoPortList,testflags,CMP_EQUAL,,,equal
 LhsHierPath,default,CMP_EQUAL,,,equal
 LhsHierPath,testflags,CMP_EQUAL,,,equal
 LhsOp,default,CMP_EQUAL,,,equal

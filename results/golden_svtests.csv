@@ -1456,7 +1456,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p597.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p599.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p608.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p612.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p623.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p627.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p628.sv,EQUAL,,equal

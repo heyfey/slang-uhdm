@@ -23978,6 +23978,27 @@ UHDM::any* UhdmExporter::fnLocalParamRangeActual(std::string_view nm,
 // that shape either (it segfaults on `let konst = 7; assign o = konst;`,
 // verified on this Surelog build), so it stays inlined.
 
+const slang::ast::LetDeclSymbol* UhdmExporter::bareLetRead645(const Expression& expr) {
+    if (!expr.syntax || expr.syntax->kind != syntax::SyntaxKind::IdentifierName ||
+        letBodySyntax.empty() || expr.sourceRange == expr.syntax->sourceRange())
+        return nullptr;
+    auto nm = expr.syntax->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    for (auto& [bs, ld] : letBodySyntax) {
+        if (!ld || ld->name != nm || !ld->exprSyntax)
+            continue;
+        auto br = ld->exprSyntax->sourceRange();
+        if (br.start().buffer() != expr.sourceRange.start().buffer() ||
+            br.start().offset() > expr.sourceRange.start().offset() ||
+            expr.sourceRange.end().offset() > br.end().offset())
+            continue;
+        auto* ps = ld->getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+            return nullptr;
+        return ld;
+    }
+    return nullptr;
+}
+
 const slang::ast::LetDeclSymbol* UhdmExporter::letDeclFor(const Expression& expr) {
     if (letBodySyntax.empty() || !expr.syntax)
         return nullptr;
@@ -29612,6 +29633,168 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         };
         if (auto* a563 = res563(*expr.syntax, (int)letFrames563().size() - 1))
             return a563;
+    }
+    // § bareLetReadIsName645 (r11u645, R11U645_BARELET_OFF; grid
+    // tools/probe/r11u645repro/cases/L) — A PORT-LESS `let` READ WITHOUT
+    // PARENTHESES (`let A = 1; assign o = A;`) IS A NAME SURELOG DOES NOT
+    // RESOLVE.  Surelog expands a let only at a call: compileTfCall
+    // (CompileHelper.cpp, the let-substitution branch) is reached from a
+    // subroutine call node, and a bare identifier is compiled as a
+    // reference that no binder answers (no let is a net, variable or
+    // parameter).  Golden writes the reference by name and leaves the
+    // expression unreduced: in another let's body the reference is unbound
+    // (`ref_obj work@top.B.A`, l07 against l08 `A()`), in a generate block
+    // unbound (l10), and in module-scope code (a continuous assignment, a
+    // process, a function body, a variable's initializer) the netlist
+    // elaboration's implicit wire `logic_net <module>.<name>` (vpiNetType
+    // 1, no file, at the first read, once per name, listed by the
+    // definition only) binds it (l01 against l02, l05 against l06, l09,
+    // l11, l17).  slang expands the read in place: the expansion is the
+    // let's BODY expression carrying the identifier as its syntax.
+    // A let with formals that all have defaults read bare (`F`) is the same
+    // unresolved name (l19).  Abstains: a read in a port actual (l12), a let
+    // declared in a package (l20) or an interface (l21).
+    if (auto* ld645 = bareLetRead645(expr); ld645 && lawOn(645, "R11U645_BARELET_OFF")) {
+        auto nm645 = ld645->name;
+        {
+            // where the read is written: a let body, a generate block, a port
+            // actual, or module-scope code
+            enum { kModule, kLetBody, kGen, kPortActual } where645 = kModule;
+            for (const syntax::SyntaxNode* a645 = expr.syntax->parent; a645; a645 = a645->parent) {
+                auto k645 = a645->kind;
+                if (k645 == syntax::SyntaxKind::LetDeclaration) {
+                    where645 = kLetBody;
+                    break;
+                }
+                if (k645 == syntax::SyntaxKind::GenerateBlock ||
+                    k645 == syntax::SyntaxKind::LoopGenerate ||
+                    k645 == syntax::SyntaxKind::IfGenerate ||
+                    k645 == syntax::SyntaxKind::CaseGenerate) {
+                    where645 = kGen;
+                    break;
+                }
+                if (k645 == syntax::SyntaxKind::NamedPortConnection ||
+                    k645 == syntax::SyntaxKind::OrderedPortConnection ||
+                    k645 == syntax::SyntaxKind::NamedParamAssignment ||
+                    k645 == syntax::SyntaxKind::OrderedParamAssignment) {
+                    where645 = kPortActual;
+                    break;
+                }
+                if (k645 == syntax::SyntaxKind::ModuleDeclaration ||
+                    k645 == syntax::SyntaxKind::InterfaceDeclaration ||
+                    k645 == syntax::SyntaxKind::ProgramDeclaration)
+                    break;
+            }
+            // the definition the let belongs to: its implicit wire is listed
+            // by the definition view whichever view reaches the read first
+            // (golden l17: a variable initializer the elaborated view alone
+            // writes binds the definition's wire)
+            UHDM::instance* home645 = nullptr;
+            if (where645 == kModule)
+                if (auto* ps645 = ld645->getParentScope())
+                    if (auto dit645 = defMap.find(
+                            &ps645->asSymbol().as<InstanceBodySymbol>().getDefinition());
+                        dit645 != defMap.end() && dit645->second.mod &&
+                        dit645->second.mod->UhdmType() == UHDM::uhdmmodule_inst)
+                        home645 = dit645->second.mod;
+            if (where645 != kPortActual && (where645 != kModule || home645)) {
+                auto* r645 = s.MakeRef_obj();
+                r645->VpiParent(parent);
+                r645->VpiName(nm645);
+                r645->VpiFullName(joinRef(prefix, nm645));
+                setLoc(r645, expr.syntax->sourceRange());
+                // § bareLetWireAtFirstProcRead645v (v11u645,
+                // R11V645_WIREAT_OFF; cases tests/probe/v11u645repro/cases/L
+                // a04 a44 against a41 a40 a43) — the implicit wire is located
+                // at the first read of Surelog's netlist walk: a function body
+                // before everything (a40), then continuous assignments and
+                // processes in SOURCE order (a04: `always_comb p = A;` on line
+                // 3 before `assign o = A;` on line 4 puts the wire at 3:19,
+                // a41 the other way round at the assignment), variable and
+                // net initializers after them (a43, a47).  The emitter writes
+                // every continuous assignment before any process, so a wire
+                // first minted at an assignment's read moves to an earlier
+                // bare read in a process of the same module.
+                SourceRange at645 = expr.syntax->sourceRange();
+                if (home645 && fixOn(645, "R11V645_WIREAT_OFF")) {
+                    bool fresh645 = true;
+                    if (home645->Nets())
+                        for (auto* n645 : *home645->Nets())
+                            if (n645->VpiName() == nm645)
+                                fresh645 = false;
+                    bool inCa645 = false;
+                    for (const syntax::SyntaxNode* a645 = expr.syntax->parent; a645; a645 = a645->parent)
+                        if (a645->kind == syntax::SyntaxKind::ContinuousAssign) {
+                            inCa645 = true;
+                            break;
+                        }
+                    const syntax::SyntaxNode* msyn645 = nullptr;
+                    if (auto* ps645 = ld645->getParentScope())
+                        msyn645 = ps645->asSymbol()
+                                      .as<InstanceBodySymbol>()
+                                      .getDefinition()
+                                      .getSyntax();
+                    if (fresh645 && inCa645 && msyn645) {
+                        auto cur645 = at645.start();
+                        std::function<void(const syntax::SyntaxNode&, bool)> walk645 =
+                            [&](const syntax::SyntaxNode& n, bool inProc) {
+                                auto k = n.kind;
+                                if (&n != msyn645 &&
+                                    (k == syntax::SyntaxKind::LetDeclaration ||
+                                     k == syntax::SyntaxKind::FunctionDeclaration ||
+                                     k == syntax::SyntaxKind::TaskDeclaration ||
+                                     k == syntax::SyntaxKind::GenerateBlock ||
+                                     k == syntax::SyntaxKind::GenerateRegion ||
+                                     k == syntax::SyntaxKind::LoopGenerate ||
+                                     k == syntax::SyntaxKind::IfGenerate ||
+                                     k == syntax::SyntaxKind::CaseGenerate ||
+                                     k == syntax::SyntaxKind::ModuleDeclaration ||
+                                     k == syntax::SyntaxKind::InterfaceDeclaration ||
+                                     k == syntax::SyntaxKind::ProgramDeclaration ||
+                                     k == syntax::SyntaxKind::ClassDeclaration))
+                                    return;
+                                if (syntax::ProceduralBlockSyntax::isKind(k))
+                                    inProc = true;
+                                if (inProc && k == syntax::SyntaxKind::IdentifierName &&
+                                    n.as<syntax::IdentifierNameSyntax>().identifier.valueText() ==
+                                        nm645 &&
+                                    !(n.parent &&
+                                      n.parent->kind == syntax::SyntaxKind::InvocationExpression)) {
+                                    auto st = n.sourceRange().start();
+                                    if (st.buffer() == cur645.buffer() &&
+                                        st.offset() < cur645.offset()) {
+                                        at645 = n.sourceRange();
+                                        cur645 = st;
+                                    }
+                                    return;
+                                }
+                                for (size_t i = 0; i < n.getChildCount(); ++i)
+                                    if (auto* c = n.childNode(i))
+                                        walk645(*c, inProc);
+                            };
+                        walk645(*msyn645, false);
+                        if (cur645 != expr.syntax->sourceRange().start())
+                            lawTrace(645, "§ bareLetWireAtFirstProcRead645v",
+                                     std::string(nm645));
+                    }
+                }
+                if (home645)
+                    if (auto* net645 = mintImplicitNet403(
+                            s, home645, std::string(home645->VpiFullName()), nm645,
+                            at645,
+                            [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }))
+                        r645->Actual_group(net645);
+                // § bareLetLeftoverGc645v — recorded for the collector after
+                // the elaborator (uhdm_main.cpp).
+                bareLetGc645v().push_back(r645);
+                lawTrace(645, "§ bareLetReadIsName645",
+                         std::string(prefix) + " " + std::string(nm645) +
+                             (where645 == kLetBody ? " let-body"
+                              : where645 == kGen   ? " gen"
+                                                   : " module"));
+                return r645;
+            }
+        }
     }
     // § castPatternUnderCastOp639 (r11u639, R11U639_CASTPAT_OFF) — AN
     // ASSIGNMENT PATTERN WRITTEN UNDER A CAST IN AN EXPRESSION CONTEXT IS THE
@@ -39166,6 +39349,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     lhsIdx622 && caLoopSelPos21 &&
                     nv.symbol.kind == SymbolKind::Parameter &&
                     !nv.symbol.as<ParameterSymbol>().isFromGenvar();
+                // § lhsElemPartSelBoundFold645 (r11u645,
+                // R11U645_LHSELEMPS_OFF; grid tools/probe/r11u645repro/cases/G)
+                // — on the LEFT side of a loop-generate body's continuous
+                // assignment a parameter read as a part-select bound AFTER an
+                // element select (`o[i][E:W] = ..`: the flattened var_select,
+                // whose part_select index is the bound's parent and sets no
+                // inPsBound) folds as the same bound does on the right side
+                // (`.. = m[i][E:W]`) and as a left-side part-select without an
+                // element select does (`o[E:W] = ..`, inPsBound): golden g01,
+                // g05, g06, g10, g11, g13, g16, g21, g23 hold the parameter's
+                // clone parented at its param_assign, the base the reference.
+                // At module scope (g03, g24) and in a nested loop (g26)
+                // golden keeps the reference, as it does on the right side
+                // (the window flags below).  Abstains as the other left-side
+                // reaches do (§ lhsMintExact622v): an untyped parameter of a
+                // child instance (g09; its right-side twin g20 is the base's
+                // residue too) and a bound inside an operation (g08: the
+                // operand is a clone named by the select in golden).
+                const bool lhsVsPs645 =
+                    inLhs && !inPsBound && parent &&
+                    parent->UhdmType() == UHDM::uhdmpart_select &&
+                    parent->VpiParent() &&
+                    parent->VpiParent()->UhdmType() == UHDM::uhdmvar_select &&
+                    nv.symbol.kind == SymbolKind::Parameter &&
+                    !nv.symbol.as<ParameterSymbol>().isFromGenvar() &&
+                    lawOn(645, "R11U645_LHSELEMPS_OFF");
                 // § lhsMintExact622v (v11u622, R11V622_LHSEXACT_OFF; grid
                 // tools/probe/v11u622repro/cases/T) — the left-side reach
                 // § childLoopCaLhsWindow622 (a child's window) and
@@ -39189,7 +39398,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 bool veto622 = false;
                 if (inLhs && nv.symbol.kind == SymbolKind::Parameter &&
                     ((genCaChildLoopFold21 && !genCaLoopParamFold) ||
-                     (lhsIdxReach622 && !inPsBound)) &&
+                     (lhsIdxReach622 && !inPsBound) || lhsVsPs645) &&
                     fixOn(622, "R11V622_LHSEXACT_OFF")) {
                     auto& psX622 = nv.symbol.as<ParameterSymbol>();
                     const UHDM::constant* rhsX622 = nullptr;
@@ -39244,9 +39453,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                      (hpX622 ? " hier_path" : ""));
                 }
                 if ((genCaLoopParamFold ||
-                     (genCaChildLoopFold21 && caLoopSelPos21) ||
+                     (genCaChildLoopFold21 && (caLoopSelPos21 || lhsVsPs645)) ||
                      loopPlainNew105) &&
-                    (!inLhs || inPsBound || lhsIdxReach622) && !veto622 &&
+                    (!inLhs || inPsBound || lhsIdxReach622 || lhsVsPs645) && !veto622 &&
                     callArgDepth == 0 &&
                     nv.symbol.kind == SymbolKind::Parameter) {
                     // ...parented at the select position it reads, the
@@ -39260,7 +39469,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // (connIpsReplacedSweep622) on the left-side reach these
                     // laws opened: a child instance's window (only ever set on
                     // the left side by § childLoopCaLhsWindow622) or an index.
-                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                    if (lhsVsPs645)
+                        lawTrace(645, "§ lhsElemPartSelBoundFold645", std::string(nv.symbol.name));
+                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21 || lhsVsPs645))
                         connIpsReplaced622().push_back(ref);
                     bool outerParam9 = false;
                     for (auto sc9 = nv.symbol.getParentScope(); sc9;
@@ -39415,7 +39626,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         src5->VpiConstType(),
                                         std::string(src5->VpiDecompile()))) {
                                     auto* c5 = s.MakeConstant();
-                                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                                    if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21 || lhsVsPs645))
                                         connIpsMinted622().push_back(c5);  // § childLoopCaLhsWindow622
                                     c5->VpiDecompile(
                                         std::string(src5->VpiDecompile()));
@@ -39569,7 +39780,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                          (loopPlainNew105 && encSrc105)) &&
                         cvL9.isInteger() && !cvL9.integer().hasUnknown()) {
                         auto* c9 = s.MakeConstant();
-                        if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21))
+                        if (inLhs && (lhsIdxPar622 || genCaChildLoopFold21 || lhsVsPs645))
                             connIpsMinted622().push_back(c9);  // § childLoopCaLhsWindow622
                         std::string dL9 = cvL9.integer().toString(
                             LiteralBase::Decimal, false);
@@ -59461,7 +59672,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     lawTrace(292, "CHAINIDX", joinRef(prefix, nv.symbol.name));
                 }
             }
-            if (!chainIdx292 &&
+            // § bareLetIdxScopePrefix645v (v11u645, R11V645_IDXNAME_OFF;
+            // cases tests/probe/v11u645repro/cases/L a07 a29) — a port-less
+            // let read bare as the whole index is a direct index reference
+            // to Surelog (`work@top.A`, not `work@top.b.A`): slang's
+            // expansion is the let's body, no NamedValue, so the rescoping
+            // below added the select base.
+            const bool idxLet645v = bareLetRead645(es.selector()) &&
+                                    lawOn(645, "R11U645_BARELET_OFF") &&
+                                    fixOn(645, "R11V645_IDXNAME_OFF");
+            if (!chainIdx292 && !idxLet645v &&
                 stripImplicitConv(es.selector()).kind != ExpressionKind::NamedValue) {
                 // § selIdxNestPrefixJoinsByScope80 — the FIFTH site of the
                 // joint family (r10uvm77 fixed the trailing-step refs, r10uvm78

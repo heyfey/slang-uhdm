@@ -9240,6 +9240,9 @@ private:
                       const std::string& prefix);
     /// The `let` whose expansion @a expr is, or null when @a expr is not one.
     const slang::ast::LetDeclSymbol* letDeclFor(const slang::ast::Expression& expr);
+    // § bareLetReadIsName645: the port-less module let a read without
+    // parentheses expanded (slang hands back its body), or null.
+    const slang::ast::LetDeclSymbol* bareLetRead645(const slang::ast::Expression& expr);
     /// `--disable-feature=letexprsubstitution`: @a expr is a `let` expansion,
     /// so emit the un-substituted `let_expr` instead of the body. Null (and
     /// instant, without touching @a expr) when the flag is absent.

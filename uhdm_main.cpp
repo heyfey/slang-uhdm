@@ -1659,6 +1659,110 @@ static int realMain(int argc, char** argv) {
                 for (auto* o : drop639v)
                     serializer.Erase(o);
             }
+            // § bareLetLeftoverGc645v (v11u645, R11V645_LETGC_OFF; cases
+            // tests/probe/v11u645repro/cases/L l10 l22 a17 a20 to a23 a25
+            // a32 a34 a35, AC c01 c08) -- the elaborator clones every
+            // reference and operation of an instance's cells and leaves the
+            // emitter's originals attached nowhere; a constant it shares, so
+            // where § bareLetReadIsName645 writes the reference golden holds
+            // in place of the base's folded constant, the original reference
+            // (a generate block's cell, a net initializer) or the whole cell
+            // the law cloned (an operation over the read) stays behind
+            // unreached, an object neither golden (Surelog saves with its
+            // garbage collection on) nor the base held.  After the
+            // elaborator the law's unreached cells leave the serializer with
+            // their unreached content, and the law's unreached references
+            // leave their unreached holder (a cont_assign's or an
+            // assignment's right side, an operation's operand).  Nothing
+            // reached and nothing the law did not write is touched.
+            if (!slang_uhdm::bareLetGc645v().empty() &&
+                slang_uhdm::lawOn(645, "R11U645_BARELET_OFF") &&
+                slang_uhdm::fixOn(645, "R11V645_LETGC_OFF")) {
+                struct Reach645v final : public UHDM::UhdmListener {};
+                Reach645v reach645v;
+                reach645v.listenDesign(design);
+                const auto& seen645v = reach645v.getVisited();
+                std::unordered_set<const UHDM::any*> live645v;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        live645v.insert((const UHDM::any*)kv.first);
+                std::unordered_set<const UHDM::any*> roots645v, drop645v;
+                // the law's unreached cells, and its unreached references
+                // whose unreached holder can let go of them
+                std::vector<std::pair<UHDM::any*, UHDM::any*>> detach645v;
+                for (auto* o : slang_uhdm::bareLetGc645v()) {
+                    if (!o || !live645v.count(o) || seen645v.count(o) || roots645v.count(o))
+                        continue;
+                    if (o->UhdmType() == UHDM::uhdmcont_assign) {
+                        roots645v.insert(o);
+                        continue;
+                    }
+                    if (o->UhdmType() != UHDM::uhdmref_obj)
+                        continue;
+                    auto* h = (UHDM::any*)o->VpiParent();
+                    if (!h || seen645v.count(h))
+                        continue;
+                    bool can = false;
+                    if (h->UhdmType() == UHDM::uhdmcont_assign)
+                        can = ((UHDM::cont_assign*)h)->Rhs() == o;
+                    else if (h->UhdmType() == UHDM::uhdmassignment)
+                        can = ((UHDM::assignment*)h)->Rhs() == o;
+                    else if (h->UhdmType() == UHDM::uhdmoperation)
+                        if (auto* ops = ((UHDM::operation*)h)->Operands())
+                            can = std::find(ops->begin(), ops->end(), o) != ops->end();
+                    if (can) {
+                        roots645v.insert(o);
+                        detach645v.push_back({h, o});
+                    }
+                    else
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             std::string("kept under ") +
+                                                 UHDM::UhdmName(h->UhdmType()));
+                }
+                // a root's content: the unreached objects whose parent chain
+                // reaches it
+                if (!roots645v.empty())
+                    for (auto* o : live645v) {
+                        if (seen645v.count(o))
+                            continue;
+                        const UHDM::any* r = o;
+                        for (int d = 0; r && d < 64; ++d, r = r->VpiParent())
+                            if (roots645v.count(r)) {
+                                drop645v.insert(o);
+                                break;
+                            }
+                    }
+                // a holder that goes too lets go of nothing
+                detach645v.erase(std::remove_if(detach645v.begin(), detach645v.end(),
+                                                [&](auto& hr) { return drop645v.count(hr.first) > 0; }),
+                                 detach645v.end());
+                // nothing left behind may name a dropped object as its parent
+                bool safe645v = true;
+                for (auto* o : live645v)
+                    if (!drop645v.count(o) && o->VpiParent() &&
+                        drop645v.count(o->VpiParent())) {
+                        safe645v = false;
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             std::string("abstain: child ") +
+                                                 UHDM::UhdmName(o->UhdmType()));
+                        break;
+                    }
+                if (safe645v) {
+                    for (auto& [h, o] : detach645v) {
+                        if (h->UhdmType() == UHDM::uhdmcont_assign)
+                            ((UHDM::cont_assign*)h)->Rhs(nullptr);
+                        else if (h->UhdmType() == UHDM::uhdmassignment)
+                            ((UHDM::assignment*)h)->Rhs(nullptr);
+                        else if (auto* ops = ((UHDM::operation*)h)->Operands())
+                            ops->erase(std::find(ops->begin(), ops->end(), o));
+                    }
+                    for (auto* o : drop645v) {
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             UHDM::UhdmName(o->UhdmType()));
+                        serializer.Erase(o);
+                    }
+                }
+            }
             // § defNetTpPatKeepsActual275v (v11u275, law and decode at
             // UhdmExporter's defNetTpDimLastInstPat275).  Switch
             // R11V275_KEEPACTUAL_OFF.

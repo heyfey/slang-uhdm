@@ -2227,8 +2227,8 @@ packed_struct_array_dyn_field_ff,default,CMP_EQUAL,,,equal
 packed_struct_array_dyn_field_ff,testflags,CMP_EQUAL,,,equal
 packed_struct_array_fifo,default,CMP_EQUAL,,,equal
 packed_struct_array_fifo,testflags,CMP_EQUAL,,,equal
-packed_struct_array_inner_range_slice,default,CMP_NOTEQUAL,decompile:,,
-packed_struct_array_inner_range_slice,testflags,CMP_NOTEQUAL,decompile:,,
+packed_struct_array_inner_range_slice,default,CMP_EQUAL,,,equal
+packed_struct_array_inner_range_slice,testflags,CMP_EQUAL,,,equal
 packed_struct_array_member_read,default,CMP_NOTEQUAL,decompile:,,
 packed_struct_array_member_read,testflags,CMP_NOTEQUAL,decompile:,,
 packed_struct_array_net_elem,default,CMP_EQUAL,,,equal

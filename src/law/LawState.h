@@ -2049,4 +2049,14 @@ inline const slang::ast::Scope*& bitsDefHome643v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 645
+// § bareLetLeftoverGc645v (v11u645, R11V645_LETGC_OFF) — the references
+// § bareLetReadIsName645 writes and the cells whose right side it clones;
+// the --elabuhdm run drops those the elaborator's clone left unreached
+// (uhdm_main.cpp).
+inline std::vector<UHDM::any*>& bareLetGc645v() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
