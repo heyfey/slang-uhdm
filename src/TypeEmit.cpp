@@ -4064,7 +4064,21 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 fnSym.kind == SymbolKind::Subroutine
                     ? fnSym.as<SubroutineSymbol>().returnValVar
                     : nullptr;
-            if (&declSymbol != retVar)
+            // § genFnFormalBoundKeepsRef632 (r11u632,
+            // R11U632_GENFNFORMAL_OFF) — a FORMAL of a function or task
+            // declared in a generate block keeps its range's parameter
+            // references like the return type: golden writes `ref_obj WIDTH`
+            // (no full name, no actual) in a module and an interface, a
+            // generate-if body, a function and a task, a parameter and a
+            // localparam (grid r11u632repro I i01, i03, i07, i09, i10),
+            // while a body local folds (i05) and the same formal outside a
+            // generate block is already symbolic (i02).
+            bool formal632 = declSymbol.kind == SymbolKind::FormalArgument &&
+                             lawOn(632, "R11U632_GENFNFORMAL_OFF");
+            if (formal632)
+                lawTrace(632, "§ genFnFormalBoundKeepsRef632",
+                         std::string(declSymbol.name));
+            if (&declSymbol != retVar && !formal632)
                 genBlockFnScope = fnScope;
         }
     }

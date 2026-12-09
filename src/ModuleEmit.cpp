@@ -30168,7 +30168,71 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             inst.getParentScope() &&
                             inst.getParentScope()->asSymbol().kind !=
                                 SymbolKind::InstanceBody;
-                        if (auto* lcA9 =
+                        // § genConnPselBoundKeepsRef632 (r11u632,
+                        // R11U632_GENPSBOUND_OFF) — an instance that stands
+                        // in a GENERATE block keeps the parameter references
+                        // of its simple part-select actual's bounds: golden
+                        // writes `ref_obj <child>.<formal>.<base>.<P>` with no
+                        // actual, bare (`d[K:0]`) or inside an operation
+                        // (`d[D/K*(n+1)-1:0]`), in a generate-for and a
+                        // generate-if body, for a parameter and a localparam,
+                        // typed and untyped (grid r11u632repro H), where the
+                        // same connection on a module-level instance folds
+                        // (h02, the fold below).  Surelog's high_conn_ for a
+                        // gen-scope child compiles the actual against the
+                        // generate scope's netlist, which holds no
+                        // param_assign of the module's parameters, so the
+                        // reduce finds no value.
+                        bool genKeep632 = false;
+                        if (auto* gs632 = inst.getParentScope();
+                            gs632 && gs632->asSymbol().kind == SymbolKind::GenerateBlock &&
+                            lawOn(632, "R11U632_GENPSBOUND_OFF")) {
+                            genKeep632 = true;
+                            lawTrace(632, "§ genConnPselBoundKeepsRef632",
+                                     std::string(ps.name));
+                        }
+                        // § genPselGenLocalAbstain632v (v11u632,
+                        // R11V632_GENLOCAL_OFF) — not when a bound reads a
+                        // parameter declared IN a generate block: the
+                        // generate scope's netlist holds that parameter's
+                        // param_assign, and golden folds such a bound
+                        // (tests/probe/v11u632repro/cases/K: k04 a block
+                        // localparam shadowing the module's parameter, bare
+                        // `bus[HB:0]`; pass 629's verifier case gen_shadow,
+                        // judge-equal on the base and CMP_FAIL under the
+                        // law), where the module's own parameter keeps the
+                        // reference (g01).  The base's fold stays there.
+                        if (genKeep632 && expr && fixOn(632, "R11V632_GENLOCAL_OFF")) {
+                            bool loc632v = false;
+                            auto& rs632v = stripImplicitConv(*expr);
+                            if (rs632v.kind == ExpressionKind::RangeSelect) {
+                                auto& rr632v = rs632v.as<RangeSelectExpression>();
+                                for (const Expression* b632v : {&rr632v.left(), &rr632v.right()})
+                                    b632v->visit(makeVisitor(
+                                        [&](auto& v, const NamedValueExpression& nv) {
+                                            // a loop's genvar reads as a block
+                                            // parameter too: not one (g06)
+                                            if (nv.symbol.kind == SymbolKind::Parameter &&
+                                                !nv.symbol.as<ParameterSymbol>().isFromGenvar())
+                                                if (auto* sc632v = nv.symbol.getParentScope();
+                                                    sc632v &&
+                                                    (sc632v->asSymbol().kind ==
+                                                         SymbolKind::GenerateBlock ||
+                                                     sc632v->asSymbol().kind ==
+                                                         SymbolKind::GenerateBlockArray))
+                                                    loc632v = true;
+                                            v.visitDefault(nv);
+                                        }));
+                            }
+                            if (loc632v) {
+                                genKeep632 = false;
+                                lawTrace(632, "§ genPselGenLocalAbstain632v",
+                                         std::string(ps.name));
+                            }
+                        }
+                        if (genKeep632) {
+                        }
+                        else if (auto* lcA9 =
                                 foldBareParamBound(s, encA9, pselA9->Left_range())) {
                             lcA9->VpiParent(pselA9);
                             pselA9->Left_range(lcA9);
@@ -30177,7 +30241,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             foldBareParamBoundIn(
                                 encA9, parentM, pselA9->Left_range(),
                                 std::string(pselA9->VpiFullName()));
-                        if (auto* rcA9 =
+                        if (genKeep632) {
+                        }
+                        else if (auto* rcA9 =
                                 foldBareParamBound(s, encA9, pselA9->Right_range())) {
                             rcA9->VpiParent(pselA9);
                             pselA9->Right_range(rcA9);
@@ -30237,6 +30303,39 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 rb155(pselA9->Left_range());
                                 rb155(pselA9->Right_range());
                             }
+                        }
+                        // § genConnPselBoundKeepsRef632 — a bound that is a
+                        // BARE reference is named through the select like the
+                        // leaves of an operation bound (golden
+                        // `work@top.g.u.di.d.K` for `d[K:0]` in a generate-if
+                        // body, r11u632repro H h13, h14, h16), where the
+                        // direct-reference rule had named it at the scope.
+                        if (genKeep632 && !pselA9->VpiName().empty()) {
+                            std::string pn632(pselA9->VpiFullName());
+                            for (auto* b632 : {pselA9->Left_range(), pselA9->Right_range()})
+                                if (b632 && b632->UhdmType() == UHDM::uhdmref_obj &&
+                                    !pn632.empty()) {
+                                    auto* r632 = (UHDM::ref_obj*)b632;
+                                    r632->VpiFullName(pn632 + "." +
+                                                      std::string(r632->VpiName()));
+                                }
+                        }
+                        // § genPselUnreachedCopyDrop632v (v11u632,
+                        // R11V632_UNREACHREF_OFF) — the kept references, for
+                        // the pre-save sweep (genPselKeptSweep632v below).
+                        if (genKeep632 && fixOn(632, "R11V632_UNREACHREF_OFF")) {
+                            std::function<void(UHDM::any*)> rec632v = [&](UHDM::any* e632v) {
+                                if (!e632v)
+                                    return;
+                                if (e632v->UhdmType() == UHDM::uhdmref_obj)
+                                    genPselKept632v().push_back(e632v);
+                                else if (e632v->UhdmType() == UHDM::uhdmoperation)
+                                    if (auto* o632v = ((UHDM::operation*)e632v)->Operands())
+                                        for (auto* x632v : *o632v)
+                                            rec632v(x632v);
+                            };
+                            rec632v(pselA9->Left_range());
+                            rec632v(pselA9->Right_range());
                         }
                     }
                     // Gen-scope child HighConn refs bind their GEN-LOCAL
@@ -30487,6 +30586,85 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // tools/probe/r11u171repro/cases/Q.  Switch
                     // R11U171_UDPSWALLOW_OFF.
                     bool swallow171 = false;
+                    // § udpSwallowGone632 (r11u632, R11U632_NOSWALLOW_OFF) —
+                    // Surelog v1.95 no longer swallows: NetlistElaboration's
+                    // paNet_lvalue loop compiles a positional actual that IS
+                    // a concatenation as that concatenation alone (Surelog
+                    // #4187, third_party/Surelog/tests/PositionalConcatPort),
+                    // so port[0]'s HighConn is the written `{a, b}` with its
+                    // own span and every later actual stays on its own port.
+                    // Golden v1.95 writes no swallow on any cell of the
+                    // pass-171/176 grids (r11u171repro Q, v11u171repro Q,
+                    // v11u176repro UL: the nested, three-element, two
+                    // instance, generate-loop, hierarchical-child and
+                    // select-element shapes); the early swallow below and
+                    // the late wrap (udpFormSwallow176) both stand down.
+                    // The two spans of § udpFormConcatSwallowSpans171 stay:
+                    // a bit-select element spans the whole select, and an
+                    // element that is itself a concatenation spans ITS first
+                    // element (golden r11u171repro Q q01, v11u171repro Q c03,
+                    // v11u176repro UL l06); the outer concatenation keeps
+                    // its own span.
+                    // Abstains (the base's swallow) when a concatenation
+                    // two levels down holds one element: golden writes that
+                    // element in its place (`{{{r3}, r2}, r1}`: `r3` a
+                    // ref_obj, r11u632repro S s10), which this law does not
+                    // model; one level down the one-element concatenation
+                    // stays (`{{w1}, w2}`, v11u171repro Q c03).
+                    std::function<bool(const Expression&, int)> single632 =
+                        [&](const Expression& e632, int depth632) -> bool {
+                        auto& x632 = stripImplicitConv(e632);
+                        if (x632.kind != ExpressionKind::Concatenation)
+                            return false;
+                        auto ops632 = x632.as<ConcatenationExpression>().operands();
+                        if (depth632 >= 2 && ops632.size() == 1)
+                            return true;
+                        for (auto* o632 : ops632)
+                            if (o632 && single632(*o632, depth632 + 1))
+                                return true;
+                        return false;
+                    };
+                    // § udpNestHeadAbstain632v (v11u632, R11V632_NESTHEAD_OFF)
+                    // — golden's boundary is not "one element two levels
+                    // down" but a NESTED concatenation (depth 1 or more)
+                    // whose FIRST element is itself a concatenation: golden
+                    // writes that first element in its place (its own span,
+                    // its own elements) and drops the nested concatenation's
+                    // later elements (tests/probe/v11u632repro/cases/X x01
+                    // `{{{m0, c1}, m1}, c2, c3}`: m1 is gone; x02 one level
+                    // only; y02 and r11u632repro s10 the one-element form),
+                    // while a nested concatenation whose first element is a
+                    // name keeps every element (x04 `{{m1, {m0, c1}}, ...}`,
+                    // y01 `{{m1, {m0}}, ...}` where the old clause abstained).
+                    // The law, which keeps every element, abstains there to
+                    // the base's bytes (it wrote objects neither golden nor
+                    // the base has: W w21); the collapse is not modelled.
+                    std::function<bool(const Expression&, int)> head632v =
+                        [&](const Expression& e632v, int depth632v) -> bool {
+                        auto& x632v = stripImplicitConv(e632v);
+                        if (x632v.kind != ExpressionKind::Concatenation)
+                            return false;
+                        auto ops632v = x632v.as<ConcatenationExpression>().operands();
+                        if (depth632v >= 1 && !ops632v.empty() && ops632v[0] &&
+                            stripImplicitConv(*ops632v[0]).kind ==
+                                ExpressionKind::Concatenation)
+                            return true;
+                        for (auto* o632v : ops632v)
+                            if (o632v && head632v(*o632v, depth632v + 1))
+                                return true;
+                        return false;
+                    };
+                    const bool nestHead632v = fixOn(632, "R11V632_NESTHEAD_OFF");
+                    const bool noSwallow632 =
+                        lawOn(632, "R11U632_NOSWALLOW_OFF") &&
+                        !(expr && (nestHead632v ? head632v(*expr, 0) : single632(*expr, 0)));
+                    // § udpIdxPselWholeSpan632v (v11u632, R11V632_IPSSPAN_OFF)
+                    // — an INDEXED part-select element of the UDP-form
+                    // concatenation spans the whole select like a bit-select
+                    // element (golden v11u632repro Z z01 `{bq[2+:2], ...}`
+                    // 5:12-20, z03 one level down, z04 `-:`), where the named
+                    // form keeps the index span (z02).
+                    const bool ipsSpan632v = fixOn(632, "R11V632_IPSSPAN_OFF");
                     if (h && h->UhdmType() == UHDM::uhdmoperation &&
                         ((UHDM::operation*)h)->VpiOpType() == vpiConcatOp &&
                         lawOn(171, "R11U171_UDPSWALLOW_OFF") &&
@@ -30552,11 +30730,63 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                             x171.kind == ExpressionKind::ElementSelect)
                                             setLoc(o171, x171.sourceRange);
                                     }
-                                    if (!el171.empty())
+                                    if (!el171.empty() && !noSwallow632)
                                         setLoc(in171,
                                                stripImplicitConv(*el171[0]).sourceRange);
+                                    // Nested concatenations, at every depth
+                                    // (v11u176repro UL l06, r11u632repro S
+                                    // s09): span the first element, and
+                                    // their bit-select elements span the
+                                    // whole select.
+                                    std::function<void(UHDM::operation*,
+                                                       const ConcatenationExpression&, bool)>
+                                        nest632 = [&](UHDM::operation* op632,
+                                                      const ConcatenationExpression& ce632,
+                                                      bool inner632) {
+                                            auto el632 = ce632.operands();
+                                            auto* ov632 = op632->Operands();
+                                            if (!ov632 || el632.empty())
+                                                return;
+                                            if (inner632)
+                                                setLoc(op632,
+                                                       stripImplicitConv(*el632[0]).sourceRange);
+                                            for (size_t k632 = 0;
+                                                 k632 < ov632->size() && k632 < el632.size();
+                                                 k632++) {
+                                                auto* o632 = (*ov632)[k632];
+                                                auto& x632 = stripImplicitConv(*el632[k632]);
+                                                if (!o632)
+                                                    continue;
+                                                if (inner632 &&
+                                                    o632->UhdmType() == UHDM::uhdmbit_select &&
+                                                    x632.kind == ExpressionKind::ElementSelect)
+                                                    setLoc(o632, x632.sourceRange);
+                                                // § udpIdxPselWholeSpan632v
+                                                if (ipsSpan632v &&
+                                                    o632->UhdmType() ==
+                                                        UHDM::uhdmindexed_part_select &&
+                                                    x632.kind == ExpressionKind::RangeSelect)
+                                                    setLoc(o632, x632.sourceRange);
+                                                if (o632->UhdmType() == UHDM::uhdmoperation &&
+                                                    ((UHDM::operation*)o632)->VpiOpType() ==
+                                                        vpiConcatOp &&
+                                                    x632.kind == ExpressionKind::Concatenation)
+                                                    nest632((UHDM::operation*)o632,
+                                                            x632.as<ConcatenationExpression>(),
+                                                            true);
+                                            }
+                                        };
+                                    if (noSwallow632)
+                                        nest632(in171, ce171.as<ConcatenationExpression>(),
+                                                false);
                                 }
                             }
+                            if (noSwallow632) {
+                                lawTrace(632, "§ udpSwallowGone632",
+                                         prefix + "." + std::string(ps.name));
+                                // the late wrap stands down as well (below)
+                            }
+                            else {
                             auto* wrap171 = s.MakeOperation();
                             wrap171->VpiOpType(vpiConcatOp);
                             wrap171->VpiParent(p);
@@ -30573,6 +30803,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             h = wrap171;
                             swallow171 = true;
                             lawTrace(171, "UDPSWALLOW", prefix + "." + std::string(ps.name));
+                            }
                         }
                     }
                     // § connClog2ArgParamClone536 (r11u536,
@@ -31395,7 +31626,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // `#(.P(1))`-parameterized twin does not.
                         // (YosysBigSimEllip f3m.v:725 `f3_add a142
                         // ({w13[0], w13[1]}, w135, w141)`.)
-                        if (!swallow171 &&
+                        if (!swallow171 && !noSwallow632 &&
                             h->UhdmType() == UHDM::uhdmoperation &&
                             ((UHDM::operation*)h)->VpiOpType() == vpiConcatOp &&
                             udpFormSwallow176(connInst.getSyntax())) {
@@ -83908,6 +84139,74 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                 lawTrace(624, "§ pkgMemberSelReadOperandTs624", scope + " " + pn + "#" + std::to_string(at));
             }
         }
+    }
+}
+
+// § genPselUnreachedCopyDrop632v (v11u632, R11V632_UNREACHREF_OFF) — the
+// references § genConnPselBoundKeepsRef632 keeps in a generate-block
+// instance's part-select bound are cloned by the --elabuhdm elaborator into
+// every copy of the instance's ports, and ours holds more such copies than
+// golden (base and law alike: v11u632repro G g01 `port xi ^module_inst uq`
+// golden 2, ours 4); the copies the walk does not reach shared ONE folded
+// constant on the base, under the law each holds its own reference, so the
+// key `ref_obj HB ^part_select` counts golden 3, base 2, law 5 (g04 `^operation`
+// golden 2, base 2, law 5).  Surelog saves with its garbage collection on, so
+// golden's file holds nothing its walk misses: a kept reference (matched by
+// name and span) that the walk does not reach, held by a select or operation
+// the walk does not reach either, leaves that holder and the file.  Run last
+// before the save, like § connIpsBoundParamValue622's sweep.
+void genPselKeptSweep632v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = genPselKept632v();
+    if (rec.empty() || !d) {
+        rec.clear();
+        return;
+    }
+    std::set<std::tuple<std::string, uint32_t, uint16_t, uint32_t, uint16_t>> keys;
+    for (auto* r : rec)
+        if (r)
+            keys.insert({std::string(r->VpiName()), r->VpiLineNo(), r->VpiColumnNo(),
+                         r->VpiEndLineNo(), r->VpiEndColumnNo()});
+    rec.clear();
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<std::pair<UHDM::any*, UHDM::any*>> drop;
+    s.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* o) {
+        if (!o || vis.count(o))
+            return;
+        auto* r = (UHDM::any*)o;
+        if (!keys.count({std::string(r->VpiName()), r->VpiLineNo(), r->VpiColumnNo(),
+                         r->VpiEndLineNo(), r->VpiEndColumnNo()}))
+            return;
+        auto* h = (UHDM::any*)r->VpiParent();
+        if (!h || vis.count(h))
+            return;
+        drop.push_back({h, r});
+    });
+    for (auto& [h, r] : drop) {
+        bool held = false;
+        if (h->UhdmType() == UHDM::uhdmpart_select) {
+            auto* ps = (UHDM::part_select*)h;
+            if (ps->Left_range() == r) {
+                ps->Left_range(nullptr);
+                held = true;
+            }
+            if (ps->Right_range() == r) {
+                ps->Right_range(nullptr);
+                held = true;
+            }
+        }
+        else if (h->UhdmType() == UHDM::uhdmoperation) {
+            if (auto* ops = ((UHDM::operation*)h)->Operands()) {
+                auto n0 = ops->size();
+                ops->erase(std::remove(ops->begin(), ops->end(), r), ops->end());
+                held = ops->size() != n0;
+            }
+        }
+        if (!held)
+            continue;
+        lawTrace(632, "§ genPselUnreachedCopyDrop632v", std::string(r->VpiName()));
+        s.Erase(r);
     }
 }
 

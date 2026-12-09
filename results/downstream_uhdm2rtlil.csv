@@ -1224,7 +1224,7 @@ port_resize_mark,IDENTICAL,OK,OK,44,44,,
 port_sign_extend,SLANG_REJECT,,,,,,
 portsel_struct_param,IDENTICAL,OK,OK,1,1,,
 posedge_iff_enable,IDENTICAL,OK,OK,31,31,,
-positional_concat_port_actual,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 2 common constant assignments match
+positional_concat_port_actual,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 positional_type_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pow_exponent_self_determined,IDENTICAL,OK,OK,31,31,,
 power_state,IDENTICAL,OK,OK,6,6,,

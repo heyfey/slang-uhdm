@@ -39,6 +39,7 @@ namespace slang_uhdm {
 extern bool g_svAllFiles188;  // § svModeAllFiles188 (UhdmExporter.cpp)
 void defNetTpPatKeepActual275v();  // § defNetTpPatKeepsActual275v (UhdmExporter.cpp, v11u275)
 void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBoundParamValue622 (ExprEmit.cpp, r11u622)
+void genPselKeptSweep632v(UHDM::Serializer&, UHDM::design*);  // § genPselUnreachedCopyDrop632v (ModuleEmit.cpp, v11u632)
 void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
 }
 
@@ -2370,6 +2371,9 @@ static int realMain(int argc, char** argv) {
     // § connIpsBoundParamValue622 (src/ExprEmit.cpp): the replaced bound
     // references nothing reaches leave the file, last before the save.
     slang_uhdm::connIpsReplacedSweep622(serializer, design);
+    // § genPselUnreachedCopyDrop632v (src/ModuleEmit.cpp): the kept bound
+    // references cloned into port copies nothing reaches leave the file.
+    slang_uhdm::genPselKeptSweep632v(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

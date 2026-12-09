@@ -1950,4 +1950,12 @@ inline std::vector<const void*>& clsTdFreshOrder616() {
     return v;
 }
 
+// § genPselUnreachedCopyDrop632v (v11u632, R11V632_UNREACHREF_OFF) — the
+// bound references § genConnPselBoundKeepsRef632 kept (ModuleEmit.cpp, the
+// part-select HighConn site), swept before the save (genPselKeptSweep632v).
+inline std::vector<UHDM::any*>& genPselKept632v() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

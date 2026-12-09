@@ -1363,8 +1363,8 @@ PortRepeatedEmpty,default,CMP_NOTEQUAL,decompile:,,
 PortRepeatedEmpty,testflags,CMP_NOTEQUAL,decompile:,,
 PortWildcard,default,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
 PortWildcard,testflags,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
-PositionalConcatPort,default,CMP_NOTEQUAL,decompile:,,
-PositionalConcatPort,testflags,CMP_NOTEQUAL,decompile:,,
+PositionalConcatPort,default,CMP_EQUAL,,,equal
+PositionalConcatPort,testflags,CMP_EQUAL,,,equal
 PositionalTypeParam,default,CMP_EQUAL,,,equal
 PositionalTypeParam,testflags,CMP_EQUAL,,,equal
 PoundDelay,default,SLANG_REJECT,third_party/Surelog/tests/PoundDelay/dut.sv:3:11: error: use of undeclared identifier 'clk',,
@@ -1875,7 +1875,7 @@ YosysBigSimAes,default,CMP_EQUAL,,,equal
 YosysBigSimAes,testflags,CMP_EQUAL,,,equal
 YosysBigSimAmber23,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysBigSim/amber23/rtl/a23_decode.v:175:24: error: expected a declaration name,,
 YosysBigSimAmber23,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysBigSim/amber23/rtl/a23_decode.v:175:24: error: expected a declaration name,,
-YosysBigSimEllip,default,CMP_NOTEQUAL,decompile:,,
+YosysBigSimEllip,default,CMP_EQUAL,,,equal
 YosysBigSimEllip,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 YosysBigSimLm32,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysBigSim/lm32/rtl/lm32_adder.v:56:8: error: design element does not have a time scale defined but o,,
 YosysBigSimLm32,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysBigSim/lm32/rtl/lm32_adder.v:56:8: error: design element does not have a time scale defined but o,,

@@ -1457,8 +1457,8 @@ iface_gen_delay,default,CMP_EQUAL,,,equal
 iface_gen_delay,testflags,CMP_EQUAL,,,equal
 iface_gen_delay_struct,default,CMP_EQUAL,,,equal
 iface_gen_delay_struct,testflags,CMP_EQUAL,,,equal
-iface_genscope_func_method_call,default,CMP_NOTEQUAL,decompile:,,
-iface_genscope_func_method_call,testflags,CMP_NOTEQUAL,decompile:,,
+iface_genscope_func_method_call,default,CMP_EQUAL,,,equal
+iface_genscope_func_method_call,testflags,CMP_EQUAL,,,equal
 iface_inst_genscope_port_binding,default,CMP_EQUAL,,,equal
 iface_inst_genscope_port_binding,testflags,CMP_EQUAL,,,equal
 iface_inst_member_select_genscope,default,CMP_EQUAL,,,equal
@@ -1651,8 +1651,8 @@ inst_out_elem_array,default,CMP_EQUAL,,,equal
 inst_out_elem_array,testflags,CMP_EQUAL,,,equal
 inst_port_func_call_actual,default,CMP_NOTEQUAL,decompile:,,
 inst_port_func_call_actual,testflags,CMP_NOTEQUAL,decompile:,,
-inst_written_array_net_dead_dyn_read,default,CMP_NOTEQUAL,decompile:,,
-inst_written_array_net_dead_dyn_read,testflags,CMP_NOTEQUAL,decompile:,,
+inst_written_array_net_dead_dyn_read,default,CMP_EQUAL,,,equal
+inst_written_array_net_dead_dyn_read,testflags,CMP_EQUAL,,,equal
 instance_array_port_slice,default,CMP_NOTEQUAL,decompile:,,
 instance_array_port_slice,testflags,CMP_NOTEQUAL,decompile:,,
 instance_array_port_split,default,CMP_EQUAL,,,equal
@@ -2449,8 +2449,8 @@ portsel_struct_param,default,CMP_EQUAL,,,equal
 portsel_struct_param,testflags,CMP_EQUAL,,,equal
 posedge_iff_enable,default,CMP_EQUAL,,,equal
 posedge_iff_enable,testflags,CMP_EQUAL,,,equal
-positional_concat_port_actual,default,CMP_NOTEQUAL,decompile:,,
-positional_concat_port_actual,testflags,CMP_NOTEQUAL,decompile:,,
+positional_concat_port_actual,default,CMP_EQUAL,,,equal
+positional_concat_port_actual,testflags,CMP_EQUAL,,,equal
 positional_type_param,default,CMP_EQUAL,,,equal
 positional_type_param,testflags,CMP_EQUAL,,,equal
 pow_exponent_self_determined,default,CMP_EQUAL,,,equal
