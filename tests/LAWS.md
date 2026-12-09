@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4101. Cases in the gate: 45888, tied to one law 44627, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3406;
+Laws with a commit on this branch: 3412;
 laws with cases in the gate: 3041.
 
 ## 1. Laws
@@ -16176,7 +16176,7 @@ laws with cases in the gate: 3041.
 - also mentioned by: r11u484repro
 
 ### `ifacePortTdGenericAbstain633v`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: - (verified by v11u633repro)
 - switches: R11V633_GENERIC_OFF R11V633_ONCE_OFF
 - source: src/TypeEmit.cpp(1)
@@ -16184,7 +16184,7 @@ laws with cases in the gate: 3041.
 - cases in the evidence (tools/probe/): v11u633repro/cases/GN/gn01_generic_port/dut.sv? v11u633repro/cases/R/r01_iface_signal_alias_elab/dut.sv? v11u633repro/cases/R/r02_vector_per_reference_copies/dut.sv? v11u633repro/cases/R/r03_local_alias_over_port_td/dut.sv? v11u633repro/cases/R/r04_vector_cast_func/dut.sv? v11u633repro/cases/R/r05_wire_vec_net/dut.sv? v11u633repro/landing/f01_child_twice/dut.sv? v11u633repro/landing/f02_two_iface_instances/dut.sv? v11u633repro/landing/f03_child_in_gen/dut.sv? v11u633repro/landing/f04_use_in_gen_block/dut.sv? v11u633repro/landing/f05_chain3/dut.sv? v11u633repro/landing/f06_chain_cast_cont/dut.sv? v11u633repro/landing/f07_unpacked_array_var/dut.sv? v11u633repro/landing/f08_packed_array_var/dut.sv? v11u633repro/landing/f09_chain_func_return/dut.sv? v11u633repro/landing/f10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/f11_always_comb_member_write/dut.sv? v11u633repro/landing/f12_through_two_levels/dut.sv? v11u633repro/landing/l01_child_twice/dut.sv? v11u633repro/landing/l02_two_iface_instances/dut.sv? v11u633repro/landing/l03_child_in_gen/dut.sv? v11u633repro/landing/l04_use_in_gen_block/dut.sv? v11u633repro/landing/l05_chain3/dut.sv? v11u633repro/landing/l06_chain_cast_cont/dut.sv? v11u633repro/landing/l07_unpacked_array_var/dut.sv? v11u633repro/landing/l08_packed_array_var/dut.sv? v11u633repro/landing/l09_chain_func_return/dut.sv? v11u633repro/landing/l10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/l11_always_comb_member_write/dut.sv? v11u633repro/landing/l12_through_two_levels/dut.sv?
 
 ### `ifacePortTdListedOnce633v`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: - (verified by v11u633repro)
 - switches: R11V633_GENERIC_OFF R11V633_ONCE_OFF
 - source: src/TypeEmit.cpp(2)
@@ -16192,7 +16192,7 @@ laws with cases in the gate: 3041.
 - cases in the evidence (tools/probe/): v11u633repro/cases/GN/gn01_generic_port/dut.sv? v11u633repro/cases/R/r01_iface_signal_alias_elab/dut.sv? v11u633repro/cases/R/r02_vector_per_reference_copies/dut.sv? v11u633repro/cases/R/r03_local_alias_over_port_td/dut.sv? v11u633repro/cases/R/r04_vector_cast_func/dut.sv? v11u633repro/cases/R/r05_wire_vec_net/dut.sv? v11u633repro/landing/f01_child_twice/dut.sv? v11u633repro/landing/f02_two_iface_instances/dut.sv? v11u633repro/landing/f03_child_in_gen/dut.sv? v11u633repro/landing/f04_use_in_gen_block/dut.sv? v11u633repro/landing/f05_chain3/dut.sv? v11u633repro/landing/f06_chain_cast_cont/dut.sv? v11u633repro/landing/f07_unpacked_array_var/dut.sv? v11u633repro/landing/f08_packed_array_var/dut.sv? v11u633repro/landing/f09_chain_func_return/dut.sv? v11u633repro/landing/f10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/f11_always_comb_member_write/dut.sv? v11u633repro/landing/f12_through_two_levels/dut.sv? v11u633repro/landing/l01_child_twice/dut.sv? v11u633repro/landing/l02_two_iface_instances/dut.sv? v11u633repro/landing/l03_child_in_gen/dut.sv? v11u633repro/landing/l04_use_in_gen_block/dut.sv? v11u633repro/landing/l05_chain3/dut.sv? v11u633repro/landing/l06_chain_cast_cont/dut.sv? v11u633repro/landing/l07_unpacked_array_var/dut.sv? v11u633repro/landing/l08_packed_array_var/dut.sv? v11u633repro/landing/l09_chain_func_return/dut.sv? v11u633repro/landing/l10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/l11_always_comb_member_write/dut.sv? v11u633repro/landing/l12_through_two_levels/dut.sv?
 
 ### `ifacePortTdNetNoRebind633`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: r11u633repro (verified by v11u633repro)
 - switches: R11U633_IFPORTTDNET_OFF R11U633_REFVARLEAK_OFF
 - source: not in the source
@@ -16200,7 +16200,7 @@ laws with cases in the gate: 3041.
 - cases in the evidence (tools/probe/): r11u633repro/cases/IT/a12_iface_pkg_alias/dut.sv? r11u633repro/cases/IT/a13_packed_dim_alias/dut.sv? r11u633repro/cases/IT/a17_unpacked_dim/dut.sv? r11u633repro/cases/IT/a21_nonansi_like_a01/dut.sv? r11u633repro/cases/IT/a25_genblock/dut.sv? r11u633repro/cases/NT/n04_chain_over_iface/dut.sv? r11u633repro/cases/NT/n05_iface_reg_vec/dut.sv? v11u633repro/cases/GN/gn01_generic_port/dut.sv? v11u633repro/cases/R/r01_iface_signal_alias_elab/dut.sv? v11u633repro/cases/R/r02_vector_per_reference_copies/dut.sv? v11u633repro/cases/R/r03_local_alias_over_port_td/dut.sv? v11u633repro/cases/R/r04_vector_cast_func/dut.sv? v11u633repro/cases/R/r05_wire_vec_net/dut.sv? v11u633repro/landing/f01_child_twice/dut.sv? v11u633repro/landing/f02_two_iface_instances/dut.sv? v11u633repro/landing/f03_child_in_gen/dut.sv? v11u633repro/landing/f04_use_in_gen_block/dut.sv? v11u633repro/landing/f05_chain3/dut.sv? v11u633repro/landing/f06_chain_cast_cont/dut.sv? v11u633repro/landing/f07_unpacked_array_var/dut.sv? v11u633repro/landing/f08_packed_array_var/dut.sv? v11u633repro/landing/f09_chain_func_return/dut.sv? v11u633repro/landing/f10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/f11_always_comb_member_write/dut.sv? v11u633repro/landing/f12_through_two_levels/dut.sv? v11u633repro/landing/l01_child_twice/dut.sv? v11u633repro/landing/l02_two_iface_instances/dut.sv? v11u633repro/landing/l03_child_in_gen/dut.sv? v11u633repro/landing/l04_use_in_gen_block/dut.sv? v11u633repro/landing/l05_chain3/dut.sv? v11u633repro/landing/l06_chain_cast_cont/dut.sv? v11u633repro/landing/l07_unpacked_array_var/dut.sv? v11u633repro/landing/l08_packed_array_var/dut.sv? v11u633repro/landing/l09_chain_func_return/dut.sv? v11u633repro/landing/l10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/l11_always_comb_member_write/dut.sv? v11u633repro/landing/l12_through_two_levels/dut.sv?
 
 ### `ifacePortTdOrderFirstStep633v`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: - (verified by v11u633repro)
 - switches: R11U633_IFPORTTDNET_OFF R11U633_IFPORTTD_OFF R11U633_REFVARLEAK_OFF R11V633_ORDER_OFF
 - source: src/TypeEmit.cpp(4) src/UhdmExporter.cpp(1)
@@ -16208,7 +16208,7 @@ laws with cases in the gate: 3041.
 - cases in the evidence (tools/probe/): v11u633repro/cases/GN/gn01_generic_port/dut.sv? v11u633repro/cases/R/r01_iface_signal_alias_elab/dut.sv? v11u633repro/cases/R/r02_vector_per_reference_copies/dut.sv? v11u633repro/cases/R/r03_local_alias_over_port_td/dut.sv? v11u633repro/cases/R/r04_vector_cast_func/dut.sv? v11u633repro/cases/R/r05_wire_vec_net/dut.sv? v11u633repro/landing/f01_child_twice/dut.sv? v11u633repro/landing/f02_two_iface_instances/dut.sv? v11u633repro/landing/f03_child_in_gen/dut.sv? v11u633repro/landing/f04_use_in_gen_block/dut.sv? v11u633repro/landing/f05_chain3/dut.sv? v11u633repro/landing/f06_chain_cast_cont/dut.sv? v11u633repro/landing/f07_unpacked_array_var/dut.sv? v11u633repro/landing/f08_packed_array_var/dut.sv? v11u633repro/landing/f09_chain_func_return/dut.sv? v11u633repro/landing/f10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/f11_always_comb_member_write/dut.sv? v11u633repro/landing/f12_through_two_levels/dut.sv? v11u633repro/landing/l01_child_twice/dut.sv? v11u633repro/landing/l02_two_iface_instances/dut.sv? v11u633repro/landing/l03_child_in_gen/dut.sv? v11u633repro/landing/l04_use_in_gen_block/dut.sv? v11u633repro/landing/l05_chain3/dut.sv? v11u633repro/landing/l06_chain_cast_cont/dut.sv? v11u633repro/landing/l07_unpacked_array_var/dut.sv? v11u633repro/landing/l08_packed_array_var/dut.sv? v11u633repro/landing/l09_chain_func_return/dut.sv? v11u633repro/landing/l10_two_typedefs_two_structs/dut.sv? v11u633repro/landing/l11_always_comb_member_write/dut.sv? v11u633repro/landing/l12_through_two_levels/dut.sv?
 
 ### `ifacePortTdSharesIfaceTs633`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: r11u633repro (verified by v11u633repro)
 - switches: R11U633_IFPORTTD_OFF
 - source: src/ExprEmit.cpp(2) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(3)
@@ -27961,7 +27961,7 @@ laws with cases in the gate: 3041.
 - also mentioned by: r10uvm107repro r10uvm117repro r10uvm161repro r10uvm164repro r10uvm179repro r10uvm218repro r10uvm226repro r10v164repro r11u481repro r11u588repro r11u594repro r11u598repro
 
 ### `refVarNoMemberLeak633`
-- commits: none on this branch
+- commits: dc44363ac
 - pass: r11u633repro (verified by v11u633repro)
 - switches: R11U633_IFPORTTDNET_OFF R11U633_REFVARLEAK_OFF
 - source: src/ExprEmit.cpp(2)
