@@ -1248,7 +1248,7 @@ read_sv_rejects_keyword_and_net_darray,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 readmemh_param,IDENTICAL,OK,OK,24,24,,
 readmemh_rom,IDENTICAL,OK,OK,24,24,,
 ReadmemhInGenblock,SLANG_REJECT,,,,,,
-real_param_condition,EQUIVALENT,OK,OK,3,3,nohier il,✅ Formal equivalence check PASSED for <work>/real_param_condition/equiv/real_param_condition
+real_param_condition,IDENTICAL,OK,OK,3,3,,
 real_param_logand,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 realexpr,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 RealValue,IDENTICAL,NO_GATES,NO_GATES,0,0,,

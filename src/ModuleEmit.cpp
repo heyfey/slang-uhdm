@@ -53616,6 +53616,214 @@ static bool unszLitHasValue529(std::string_view raw, bool* one = nullptr) {
     return n > 0;
 }
 
+// § caRealCondKeeps631 — HOW SURELOG READS A REAL OPERAND of an operator
+// whose reduce takes `ExprEval::get_value` (the condition of `?:`, the
+// operand of `!`, either operand of `&&` / `||`; UHDM
+// templates/ExprEval.cpp `case vpiConditionOp`, `case vpiNotOp`,
+// `case vpiLogOrOp`, `case vpiLogAndOp`).  `get_value` refuses a
+// `vpiRealConst` ("leave it to client tools", ExprEval.cpp get_value), so a
+// REAL operand makes the reduce invalid and the operation stays; but the
+// elaborated value of a module's own real parameter whose value is a whole
+// number is written `UINT:<n>` / `INT:<n>` (golden param_assign of `1.0`,
+// `0.0`, `-0.0`, `2.0`), and that one IS read as an integer.  Returns 1 for
+// a REAL read (a real literal; an own real parameter with a fractional
+// value), 2 for an integer read (an own real parameter with a whole value
+// inside the int64 range: r44 `3.0e9` folds), 0 for anything not measured
+// (another form: the caller leaves its decision).
+// Measured: grid tools/probe/r11u631repro (R).
+// § caRealCondRounded631v (v11u631, R11V631_ROUND_OFF) — Surelog's value
+// of a constant real expression: every operation's result is a new constant
+// `"REAL:" + std::to_string(val)` over `long double` operands (UHDM
+// templates/ExprEval.cpp `get_double`, the vpiMinusOp / vpiAddOp ... arms):
+// six decimals per step; a real literal is its own text (parseLongDouble);
+// a reference to a parameter is that parameter's elaborated value, itself
+// written with six decimals.  False for any other form (the caller
+// abstains).
+static long double realRound631(long double v) {
+    return std::strtold(std::to_string(v).c_str(), nullptr);
+}
+static bool realParamSl631(const ParameterSymbol& ps, long double& out, int depth);
+static bool realExprSl631(const Expression& e0, long double& out, int depth) {
+    if (depth > 16)
+        return false;
+    const Expression* ep = &e0;
+    while (ep->kind == ExpressionKind::Conversion &&
+           ep->as<ConversionExpression>().isImplicit())
+        ep = &ep->as<ConversionExpression>().operand();
+    auto& e = *ep;
+    switch (e.kind) {
+    case ExpressionKind::RealLiteral: {
+        if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::RealLiteralExpression)
+            return false;
+        std::string t(e.syntax->as<syntax::LiteralExpressionSyntax>().literal.rawText());
+        t.erase(std::remove(t.begin(), t.end(), '_'), t.end());
+        char* end = nullptr;
+        out = std::strtold(t.c_str(), &end);
+        return end && *end == 0;
+    }
+    case ExpressionKind::IntegerLiteral: {
+        SVInt iv = e.as<IntegerLiteral>().getValue();
+        if (iv.hasUnknown())
+            return false;
+        auto v = iv.as<int64_t>();
+        if (!v)
+            return false;
+        out = (long double)*v;
+        return true;
+    }
+    case ExpressionKind::NamedValue: {
+        if (e.syntax && e.syntax->kind == syntax::SyntaxKind::ScopedName)
+            return false;
+        auto& sym = e.as<NamedValueExpression>().symbol;
+        if (sym.kind != SymbolKind::Parameter)
+            return false;
+        long double v = 0;
+        if (!realParamSl631(sym.as<ParameterSymbol>(), v, depth + 1))
+            return false;
+        out = realRound631(v);
+        return true;
+    }
+    case ExpressionKind::UnaryOp: {
+        auto& u = e.as<UnaryExpression>();
+        long double v = 0;
+        if (!realExprSl631(u.operand(), v, depth + 1))
+            return false;
+        if (u.op == UnaryOperator::Minus)
+            out = realRound631(-v);
+        else if (u.op == UnaryOperator::Plus)
+            out = v;
+        else
+            return false;
+        return true;
+    }
+    case ExpressionKind::BinaryOp: {
+        auto& b = e.as<BinaryExpression>();
+        long double l = 0, r = 0;
+        if (!realExprSl631(b.left(), l, depth + 1) ||
+            !realExprSl631(b.right(), r, depth + 1))
+            return false;
+        switch (b.op) {
+        case BinaryOperator::Add: out = realRound631(l + r); return true;
+        case BinaryOperator::Subtract: out = realRound631(l - r); return true;
+        case BinaryOperator::Multiply: out = realRound631(l * r); return true;
+        case BinaryOperator::Divide:
+            if (r == 0)
+                return false;
+            out = realRound631(l / r);
+            return true;
+        case BinaryOperator::Power: out = realRound631(powl(l, r)); return true;
+        default: return false;
+        }
+    }
+    default:
+        return false;
+    }
+}
+static bool realParamSl631(const ParameterSymbol& ps, long double& out, int depth) {
+    const Expression* init = ps.getInitializer();
+    if (!init)
+        return false;
+    return realExprSl631(*init, out, depth);
+}
+
+static int realCondRead631(const Expression& e0, bool* truth = nullptr) {
+    auto& e = stripImplicitConv(e0);
+    if (e.kind == ExpressionKind::RealLiteral)
+        return 1;
+    if (e.kind != ExpressionKind::NamedValue)
+        return 0;
+    if (e.syntax && e.syntax->kind == syntax::SyntaxKind::ScopedName)
+        return 0;
+    auto& sym = e.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return 0;
+    auto& ps = sym.as<ParameterSymbol>();
+    const Scope* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return 0;
+    if (!ps.getType().isFloating())
+        return 0;
+    auto& v = ps.getValue();
+    double d = 0;
+    if (v.isReal())
+        d = double(v.real());
+    else if (v.isShortReal())
+        d = double(float(v.shortReal()));
+    else
+        return 0;
+    if (!std::isfinite(d))
+        return 0;
+    // § caRealCondRounded631v (v11u631, R11V631_ROUND_OFF) — the value the
+    // condition reads is Surelog's: a parameter whose initializer (the
+    // override's, when overridden) IS a real literal reads the literal
+    // itself (`1.0000001`, `1e-7` stay fractional: G vnear, G2 tiny_lit);
+    // any other initializer reads the reduce's constant, six decimals per
+    // operation (realExprSl631), and a whole value there is read as an
+    // integer: golden folds by `1.0000001 + 0.0`, `-1.0000001`, `P`
+    // (P = 1.0000001) as 1 / -1 and by `0.0000001 + 0.0`, `0.1 + 0.2 - 0.3`,
+    // `(0.0000004 + 0.0) + (0.0000004 + 0.0)` as 0 (false), and keeps
+    // `0.0000005 + 0.0` (REAL:0.000001) (grid tools/probe/v11u631repro).  A
+    // form the model does not cover (a system call: golden keeps
+    // `$itor(3) ?` with the parameter written UINT:3, G3 f10), or a model
+    // value that is not slang's (a defparam, an integer division), abstains.
+    if (fixOn(631, "R11V631_ROUND_OFF")) {
+        const Expression* init = ps.getInitializer();
+        if (!init)
+            return 0;
+        auto& is = stripImplicitConv(*init);
+        if (is.kind != ExpressionKind::RealLiteral) {
+            long double sl = 0;
+            if (!realExprSl631(*init, sl, 0)) {
+                // Not modelled: a value fractional at six decimals as well
+                // is read REAL (`$itor(1) / 2`); anything else abstains.
+                double r = (double)realRound631(d);
+                return std::trunc(d) != d && std::trunc(r) != r ? 1 : 0;
+            }
+            if (std::fabs((double)sl - d) > 1e-5 * std::max(1.0, std::fabs(d)))
+                return 0;
+            d = (double)sl;
+        }
+        else if (v.isReal() && is.as<RealLiteral>().getValue() != d)
+            return 0;   // the value is not the literal's (a defparam)
+    }
+    if (truth)
+        *truth = d != 0;
+    // A whole value beyond the int64 range is written another way (r51
+    // `1.0e30` golden `UINT:0`): not measured, abstain.
+    if (std::trunc(d) == d)
+        return std::fabs(d) < 9223372036854775808.0 ? 2 : 0;
+    return 1;
+}
+
+static bool caRealCondKeeps631On() {
+    static const bool on = lawOn(631, "R11U631_REALCOND_OFF");
+    return on;
+}
+
+// The whole Rhs is one of the four operators with a REAL-read operand: the
+// producer's reduce is invalid and the cont_assign keeps the operation.
+static bool caRealCondKeeps631(const Expression& rhs0) {
+    auto& r = stripImplicitConv(rhs0);
+    if (r.kind == ExpressionKind::ConditionalOp) {
+        auto& co = r.as<ConditionalExpression>();
+        return co.conditions.size() == 1 && !co.conditions[0].pattern &&
+               realCondRead631(*co.conditions[0].expr) == 1;
+    }
+    if (r.kind == ExpressionKind::UnaryOp) {
+        auto& u = r.as<UnaryExpression>();
+        return u.op == UnaryOperator::LogicalNot &&
+               realCondRead631(u.operand()) == 1;
+    }
+    if (r.kind == ExpressionKind::BinaryOp) {
+        auto& b = r.as<BinaryExpression>();
+        return (b.op == BinaryOperator::LogicalAnd ||
+                b.op == BinaryOperator::LogicalOr) &&
+               (realCondRead631(b.left()) == 1 ||
+                realCondRead631(b.right()) == 1);
+    }
+    return false;
+}
+
 void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instance* m,
                                    const std::string& prefix, NetMap& netMap, bool topView,
                                    DefInfo* defInfo, bool shareWithDef,
@@ -60785,6 +60993,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         if (!rhs && topView && !ternSigBranch22) {
             const Expression* sel = &stripImplicitConv(ae.right());
             bool sawTernary = false;
+            bool realWalk631 = false;
             for (int guard = 0; guard < 32 &&
                                 sel->kind == ExpressionKind::ConditionalOp;
                  ++guard) {
@@ -60793,10 +61002,39 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     break;
                 ASTContext cctx(comp.getRoot(), LookupLocation::max);
                 ConstantValue pv = tryEval557(cctx, *co.conditions[0].expr);
+                // § caRealCondKeeps631 — an own real parameter with a whole
+                // value is read as the integer Surelog writes for it, so the
+                // ternary folds by it like an integer condition (grid R r03,
+                // r04, r05, r15, r25).
+                bool truth631 = pv && pv.isTrue();
+                if (pv && pv.isReal() && topView && caRealCondKeeps631On() &&
+                    realCondRead631(*co.conditions[0].expr, &truth631) == 2) {
+                    lawTrace(631, "§ caRealCondKeeps631", prefix + " whole");
+                    realWalk631 = true;
+                    sawTernary = true;
+                    // § caRealCondRounded631v: the truth of Surelog's value
+                    // (`0.0000001 + 0.0` is 0: the false arm, G3 f15).
+                    if (!fixOn(631, "R11V631_ROUND_OFF"))
+                        truth631 = pv.isTrue();
+                    sel = &stripImplicitConv(truth631 ? co.left()
+                                                      : co.right());
+                    continue;
+                }
                 if (!pv || !pv.isInteger() || pv.integer().hasUnknown())
                     break;
                 sawTernary = true;
                 sel = &stripImplicitConv(pv.isTrue() ? co.left() : co.right());
+            }
+            // § caRealCondKeeps631 — the whole-value read is taken only to a
+            // LITERAL arm (§ caTernLitArmKept545 installs it); any other arm
+            // leaves the walk as it was: the INT mint below is v1.87's, where
+            // golden writes the v1.95 arm mint (r53 `Q ? P + 1 : 0` golden
+            // UINT:5, the same cell with an `int` condition r60 is wrong on
+            // the base as well: pass 625's ground).
+            if (realWalk631 && sel->kind != ExpressionKind::IntegerLiteral) {
+                lawTrace(631, "§ caRealCondKeeps631",
+                         prefix + " abstain arm");
+                sawTernary = false;
             }
             // § caTernFillArmKeepsEncoding19 (r11u19) — THE FILL FENCE, and it
             // is IN THE PRODUCER'S OWN SOURCE.  UHDM v1.87's
@@ -60902,8 +61140,17 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         node545 = nullptr;
                         break;
                     }
-                    node545 = (*((UHDM::operation*)node545)->Operands())[pv545.isTrue() ? 1 : 2];
-                    q545 = &stripImplicitConv(pv545.isTrue() ? cq.left() : cq.right());
+                    bool t545 = pv545.isTrue();
+                    // § caRealCondRounded631v: the arm of the walk above
+                    // (Surelog's value of a computed real condition).
+                    if (realWalk631 && pv545.isReal() &&
+                        fixOn(631, "R11V631_ROUND_OFF")) {
+                        bool tt631 = t545;
+                        if (realCondRead631(*cq.conditions[0].expr, &tt631) == 2)
+                            t545 = tt631;
+                    }
+                    node545 = (*((UHDM::operation*)node545)->Operands())[t545 ? 1 : 2];
+                    q545 = &stripImplicitConv(t545 ? cq.left() : cq.right());
                 }
                 if (node545 && node545->UhdmType() == UHDM::uhdmconstant) {
                     // writeCont_assign's adjustSize sizes it to the Lhs
@@ -61802,6 +62049,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     paramConcat = true;
                     lawTrace(630, "§ caConcatReduceOperands630", prefix + " keep");
                 }
+            }
+            // § caRealCondKeeps631 — a `?:` condition, a `!` operand or an
+            // `&&` / `||` operand that Surelog reads as a REAL (a real
+            // literal, an own real parameter with a fractional value) makes
+            // `reduceExpr` invalid: the operation stays (grid R r01, r02,
+            // r06, r07, r12, r16, r17, r26, r27, r29, r32, r38).
+            if (!paramConcat && topView && caRealCondKeeps631On() &&
+                caRealCondKeeps631(ae.right())) {
+                paramConcat = true;  // keep the operation
+                lawTrace(631, "§ caRealCondKeeps631", prefix + " keep");
             }
             rhs = (topView && !paramConcat &&
                    stripImplicitConv(ae.right()).kind !=

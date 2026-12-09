@@ -2497,8 +2497,8 @@ readmemh_rom,default,CMP_EQUAL,,,equal
 readmemh_rom,testflags,CMP_EQUAL,,,equal
 ReadmemhInGenblock,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ReadmemhInGenblock/dut.sv:14:3: error: expected member,,
 ReadmemhInGenblock,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ReadmemhInGenblock/dut.sv:14:3: error: expected member,,
-real_param_condition,default,CMP_NOTEQUAL,decompile:,,
-real_param_condition,testflags,CMP_NOTEQUAL,decompile:,,
+real_param_condition,default,CMP_EQUAL,,,equal
+real_param_condition,testflags,CMP_EQUAL,,,equal
 real_param_logand,default,CMP_EQUAL,,,equal
 real_param_logand,testflags,CMP_EQUAL,,,equal
 realexpr,default,CMP_EQUAL,,,equal
