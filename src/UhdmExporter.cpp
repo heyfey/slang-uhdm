@@ -2180,7 +2180,25 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
     if (!keys.empty())
         for (auto* o : all)
             if (named(o) && keys.count(key(o)) && !inUnelabPkg(o) &&
-                !keep182.count(o))
+                !keep182.count(o) &&
+                // § ifacePortTdSharesIfaceTs633: the interface's own alias
+                // clone of a shared object (`typedef hdr_fields_t hdr_t;`,
+                // renamed into the same key) is no left side's typespec
+                // (golden IT/a03 keeps it at the interface)
+                !([&] {
+                    auto* al633 = ((const UHDM::typespec*)o)->Typedef_alias();
+                    return al633 && al633->Actual_typespec() &&
+                           ifacePortShared633().count(al633->Actual_typespec()) &&
+                           lawOn(633, "R11U633_IFPORTTD_OFF") &&
+                           // § ifacePortTdOrderFirstStep633v: a clone that is
+                           // itself shared by a later module is that module's
+                           // left side's typespec (golden OR/mix01: unparented)
+                           // (a MODULE's: an interface holder's clone keeps
+                           // its declaring interface, golden OR/or10)
+                           !(ifacePortShared633().count(o) && o->VpiParent() &&
+                             o->VpiParent()->UhdmType() == UHDM::uhdmmodule_inst &&
+                             fixOn(633, "R11V633_ORDER_OFF"));
+                }()))
                 setNP(o, nullptr);
     // Keep only the objects whose parent actually changes.
     std::map<const UHDM::BaseClass*, UHDM::BaseClass*> moving;
@@ -22241,6 +22259,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Surelog's module map (a UDP is a ModuleDefinition there, routed to
     // AllUdps instead of AllModules by its declaration type).
     emitUdpDefns();
+    defsMap633() = &defs;  // § ifacePortTdSharesIfaceTs633
 
     // Surelog compiles every module's parameters at module-compile time, so
     // all def-view parameter typespecs precede any elaboration typespecs.
@@ -22276,6 +22295,10 @@ UHDM::design* UhdmExporter::exportDesign() {
         // the instance walk nor the write-phase fallback fills it in later.
         if (blackboxedDef("work@" + name))
             defMap[&inst->getDefinition()].filled = true;
+        // § ifacePortTdSharesIfaceTs633: an interface definition a module
+        // typedef already had emitted (emitTypedefs) is not emitted twice.
+        if (useInterfacePath(*inst) && ifaceDefEarly633().count(inst))
+            continue;
         if (useInterfacePath(*inst))
             emitInterfaceDef(*inst);
         else

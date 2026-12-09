@@ -28935,6 +28935,228 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
             if (syn->kind == syntax::SyntaxKind::TypedefDeclaration)
                 typeSyn = syn->as<syntax::TypedefDeclarationSyntax>().type;
         }
+        // § ifacePortTdSharesIfaceTs633 (r11u633, R11U633_IFPORTTD_OFF;
+        // cases tests/probe/r11u633repro/cases/IT, grid
+        // tools/probe/r11u633repro) — a typedef taken THROUGH an interface
+        // port (`typedef t.hdr_t hdr_t;`, `t` an interface port of this
+        // module or interface) is no object of its own in golden: Surelog's
+        // compileDatastructureTypespec (CompileType.cpp:848-870, the
+        // interface branch at :1080-1100) returns the interface DEFINITION's
+        // typespec of the end of the alias chain (`typedef hdr_fields_t
+        // hdr_t;` reaches hdr_fields_t's struct), uncopied, and the typedef
+        // compile then names it after this typedef and parents it here.  So
+        // the interface's own listing keeps the object under the new name
+        // and parent (golden iface_port_typedef_alias_chain: work@types
+        // lists `struct_typespec (hdr_t)` 7:11 parented at work@child, no
+        // hdr_fields_t), this listing and every use share it, and its
+        // location and instance stay the interface's.  Abstains (base
+        // bytes) when the chain's end is itself written as a type NAME (a
+        // package type `typedef p::s_t hdr_t;`, a named type with packed
+        // dimensions): golden writes other shapes there (A clauses).
+        if (typeSyn && typeSyn->kind == syntax::SyntaxKind::NamedType &&
+            ta.targetType.getType().kind == SymbolKind::TypeAlias &&
+            lawOn(633, "R11U633_IFPORTTD_OFF")) {
+            auto* nm633 = typeSyn->as<syntax::NamedTypeSyntax>().name.get();
+            const TypeAliasType* end633 = nullptr;
+            if (nm633->kind == syntax::SyntaxKind::ScopedName) {
+                auto& sn633 = nm633->as<syntax::ScopedNameSyntax>();
+                const Symbol* port633 = nullptr;
+                if (sn633.separator.kind == parsing::TokenKind::Dot &&
+                    sn633.left->kind == syntax::SyntaxKind::IdentifierName)
+                    port633 = body.find(sn633.left->as<syntax::IdentifierNameSyntax>()
+                                            .identifier.valueText());
+                // an ANSI interface port only: a non-ANSI one (`module
+                // m(t); types t;`) leaves golden an unsupported_typespec at
+                // the typedef (Surelog's getPorts carries no interface type
+                // name there; cases IT/a01 vs IT/a21)
+                auto* hsyn633 = body.getSyntax();
+                bool ansi633 =
+                    hsyn633 && syntax::ModuleDeclarationSyntax::isKind(hsyn633->kind) &&
+                    hsyn633->as<syntax::ModuleDeclarationSyntax>().header->ports &&
+                    hsyn633->as<syntax::ModuleDeclarationSyntax>().header->ports->kind ==
+                        syntax::SyntaxKind::AnsiPortList;
+                // § ifacePortTdGenericAbstain633v (v11u633, R11V633_GENERIC_OFF;
+                // cases tests/probe/v11u633repro/cases/GN) — a GENERIC
+                // interface port (`interface t`) names no interface type, so
+                // Surelog's port branch finds no definition and golden writes
+                // an unsupported_typespec at the module's typedef, the
+                // interface's object untouched (GN/gn01 vs IT twin gn02)
+                if (port633 && port633->kind == SymbolKind::InterfacePort && ansi633 &&
+                    !(port633->as<InterfacePortSymbol>().isGeneric &&
+                      fixOn(633, "R11V633_GENERIC_OFF")))
+                    end633 = &ta.targetType.getType().as<TypeAliasType>();
+            }
+            const TypeAliasType* first633 = end633;
+            // walk the plain-name aliases of the interface to the chain's end
+            for (int k633 = 0; end633 && k633 < 16; ++k633) {
+                auto* es633 = end633->getSyntax();
+                if (!es633 || es633->kind != syntax::SyntaxKind::TypedefDeclaration) {
+                    end633 = nullptr;
+                    break;
+                }
+                auto* et633 = es633->as<syntax::TypedefDeclarationSyntax>().type.get();
+                if (et633->kind != syntax::SyntaxKind::NamedType)
+                    break;
+                if (et633->as<syntax::NamedTypeSyntax>().name->kind !=
+                        syntax::SyntaxKind::IdentifierName ||
+                    end633->targetType.getType().kind != SymbolKind::TypeAlias ||
+                    !es633->as<syntax::TypedefDeclarationSyntax>().dimensions.empty()) {
+                    // an unpacked-dimension alias (`typedef a_t b_t [2];`)
+                    // or a name with selects is no plain-name step
+                    end633 = nullptr;
+                    break;
+                }
+                auto* nx633 = &end633->targetType.getType().as<TypeAliasType>();
+                if (nx633->getParentScope() != end633->getParentScope()) {
+                    end633 = nullptr;
+                    break;
+                }
+                end633 = nx633;
+            }
+            const Scope* es633 = end633 ? end633->getParentScope() : nullptr;
+            UHDM::typespec* sh633 = nullptr;
+            bool clone633v = false;  // § ifacePortTdOrderFirstStep633v
+            // an end with unpacked dimensions (`typedef logic [3:0] arr_t
+            // [2];`) abstains: golden shares its array_typespec too, but the
+            // copies our array listing makes stay (IT/a17, a residue)
+            if (es633 && es633->asSymbol().kind == SymbolKind::InstanceBody &&
+                end633->getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->kind !=
+                    syntax::SyntaxKind::NamedType &&
+                end633->getSyntax()->as<syntax::TypedefDeclarationSyntax>().dimensions.empty()) {
+                auto& idef633 = es633->asSymbol().as<InstanceBodySymbol>().getDefinition();
+                // § ifacePortTdOrderFirstStep633v (v11u633, R11V633_ORDER_OFF;
+                // cases tests/probe/v11u633repro/cases/OR) — whether the
+                // interface's definition was compiled BEFORE this module in
+                // Surelog's name-sorted definition order: then its own alias
+                // `typedef base_t pkt_t;` already holds its clone, and the
+                // port branch returns THAT object (the first step), not the
+                // chain's end (golden OR/or01, interface `aa_types` before
+                // `child`: `hdr_fields_t` stays, the clone `hdr_t` is shared;
+                // the twin or02 with interface `types` after `child`: the end
+                // renamed).
+                bool loopListed633 = false;
+                if (first633 != end633 && defsMap633() &&
+                    typedefTsSite62.count(end633->getSyntax()) &&
+                    typedefTsSite62.count(first633->getSyntax())) {
+                    // Surelog's order: the definition map's name order, the
+                    // order of our definition loop (an interface our loop
+                    // listed early for an earlier module still counts by its
+                    // name: golden OR/mix01, `aa_mod` takes the end, `zz_mod`
+                    // the clone)
+                    loopListed633 = std::string(idef633.name) <
+                                    std::string(body.getDefinition().name);
+                }
+                // the interface definition's listing is emitted first when the
+                // name-sorted definition loop has not reached it yet
+                if (!typedefTsSite62.count(end633->getSyntax()) && defsMap633()) {
+                    auto& defs633 = *static_cast<const std::map<std::string, const InstanceSymbol*>*>(
+                        defsMap633());
+                    auto d633 = defs633.find(std::string(idef633.name));
+                    if (d633 != defs633.end() && &d633->second->getDefinition() == &idef633 &&
+                        useInterfacePath(*d633->second) &&
+                        ifaceDefEarly633().insert(d633->second).second) {
+                        const Scope* savedCS633 = currentScope;
+                        emitInterfaceDef(*d633->second);
+                        currentScope = savedCS633;
+                        lawTrace(633, "§ ifacePortTdSharesIfaceTs633", "early " + std::string(idef633.name));
+                    }
+                }
+                if (auto f633 = typedefTsSite62.find(end633->getSyntax());
+                    f633 != typedefTsSite62.end())
+                    sh633 = f633->second;
+                if (sh633 && loopListed633 && fixOn(633, "R11V633_ORDER_OFF")) {
+                    clone633v = true;
+                    lawTrace(633, "§ ifacePortTdOrderFirstStep633v", std::string(ta.name));
+                    sh633 = typedefTsSite62.find(first633->getSyntax())->second;
+                    // the clone's own alias link takes the module typedef's
+                    // bare name (golden OR/or03 `ref_typespec (my_t)`); an
+                    // INTERFACE holder's, its full name (golden OR/or09
+                    // `work@zz_outer.pkt_t`)
+                    if (auto* al633v = sh633->Typedef_alias())
+                        al633v->VpiFullName(m->UhdmType() == UHDM::uhdminterface_inst
+                                                ? prefix + "." + std::string(ta.name)
+                                                : std::string(ta.name));
+                }
+            }
+            if (sh633) {
+                lawTrace(633, "§ ifacePortTdSharesIfaceTs633",
+                         prefix + "." + std::string(ta.name) + " <- " + std::string(sh633->VpiName()));
+                sh633->VpiName(std::string(ta.name));
+                // a MODULE takes the object's parent (its instance stays the
+                // interface's); an INTERFACE takes its instance (the parent
+                // stays the declaring interface): cases IT/a19 vs IT/a09
+                if (m->UhdmType() == UHDM::uhdminterface_inst)
+                {
+                    // the clone of an interface compiled first keeps its
+                    // declaring interface as instance (golden OR/or09)
+                    if (!clone633v)
+                        sh633->Instance(m);
+                }
+                else
+                    sh633->VpiParent(m);
+                if (sh633->UhdmType() == UHDM::uhdmstruct_typespec ||
+                    sh633->UhdmType() == UHDM::uhdmunion_typespec) {
+                    auto* mm633 = sh633->UhdmType() == UHDM::uhdmstruct_typespec
+                                      ? ((UHDM::struct_typespec*)sh633)->Members()
+                                      : ((UHDM::union_typespec*)sh633)->Members();
+                    // a union read or written WHOLE by a continuous assignment
+                    // keeps bare member names, as the module's own union
+                    // typedef does (the PackedUnionType arm below)
+                    bool uWhole633 = false;
+                    if (sh633->UhdmType() == UHDM::uhdmunion_typespec)
+                        for (auto& mb633 : body.members()) {
+                            if (mb633.kind != SymbolKind::ContinuousAssign)
+                                continue;
+                            auto& as633 = mb633.as<ContinuousAssignSymbol>().getAssignment();
+                            if (as633.kind != ExpressionKind::Assignment)
+                                continue;
+                            auto& ae633 = as633.as<AssignmentExpression>();
+                            for (auto* sd633 : {&ae633.left(), &ae633.right()}) {
+                                auto& sc633 = stripImplicitConv(*sd633);
+                                if (sc633.kind == ExpressionKind::NamedValue &&
+                                    &sc633.as<NamedValueExpression>()
+                                            .symbol.getType()
+                                            .getCanonicalType() == &ct)
+                                    uWhole633 = true;
+                            }
+                        }
+                    // the interface's alias clone (§ ifacePortTdOrderFirstStep633v)
+                    // keeps bare member names too (golden OR/mix01, or03)
+                    std::string mp633 = (uWhole633 ||
+                                         (clone633v &&
+                                          m->UhdmType() != UHDM::uhdminterface_inst))
+                                            ? std::string(ta.name)
+                                            : prefix + "." + std::string(ta.name);
+                    if (mm633)
+                        for (auto* tm633 : *mm633)
+                            if (tm633 && tm633->Typespec())
+                                tm633->Typespec()->VpiFullName(mp633 + "." +
+                                                               std::string(tm633->VpiName()));
+                }
+                typedefTs[&ta] = sh633;
+                ifacePortShared633().insert(sh633);
+                if (auto* tsyn633 = ta.getSyntax())
+                    typedefTsSite62.emplace(tsyn633, sh633);
+                // § ifacePortTdListedOnce633v (v11u633, R11V633_ONCE_OFF;
+                // cases tests/probe/v11u633repro/cases/TW) — two typedefs of
+                // one module that take the same interface object (`typedef
+                // p.pkt_t pa_t; typedef q.pkt_t qa_t;`, two ports of one
+                // interface) list it ONCE, under the last name, in the
+                // module's and its instances' typedef lists (golden TW/tw01:
+                // one `struct_typespec (qa_t)` per list; the twin tw02 with
+                // two interfaces lists two)
+                const bool dup633 =
+                    std::find(tds->begin(), tds->end(), sh633) != tds->end() &&
+                    fixOn(633, "R11V633_ONCE_OFF");
+                if (dup633)
+                    lawTrace(633, "§ ifacePortTdListedOnce633v", std::string(ta.name));
+                if (!dup633) {
+                    info.typedefs.push_back(sh633);
+                    tds->push_back(sh633);
+                }
+                continue;
+            }
+        }
         UHDM::typespec* ts = nullptr;
         // § enumAliasClone161 — the target typedef's object, when this is an
         // alias of a named enum typedef the emitter has listed.

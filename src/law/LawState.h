@@ -1968,4 +1968,27 @@ inline std::vector<UHDM::any*>& genPselKept632v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 633
+// § ifacePortTdSharesIfaceTs633 (r11u633, R11U633_IFPORTTD_OFF): the
+// name-sorted definition map of exportDesign (name -> representative
+// InstanceSymbol), so a module typedef taken through an interface port can
+// have the interface's definition emitted first; and the interface
+// definitions emitted that way (the definition loop skips them).
+inline const void*& defsMap633() {
+    static const void* p = nullptr;
+    return p;
+}
+inline std::set<const void*>& ifaceDefEarly633() {
+    static std::set<const void*> v;
+    return v;
+}
+// the interface typespecs § ifacePortTdSharesIfaceTs633 handed to a typedef
+// taken through an interface port: a cast to such a typedef binds the object
+// itself, never a cast clone (Surelog's interface branch returns before the
+// SimpleType clone of compileDatastructureTypespec)
+inline std::set<const void*>& ifacePortShared633() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

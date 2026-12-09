@@ -1,0 +1,14 @@
+interface types;
+  typedef struct packed { logic [2:0] a; logic b; } e_t;
+  typedef e_t [1:0] arr_t;
+endinterface
+module child (types t, input logic [7:0] in1, output logic [2:0] y1);
+  typedef t.arr_t arr_t;
+  arr_t m;
+  assign m = in1;
+  assign y1 = m[1].a;
+endmodule
+module top (input logic [7:0] in1, output logic [2:0] y1);
+  types t();
+  child c (.t(t), .in1(in1), .y1(y1));
+endmodule

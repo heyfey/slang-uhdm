@@ -1,0 +1,14 @@
+interface intf;
+  typedef struct packed { logic [3:0] a; logic b; } pkt_t;
+  pkt_t d;
+endinterface
+module m(intf p, output logic [4:0] o);
+  typedef p.pkt_t pkt_t;
+  pkt_t x;
+  assign x = p.d;
+  assign o = x;
+endmodule
+module top(output logic [4:0] o);
+  intf i();
+  m u(i, o);
+endmodule

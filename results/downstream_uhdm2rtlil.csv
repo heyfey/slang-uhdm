@@ -539,7 +539,7 @@ func_unused_local_undriven,IDENTICAL,OK,OK,3,3,,
 func_upto,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_varsel_trailing_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_width_scope,SLANG_REJECT,,,,,,
-func_zero_arg_reads_signal,EQUIVALENT,OK,OK,10,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/func_zero_arg_reads_signal/equiv/func_zero_arg_reads_signal
+func_zero_arg_reads_signal,IDENTICAL,OK,OK,10,10,,
 Function2Returns,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 function_arith,IDENTICAL,OK,OK,75,75,,
 function_bool,IDENTICAL,OK,OK,57,57,,

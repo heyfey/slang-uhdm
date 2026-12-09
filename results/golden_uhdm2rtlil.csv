@@ -1079,8 +1079,8 @@ func_varsel_trailing_partsel,default,CMP_EQUAL,,,equal
 func_varsel_trailing_partsel,testflags,CMP_EQUAL,,,equal
 func_width_scope,default,SLANG_REJECT,third_party/uhdm2rtlil/test/func_width_scope/dut.sv:21:31: error: cannot call a function declared inside a generate block in a constant expr,,
 func_width_scope,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/func_width_scope/dut.sv:21:31: error: cannot call a function declared inside a generate block in a constant expr,,
-func_zero_arg_reads_signal,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
-func_zero_arg_reads_signal,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
+func_zero_arg_reads_signal,default,CMP_EQUAL,,,equal
+func_zero_arg_reads_signal,testflags,CMP_EQUAL,,,equal
 Function2Returns,default,CMP_EQUAL,,,equal
 Function2Returns,testflags,CMP_EQUAL,,,equal
 function_arith,default,CMP_EQUAL,,,equal
@@ -1545,10 +1545,10 @@ iface_port_method_call_expr,default,CMP_EQUAL,,,equal
 iface_port_method_call_expr,testflags,CMP_EQUAL,,,equal
 iface_port_param_width,default,CMP_EQUAL,,,equal
 iface_port_param_width,testflags,CMP_EQUAL,,,equal
-iface_port_typedef_alias_chain,default,CMP_NOTEQUAL,decompile:,,
-iface_port_typedef_alias_chain,testflags,CMP_NOTEQUAL,decompile:,,
-iface_port_typedef_func_local_member,default,CMP_NOTEQUAL,decompile:,,
-iface_port_typedef_func_local_member,testflags,CMP_NOTEQUAL,decompile:,,
+iface_port_typedef_alias_chain,default,CMP_EQUAL,,,equal
+iface_port_typedef_alias_chain,testflags,CMP_EQUAL,,,equal
+iface_port_typedef_func_local_member,default,CMP_EQUAL,,,equal
+iface_port_typedef_func_local_member,testflags,CMP_EQUAL,,,equal
 iface_port_void_method_member_write,default,CMP_NOTEQUAL,decompile:,,
 iface_port_void_method_member_write,testflags,CMP_NOTEQUAL,decompile:,,
 iface_samename_port,default,CMP_EQUAL,,,equal

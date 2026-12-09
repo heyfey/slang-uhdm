@@ -3251,6 +3251,28 @@ inline AliasBind67 aliasBind67(const Symbol& internal) {
     // cross a scope boundary but never a same-scope dummy.
     const Type* a = w;
     for (int hop = 0; hop < 32; hop++) {
+        // § ifacePortTdNetNoRebind633 (r11u633, R11U633_IFPORTTDNET_OFF;
+        // cases tests/probe/r11u633repro/cases/NT) — a typedef written over
+        // a name taken THROUGH an interface port (`typedef t.nib_t nib_t;`)
+        // is never rebound by bindTypedefs_: bindTypeDef_ finds no data type
+        // named `t.nib_t` in the module, the TypeDef keeps its DummyType,
+        // and a net declared with it prints no net type (golden
+        // iface_port_typedef_alias_chain `logic_net (work@child.n)` with
+        // none, where the rebound walk stamped 36).
+        if (auto* asyn633 = a->getSyntax();
+            asyn633 && asyn633->kind == syntax::SyntaxKind::TypedefDeclaration) {
+            auto* aty633 = asyn633->as<syntax::TypedefDeclarationSyntax>().type.get();
+            if (aty633->kind == syntax::SyntaxKind::NamedType &&
+                aty633->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName &&
+                aty633->as<syntax::NamedTypeSyntax>()
+                        .name->as<syntax::ScopedNameSyntax>()
+                        .separator.kind == parsing::TokenKind::Dot &&
+                lawOn(633, "R11U633_IFPORTTDNET_OFF")) {
+                lawTrace(633, "§ ifacePortTdNetNoRebind633", std::string(internal.name));
+                return AliasBind67::Dummy;
+            }
+        }
         const Type* t =
             stripPacked67(&a->as<TypeAliasType>().targetType.getType());
         if (t->kind != SymbolKind::TypeAlias)

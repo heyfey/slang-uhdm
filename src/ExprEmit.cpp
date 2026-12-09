@@ -32067,7 +32067,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             auto& bs0 = b0->as<NamedValueExpression>().symbol;
                             auto it0 = netMap.find(&bs0);
                             UHDM::typespec* at0 = nullptr;
-                            if (it0 != netMap.end() && it0->second &&
+                            // § refVarNoMemberLeak633 (r11u633,
+                            // R11U633_REFVARLEAK_OFF; cases
+                            // tests/probe/r11u633repro/cases/LK) — a local
+                            // written as a ref_var (its type taken through an
+                            // interface port, § subLocalRefVarImplicitNet549's
+                            // locals) leaks nothing: the evaluator's member
+                            // path does not cross a ref_var (golden LK/k01
+                            // members bare, the struct_var twin k02 stamped).
+                            const bool rv633 =
+                                it0 != netMap.end() && it0->second &&
+                                it0->second->UhdmType() == UHDM::uhdmref_var &&
+                                lawOn(633, "R11U633_REFVARLEAK_OFF");
+                            if (rv633)
+                                lawTrace(633, "§ refVarNoMemberLeak633",
+                                         std::string(bs0.name));
+                            if (!rv633 && it0 != netMap.end() && it0->second &&
                                 it0->second->UhdmType() != UHDM::uhdmref_obj) {
                                 auto* v0 = (UHDM::variables*)it0->second;
                                 if (auto* rt0 = v0->Typespec())
@@ -45363,7 +45378,18 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // / int typedef cast inside a function or task of the
                     // same module: a fresh self-named copy aliased to the
                     // shared typedef (no instance).
-                    if ((cts->UhdmType() == UHDM::uhdmlogic_typespec ||
+                    // § ifacePortTdSharesIfaceTs633 — a cast to a typedef
+                    // taken through an interface port binds the shared
+                    // interface object: no clone in a subroutine or at a
+                    // module-scope site (golden CA/c02, c03 bind
+                    // `logic_typespec (nib_t)` 2:11 itself, the module-local
+                    // twin c04 clones).
+                    const bool shared633 = ifacePortShared633().count(cts) != 0;
+                    if (shared633)
+                        lawTrace(633, "§ ifacePortTdSharesIfaceTs633", "cast " +
+                                                                           std::string(expr.type->name));
+                    if (!shared633 &&
+                        (cts->UhdmType() == UHDM::uhdmlogic_typespec ||
                          cts->UhdmType() == UHDM::uhdmbit_typespec ||
                          cts->UhdmType() == UHDM::uhdmint_typespec) &&
                         modFnLocalTdCastClone112(currentSubSym, *expr.type)) {
@@ -45389,7 +45415,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         cl112->Typedef_alias(art112);
                         cts = cl112;
                     }
-                    else if (cts->UhdmType() == UHDM::uhdmlogic_typespec) {
+                    else if (!shared633 && cts->UhdmType() == UHDM::uhdmlogic_typespec) {
                         auto ps0 = currentSubSym ? currentSubSym->getParentScope()
                                                  : nullptr;
                         // A cast written inside a function of the typedef's OWN
