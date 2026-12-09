@@ -10664,6 +10664,89 @@ UHDM::any* UhdmExporter::makeHoistHolder77(const Symbol& sym77, int kind77,
     }
 }
 
+// § impPkgVarTdUnseenDefTs635 (r11u635) — AN IMPORTED PACKAGE VARIABLE
+// WHOSE TYPEDEF THE IMPORTING SCOPE CANNOT SEE.  `CompileHelper::importPackage`
+// (CompileHelper.cpp:127-205) with an OBJECT NAME (`import p1::word;`) copies
+// only the entries named `word`: the variable and its Signal, NOT the
+// package's data type `word_t` (the Typespecs arm filters on the same name).
+// The Signal's type node is then compiled in the IMPORTING component, where a
+// bare `word_t` resolves to nothing, so compileTypespec's last arm
+// (CompileType.cpp:1924-1933) mints an `unsupported_typespec` named after the
+// written name, located at the type token, with no parent: the def-view net's
+// ref_typespec binds it (golden ImportPkgVarType 11:3-11:9, the object in the
+// weakly referenced tail).  Grid tools/probe/r11u635repro/cases/IV: iv01
+// (explicit import of the variable only) against iv03 (the typedef imported
+// too: the shared struct_typespec) and iv02 (a wildcard import); a struct, a
+// struct with an int member, an enum, a net, an interface, a header import,
+// a second instance and an unrelated wildcard import all take it.  Abstains
+// (base bytes): a module-local typedef of the same name (iv09, golden binds
+// it), a declaration with dimensions (iv13), a typedef of that name a
+// wildcard-imported package offers (iv20, golden binds that package's typedef).
+// Switch R11U635_IMPVARTDUNSEEN_OFF.
+// § impPkgVarTdUnseenDefTs635 / § impPkgVarTdUnseenVarKind635 — the shared
+// predicate (see the laws at their sites).
+static bool pkgVarTdUnseen635(const InstanceBodySymbol& body, const Symbol& v635) {
+    if (v635.kind != SymbolKind::Variable && v635.kind != SymbolKind::Net)
+        return false;
+    auto* dt635 = v635.getDeclaredType();
+    if (!dt635 || dt635->getType().kind != SymbolKind::TypeAlias)
+        return false;
+    auto* ts635 = dt635->getTypeSyntax();
+    if (!ts635 || ts635->kind != syntax::SyntaxKind::NamedType ||
+        ts635->as<syntax::NamedTypeSyntax>().name->kind !=
+            syntax::SyntaxKind::IdentifierName)
+        return false;
+    auto& ta635 = dt635->getType().as<TypeAliasType>();
+    const Scope* vs635 = v635.getParentScope();
+    if (!vs635 || vs635->asSymbol().kind != SymbolKind::Package ||
+        ta635.getParentScope() != vs635)
+        return false;
+    // the variable reaches the body through an explicit import of its own name
+    bool explicit635 = false;
+    for (auto& m635 : body.members())
+        if (m635.kind == SymbolKind::ExplicitImport) {
+            auto& ei635 = m635.as<ExplicitImportSymbol>();
+            if (ei635.importName == v635.name &&
+                (const Symbol*)ei635.package() == &vs635->asSymbol())
+                explicit635 = true;
+        }
+    if (!explicit635)
+        return false;
+    // the typedef's name is visible nowhere in the body's lookup
+    if (Lookup::unqualified(body, ta635.name))
+        return false;
+    // nor through a wildcard-imported package's own (transitive) type map
+    std::set<const PackageSymbol*> seen635;
+    std::function<bool(const PackageSymbol&)> carries635 =
+        [&](const PackageSymbol& p) {
+            if (!seen635.insert(&p).second)
+                return false;
+            if (auto* f = p.find(ta635.name); f && f->isType())
+                return true;
+            for (auto& pm : p.members())
+                if (pm.kind == SymbolKind::WildcardImport)
+                    if (auto* q = pm.as<WildcardImportSymbol>().getPackage())
+                        if (carries635(*q))
+                            return true;
+            return false;
+        };
+    auto scanWild635 = [&](const Scope& sc) {
+        for (auto& m : sc.members())
+            if (m.kind == SymbolKind::WildcardImport)
+                if (auto* q = m.as<WildcardImportSymbol>().getPackage())
+                    if (carries635(*q))
+                        return true;
+        return false;
+    };
+    if (scanWild635(body))
+        return false;
+    for (const Scope* sc = body.getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope())
+        if (scanWild635(*sc))
+            return false;
+    return true;
+}
+
 // This is `emitModuleDef`'s own hoist loop, moved out verbatim so the
 // interface definition writer can run it too.  It stays the module road's
 // only producer — the extraction changes no module byte.
@@ -10721,7 +10804,21 @@ void UhdmExporter::emitImportedPkgVarNets(const InstanceBodySymbol& body,
                     (int)postNt77,
                     preNt77 == postNt77 ? "SAME" : "MOVED");
         bool typed9 = false;
-        if (dt9 && dt9->getType().kind == SymbolKind::TypeAlias)
+        // § impPkgVarTdUnseenDefTs635 (decode above pkgVarTdUnseen635)
+        if (pkgVarTdUnseen635(body, *iv9) &&
+            lawOn(635, "R11U635_IMPVARTDUNSEEN_OFF")) {
+            auto* ut635 = s.MakeUnsupported_typespec();
+            ut635->VpiName(std::string(dt9->getType().name));
+            setLoc(ut635, dt9->getTypeSyntax()->sourceRange());
+            auto* rt635 = s.MakeRef_typespec();
+            rt635->VpiFullName(prefix + "." + std::string(iv9->name));
+            rt635->VpiParent(n9);
+            rt635->Actual_typespec(ut635);
+            n9->Typespec(rt635);
+            typed9 = true;
+            lawTrace(635, "§ impPkgVarTdUnseenDefTs635", std::string(iv9->name));
+        }
+        if (!typed9 && dt9 && dt9->getType().kind == SymbolKind::TypeAlias)
             if (auto ti9 = typedefTs.find(&dt9->getType());
                 ti9 != typedefTs.end()) {
                 auto* rt9 = s.MakeRef_typespec();
@@ -21696,6 +21793,23 @@ void UhdmExporter::emitHoistedPkgListing83(
             if (iv9->kind == SymbolKind::Net ? !pkgNetOff77()
                                              : !hoistKindOff77())
                 hk77 = hoistKind77(*iv9);
+            // § impPkgVarTdUnseenVarKind635 (r11u635) — the elaborated
+            // holder of such a VARIABLE (decode at pkgVarTdUnseen635): the
+            // Signal's typespec is the unsupported one when elabSignal reads
+            // it, so the struct override (NetlistElaboration.cpp:2133-2160,
+            // all-logic members -> net) never fires and the data declaration
+            // stays a variable: golden `struct_var work@top.word` bound to
+            // `p1::word_t` where the visible typedef gives a struct_net.
+            // Pair IV iv19 (variable) / iv18 (`wire`: the net keeps
+            // struct_net); iv01 / iv03 (the typedef visible).  Switch
+            // R11U635_IMPVARTDUNSEENKIND_OFF.
+            if (hk77 == HoistKind77::StructNet &&
+                iv9->kind == SymbolKind::Variable &&
+                pkgVarTdUnseen635(body, *iv9) &&
+                lawOn(635, "R11U635_IMPVARTDUNSEENKIND_OFF")) {
+                hk77 = HoistKind77::StructVar;
+                lawTrace(635, "§ impPkgVarTdUnseenVarKind635", std::string(iv9->name));
+            }
             if (cellDbg77())
                 fprintf(stderr,
                         "R11U77HOIST name=%s net=%d kind=%d prefix=%s\n",

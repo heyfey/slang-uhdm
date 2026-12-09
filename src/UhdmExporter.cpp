@@ -23762,6 +23762,11 @@ UHDM::design* UhdmExporter::exportDesign() {
     // instance's value cloned in, the definition's value flattened.
     defaultParamPatternClone624(s, d, comp);
     drainLocalEnumClone624();
+    // § pkgScopedVecMemberElemShares635 — a `pkg::t [d]` member's element
+    // names the package's elaborated typedef, final only now.
+    for (auto& [r635, ta635] : pkgScopedElem635())
+        if (auto it = pkgTopTypedefTs.find(ta635); it != pkgTopTypedefTs.end() && it->second)
+            ((UHDM::ref_typespec*)r635)->Actual_typespec(it->second);
     // § impCopyCastFold — the folded size-cast constant names the SAME
     // declared-type typespec its parameter does; that link is only final now.
     for (auto& [rt9, up9] : castFoldTsFix9)

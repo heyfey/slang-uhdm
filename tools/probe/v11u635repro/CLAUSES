@@ -1,0 +1,14 @@
+# Clause table of the verifier of pass 635 (fix-one-test §5): the verifier's
+# fixes, and the named abstentions its held-out grid found for the
+# implementer's laws (tools/probe/r11u635repro/CLAUSES holds the rest).
+pkgScopedVecMemberUnit635v | B | the scoped name's prefix is `$unit` (golden: wrapper located past the prefix, element the $unit typedef; the law abstains, base bytes) against a package name (the law's unlocated wrapper) | tools/probe/v11u635repro/cases/Q/b29_unitscoped | tests/probe/v11u635repro/cases/Q/b01_modstruct
+ifaceElemCallElabCaIdxAtElem635v | B | the elaborated continuous assignment re-written as a clone (RHS an operation): a reference index parents at the bit_select with the chain name, against the RHS the call itself (no clone) | tests/probe/v11u635repro/cases/M/e04_callbinop_param | tests/probe/v11u635repro/cases/M/d03_param
+ifaceElemCallElabCaIdxAtElem635v | B | the same for a constant index (parent the clone's bit_select) | tests/probe/v11u635repro/cases/M/d14_binop | tests/probe/v11u635repro/cases/M/d01_lit
+ifaceElemCallElabCaIdxAtElem635v | A | the call in a generate block's elaborated copy (golden folds a parameter index there; ours keeps the reference, base the same) | tools/probe/v11u635repro/cases/M/d30_paramingen
+impPkgVarTdUnseenDefTs635 | A | the typedef belongs to the variable's own package (golden also writes the unsupported_typespec for a typedef the package reached through a wildcard import of a third package) | tools/probe/v11u635repro/cases/V/a06_thirdpkg
+impPkgVarTdUnseenDefTs635 | A | the declared type is a bare alias (golden also writes it for a packed-dimensioned alias `st_t [1:0] word`) | tools/probe/v11u635repro/cases/V/a19_packeddim
+impPkgVarTdUnseenDefTs635 | A | the variable is imported from its own package (golden also writes it through a re-exporting package, `export p::word`) | tools/probe/v11u635repro/cases/V/a10_export
+ifaceElemCallHierPath635 | A | the index is a plain decimal number or a name (golden writes the same element form for a sized, based or unsized literal, an operation, a package-qualified parameter) | tools/probe/v11u635repro/cases/M/d02_sized | tools/probe/v11u635repro/cases/M/d04_expr
+ifaceElemCallHierPath635 | A | the callee text holds no blank (`a[ 1 ].g(i)`: golden the element form) | tools/probe/v11u635repro/cases/M/d24_space
+pkgScopedVecMemberElemShares635 | A | the aggregate's scopes reach a package or a module before the compilation unit (golden also unlocates the wrapper of a struct declared in a class at file level) | tools/probe/v11u635repro/cases/Q/b15_class
+pkgScopedVecMemberElemShares635 | A | the aggregate is a struct or union type of a declaration site the builder reaches (golden also unlocates it in a module function's local typedef; ours keeps the base's located wrapper) | tools/probe/v11u635repro/cases/Q/b23_funclocal

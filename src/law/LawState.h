@@ -261,6 +261,16 @@ inline std::vector<std::pair<UHDM::ref_typespec*, UHDM::ref_var*>>& deferredClon
 // buildUnpackedArrayTypedefTs call to ask the builder's dynamic-container
 // branch for the kind-marker range (defined in TypeEmit.cpp).
 extern bool g249DynRangeReq;
+// ---------------------------------------------------------------- pass 635
+// § pkgScopedVecMemberElemShares635 — the element refs of a package-scoped
+// vector member (`pkg::t [d]`) and the alias they name; rebound to the
+// package's ELABORATED typedef once every package listing is out (the def
+// listing of a later package is built before an earlier one's top listing).
+inline std::vector<std::pair<void*, const void*>>& pkgScopedElem635() {
+    static std::vector<std::pair<void*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
 namespace slang::ast {
 class TypeAliasType;

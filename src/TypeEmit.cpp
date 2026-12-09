@@ -23178,6 +23178,97 @@ static bool tpDefaultCaLhsVar611(const Scope& sc, const TypeParameterSymbol& tp)
     }
     return tpDefaultCaLhsVar611In(sc, tp, sc, bound);
 }
+// § pkgScopedVecMemberElemShares635 (r11u635) — A STRUCT / UNION MEMBER
+// WRITTEN `pkg::t [d] m`, t A PACKAGE TYPEDEF OF A LOGIC OR BIT VECTOR.
+// Surelog's compileTypespec reaches the Package_scope / Class_scope arm
+// (CompileType.cpp:1723-1846) and, for `ranges && isPacked` over a
+// logic_typespec / bit_typespec result, wraps that result in a fresh
+// logic_typespec (logic) or packed_array_typespec (bit) whose Elem_typespec
+// is a ref to THE PACKAGE'S OWN TYPEDEF OBJECT and whose Ranges are the
+// member's dims — and calls no populateCoreMembers on the wrapper: golden's
+// wrapper has no file and no span, and no per-use alias clone exists (the
+// bare-name arm, slStringConst, is the one that clones).  The typedef object
+// it binds is the package's ELABORATED one in both listings (golden pq21: a
+// parameter-sized `r_t`, whose elaborated copy alone has the folded bound);
+// a later package's definition listing is built before that copy exists, so
+// the refs are rebound once every listing is out (pkgScopedElem635,
+// UhdmExporter.cpp).  Golden
+// PkgTypedefMemberPackedDim c_pkg / d_pkg2 / e_pkgbit; grid
+// tools/probe/r11u635repro/cases/PQ: pq01 (`ep::l_t [1:0]`) against pq04
+// (the same typedef reached bare through an import: located wrapper, alias
+// clone), pq02 (bit: packed_array_typespec), pq07 (a module struct), pq13
+// (a module variable of the package struct), pq17 (a union), pq19 / pq20 (no
+// use).  Abstains: a struct declared at file level ($unit, pq18: golden a
+// packed_array_typespec), two or more dims (pq11), a subroutine formal
+// (pq12, golden locates its wrapper).  Switch R11U635_PKGSCOPEDVECMEM_OFF.
+static bool pkgScopedVecMember635(const syntax::SyntaxNode* mts635,
+                                  const Scope& agg635) {
+    if (!mts635 || mts635->kind != syntax::SyntaxKind::NamedType ||
+        mts635->as<syntax::NamedTypeSyntax>().name->kind !=
+            syntax::SyntaxKind::ScopedName)
+        return false;
+    // § pkgScopedVecMemberUnit635v (v11u635) — `$unit::t [d]` is not the
+    // package-scoped form: golden keeps the wrapper LOCATED (at `t [d]`, past
+    // the `$unit::` prefix) and binds the $unit typedef, neither the law's
+    // unlocated wrapper nor the base's span.  Pair
+    // tools/probe/v11u635repro/cases/Q/b29_unitscoped (abstains: base bytes)
+    // against tests/probe/v11u635repro/cases/Q/b01_modstruct (`p::t [3:0]`).
+    // Switch R11V635_PKGSCOPEDUNIT_OFF.
+    {
+        auto& sn635 = mts635->as<syntax::NamedTypeSyntax>()
+                          .name->as<syntax::ScopedNameSyntax>();
+        if (sn635.left->kind == syntax::SyntaxKind::UnitScope &&
+            fixOn(635, "R11V635_PKGSCOPEDUNIT_OFF"))
+            return false;
+    }
+    for (auto* sc = agg635.asSymbol().getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope()) {
+        auto k = sc->asSymbol().kind;
+        if (k == SymbolKind::CompilationUnit)
+            return false;
+        if (k == SymbolKind::Package || k == SymbolKind::InstanceBody)
+            return lawOn(635, "R11U635_PKGSCOPEDVECMEM_OFF");
+    }
+    return false;
+}
+
+// § pkgAggElabAliasInstance635 (r11u635) — the per-use alias clone of a
+// package struct / union member's element typedef (`k_t [1:0] m`, a bare
+// name) carries the typedef's Instance in the ELABORATED package listing
+// too, not only in the def listing: golden pq14 / pq16 (a package struct,
+// both copies `vpiInstance sp`) against pq15 (a module struct: the elab
+// copy has none, the pristine rule).  Switch R11U635_PKGAGGALIASINST_OFF.
+static bool pkgAggElabAliasInstance635(const Scope& agg635) {
+    for (auto* sc = agg635.asSymbol().getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope()) {
+        auto k = sc->asSymbol().kind;
+        if (k == SymbolKind::Package)
+            return lawOn(635, "R11U635_PKGAGGALIASINST_OFF");
+        if (k == SymbolKind::CompilationUnit || k == SymbolKind::InstanceBody)
+            return false;
+    }
+    return false;
+}
+
+// The element binds the package's ELABORATED typedef object when the
+// listing holds one (golden pq21: a parameter-sized `r_t` whose top copy
+// carries the folded bound), its definition object otherwise.
+static UHDM::typespec* pkgTopTs635(
+    const std::map<const void*, UHDM::typespec*>& top635, const void* key635,
+    UHDM::typespec* dflt635) {
+    if (auto it = top635.find(key635); it != top635.end() && it->second)
+        return it->second;
+    return dflt635;  // rebound at the end (pkgScopedElem635)
+}
+
+static void unlocate635(UHDM::BaseClass* o) {
+    o->VpiFile("");
+    o->VpiLineNo(0);
+    o->VpiColumnNo(0);
+    o->VpiEndLineNo(0);
+    o->VpiEndColumnNo(0);
+}
+
 UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, bool packed,
                                                    const std::string& aliasName,
                                                    const std::string& memberSep) {
@@ -24143,7 +24234,9 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
             // NAMED bit clone (Typedef_alias -> shared base) — Surelog.
             if (btaMem && btaMemBase) {
                 auto* pat9 = s.MakePacked_array_typespec();
-                if (memberTypeSyn)
+                // § pkgScopedVecMemberElemShares635 (bit arm)
+                const bool scoped635 = pkgScopedVecMember635(memberTypeSyn, structScope);
+                if (memberTypeSyn && !scoped635)
                     setLoc(pat9, memberTypeSyn->sourceRange());
                 auto& par9 =
                     fm.getDeclaredType()->getType().as<PackedArrayType>();
@@ -24184,8 +24277,12 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                         syntax::SyntaxKind::TypedefDeclaration)
                         tgtSyn9 =
                             asyn9->as<syntax::TypedefDeclarationSyntax>().type;
+                UHDM::typespec* cl9 = scoped635 ? pkgTopTs635(pkgTopTypedefTs, btaMem, btaMemBase) : btaMemBase;
+                if (scoped635)
+                    lawTrace(635, "§ pkgScopedVecMemberElemShares635", std::string(fm.name));
+                else {
                 bypassTypedefShare = true;
-                auto* cl9 = makeTypespec(*btaMem, tgtSyn9);
+                cl9 = makeTypespec(*btaMem, tgtSyn9);
                 bypassTypedefShare = false;
                 cl9->VpiName(btaMem->name);
                 auto* art9 = s.MakeRef_typespec();
@@ -24196,8 +24293,9 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     ((UHDM::bit_typespec*)cl9)->Typedef_alias(art9);
                 else if (cl9->UhdmType() == UHDM::uhdmlogic_typespec)
                     ((UHDM::logic_typespec*)cl9)->Typedef_alias(art9);
-                if (savedTf)
+                if (savedTf || (pkgAggElabAliasInstance635(structScope)))
                     cl9->Instance(btaMemBase->Instance());
+                }
                 auto* ert9 = s.MakeRef_typespec();
                 ert9->VpiFullName((aliasName.empty()
                                        ? std::string()
@@ -24205,6 +24303,8 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                                   std::string(fm.name));
                 ert9->VpiParent(pat9);
                 ert9->Actual_typespec(cl9);
+                if (scoped635)
+                    pkgScopedElem635().emplace_back(ert9, btaMem);
                 pat9->Elem_typespec(ert9);
                 fts = pat9;
             }
@@ -24786,6 +24886,14 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     lawTrace(279, "TOPPKGTDELEM", std::string(fm.name) + " " +
                                               std::string(elemShared279->VpiName()));
                 }
+                else if (et279 &&
+                         pkgScopedVecMember635(memberTypeSyn, structScope)) {
+                    // § pkgScopedVecMemberElemShares635 (logic arm)
+                    et279->Actual_typespec(pkgTopTs635(pkgTopTypedefTs, vtaMem, vtaMemBase));
+                    pkgScopedElem635().emplace_back(et279, vtaMem);
+                    unlocate635(fts);
+                    lawTrace(635, "§ pkgScopedVecMemberElemShares635", std::string(fm.name));
+                }
                 else if (auto* et = et279) {
                     const syntax::SyntaxNode* tgtSyn = nullptr;
                     if (auto asyn = vtaMem->getSyntax())
@@ -24803,7 +24911,9 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     ((UHDM::logic_typespec*)cl)->Typedef_alias(art);
                     // Only the DEF-view clone (tfContext build) carries
                     // Instance; the elab-view clone leaves it null (Surelog).
-                    if (savedTf)
+                    // § pkgAggElabAliasInstance635: the elaborated package
+                    // listing's clone carries it too.
+                    if (savedTf || (pkgAggElabAliasInstance635(structScope)))
                         cl->Instance(vtaMemBase->Instance());
                     et->Actual_typespec(cl);
                 }
@@ -25445,7 +25555,9 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
             // NAMED bit clone (Typedef_alias -> shared base) — Surelog.
             if (btaMem && btaMemBase) {
                 auto* pat9 = s.MakePacked_array_typespec();
-                if (memberTypeSyn)
+                // § pkgScopedVecMemberElemShares635 (bit arm)
+                const bool scoped635 = pkgScopedVecMember635(memberTypeSyn, unionScope);
+                if (memberTypeSyn && !scoped635)
                     setLoc(pat9, memberTypeSyn->sourceRange());
                 auto& par9 =
                     fm.getDeclaredType()->getType().as<PackedArrayType>();
@@ -25486,8 +25598,12 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                         syntax::SyntaxKind::TypedefDeclaration)
                         tgtSyn9 =
                             asyn9->as<syntax::TypedefDeclarationSyntax>().type;
+                UHDM::typespec* cl9 = scoped635 ? pkgTopTs635(pkgTopTypedefTs, btaMem, btaMemBase) : btaMemBase;
+                if (scoped635)
+                    lawTrace(635, "§ pkgScopedVecMemberElemShares635", std::string(fm.name));
+                else {
                 bypassTypedefShare = true;
-                auto* cl9 = makeTypespec(*btaMem, tgtSyn9);
+                cl9 = makeTypespec(*btaMem, tgtSyn9);
                 bypassTypedefShare = false;
                 cl9->VpiName(btaMem->name);
                 auto* art9 = s.MakeRef_typespec();
@@ -25498,8 +25614,9 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     ((UHDM::bit_typespec*)cl9)->Typedef_alias(art9);
                 else if (cl9->UhdmType() == UHDM::uhdmlogic_typespec)
                     ((UHDM::logic_typespec*)cl9)->Typedef_alias(art9);
-                if (savedTf)
+                if (savedTf || (pkgAggElabAliasInstance635(unionScope)))
                     cl9->Instance(btaMemBase->Instance());
+                }
                 auto* ert9 = s.MakeRef_typespec();
                 ert9->VpiFullName((aliasName.empty()
                                        ? std::string()
@@ -25507,6 +25624,8 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                   std::string(fm.name));
                 ert9->VpiParent(pat9);
                 ert9->Actual_typespec(cl9);
+                if (scoped635)
+                    pkgScopedElem635().emplace_back(ert9, btaMem);
                 pat9->Elem_typespec(ert9);
                 fts = pat9;
             }
@@ -25985,7 +26104,15 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
             // bare base the anonymous-ts branch bound.
             if (vtaMem && vtaMemBase &&
                 fts->UhdmType() == UHDM::uhdmlogic_typespec) {
-                if (auto* et = ((UHDM::logic_typespec*)fts)->Elem_typespec()) {
+                if (auto* et635 = ((UHDM::logic_typespec*)fts)->Elem_typespec();
+                    et635 && pkgScopedVecMember635(memberTypeSyn, unionScope)) {
+                    // § pkgScopedVecMemberElemShares635 (logic arm, union)
+                    et635->Actual_typespec(pkgTopTs635(pkgTopTypedefTs, vtaMem, vtaMemBase));
+                    pkgScopedElem635().emplace_back(et635, vtaMem);
+                    unlocate635(fts);
+                    lawTrace(635, "§ pkgScopedVecMemberElemShares635", std::string(fm.name));
+                }
+                else if (auto* et = ((UHDM::logic_typespec*)fts)->Elem_typespec()) {
                     const syntax::SyntaxNode* tgtSyn = nullptr;
                     if (auto asyn = vtaMem->getSyntax())
                         if (asyn->kind == syntax::SyntaxKind::TypedefDeclaration)
@@ -26002,7 +26129,9 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     ((UHDM::logic_typespec*)cl)->Typedef_alias(art);
                     // Only the DEF-view clone (tfContext build) carries
                     // Instance; the elab-view clone leaves it null (Surelog).
-                    if (savedTf)
+                    // § pkgAggElabAliasInstance635: the elaborated package
+                    // listing's clone carries it too.
+                    if (savedTf || (pkgAggElabAliasInstance635(unionScope)))
                         cl->Instance(vtaMemBase->Instance());
                     et->Actual_typespec(cl);
                 }

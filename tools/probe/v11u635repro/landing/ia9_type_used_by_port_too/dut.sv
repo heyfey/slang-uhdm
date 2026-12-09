@@ -1,0 +1,11 @@
+package p1;
+  typedef struct packed {
+    logic [7:0] high;
+    logic [7:0] low;
+  } word_t;
+  word_t word;
+endpackage
+module top(input p1::word_t i, output logic [15:0] o);
+  import p1::word;
+  assign o = word ^ i;
+endmodule

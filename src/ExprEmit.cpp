@@ -50577,8 +50577,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             namesH.push_back(calleeH.substr(p0, d0 - p0));
                             p0 = d0 + 1;
                         }
+                    // § ifaceElemCallHierPath635 (r11u635) — A CALL OF AN
+                    // INTERFACE SUBROUTINE THROUGH ONE ELEMENT OF AN
+                    // INTERFACE ARRAY (`a[0].g(x)`, `a[i].g(x)`, an array
+                    // port's `p[i].g(x)`) in expression position is the same
+                    // hier_path as `a.g(x)`: Surelog's compileComplexFuncCall
+                    // reads the select as a bit_select element (name the
+                    // base, full name the written `a[i]`, located at the base
+                    // name; a numeric index a bare constant, a name index a
+                    // ref_obj parented at the path with the scope-prefixed
+                    // full name), then the method_func_call with the
+                    // arguments: the element form buildDottedHierPath writes
+                    // for `a[0].v`.  Ours wrote the statement-position
+                    // method_func_call with a `work@top.a[0]` prefix.  Golden
+                    // grid tools/probe/r11u635repro/cases/MC: mc03 (`a[0]`)
+                    // against mc04 (`a`, already the hier_path), mc01 (a
+                    // genvar index in a generate loop), mc07, mc13 (a
+                    // localparam index), mc15 (two calls), mc16 (a module
+                    // continuous assignment), mc17 (an initial block).
+                    // Abstains: two selects (mc14, golden a second nameless
+                    // bit_select), a select on a later component, an index
+                    // that is not a plain number or name.  Not reached: the
+                    // definition copy of a continuous assignment inside a
+                    // generate block (mc02, another emission site).  Switch
+                    // R11U635_IFACEELEMCALL_OFF.
+                    std::string selBase635, selIdx635;
+                    bool selNum635 = false;
+                    if (!plainH && !calleeH.empty() &&
+                        calleeH.find(':') == std::string::npos &&
+                        calleeH.find_first_of(" \t\n\r") == std::string::npos) {
+                        auto d635 = calleeH.find('.');
+                        auto lb635 = calleeH.find('[');
+                        auto rb635 = calleeH.find(']');
+                        if (d635 != std::string::npos &&
+                            calleeH.find('.', d635 + 1) == std::string::npos &&
+                            lb635 != std::string::npos && lb635 > 0 &&
+                            rb635 + 1 == d635 && lb635 < rb635 &&
+                            calleeH.find('[', lb635 + 1) == std::string::npos &&
+                            calleeH.substr(d635 + 1) == std::string(sub.name)) {
+                            std::string idx = calleeH.substr(lb635 + 1, rb635 - lb635 - 1);
+                            bool num = !idx.empty() &&
+                                       idx.find_first_not_of("0123456789") == std::string::npos;
+                            bool id = !idx.empty() &&
+                                      (isalpha((unsigned char)idx[0]) || idx[0] == '_') &&
+                                      idx.find_first_not_of(
+                                          "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") ==
+                                          std::string::npos;
+                            const Scope* ps635 = sub.getParentScope();
+                            bool iface635 =
+                                ps635 && ps635->asSymbol().kind == SymbolKind::InstanceBody &&
+                                ps635->asSymbol().as<InstanceBodySymbol>().getDefinition()
+                                        .definitionKind == DefinitionKind::Interface;
+                            if ((num || id) && iface635 &&
+                                lawOn(635, "R11U635_IFACEELEMCALL_OFF")) {
+                                selBase635 = calleeH.substr(0, lb635);
+                                selIdx635 = idx;
+                                selNum635 = num;
+                                namesH = {calleeH.substr(0, d635), std::string(sub.name)};
+                            }
+                        }
+                    }
                     // The last name must be the called subroutine itself.
-                    if (plainH && namesH.size() > 1 &&
+                    if (((plainH && namesH.size() > 1) || !selBase635.empty()) &&
                         namesH.back() == std::string(sub.name)) {
                         auto* hpH = s.MakeHier_path();
                         hpH->VpiName(calleeH);
@@ -50621,6 +50681,73 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         auto* elemsH = s.MakeAnyVec();
                         auto posH = expr.sourceRange.start();
                         for (size_t i0 = 0; i0 + 1 < namesH.size(); i0++) {
+                            if (!selBase635.empty()) {
+                                lawTrace(635, "§ ifaceElemCallHierPath635", calleeH);
+                                auto* bs635 = s.MakeBit_select();
+                                bs635->VpiName(selBase635);
+                                bs635->VpiFullName(namesH[i0]);
+                                bs635->VpiParent(hpH);
+                                setLoc(bs635, SourceRange(posH, posH + selBase635.size()));
+                                auto ip635 = posH + (selBase635.size() + 1);
+                                if (selNum635) {
+                                    auto* c635 = s.MakeConstant();
+                                    c635->VpiDecompile(selIdx635);
+                                    c635->VpiSize(64);
+                                    c635->VpiValue("UINT:" + selIdx635);
+                                    c635->VpiConstType(vpiUIntConst);
+                                    setLoc(c635, SourceRange(ip635, ip635 + selIdx635.size()));
+                                    bs635->VpiIndex(c635);
+                                }
+                                else {
+                                    auto* ir635 = s.MakeRef_obj();
+                                    ir635->VpiName(selIdx635);
+                                    ir635->VpiFullName(prefix + "." + selIdx635);
+                                    ir635->VpiParent(hpH);
+                                    setLoc(ir635, SourceRange(ip635, ip635 + selIdx635.size()));
+                                    bs635->VpiIndex(ir635);
+                                }
+                                // § ifaceElemCallElabCaIdxAtElem635v (v11u635)
+                                // — the ELABORATED continuous assignment that
+                                // Surelog re-writes as a clone (its RHS an
+                                // operation: UhdmWriter::writeCont_assign;
+                                // § hierPathSelIdxCloneKeepsElem178v's ground,
+                                // a system-call RHS excepted as in
+                                // § elabCaSysCallRhsKeepsDef577): clone_tree
+                                // gives the index the CLONE's bit_select as
+                                // its parent, and a reference index reads
+                                // UHDM's chain name through the path (golden
+                                // `work@top.a[K].g.K`), which the 178 drain
+                                // sets.  Ours hung the clone's index where
+                                // the definition copy has it (a constant
+                                // unparented, a reference at the path with
+                                // the scope's name).  Pairs (default mode)
+                                // tests/probe/v11u635repro/cases/M/e04_callbinop_param
+                                // (`a[K].g(i) + 4'd1`) against
+                                // tests/probe/v11u635repro/cases/M/d03_param
+                                // (`a[K].g(i)`, no clone), and
+                                // tests/probe/v11u635repro/cases/M/d14_binop
+                                // against tests/probe/v11u635repro/cases/M/d01_lit.
+                                // Switch R11V635_ELABCAIDX_OFF.
+                                if (contAssignView == 2 &&
+                                    fixOn(635, "R11V635_ELABCAIDX_OFF")) {
+                                    bool sys635 = false;
+                                    if (auto* r635 = caRhs516()) {
+                                        const Expression& rx635 = stripImplicitConv(*r635);
+                                        sys635 = rx635.kind == ExpressionKind::Call &&
+                                                 rx635.as<CallExpression>().isSystemCall();
+                                    }
+                                    if (!sys635) {
+                                        auto* ix635 = (UHDM::any*)bs635->VpiIndex();
+                                        ix635->VpiParent(bs635);
+                                        if (ix635->UhdmType() == UHDM::uhdmref_obj)
+                                            noteHpSelIdxKeep178v(bs635);
+                                        lawTrace(635, "§ ifaceElemCallElabCaIdxAtElem635v", calleeH);
+                                    }
+                                }
+                                elemsH->push_back(bs635);
+                                posH = posH + namesH[i0].size() + 1;
+                                continue;
+                            }
                             auto* r0 = s.MakeRef_obj();
                             r0->VpiName(namesH[i0]);
                             r0->VpiFullName(namesH[i0]); // name-only

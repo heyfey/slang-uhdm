@@ -1495,8 +1495,8 @@ iface_method_call_type_param_inst,default,CMP_EQUAL,,,equal
 iface_method_call_type_param_inst,testflags,CMP_EQUAL,,,equal
 iface_method_genvar_arg_always_ff,default,CMP_EQUAL,,,equal
 iface_method_genvar_arg_always_ff,testflags,CMP_EQUAL,,,equal
-iface_method_nested_query_call,default,CMP_NOTEQUAL,decompile:,,
-iface_method_nested_query_call,testflags,CMP_NOTEQUAL,decompile:,,
+iface_method_nested_query_call,default,CMP_EQUAL,,,equal
+iface_method_nested_query_call,testflags,CMP_EQUAL,,,equal
 iface_modport,default,CMP_EQUAL,,,equal
 iface_modport,testflags,CMP_EQUAL,,,equal
 iface_modport_conn,default,CMP_EQUAL,,,equal
@@ -1577,8 +1577,8 @@ iface_wholestruct_param,default,CMP_EQUAL,,,equal
 iface_wholestruct_param,testflags,CMP_EQUAL,,,equal
 iface_zero_width_field,default,CMP_EQUAL,,,equal
 iface_zero_width_field,testflags,CMP_EQUAL,,,equal
-import_pkg_var_type,default,CMP_NOTEQUAL,decompile:,,
-import_pkg_var_type,testflags,CMP_NOTEQUAL,decompile:,,
+import_pkg_var_type,default,CMP_EQUAL,,,equal
+import_pkg_var_type,testflags,CMP_EQUAL,,,equal
 ImportedDoubleCastedParameter,default,CMP_EQUAL,,,equal
 ImportedDoubleCastedParameter,testflags,CMP_EQUAL,,,equal
 ImportedEnumCast,default,CMP_EQUAL,,,equal
@@ -2427,8 +2427,8 @@ pkg_table_flat_multi_index,default,CMP_EQUAL,,,equal
 pkg_table_flat_multi_index,testflags,CMP_EQUAL,,,equal
 pkg_table_unqualified_in_pkg_function,default,CMP_EQUAL,,,equal
 pkg_table_unqualified_in_pkg_function,testflags,CMP_EQUAL,,,equal
-pkg_typedef_member_packed_dim,default,CMP_NOTEQUAL,decompile:,,
-pkg_typedef_member_packed_dim,testflags,CMP_NOTEQUAL,decompile:,,
+pkg_typedef_member_packed_dim,default,CMP_EQUAL,,,equal
+pkg_typedef_member_packed_dim,testflags,CMP_EQUAL,,,equal
 PkgParamAsFunctionArg,default,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
 PkgParamAsFunctionArg,testflags,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
 plru_dyn_elem,default,CMP_EQUAL,,,equal

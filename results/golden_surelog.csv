@@ -839,8 +839,8 @@ ImportedTypespec,default,CMP_EQUAL,,,equal
 ImportedTypespec,testflags,CMP_EQUAL,,,equal
 ImportPackage,default,CMP_EQUAL,,,equal
 ImportPackage,testflags,CMP_EQUAL,,,equal
-ImportPkgVarType,default,CMP_NOTEQUAL,decompile:,,
-ImportPkgVarType,testflags,CMP_NOTEQUAL,decompile:,,
+ImportPkgVarType,default,CMP_EQUAL,,,equal
+ImportPkgVarType,testflags,CMP_EQUAL,,,equal
 IncompFunc,default,CMP_EQUAL,,,equal
 IncompFunc,testflags,CMP_EQUAL,,,equal
 IncompTitan,default,SLANG_REJECT,third_party/Surelog/third_party/tests/IncompTitan/src/lowrisc_systems_top_earlgrey_0.1/rtl/autogen/top_earlgrey_rnd_cnst_pkg.sv:124:13: erro,,
@@ -885,8 +885,8 @@ InterfaceModPort,default,CMP_EQUAL,,,equal
 InterfaceModPort,testflags,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
-InterfacePortMethodCall,default,CMP_NOTEQUAL,decompile:,,
-InterfacePortMethodCall,testflags,CMP_NOTEQUAL,decompile:,,
+InterfacePortMethodCall,default,CMP_EQUAL,,,equal
+InterfacePortMethodCall,testflags,CMP_EQUAL,,,equal
 InterfacePortParamGenerate,default,CMP_EQUAL,,,equal
 InterfacePortParamGenerate,testflags,CMP_EQUAL,,,equal
 InterfaceProcess,default,CMP_EQUAL,,,equal
@@ -1333,8 +1333,8 @@ PkgImportPkg,default,SLANG_REJECT,third_party/Surelog/tests/PkgImportPkg/dut.sv:
 PkgImportPkg,testflags,SLANG_REJECT,third_party/Surelog/tests/PkgImportPkg/dut.sv:15:10: error: use of undeclared identifier 'otp_ast_rsp_t'; did you mean 'otp_ast_req_t'?,,
 PkgParamElemSelect,default,CMP_EQUAL,,,equal
 PkgParamElemSelect,testflags,CMP_EQUAL,,,equal
-PkgTypedefMemberPackedDim,default,CMP_NOTEQUAL,decompile:,,
-PkgTypedefMemberPackedDim,testflags,CMP_NOTEQUAL,decompile:,,
+PkgTypedefMemberPackedDim,default,CMP_EQUAL,,,equal
+PkgTypedefMemberPackedDim,testflags,CMP_EQUAL,,,equal
 PortActualFuncCall,default,CMP_NOTEQUAL,decompile:,,
 PortActualFuncCall,testflags,CMP_NOTEQUAL,decompile:,,
 PortByName,default,CMP_EQUAL,,,equal
