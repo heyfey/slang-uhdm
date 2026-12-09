@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4144. Cases in the gate: 46567, tied to one law 45306, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3448;
+Laws with a commit on this branch: 3455;
 laws with cases in the gate: 3073.
 
 ## 1. Laws
@@ -388,7 +388,7 @@ laws with cases in the gate: 3073.
 - cases in the evidence (tools/probe/): v11u420repro/cases/VP/vp01/dut.sv v11u420repro/cases/VP/vp05/dut.sv v11u420repro/cases/VP/vp07/dut.sv v11u420repro/cases/VP/vp08/dut.sv v11u420repro/cases/VP/vp09/dut.sv v11u420repro/cases/VP/vp10/dut.sv v11u420repro/cases/VP/vp14/dut.sv v11u420repro/cases/VP/vp16/dut.sv
 
 ### `ansiPortAttrLeak640`
-- commits: none on this branch
+- commits: ede600aee
 - pass: r11u640repro (verified by v11u640repro)
 - switches: R11U640_ANSIATTRLEAK_OFF R11U640_IFANSIATTR_OFF R11U640_IFENCPARAM_OFF R11U640_PVRECVTS_OFF R11V640_BARESAME_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -15624,7 +15624,7 @@ laws with cases in the gate: 3073.
 - also mentioned by: r11u438repro
 
 ### `ifaceAnsiPortAttr640`
-- commits: none on this branch
+- commits: ede600aee
 - pass: r11u640repro (verified by v11u640repro)
 - switches: R11U640_ANSIATTRLEAK_OFF R11U640_IFANSIATTR_OFF R11U640_PVRECVTS_OFF R11V640_BARESAME_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -16031,7 +16031,7 @@ laws with cases in the gate: 3073.
 - cases in the evidence (tools/probe/): r11u311repro/cases/GI/g30_pos_param_idx/dut.sv v11u311repro/cases/VP/vp01_two_in_one_stmt/dut.sv v11u311repro/cases/VP/vp03_named_param/dut.sv v11u311repro/cases/VP/vp06_macro_terminal/dut.sv v11u311repro/cases/VP/vp08_param_idx/dut.sv v11u311repro/cases/VP/vp18_arrport_elem_positional/dut.sv
 
 ### `ifaceEncBareSame640v`
-- commits: none on this branch
+- commits: ede600aee
 - pass: - (verified by v11u640repro)
 - switches: R11V640_BARESAME_OFF R11V640_DEFPARAM_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -16210,7 +16210,7 @@ laws with cases in the gate: 3073.
 - cases in the evidence (tools/probe/): r11u595repro/cases/P/f01_int_ic/dut.sv? r11u595repro/cases/P/f01_int_vc/dut.sv? r11u595repro/cases/P/f02_logic_ic/dut.sv? r11u595repro/cases/P/f03_scoped_ic/dut.sv? r11u595repro/cases/P/f03_scoped_vc/dut.sv? r11u595repro/cases/P/f06_icscoped_in_vc/dut.sv? r11u595repro/cases/R/r02_virtual_ret/dut.sv? r11u595repro/cases/S/s04_unit_vc/dut.sv? v11u595repro/cases/I/c05_extends_impl_base_after/dut.sv? v11u595repro/cases/I/c10_mod_param_impl/dut.sv? v11u595repro/cases/L/a07_attr/dut.sv? v11u595repro/cases/L/a11_scoped_only/dut.sv? v11u595repro/cases/M/b05_typedef_param/dut.sv? v11u595repro/cases/M/b06_classret/dut.sv? v11u595repro/cases/Q/j04_iface_one_spec/dut.sv? v11u595repro/cases/Q/j09_iface_param_member/dut.sv? v11u595repro/cases/R/e04_ret_typedef_of_typedef/dut.sv? v11u595repro/cases/S/h03_pkg_full_scope/dut.sv? v11u595repro/cases/S/h04_pkg_tdtd/dut.sv? v11u595repro/cases/S/h05_pkg_var_cast/dut.sv? v11u595repro/cases/S/h06_pkg_param_ic/dut.sv? v11u595repro/cases/S/k02_tdtd/dut.sv? v11u595repro/cases/S/k03_tdtd_inclass/dut.sv? v11u595repro/cases/S/k04_enum/dut.sv? v11u595repro/cases/S/k06_tdtd_logic/dut.sv? v11u595repro/cases/S/k08_typeref/dut.sv? v11u595repro/cases/T/m02_param_iface_in_mod_noimpl/dut.sv? v11u595repro/cases/T/m05_attr_virtual/dut.sv? v11u595repro/cases/T/m06_scoped_only_virtual/dut.sv? v11u595repro/cases/T/m07_classret_virtual/dut.sv? v11u595repro/cases/T/m08_typedef_param_virtual/dut.sv? v11u595repro/cases/T/m10_ret_tdtd_virtual/dut.sv? v11u595repro/cases/T/m12_iface_one_spec_nomember/dut.sv? v11u595repro/cases/T/m15_c05_no_implements/dut.sv? v11u595repro/cases/T/m16_mod_param_member/dut.sv? v11u595repro/cases/T/m17_iface_plain_class_W/dut.sv? v11u595repro/cases/T/m18_iface_param_member_noover/dut.sv? v11u595repro/cases/U/u01_tdtd_iface/dut.sv? v11u595repro/cases/U/u02_tdtd_virtual/dut.sv? v11u595repro/cases/U/u03_enum_iface/dut.sv? v11u595repro/cases/U/u04_enum_virtual/dut.sv? v11u595repro/cases/landing/i01_three_implements/dut.sv? v11u595repro/cases/landing/i02_extends_and_implements/dut.sv? v11u595repro/cases/landing/i03_base_implements_only/dut.sv? v11u595repro/cases/landing/i04_virtual_partial/dut.sv? v11u595repro/cases/landing/i05_param_iface_class/dut.sv? v11u595repro/cases/landing/i06_iface_extends_chain/dut.sv? v11u595repro/cases/landing/i07_diamond/dut.sv? v11u595repro/cases/landing/i08_unit_scope/dut.sv? v11u595repro/cases/landing/i09_module_scope/dut.sv? v11u595repro/cases/landing/i10_two_packages_scoped/dut.sv? v11u595repro/cases/landing/i11_two_packages_import/dut.sv? v11u595repro/cases/landing/i12_handle_and_call/dut.sv? v11u595repro/cases/landing/i13_iface_typedef_param/dut.sv? v11u595repro/cases/landing/i14_methods_forms/dut.sv? v11u595repro/cases/landing/i15_never_referenced/dut.sv? v11u595repro/cases/landing/i16_end_labels/dut.sv? v11u595repro/cases/landing/i17_forward_typedef/dut.sv? v11u595repro/cases/landing/i18_nested_in_class/dut.sv? v11u595repro/cases/landing/i19_extends_three_bases/dut.sv? v11u595repro/cases/landing/i20_param_class_implements/dut.sv? v11u595repro/cases/landing/i21_program_and_interface_home/dut.sv? v11u595repro/cases/landing/i22_iface_class_var_types/dut.sv? v11u595repro/cases/landing/i23_scoped_typedef_reads/dut.sv? v11u595repro/cases/landing/i24_class_in_interface_body/dut.sv?
 
 ### `ifaceNoEnclosingParam640`
-- commits: none on this branch
+- commits: ede600aee
 - pass: r11u640repro (verified by v11u640repro)
 - switches: R11U640_ANSIATTRLEAK_OFF R11U640_IFENCPARAM_OFF R11U640_PVRECVTS_OFF R11V640_BARESAME_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -27481,7 +27481,7 @@ laws with cases in the gate: 3073.
 - also mentioned by: r11u640repro v11u640repro
 
 ### `pvRecvCarrierTs640v`
-- commits: none on this branch
+- commits: ede600aee
 - pass: - (verified by v11u640repro)
 - switches: R11U640_OFF R11V640_CARRIER_OFF R11V640_DEFPARAM_OFF R11V640_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -27489,7 +27489,7 @@ laws with cases in the gate: 3073.
 - cases in the evidence (tools/probe/): v11u640repro/cases/AT/x07b_explicit_ansi/dut.sv? v11u640repro/cases/AT/x08_program/dut.sv? v11u640repro/cases/AT/x08b_program_top/dut.sv? v11u640repro/cases/AT/x17_iface_def_attr_mod/dut.sv? v11u640repro/cases/AT/x23_explicit_first_own/dut.sv? v11u640repro/cases/IA/y07_param_iface/dut.sv? v11u640repro/cases/IA/y09_generic_port_view/dut.sv? v11u640repro/cases/IA/y10_nested_in_iface/dut.sv? v11u640repro/cases/IE/t11_enum_cond_other_val/dut.sv? v11u640repro/cases/IE/t2_enum_other_name/dut.sv? v11u640repro/cases/IE/v01_encl_iface/dut.sv? v11u640repro/cases/IE/v06_nested_if/dut.sv? v11u640repro/cases/IE/v07_nested_if_pass/dut.sv? v11u640repro/cases/PT/c10_minus_zero/dut.sv? v11u640repro/cases/PT/c11_cond_twonames/dut.sv? v11u640repro/cases/PT/c13_defparam_other/dut.sv? v11u640repro/cases/PT/c18_signed_lit/dut.sv? v11u640repro/cases/PT/c19_body_lp_uplus/dut.sv? v11u640repro/cases/PT/c20_body_lp_cond_name/dut.sv? v11u640repro/cases/PT/c21_uplus_lit/dut.sv? v11u640repro/cases/PT/c22_cond_sel_pkg/dut.sv? v11u640repro/cases/PT/c2_cond_sel_parenname/dut.sv? v11u640repro/cases/PT/c3_cond_const_name/dut.sv? v11u640repro/cases/PT/c5_unary_plus/dut.sv? v11u640repro/cases/PT/c6_signed/dut.sv? v11u640repro/cases/PT/c7_unsigned/dut.sv? v11u640repro/cases/PT/c7b_unsigned_name/dut.sv? v11u640repro/cases/PT/c8_nested_cond/dut.sv? v11u640repro/cases/PT/c9_cond_sel_lit_else/dut.sv? v11u640repro/cases/PT/m01_vt_meet/dut.sv? v11u640repro/cases/PT/m02_vt_meet_tovr/dut.sv? v11u640repro/cases/PT/p01_h30_bare/dut.sv? v11u640repro/cases/PT/p02_h34_n5/dut.sv? v11u640repro/cases/PT/p04_h31_bare/dut.sv? v11u640repro/cases/PT/w02_concat/dut.sv? v11u640repro/cases/PT/w03_sized/dut.sv? v11u640repro/cases/PT/w05_cast_ref/dut.sv? v11u640repro/cases/PT/w06_cond_ref/dut.sv? v11u640repro/cases/PT/w07_concat_ref/dut.sv? v11u640repro/cases/PT/w15_passthru_noovr/dut.sv? v11u640repro/cases/PT/w19_if_dep_param/dut.sv? v11u640repro/cases/PT/w21_real/dut.sv? v11u640repro/cases/PT/w22_string/dut.sv? v11u640repro/cases/PT/w25_bitsel_ref/dut.sv? v11u640repro/landing/a01_two_modules_two_attrs/dut.sv? v11u640repro/landing/a02_attr_and_param_port_list/dut.sv? v11u640repro/landing/a03_first_port_vector_two_names/dut.sv? v11u640repro/landing/a04_attr_on_child_instantiated_twice/dut.sv? v11u640repro/landing/a05_interface_two_ports_one_attr_each/dut.sv? v11u640repro/landing/a06_interface_attr_second_port_only/dut.sv? v11u640repro/landing/e01_enclosing_passes_iface_to_child/dut.sv? v11u640repro/landing/e02_enclosing_has_iface_port_same_name/dut.sv? v11u640repro/landing/e03_named_override_value_equals_enclosing/dut.sv? v11u640repro/landing/e04_override_is_enclosing_param/dut.sv? v11u640repro/landing/e05_override_is_other_enclosing_param_same_value/dut.sv? v11u640repro/landing/e06_enclosing_localparam/dut.sv? v11u640repro/landing/e07_no_override_enclosing_same_name/dut.sv? v11u640repro/landing/e08_iface_array_in_generate_loop/dut.sv? v11u640repro/landing/p01_two_shadowed_params/dut.sv? v11u640repro/landing/p02_two_port_views_one_receiver/dut.sv? v11u640repro/landing/p03_receiver_in_generate/dut.sv? v11u640repro/landing/p04_receiver_param_other_name/dut.sv? v11u640repro/landing/p05_receiver_localparam_expr_of_param/dut.sv? v11u640repro/landing/p06_receiver_reads_member_width/dut.sv? v11u640repro/landing/p07_receiver_twice_one_overridden/dut.sv? v11u640repro/landing/p08_grandchild_relay/dut.sv? v11u640repro/landing/p09_meet641_value_and_type_param/dut.sv? v11u640repro/landing/p10_meet641_type_default_int/dut.sv? v11u640repro/landing/p11_receiver_untyped_param_sized/dut.sv? v11u640repro/landing/p12_interface_default_not_overridden/dut.sv?
 
 ### `pvRecvDefparamOvr640v`
-- commits: none on this branch
+- commits: ede600aee
 - pass: - (verified by v11u640repro)
 - switches: R11V640_BARESAME_OFF R11V640_CARRIER_OFF R11V640_DEFPARAM_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -27497,7 +27497,7 @@ laws with cases in the gate: 3073.
 - cases in the evidence (tools/probe/): v11u640repro/cases/AT/x07b_explicit_ansi/dut.sv? v11u640repro/cases/AT/x08_program/dut.sv? v11u640repro/cases/AT/x08b_program_top/dut.sv? v11u640repro/cases/AT/x17_iface_def_attr_mod/dut.sv? v11u640repro/cases/AT/x23_explicit_first_own/dut.sv? v11u640repro/cases/IA/y07_param_iface/dut.sv? v11u640repro/cases/IA/y09_generic_port_view/dut.sv? v11u640repro/cases/IA/y10_nested_in_iface/dut.sv? v11u640repro/cases/IE/t11_enum_cond_other_val/dut.sv? v11u640repro/cases/IE/t2_enum_other_name/dut.sv? v11u640repro/cases/IE/v01_encl_iface/dut.sv? v11u640repro/cases/IE/v06_nested_if/dut.sv? v11u640repro/cases/IE/v07_nested_if_pass/dut.sv? v11u640repro/cases/PT/c10_minus_zero/dut.sv? v11u640repro/cases/PT/c11_cond_twonames/dut.sv? v11u640repro/cases/PT/c13_defparam_other/dut.sv? v11u640repro/cases/PT/c18_signed_lit/dut.sv? v11u640repro/cases/PT/c19_body_lp_uplus/dut.sv? v11u640repro/cases/PT/c20_body_lp_cond_name/dut.sv? v11u640repro/cases/PT/c21_uplus_lit/dut.sv? v11u640repro/cases/PT/c22_cond_sel_pkg/dut.sv? v11u640repro/cases/PT/c2_cond_sel_parenname/dut.sv? v11u640repro/cases/PT/c3_cond_const_name/dut.sv? v11u640repro/cases/PT/c5_unary_plus/dut.sv? v11u640repro/cases/PT/c6_signed/dut.sv? v11u640repro/cases/PT/c7_unsigned/dut.sv? v11u640repro/cases/PT/c7b_unsigned_name/dut.sv? v11u640repro/cases/PT/c8_nested_cond/dut.sv? v11u640repro/cases/PT/c9_cond_sel_lit_else/dut.sv? v11u640repro/cases/PT/m01_vt_meet/dut.sv? v11u640repro/cases/PT/m02_vt_meet_tovr/dut.sv? v11u640repro/cases/PT/p01_h30_bare/dut.sv? v11u640repro/cases/PT/p02_h34_n5/dut.sv? v11u640repro/cases/PT/p04_h31_bare/dut.sv? v11u640repro/cases/PT/w02_concat/dut.sv? v11u640repro/cases/PT/w03_sized/dut.sv? v11u640repro/cases/PT/w05_cast_ref/dut.sv? v11u640repro/cases/PT/w06_cond_ref/dut.sv? v11u640repro/cases/PT/w07_concat_ref/dut.sv? v11u640repro/cases/PT/w15_passthru_noovr/dut.sv? v11u640repro/cases/PT/w19_if_dep_param/dut.sv? v11u640repro/cases/PT/w21_real/dut.sv? v11u640repro/cases/PT/w22_string/dut.sv? v11u640repro/cases/PT/w25_bitsel_ref/dut.sv? v11u640repro/landing/a01_two_modules_two_attrs/dut.sv? v11u640repro/landing/a02_attr_and_param_port_list/dut.sv? v11u640repro/landing/a03_first_port_vector_two_names/dut.sv? v11u640repro/landing/a04_attr_on_child_instantiated_twice/dut.sv? v11u640repro/landing/a05_interface_two_ports_one_attr_each/dut.sv? v11u640repro/landing/a06_interface_attr_second_port_only/dut.sv? v11u640repro/landing/e01_enclosing_passes_iface_to_child/dut.sv? v11u640repro/landing/e02_enclosing_has_iface_port_same_name/dut.sv? v11u640repro/landing/e03_named_override_value_equals_enclosing/dut.sv? v11u640repro/landing/e04_override_is_enclosing_param/dut.sv? v11u640repro/landing/e05_override_is_other_enclosing_param_same_value/dut.sv? v11u640repro/landing/e06_enclosing_localparam/dut.sv? v11u640repro/landing/e07_no_override_enclosing_same_name/dut.sv? v11u640repro/landing/e08_iface_array_in_generate_loop/dut.sv? v11u640repro/landing/p01_two_shadowed_params/dut.sv? v11u640repro/landing/p02_two_port_views_one_receiver/dut.sv? v11u640repro/landing/p03_receiver_in_generate/dut.sv? v11u640repro/landing/p04_receiver_param_other_name/dut.sv? v11u640repro/landing/p05_receiver_localparam_expr_of_param/dut.sv? v11u640repro/landing/p06_receiver_reads_member_width/dut.sv? v11u640repro/landing/p07_receiver_twice_one_overridden/dut.sv? v11u640repro/landing/p08_grandchild_relay/dut.sv? v11u640repro/landing/p09_meet641_value_and_type_param/dut.sv? v11u640repro/landing/p10_meet641_type_default_int/dut.sv? v11u640repro/landing/p11_receiver_untyped_param_sized/dut.sv? v11u640repro/landing/p12_interface_default_not_overridden/dut.sv?
 
 ### `pvRecvParamTs640`
-- commits: none on this branch
+- commits: ede600aee
 - pass: r11u640repro (verified by v11u640repro)
 - switches: R11U640_IFENCPARAM_OFF R11U640_PVRECVTS_OFF R11V640_BARESAME_OFF
 - source: src/ModuleEmit.cpp(3)
