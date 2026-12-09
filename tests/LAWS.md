@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4088. Cases in the gate: 45676, tied to one law 44415, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3390;
+Laws with a commit on this branch: 3399;
 laws with cases in the gate: 3028.
 
 ## 1. Laws
@@ -7900,7 +7900,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): v11u307repro/cases/VG/vg08_single_expr/dut.sv
 
 ### `defGenPackedNamedScalarStmt634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_CASTINFOR_OFF R11U634_DEFGENPANAMED_OFF R11U634_LOOPGENLOCAL_OFF R11U634_VECTDOPBOUND_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -7981,7 +7981,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): r10earl38repro/a2_fence.sv r10earl40repro/bnd_a2_fence.sv r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv? r10earl_repro/va.sv
 
 ### `defGenSecondDeclSpan634v`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: - (verified by v11u634repro)
 - switches: R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -8935,7 +8935,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): v11u263repro/cases/VU/vu30_var_lparr_read/dut.sv v11u263repro/cases/VU/vu45_iface_body/dut.sv
 
 ### `dottedMacroBoundPretty634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_DOTMACROBND_OFF R11U634_LVBASESELSPLIT_OFF R11U634_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ExprEmit.cpp(2)
@@ -13851,7 +13851,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): r11u525repro/cases/G/g04_gen_alias/dut.sv v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `genProcCastInForBare634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_CASTINFOR_OFF R11U634_DEFGENPANAMED_OFF R11U634_LOOPGENLOCAL_OFF R11U634_OFF R11U634_VECTDOPBOUND_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ExprEmit.cpp(1)
@@ -18544,7 +18544,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): v11u594repro/cases/D/d_blk_in_for/dut.sv? v11u594repro/cases/D/d_closed/dut.sv? v11u594repro/cases/S/s_delay/dut.sv? v11u594repro/cases/S/s_randcase/dut.sv? v11u594repro/cases/S/s_waitbody/dut.sv? v11u594repro/cases/X/x_gen_if/dut.sv? v11u594repro/cases/X/x_oob_ext_if/dut.sv? v11u594repro/cases/X/x_task_unit_if/dut.sv? v11u594repro/cases/landing/h01_unique_priority_if/dut.sv? v11u594repro/cases/landing/h02_else_if_chain/dut.sv? v11u594repro/cases/landing/h03_named_and_nested_begin/dut.sv? v11u594repro/cases/landing/h04_while_do/dut.sv? v11u594repro/cases/landing/h05_repeat_forever/dut.sv? v11u594repro/cases/landing/h06_if_in_for_foreach/dut.sv? v11u594repro/cases/landing/h07_for_foreach_in_if/dut.sv? v11u594repro/cases/landing/h08_case_and_if/dut.sv? v11u594repro/cases/landing/h09_builtin_method_args/dut.sv? v11u594repro/cases/landing/h10_arg_expressions/dut.sv? v11u594repro/cases/landing/h11_arg_index/dut.sv? v11u594repro/cases/landing/h12_assign_in_if/dut.sv? v11u594repro/cases/landing/h13_conditions_only/dut.sv? v11u594repro/cases/landing/h14_return_in_if/dut.sv? v11u594repro/cases/landing/h15_system_call_args/dut.sv? v11u594repro/cases/landing/h16_property_reads/dut.sv? v11u594repro/cases/landing/h17_block_local_in_if/dut.sv? v11u594repro/cases/landing/h18_three_levels/dut.sv? v11u594repro/cases/landing/h19_cast_and_ips/dut.sv? v11u594repro/cases/landing/h20_fork_in_if/dut.sv? v11u594repro/cases/landing/h21_assert_in_if/dut.sv? v11u594repro/cases/landing/h22_top_and_if_mixed/dut.sv? v11u594repro/cases/landing/h23_static_and_virtual/dut.sv? v11u594repro/cases/landing/h24_pkg_class_and_module_func/dut.sv?
 
 ### `loopGenProcLocalBinds634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_CASTINFOR_OFF R11U634_DEFGENPANAMED_OFF R11U634_LOOPGENLOCAL_OFF R11U634_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ExprEmit.cpp(2)
@@ -18623,7 +18623,7 @@ laws with cases in the gate: 3028.
 - also mentioned by: r11u153verify
 
 ### `lvBaseSelRangeTailSplit634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_DOTMACROBND_OFF R11U634_LVBASESELSPLIT_OFF R11U634_VECTDOPBOUND_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ExprEmit.cpp(3)
@@ -18896,7 +18896,7 @@ laws with cases in the gate: 3028.
 - also mentioned by: r11u190verify r11u244repro r11u306repro r11u308repro r11u310repro r11u312repro r11u314repro v11u310repro
 
 ### `lvSplitOperandAbstains634v`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: - (verified by v11u634repro)
 - switches: R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/ExprEmit.cpp(1)
@@ -35028,7 +35028,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): r11u559repro/cases/V/v02_clobber_other_row/dut.sv r11u559repro/cases/V/v05_varsel_last_row0/dut.sv v11u559repro/cases/L/l05b_nested_inner_formal/dut.sv? v11u559repro/cases/L/l06_break_nested/dut.sv? v11u559repro/cases/L/l07_return_nested/dut.sv? v11u559repro/cases/L/l08_while/dut.sv? v11u559repro/cases/L/l10_repeat/dut.sv? v11u559repro/cases/L/l12_bound_local/dut.sv? v11u559repro/cases/L/l13_init_formal/dut.sv? v11u559repro/cases/L/l14_cond_arm/dut.sv? v11u559repro/cases/L/l24_enum_bound/dut.sv? v11u559repro/cases/L/l29_inc_in_body/dut.sv? v11u559repro/cases/R/r01_byte_formal/dut.sv? v11u559repro/cases/R/r02_int_formal/dut.sv? v11u559repro/cases/R/r03_int_local/dut.sv? v11u559repro/cases/R/r08_int_elem_unsized/dut.sv? v11u559repro/cases/R/r11_elem_wide_lit/dut.sv? v11u559repro/cases/R/r14_elem_wide_formal/dut.sv? v11u559repro/cases/S/s03_struct_member/dut.sv? v11u559repro/cases/S/s05_concat/dut.sv? v11u559repro/cases/W/w01_byte/dut.sv? v11u559repro/cases/W/w02_shortint/dut.sv? v11u559repro/cases/W/w03_longint/dut.sv? v11u559repro/cases/W/w05_logic_p2d/dut.sv? v11u559repro/cases/W/w06_bit_p2d/dut.sv? v11u559repro/cases/W/w08_signed/dut.sv? v11u559repro/cases/W/w12_w65/dut.sv? v11u559repro/cases/W/w13_rangeHL/dut.sv? v11u559repro/cases/W/w15_rangeLH1/dut.sv? v11u559repro/cases/W/w24_op_shl/dut.sv? v11u559repro/cases/W/w25_op_eq/dut.sv? v11u559repro/cases/W/w26_op_not/dut.sv? v11u559repro/cases/W/w36_rhs_neg/dut.sv? v11u559repro/cases/W/w41_part_sel_w/dut.sv? v11u559repro/cases/W/w43_big_idx/dut.sv? v11u559repro/cases/W/w48_generate/dut.sv? v11u559repro/cases/W/w49_param/dut.sv? v11u559repro/cases/X/x_bit1_03_0_r0/dut.sv? v11u559repro/cases/X/x_bit1_03_0_wide/dut.sv? v11u559repro/cases/X/x_byte_r0/dut.sv v11u559repro/cases/X/x_logic1_03_0_r0/dut.sv? v11u559repro/cases/X/x_logic1_03_0_wide/dut.sv? v11u559repro/cases/X/x_longint_r0/dut.sv v11u559repro/cases/X/x_neg_row31/dut.sv v11u559repro/cases/X/x_neg_row33/dut.sv? v11u559repro/cases/X/x_neg_row40/dut.sv? v11u559repro/cases/X/x_shortint_r0/dut.sv v11u559repro/cases/X/x_sneg/dut.sv
 
 ### `vecTdCloneNetAbstains634v`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: - (verified by v11u634repro)
 - switches: R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/TypeEmit.cpp(1)
@@ -35036,7 +35036,7 @@ laws with cases in the gate: 3028.
 - cases in the evidence (tools/probe/): v11u634repro/cases/C/b06_while/dut.sv? v11u634repro/cases/C/b07_dowhile/dut.sv? v11u634repro/cases/C/b09_foreach/dut.sv? v11u634repro/cases/C/b18_pkg_width/dut.sv? v11u634repro/cases/C/b24_forever/dut.sv? v11u634repro/cases/C/b27_unsized_width/dut.sv? v11u634repro/cases/C/b30_initial_top/dut.sv? v11u634repro/cases/C/b31_initial_delay/dut.sv? v11u634repro/cases/C/b32_forever_event/dut.sv? v11u634repro/cases/C/b36_forever_nodelay_first/dut.sv? v11u634repro/cases/C/b37_for_in_while/dut.sv? v11u634repro/cases/C/b38_initial_while/dut.sv? v11u634repro/cases/C/b39_initial_repeat/dut.sv? v11u634repro/cases/D/e03_bit/dut.sv? v11u634repro/cases/D/e05_int/dut.sv? v11u634repro/cases/D/e06_chain/dut.sv? v11u634repro/cases/D/e09_init/dut.sv? v11u634repro/cases/D/e12_unit_shadow/dut.sv? v11u634repro/cases/D/e14_reg/dut.sv? v11u634repro/cases/D/e15_novec/dut.sv? v11u634repro/cases/D/e16_unpacked/dut.sv? v11u634repro/cases/D/e21_unitonly/dut.sv? v11u634repro/cases/D/e23_struct_init/dut.sv? v11u634repro/cases/D/e26_unit_shadow_same/dut.sv? v11u634repro/cases/H/h06_pkgidx/dut.sv? v11u634repro/cases/H/h08_pkgrange/dut.sv? v11u634repro/cases/H/h09_sizedidx/dut.sv? v11u634repro/cases/H/h10_varidx/dut.sv? v11u634repro/cases/H/h12_ips_var/dut.sv? v11u634repro/cases/H/h16_2d/dut.sv? v11u634repro/cases/H/h20_concat_lhs/dut.sv? v11u634repro/cases/H/h23_forgen_ca/dut.sv? v11u634repro/cases/H/h29_unpacked_struct/dut.sv? v11u634repro/cases/H/h30_ifarr/dut.sv? v11u634repro/cases/H/h31_ifarr_ca/dut.sv? v11u634repro/cases/H/h32_instarr/dut.sv? v11u634repro/cases/H/h33_genblk_elem/dut.sv? v11u634repro/cases/H/h34_concat_ca/dut.sv? v11u634repro/cases/H/h35_concat_one/dut.sv? v11u634repro/cases/H/h36_postinc/dut.sv? v11u634repro/cases/H/h38_nested_concat/dut.sv? v11u634repro/cases/H/h41_ips_param/dut.sv? v11u634repro/cases/H/h42_ips_pkgw/dut.sv? v11u634repro/cases/L/a17_iface/dut.sv? v11u634repro/cases/L/a18_task_local/dut.sv? v11u634repro/cases/L/a26_struct_local/dut.sv? v11u634repro/cases/N/n08_pkgq/dut.sv? v11u634repro/cases/N/n09_imp/dut.sv? v11u634repro/cases/N/n14_bits/dut.sv? v11u634repro/cases/N/n21_lhs/dut.sv? v11u634repro/cases/V/f01_mod_lit/dut.sv? v11u634repro/cases/V/f02_mod_param/dut.sv? v11u634repro/cases/V/f03_mod_pkgq/dut.sv? v11u634repro/cases/V/f04_mod_imp/dut.sv? v11u634repro/cases/V/f05_mod_macro/dut.sv? v11u634repro/cases/V/f06_mod_macro_op/dut.sv? v11u634repro/cases/V/f07_mod_clog2/dut.sv? v11u634repro/cases/V/f08_mod_bareparam/dut.sv? v11u634repro/cases/V/f09_mod_ternary/dut.sv? v11u634repro/cases/V/f10_mod_unary/dut.sv? v11u634repro/cases/V/f11_mod_func/dut.sv? v11u634repro/cases/V/f12_mod_cast/dut.sv? v11u634repro/cases/V/f13_mod_mul/dut.sv? v11u634repro/cases/V/f14_mod_sized/dut.sv? v11u634repro/cases/V/f15_mod_hex/dut.sv? v11u634repro/cases/V/f16_mod_lowop/dut.sv? v11u634repro/cases/V/f17_twovars/dut.sv? v11u634repro/cases/V/f18_twodecl/dut.sv? v11u634repro/cases/V/f19_also_plain/dut.sv? v11u634repro/cases/V/f20_mod_and_gen/dut.sv? v11u634repro/cases/V/f21_paren_lit/dut.sv? v11u634repro/cases/V/f23_func_local/dut.sv? v11u634repro/cases/V/f25_wire/dut.sv? v11u634repro/cases/V/i01_iface_lit/dut.sv? v11u634repro/cases/V/i02_iface_pkgq/dut.sv? v11u634repro/cases/V/n01_inc_unit_lit/dut.sv? v11u634repro/cases/V/n02_inc_unit_pkgq/dut.sv? v11u634repro/cases/V/n03_inc_mod_lit/dut.sv? v11u634repro/cases/V/n04_inc_unit_macro/dut.sv? v11u634repro/cases/V/p01_pkgimp_lit/dut.sv? v11u634repro/cases/V/p02_pkgq_lit/dut.sv? v11u634repro/cases/V/p03_pkgq_pkgq/dut.sv? v11u634repro/cases/V/u01_unit_lit/dut.sv? v11u634repro/cases/V/u02_unit_pkgq/dut.sv? v11u634repro/cases/V/u03_unit_imp/dut.sv? v11u634repro/cases/V/u04_unit_macro/dut.sv? v11u634repro/cases/V/u05_unit_param/dut.sv? v11u634repro/cases/V/u06_unit_macro_pkgq/dut.sv? v11u634repro/cases/V/u07_unit_clog2_pkgq/dut.sv? v11u634repro/cases/V/u08_unit_pkgq_bare/dut.sv? v11u634repro/landing/ca1_child_twice/dut.sv? v11u634repro/landing/ca2_param_width_cast/dut.sv? v11u634repro/landing/ca3_signed_cast/dut.sv? v11u634repro/landing/ca4_int_cast/dut.sv? v11u634repro/landing/da1_child_twice/dut.sv? v11u634repro/landing/da2_child_param_typedef/dut.sv? v11u634repro/landing/da3_bit_typedef/dut.sv? v11u634repro/landing/da4_signed_typedef/dut.sv? v11u634repro/landing/ha1_child_twice/dut.sv? v11u634repro/landing/ha2_pkg_struct/dut.sv? v11u634repro/landing/ha3_param_hi_bound/dut.sv? v11u634repro/landing/ha4_ff_nonblocking_child/dut.sv? v11u634repro/landing/ha5_module_struct_typedef/dut.sv? v11u634repro/landing/la1_child_param_twice/dut.sv? v11u634repro/landing/la2_child_in_parent_genfor/dut.sv? v11u634repro/landing/la3_local_initializer/dut.sv? v11u634repro/landing/la4_two_locals_chain/dut.sv? v11u634repro/landing/la5_ff_child/dut.sv? v11u634repro/landing/na1_simple_macro_child/dut.sv? v11u634repro/landing/na2_macro_arith/dut.sv? v11u634repro/landing/na3_macro_arg_child_twice/dut.sv? v11u634repro/landing/va1_child_override_twice/dut.sv? v11u634repro/landing/va2_mul_bound/dut.sv? v11u634repro/landing/va3_two_param_bound/dut.sv? v11u634repro/landing/va4_child_in_parent_gen/dut.sv?
 
 ### `vecTdCloneOpBoundBare634`
-- commits: none on this branch
+- commits: 01bb78ff8
 - pass: r11u634repro (verified by v11u634repro)
 - switches: R11U634_CASTINFOR_OFF R11U634_DEFGENPANAMED_OFF R11U634_LVBASESELSPLIT_OFF R11U634_VECTDOPBOUND_OFF R11V634_DEFGENSPAN_OFF R11V634_LVSPLITOPND_OFF R11V634_VECTDNET_OFF
 - source: src/TypeEmit.cpp(2)
