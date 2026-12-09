@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4079. Cases in the gate: 45479, tied to one law 44218, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3383;
+Laws with a commit on this branch: 3390;
 laws with cases in the gate: 3021.
 
 ## 1. Laws
@@ -13125,7 +13125,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `genConnPselBoundKeepsRef632`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: r11u632repro (verified by v11u632repro)
 - switches: R11U632_GENFNFORMAL_OFF R11U632_GENPSBOUND_OFF R11U632_NOSWALLOW_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -13222,7 +13222,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): r11u262repro/cases/A/a11/dut.sv r11u262repro/cases/A/a16/dut.sv r11u262repro/cases/A/a22/dut.sv r11u262repro/cases/A/a25/dut.sv r11u262repro/cases/A/a26/dut.sv v11u262repro/cases/VA/va01/dut.sv v11u262repro/cases/VA/va02/dut.sv v11u262repro/cases/VA/va04/dut.sv v11u262repro/cases/VA/va07/dut.sv v11u262repro/cases/VA/va08/dut.sv v11u262repro/cases/VA/va10/dut.sv
 
 ### `genFnFormalBoundKeepsRef632`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: r11u632repro (verified by v11u632repro)
 - switches: R11U632_GENFNFORMAL_OFF R11U632_GENPSBOUND_OFF R11U632_NOSWALLOW_OFF
 - source: src/TypeEmit.cpp(2)
@@ -13951,7 +13951,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): none
 
 ### `genPselGenLocalAbstain632v`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: - (verified by v11u632repro)
 - switches: R11U632_OFF R11V632_GENLOCAL_OFF R11V632_IPSSPAN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13959,7 +13959,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): v11u632repro/cases/F/f02_genif_task/dut.sv? v11u632repro/cases/F/f04_genif_localparam/dut.sv? v11u632repro/cases/F/f09_typedef_formal/dut.sv? v11u632repro/cases/F/f10_iface_genfor/dut.sv? v11u632repro/cases/F/f11_pkg_qualified/dut.sv? v11u632repro/cases/F/f12_imported/dut.sv? v11u632repro/cases/F/f14_unpacked_formal/dut.sv? v11u632repro/cases/F/f18_formal_and_local/dut.sv? v11u632repro/cases/F/f20_ref_formal/dut.sv? v11u632repro/cases/F2/f26_iface_genif_else_nodir/dut.sv? v11u632repro/cases/F2/f27_genif_formal_halfwidth_local/dut.sv? v11u632repro/cases/G/g03_top_both_bare/dut.sv? v11u632repro/cases/G/g07_genif_gen_localparam/dut.sv? v11u632repro/cases/G/g08_genif_pkg_qualified/dut.sv? v11u632repro/cases/G/g13_genif_psel_in_concat/dut.sv? v11u632repro/cases/G/g15_genif_hex_literal_op/dut.sv? v11u632repro/cases/G/g19_genif_inst_array/dut.sv? v11u632repro/cases/K/k01_genif_local_op/dut.sv? v11u632repro/cases/K/k02_genfor_local_from_genvar/dut.sv? v11u632repro/cases/K/k03_genif_local_and_module_param/dut.sv? v11u632repro/cases/K/k04_genif_shadow_bare/dut.sv? v11u632repro/cases/K/k05_genfor_genvar_block_localparam/dut.sv? v11u632repro/cases/W/w13_funccall_later/dut.sv? v11u632repro/cases/W/w17_literal_in_concat_x/dut.sv? v11u632repro/cases/W/w18_string_in_concat/dut.sv? v11u632repro/cases/W/w21_three_deep_multi/dut.sv? v11u632repro/cases/W/w22_inst_array/dut.sv? v11u632repro/cases/W/w23_ifc_inst_concat/dut.sv? v11u632repro/cases/W/w24_udp_concat/dut.sv? v11u632repro/cases/W/w25_gate_concat/dut.sv? v11u632repro/cases/W/w27_bitsel_param_index/dut.sv? v11u632repro/cases/W/w28_hier_elem/dut.sv? v11u632repro/cases/W2/w31_funccall_named_ctl/dut.sv? v11u632repro/cases/X/x01_d2_two/dut.sv? v11u632repro/cases/X/x02_d3_two/dut.sv? v11u632repro/cases/X/x03_d2_one/dut.sv? v11u632repro/cases/X/x07_d2_two_bitsel/dut.sv? v11u632repro/cases/X/x09_d2_three/dut.sv? v11u632repro/cases/Y/y02_d2_one_first/dut.sv? v11u632repro/cases/Y/y04_d1_first_concat_alone/dut.sv? v11u632repro/landing/f01_formal_two_params/dut.sv? v11u632repro/landing/f02_formal_ascending/dut.sv? v11u632repro/landing/f03_formal_signed/dut.sv? v11u632repro/landing/f04_formal_localparam/dut.sv? v11u632repro/landing/f05_formal_pkg_qualified/dut.sv? v11u632repro/landing/f06_formal_and_body_local/dut.sv? v11u632repro/landing/f07_formal_literal_range/dut.sv? v11u632repro/landing/f08_genfor_formal/dut.sv? v11u632repro/landing/g01_both_bounds_params/dut.sv? v11u632repro/landing/g02_bound_localparam_of_param/dut.sv? v11u632repro/landing/g03_bound_pkg_qualified/dut.sv? v11u632repro/landing/g04_bound_imported/dut.sv? v11u632repro/landing/g05_bound_literal/dut.sv? v11u632repro/landing/g06_child_override_in_gen/dut.sv? v11u632repro/landing/g07_bound_op_with_literal/dut.sv? v11u632repro/landing/g08_two_children_uniquified/dut.sv? v11u632repro/landing/g09_nested_gen_and_top/dut.sv? v11u632repro/landing/s01_literal_sized_in_concat/dut.sv? v11u632repro/landing/s02_literal_xdigit_in_concat/dut.sv? v11u632repro/landing/s03_string_in_concat/dut.sv? v11u632repro/landing/s04_output_concat_first/dut.sv? v11u632repro/landing/s05_param_child_override/dut.sv? v11u632repro/landing/s06_param_child_positional/dut.sv? v11u632repro/landing/s07_concat_of_params/dut.sv? v11u632repro/landing/s08_replication_first/dut.sv? v11u632repro/landing/s09_concat_with_pkgless_cast/dut.sv? v11u632repro/landing/s10_non_ansi_looking_two_concats/dut.sv? v11u632repro/landing/s11_instance_array/dut.sv? v11u632repro/landing/s12_udp_instance/dut.sv? v11u632repro/landing/s13_two_instances_one_named/dut.sv? v11u632repro/landing/x629_gen_outer/dut.sv? v11u632repro/landing/x629_gen_shadow/dut.sv?
 
 ### `genPselUnreachedCopyDrop632v`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: - (verified by v11u632repro)
 - switches: R11U632_OFF R11V632_UNREACHREF_OFF
 - source: src/ModuleEmit.cpp(3) uhdm_main.cpp(2)
@@ -32692,7 +32692,7 @@ laws with cases in the gate: 3021.
 - also mentioned by: r11u185verify r11u305repro r11u311repro
 
 ### `udpIdxPselWholeSpan632v`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: - (verified by v11u632repro)
 - switches: R11U632_OFF R11V632_GENLOCAL_OFF R11V632_IPSSPAN_OFF R11V632_NESTHEAD_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -32718,7 +32718,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): none
 
 ### `udpNestHeadAbstain632v`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: - (verified by v11u632repro)
 - switches: R11U632_OFF R11V632_IPSSPAN_OFF R11V632_NESTHEAD_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -32761,7 +32761,7 @@ laws with cases in the gate: 3021.
 - cases in the evidence (tools/probe/): r10svs11repro/c1_childkind.sv r10svs11repro/c2_udpshape.sv r10svs11repro/c3_ifacearray.sv r10svs11repro/v1_gaps.sv r10svs11repro/v2_gaps2.sv
 
 ### `udpSwallowGone632`
-- commits: none on this branch
+- commits: 5d5f1131b
 - pass: r11u632repro (verified by v11u632repro)
 - switches: R11U632_NOSWALLOW_OFF
 - source: src/ModuleEmit.cpp(2)
