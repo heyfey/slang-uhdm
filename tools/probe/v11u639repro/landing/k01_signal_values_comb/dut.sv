@@ -1,0 +1,4 @@
+typedef struct packed { logic [3:0] a; logic [3:0] b; } l2_t;
+module dut (input logic [3:0] x, input logic [3:0] y, output l2_t o);
+  always_comb o = l2_t'{a: x, b: y};
+endmodule

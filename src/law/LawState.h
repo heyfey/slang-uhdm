@@ -1991,4 +1991,13 @@ inline std::set<const void*>& ifacePortShared633() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 639
+// § castPatternUnderCastOp639 (r11u639, R11U639_CASTPAT_OFF) — set while the
+// pattern under a cast is emitted, read and cleared by the pattern it names
+// (ExprEmit.cpp): a re-emitted (elaborated) pattern keeps its tags there.
+inline bool& castPatKeepTags639() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

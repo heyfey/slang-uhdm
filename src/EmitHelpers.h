@@ -110,6 +110,154 @@ inline ConstantValue tryEval557(const ASTContext& cx, const Expression& e) {
 // types v12.1 used), the count is the syntax's count bound again. Abstains
 // (returns the expansion) when the count is not a literal, since a literal
 // binds the same in any scope and anything else needs the declaring scope.
+// § castPatternUnderCastOp639 (r11u639) — the pattern a cast `T'{...}` is
+// written as in an EXPRESSION context (law text at its site in ExprEmit.cpp):
+// 1 a keyed pattern (StructuredAssignmentPattern syntax), 2 a positional one
+// (SimpleAssignmentPattern syntax), 0 otherwise — no cast, a replicated
+// pattern, or a cast under a parameter declaration or a parameter override
+// (Surelog's `paConstant_cast`, and the override fold's ground).
+// The pattern's syntax, read through the parentheses a parenthesized cast
+// is bound from (`(T'{...})`, the syntax § castPatTagKeyLocThroughParens302
+// reads through too).
+inline const syntax::AssignmentPatternExpressionSyntax* castPatSyn639(const Expression& e) {
+    const syntax::SyntaxNode* n = e.syntax;
+    while (n && n->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        n = n->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    if (!n || n->kind != syntax::SyntaxKind::AssignmentPatternExpression)
+        return nullptr;
+    return &n->as<syntax::AssignmentPatternExpressionSyntax>();
+}
+
+inline int castPatExprCtx639(const Expression& e) {
+    if ((e.kind != ExpressionKind::StructuredAssignmentPattern &&
+         e.kind != ExpressionKind::SimpleAssignmentPattern) ||
+        !e.type || !castPatSyn639(e))
+        return 0;
+    auto& aps = *castPatSyn639(e);
+    if (!aps.type || !aps.pattern)
+        return 0;
+    int k = aps.pattern->kind == syntax::SyntaxKind::StructuredAssignmentPattern ? 1
+            : aps.pattern->kind == syntax::SyntaxKind::SimpleAssignmentPattern  ? 2
+                                                                                 : 0;
+    if ((k == 1) != (e.kind == ExpressionKind::StructuredAssignmentPattern))
+        return 0;
+    for (const syntax::SyntaxNode* n = aps.parent; n; n = n->parent)
+        if (n->kind == syntax::SyntaxKind::ParameterDeclaration ||
+            n->kind == syntax::SyntaxKind::TypeParameterDeclaration ||
+            n->kind == syntax::SyntaxKind::ParameterValueAssignment)
+            return 0;
+    // § castPatAbstain639v (v11u639, R11V639_ABSTAIN_OFF) — three casts
+    // Surelog does not write as the cast tree, where the law wrote it:
+    // - a key spelled as a keyword type (`T'{int: 7, default: '0}`):
+    //   golden an unsupported_expr (v11u639 cases V v47 against the same
+    //   key written through a typedef name, v48, which is the cast tree);
+    // - a cast type written `type(e)'{...}`: golden an unsupported_expr
+    //   (v52 against `T'{...}`, v52b);
+    // - a cast to a TYPE PARAMETER (`T'{...}`, `parameter type T`): golden
+    //   the cast tree with the cast's reference named by the parameter, which
+    //   the law does not write; the expression arm already abstained there
+    //   (no typespec found), the continuous assignment's arms did not
+    //   (v23, v55: an object neither golden nor the base has).
+    static const bool abst639v = fixOn(639, "R11V639_ABSTAIN_OFF");
+    if (abst639v) {
+        if (aps.type->kind == syntax::SyntaxKind::TypeReference)
+            return 0;
+        if (k == 1)
+            for (auto* it : aps.pattern->as<syntax::StructuredAssignmentPatternSyntax>().items)
+                if (it && syntax::DataTypeSyntax::isKind(it->key->kind) &&
+                    it->key->kind != syntax::SyntaxKind::NamedType)
+                    return 0;
+        if (e.type->kind == SymbolKind::TypeAlias)
+            if (auto* sc = e.type->getParentScope()) {
+                if (auto* sym = sc->find(std::string(e.type->name));
+                    sym && sym->kind == SymbolKind::TypeParameter &&
+                    &sym->as<TypeParameterSymbol>().getTypeAlias() == e.type)
+                    return 0;
+                // - a typedef of a CLASS (`C::cs_t'{...}`): golden types the
+                //   cast and the pattern with an unsupported_typespec
+                //   `C::cs_t` (v50 against a package typedef, v63); the
+                //   expression arm found no typespec on the definition and
+                //   the class's struct on the instance, the views disagreed.
+                if (sc->asSymbol().kind == SymbolKind::ClassType ||
+                    sc->asSymbol().kind == SymbolKind::GenericClassDef)
+                    return 0;
+            }
+    }
+    return k;
+}
+
+// § castPatInstallAbstain639v (v11u639, R11V639_INSTALL_OFF) — a KEYED
+// pattern under a cast to a vector type (an integral type that is not a
+// struct, a union or a predefined integer type) whose holder is one the
+// adjuster installs a reduced result into (an operation, a select, a return,
+// a case item): golden's elaborated view holds the installed constant
+// (v11u639 cases H h01 h02 h05 h06 h07 h14 h18 h19 elaborated, `UINT:255`
+// at the cast's span) and its file nothing else, while ours kept the cast
+// subtree and the adjuster's intermediates as objects attached nowhere (this
+// exporter saves without Surelog's garbage collection).  The law abstains
+// there; the cell stays the base's (a named residue).
+inline bool castPatVecKeyed639(const Expression& e) {
+    if (e.kind != ExpressionKind::StructuredAssignmentPattern || !e.type ||
+        !fixOn(639, "R11V639_INSTALL_OFF"))
+        return false;
+    auto& ct = e.type->getCanonicalType();
+    return ct.isIntegral() && !ct.isStruct() && !ct.isUnion() &&
+           ct.kind != SymbolKind::PredefinedIntegerType;
+}
+inline bool castPatInstallHolder639(const UHDM::BaseClass* p) {
+    if (!p)
+        return false;
+    switch (p->UhdmType()) {
+        case UHDM::uhdmoperation:
+        case UHDM::uhdmindexed_part_select:
+        case UHDM::uhdmpart_select:
+        case UHDM::uhdmbit_select:
+        case UHDM::uhdmreturn_stmt:
+        case UHDM::uhdmcase_stmt:
+        case UHDM::uhdmcase_item:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// § castPatTsKnown639v (v11u639, R11V639_TSKNOWN_OFF) — the continuous
+// assignment's arms of § castPatternUnderCastOp639 act only where the
+// expression arm finds the cast's typespec (the same lookup: a package or
+// compilation-unit typedef, a typedef the exporter wrote, a predefined
+// integer type).  Where it finds none it abstains and the pattern stays the
+// base's, so the assignment must too (golden v11u639 V v50 `C::cs_t'{..}` a
+// class typedef: the arms alone left an object neither golden nor the base
+// has).
+template <class PkgMap, class TdMap>
+inline bool castPatTsKnown639(const Expression& e, const PkgMap& pkgTop, const TdMap& td) {
+    static const bool on = fixOn(639, "R11V639_TSKNOWN_OFF");
+    if (!on)
+        return true;
+    if (!e.type)
+        return false;
+    if (pkgTop.count((const void*)(const Symbol*)&e.type->getCanonicalType()))
+        return true;
+    if (e.type->kind == SymbolKind::TypeAlias) {
+        if (pkgTop.count((const void*)&e.type->as<TypeAliasType>()))
+            return true;
+        if (td.count((const Symbol*)e.type))
+            return true;
+    }
+    if (e.type->kind == SymbolKind::PredefinedIntegerType)
+        switch (e.type->as<PredefinedIntegerType>().integerKind) {
+            case PredefinedIntegerType::Integer:
+            case PredefinedIntegerType::Int:
+            case PredefinedIntegerType::ShortInt:
+            case PredefinedIntegerType::LongInt:
+            case PredefinedIntegerType::Byte:
+                return true;
+            default:
+                break;
+        }
+    return false;
+}
+
 inline const Expression& repPat557(Compilation& comp, const Expression& e) {
     static const bool on = lawOn(557, "R11U557_REPSTRUCT_OFF");
     if (!on || e.kind != ExpressionKind::SimpleAssignmentPattern || !e.syntax ||

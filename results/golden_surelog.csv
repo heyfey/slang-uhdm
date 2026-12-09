@@ -221,8 +221,8 @@ CaseFullElab,default,CMP_EQUAL,,,equal
 CaseFullElab,testflags,CMP_EQUAL,,,equal
 CaseInside,default,SLANG_REJECT,third_party/Surelog/tests/CaseInside/top.sv:15:27: error: use of undeclared identifier 'dmi_req_i',,
 CaseInside,testflags,SLANG_REJECT,third_party/Surelog/tests/CaseInside/top.sv:15:27: error: use of undeclared identifier 'dmi_req_i',,
-CastAssignmentPattern,default,CMP_NOTEQUAL,decompile:,,
-CastAssignmentPattern,testflags,CMP_NOTEQUAL,decompile:,,
+CastAssignmentPattern,default,CMP_EQUAL,,,equal
+CastAssignmentPattern,testflags,CMP_EQUAL,,,equal
 CastEnum,default,SLANG_REJECT,third_party/Surelog/tests/CastEnum/dut.sv:15:33: error: use of undeclared identifier 'dmi_req_i',,
 CastEnum,testflags,SLANG_REJECT,third_party/Surelog/tests/CastEnum/dut.sv:15:33: error: use of undeclared identifier 'dmi_req_i',,
 CastPartSelect,default,SLANG_REJECT,third_party/Surelog/tests/CastPartSelect/dut.sv:5:39: error: use of undeclared identifier 'CSR_MSTATUS',,

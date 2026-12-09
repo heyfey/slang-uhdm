@@ -24,6 +24,8 @@
 #include <algorithm>
 #include <uhdm/UhdmAdjuster.h>
 #include <uhdm/UhdmLint.h>
+#include <uhdm/UhdmListener.h>
+#include <unordered_set>
 #include <uhdm/uhdm.h>
 
 #include "slang/ast/Compilation.h"
@@ -1540,9 +1542,88 @@ static int realMain(int argc, char** argv) {
             // § elabCloneFullNameUnstored137 — before the listener clones
             // (law and decode at the function).
             elabCloneFullNameUnstored137(design, serializer);
+            // § castPatIndexCloneCollected639v (v11u639, R11V639_IDXGC_OFF)
+            // -- the elaborator's bit_select clone reduces the select's index
+            // to bind the selected element (UHDM classes.py, bit_select
+            // DeepCopy: `eval.reduceExpr(VpiIndex(), ...)`); a cast written
+            // over a typed pattern in that index (§ castPatternUnderCastOp639)
+            // reaches ExprEval's vpiCastOp arm, which folds the pattern
+            // against its typespec (foldPatternToConstant) and, when the cast
+            // reduces, mints its result too.  The value only names the bound
+            // element; what was minted is attached nowhere.  Surelog saves
+            // with its garbage collection on (CommandLineParser m_gc(true)),
+            // which drops it; this exporter saves without it.  So when such a
+            // cast exists, what the elaborator created and attached nowhere,
+            // with what hangs below it, leaves the serializer (golden v11u639
+            // V v26, I i01 i03 i04 struct, i05 int keyed, i06 vector
+            // positional, elaborated: no `constant ^-`).  Every other design
+            // keeps the base's bytes.
+            std::unordered_set<const UHDM::any*> preIdx639v;
+            bool idxGc639v = false;
+            if (slang_uhdm::lawOn(639, "R11U639_CASTPAT_OFF") &&
+                slang_uhdm::fixOn(639, "R11V639_IDXGC_OFF")) {
+                serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                    if (idxGc639v)
+                        return;
+                    auto* c = (UHDM::operation*)k;
+                    if (c->VpiOpType() != vpiCastOp || !c->Operands() ||
+                        c->Operands()->size() != 1 || !c->Typespec())
+                        return;
+                    auto* p = c->Operands()->at(0);
+                    if (!p || p->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    const int pt = ((UHDM::operation*)p)->VpiOpType();
+                    if (pt != vpiAssignmentPatternOp && pt != vpiConcatOp)
+                        return;
+                    const UHDM::any* below = c;
+                    const UHDM::any* up = c->VpiParent();
+                    for (int d = 0; up && d < 16; d++) {
+                        if (up->UhdmType() == UHDM::uhdmbit_select) {
+                            if (((const UHDM::bit_select*)up)->VpiIndex() == below)
+                                idxGc639v = true;
+                            return;
+                        }
+                        if (up->UhdmType() != UHDM::uhdmoperation)
+                            return;
+                        below = up;
+                        up = up->VpiParent();
+                    }
+                });
+                if (idxGc639v)
+                    for (auto& kv : serializer.AllObjects())
+                        preIdx639v.insert((const UHDM::any*)kv.first);
+            }
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
+            if (idxGc639v) {
+                struct Reach639v final : public UHDM::UhdmListener {};
+                Reach639v reach639v;
+                reach639v.listenDesign(design);
+                const auto& seen639v = reach639v.getVisited();
+                std::vector<const UHDM::any*> fresh639v;
+                for (auto& kv : serializer.AllObjects()) {
+                    auto* o = (const UHDM::any*)kv.first;
+                    if (o && !preIdx639v.count(o) && !seen639v.count(o))
+                        fresh639v.push_back(o);
+                }
+                // an unreached new object whose parent chain ends unparented
+                // among the unreached new objects
+                std::unordered_set<const UHDM::any*> fs639v(fresh639v.begin(), fresh639v.end());
+                std::vector<UHDM::any*> drop639v;
+                for (auto* o : fresh639v) {
+                    const UHDM::any* r = o;
+                    while (r->VpiParent() && fs639v.count(r->VpiParent()))
+                        r = r->VpiParent();
+                    if (!r->VpiParent())
+                        drop639v.push_back((UHDM::any*)o);
+                }
+                for (auto* o : drop639v)
+                    slang_uhdm::lawTrace(639, "§ castPatIndexCloneCollected639v",
+                                         UHDM::UhdmName(o->UhdmType()));
+                for (auto* o : drop639v)
+                    serializer.Erase(o);
+            }
             // § defNetTpPatKeepsActual275v (v11u275, law and decode at
             // UhdmExporter's defNetTpDimLastInstPat275).  Switch
             // R11V275_KEEPACTUAL_OFF.
@@ -1711,8 +1792,85 @@ static int realMain(int argc, char** argv) {
                     pre617.insert((const UHDM::any*)kv.first);
                 copyTree617(t0617);
             }
+            // § castPatternUnderCastOp639 (r11u639) — the adjuster reduces
+            // the cast written over a typed pattern: ExprEval's vpiCastOp arm
+            // first folds the pattern against ITS typespec
+            // (foldPatternToConstant, UHDM ExprEval.cpp), minting a constant
+            // (or, for a keyed pattern against a predefined integer type, a
+            // logic_typespec, a range and two constants) before it learns the
+            // cast does not reduce: a target other than an integer, bit, logic
+            // or enum typespec (a struct, a union, an array, a byte) has no
+            // arm, and a keyed pattern never folds against an integer type; or
+            // it folds and has no holder to install the result in (a cast
+            // under an assignment: golden r11u639 c43).  What it minted is
+            // attached nowhere; Surelog's save collects it
+            // (CommandLineParser m_gc(true)), this exporter's does not (golden
+            // r11u639 c03, c13 elaborated: no constant ^-).  For exactly those
+            // casts the pattern's typespec reference is held back while the
+            // adjuster runs, so nothing is minted; nothing else reads it there
+            // and the reference is put back unchanged.  Switch
+            // R11U639_CASTPAT_OFF.
+            std::vector<std::pair<UHDM::operation*, UHDM::ref_typespec*>> held639;
+            if (slang_uhdm::lawOn(639, "R11U639_CASTPAT_OFF")) {
+                serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                    auto* c = (UHDM::operation*)k;
+                    if (c->VpiOpType() != vpiCastOp || !c->Operands() ||
+                        c->Operands()->size() != 1 || !c->Typespec() ||
+                        !c->Typespec()->Actual_typespec())
+                        return;
+                    auto* p = c->Operands()->at(0);
+                    if (!p || p->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    auto* po = (UHDM::operation*)p;
+                    if (po->VpiOpType() != vpiAssignmentPatternOp || !po->Typespec())
+                        return;
+                    const auto tk = c->Typespec()->Actual_typespec()->UhdmType();
+                    bool allTagged = po->Operands() && !po->Operands()->empty();
+                    if (po->Operands())
+                        for (auto* o : *po->Operands())
+                            if (!o || o->UhdmType() != UHDM::uhdmtagged_pattern)
+                                allTagged = false;
+                    const bool intLike = tk == UHDM::uhdmint_typespec ||
+                                         tk == UHDM::uhdminteger_typespec ||
+                                         tk == UHDM::uhdmshort_int_typespec ||
+                                         tk == UHDM::uhdmlong_int_typespec;
+                    const bool noArm = !intLike && tk != UHDM::uhdmbit_typespec &&
+                                       tk != UHDM::uhdmlogic_typespec &&
+                                       tk != UHDM::uhdmenum_typespec;
+                    const bool intKeyed = allTagged && intLike;
+                    // (updateParentWithReducedExpression installs a result
+                    // only under these holders; under any other — an
+                    // assignment — what a foldable cast mints is dropped too)
+                    const auto pk = c->VpiParent() ? c->VpiParent()->UhdmType()
+                                                   : UHDM::uhdmdesign;
+                    const bool installs = pk == UHDM::uhdmoperation ||
+                                          pk == UHDM::uhdmcont_assign ||
+                                          pk == UHDM::uhdmindexed_part_select ||
+                                          pk == UHDM::uhdmpart_select ||
+                                          pk == UHDM::uhdmbit_select ||
+                                          pk == UHDM::uhdmreturn_stmt ||
+                                          pk == UHDM::uhdmcase_stmt ||
+                                          pk == UHDM::uhdmcase_item;
+                    // § castPatHoldCa639v (v11u639, R11V639_HOLDCA_OFF) — a
+                    // cast the law leaves under an elaborated continuous
+                    // assignment is one whose reduction fails (§
+                    // castPatVecFold639v: the reducing ones are written
+                    // folded there), so nothing is installed and what the
+                    // adjuster mints for it is attached nowhere (golden
+                    // v11u639 F f02 a 2-state target: no constant ^-).
+                    static const bool holdCa639v =
+                        slang_uhdm::fixOn(639, "R11V639_HOLDCA_OFF");
+                    if (!noArm && !intKeyed && installs &&
+                        !(holdCa639v && pk == UHDM::uhdmcont_assign))
+                        return;
+                    held639.push_back({po, po->Typespec()});
+                    po->Typespec(nullptr);
+                });
+            }
             UHDM::UhdmAdjuster adjuster(&serializer, design);
             adjuster.listenDesigns(designs);
+            for (auto& h : held639)
+                h.first->Typespec(h.second);
             if (adjGc617) {
                 auto inCopy617 = [](const UHDM::any* o) {
                     if (o->VpiLineNo() == 0)

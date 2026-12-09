@@ -30747,10 +30747,48 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                     if (auto* d636 = defObj636(rx->Actual_group()))
                                         rx->Actual_group(d636);
                                 }
-                                else if (x->UhdmType() == UHDM::uhdmoperation)
+                                else if (x->UhdmType() == UHDM::uhdmoperation) {
+                                    // § castPatCallArgByPort639v (v11u639,
+                                    // R11V639_CALLARGPAT_OFF) — the pattern of
+                                    // § castPatternUnderCastOp639 under a cast
+                                    // argument is compiled under the formal
+                                    // too: its typespec reference, every key's
+                                    // and the values' references are named
+                                    // through it (golden v11u639 V v38b
+                                    // `.i(fix(T'{hdr: x, ..}))` work@dut.u.i,
+                                    // work@dut.u.i.x), as the cast's own is.
+                                    auto* xo639 = (UHDM::operation*)x;
+                                    if (xo639->VpiOpType() == vpiAssignmentPatternOp &&
+                                        xo639->VpiParent() &&
+                                        xo639->VpiParent()->UhdmType() ==
+                                            UHDM::uhdmoperation &&
+                                        ((const UHDM::operation*)xo639->VpiParent())
+                                                ->VpiOpType() == vpiCastOp &&
+                                        lawOn(639, "R11U639_CASTPAT_OFF") &&
+                                        fixOn(639, "R11V639_CALLARGPAT_OFF")) {
+                                        const std::string nm639 =
+                                            argPfx.substr(0, argPfx.size() - 1);
+                                        lawTrace(639, "§ castPatCallArgByPort639v", nm639);
+                                        if (auto* rp639 = xo639->Typespec())
+                                            rp639->VpiFullName(nm639);
+                                        if (auto* ox = xo639->Operands())
+                                            for (auto* y : *ox) {
+                                                if (y && y->UhdmType() ==
+                                                             UHDM::uhdmtagged_pattern) {
+                                                    auto* tp639 = (UHDM::tagged_pattern*)y;
+                                                    if (auto* tr639 = tp639->Typespec())
+                                                        tr639->VpiFullName(nm639);
+                                                    opRefs636((UHDM::any*)tp639->Pattern());
+                                                    continue;
+                                                }
+                                                opRefs636(y);
+                                            }
+                                        return;
+                                    }
                                     if (auto* ox = ((UHDM::operation*)x)->Operands())
                                         for (auto* y : *ox)
                                             opRefs636(y);
+                                }
                             };
                         // the written arguments, for a reference the emitter
                         // left unbound (matched by position)
@@ -31509,11 +31547,43 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                                              want193);
                                                 }
                                             }
+                                        // § castPatternUnderCastOp639 — the
+                                        // pattern under a cast, its keys and
+                                        // its values are compiled under the
+                                        // formal too: the pattern's and every
+                                        // key's typespec reference are named
+                                        // like the cast's, and a value's
+                                        // references through the formal
+                                        // (golden r11u639 c26 `.i(T'{a: x,
+                                        // ..})` work@dut.u.i, work@dut.u.i.x).
+                                        bool pat639 =
+                                            on193->VpiOpType() == vpiAssignmentPatternOp &&
+                                            on193->VpiParent() &&
+                                            on193->VpiParent()->UhdmType() ==
+                                                UHDM::uhdmoperation &&
+                                            ((const UHDM::operation*)on193->VpiParent())
+                                                    ->VpiOpType() == vpiCastOp &&
+                                            lawOn(639, "R11U639_CASTPAT_OFF");
+                                        if (pat639 && on193->Typespec())
+                                            on193->Typespec()->VpiFullName(castTsName193);
                                         if (auto* os139 =
                                                 ((UHDM::operation*)n139)
                                                     ->Operands())
-                                            for (auto* o139 : *os139)
+                                            for (auto* o139 : *os139) {
+                                                if (pat639 && o139 &&
+                                                    o139->UhdmType() ==
+                                                        UHDM::uhdmtagged_pattern) {
+                                                    auto* tp639 = (UHDM::tagged_pattern*)o139;
+                                                    if (tp639->Typespec())
+                                                        tp639->Typespec()->VpiFullName(
+                                                            castTsName193);
+                                                    lawTrace(639, "§ castPatternUnderCastOp639 conn",
+                                                             castTsName193);
+                                                    walk139((UHDM::any*)tp639->Pattern());
+                                                    continue;
+                                                }
                                                 walk139(o139);
+                                            }
                                         return;
                                     }
                                     if (sysArg193 &&
@@ -61146,11 +61216,19 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A STRUCTURED assignment-pattern RHS re-emits EXPANDED in the elab
         // view: op75 with one per-field value constant (field width, UINT,
         // located at the source value token — the default's token repeats).
+        // § castPatternUnderCastOp639: a pattern under a cast stays the
+        // cast's tree in the elaborated view (re-emitted below).
+        // § castPatTsKnown639v (v11u639, R11V639_TSKNOWN_OFF; law at
+        // castPatTsKnown639, EmitHelpers.h): only when the law's ExprEmit
+        // site finds the target's typespec too.
         if (!rhs && topView &&
             stripImplicitConv(ae.right()).kind ==
                 ExpressionKind::StructuredAssignmentPattern &&
             stripImplicitConv(ae.right()).type &&
-            stripImplicitConv(ae.right()).type->getCanonicalType().isStruct()) {
+            stripImplicitConv(ae.right()).type->getCanonicalType().isStruct() &&
+            !(castPatExprCtx639(stripImplicitConv(ae.right())) &&
+              castPatTsKnown639(stripImplicitConv(ae.right()), pkgTopTypedefTs, typedefTs) &&
+              lawOn(639, "R11U639_CASTPAT_OFF"))) {
             auto& ap = stripImplicitConv(ae.right())
                            .as<StructuredAssignmentPatternExpression>();
             auto* op = s.MakeOperation();
@@ -61227,6 +61305,49 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // unary-MINUS / binary-SUBTRACT over params fold to a loc-less
         // signed INT at the UNCONVERTED value, sized to the LHS width.
         bool skipGeneralFold = false;
+        // § castPatternUnderCastOp639: the elaborated cont_assign keeps the
+        // cast's tree when ExprEval's cast arm cannot reduce it (a struct or
+        // union target, golden r11u639 c02, c10; a keyed pattern under a
+        // predefined integer type); a vector or enum target reduces (c41).
+        bool castPatFold639 = false;
+        bool castPatRhs639 = false;
+        bool castPatBit639 = false;
+        if (topView && castPatExprCtx639(stripImplicitConv(ae.right())) &&
+            castPatTsKnown639(stripImplicitConv(ae.right()), pkgTopTypedefTs, typedefTs) &&
+            lawOn(639, "R11U639_CASTPAT_OFF")) {
+            auto& ct639 = stripImplicitConv(ae.right()).type->getCanonicalType();
+            castPatFold639 = ct639.isIntegral() && !ct639.isStruct() && !ct639.isUnion() &&
+                             ct639.kind != SymbolKind::PredefinedIntegerType;
+            castPatRhs639 = !castPatFold639;
+            // § castPatVecFold639v (v11u639, R11V639_VECFOLD_OFF) — the
+            // vector targets that reduce are fewer: ExprEval folds a keyed
+            // pattern against the target only for an unsigned 4-state
+            // vector with a `default` key alone (golden v11u639 F f01 logic,
+            // f03 reg, f05 a packed array, f08 one bit, f20 a parameter
+            // value); a 2-state target (f02, f09), a signed one (f04) or an
+            // index key (f11) keeps the cast tree like a struct.  A
+            // positional pattern reduces (f06, f17 signed, f18), and against
+            // a 2-state target the cast arm's bit_typespec branch writes
+            // the value's low bit, one bit wide (f07 `BIN:0`, f19 `BIN:1`).
+            if (castPatFold639 && fixOn(639, "R11V639_VECFOLD_OFF")) {
+                auto& rx639 = stripImplicitConv(ae.right());
+                if (rx639.kind == ExpressionKind::StructuredAssignmentPattern) {
+                    auto& sp639 = rx639.as<StructuredAssignmentPatternExpression>();
+                    const bool onlyDefault639 =
+                        sp639.memberSetters.empty() && sp639.typeSetters.empty() &&
+                        sp639.indexSetters.empty() && sp639.defaultSetter;
+                    if (!ct639.isFourState() || ct639.isSigned() || !onlyDefault639)
+                        castPatFold639 = false;
+                }
+                else if (!ct639.isFourState())
+                    castPatBit639 = true;
+                castPatRhs639 = !castPatFold639;
+                lawTrace(639, "§ castPatVecFold639v",
+                         castPatFold639 ? (castPatBit639 ? "fold-bit" : "fold") : "tree");
+            }
+        }
+        if (castPatRhs639)
+            skipGeneralFold = true;
         // § memberLhsCastNoElabFold51 (r10earl51) — DIRECTION: BAIL (do not
         // fold; the operation we already know how to emit is the answer).
         //
@@ -62975,10 +63096,35 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 std::string v(c->VpiValue());
                 std::string digits =
                     v.find(':') != std::string::npos ? v.substr(v.find(':') + 1) : v;
+                if (castPatFold639 && v.compare(0, 5, "UINT:") == 0) {
+                    // § castPatternUnderCastOp639 — the cast is reduced by
+                    // writeCont_assign's operation leg: the value, unlocated
+                    // and unparented (golden r11u639 c41 `255`, UINT).
+                    if (castPatBit639) {
+                        // (§ castPatVecFold639v: the low bit, golden f07, f19)
+                        const bool odd639 =
+                            !digits.empty() && ((digits.back() - '0') & 1);
+                        c->VpiValue(std::string("BIN:") + (odd639 ? "1" : "0"));
+                        c->VpiDecompile("");
+                        c->VpiSize(1);
+                        c->VpiConstType(vpiBinaryConst);
+                    } else {
+                    c->VpiDecompile(digits);
+                    c->VpiSize(w);
+                    c->VpiConstType(vpiUIntConst);
+                    }
+                    c->VpiFile("");
+                    c->VpiLineNo(0);
+                    c->VpiColumnNo(0);
+                    c->VpiEndLineNo(0);
+                    c->VpiEndColumnNo(0);
+                    c->VpiParent(nullptr);
+                } else {
                 c->VpiDecompile(std::to_string(w) + "'d" + digits);
                 c->VpiSize(w);
                 c->VpiConstType(0);
                 setLoc(c, rc.sourceRange);
+                }
             }
         }
         // Sized/based literal RHS: the top-view cont_assign is fresh but its
@@ -63348,7 +63494,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             if (topView) {
                 auto& rc9 = stripImplicitConv(ae.right());
                 const bool patRhs9 =
-                    rc9.kind == ExpressionKind::StructuredAssignmentPattern;
+                    rc9.kind == ExpressionKind::StructuredAssignmentPattern &&
+                    !castPatRhs639;
                 const bool condRhs9 = rc9.kind == ExpressionKind::ConditionalOp;
                 // The ELABORATED signal object carries the struct typespec
                 // (the def-view net for the same name has none), so the
@@ -63386,7 +63533,13 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             st9.push_back(&stripImplicitConv(c9.left()));
                             st9.push_back(&stripImplicitConv(c9.right()));
                         } else if (e9->kind ==
-                                   ExpressionKind::StructuredAssignmentPattern) {
+                                   ExpressionKind::StructuredAssignmentPattern &&
+                                   !(castPatExprCtx639(*e9) &&
+                                     castPatTsKnown639(*e9, pkgTopTypedefTs, typedefTs) &&
+                                     !castPatVecKeyed639(*e9) &&
+                                     lawOn(639, "R11U639_CASTPAT_OFF"))) {
+                            // (§ castPatternUnderCastOp639: an arm written as a
+                            // cast is no flatten carrier, golden c36)
                             caCondPatSet99.insert(e9);
                         }
                     }
@@ -63917,6 +64070,54 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     sm27.getLineNumber(sr27.start()), (int)bd27, wd27,
                     (int)ok27, cd27, sd27);
         }
+        // § castPatternUnderCastOp639: the elaborated cont_assign is the
+        // definition's tree cloned (clone_tree shares typespecs), so each key's
+        // string_typespec is the definition's object (golden c02, c32: one
+        // string_typespec per key in the whole database).
+        if (topView && rhs && defInfo && myIdx < defInfo->contAssigns.size() &&
+            defInfo->contAssigns[myIdx] && rhs != defInfo->contAssigns[myIdx]->Rhs() &&
+            lawOn(639, "R11U639_CASTPAT_OFF")) {
+            // The two trees are walked side by side (a cast, a pattern under
+            // it, an operation over casts: golden c36 `s ? T'{..} : T'{..}`).
+            std::function<void(const UHDM::any*, const UHDM::any*, bool)> share639 =
+                [&](const UHDM::any* e, const UHDM::any* d, bool underCast) {
+                    if (!e || !d || e == d || e->UhdmType() != d->UhdmType())
+                        return;
+                    if (e->UhdmType() == UHDM::uhdmoperation) {
+                        auto* eo = (const UHDM::operation*)e;
+                        auto* dop = (const UHDM::operation*)d;
+                        if (eo->VpiOpType() != dop->VpiOpType() || !eo->Operands() ||
+                            !dop->Operands() ||
+                            eo->Operands()->size() != dop->Operands()->size())
+                            return;
+                        bool pat = underCast && eo->VpiOpType() == vpiAssignmentPatternOp;
+                        for (size_t i = 0; i < eo->Operands()->size(); i++) {
+                            auto* ei = eo->Operands()->at(i);
+                            auto* di = dop->Operands()->at(i);
+                            if (pat && ei && di &&
+                                ei->UhdmType() == UHDM::uhdmtagged_pattern &&
+                                di->UhdmType() == UHDM::uhdmtagged_pattern) {
+                                auto* er = ((UHDM::tagged_pattern*)ei)->Typespec();
+                                auto* dr = ((UHDM::tagged_pattern*)di)->Typespec();
+                                if (er && dr && er->Actual_typespec() &&
+                                    dr->Actual_typespec() &&
+                                    er->Actual_typespec() != dr->Actual_typespec() &&
+                                    er->Actual_typespec()->UhdmType() ==
+                                        UHDM::uhdmstring_typespec &&
+                                    dr->Actual_typespec()->UhdmType() ==
+                                        UHDM::uhdmstring_typespec) {
+                                    auto* gone = er->Actual_typespec();
+                                    er->Actual_typespec(dr->Actual_typespec());
+                                    s.Erase(gone);
+                                }
+                                continue;
+                            }
+                            share639(ei, di, eo->VpiOpType() == vpiCastOp);
+                        }
+                    }
+                };
+            share639(rhs, defInfo->contAssigns[myIdx]->Rhs(), false);
+        }
         if (rhs)
             ca->Rhs((UHDM::expr*)rhs);
         // A $signed/$unsigned sys_func_call carries a result typespec (= the
@@ -64031,7 +64232,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             bool unpackedArrLhs =
                 ae.left().type && ae.left().type->getCanonicalType().kind ==
                                       SymbolKind::FixedSizeUnpackedArrayType;
-            if (!nestedPat && !unpackedArrLhs &&
+            // (§ castPatternUnderCastOp639: a cast leaves none, golden c10)
+            if (!nestedPat && !unpackedArrLhs && !castPatRhs639 &&
                 (rc.kind == ExpressionKind::SimpleAssignmentPattern ||
                  rc.kind == ExpressionKind::StructuredAssignmentPattern)) {
                 auto* defCa = defInfo->contAssigns[myIdx];

@@ -29613,6 +29613,203 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         if (auto* a563 = res563(*expr.syntax, (int)letFrames563().size() - 1))
             return a563;
     }
+    // § castPatternUnderCastOp639 (r11u639, R11U639_CASTPAT_OFF) — AN
+    // ASSIGNMENT PATTERN WRITTEN UNDER A CAST IN AN EXPRESSION CONTEXT IS THE
+    // CAST OPERATION OVER THE PATTERN.  Surelog ff115a5c7e (#4184, in v1.95):
+    // CompileExpression.cpp:3371-3414, the `paCast` arm, routes a cast operand
+    // that parses as a Concatenation whose first child is an
+    // Array_member_label (a KEYED pattern: member, `default`, index or type
+    // key) to compileAssignmentPattern, and :3133-3150 stamps the cast's
+    // typespec on that vpiAssignmentPatternOp too.  So `T'{k: v, ...}` is
+    // operation(vpiCastOp, ref -> T) over operation(vpiAssignmentPatternOp,
+    // ref -> the same T) spanning `{ .. }` (the apostrophe belongs to the
+    // cast), its tagged patterns the bare pattern's; the `default` key's
+    // string_typespec has no location (populateCoreMembers on the key node
+    // the cast's parse tree does not hold).  A POSITIONAL `T'{a, b}` is not
+    // routed (the first child is an Expression): the cast is over a
+    // vpiConcatOp of the values spanning `{ .. }`, no typespec on the concat.
+    // Both trees stand in both views (nothing folds them).  A cast in a
+    // PARAMETER DECLARATION is `paConstant_cast` over a
+    // Constant_concatenation, which the routing does not test: the earlier
+    // laws castNamedPatternConcat / castDefaultPatternConcat keep it.
+    // Golden grid tools/probe/r11u639repro/cases (CA): always_comb,
+    // always_ff, continuous assignment, variable initializer, function
+    // return, generate block, interface, a child instantiated twice, a
+    // package typedef, an unpacked array with index keys, an `int` target.
+    // Abstains: a replicated `T'{n{v}}` (golden an unsupported_expr), a
+    // parameter OVERRIDE actual (ours folds it at the child's parameter: the
+    // override fold's ground), a cast target with no typespec object here.
+    // § castPatAbstain639v (v11u639, R11V639_ABSTAIN_OFF; law at
+    // castPatExprCtx639, EmitHelpers.h): a keyword-type key, a `type(...)`
+    // target, a type-parameter target, a class-scope typedef target abstain.
+    if (int k639 = 0;
+        (expr.kind == ExpressionKind::StructuredAssignmentPattern ||
+         expr.kind == ExpressionKind::SimpleAssignmentPattern) &&
+        castPatSyn639(expr) && castPatSyn639(expr)->type &&
+        lawOn(639, "R11U639_CASTPAT_OFF") && (k639 = castPatExprCtx639(expr), true)) {
+        auto& aps639 =
+            const_cast<syntax::AssignmentPatternExpressionSyntax&>(*castPatSyn639(expr));
+        bool constCtx639 = k639 == 0;
+        UHDM::typespec* ts639 = nullptr;
+        if (!constCtx639) {
+            if (auto t1 = pkgTopTypedefTs.find(
+                    (const Symbol*)&expr.type->getCanonicalType());
+                t1 != pkgTopTypedefTs.end())
+                ts639 = t1->second;
+            if (!ts639 && expr.type->kind == SymbolKind::TypeAlias) {
+                if (auto t2 = pkgTopTypedefTs.find(&expr.type->as<TypeAliasType>());
+                    t2 != pkgTopTypedefTs.end())
+                    ts639 = t2->second;
+                if (!ts639)
+                    if (auto t3 = typedefTs.find(expr.type); t3 != typedefTs.end())
+                        ts639 = t3->second;
+            }
+            if (!ts639 && expr.type->kind == SymbolKind::PredefinedIntegerType) {
+                auto& pit639 = expr.type->as<PredefinedIntegerType>();
+                switch (pit639.integerKind) {
+                    case PredefinedIntegerType::Integer:
+                        ts639 = s.MakeInteger_typespec();
+                        if (pit639.isSigned)
+                            ((UHDM::integer_typespec*)ts639)->VpiSigned(true);
+                        break;
+                    case PredefinedIntegerType::Int:
+                        ts639 = s.MakeInt_typespec();
+                        if (pit639.isSigned)
+                            ((UHDM::int_typespec*)ts639)->VpiSigned(true);
+                        break;
+                    case PredefinedIntegerType::ShortInt:
+                        ts639 = s.MakeShort_int_typespec();
+                        if (pit639.isSigned)
+                            ((UHDM::short_int_typespec*)ts639)->VpiSigned(true);
+                        break;
+                    case PredefinedIntegerType::LongInt:
+                        ts639 = s.MakeLong_int_typespec();
+                        if (pit639.isSigned)
+                            ((UHDM::long_int_typespec*)ts639)->VpiSigned(true);
+                        break;
+                    case PredefinedIntegerType::Byte:
+                        ts639 = s.MakeByte_typespec();
+                        if (pit639.isSigned)
+                            ((UHDM::byte_typespec*)ts639)->VpiSigned(true);
+                        break;
+                    default:
+                        break;
+                }
+                if (ts639) {
+                    setLoc(ts639, aps639.type->sourceRange());
+                    if (pkgScopeInst)
+                        ts639->Instance(pkgScopeInst);
+                }
+            }
+        }
+        // § castPatInstallAbstain639v (EmitHelpers.h)
+        if (ts639 && castPatVecKeyed639(expr) && castPatInstallHolder639(parent)) {
+            lawTrace(639, "§ castPatInstallAbstain639v", std::string(rawText(expr.sourceRange)));
+            ts639 = nullptr;
+        }
+        lawTrace(639, "§ castPatternUnderCastOp639",
+                 std::string(ts639 ? "fire " : (constCtx639 ? "abstain " : "abstain-ts ")) +
+                     std::string(rawText(expr.sourceRange)));
+        if (ts639) {
+            std::string pfx639 = prefix;
+            if (pfx639.size() >= 2 && pfx639.compare(pfx639.size() - 2, 2, "::") == 0)
+                pfx639.resize(pfx639.size() - 2);
+            auto mkRef639 = [&](UHDM::any* owner) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiFullName(pfx639);
+                rt->VpiParent(owner);
+                rt->Actual_typespec(ts639);
+                return rt;
+            };
+            auto* cop639 = s.MakeOperation();
+            cop639->VpiOpType(vpiCastOp);
+            cop639->VpiParent(parent);
+            setLoc(cop639, expr.sourceRange);
+            cop639->Typespec(mkRef639(cop639));
+            auto pr639 = aps639.pattern->sourceRange();
+            SourceRange inner639(pr639.start() + 1, pr639.end());
+            auto* ops639 = s.MakeAnyVec();
+            if (k639 == 2) {
+                auto* cat639 = s.MakeOperation();
+                cat639->VpiOpType(vpiConcatOp);
+                cat639->VpiParent(cop639);
+                setLoc(cat639, inner639);
+                auto* cops639 = s.MakeAnyVec();
+                for (auto el : expr.as<SimpleAssignmentPatternExpression>().elements())
+                    if (auto* e = emitExpr(*el, cat639, prefix, netMap)) {
+                        // a constant item has no parent (golden c06, c10 definition)
+                        // (the elaborated cont_assign's copy keeps it)
+                        if (e->UhdmType() == UHDM::uhdmconstant && contAssignView != 2)
+                            e->VpiParent(nullptr);
+                        cops639->push_back(e);
+                    }
+                cat639->Operands(cops639);
+                ops639->push_back(cat639);
+            }
+            else {
+                auto& me639 = const_cast<Expression&>(expr);
+                struct Restore639 {
+                    syntax::AssignmentPatternExpressionSyntax& syn;
+                    syntax::DataTypeSyntax* type;
+                    Expression& e;
+                    SourceRange range;
+                    const UHDM::typespec*& flat;
+                    const UHDM::typespec* flat0;
+                    ~Restore639() {
+                        syn.type = type;
+                        e.sourceRange = range;
+                        flat = flat0;
+                    }
+                } restore639{aps639, aps639.type, me639, me639.sourceRange, patFlatTs, patFlatTs};
+                aps639.type = nullptr;
+                me639.sourceRange = inner639;
+                patFlatTs = nullptr;
+                // The cast keeps its pattern's tags in the elaborated
+                // cont_assign as well: Surelog's writer flattens a pattern
+                // Rhs, not a cast (golden c02 elaborated: tagged_pattern).
+                castPatKeepTags639() = true;
+                auto* pat639 = emitExpr(expr, cop639, prefix, netMap);
+                castPatKeepTags639() = false;
+                if (pat639 && pat639->UhdmType() == UHDM::uhdmoperation &&
+                    ((UHDM::operation*)pat639)->VpiOpType() == vpiAssignmentPatternOp) {
+                    auto* po639 = (UHDM::operation*)pat639;
+                    po639->VpiParent(cop639);
+                    po639->Typespec(mkRef639(po639));
+                    if (auto* pops639 = po639->Operands())
+                        for (auto* o639 : *pops639) {
+                            if (o639->UhdmType() != UHDM::uhdmtagged_pattern)
+                                continue;
+                            // A value is parented at the pattern (a constant
+                            // at nothing: compileAssignmentPattern compiles
+                            // it without a parent); the elaborated
+                            // cont_assign's copy parents every value at its
+                            // tagged_pattern (golden c02, c31).
+                            if (auto* pv639 = (UHDM::any*)((UHDM::tagged_pattern*)o639)
+                                                  ->Pattern()) {
+                                if (contAssignView == 2)
+                                    pv639->VpiParent(o639);
+                                else if (pv639->UhdmType() == UHDM::uhdmconstant)
+                                    pv639->VpiParent(nullptr);
+                            }
+                            auto* tr639 = ((UHDM::tagged_pattern*)o639)->Typespec();
+                            auto* ta639 = tr639 ? tr639->Actual_typespec() : nullptr;
+                            if (ta639 && ta639->UhdmType() == UHDM::uhdmstring_typespec &&
+                                ta639->VpiName() == "default") {
+                                ta639->VpiFile("");
+                                ta639->VpiLineNo(0);
+                                ta639->VpiColumnNo(0);
+                                ta639->VpiEndLineNo(0);
+                                ta639->VpiEndColumnNo(0);
+                            }
+                        }
+                }
+                if (pat639)
+                    ops639->push_back(pat639);
+            }
+            cop639->Operands(ops639);
+            return cop639;
+        }
+    }
     // § repStructPatRebuild557 — a struct's replicated pattern is emitted from
     // the v12.1 node (EmitHelpers.h)
     if (auto& rp557 = repPat557(comp, expr); &rp557 != &expr) {
@@ -54448,6 +54645,21 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 pendingCallArgTs.push_back(
                                     {rt, ((UHDM::func_call*)fc)->Function(),
                                      argIdx});
+                            // § castPatStampRef639v (v11u639,
+                            // R11V639_STAMPREF_OFF) — the stamp replaces the
+                            // reference § castPatternUnderCastOp639 gave its
+                            // cast; the replaced one is attached nowhere
+                            // (v11u639 V v38b, v68: a ref_typespec neither
+                            // golden nor the base has).  It leaves with it.
+                            if (auto* old639 = r->Typespec();
+                                old639 && arg && a->UhdmType() == UHDM::uhdmoperation &&
+                                ((UHDM::operation*)a)->VpiOpType() == vpiCastOp &&
+                                castPatExprCtx639(stripImplicitConv(*arg)) &&
+                                lawOn(639, "R11U639_CASTPAT_OFF") &&
+                                fixOn(639, "R11V639_STAMPREF_OFF")) {
+                                lawTrace(639, "§ castPatStampRef639v", prefix);
+                                s.Erase(old639);
+                            }
                             r->Typespec(rt);
                             // § callArgParamCopyOwnTs246 (R11U246_PACOPYTS_OFF)
                             // — see noteCallArgCopyTs246.
@@ -64407,6 +64619,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             bool patFlatAdjust = this->patFlatAdjust;
             this->patFlatTs = nullptr;
             this->patFlatAdjust = false;
+            // § castPatternUnderCastOp639 — this pattern is a cast's (read once)
+            const bool keepTags639 = castPatKeepTags639();
+            castPatKeepTags639() = false;
             // § caTernaryArmPatternFlatten99 (r10earl99) — a pattern that the
             // cont_assign's CONDITIONAL chain carries is a flatten carrier with
             // the same target typespec and the same size-stamping pass; the set
@@ -65113,7 +65328,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 // Re-emitted (instance) patterns drop the tags: operands are
                 // the raw values, and the first one carries VpiSize.
-                if (reemitting) {
+                if (reemitting && !keepTags639) {
                     // ...and the package enum-literal substitution wins
                     // over the module BIN form here too.
                     if (pkgEnumFold6) {
@@ -66121,7 +66336,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // the tag survives verbatim (AssignRhsFlat).  A key whose class we
             // cannot name is dropped rather than guessed.
             for (auto& setter : ap.typeSetters) {
-                if (reemitting)
+                if (reemitting && !keepTags639)
                     break;
                 UHDM::typespec* kts9 = nullptr;
                 bool ksgn9 = setter.type->isSigned();
@@ -66221,7 +66436,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // Index setters ('{0:1, 3:1}): tagged_pattern with a string_typespec
             // tag named by the (source-text) index key.
             for (auto& setter : ap.indexSetters) {
-                if (reemitting) {
+                if (reemitting && !keepTags639) {
                     if (auto* e = emitExpr(*setter.expr, op, prefix, netMap)) {
                         if (operands->empty())
                             ((UHDM::expr*)e)->VpiSize(
@@ -66320,7 +66535,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // Default setter ('{default: X}): tagged_pattern with a
             // string_typespec named "default" at the keyword span.
             if (ap.defaultSetter) {
-                if (reemitting) {
+                if (reemitting && !keepTags639) {
                     if (auto* e = emitExpr(*ap.defaultSetter, op, prefix, netMap)) {
                         if (operands->empty())
                             ((UHDM::expr*)e)->VpiSize(
@@ -66436,7 +66651,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // setter can come FIRST ('{default: 1, 31:0}, assignment-pattern
             // j) while the setter groups above emit it last. Re-sort tagged
             // operands by source location.
-            if (!reemitting && operands->size() > 1) {
+            if ((!reemitting || keepTags639) && operands->size() > 1) {
                 bool allTagged9 = true;
                 for (auto* o9 : *operands)
                     if (o9->UhdmType() != UHDM::uhdmtagged_pattern ||
