@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4124. Cases in the gate: 46235, tied to one law 44974, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3432;
+Laws with a commit on this branch: 3435;
 laws with cases in the gate: 3057.
 
 ## 1. Laws
@@ -23348,7 +23348,7 @@ laws with cases in the gate: 3057.
 - cases in the evidence (tools/probe/): none
 
 ### `patCastWideKeepsBits642`
-- commits: none on this branch
+- commits: fe15c6201
 - pass: r11u642repro (verified by v11u642repro)
 - switches: R11U642_DOTCASTFOLD_OFF R11U642_OFF R11U642_PATCASTWIDE_OFF R11V642_PATONLY_OFF
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(2)
@@ -29251,7 +29251,7 @@ laws with cases in the gate: 3057.
 - cases in the evidence (tools/probe/): r11u109repro/grid/f1/f10_innerparam/dut.sv? r11u109repro/grid/f5/k08_wire_dim/dut.sv? r11u109repro/grid/f5/k09_wire_nodim/dut.sv? r11u109repro/grid/f5/k21_iface/dut.sv? r11u109repro/grid/f5/k22_gen/dut.sv? r11u109repro/grid/f5/k23_init/dut.sv? r11u109repro/grid/f5/k24_signed/dut.sv? r11u109repro/grid/f5/k25_unpacked_dim/dut.sv? r11u109repro/grid/f5/k26_tri/dut.sv? r11u109repro/grid/hp/h01_ca/dut.sv? r11u109repro/grid/hp/h02_comb/dut.sv? r11u109repro/grid/hp/h07_lhs/dut.sv? r11u109repro/grid/hp/h09_twobase/dut.sv? r11u109repro/grid/hp/h12_arith_idx/dut.sv?
 
 ### `spDottedCastFolds642`
-- commits: none on this branch
+- commits: fe15c6201
 - pass: r11u642repro (verified by v11u642repro)
 - switches: R11U109_VOIDCAST_OFF R11U435_PATCASTMASK_OFF R11U642_DOTCASTFOLD_OFF R11U642_OFF R11U642_PATCASTWIDE_OFF R11V642_OFF R11V642_PATONLY_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -29259,7 +29259,7 @@ laws with cases in the gate: 3057.
 - cases in the evidence (tools/probe/): v11u642repro/cases/G/g02_opparam/dut.sv v11u642repro/cases/G/g03_opneg/dut.sv v11u642repro/cases/G/g04_opfill/dut.sv v11u642repro/cases/G/g05_opexpr/dut.sv v11u642repro/cases/G/g06_opsigned/dut.sv v11u642repro/cases/G/g08_ternary/dut.sv v11u642repro/cases/G/g09_concat/dut.sv v11u642repro/cases/G/g10_castpat/dut.sv v11u642repro/cases/G/g11_viaparam/dut.sv v11u642repro/cases/G/g14_parenwidth/dut.sv v11u642repro/cases/G/g15_exprwidth/dut.sv v11u642repro/cases/G/g20_w1/dut.sv v11u642repro/cases/G/g21_defaultkey_member/dut.sv v11u642repro/cases/G/g23_shiftmix/dut.sv v11u642repro/cases/G/g24_nested/dut.sv v11u642repro/cases/G/g25_nestwidth/dut.sv v11u642repro/cases/G/g28_interface/dut.sv v11u642repro/cases/G/g29_genblk_typedef/dut.sv v11u642repro/cases/G/g30_arraypat/dut.sv v11u642repro/cases/G/g32_w64neg/dut.sv v11u642repro/cases/G/g33_unpackedI/dut.sv v11u642repro/cases/G/g34_rangebound/dut.sv v11u642repro/cases/G/g35_funcdflt_ctrl/dut.sv v11u642repro/cases/G/g36_replpat/dut.sv v11u642repro/cases/G/g37_castouter/dut.sv v11u642repro/cases/G/g38_contassign/dut.sv v11u642repro/cases/G/g39_instpat/dut.sv v11u642repro/cases/G/g40_ternlit/dut.sv v11u642repro/cases/G/g41_plaincast_w1/dut.sv v11u642repro/cases/G/g42_replviaparam/dut.sv v11u642repro/cases/H/e_c63neg/dut.sv v11u642repro/cases/H/e_genblk/dut.sv v11u642repro/cases/H/e_m128fill/dut.sv v11u642repro/cases/H/e_m96c96/dut.sv v11u642repro/cases/H/e_m96fill/dut.sv v11u642repro/cases/H/e_nested/dut.sv v11u642repro/cases/H/e_op65/dut.sv v11u642repro/cases/H/e_wideop/dut.sv v11u642repro/cases/H/p_c65m64/dut.sv v11u642repro/cases/H/p_import/dut.sv v11u642repro/cases/H/p_klong/dut.sv v11u642repro/cases/H/p_ksigned/dut.sv v11u642repro/cases/H/p_ksigned_pkg/dut.sv v11u642repro/cases/H/p_m128c64/dut.sv v11u642repro/cases/H/p_m128fill/dut.sv v11u642repro/cases/H/p_m32c64/dut.sv v11u642repro/cases/H/p_m96c96/dut.sv? v11u642repro/cases/H/p_m96fill/dut.sv? v11u642repro/cases/H/p_op65/dut.sv v11u642repro/cases/H/p_wideop/dut.sv v11u642repro/landing/k01_three_members_one_cast/dut.sv? v11u642repro/landing/k02_operand_localparam/dut.sv? v11u642repro/landing/k03_operand_expression/dut.sv? v11u642repro/landing/k04_two_size_members/dut.sv? v11u642repro/landing/k05_in_genif/dut.sv? v11u642repro/landing/k06_variable_initializer/dut.sv? v11u642repro/landing/k07_continuous_assign/dut.sv? v11u642repro/landing/k08_width_member_logic_vector/dut.sv? v11u642repro/landing/k09_width_member_integer/dut.sv? v11u642repro/landing/k10_override_by_pattern_at_instance/dut.sv? v11u642repro/landing/k11_override_by_package_param/dut.sv? v11u642repro/landing/k12_passed_through_parent_param/dut.sv? v11u642repro/landing/k13_both_in_package/dut.sv? v11u642repro/landing/k14_in_interface/dut.sv? v11u642repro/landing/k15_consumer_header_param/dut.sv? v11u642repro/landing/k16_array_pattern_param/dut.sv? v11u642repro/landing/k17_cast_inside_binary/dut.sv? v11u642repro/landing/k18_cast_inside_conditional/dut.sv? v11u642repro/landing/k19_plain_localparam_no_pattern/dut.sv? v11u642repro/landing/w01_in_genif/dut.sv? v11u642repro/landing/w02_width_param_overridden_to_64/dut.sv? v11u642repro/landing/w03_three_members_mixed_widths/dut.sv? v11u642repro/landing/w04_cast_72/dut.sv? v11u642repro/landing/w05_operand_sized_hex/dut.sv? v11u642repro/landing/w06_operand_expression/dut.sv? v11u642repro/landing/w07_positional/dut.sv? v11u642repro/landing/w08_default_member/dut.sv?
 
 ### `spDottedCastPatternOnly642v`
-- commits: none on this branch
+- commits: fe15c6201
 - pass: - (verified by v11u642repro)
 - switches: R11V642_PATONLY_OFF
 - source: src/ModuleEmit.cpp(2)
