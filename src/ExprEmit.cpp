@@ -769,6 +769,39 @@ static bool qualOperandInParamDef218(const UHDM::any* parent) {
     }
     return up && up->UhdmType() == UHDM::uhdmparam_assign;
 }
+// § qualPkgFoldTernSpan636 (r11u636, R11U636_TERNSPAN_OFF) — the conditional
+// § pkgQualOperandSpanInParam218 left unmeasured: a package-qualified
+// parameter folded in a module parameter's initializer, in the definition
+// listing, under a CONDITIONAL operation spans the qualifier with its colons
+// in the condition and in the FALSE arm, and keeps the whole name in the
+// TRUE arm — the split § pkgQualBoundSpanTernary298 measured in a select
+// bound, now on a param_assign (Surelog v1.95 compiles the condition and the
+// false arm through the `paPackage_scope` arm that locates the value on the
+// `pk::` node; the true arm is the reduced one).  Grid
+// tests/probe/r11u636repro/cases/P: condition c01 c02 c07 c08 c09 e01 e03
+// e05-e08 p03 p08 t01 (`pk::` only), false arm e09 e10 (`pk::` only); true
+// arm tools/probe/r11u636repro/cases/P e02 e12 (whole name).  `trueArm` is ternTrueArmOps31 (the conditionals
+// whose true arm is being emitted).  Answers true only where the walk meets
+// a conditional (the cells § pkgQualOperandSpanInParam218 abstains on).
+static bool qualOperandTernInParamDef636(
+    const UHDM::any* parent, const std::vector<const UHDM::any*>& trueArm) {
+    if (!parent || parent->UhdmType() != UHDM::uhdmoperation)
+        return false;
+    bool tern = false;
+    const UHDM::any* up = parent;
+    for (int g = 0; g < 64 && up && up->UhdmType() == UHDM::uhdmoperation; ++g) {
+        const int op = ((const UHDM::operation*)up)->VpiOpType();
+        if (op == vpiAssignmentPatternOp || op == vpiMultiAssignmentPatternOp)
+            return false;
+        if (op == vpiConditionOp) {
+            if (std::find(trueArm.begin(), trueArm.end(), up) != trueArm.end())
+                return false;
+            tern = true;
+        }
+        up = up->VpiParent();
+    }
+    return tern && up && up->UhdmType() == UHDM::uhdmparam_assign;
+}
 // The whole initializer written in parentheses, `= (dm::DataAddr);` (Earlgrey
 // dm_mem.sv:64): law pkgQualFoldSpanByView124 reads the ScopedName syntax
 // only, so the parenthesized whole initializer is this law's too (grid q19).
@@ -35828,7 +35861,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             scopedNameSyntax218(expr.syntax) &&
                             psc218 && psc218->asSymbol().kind == SymbolKind::Package &&
                             (qualOperandInParamDef218(parent) ||
-                             qualWholeParenInParamDef218(parent, expr.syntax))) {
+                             qualWholeParenInParamDef218(parent, expr.syntax) ||
+                             (qualOperandTernInParamDef636(parent,
+                                                           ternTrueArmOps31) &&
+                              lawOn(636, "R11U636_TERNSPAN_OFF") &&
+                              (lawTrace(636, "§ qualPkgFoldTernSpan636",
+                                        std::string(nv.symbol.name)),
+                               true)))) {
                             std::string rq218(rawText(expr.sourceRange));
                             auto qp218 = rq218.rfind("::");
                             if (qp218 != std::string::npos && qp218 + 2 < rq218.size()) {
@@ -37410,8 +37449,43 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         if (a9->UhdmType() == UHDM::uhdmparam_assign)
                             break;
                     }
+                    // § qualPkgFoldCallArgBare636 (r11u636,
+                    // R11U636_CALLARGBARE_OFF) — ...and NOT under a call: a
+                    // qualified fold anywhere inside the argument list of a
+                    // system or user call (`$clog2(B / pk::A)`, nested
+                    // operations, `$countones`, `$signed`, `$unsigned`, a
+                    // module function `f(B / pk::A)`) is bare in golden v1.95,
+                    // while the same operand outside the call stamps
+                    // (`$clog2(B) / pk::A`, `B / pk::A`).  The unqualified
+                    // (imported) read stamps under the call too: it is not
+                    // this site.  Cases tests/probe/r11u636repro/cases/P
+                    // (p02/p04, p17/p16, p11 p12 p13 p22 p26 p30; a user
+                    // function, tools/probe/r11u636repro/cases/P p21 against
+                    // tests/probe/... p31).  Surelog's call compile hands its arguments
+                    // through compileTfCallArguments, which re-compiles a
+                    // package-qualified name without the typed lookup that
+                    // attaches the declaration's typespec.
+                    bool callArg636 = false;
                     if (defParamInitOpFold9 && !c->Typespec() &&
                         !inPatternFold9 &&
+                        rawText(expr.sourceRange).find("::") !=
+                            std::string::npos &&
+                        lawOn(636, "R11U636_CALLARGBARE_OFF"))
+                        for (const UHDM::any* a636 = parent; a636;
+                             a636 = a636->VpiParent()) {
+                            auto t636 = a636->UhdmType();
+                            if (t636 == UHDM::uhdmparam_assign)
+                                break;
+                            if (t636 == UHDM::uhdmsys_func_call ||
+                                t636 == UHDM::uhdmfunc_call) {
+                                callArg636 = true;
+                                lawTrace(636, "§ qualPkgFoldCallArgBare636",
+                                         std::string(nv.symbol.name));
+                                break;
+                            }
+                        }
+                    if (defParamInitOpFold9 && !c->Typespec() &&
+                        !inPatternFold9 && !callArg636 &&
                         rawText(expr.sourceRange).find("::") !=
                             std::string::npos)
                         stampFoldedPkgParamTs(c, nv.symbol, prefix);
@@ -54215,6 +54289,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // aes_sbox_canright_masked_noreuse — the SBoxImpl
                             // generate arm nobody takes.
                             !defOnlyDefEmit &&
+                            // § defConnCallArgBare636 (r11u636,
+                            // R11U636_DEFCONNCALLARG_OFF) — nor does a call
+                            // written as a PORT ACTUAL in the definition
+                            // listing's ref_module (`.a(g(d))`): golden v1.95
+                            // leaves every actual bare there (a reference, a
+                            // literal, an operation, the call under an
+                            // operation, a positional connection, a child
+                            // module's listing) and stamps the elaborated
+                            // port's copy only; the same call as a continuous
+                            // assignment's right side stamps in the
+                            // definition too.  Grid
+                            // tests/probe/r11u636repro/cases/F (f01/f11,
+                            // f02/f14, f17 f03 f07 f09 f10); Surelog suite
+                            // PortActualFuncCall, uhdm2rtlil
+                            // inst_port_func_call_actual.
+                            !(defRefModConn &&
+                              lawOn(636, "R11U636_DEFCONNCALLARG_OFF") &&
+                              (lawTrace(636, "§ defConnCallArgBare636", prefix),
+                               true)) &&
                             !(unbasedArg && contAssignView == 1) &&
                             (refArg || otherArg) &&
                             (argIdx < si.argTs.size() || elabParamArgFold) &&

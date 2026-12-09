@@ -30658,9 +30658,104 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         std::string argPfx = dblPfx + "." +
                                              std::string(inst.name) + "." +
                                              std::string(ps.name) + ".";
+                        // § connCallArgDefNet636 (r11u636,
+                        // R11U636_CONNCALLARGDEF_OFF) — Surelog v1.95 BINDS a
+                        // whole-actual call's arguments: the references are
+                        // compiled under the call like a system call's
+                        // (§ connSysCallArgDefNet193) and bind the PARENT
+                        // DEFINITION's object (golden cases F f01
+                        // `.a(g(d))` d -> the definition's logic_net, f10 a
+                        // child module `mid`: work@mid.d; f07 two instances;
+                        // f09 a positional connection), where the older pin
+                        // left them unbound.  Module scope only (a generate
+                        // block's connection keeps the older rule).
+                        // § connCallOpArgByPort636 (r11u636,
+                        // R11U636_CONNCALLOPARG_OFF) — an OPERATION argument
+                        // is compiled the same way: its references are named
+                        // `<parent>.<instance>.<formal>.<name>` and bind the
+                        // definition's object, and its formal-typespec
+                        // reference is named `<parent>.<instance>.<formal>`
+                        // (golden f02 `.a(g(d ^ 8'h1))`, f05; ours kept the
+                        // parent's path).
+                        const bool def636 =
+                            !genvarConnFold && !connGenScope61 &&
+                            lawOn(636, "R11U636_CONNCALLARGDEF_OFF");
+                        // (the naming holds in a generate block's
+                        // connection too, golden f16 `work@dut.gb.u.a.d`;
+                        // the binding only where the parent is a module
+                        // body: there golden leaves the references unbound)
+                        const bool opArg636 =
+                            lawOn(636, "R11U636_CONNCALLOPARG_OFF");
+                        NetMap dv636;
+                        const DefInfo* pdi636 = nullptr;
+                        if ((def636 || opArg636) && parentNets)
+                            if (auto* ps636 = inst.getParentScope())
+                                if (ps636->asSymbol().kind ==
+                                    SymbolKind::InstanceBody)
+                                    if (auto pd636 = defMap.find(
+                                            &ps636->asSymbol()
+                                                 .as<InstanceBodySymbol>()
+                                                 .getDefinition());
+                                        pd636 != defMap.end() &&
+                                        &pd636->second.nets != parentNets) {
+                                        pdi636 = &pd636->second;
+                                        dv636 = defView139(*parentNets,
+                                                           pdi636->nets);
+                                    }
+                        // the definition's object for the instance's one
+                        auto defObj636 = [&](UHDM::any* el) -> UHDM::any* {
+                            if (!el || !pdi636)
+                                return nullptr;
+                            for (auto& [s636, o636] : *parentNets)
+                                if (o636 == el) {
+                                    auto d636 = dv636.find(s636);
+                                    return d636 != dv636.end() ? d636->second
+                                                               : nullptr;
+                                }
+                            return nullptr;
+                        };
+                        std::function<void(UHDM::any*)> opRefs636 =
+                            [&](UHDM::any* x) {
+                                if (!x)
+                                    return;
+                                if (x->UhdmType() == UHDM::uhdmref_obj) {
+                                    auto* rx = (UHDM::ref_obj*)x;
+                                    rx->VpiFullName(argPfx +
+                                                    std::string(rx->VpiName()));
+                                    if (auto* d636 = defObj636(rx->Actual_group()))
+                                        rx->Actual_group(d636);
+                                }
+                                else if (x->UhdmType() == UHDM::uhdmoperation)
+                                    if (auto* ox = ((UHDM::operation*)x)->Operands())
+                                        for (auto* y : *ox)
+                                            opRefs636(y);
+                            };
+                        // the written arguments, for a reference the emitter
+                        // left unbound (matched by position)
+                        std::vector<const Expression*> sArgs636;
+                        if (auto& cx636 = stripImplicitConv(*expr);
+                            cx636.kind == ExpressionKind::Call)
+                            for (auto* sa636 :
+                                 cx636.as<CallExpression>().arguments())
+                                sArgs636.push_back(sa636);
+                        size_t ai636 = 0;
                         if (auto* args9 =
                                 ((UHDM::func_call*)h)->Tf_call_args())
                             for (auto* a9 : *args9) {
+                                const size_t k636 = ai636++;
+                                if (a9->UhdmType() == UHDM::uhdmoperation &&
+                                    opArg636) {
+                                    lawTrace(636, "§ connCallOpArgByPort636",
+                                             argPfx);
+                                    if (auto* rt636 =
+                                            ((UHDM::operation*)a9)->Typespec())
+                                        rt636->VpiFullName(argPfx.substr(
+                                            0, argPfx.size() - 1));
+                                    if (auto* ox = ((UHDM::operation*)a9)->Operands())
+                                        for (auto* y : *ox)
+                                            opRefs636(y);
+                                    continue;
+                                }
                                 if (a9->UhdmType() != UHDM::uhdmref_obj)
                                     continue;
                                 auto* r9 = (UHDM::ref_obj*)a9;
@@ -30670,13 +30765,75 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 // call's actuals bind (golden SC sc36, the
                                 // elaborated HighConn `C::f(i)`: `i` bound to
                                 // the parent's net).
-                                if (!(clsCalls501().count(h) &&
+                                UHDM::any* d636 =
+                                    def636 ? defObj636(r9->Actual_group()) : nullptr;
+                                if (def636 && !d636 && pdi636 &&
+                                    k636 < sArgs636.size() && sArgs636[k636])
+                                    if (auto& nx636 = stripImplicitConv(*sArgs636[k636]);
+                                        nx636.kind == ExpressionKind::NamedValue)
+                                        if (auto dd636 = dv636.find(
+                                                &nx636.as<NamedValueExpression>().symbol);
+                                            dd636 != dv636.end())
+                                            d636 = dd636->second;
+                                if (d636) {
+                                    lawTrace(636, "§ connCallArgDefNet636",
+                                             argPfx + std::string(r9->VpiName()));
+                                    r9->Actual_group(d636);
+                                }
+                                else if (!(clsCalls501().count(h) &&
                                       lawOn(501, "R11U501_CLSCALL_OFF")))
                                     r9->Actual_group(nullptr);
                                 if (auto* rt9 = r9->Typespec())
                                     rt9->VpiFullName(
                                         argPfx + std::string(r9->VpiName()));
                             }
+                        // § connCallImplicitNet636 (r11u636,
+                        // R11U636_CONNCALLNET_OFF) — and the call's NAME is
+                        // an undeclared identifier of the port connection:
+                        // Surelog v1.95 materializes the implicit wire at
+                        // MODULE scope too (`logic_net <parent>.<name>`,
+                        // vpiNetType 1, spanning the name, once per name),
+                        // as it did for a generate block's connection.  Only
+                        // an unqualified name (a `p::g(d)` call mints none,
+                        // f04) and only the whole actual (`.a(g(d) + 1)`
+                        // mints none, f05).  Cases F f01 f03 f07 f09 f10.
+                        if (!genvarConnFold && !connGenScope61 && parentM &&
+                            lawOn(636, "R11U636_CONNCALLNET_OFF")) {
+                            auto& ce636 = stripImplicitConv(*expr);
+                            const syntax::SyntaxNode* sy636 = ce636.syntax;
+                            if (sy636 &&
+                                sy636->kind ==
+                                    syntax::SyntaxKind::InvocationExpression &&
+                                sy636->as<syntax::InvocationExpressionSyntax>()
+                                        .left->kind ==
+                                    syntax::SyntaxKind::IdentifierName) {
+                                std::string nm636(fc9h->VpiName());
+                                auto* nv636 = parentM->Nets();
+                                bool have636 = false;
+                                if (nv636)
+                                    for (auto* n636 : *nv636)
+                                        if (n636 && n636->VpiName() == nm636)
+                                            have636 = true;
+                                if (!have636) {
+                                    if (!nv636) {
+                                        nv636 = s.MakeNetVec();
+                                        parentM->Nets(nv636);
+                                    }
+                                    auto* ln636 = s.MakeLogic_net();
+                                    ln636->VpiName(nm636);
+                                    ln636->VpiFullName(dblPfx + "." + nm636);
+                                    ln636->VpiParent(parentM);
+                                    ln636->VpiNetType(1);
+                                    setLoc(ln636,
+                                           SourceRange(ce636.sourceRange.start(),
+                                                       ce636.sourceRange.start() +
+                                                           nm636.size()));
+                                    nv636->push_back(ln636);
+                                    lawTrace(636, "§ connCallImplicitNet636",
+                                             dblPfx + "." + nm636);
+                                }
+                            }
+                        }
                     }
                     // § udpFormConcatSwallowSpans171 (r11u171,
                     // YosysBigSimEllip's structural head after pass 168) — the
@@ -59882,8 +60039,30 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             bool impRef = ps2.getParentScope() &&
                           ps2.getParentScope()->asSymbol().kind ==
                               SymbolKind::Package;
+            // § unitParamCaRhsNoLocTs636 (r11u636, R11U636_UNITCARHS_OFF) —
+            // a COMPILATION-UNIT ($unit) parameter read as the whole right
+            // side of an elaborated continuous assignment: golden v1.95's
+            // constant carries NO location and NO typespec (the instance
+            // holds no value for a $unit name, so writeCont_assign's reduced
+            // constant is minted by the evaluator, not cloned from a
+            // param_assign), where a module parameter's carries the
+            // initializer's span and the instance-named reference (pair
+            // tests/probe/r11u636repro/cases/U u01 against u10, u08 against
+            // u15, a second instance u13 against u16, u04; the uhdm2rtlil
+            // test param_unit_narrow_fold).  The value encoding of a based
+            // literal initializer (golden HEX `26'h5`, ours UINT) is another
+            // cause (u02 u05: residue).
+            const bool unit636 =
+                ps2.getParentScope() &&
+                ps2.getParentScope()->asSymbol().kind ==
+                    SymbolKind::CompilationUnit &&
+                lawOn(636, "R11U636_UNITCARHS_OFF");
+            if (unit636)
+                lawTrace(636, "§ unitParamCaRhsNoLocTs636", std::string(ps2.name));
             if (impRef)
                 setLoc(c, stripImplicitConv(ae.right()).sourceRange);
+            else if (unit636) {
+            }
             else if (auto* dsy = paramDefaultSyn(ps2))
                 setLoc(c, dsy->sourceRange());
             // § pkgParamElabCaSharesDefFold183 (r11u183,
@@ -59967,11 +60146,13 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
             else {
+            if (!unit636) {  // § unitParamCaRhsNoLocTs636
             auto* rt = s.MakeRef_typespec();
             rt->VpiFullName(prefix);
             rt->VpiParent(c);
             c->Typespec(rt);
             pendingParamCloneTs.push_back({rt, &ps2});
+            }
             rhs = c;
             if (lhsW191 > c->VpiSize()) {
                 // the clone of a UINT (or an INT) grows to the LHS width

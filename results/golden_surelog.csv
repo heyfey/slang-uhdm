@@ -1343,8 +1343,8 @@ PkgParamElemSelect,default,CMP_EQUAL,,,equal
 PkgParamElemSelect,testflags,CMP_EQUAL,,,equal
 PkgTypedefMemberPackedDim,default,CMP_EQUAL,,,equal
 PkgTypedefMemberPackedDim,testflags,CMP_EQUAL,,,equal
-PortActualFuncCall,default,CMP_NOTEQUAL,decompile:,,
-PortActualFuncCall,testflags,CMP_NOTEQUAL,decompile:,,
+PortActualFuncCall,default,CMP_EQUAL,,,equal
+PortActualFuncCall,testflags,CMP_EQUAL,,,equal
 PortByName,default,CMP_EQUAL,,,equal
 PortByName,testflags,CMP_EQUAL,,,equal
 PortComplex,default,CMP_EQUAL,,,equal

@@ -217,8 +217,8 @@ bits_iface_typeparam_member,default,CMP_NOTEQUAL,decompile:,,
 bits_iface_typeparam_member,testflags,CMP_NOTEQUAL,decompile:,,
 bits_of_anonymous_packed_type,default,CMP_EQUAL,,,equal
 bits_of_anonymous_packed_type,testflags,CMP_EQUAL,,,equal
-bits_of_local_typedef,default,CMP_NOTEQUAL,decompile:,,
-bits_of_local_typedef,testflags,CMP_NOTEQUAL,decompile:,,
+bits_of_local_typedef,default,CMP_EQUAL,,,equal
+bits_of_local_typedef,testflags,CMP_EQUAL,,,equal
 bits_of_type_param,default,CMP_EQUAL,,,equal
 bits_of_type_param,testflags,CMP_EQUAL,,,equal
 bits_pkg_typedef_alias,default,CMP_NOTEQUAL,decompile:,,
@@ -1685,8 +1685,8 @@ inst_name_module_prefix_boundary,default,CMP_EQUAL,,,equal
 inst_name_module_prefix_boundary,testflags,CMP_EQUAL,,,equal
 inst_out_elem_array,default,CMP_EQUAL,,,equal
 inst_out_elem_array,testflags,CMP_EQUAL,,,equal
-inst_port_func_call_actual,default,CMP_NOTEQUAL,decompile:,,
-inst_port_func_call_actual,testflags,CMP_NOTEQUAL,decompile:,,
+inst_port_func_call_actual,default,CMP_EQUAL,,,equal
+inst_port_func_call_actual,testflags,CMP_EQUAL,,,equal
 inst_written_array_net_dead_dyn_read,default,CMP_EQUAL,,,equal
 inst_written_array_net_dead_dyn_read,testflags,CMP_EQUAL,,,equal
 instance_array_port_slice,default,CMP_NOTEQUAL,decompile:,,
@@ -2303,8 +2303,8 @@ param_test,default,CMP_EQUAL,,,equal
 param_test,testflags,CMP_EQUAL,,,equal
 param_type_logic_width,default,CMP_EQUAL,,,equal
 param_type_logic_width,testflags,CMP_EQUAL,,,equal
-param_unit_narrow_fold,default,CMP_NOTEQUAL,decompile:,,
-param_unit_narrow_fold,testflags,CMP_NOTEQUAL,decompile:,,
+param_unit_narrow_fold,default,CMP_EQUAL,,,equal
+param_unit_narrow_fold,testflags,CMP_EQUAL,,,equal
 param_unpacked_array_elem_bound,default,CMP_EQUAL,,,equal
 param_unpacked_array_elem_bound,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array,default,CMP_EQUAL,,,equal

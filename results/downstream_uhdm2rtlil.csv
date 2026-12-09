@@ -842,7 +842,7 @@ inst_arr_dyn_read,IDENTICAL,OK,OK,41,41,,
 inst_array_port_slice,IDENTICAL,OK,OK,11,11,,
 inst_name_module_prefix_boundary,IDENTICAL,OK,OK,1,1,,
 inst_out_elem_array,IDENTICAL,OK,OK,15,15,,
-inst_port_func_call_actual,EQUIVALENT,OK,OK,61,61,nohier il synth,✅ Formal equivalence check PASSED for <work>/inst_port_func_call_actual/equiv/inst_port_func_call_actual
+inst_port_func_call_actual,IDENTICAL,OK,OK,61,61,,
 inst_written_array_net_dead_dyn_read,IDENTICAL,OK,OK,117,117,,
 instance_array_port_slice,EQUIVALENT,OK,OK,4,1,nohier il synth,✅ Formal equivalence check PASSED for <work>/instance_array_port_slice/equiv/instance_array_port_slice
 instance_array_port_split,IDENTICAL,OK,OK,4,4,,
