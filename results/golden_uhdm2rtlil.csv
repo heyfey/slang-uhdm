@@ -3073,8 +3073,8 @@ typeparam_cast_in_genblock,default,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_in_genblock,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_port_actual,default,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,testflags,CMP_EQUAL,,,equal
-typeparam_default_twin_inst,default,CMP_NOTEQUAL,decompile:,,
-typeparam_default_twin_inst,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_default_twin_inst,default,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
+typeparam_default_twin_inst,testflags,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
 typeparam_genscope_struct,default,CMP_NOTEQUAL,decompile:,,
 typeparam_genscope_struct,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
@@ -3087,8 +3087,8 @@ typeparam_relay_member_range,default,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_member_range,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_name_capture,default,CMP_EQUAL,,,equal
 typeparam_relay_name_capture,testflags,CMP_EQUAL,,,equal
-typeparam_struct_member_width,default,CMP_NOTEQUAL,decompile:,,
-typeparam_struct_member_width,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_struct_member_width,default,CMP_EQUAL,,,equal
+typeparam_struct_member_width,testflags,CMP_EQUAL,,,equal
 typeparam_struct_sibling_member_offset,default,CMP_EQUAL,,,equal
 typeparam_struct_sibling_member_offset,testflags,CMP_EQUAL,,,equal
 TypeParameterAsPortTypeWithEnum,default,CMP_EQUAL,,,equal

@@ -43,6 +43,7 @@ void defNetTpPatKeepActual275v();  // § defNetTpPatKeepsActual275v (UhdmExporte
 void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBoundParamValue622 (ExprEmit.cpp, r11u622)
 void genPselKeptSweep632v(UHDM::Serializer&, UHDM::design*);  // § genPselUnreachedCopyDrop632v (ModuleEmit.cpp, v11u632)
 void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
+void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
 }
 
 using namespace slang;
@@ -2532,6 +2533,9 @@ static int realMain(int argc, char** argv) {
     // § genPselUnreachedCopyDrop632v (src/ModuleEmit.cpp): the kept bound
     // references cloned into port copies nothing reaches leave the file.
     slang_uhdm::genPselKeptSweep632v(serializer, design);
+    // § tpAggCloneDeepCopy637 (src/ParamEmit.cpp): the constants the
+    // elaborator left at the copied references, unreached, leave the file.
+    slang_uhdm::aggCopyOrphans637(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

@@ -13328,6 +13328,350 @@ static void noteTpRelayRefs577(const UHDM::typespec* its, const std::string& pfx
         }
 }
 
+// § tpAggCloneDeepCopy637 (r11u637, R11U637_TPAGGCOPY_OFF; the law is at its
+// two sites in emitParameters, the elaborated type_parameter's typedef clone
+// and its relay branch) — helpers.
+//
+// Every object whose parent chain reaches `root` (the copy's own objects; a
+// reference out of the subtree is marked visited and not followed).
+static void listInside637(const UHDM::any* root, std::vector<UHDM::any*>& out) {
+    struct W final : public UHDM::UhdmListener {
+        const UHDM::any* root = nullptr;
+        std::vector<UHDM::any*>* out = nullptr;
+        bool inside(const UHDM::any* o) const {
+            for (int k = 0; o && k < 512; ++k, o = o->VpiParent())
+                if (o == root)
+                    return true;
+            return false;
+        }
+        void enterAny(const UHDM::any* const o) override {
+            if (!inside(o)) {
+                visited.insert(o);
+                return;
+            }
+            out->push_back((UHDM::any*)o);
+        }
+    };
+    if (!root)
+        return;
+    W w;
+    w.root = root;
+    w.out = &out;
+    w.listenAny(root);
+}
+// The references of `t`'s subtree that leave it (a member typed by another
+// typedef, a Typedef_alias): what UHDM's clone_tree, uniquifying typespecs,
+// copies along with it.
+static std::vector<UHDM::ref_typespec*> foreignRefs637(const UHDM::typespec* t) {
+    std::vector<UHDM::any*> in;
+    listInside637(t, in);
+    std::vector<UHDM::ref_typespec*> out;
+    for (auto* o : in)
+        if (o->UhdmType() == UHDM::uhdmref_typespec) {
+            auto* r = (UHDM::ref_typespec*)o;
+            const UHDM::any* a = r->Actual_typespec();
+            bool inside = false;
+            for (int k = 0; a && k < 512; ++k, a = a->VpiParent())
+                if (a == t) {
+                    inside = true;
+                    break;
+                }
+            if (r->Actual_typespec() && !inside)
+                out.push_back(r);
+        }
+    return out;
+}
+// Whether the copy of `t` stays among the shapes the grid measured: every
+// typespec of the closure is homed in a module, a generate scope or `$unit`
+// (aggHome637) or unhomed, never a package's or an interface's object (golden's copy of a
+// package typedef keeps the name it had before UhdmWriter qualified it, cell
+// tools/probe/r11u637repro/cases/TA/ta12_pkg_member: abstained), and no class
+// or interface typespec.
+// The homes a copied typespec loses: a module, a generate scope of one, the
+// design (`$unit`) — cases TA ta02, ta18, ta29 (golden's copies read
+// vpiInstance unset in all three).
+static bool aggHome637(const UHDM::any* i) {
+    auto k = i->UhdmType();
+    return k == UHDM::uhdmmodule_inst || k == UHDM::uhdmgen_scope || k == UHDM::uhdmdesign;
+}
+static bool aggCopyable637(const UHDM::typespec* t, std::set<const UHDM::any*>& seen) {
+    if (!t || !seen.insert(t).second)
+        return true;
+    auto k = t->UhdmType();
+    if (k == UHDM::uhdmclass_typespec || k == UHDM::uhdminterface_typespec ||
+        k == UHDM::uhdmunsupported_typespec || k == UHDM::uhdmimport_typespec)
+        return false;
+    if (auto* i = t->Instance(); i && !aggHome637(i))
+        return false;
+    for (auto* r : foreignRefs637(t))
+        if (!aggCopyable637(r->Actual_typespec(), seen))
+            return false;
+    return true;
+}
+// Golden's copy (UHDM clone_tree with typespec uniquification, the elaborated
+// listing's ElaboratorListener): every typespec of the closure copied, none
+// homed (the definition objects get their vpiInstance from UhdmWriter after
+// the elaboration copied them), the references storing no full name (the
+// reader names them through the copy's parent chain).
+static UHDM::typespec* aggCopy637(UHDM::Serializer& s, const UHDM::typespec* src,
+                                  UHDM::any* parent) {
+    UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+    auto* cp = (UHDM::typespec*)UHDM::clone_tree(src, &ctx);
+    if (!cp || cp == src)
+        return nullptr;
+    cp->VpiParent(parent);
+    std::vector<UHDM::any*> in;
+    listInside637(cp, in);
+    for (auto* o : in) {
+        if (auto* t = any_cast<UHDM::typespec*>(o)) {
+            if (t->Instance() && aggHome637(t->Instance()))
+                t->Instance(nullptr);
+        }
+        else if (o->UhdmType() == UHDM::uhdmref_obj) {
+            ((UHDM::ref_obj*)o)->VpiFullName("");
+            aggCopyRefs637().push_back(o);
+        }
+        else if (o->UhdmType() == UHDM::uhdmref_typespec)
+            ((UHDM::ref_typespec*)o)->VpiFullName("");
+    }
+    return cp;
+}
+// The type parameter's clone `its` (the base's, built from slang's type):
+// every member typespec it shares with the definition listing (a nested
+// struct typedef, a vector typedef behind a member's Typedef_alias) becomes
+// a copy parented at the reference.  False, nothing minted, when a shared
+// object is not copyable.
+static bool aggDeepen637(UHDM::Serializer& s, UHDM::typespec* its) {
+    std::vector<UHDM::ref_typespec*> todo;
+    std::set<const UHDM::any*> seen;
+    for (auto* r : foreignRefs637(its)) {
+        auto* a = r->Actual_typespec();
+        if (!a->Instance() || !aggHome637(a->Instance()))
+            continue;  // (an unhomed or a package's shared object: not measured)
+        if (!aggCopyable637(a, seen))
+            return false;
+        todo.push_back(r);
+    }
+    for (auto* r : todo)
+        if (auto* cp = aggCopy637(s, r->Actual_typespec(), r))
+            r->Actual_typespec(cp);
+    return !todo.empty();
+}
+// Golden's clone parents every typespec a reference of the copy reaches at
+// that reference (clone_tree's uniquified actual), the member's own inline
+// typespec included (`logic [1:0] b;`: ref_typespec, not typespec_member):
+// the base's clone parents it at the member.  Strict comparator, parent
+// field: cases TA ta01 (flat, equal before on every other field), ta02.
+static int aggReparent637(UHDM::typespec* its) {
+    std::vector<UHDM::any*> in;
+    listInside637(its, in);
+    int n = 0;
+    for (auto* o : in)
+        if (o->UhdmType() == UHDM::uhdmref_typespec) {
+            auto* r = (UHDM::ref_typespec*)o;
+            auto* a = r->Actual_typespec();
+            if (a && a != its && r->VpiParent() && a->VpiParent() == r->VpiParent()) {
+                a->VpiParent(r);
+                ++n;
+            }
+        }
+    return n;
+}
+// Whether every member of the aggregate (nested aggregates included) has a
+// kind the base's clone builds as golden does: an enum member (`e_t a;`) and
+// a packed array of a named type (`n_t [1:0] a;`) are built of another kind
+// there, so the law abstains on the whole clone (cases TA ta08, ta09).
+static bool aggMembersMeasured637(const Type& t, int depth = 0) {
+    const Type& c = t.getCanonicalType();
+    if (depth > 16)
+        return false;
+    const Scope* sc = nullptr;
+    if (c.kind == SymbolKind::PackedStructType)
+        sc = &c.as<PackedStructType>();
+    else if (c.kind == SymbolKind::PackedUnionType)
+        sc = &c.as<PackedUnionType>();
+    else if (c.kind == SymbolKind::UnpackedStructType)
+        sc = &c.as<UnpackedStructType>();
+    else if (c.kind == SymbolKind::UnpackedUnionType)
+        sc = &c.as<UnpackedUnionType>();
+    else
+        return true;
+    for (auto& f : sc->membersOfType<FieldSymbol>()) {
+        const Type& ft = f.getType();
+        const Type& fc = ft.getCanonicalType();
+        if (fc.kind == SymbolKind::EnumType)
+            return false;
+        if (fc.kind == SymbolKind::PackedArrayType || fc.isUnpackedArray()) {
+            const Type* e = &ft;
+            while (e->isAlias())
+                e = &e->as<TypeAliasType>().targetType.getType();
+            if (e->kind == SymbolKind::PackedArrayType) {
+                auto& el = e->as<PackedArrayType>().elementType;
+                if (el.isAlias() || !el.isSimpleBitVector() || el.getCanonicalType().isStruct())
+                    return false;
+            }
+            else if (e->kind != SymbolKind::PackedArrayType && !e->isSimpleBitVector())
+                return false;
+        }
+        if (!aggMembersMeasured637(ft, depth + 1))
+            return false;
+    }
+    return true;
+}
+// § tpAggCloneCaUnparented637 — the clone leaves its parent, and every
+// reference below it stores no full name: the reader names them through the
+// clone alone (`my_t.x`), where a name stored through the type parameter
+// (`work@tb.d.T.my_t.x`) would stand (cases r11u152repro PS/p10,
+// v11u611repro VD/f02, f05: the holder's own assignment to the typedef
+// unparents it too, contAssignLhsTsUnparented134, whose renaming reads the
+// chain it had).
+static void aggUnparent637(UHDM::typespec* its) {
+    its->VpiParent(nullptr);
+    std::vector<UHDM::any*> in;
+    listInside637(its, in);
+    for (auto* o : in)
+        if (o->UhdmType() == UHDM::uhdmref_obj)
+            ((UHDM::ref_obj*)o)->VpiFullName("");
+        else if (o->UhdmType() == UHDM::uhdmref_typespec)
+            ((UHDM::ref_typespec*)o)->VpiFullName("");
+}
+// Whether the instance's parameters are written in ORDER (`leaf #(s_t) u`):
+// golden applies no type override there at all (the port keeps the
+// declaration default), so the clone the base writes is not golden's object
+// and the law abstains, as tpCloneAbstainsOrdered617v does (case TA
+// ta19_ordered).
+static bool tpOrderedOverride637(const TypeParameterSymbol& tps) {
+    auto* ps = tps.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto* pi = ps->asSymbol().as<InstanceBodySymbol>().parentInstance;
+    if (!pi)
+        return false;
+    for (auto* p = pi->getSyntax(); p; p = p->parent)
+        if (p->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+            auto* pva = p->as<syntax::HierarchyInstantiationSyntax>().parameters;
+            return pva && !pva->parameters.empty() && pva->parameters[0] &&
+                   pva->parameters[0]->kind == syntax::SyntaxKind::OrderedParamAssignment;
+        }
+    return false;
+}
+// Whether a continuous assignment of the instance writes WHOLE a variable of
+// the module body (or a port net) typed by `tps` or a packed array of it —
+// the assignment UhdmWriter::writeCont_assign unparents the lhs typespec of
+// (UhdmWriter.cpp:2306); the same scan as tpEnumCaBindsInstVar184v's.
+static bool tpCaVarWhole637(const Scope& body, const TypeParameterSymbol& tps) {
+    if (body.asSymbol().kind != SymbolKind::InstanceBody ||
+        body.asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return false;
+    const Type* ta = &tps.getTypeAlias();
+    bool hit = false;
+    std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+        for (auto& cm : sc.members()) {
+            if (hit)
+                return;
+            if (cm.kind == SymbolKind::GenerateBlock) {
+                if (!cm.as<GenerateBlockSymbol>().isUninstantiated)
+                    scan(cm.as<GenerateBlockSymbol>());
+                continue;
+            }
+            if (cm.kind == SymbolKind::GenerateBlockArray) {
+                for (auto* e : cm.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated)
+                        scan(*e);
+                continue;
+            }
+            if (cm.kind != SymbolKind::ContinuousAssign)
+                continue;
+            auto& ae = cm.as<ContinuousAssignSymbol>().getAssignment();
+            if (ae.kind != ExpressionKind::Assignment)
+                continue;
+            auto& lhs = ae.as<AssignmentExpression>().left();
+            if (lhs.kind != ExpressionKind::NamedValue)
+                continue;
+            auto& ls = lhs.as<NamedValueExpression>().symbol;
+            if (ls.getParentScope() != &body)
+                continue;
+            bool portNet = false;
+            if (ls.kind == SymbolKind::Net)
+                for (auto* ps : body.asSymbol().as<InstanceBodySymbol>().getPortList())
+                    if (ps->kind == SymbolKind::Port &&
+                        ps->as<PortSymbol>().internalSymbol == &ls) {
+                        portNet = true;
+                        break;
+                    }
+            if (ls.kind != SymbolKind::Variable && !portNet)
+                continue;
+            const Type* lt = &ls.as<ValueSymbol>().getType();
+            while (lt->kind == SymbolKind::PackedArrayType)
+                lt = &lt->as<PackedArrayType>().elementType;
+            if (lt == ta)
+                hit = true;
+        }
+    };
+    scan(body);
+    return hit;
+}
+
+// § tpAggCloneIfaceAbstains637v (v11u637, R11V637_IFCABSTAIN_OFF) — the
+// type parameter of an INTERFACE abstains from both laws of pass 637: the
+// base's clone there is not golden's object (an interface port view holds a
+// second clone of the type parameter, golden one: cases
+// tools/probe/v11u637repro/cases/V/d18_iface_tp, d18b_iface_tp_flat and
+// TA ta16, ta38), and how an interface's port view reads a type parameter is
+// pass 641's ground.  The law reparented the members of the extra clone as
+// well, a key (logic_typespec ^ref_typespec) neither golden nor the base
+// has.  Every interface cell keeps the base's bytes.
+static bool tpIfaceOwner637v(const Scope& body) {
+    return body.asSymbol().kind == SymbolKind::InstanceBody &&
+           body.asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+               DefinitionKind::Interface &&
+           fixOn(637, "R11V637_IFCABSTAIN_OFF");
+}
+
+// § tpAggCloneDeepCopy637 — the --elabuhdm elaborator evaluates every bound
+// reference of a typespec it reaches and leaves the value as an unparented
+// constant at the reference's span that nothing reaches (base: one per
+// definition typedef; ours one more per copy).  Surelog saves with its
+// garbage collection on, so golden holds none: an unreached unparented
+// constant at the span of a reference the law copied leaves the file
+// (cases TA ta04, ta07, ta25 --elabuhdm: idnew `constant ^-`).  Called last
+// before the save (uhdm_main.cpp).  Default view: nothing recorded binds.
+void aggCopyOrphans637(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = aggCopyRefs637();
+    if (rec.empty() || !d) {
+        rec.clear();
+        return;
+    }
+    // (keyed by the start: the constant spans the evaluated expression the
+    // reference leads, `W-1` -> 3 at W's line and column)
+    // (v11u637: a recorded reference another sweep erased since is not
+    // dereferenced: only the serializer's live references are read)
+    std::set<const UHDM::any*> live;
+    s.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* k) { live.insert(k); });
+    std::set<std::pair<uint32_t, uint16_t>> spans;
+    for (auto* r : rec)
+        if (live.count(r))
+            spans.insert({r->VpiLineNo(), r->VpiColumnNo()});
+    rec.clear();
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<UHDM::BaseClass*> drop;
+    s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* o) {
+        if (!o || vis.count(o) || o->VpiParent())
+            return;
+        if (spans.count({o->VpiLineNo(), o->VpiColumnNo()}))
+            drop.push_back(o);
+    });
+    for (auto* o : drop) {
+        if (auto* rt = ((UHDM::constant*)o)->Typespec(); rt && rt->VpiParent() == o && !vis.count(rt))
+            s.Erase(rt);
+        lawTrace(637, "§ tpAggCloneDeepCopy637 orphan", std::to_string(o->VpiLineNo()));
+        s.Erase(o);
+    }
+}
+
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
                                   NetMap& netMap, bool topView, DefInfo* di, bool inPackage,
                                   bool topShareTs, bool funcScope) {
@@ -35339,6 +35683,36 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 lawTrace(620, "§ tpListBareBound620 relay", joinPath(prefix, tps.name));
                                 own617 = b620;
                             }
+                    // § tpAggCloneDeepCopy637 (the law is at the clone
+                    // branch below) — a relay `.T(T)` bound to a struct or
+                    // union holds its OWN copy of the source instance's
+                    // type, not the source's object (golden
+                    // typeparam_default_twin_inst: `work@dut.u.u_mbox.u0.req_t`
+                    // has its own req_t, its references named through it;
+                    // cases TA ta20, ta21, ta25, ta36).  A source that kept
+                    // its default abstains: golden copies there too, but
+                    // the base's source object is not golden's (case TA
+                    // ta35, a `$unit` default: the copy would carry its
+                    // span and range constants).
+                    if (!own617 && tps.isOverridden() && srcTp9->isOverridden() &&
+                        !tpIfaceOwner637v(body) &&  // § tpAggCloneIfaceAbstains637v
+                        (e9->second->UhdmType() == UHDM::uhdmstruct_typespec ||
+                         e9->second->UhdmType() == UHDM::uhdmunion_typespec) &&
+                        !tpOrderedOverride637(tps) &&
+                        aggMembersMeasured637(tps.getTypeAlias()) &&
+                        lawOn(637, "R11U637_TPAGGCOPY_OFF")) {
+                        std::set<const UHDM::any*> seen637;
+                        if (aggCopyable637(e9->second, seen637))
+                            if (auto* cp637 = aggCopy637(s, e9->second, tp)) {
+                                // § tpAggCloneCaUnparented637
+                                if (tpCaVarWhole637(body, tps) &&
+                                    lawOn(637, "R11U637_TPAGGCA_OFF"))
+                                    aggUnparent637(cp637);
+                                lawTrace(637, "§ tpAggCloneDeepCopy637 relay",
+                                         joinPath(prefix, tps.name));
+                                own617 = cp637;
+                            }
+                    }
                     rt->Actual_typespec(own617 ? own617 : e9->second);
                     tp->Typespec(rt);
                     typeParamElabTs[&tps] = own617 ? own617 : e9->second;
@@ -35408,6 +35782,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         }
             }
             bool sharedPkgTs9 = its != nullptr;
+            bool agg637 = false;  // § tpAggCloneDeepCopy637 fired its predicate
             if (!its && ta9.getCanonicalType().kind == SymbolKind::EnumType) {
                 // § tpEnumCopyAtTypedef184 (r11u184) — THE ENUM COPY A TYPE
                 // PARAMETER TAKES FOR A MODULE-LOCAL ENUM TYPEDEF IS LOCATED
@@ -35753,10 +36128,59 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 tpTdClone617()[its] = {(const void*)&ta9, (const void*)tgt9};
                             }
                         }
+                // § tpAggCloneDeepCopy637 (r11u637, R11U637_TPAGGCOPY_OFF) —
+                // THE CLONE A TYPE PARAMETER TAKES FOR A MODULE-LOCAL STRUCT OR
+                // UNION TYPEDEF IS A DEEP COPY: A MEMBER TYPED BY ANOTHER
+                // TYPEDEF OF THE MODULE HOLDS ITS OWN COPY OF THAT TYPEDEF.
+                // Surelog's elabTypeParameter_ (ElaborationStep.cpp, the
+                // override's compileTypespec in the parent instance and
+                // `spec->VpiParent(uparam)`) hands the elaborated listing the
+                // typedef's object, and the elaborated listing's UHDM
+                // clone_tree uniquifies typespecs (ref_typespec::DeepCopy
+                // clones the actual under `uniquifyTypespec()`), so a nested
+                // `n_t a;` (struct typedef) or `w_t a;` (vector typedef,
+                // through the member clone's Typedef_alias) is copied too,
+                // unhomed (vpiInstance unset: the definition's objects are
+                // homed by UhdmWriter after the copy) and its references
+                // named through the copy (`work@dut.h.u.T.s_t.a.n_t.a.W`).
+                // Ours pointed the member at the definition's object, homed
+                // at the module (uhdm-cmp: vpiInstance work@<module> against
+                // golden's none).  Grid tests/probe/r11u637repro/cases/TA
+                // (residues: tools/probe/r11u637repro/cases/TA);
+                // clauses in tools/probe/r11u637repro/CLAUSES: the parameter
+                // is OVERRIDDEN, the shared object is homed in a MODULE (a
+                // package typedef member abstains: golden's copy keeps the
+                // bare name it had before UhdmWriter qualified it).
+                if (its && tps.isOverridden() && !sharedPkgTs9 &&
+                    !tpIfaceOwner637v(body) &&  // § tpAggCloneIfaceAbstains637v
+                    (its->UhdmType() == UHDM::uhdmstruct_typespec ||
+                     its->UhdmType() == UHDM::uhdmunion_typespec) &&
+                    !tpOrderedOverride637(tps) && aggMembersMeasured637(ta9) &&
+                    lawOn(637, "R11U637_TPAGGCOPY_OFF")) {
+                    agg637 = true;
+                    bool deep637 = aggDeepen637(s, its);
+                    int rp637 = aggReparent637(its);
+                    if (deep637 || rp637)
+                        lawTrace(637, "§ tpAggCloneDeepCopy637", joinPath(prefix, tps.name));
+                }
             }
             if (its && !sharedPkgTs9) {
                 its->VpiName(ta9.name);
                 its->VpiParent(tp);
+                // § tpAggCloneCaUnparented637 (r11u637, R11U637_TPAGGCA_OFF)
+                // — a continuous assignment of the instance writing WHOLE a
+                // variable typed by the parameter (`assign o = i;`, `output T
+                // o`) leaves golden's struct / union clone UNPARENTED
+                // (UhdmWriter::writeCont_assign, UhdmWriter.cpp:2306
+                // `tps->VpiParent(nullptr)` on the bound variable's
+                // typespec, tpEnumCaBindsInstVar184v's scan): its copied
+                // members' references are named through the clone alone
+                // (`s_t.a.n_t.a.W`).  Cases TA ta03 against ta04.
+                if (agg637 && tpCaVarWhole637(body, tps) &&
+                    lawOn(637, "R11U637_TPAGGCA_OFF")) {
+                    lawTrace(637, "§ tpAggCloneCaUnparented637", joinPath(prefix, tps.name));
+                    aggUnparent637(its);
+                }
             }
             else if (!its)
                 its = makeTypespec(tps);

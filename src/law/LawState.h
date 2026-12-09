@@ -2000,4 +2000,14 @@ inline bool& castPatKeepTags639() {
     return v;
 }
 
+// ---- pass 637 (tests/LAWS.md; tools/probe/r11u637repro) ----
+// § tpAggCloneDeepCopy637 (r11u637, R11U637_TPAGGCOPY_OFF) — the references
+// of the copies the law minted (ParamEmit.cpp aggCopy637): the elaborated
+// listing's evaluation leaves one unparented constant per bound reference,
+// swept before the save (aggCopyOrphans637).
+inline std::vector<const UHDM::any*>& aggCopyRefs637() {
+    static std::vector<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

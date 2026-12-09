@@ -1543,7 +1543,7 @@ typeparam_packed_array_outer_dims,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_port_bits_localparam,EQUIVALENT,OK,OK,5,5,nohier il,✅ Formal equivalence check PASSED for <work>/typeparam_port_bits_localparam/equiv/typeparam_port_bits_localparam
 typeparam_relay_member_range,EQUIVALENT,OK,OK,2,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/typeparam_relay_member_range/equiv/typeparam_relay_member_range
 typeparam_relay_name_capture,IDENTICAL,OK,OK,66,66,,
-typeparam_struct_member_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 3 common constant assignments match
+typeparam_struct_member_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_struct_sibling_member_offset,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 TypeParameterAsPortTypeWithEnum,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 TypeParameterAsPortTypeWithEnumOfParametrizedWidth,IDENTICAL,NO_GATES,NO_GATES,0,0,,

@@ -1711,8 +1711,8 @@ TypeParamElab,default,CMP_EQUAL,,,equal
 TypeParamElab,testflags,CMP_EQUAL,,,equal
 TypeParamMemberAccess,default,CMP_NOTEQUAL,decompile:,,
 TypeParamMemberAccess,testflags,CMP_NOTEQUAL,decompile:,,
-TypeParamNestedStructBits,default,CMP_NOTEQUAL,decompile:,,
-TypeParamNestedStructBits,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParamNestedStructBits,default,CMP_EQUAL,,,equal
+TypeParamNestedStructBits,testflags,CMP_EQUAL,,,equal
 TypeParamOverride,default,CMP_EQUAL,,,equal
 TypeParamOverride,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 TypeParamPortBits,default,CMP_NOTEQUAL,decompile:,,
