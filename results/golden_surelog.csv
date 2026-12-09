@@ -139,8 +139,8 @@ BitsHierPath,default,CMP_EQUAL,,,equal
 BitsHierPath,testflags,CMP_EQUAL,,,equal
 BitsIfacePortMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsIfacePortMember/dut.sv:41:36: error: expression is not assignable,,
 BitsIfacePortMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsIfacePortMember/dut.sv:41:36: error: expression is not assignable,,
-BitsIfaceTypeParamMember,default,CMP_NOTEQUAL,decompile:,,
-BitsIfaceTypeParamMember,testflags,CMP_NOTEQUAL,decompile:,,
+BitsIfaceTypeParamMember,default,CMP_EQUAL,,,equal
+BitsIfaceTypeParamMember,testflags,CMP_EQUAL,,,equal
 BitsInGenBlock,default,CMP_EQUAL,,,equal
 BitsInGenBlock,testflags,CMP_EQUAL,,,equal
 BitsLogic,default,CMP_EQUAL,,,equal

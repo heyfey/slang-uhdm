@@ -2010,4 +2010,14 @@ inline std::vector<const UHDM::any*>& aggCopyRefs637() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 641
+// § pvTpListGc641v (v11u641, R11V641_TPLISTGC_OFF) — the definition
+// type_parameter objects § ifcPortViewTypeParamList641 listed under a port
+// view; the --elabuhdm run collects the references the elaborator's clone
+// left unreached below them (uhdm_main.cpp).
+inline std::set<const void*>& pvTpListed641v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

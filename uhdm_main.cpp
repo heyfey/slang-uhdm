@@ -1594,9 +1594,43 @@ static int realMain(int argc, char** argv) {
                     for (auto& kv : serializer.AllObjects())
                         preIdx639v.insert((const UHDM::any*)kv.first);
             }
+            // § pvTpListGc641v (v11u641, R11V641_TPLISTGC_OFF) -- a port view
+            // lists the DEFINITION's type_parameter objects
+            // (§ ifcPortViewTypeParamList641).  When such a view sits in a
+            // generate scope (an interface or child instantiated under
+            // `for` / `if` generate), the elaborator's clone of that scope
+            // reaches the shared object once per copy and re-points its
+            // vpiTypespec to a fresh ref_typespec each time; the earlier
+            // ones stay below the type_parameter, attached nowhere.  Surelog
+            // saves with its garbage collection on (CommandLineParser
+            // m_gc(true)), which drops them; golden holds none
+            // (tests/probe/v11u641repro/cases/B b_genloop, the landing check's
+            // n11_child_in_genif_default_bit, elaborated).  So the
+            // ref_typespecs below a listed object that the design no longer
+            // reaches after the elaborator leave the serializer.  Nothing else is touched.
+            const bool gc641v = !slang_uhdm::pvTpListed641v().empty() &&
+                                slang_uhdm::lawOn(641, "R11U641_PVTPLIST_OFF") &&
+                                slang_uhdm::fixOn(641, "R11V641_TPLISTGC_OFF");
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
+            if (gc641v) {
+                struct Reach641v final : public UHDM::UhdmListener {};
+                Reach641v reach641v;
+                reach641v.listenDesign(design);
+                const auto& seen641v = reach641v.getVisited();
+                std::vector<UHDM::any*> drop641v;
+                serializer.ForEachObject(UHDM::uhdmref_typespec, [&](UHDM::BaseClass* k) {
+                    auto* o = (UHDM::any*)k;
+                    if (!seen641v.count(o) && o->VpiParent() &&
+                        slang_uhdm::pvTpListed641v().count(o->VpiParent()))
+                        drop641v.push_back(o);
+                });
+                for (auto* o : drop641v) {
+                    slang_uhdm::lawTrace(641, "§ pvTpListGc641v", "ref_typespec");
+                    serializer.Erase(o);
+                }
+            }
             if (idxGc639v) {
                 struct Reach639v final : public UHDM::UhdmListener {};
                 Reach639v reach639v;

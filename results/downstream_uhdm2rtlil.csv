@@ -106,7 +106,7 @@ bits_anon_struct,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_cfg_struct,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_hier_ref_assert,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_iface_member_inner_same_type,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-bits_iface_typeparam_member,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 3 common constant assignments match
+bits_iface_typeparam_member,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_anonymous_packed_type,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_local_typedef,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_type_param,IDENTICAL,OK,OK,193,193,,

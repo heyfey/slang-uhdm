@@ -1,0 +1,9 @@
+interface bif #(parameter type T = logic) ();
+
+  T u;
+endinterface
+module dut (output logic o);
+  typedef struct packed { logic a; logic [5:0] b; } s_t;
+  bif #(.T(int)) b ();
+  assign o = ^b.u;
+endmodule

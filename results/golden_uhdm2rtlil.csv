@@ -213,8 +213,8 @@ bits_hier_ref_assert,default,CMP_EQUAL,,,equal
 bits_hier_ref_assert,testflags,CMP_EQUAL,,,equal
 bits_iface_member_inner_same_type,default,CMP_EQUAL,,,equal
 bits_iface_member_inner_same_type,testflags,CMP_EQUAL,,,equal
-bits_iface_typeparam_member,default,CMP_NOTEQUAL,decompile:,,
-bits_iface_typeparam_member,testflags,CMP_NOTEQUAL,decompile:,,
+bits_iface_typeparam_member,default,CMP_EQUAL,,,equal
+bits_iface_typeparam_member,testflags,CMP_EQUAL,,,equal
 bits_of_anonymous_packed_type,default,CMP_EQUAL,,,equal
 bits_of_anonymous_packed_type,testflags,CMP_EQUAL,,,equal
 bits_of_local_typedef,default,CMP_EQUAL,,,equal
@@ -1599,10 +1599,10 @@ iface_struct_field_partsel,default,CMP_EQUAL,,,equal
 iface_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,default,CMP_EQUAL,,,equal
 iface_struct_field_slice_read,testflags,CMP_EQUAL,,,equal
-iface_typeparam_struct_member_bind,default,CMP_NOTEQUAL,decompile:,,
-iface_typeparam_struct_member_bind,testflags,CMP_NOTEQUAL,decompile:,,
-iface_typeparam_struct_var_member,default,CMP_NOTEQUAL,decompile:,,
-iface_typeparam_struct_var_member,testflags,CMP_NOTEQUAL,decompile:,,
+iface_typeparam_struct_member_bind,default,CMP_EQUAL,,,equal
+iface_typeparam_struct_member_bind,testflags,CMP_EQUAL,,,equal
+iface_typeparam_struct_var_member,default,CMP_EQUAL,,,equal
+iface_typeparam_struct_var_member,testflags,CMP_EQUAL,,,equal
 iface_unpacked_signal,default,CMP_EQUAL,,,equal
 iface_unpacked_signal,testflags,CMP_EQUAL,,,equal
 iface_unpacked_struct_array,default,CMP_EQUAL,,,equal

@@ -71226,6 +71226,61 @@ static bool boundInst476(const InstanceSymbol& inst) {
     return false;
 }
 
+// § ifcTpStructMemberVar641 — is the type parameter's override written BY
+// NAME (`#(.T(x))`) on the instantiation of the body that declares it?  An
+// ordered override (`#(x)`) is not (tools/probe/r11u641repro/cases/K k17
+// against tests/probe/r11u641repro/cases/K k01).
+static bool tpNamedOvr641(const TypeParameterSymbol& tp) {
+    auto* sc = tp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto& body = sc->asSymbol().as<InstanceBodySymbol>();
+    const syntax::SyntaxNode* hs =
+        body.parentInstance ? body.parentInstance->getSyntax() : nullptr;
+    const syntax::SyntaxNode* hi = hs ? (const syntax::SyntaxNode*)hs->parent : nullptr;
+    if (!hi || hi->kind != syntax::SyntaxKind::HierarchyInstantiation)
+        return false;
+    auto* pv = hi->as<syntax::HierarchyInstantiationSyntax>().parameters;
+    if (!pv)
+        return false;
+    for (auto* pa : pv->parameters)
+        if (pa && pa->kind == syntax::SyntaxKind::NamedParamAssignment &&
+            pa->as<syntax::NamedParamAssignmentSyntax>().name.valueText() == tp.name)
+            return true;
+    return false;
+}
+
+// § ifcTpPlainDeclarator641v (v11u641, R11V641_DECL_OFF) — the laws of pass
+// 641 decide the KIND of a member declared `T u;`.  A declarator with unpacked
+// dimensions (`T u [2];`) is an array_var in golden's port view, as in the
+// base's, with the element of T's kind (landing check n07 against
+// tests/probe/v11u641repro/cases/A a_int_noov); the laws abstain there.
+static bool plainDecl641v(const Symbol& sym) {
+    if (!fixOn(641, "R11V641_DECL_OFF"))
+        return true;
+    auto* sx = sym.getSyntax();
+    if (sx && sx->kind == syntax::SyntaxKind::Declarator)
+        return sx->as<syntax::DeclaratorSyntax>().dimensions.empty();
+    return true;
+}
+
+// § ifcTpNamedStructDefaultTs641 — the definition's default typespec object of
+// the type parameter a member is written with (`T u;`), when that default is a
+// NAMED packed struct the loose member scan keeps a net; null otherwise.
+static UHDM::typespec* tpNamedStructDefault641(
+    const std::map<std::pair<const void*, std::string>, UHDM::typespec*>& defTs,
+    const Symbol& sym, const void* defKey) {
+    auto* tp = portTypeParam(sym);
+    if (!tp)
+        return nullptr;
+    auto d = defTs.find({defKey, std::string(tp->name)});
+    if (d == defTs.end() || !d->second ||
+        d->second->UhdmType() != UHDM::uhdmstruct_typespec || d->second->VpiName().empty() ||
+        !structTsIsNetLike(d->second))
+        return nullptr;
+    return d->second;
+}
+
 UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& inst,
                                                           const std::string& path,
                                                           UHDM::instance* parentM,
@@ -71777,6 +71832,38 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             if (pas7->empty())
                 iface->Param_assigns(nullptr);
         iface->Parameters(nullptr);
+        // § ifcPortViewTypeParamList641 (r11u641, R11U641_PVTPLIST_OFF) — A
+        // PORT VIEW WITH NO param_assign LISTS THE DEFINITION'S TYPE
+        // PARAMETERS.  Surelog's UhdmWriter attaches an interface-port copy
+        // and runs writeElabParameters on it only when it carries no
+        // Param_assigns (UhdmWriter.cpp:4610 `if (interf->Param_assigns())
+        // continue;`); there each definition type parameter the copy does
+        // not bind itself (a port copy binds none) is pushed as the
+        // definition's own type_parameter object (UhdmWriter.cpp:487-497).
+        // An interface whose parameters are all type parameters has no
+        // param_assign, so its port view lists them (grid
+        // tests/probe/r11u641repro/cases/Q q02, q09 unused T, q01 overridden
+        // T); one value parameter or localparam gives the view its
+        // param_assigns and no listing (q11, q08, P p07).
+        if (!iface->Param_assigns() && lawOn(641, "R11U641_PVTPLIST_OFF"))
+            if (auto di641 = ifaceDefMap.find(&def);
+                di641 != ifaceDefMap.end() && di641->second && di641->second != iface &&
+                di641->second->Parameters() && !di641->second->Parameters()->empty()) {
+                bool allTp641 = true;
+                for (auto* dp641 : *di641->second->Parameters())
+                    if (!dp641 || dp641->UhdmType() != UHDM::uhdmtype_parameter)
+                        allTp641 = false;
+                if (allTp641) {
+                    auto* pv641 = s.MakeAnyVec();
+                    for (auto* dp641 : *di641->second->Parameters()) {
+                        pv641->push_back(dp641);
+                        if (fixOn(641, "R11V641_TPLISTGC_OFF"))
+                            pvTpListed641v().insert(dp641);
+                    }
+                    iface->Parameters(pv641);
+                    lawTrace(641, "§ ifcPortViewTypeParamList641", prefix);
+                }
+            }
     }
     // The col-0 tail duplicate's arena slot precedes the variables'
     // typespecs (Surelog creation order); its content fills in at the end.
@@ -72801,6 +72888,152 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 continue;
             }
         }
+        // § ifcPortViewTpDefault641 (r11u641, R11U641_PVTPDEF_OFF) — AN
+        // INTERFACE PORT VIEW READS A MEMBER WRITTEN AS A TYPE PARAMETER'S
+        // NAME (`T u;`) AT THE PARAMETER'S DEFAULT.  Surelog elaborates the
+        // child instance it makes for a module's interface port from the
+        // interface DEFINITION, and that copy carries none of the bound
+        // instance's overrides (Surelog v1.96 04a33f7a81, CompileExpression.cpp
+        // boundInterfaceInstance: "that child carries none of the real
+        // instance's overrides"), so `T` compiles to the declared default:
+        // golden's port view lists a logic_var `u` under vpiVariables whose
+        // typespec is the definition's default object (the type_parameter's
+        // own, shared), whatever the instance binds — no override (Q q02,
+        // q07), an int (q06), a struct (q01, q05) — where ours wrote the
+        // override's kind over a stand-in typespec at the `T` token, or, for
+        // a struct, nothing (the io_decl's own struct_net).  The variable is
+        // the default's kind: a logic_var over `logic` / `logic [3:0]`
+        // (q02, q07, QP qp11), an int_var over `int` (QP qp03), a struct_var
+        // over a NAMED struct default the member scan demotes (q19, an enum
+        // member).  A net-like struct default keeps the net (the io_decl's,
+        // § ifcTpNamedStructDefaultTs641; q16, q17) and an anonymous struct
+        // default abstains (q03, q04: golden a clone of the default).  Grid
+        // tests/probe/r11u641repro/cases/Q and QP (residues under
+        // tools/probe/r11u641repro/cases).
+        // § pvTpDefaultAtoms641v (v11u641, R11V641_PVATOM_OFF) — the same
+        // rule over the other integer-atom and vector defaults: golden's port
+        // view holds a bit_var / byte_var / short_int_var / long_int_var /
+        // integer_var over the definition's default object (verifier grid
+        // tests/probe/v11u641repro/cases/A a_bit_ovint, a_byte_noov, ...);
+        // the base wrote the variable over a stand-in at the `T` token, or
+        // the override's kind.
+        // § pvTpNamedLogicDefault641v (v11u641, R11V641_PVNAMEDLOGIC_OFF) —
+        // a NAMED logic default (`parameter type T = pk::w_t`, a typedef of a
+        // vector) abstains: golden types the variable by the package's own
+        // `pk::w_t`, the map holds an unparented `w_t` copy no golden object
+        // matches (tools/probe/v11u641repro/cases/A a_pkw_noov against
+        // tests/probe/v11u641repro/cases/A a_l4_noov).
+        const bool atom641v = fixOn(641, "R11V641_PVATOM_OFF");
+        const bool namedLogic641v = fixOn(641, "R11V641_PVNAMEDLOGIC_OFF");
+        if (portView && it.sym->kind == SymbolKind::Variable && !it.port &&
+            it.sym->getDeclaredType() && !it.sym->getDeclaredType()->getInitializer() &&
+            plainDecl641v(*it.sym) && lawOn(641, "R11U641_PVTPDEF_OFF"))
+            if (auto* tp641 = portTypeParam(*it.sym))
+                if (auto d641 = typeParamDefaultTs.find({(const void*)&def, std::string(tp641->name)});
+                    d641 != typeParamDefaultTs.end() && d641->second &&
+                    !(namedLogic641v && d641->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                      !d641->second->VpiName().empty()) &&
+                    (d641->second->UhdmType() == UHDM::uhdmlogic_typespec ||
+                     d641->second->UhdmType() == UHDM::uhdmint_typespec ||
+                     (atom641v && (d641->second->UhdmType() == UHDM::uhdmbit_typespec ||
+                                   d641->second->UhdmType() == UHDM::uhdmbyte_typespec ||
+                                   d641->second->UhdmType() == UHDM::uhdmshort_int_typespec ||
+                                   d641->second->UhdmType() == UHDM::uhdmlong_int_typespec ||
+                                   d641->second->UhdmType() == UHDM::uhdminteger_typespec)) ||
+                     (d641->second->UhdmType() == UHDM::uhdmstruct_typespec &&
+                      !d641->second->VpiName().empty() &&
+                      !structTsIsNetLike(d641->second)))) {
+                    UHDM::variables* lv641 = nullptr;
+                    switch (d641->second->UhdmType()) {
+                        case UHDM::uhdmlogic_typespec: lv641 = s.MakeLogic_var(); break;
+                        case UHDM::uhdmint_typespec: lv641 = s.MakeInt_var(); break;
+                        case UHDM::uhdmbit_typespec: lv641 = s.MakeBit_var(); break;
+                        case UHDM::uhdmbyte_typespec: lv641 = s.MakeByte_var(); break;
+                        case UHDM::uhdmshort_int_typespec: lv641 = s.MakeShort_int_var(); break;
+                        case UHDM::uhdmlong_int_typespec: lv641 = s.MakeLong_int_var(); break;
+                        case UHDM::uhdminteger_typespec: lv641 = s.MakeInteger_var(); break;
+                        default: lv641 = s.MakeStruct_var(); break;
+                    }
+                    lv641->VpiName(name);
+                    lv641->VpiFullName(fullName);
+                    lv641->VpiParent(iface);
+                    setLoc(lv641, nameSpan(it.sym->location, it.sym->name));
+                    lv641->VpiVisibility(1);
+                    auto* rt641 = s.MakeRef_typespec();
+                    rt641->VpiFullName(fullName);
+                    rt641->VpiParent(lv641);
+                    rt641->Actual_typespec(d641->second);
+                    lv641->Typespec(rt641);
+                    netMap[it.sym] = lv641;
+                    vars->push_back(lv641);
+                    lawTrace(641, "§ ifcPortViewTpDefault641", fullName);
+                    continue;
+                }
+        // § ifcTpStructMemberVar641 (r11u641, R11U641_IFTPVAR_OFF) — THE
+        // INTERFACE HOME VIEW DECIDES A TYPE-PARAMETER-TYPED MEMBER'S KIND AS A
+        // MODULE BODY DOES.  `T u;` with T overridden by a packed struct is a
+        // struct_var under vpiVariables, typed by the type parameter's resolved
+        // object, unless the DEFAULT is a net-like struct (§ tpDefaultStructIsNet41:
+        // "the default decides the kind, the override decides the typespec")
+        // or the override names a PACKAGE struct (tpPkgBound620) whose member
+        // scan keeps the net (structTsIsNetLike): Surelog's elabSignal
+        // (NetlistElaboration.cpp:2139-2152 struct arm) is the same code for
+        // both kinds of instance.  The interface road wrote every struct-typed
+        // member a struct_net over a stand-in.  Grid
+        // tests/probe/r11u641repro/cases/K and KP: var k01 (local struct), k06
+        // (`int` default), k12 (no default), k15 (vector default), k16, k18
+        // (package struct with an enum member), k22 ($unit struct); net k02,
+        // k14 (struct default), k11, k19, k20 (net-like package struct).
+        // Only a NAMED override (`#(.T(s_t))`): an ordered one (`#(s_t)`,
+        // k17) leaves golden's member a logic_var over the default, which
+        // this law does not write (tpNamedOvr641).
+        // § ifcTpVarKwAbstain641v (v11u641, R11V641_VARKW_OFF) — `var T u;`
+        // abstains: golden's home view is a logic_var over the DEFAULT, as
+        // for an ordered override (tools/probe/v11u641repro/cases/C c_var_kw
+        // against tests/probe/v11u641repro/cases/C c_plain).
+        // § ifcTpAnonOvrAbstain641v (v11u641, R11V641_ANONOVR_OFF) — an
+        // ANONYMOUS struct reaching T (`#(.T(P))`, P a type parameter
+        // defaulted to `struct packed {...}`) abstains: golden types the
+        // struct_var by a clone parented at the instance's type_parameter,
+        // the law's object is the orphan the base leaves, which the writer
+        // then parents at the struct_var (tools/probe/v11u641repro/cases/C
+        // c_ptp_anon against tests/probe/v11u641repro/cases/C c_ptp_named).
+        if (!portView && it.sym->kind == SymbolKind::Variable && !it.port &&
+            it.sym->getDeclaredType() && !it.sym->getDeclaredType()->getInitializer() &&
+            it.sym->getDeclaredType()->getType().getCanonicalType().kind ==
+                SymbolKind::PackedStructType &&
+            !(hasVarKeywordDecl(*it.sym) && fixOn(641, "R11V641_VARKW_OFF")) &&
+            plainDecl641v(*it.sym) && lawOn(641, "R11U641_IFTPVAR_OFF"))
+            if (auto* tp641 = portTypeParam(*it.sym);
+                tp641 && tp641->isOverridden() && tpNamedOvr641(*tp641) &&
+                !tpDefaultStructIsNet41(*it.sym, (const void*)&def))
+                if (auto te641 = typeParamElabTs.find(tp641);
+                    te641 != typeParamElabTs.end() && te641->second &&
+                    te641->second->UhdmType() == UHDM::uhdmstruct_typespec &&
+                    !(te641->second->VpiName().empty() && fixOn(641, "R11V641_ANONOVR_OFF"))) {
+                    bool net641 = false;
+                    if (auto* ta641 = tpPkgBound620(*tp641))
+                        if (auto* b641 = tpPkgBoundTs620(*ta641))
+                            net641 = structTsIsNetLike(b641);
+                    if (!net641) {
+                        auto* sv641 = s.MakeStruct_var();
+                        sv641->VpiName(name);
+                        sv641->VpiFullName(fullName);
+                        sv641->VpiParent(iface);
+                        setLoc(sv641, nameSpan(it.sym->location, it.sym->name));
+                        sv641->VpiVisibility(1);
+                        auto* rt641 = s.MakeRef_typespec();
+                        rt641->VpiFullName(fullName);
+                        rt641->VpiParent(sv641);
+                        rt641->Actual_typespec(te641->second);
+                        sv641->Typespec(rt641);
+                        netMap[it.sym] = sv641;
+                        vars->push_back(sv641);
+                        lawTrace(641, "§ ifcTpStructMemberVar641", fullName);
+                        continue;
+                    }
+                    lawTrace(641, "§ ifcTpStructMemberVar641", "abstain net-like package struct " + fullName);
+                }
         // A struct-typed interface member is a struct_net (Nets, wire) in the
         // elab HOME view, its typespec ref sharing the typedef's
         // struct_typespec. PORT views carry it on the modport io_decl instead.
@@ -72836,6 +73069,21 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                         ta620 && lawOn(620, "R11U620_IFTP_OFF"))
                         if ((ts = tpPkgBoundTs620(*ta620)))
                             lawTrace(620, "§ ifaceTpBindsPkgOvr620", fullName);
+            // § ifcTpNamedStructDefaultTs641 (r11u641, R11U641_TPDEFSTRUCT_OFF)
+            // — the HOME view's struct_net written over a type parameter
+            // whose DEFAULT is a named packed struct (`parameter type T =
+            // s0_t`, the member scan keeping the net, § tpDefaultStructIsNet41)
+            // is typed by that default's own object, whatever the override
+            // binds (a local struct: golden k14 `struct_typespec (s0_t)`,
+            // shared): the instance override reaches the member only through
+            // a package-bound clone (tpPkgBound620, above).  Ours wrote a
+            // logic stand-in at the `T` token.  An ANONYMOUS struct default
+            // (k02: golden a clone parented at the net) abstains.
+            if (!ts && plainDecl641v(*it.sym) && lawOn(641, "R11U641_TPDEFSTRUCT_OFF"))
+                if (auto* ts641 = tpNamedStructDefault641(typeParamDefaultTs, *it.sym, (const void*)&def)) {
+                    ts = ts641;
+                    lawTrace(641, "§ ifcTpNamedStructDefaultTs641", fullName);
+                }
             if (!ts) {
                 ts = makeTypespec(*it.sym);
                 // § ifaceElabInlineSuKeyword130 (r11u130) — the ELABORATED
@@ -73851,6 +74099,17 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                                 &msym.getDeclaredType()->getType());
                             tt2 != pkgTopTypedefTs.end())
                             mts = tt2->second;
+                        // § ifcTpNamedStructDefaultTs641 — the PORT view's
+                        // io_decl struct_net of the same member: the port copy
+                        // carries no override, so it is the default's object
+                        // even under a package override (uhdm2rtlil
+                        // iface_typeparam_struct_member_bind, golden
+                        // `p::inst_req_t`; grid cases/Q q16, q17).
+                        if (!mts && plainDecl641v(msym) && lawOn(641, "R11U641_TPDEFSTRUCT_OFF"))
+                            if (auto* ts641 = tpNamedStructDefault641(typeParamDefaultTs, msym, (const void*)&def)) {
+                                mts = ts641;
+                                lawTrace(641, "§ ifcTpNamedStructDefaultTs641", dfull);
+                            }
                         if (!mts) {
                             mts = makeTypespec(msym);
                             // § ifacePortViewSuKeyword574 (r11u574, uhdm2rtlil
