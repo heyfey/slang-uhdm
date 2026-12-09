@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4072. Cases in the gate: 45376, tied to one law 44115, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3380;
+Laws with a commit on this branch: 3383;
 laws with cases in the gate: 3015.
 
 ## 1. Laws
@@ -6488,7 +6488,7 @@ laws with cases in the gate: 3015.
 - also mentioned by: r10uvm202repro v11u215repro
 
 ### `clsScopedTdPropResolved616`
-- commits: none on this branch
+- commits: 9d2f27e29
 - pass: r11u616repro (verified by v11u616repro)
 - switches: R11U616_CLSTDPROP_OFF R11U616_OFF R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
 - source: include/UhdmExporter.h(1) src/UhdmExporter.cpp(8)
@@ -6579,7 +6579,7 @@ laws with cases in the gate: 3015.
 - cases in the evidence (tools/probe/): r11u251repro/cases/AI/a02_plain_cls/dut.sv r11u251repro/cases/AI/a06_kw_elem_str/dut.sv r11u251repro/cases/AI/a08_byte_idx/dut.sv r11u251repro/cases/AI/a09_td_idx_ctl/dut.sv v11u251repro/cases/AI/v_bitvec/dut.sv v11u251repro/cases/AI/v_pkgtd_string/dut.sv v11u251repro/cases/AI/v_unitcls_nonparam/dut.sv
 
 ### `clsTdBasedBound616v`
-- commits: none on this branch
+- commits: 9d2f27e29
 - pass: - (verified by v11u616repro)
 - switches: R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
 - source: not in the source
@@ -6615,7 +6615,7 @@ laws with cases in the gate: 3015.
 - cases in the evidence (tools/probe/): none
 
 ### `clsTdListingSpan616v`
-- commits: none on this branch
+- commits: 9d2f27e29
 - pass: - (verified by v11u616repro)
 - switches: R11U616_CLSTDPROP_OFF R11U616_OFF R11V616_BASEDBOUND_OFF R11V616_LISTSPAN_OFF
 - source: src/UhdmExporter.cpp(1)
