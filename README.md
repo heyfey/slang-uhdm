@@ -33,26 +33,29 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 ## Test status
 
 **This branch is a matrix in convergence, not a release.** Its pins are the
-target: slang v12.2, Surelog and UHDM v1.95, uhdm2rtlil v0.71.3. Every pin
+target: slang v12.2, Surelog and UHDM v1.96, uhdm2rtlil v0.71.4. Every pin
 move is recorded with the rows it opened: slang v12.2 with Surelog fixed
 (`results/moved_by_slang-v12.2.txt`), Surelog and UHDM v1.92
 (`results/moved_by_surelog-v1.92.txt`), Surelog and UHDM v1.94 together
-with uhdm2rtlil v0.71.2 (`results/moved_by_surelog-v1.94.txt`), then Surelog
+with uhdm2rtlil v0.71.2 (`results/moved_by_surelog-v1.94.txt`), Surelog
 and UHDM v1.95 together with uhdm2rtlil v0.71.3
-(`results/moved_by_surelog-v1.95.txt`). UHDM's schema changed in both of the
-last two moves, so the prover had to move with the anchor.
+(`results/moved_by_surelog-v1.95.txt`), then Surelog and UHDM v1.96
+together with uhdm2rtlil v0.71.4 (`results/moved_by_surelog-v1.96.txt`).
+UHDM's schema changed in the moves to v1.94 and to v1.95, so the prover had
+to move with the anchor; it did not change in the move to v1.96, and
+uhdm2rtlil v0.71.4 pins Surelog v1.96 itself.
 The rows that are not equal are recorded as open in `results/`; the gate
 holds every other row. The released matrices are the tags of the
 Compatibility matrix below.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 967 | 624 | 539 | 86.4% |
-| uhdm2rtlil | 1673 | 1566 | 1361 | 86.9% |
-| sv-tests | 2346 | 1959 | 1785 | 91.1% |
-| uhdm2rtlil downstream synthesis | 1673 | 1570 | 1543 | 98.3% |
-| probe cases, `uhdm-cmp` | 42555 | 42555 | 40943 | 96.2% |
-| probe cases, strict | 42555 | 42555 | 38535 | 90.6% |
+| Surelog suite | 973 | 629 | 556 | 88.4% |
+| uhdm2rtlil | 1699 | 1591 | 1434 | 90.1% |
+| sv-tests | 2346 | 1959 | 1786 | 91.2% |
+| uhdm2rtlil downstream synthesis | 1699 | 1595 | 1570 | 98.4% |
+| probe cases, `uhdm-cmp` | 45888 | 45888 | 45190 | 98.5% |
+| probe cases, strict | 45888 | 45888 | 42746 | 93.2% |
 
 Counts of the default mode, measured at the commit that recorded the
 baselines of this pin set. The strict comparator compares the object every
@@ -95,7 +98,8 @@ prints it).
 
 | slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil) |
 |---|---|---|---|---|
-| in convergence (this branch, `dev/slang-v12.2-surelog-v1.95-uhdm-v1.95-uhdm2rtlil-v0.71.3`; see Test status) | v12.2 | v1.95 | v1.95 | v0.71.3 |
+| in convergence (this branch, `dev/slang-v12.2-surelog-v1.96-uhdm-v1.96-uhdm2rtlil-v0.71.4`; see Test status) | v12.2 | v1.96 | v1.96 | v0.71.4 |
+| not released (branch `dev/slang-v12.2-surelog-v1.95-uhdm-v1.95-uhdm2rtlil-v0.71.3`: 89.1% and 90.8% when the work moved on) | v12.2 | v1.95 | v1.95 | v0.71.3 |
 | not released (branch `dev/slang-v12.2-surelog-v1.94-uhdm-v1.94-uhdm2rtlil-v0.71.2`: 88.1% and 88.6% when the work moved on) | v12.2 | v1.94 | v1.94 | v0.71.2 |
 | not released (branch `dev/slang-v12.2-surelog-v1.92-uhdm-v1.92-uhdm2rtlil-v0.71`: 91.6% and 89.5% when the work moved on) | v12.2 | v1.92 | v1.92 | v0.71 |
 | not released (branch `dev/slang-v12.1-surelog-v1.88-uhdm-v1.88-uhdm2rtlil-v0.71`: 88.9% and 86.8% when the work moved on) | v12.1 | v1.88 | v1.88 | v0.71 |

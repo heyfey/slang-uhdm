@@ -19,6 +19,8 @@ AmiqSimpleTestSuite,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/sva
 AmiqSimpleTestSuite,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/AmiqSimpleTestSuite/amiq_svaunit_ex_simple_test_head_sequence.sv:69:15: error: no member named 'fail_i,,
 AnonEnumRanged,default,CMP_EQUAL,,,equal
 AnonEnumRanged,testflags,CMP_EQUAL,,,equal
+AnsiPortAttributes,default,CMP_NOTEQUAL,decompile:,,
+AnsiPortAttributes,testflags,CMP_NOTEQUAL,decompile:,,
 AnsiPortNoDirection,default,CMP_NOTEQUAL,decompile:,,
 AnsiPortNoDirection,testflags,CMP_NOTEQUAL,decompile:,,
 ApbSlave,default,CMP_EQUAL,,,equal
@@ -135,6 +137,10 @@ BitsElemSelectUnpacked,default,CMP_EQUAL,,,equal
 BitsElemSelectUnpacked,testflags,CMP_EQUAL,,,equal
 BitsHierPath,default,CMP_EQUAL,,,equal
 BitsHierPath,testflags,CMP_EQUAL,,,equal
+BitsIfacePortMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsIfacePortMember/dut.sv:41:36: error: expression is not assignable,,
+BitsIfacePortMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsIfacePortMember/dut.sv:41:36: error: expression is not assignable,,
+BitsIfaceTypeParamMember,default,CMP_NOTEQUAL,decompile:,,
+BitsIfaceTypeParamMember,testflags,CMP_NOTEQUAL,decompile:,,
 BitsInGenBlock,default,CMP_EQUAL,,,equal
 BitsInGenBlock,testflags,CMP_EQUAL,,,equal
 BitsLogic,default,CMP_EQUAL,,,equal
@@ -883,6 +889,8 @@ InterfaceModExp,default,CMP_EQUAL,,,equal
 InterfaceModExp,testflags,CMP_EQUAL,,,equal
 InterfaceModPort,default,CMP_EQUAL,,,equal
 InterfaceModPort,testflags,CMP_EQUAL,,,equal
+InterfaceParamEnclosingShadow,default,CMP_NOTEQUAL,decompile:,,
+InterfaceParamEnclosingShadow,testflags,CMP_NOTEQUAL,decompile:,,
 InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
 InterfacePortMethodCall,default,CMP_EQUAL,,,equal
@@ -1563,6 +1571,8 @@ StructParamPatternChildOverride,default,CMP_NOTEQUAL,decompile:,,
 StructParamPatternChildOverride,testflags,CMP_NOTEQUAL,decompile:,,
 StructParamPatternInitCast,default,CMP_NOTEQUAL,decompile:,,
 StructParamPatternInitCast,testflags,CMP_NOTEQUAL,decompile:,,
+StructPatternCompare,default,CMP_NOTEQUAL,decompile:,,
+StructPatternCompare,testflags,CMP_NOTEQUAL,decompile:,,
 StructPatternParamBitSelect,default,CMP_NOTEQUAL,decompile:,,
 StructPatternParamBitSelect,testflags,CMP_NOTEQUAL,decompile:,,
 StructRandMember,default,CMP_EQUAL,,,equal
@@ -1701,6 +1711,8 @@ TypeParamElab,default,CMP_EQUAL,,,equal
 TypeParamElab,testflags,CMP_EQUAL,,,equal
 TypeParamMemberAccess,default,CMP_NOTEQUAL,decompile:,,
 TypeParamMemberAccess,testflags,CMP_NOTEQUAL,decompile:,,
+TypeParamNestedStructBits,default,CMP_NOTEQUAL,decompile:,,
+TypeParamNestedStructBits,testflags,CMP_NOTEQUAL,decompile:,,
 TypeParamOverride,default,CMP_EQUAL,,,equal
 TypeParamOverride,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 TypeParamPortBits,default,CMP_NOTEQUAL,decompile:,,
