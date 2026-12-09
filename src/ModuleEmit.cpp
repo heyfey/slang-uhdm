@@ -64914,6 +64914,69 @@ void UhdmExporter::drainFuncRet(bool pkgOnly) {
                         c0->VpiName(qn0);
                         return c0;
                     };
+                    // § retNameBareImportTdAliasPair644: the predicate (the
+                    // arm itself is below, after the same-package arm), taken
+                    // before the first clone is minted because the verifier's
+                    // fold clause changes how that clone is minted.
+                    const Scope* home644 = sub.getParentScope();
+                    bool fire644 = false, pkgHome644 = false;
+                    if (!unitTd && !sameScope0 && writtenBare20 &&
+                        tgtSyn0->kind != syntax::SyntaxKind::NamedType &&
+                        (!elabUhdmView121 ||
+                         (home644 && home644->asSymbol().kind ==
+                                         SymbolKind::GenerateBlock)) &&
+                        lawOn(644, "R11U644_RETBAREIMPORT_OFF")) {
+                        fire644 = true;
+                        pkgHome644 =
+                            home644 &&
+                            home644->asSymbol().kind == SymbolKind::Package &&
+                            pf.inst &&
+                            pf.inst->UhdmType() == UHDM::uhdmpackage;
+                        // § retNameImportSite644v (v11u644, R11V644_IMPORTSITE_OFF)
+                        // — a function of a PACKAGE gets the pair only when an
+                        // import declared IN that package makes the bare name
+                        // visible (rv10 `package q; import p::*;`, rv20 `import
+                        // p::t_t;`, va31 `import r::*;` with r exporting
+                        // p::t_t); seen through a `$unit` import (va30
+                        // wildcard, va38 named: the same sources with the
+                        // import moved out of q) golden keeps the one
+                        // qualified clone of the base.  Pairs and residues:
+                        // tools/probe/v11u644repro/README.md.
+                        if (pkgHome644 &&
+                            fixOn(644, "R11V644_IMPORTSITE_OFF")) {
+                            bool seen644 = false;
+                            for (auto& m644 : home644->members()) {
+                                if (m644.kind == SymbolKind::ExplicitImport &&
+                                    m644.as<ExplicitImportSymbol>()
+                                            .importedSymbol() ==
+                                        (const Symbol*)&rta0)
+                                    seen644 = true;
+                                else if (m644.kind ==
+                                         SymbolKind::WildcardImport) {
+                                    auto* pk644 =
+                                        m644.as<WildcardImportSymbol>()
+                                            .getPackage();
+                                    if (pk644 &&
+                                        pk644->findForImport(rta0.name) ==
+                                            (const Symbol*)&rta0)
+                                        seen644 = true;
+                                }
+                                if (seen644)
+                                    break;
+                            }
+                            if (!seen644)
+                                fire644 = false;
+                        }
+                        // § retNameTdFold644v (v11u644, R11V644_FOLD_OFF) —
+                        // golden FOLDS the packed range of both clones of the
+                        // pair in every view (va11 `[W-1:0]` with a package
+                        // localparam, va17 `[$clog2(16)-1:0]`, va35 generate
+                        // block both modes, va34 package function DEF and
+                        // TOP); the base's clone kept the symbolic range
+                        // outside a top-package function.
+                        if (fire644 && fixOn(644, "R11V644_FOLD_OFF"))
+                            topPf0 = true;
+                    }
                     auto* cl0 = mkClone0();
                     if (unitTd) {
                         auto* ar0 = s.MakeRef_typespec();
@@ -64953,6 +65016,55 @@ void UhdmExporter::drainFuncRet(bool pkgOnly) {
                         ar0->Actual_typespec(rtw0);
                         ((UHDM::logic_typespec*)cl0)->Typedef_alias(ar0);
                         cl0->Instance(ts->Instance());
+                    }
+                    // § retNameBareImportTdAliasPair644 (r11u644,
+                    // R11U644_RETBAREIMPORT_OFF) — a function OUTSIDE the
+                    // typedef's package (a module, an interface, a generate
+                    // block) whose return type names a package logic typedef
+                    // by its BARE name (resolved through a wildcard or named
+                    // import) gives the per-reference return-name local the
+                    // same clone pair a $unit typedef gets: a clone named
+                    // with the bare typedef name, Instance'd at the package,
+                    // whose Typedef_alias ref (fullname <local>.<typedef>)
+                    // binds a second clone named <pkg>::<typedef>, also
+                    // Instance'd at the package.  Surelog's compileTypespec
+                    // (CompileType.cpp:912-957) resolves a bare name through
+                    // the TypeDef and clones its SimpleType with a
+                    // Typedef_alias; a qualified `p::t_t` resolves to the
+                    // package's listing and keeps the one qualified clone
+                    // (the arm below).  Cases tests/probe/r11u644repro/cases/RV
+                    // (rv01 bare against rv02 qualified), residues and README
+                    // tools/probe/r11u644repro; a typedef of a typedef (rv07)
+                    // abstains.
+                    // A function of ANOTHER package (rv10: `package q; import
+                    // p::*; function t_t f`) writes the alias fullname with
+                    // the package separator (q::f::f::t_t) and Instances the
+                    // second clone at the function's own package (golden: q),
+                    // the first clone staying at the typedef's (p).
+                    // Under --elabuhdm golden holds NO per-reference local for
+                    // a function of a module, an interface or a package (UHDM's
+                    // ElaboratorListener binds the reference to the function's
+                    // vpiReturn; ours is an unreachable leftover of the base,
+                    // rv01/rv09/rv10 elab), only for one in a generate block
+                    // (rv08 elab): the law writes its pair only where the local
+                    // stays reachable.
+                    // (the predicate: fire644, taken above before cl0.)
+                    else if (fire644) {
+                        cl0->VpiName(rta0.name);
+                        auto* ar644 = s.MakeRef_typespec();
+                        ar644->VpiFullName(localFull +
+                                           (pkgHome644 ? "::" : ".") +
+                                           std::string(rta0.name));
+                        ar644->VpiParent(cl0);
+                        auto* tw644 = mkClone0();
+                        tw644->VpiParent(ar644);
+                        tw644->Instance(pkgHome644 ? (UHDM::instance*)pf.inst
+                                                   : ts->Instance());
+                        ar644->Actual_typespec(tw644);
+                        ((UHDM::logic_typespec*)cl0)->Typedef_alias(ar644);
+                        cl0->Instance(ts->Instance());
+                        lawTrace(644, "retNameBareImportTdAliasPair644",
+                                 localFull);
                     }
                     else {
                         cl0->Instance(ts->Instance());

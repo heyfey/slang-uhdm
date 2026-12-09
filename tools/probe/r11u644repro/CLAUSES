@@ -1,0 +1,7 @@
+# Clause table of pass 644 (tools/probe/r11u644repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+retNameBareImportTdAliasPair644 | B | the return type is written as a bare identifier (writtenBare20): golden gives the return-name local a clone named T with a Typedef_alias to a p::T twin; written p::T, one qualified clone and no alias | tests/probe/r11u644repro/cases/RV/rv01_import_hdr | tests/probe/r11u644repro/cases/RV/rv02_qualified
+retNameBareImportTdAliasPair644 | B | the package typedef is a logic typespec (the drain arm's own test): a bit typedef binds the shared listing | tests/probe/r11u644repro/cases/RV/rv01_import_hdr | tests/probe/r11u644repro/cases/RV/rv06_bit_td
+retNameBareImportTdAliasPair644 | A | tgtSyn0 is not a NamedType: a typedef of a typedef (golden: clone p::t2_t with an alias to a t_t clone) is not modelled | tools/probe/r11u644repro/cases/RV/rv07_td_of_td
+retNameBareImportTdAliasPair644 | B | under --elabuhdm only a function whose parent scope is a generate block (golden keeps the local there, has none for a module function); pair read with -elabuhdm on both sides | tests/probe/r11u644repro/cases/RV/rv08_genblk | tests/probe/r11u644repro/cases/RV/rv01_import_hdr
+retNameBareImportTdAliasPair644 | B | function in a package (pkgHome644): alias fullname with :: and the twin Instance'd at the function's package; in a module: . and the typedef's package | tools/probe/r11u644repro/cases/RV/rv10_pkg_fn | tests/probe/r11u644repro/cases/RV/rv01_import_hdr

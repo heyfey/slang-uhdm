@@ -1013,8 +1013,8 @@ func_loopvar_bitselect,default,CMP_EQUAL,,,equal
 func_loopvar_bitselect,testflags,CMP_EQUAL,,,equal
 func_mul_widen,default,CMP_EQUAL,,,equal
 func_mul_widen,testflags,CMP_EQUAL,,,equal
-func_nested_case_no_default,default,CMP_NOTEQUAL,decompile:,,
-func_nested_case_no_default,testflags,CMP_NOTEQUAL,decompile:,,
+func_nested_case_no_default,default,CMP_EQUAL,,,equal
+func_nested_case_no_default,testflags,CMP_EQUAL,,,equal
 func_nested_loop_init_outer_var,default,CMP_EQUAL,,,equal
 func_nested_loop_init_outer_var,testflags,CMP_EQUAL,,,equal
 func_noarg_nested,default,CMP_EQUAL,,,equal
