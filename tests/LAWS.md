@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4112. Cases in the gate: 46089, tied to one law 44828, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3419;
+Laws with a commit on this branch: 3423;
 laws with cases in the gate: 3051.
 
 ## 1. Laws
@@ -30478,7 +30478,7 @@ laws with cases in the gate: 3051.
 - also mentioned by: v11u638repro
 
 ### `tdElemPortDimFolds638`
-- commits: none on this branch
+- commits: 5ad939fd9
 - pass: r11u638repro (verified by v11u638repro)
 - switches: R11U638_ELABNETMULTIDIM_OFF R11U638_ELEMCLONEFOLD_OFF R11U638_OFF R11U638_TDPORTDIMFOLD_OFF R11V638_CLONEKW_OFF
 - source: src/TypeEmit.cpp(3)
@@ -33657,7 +33657,7 @@ laws with cases in the gate: 3051.
 - cases in the evidence (tools/probe/): r11u442repro/cases/UQ/uq04/dut.sv r11u442repro/cases/UQ/uq05/dut.sv v11u442repro/cases/VR/vr05/dut.sv
 
 ### `unitElemCloneKeywordOnly638v`
-- commits: none on this branch
+- commits: 5ad939fd9
 - pass: - (verified by v11u638repro)
 - switches: R11U638_ELABNETMULTIDIM_OFF R11U638_ELEMCLONEFOLD_OFF R11U638_OFF R11U638_TDPORTDIMFOLD_OFF R11V638_CLONEKW_OFF R11V638_OFF
 - source: src/ModuleEmit.cpp(1) src/TypeEmit.cpp(2)
@@ -33665,7 +33665,7 @@ laws with cases in the gate: 3051.
 - cases in the evidence (tools/probe/): v11u638repro/cases/C/c01_pkgtd_var/dut.sv? v11u638repro/cases/C/c02_iface_td/dut.sv? v11u638repro/cases/C/c03_class_td/dut.sv? v11u638repro/cases/C/c04_gen_td/dut.sv? v11u638repro/cases/C/c07_tdoftd/dut.sv? v11u638repro/cases/C/c08_enum_base/dut.sv? v11u638repro/cases/C/c09_struct_mem/dut.sv? v11u638repro/cases/C/c12_bitvar/dut.sv? v11u638repro/cases/C/c14_sub_twice/dut.sv? v11u638repro/cases/C/c15_func_arg/dut.sv? v11u638repro/cases/C/c16_pkg_import/dut.sv? v11u638repro/cases/C/c17_proc_local/dut.sv? v11u638repro/cases/C/c18_struct_member/dut.sv? v11u638repro/cases/C/c19_param_type/dut.sv? v11u638repro/cases/C/c20_aliasarr_wm1/dut.sv? v11u638repro/cases/C/c21_aliasarr_1/dut.sv? v11u638repro/cases/C/c22_tdoftd_var2/dut.sv? v11u638repro/cases/C/c23_tdoftd_sub/dut.sv? v11u638repro/cases/C/c24_aliasarr_var_wm1/dut.sv? v11u638repro/cases/M/m02_two_unp/dut.sv? v11u638repro/cases/M/m03_var2_body/dut.sv? v11u638repro/cases/M/m04_struct2/dut.sv? v11u638repro/cases/M/m05_enum2/dut.sv? v11u638repro/cases/M/m06_inout2/dut.sv? v11u638repro/cases/M/m07_sub_twice2/dut.sv? v11u638repro/cases/M/m08_pkgtd2/dut.sv? v11u638repro/cases/M/m09_tdoftd2/dut.sv? v11u638repro/cases/M/m10_aliasarr/dut.sv? v11u638repro/cases/M/m11_iface2/dut.sv? v11u638repro/cases/M/m12_bitvec2/dut.sv? v11u638repro/cases/M/m13_gen2/dut.sv? v11u638repro/cases/M/m17_aliasarr_var/dut.sv? v11u638repro/cases/P/p05_neg/dut.sv? v11u638repro/cases/P/p06_paren/dut.sv? v11u638repro/cases/P/p16_cond/dut.sv? v11u638repro/cases/P/p23_unpacked/dut.sv? v11u638repro/cases/P/p24_packunp/dut.sv? v11u638repro/cases/P/p25_task_oldport/dut.sv? v11u638repro/cases/P/p26_func_arg/dut.sv? v11u638repro/cases/P/p27_func_oldport/dut.sv? v11u638repro/cases/P/p28_pkgtd/dut.sv? v11u638repro/cases/P/p29_struct/dut.sv? v11u638repro/cases/P/p30_enum/dut.sv? v11u638repro/cases/P/p31_inout/dut.sv? v11u638repro/cases/P/p32_outvar/dut.sv? v11u638repro/cases/P/p33_iface/dut.sv? v11u638repro/cases/P/p38_bodyvar_twoN/dut.sv? v11u638repro/cases/P/p39_genvar/dut.sv? v11u638repro/cases/P/p40_keyword_elem/dut.sv? v11u638repro/cases/P/p42_prog/dut.sv? v11u638repro/cases/P/p45_modtd_nonansi/dut.sv? v11u638repro/cases/P/p47_funccall/dut.sv? v11u638repro/landing/h01_grandchild/dut.sv? v11u638repro/landing/h02_two_typedefs/dut.sv? v11u638repro/landing/h03_typedef_in_top_and_child/dut.sv? v11u638repro/landing/h04_longint_param/dut.sv? v11u638repro/landing/h05_defparam/dut.sv? v11u638repro/landing/h06_genfor_index_override/dut.sv? v11u638repro/landing/h07_array_and_plain_port/dut.sv? v11u638repro/landing/h08_signed_typedef/dut.sv? v11u638repro/landing/h09_two_params_two_dims/dut.sv? v11u638repro/landing/h10_three_dims_param/dut.sv? v11u638repro/landing/h11_slice_actual/dut.sv? v11u638repro/landing/h12_port_and_body_var/dut.sv? v11u638repro/landing/h13_param_without_default/dut.sv? v11u638repro/landing/h14_header_localparam_derived/dut.sv? v11u638repro/landing/h15_same_param_in_typedef_and_bound/dut.sv? v11u638repro/landing/h16_inout/dut.sv? v11u638repro/landing/h17_two_instances_same_override/dut.sv? v11u638repro/landing/h18_override_by_parent_param/dut.sv? v11u638repro/landing/h19_reg_typedef/dut.sv? v11u638repro/landing/h20_function_arg_and_port/dut.sv? v11u638repro/landing/h21_two_ports_one_declaration/dut.sv? v11u638repro/landing/h22_always_comb_reader/dut.sv? v11u638repro/landing/h23_byte_param/dut.sv? v11u638repro/landing/h24_output_array_child_twice/dut.sv? v11u638repro/landing/h25_unit_typedef_body_var_child/dut.sv? v11u638repro/landing/h26_unit_typedef_2dim_var_genblock/dut.sv?
 
 ### `unitElemCloneRangeFolds638`
-- commits: none on this branch
+- commits: 5ad939fd9
 - pass: r11u638repro (verified by v11u638repro)
 - switches: R11U638_ELABNETMULTIDIM_OFF R11U638_ELEMCLONEFOLD_OFF R11U638_OFF R11U638_TDPORTDIMFOLD_OFF R11V638_CLONEKW_OFF R11V638_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
@@ -34461,7 +34461,7 @@ laws with cases in the gate: 3051.
 - also mentioned by: r11u420repro r11u424repro r11u556repro
 
 ### `unitVecArrayElabNetAnyDims638`
-- commits: none on this branch
+- commits: 5ad939fd9
 - pass: r11u638repro (verified by v11u638repro)
 - switches: R11U638_ELABNETMULTIDIM_OFF R11U638_ELEMCLONEFOLD_OFF R11U638_OFF R11U638_TDPORTDIMFOLD_OFF R11V638_CLONEKW_OFF R11V638_OFF
 - source: src/ModuleEmit.cpp(2)
