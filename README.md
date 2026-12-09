@@ -3,7 +3,7 @@
 A SystemVerilog to [UHDM](https://github.com/chipsalliance/UHDM) exporter built on [slang](https://github.com/MikePopoloski/slang).
 It writes the same `.uhdm` database that [Surelog](https://github.com/chipsalliance/Surelog)
 writes for the same sources, so any downstream UHDM consumer
-([uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil),
+([uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil),
 [sv-pathfinder](https://github.com/heyfey/sv-pathfinder)) can use slang
 in place of `surelog -parse`.
 
@@ -93,7 +93,7 @@ The four are pinned as submodules under `third_party/`. A `.uhdm` file
 interops only with the UHDM version that wrote it (`slang-uhdm --version`
 prints it).
 
-| slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil) |
+| slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil) |
 |---|---|---|---|---|
 | in convergence (this branch, `dev/slang-v12.2-surelog-v1.95-uhdm-v1.95-uhdm2rtlil-v0.71.3`; see Test status) | v12.2 | v1.95 | v1.95 | v0.71.3 |
 | not released (branch `dev/slang-v12.2-surelog-v1.94-uhdm-v1.94-uhdm2rtlil-v0.71.2`: 88.1% and 88.6% when the work moved on) | v12.2 | v1.94 | v1.94 | v0.71.2 |
