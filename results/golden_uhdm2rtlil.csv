@@ -257,8 +257,8 @@ bitwise_operations_reverted_range,default,SLANG_REJECT,third_party/uhdm2rtlil/te
 bitwise_operations_reverted_range,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/bitwise_operations_reverted_range/dut.sv:10:26: error: expected ';',,
 blackbox_module_with_task,default,CMP_EQUAL,,,equal
 blackbox_module_with_task,testflags,CMP_EQUAL,,,equal
-blackbox_param_cell_type,default,CMP_NOTEQUAL,decompile:,,
-blackbox_param_cell_type,testflags,CMP_NOTEQUAL,decompile:,,
+blackbox_param_cell_type,default,CMP_EQUAL,,,equal
+blackbox_param_cell_type,testflags,CMP_EQUAL,,,equal
 block_local_bitsel_after_fill,default,CMP_EQUAL,,,equal
 block_local_bitsel_after_fill,testflags,CMP_EQUAL,,,equal
 block_local_inarm_nb_read,default,CMP_EQUAL,,,equal
@@ -1455,8 +1455,8 @@ iface_array_port_position,default,CMP_EQUAL,,,equal
 iface_array_port_position,testflags,CMP_EQUAL,,,equal
 iface_array_port_struct_param_count,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_port_struct_param_count/dut.sv:39:19: error: top-level module 'top' has unconnected interface port ',,
 iface_array_port_struct_param_count,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_port_struct_param_count/dut.sv:39:19: error: top-level module 'top' has unconnected interface port ',,
-iface_array_slice_actual,default,STRICT_NOTEQUAL,differ:line(3),,differ:line(3)
-iface_array_slice_actual,testflags,STRICT_NOTEQUAL,differ:line(3),,differ:line(3)
+iface_array_slice_actual,default,CMP_EQUAL,,,equal
+iface_array_slice_actual,testflags,CMP_EQUAL,,,equal
 iface_array_struct,default,CMP_EQUAL,,,equal
 iface_array_struct,testflags,CMP_EQUAL,,,equal
 iface_array_struct_field,default,CMP_EQUAL,,,equal
@@ -1545,8 +1545,8 @@ iface_own_port_modport_clk,default,CMP_EQUAL,,,equal
 iface_own_port_modport_clk,testflags,CMP_EQUAL,,,equal
 iface_param_2level,default,CMP_EQUAL,,,equal
 iface_param_2level,testflags,CMP_EQUAL,,,equal
-iface_param_enclosing_shadow,default,CMP_NOTEQUAL,decompile:,,
-iface_param_enclosing_shadow,testflags,CMP_NOTEQUAL,decompile:,,
+iface_param_enclosing_shadow,default,CMP_EQUAL,,,equal
+iface_param_enclosing_shadow,testflags,CMP_EQUAL,,,equal
 iface_param_port_width,default,CMP_EQUAL,,,equal
 iface_param_port_width,testflags,CMP_EQUAL,,,equal
 iface_param_set_value,default,CMP_EQUAL,,,equal

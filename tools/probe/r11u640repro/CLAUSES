@@ -1,0 +1,28 @@
+# Clause table of pass 640 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+pvRecvParamTs640 | B | the shadowing receiver parameter is not overridden at the receiver's instantiation (own typespec) against overridden (the interface's) | tests/probe/r11u640repro/cases/PT/h01_hdr_int | tests/probe/r11u640repro/cases/PT/h07_hdr_ovr
+pvRecvParamTs640 | B | a header parameter binds too (v1.96), like a header localparam and a body localparam | tests/probe/r11u640repro/cases/PT/h01_hdr_int | tests/probe/r11u640repro/cases/PT/h10_hdr_lp
+pvRecvParamTs640 | B | the initializer is not a bare name: an operation on a name binds the receiver's own typespec, the bare name an unlocated int (verifier: pair made minimal, N = 4 on both) | tests/probe/r11u640repro/cases/PT/h30_hdr_ref_op | tools/probe/v11u640repro/cases/PT/p01_h30_bare
+pvRecvParamTs640 | B | a parenthesized bare name is a bare name (unlocated int) against a parenthesized literal (own typespec) (verifier: pair made minimal, N declared on both) | tests/probe/v11u640repro/cases/PT/p03_h23_withN | tools/probe/v11u640repro/cases/PT/p02_h34_n5
+pvRecvParamTs640 | B | a package-qualified bare name binds the package parameter's typespec, an operation on it the receiver's own (verifier: pair made minimal, X = 4 on both) | tests/probe/r11u640repro/cases/PT/h31_hdr_pkg_op | tools/probe/v11u640repro/cases/PT/p04_h31_bare
+pvRecvParamTs640 | B | a system call binds the receiver's own typespec (the literal-only clause of the older law is gone) | tests/probe/r11u640repro/cases/PT/h04_hdr_clog2 | tests/probe/r11u640repro/cases/PT/h01_hdr_int
+pvRecvParamTs640 | A | a bare name of an UNTYPED parameter (golden binds the receiver's own typespec; base bytes) | tools/probe/r11u640repro/cases/PT/h35_hdr_ref_untypedN
+pvRecvParamTs640 | A | a bare name reached through a wildcard import (golden binds the receiver's own typespec; base bytes) | tools/probe/r11u640repro/cases/PT/h36_hdr_imported
+pvRecvParamTs640 | A | a body localparam initialized by a bare name or a package name (golden unlocated int / package typespec; base bytes, open since v1.95) | tools/probe/r11u640repro/cases/PT/b03_body_lp_ref | tools/probe/r11u640repro/cases/PT/b04_body_lp_pkg
+ifaceNoEnclosingParam640 | B | an interface instance whose enclosing module declares a same-named parameter takes its own override (golden 5, v1.95 the module's 8) against no same-named parameter | tests/probe/r11u640repro/cases/IE/e01_pos | tests/probe/r11u640repro/cases/IE/e11_noshadow_ctl
+ifaceNoEnclosingParam640 | B | with no override it takes its own default against an override | tests/probe/r11u640repro/cases/IE/e03_none | tests/probe/r11u640repro/cases/IE/e01_pos
+ifaceNoEnclosingParam640 | B | through a generate block as at module scope | tests/probe/r11u640repro/cases/IE/e04_gen | tests/probe/r11u640repro/cases/IE/e01_pos
+ifaceNoEnclosingParam640 | B | a localparam of the generate block encloses as a module parameter does | tests/probe/r11u640repro/cases/IE/e13_genparam | tests/probe/r11u640repro/cases/IE/e04_gen
+ansiPortAttrLeak640 | B | the first ANSI port without an attribute of its own takes the definition's attribute, against one with its own | tests/probe/r11u640repro/cases/AT/a01_mod_first_noattr | tests/probe/r11u640repro/cases/AT/a02_mod_first_own
+ansiPortAttrLeak640 | B | an ANSI header against a non-ANSI header (the header's Port consumes it) | tests/probe/r11u640repro/cases/AT/a01_mod_first_noattr | tests/probe/r11u640repro/cases/AT/a03_mod_nonansi
+ansiPortAttrLeak640 | B | the definition attribute present against absent | tests/probe/r11u640repro/cases/AT/a01_mod_first_noattr | tests/probe/r11u640repro/cases/AT/a20_mod_attr_port_noattr_ctl
+ansiPortAttrLeak640 | B | the last attribute group only (verifier: pair made minimal, `(* k1 *) (* k2 *)` against `(* k2 *)`) | tests/probe/r11u640repro/cases/AT/a10_two_groups_mod | tests/probe/v11u640repro/cases/AT/p05_a10_one_group
+ansiPortAttrLeak640 | A | the first ANSI port is an interface port (golden keeps it on the port's net; base bytes) | tools/probe/r11u640repro/cases/AT/a12_mod_first_ifport
+ansiPortAttrLeak640 | A | a module with no ports: the first body declaration takes it (golden, v1.95 too; base bytes) | tools/probe/r11u640repro/cases/AT/a04_mod_noports_body
+ifaceAnsiPortAttr640 | B | an interface ANSI port's own attribute is written, against an interface body declaration's (abstained) | tests/probe/r11u640repro/cases/AT/a05_if_port_attr | tools/probe/r11u640repro/cases/AT/a23_if_internal_attr
+ifaceAnsiPortAttr640 | B | on the second port as on the first (verifier: pair made minimal, the attribute moved between the two ports) | tests/probe/r11u640repro/cases/AT/a16_if_attr_second | tests/probe/v11u640repro/cases/AT/p06_a16_first
+ifaceAnsiPortAttr640 | A | an attribute of an interface body declaration (golden keeps it, v1.95 too) | tools/probe/r11u640repro/cases/AT/a23_if_internal_attr
+ifaceAnsiPortAttr640 | A | an attribute of a non-ANSI interface port declaration (golden keeps it and lets it reach the next declaration) | tools/probe/r11u640repro/cases/AT/a24_if_nonansi_attr
+ifaceAnsiPortAttr640 | A | the net of a modport port view of the instance (golden carries it) | tools/probe/r11u640repro/cases/AT/a17_if_used_port
+ifaceAnsiPortAttr640 | A | the interface definition's own attribute (golden writes it on the interface and on the first port; ours writes neither on the interface) | tools/probe/r11u640repro/cases/AT/a06_if_attr_first | tools/probe/r11u640repro/cases/AT/a22_if_mod_attr_val

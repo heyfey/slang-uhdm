@@ -1,0 +1,19 @@
+# Clause table of the verifier's fixes and added clauses of pass 640 (fix-one-test §5).
+# The implementer's laws keep their lines in tools/probe/r11u640repro/CLAUSES (pairs made minimal there).
+pvRecvParamTs640 | B | a defparam'd or #()-overridden BODY parameter is overridden as a header one is (interface's typespec) | tests/probe/v11u640repro/cases/PT/w20_body_param_op | tests/probe/v11u640repro/cases/PT/c16_body_param_ovr
+ansiPortAttrLeak640 | B | a module or interface definition, not a program (golden writes no leak on a program's first port) | tests/probe/r11u640repro/cases/AT/a01_mod_first_noattr | tools/probe/v11u640repro/cases/AT/x08b_program_top
+ansiPortAttrLeak640 | A | the first ANSI port is an explicit port `.a(x)` (golden leaks onto its net `a`; our database differs there structurally before the law; base bytes) | tools/probe/v11u640repro/cases/AT/x07b_explicit_ansi
+ifaceAnsiPortAttr640 | B | the attribute on the port it is written on: present against absent | tests/probe/r11u640repro/cases/AT/a16_if_attr_second | tests/probe/v11u640repro/cases/AT/p07_a16_none
+ifaceAnsiPortAttr640 | A | the net of a GENERIC interface port view of the instance (golden carries it, as the modport view a17) | tools/probe/v11u640repro/cases/IA/y09_generic_port_view
+pvRecvDefparamOvr640v | B | a defparam on the receiver's header parameter overrides it (interface's typespec) against none | tests/probe/r11u640repro/cases/PT/h01_hdr_int | tests/probe/v11u640repro/cases/PT/w14_defparam
+pvRecvDefparamOvr640v | B | a defparam on a receiver BODY parameter as on a header one | tests/probe/v11u640repro/cases/PT/w20_body_param_op | tests/probe/v11u640repro/cases/PT/c15_body_param_defparam
+pvRecvCarrierTs640v | B | a conditional whose SELECTED arm is a name carries the name's constant (unlocated int, abstained) against a selected literal (receiver's own) | tests/probe/v11u640repro/cases/PT/c1_cond_sel_lit | tools/probe/v11u640repro/cases/PT/c9_cond_sel_lit_else
+pvRecvCarrierTs640v | B | the same on a body localparam | tests/probe/v11u640repro/cases/PT/c24_body_lp_cond_lit | tools/probe/v11u640repro/cases/PT/c20_body_lp_cond_name
+pvRecvCarrierTs640v | B | `$unsigned` passes its argument through: of a name it carries (abstained), of a literal the receiver's own | tests/probe/v11u640repro/cases/PT/c17_unsigned_lit | tools/probe/v11u640repro/cases/PT/c7b_unsigned_name
+pvRecvCarrierTs640v | A | a unary plus (golden keeps the interface's typespec; base bytes) | tools/probe/v11u640repro/cases/PT/c21_uplus_lit | tools/probe/v11u640repro/cases/PT/c5_unary_plus
+pvRecvCarrierTs640v | A | `$signed` (golden an unlocated logic typespec, INT value; base bytes) | tools/probe/v11u640repro/cases/PT/c18_signed_lit | tools/probe/v11u640repro/cases/PT/c6_signed
+pvRecvCarrierTs640v | A | a conditional selecting a PACKAGE name (golden binds the receiver's own; abstained, base bytes) | tools/probe/v11u640repro/cases/PT/c22_cond_sel_pkg
+ifaceEncBareSame640v | B | the override reduces to a NAMED constant equal to the enclosing same-named parameter's value: golden writes that constant's form (the capture is kept), against an operation of it (the instance's own) | tests/probe/v11u640repro/cases/IE/t3_sized_same_name | tests/probe/v11u640repro/cases/IE/t12_int_same_name_op_eq
+ifaceEncBareSame640v | B | through the selected arm of a conditional as a bare name | tests/probe/v11u640repro/cases/IE/t9_enum_cond | tests/probe/v11u640repro/cases/IE/t1_enum_same_name
+ifaceEncBareSame640v | B | the value equal against another value (the instance's own; golden BIN:1, ours UINT:1 as at the base for any override not reaching the capture) | tests/probe/v11u640repro/cases/IE/t9_enum_cond | tools/probe/v11u640repro/cases/IE/t11_enum_cond_other_val
+ifaceEncBareSame640v | A | another name than the interface parameter's (`itf #(Q)`: golden the referenced constant's form; ours UINT, open before the pass) | tools/probe/v11u640repro/cases/IE/t2_enum_other_name

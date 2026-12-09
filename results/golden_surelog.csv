@@ -19,8 +19,8 @@ AmiqSimpleTestSuite,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/sva
 AmiqSimpleTestSuite,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/AmiqSimpleTestSuite/amiq_svaunit_ex_simple_test_head_sequence.sv:69:15: error: no member named 'fail_i,,
 AnonEnumRanged,default,CMP_EQUAL,,,equal
 AnonEnumRanged,testflags,CMP_EQUAL,,,equal
-AnsiPortAttributes,default,CMP_NOTEQUAL,decompile:,,
-AnsiPortAttributes,testflags,CMP_NOTEQUAL,decompile:,,
+AnsiPortAttributes,default,CMP_EQUAL,,,equal
+AnsiPortAttributes,testflags,CMP_EQUAL,,,equal
 AnsiPortNoDirection,default,CMP_NOTEQUAL,decompile:,,
 AnsiPortNoDirection,testflags,CMP_NOTEQUAL,decompile:,,
 ApbSlave,default,CMP_EQUAL,,,equal
@@ -889,8 +889,8 @@ InterfaceModExp,default,CMP_EQUAL,,,equal
 InterfaceModExp,testflags,CMP_EQUAL,,,equal
 InterfaceModPort,default,CMP_EQUAL,,,equal
 InterfaceModPort,testflags,CMP_EQUAL,,,equal
-InterfaceParamEnclosingShadow,default,CMP_NOTEQUAL,decompile:,,
-InterfaceParamEnclosingShadow,testflags,CMP_NOTEQUAL,decompile:,,
+InterfaceParamEnclosingShadow,default,CMP_EQUAL,,,equal
+InterfaceParamEnclosingShadow,testflags,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,default,CMP_EQUAL,,,equal
 InterfaceParamOverrideProp,testflags,CMP_EQUAL,,,equal
 InterfacePortMethodCall,default,CMP_EQUAL,,,equal

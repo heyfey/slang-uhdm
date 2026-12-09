@@ -24,6 +24,7 @@
 #include <uhdm/UhdmListener.h>
 
 #include "slang/ast/EvalContext.h"
+#include "slang/ast/symbols/AttributeSymbol.h"
 #include "slang/ast/symbols/CheckerSymbols.h"
 #include "slang/syntax/SyntaxTree.h"
 #include "law/LawSwitch.h"
@@ -11081,6 +11082,53 @@ int32_t netKindExtra402(const Symbol& sym) {
     return k;
 }
 
+// § ansiPortAttrLeak640 (r11u640, R11U640_ANSIATTRLEAK_OFF) — THE
+// DEFINITION'S OWN ATTRIBUTE REACHES ITS FIRST ANSI PORT.  Surelog v1.96
+// (8bdf73cd1e) hands `m_attributes` to compileAnsiPortDeclaration, which
+// stamps it on the port and the signal it creates (CompileHelper.cpp
+// :2110-2118, 2408-2413; CompileModule.cpp:1176-1180, 1737-1741).  The
+// collector compiles every Attribute_instance it meets into `m_attributes`
+// (CompileModule.cpp:1228-1232) and only a declaration consumes it, so the
+// MODULE's own `(* keep *)`, met before the header's ports, is still pending
+// when the FIRST ANSI port declaration is compiled: that port and its net
+// carry it (golden r11u640repro AT/a01, a08 through a parameter port list,
+// a13 a child module, a18; r11u402repro TA/ta02 and ta03, v11u402repro
+// VA/va02), the LAST group only (a10, `(* k1 *) (* k2 *)` gives k2).  Not
+// when the first port has an attribute of its own (a02: it replaces the
+// pending one), not on a later port (a14 own only), not through a non-ANSI
+// header (a03: the header's Port consumes it).  The objects are minted from
+// the definition's attribute syntax, apart from the definition's own.
+// Returns the attributes the first ANSI port's internal symbol `sym` takes,
+// or none.
+static std::span<const AttributeSymbol* const> ansiLeakAttrs640(
+    const InstanceBodySymbol& body, const Symbol& sym) {
+    auto* ds = body.getSyntax();
+    if (!ds || (ds->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                ds->kind != syntax::SyntaxKind::InterfaceDeclaration))
+        return {};
+    auto& md = ds->as<syntax::ModuleDeclarationSyntax>();
+    if (md.attributes.empty() || !md.header || !md.header->ports)
+        return {};
+    auto* ap = md.header->ports->as_if<syntax::AnsiPortListSyntax>();
+    if (!ap || ap->ports.empty() || !ap->ports[0]->attributes.empty())
+        return {};
+    auto pl = body.getPortList();
+    if (pl.empty() || pl[0]->kind != SymbolKind::Port ||
+        pl[0]->as<PortSymbol>().internalSymbol != &sym ||
+        pl[0]->getSyntax() == nullptr)
+        return {};
+    // the first port symbol must be the header's first ANSI declaration
+    bool first = false;
+    for (auto* q = pl[0]->getSyntax(); q; q = q->parent)
+        if (q == ap->ports[0]) {
+            first = true;
+            break;
+        }
+    if (!first)
+        return {};
+    return AttributeSymbol::fromSyntax(md.attributes, body, LookupLocation::max);
+}
+
 UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool topDef) {
     auto& body = inst.body;
     auto& def = inst.getDefinition();
@@ -11866,100 +11914,14 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             n->Typespec(rt);
             pendingNetTs.push_back({it.sym, rt, &info});
         }
-        if (auto attrs = comp.getAttributes(*it.sym); !attrs.empty()) {
-            // Surelog keeps only the LAST (* *) group; within that group every
-            // attribute is emitted (with its value, for direct literals only).
-            // The objects are shared with the instance view.
-            const syntax::SyntaxNode* lastGroup = nullptr;
-            for (auto* a : attrs)
-                if (auto asyn = a->getSyntax())
-                    lastGroup = asyn->parent;
+        // § ansiPortAttrLeak640 — see ansiLeakAttrs640.
+        auto attrs = comp.getAttributes(*it.sym);
+        if (attrs.empty() && lawOn(640, "R11U640_ANSIATTRLEAK_OFF"))
+            attrs = ansiLeakAttrs640(body, *it.sym);
+        if (!attrs.empty()) {
             auto* av = s.MakeAttributeVec();
             std::vector<UHDM::attribute*> stored;
-            for (auto* a : attrs) {
-                auto asyn = a->getSyntax();
-                if (asyn && asyn->parent != lastGroup)
-                    continue;
-                if (auto sit = sharedAttrObjs.find((const void*)asyn);
-                    asyn && sit != sharedAttrObjs.end()) {
-                    sit->second->VpiParent(n); // last-writer
-                    av->push_back(sit->second);
-                    stored.push_back(sit->second);
-                    continue;
-                }
-                auto* ua = s.MakeAttribute();
-                if (asyn)
-                    sharedAttrObjs[(const void*)asyn] = ua;
-                ua->VpiName(a->name);
-                if (asyn)
-                    setLoc(ua, asyn->sourceRange());
-                ua->VpiParent(n);
-                // Only a DIRECT literal value clause carries a value; a bare
-                // (* attr *) or a computed value (-1, cast) emits none.
-                const syntax::ExpressionSyntax* valExpr = nullptr;
-                if (asyn && asyn->kind == syntax::SyntaxKind::AttributeSpec)
-                    if (auto* vc = asyn->as<syntax::AttributeSpecSyntax>().value)
-                        valExpr = vc->expr;
-                if (valExpr) {
-                    const ConstantValue& cv = a->getValue();
-                    if (valExpr->kind == syntax::SyntaxKind::StringLiteralExpression) {
-                        // slang packs the string into an SVInt; take the raw
-                        // source text between the quotes.
-                        std::string raw = rawText(valExpr->sourceRange());
-                        if (raw.size() >= 2 && raw.front() == '"' && raw.back() == '"')
-                            raw = raw.substr(1, raw.size() - 2);
-                        ua->VpiValue("STRING:" + raw);
-                    }
-                    else if (valExpr->kind == syntax::SyntaxKind::RealLiteralExpression &&
-                             cv.isReal()) {
-                        // § attrRealRawText119 (r11u119, LAW L4) — Surelog
-                        // compiles the attribute value with Reduce::No and
-                        // copies the constant's value (CompileHelper.cpp:
-                        // 4790-4794), and a real literal's constant value is
-                        // "REAL:" + its SOURCE TEXT (CompileExpression.cpp:
-                        // 569-574): `real_attr = 1.5` is REAL:1.5, not the
-                        // `%f` REAL:1.500000 — uhdm2rtlil writes the string
-                        // into the RTLIL attribute (cdc_static_basic).
-                        if (lawOn(119, "R11U119_REALATTR_OFF")) {
-                            ua->VpiValue("REAL:" + realLitValueBare514(std::string(rawText(valExpr->sourceRange()))));
-                        }
-                        else {
-                            char buf[64];
-                            snprintf(buf, sizeof(buf), "%f", cv.real().v);
-                            ua->VpiValue("REAL:" + std::string(buf));
-                        }
-                    }
-                    else if (cv.isInteger()) {
-                        std::string raw = rawText(valExpr->sourceRange());
-                        auto tick = raw.find('\'');
-                        if (tick != std::string::npos) {
-                            // Based literal (1'b0, 8'hFF): encode by base.
-                            size_t basePos = tick + 1;
-                            if (basePos < raw.size() &&
-                                (raw[basePos] == 's' || raw[basePos] == 'S'))
-                                basePos++;
-                            char base =
-                                basePos < raw.size() ? (char)tolower(raw[basePos]) : 'd';
-                            std::string digits = stripSep(raw.substr(basePos + 1));
-                            const char* pfx = base == 'b'   ? "BIN:"
-                                              : base == 'h' ? "HEX:"
-                                              : base == 'o' ? "OCT:"
-                                                            : "DEC:";
-                            ua->VpiValue(pfx + digits);
-                        }
-                        else if (valExpr->kind ==
-                                 syntax::SyntaxKind::IntegerLiteralExpression) {
-                            // Bare decimal literal.
-                            auto& iv = cv.integer();
-                            std::string digits = iv.toString(LiteralBase::Decimal, false);
-                            bool neg = iv.isSigned() && iv.isNegative();
-                            ua->VpiValue((neg ? "INT:" : "UINT:") + digits);
-                        }
-                    }
-                }
-                av->push_back(ua);
-                stored.push_back(ua);
-            }
+            fillNetAttrs(attrs, n, av, stored);
             n->Attributes(av);
             attrMap[it.sym] = stored;
         }
@@ -21214,6 +21176,105 @@ bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
         }
     }
     return false;
+}
+
+// The attribute objects of a definition-view net (the body of the module
+// road, moved here unchanged so the interface road of
+// § ansiPortAttrLeak640 writes the same objects): fills `av` and `stored`.
+void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
+                                UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
+                                std::vector<UHDM::attribute*>& stored) {
+    // Surelog keeps only the LAST (* *) group; within that group every
+    // attribute is emitted (with its value, for direct literals only).
+    // The objects are shared with the instance view.
+    const syntax::SyntaxNode* lastGroup = nullptr;
+    for (auto* a : attrs)
+        if (auto asyn = a->getSyntax())
+            lastGroup = asyn->parent;
+    for (auto* a : attrs) {
+        auto asyn = a->getSyntax();
+        if (asyn && asyn->parent != lastGroup)
+            continue;
+        if (auto sit = sharedAttrObjs.find((const void*)asyn);
+            asyn && sit != sharedAttrObjs.end()) {
+            sit->second->VpiParent(n); // last-writer
+            av->push_back(sit->second);
+            stored.push_back(sit->second);
+            continue;
+        }
+        auto* ua = s.MakeAttribute();
+        if (asyn)
+            sharedAttrObjs[(const void*)asyn] = ua;
+        ua->VpiName(a->name);
+        if (asyn)
+            setLoc(ua, asyn->sourceRange());
+        ua->VpiParent(n);
+        // Only a DIRECT literal value clause carries a value; a bare
+        // (* attr *) or a computed value (-1, cast) emits none.
+        const syntax::ExpressionSyntax* valExpr = nullptr;
+        if (asyn && asyn->kind == syntax::SyntaxKind::AttributeSpec)
+            if (auto* vc = asyn->as<syntax::AttributeSpecSyntax>().value)
+                valExpr = vc->expr;
+        if (valExpr) {
+            const ConstantValue& cv = a->getValue();
+            if (valExpr->kind == syntax::SyntaxKind::StringLiteralExpression) {
+                // slang packs the string into an SVInt; take the raw
+                // source text between the quotes.
+                std::string raw = rawText(valExpr->sourceRange());
+                if (raw.size() >= 2 && raw.front() == '"' && raw.back() == '"')
+                    raw = raw.substr(1, raw.size() - 2);
+                ua->VpiValue("STRING:" + raw);
+            }
+            else if (valExpr->kind == syntax::SyntaxKind::RealLiteralExpression &&
+                     cv.isReal()) {
+                // § attrRealRawText119 (r11u119, LAW L4) — Surelog
+                // compiles the attribute value with Reduce::No and
+                // copies the constant's value (CompileHelper.cpp:
+                // 4790-4794), and a real literal's constant value is
+                // "REAL:" + its SOURCE TEXT (CompileExpression.cpp:
+                // 569-574): `real_attr = 1.5` is REAL:1.5, not the
+                // `%f` REAL:1.500000 — uhdm2rtlil writes the string
+                // into the RTLIL attribute (cdc_static_basic).
+                if (lawOn(119, "R11U119_REALATTR_OFF")) {
+                    ua->VpiValue("REAL:" + realLitValueBare514(std::string(rawText(valExpr->sourceRange()))));
+                }
+                else {
+                    char buf[64];
+                    snprintf(buf, sizeof(buf), "%f", cv.real().v);
+                    ua->VpiValue("REAL:" + std::string(buf));
+                }
+            }
+            else if (cv.isInteger()) {
+                std::string raw = rawText(valExpr->sourceRange());
+                auto tick = raw.find('\'');
+                if (tick != std::string::npos) {
+                    // Based literal (1'b0, 8'hFF): encode by base.
+                    size_t basePos = tick + 1;
+                    if (basePos < raw.size() &&
+                        (raw[basePos] == 's' || raw[basePos] == 'S'))
+                        basePos++;
+                    char base =
+                        basePos < raw.size() ? (char)tolower(raw[basePos]) : 'd';
+                    std::string digits = stripSep(raw.substr(basePos + 1));
+                    const char* pfx = base == 'b'   ? "BIN:"
+                                      : base == 'h' ? "HEX:"
+                                      : base == 'o' ? "OCT:"
+                                                    : "DEC:";
+                    ua->VpiValue(pfx + digits);
+                }
+                else if (valExpr->kind ==
+                         syntax::SyntaxKind::IntegerLiteralExpression) {
+                    // Bare decimal literal.
+                    auto& iv = cv.integer();
+                    std::string digits = iv.toString(LiteralBase::Decimal, false);
+                    bool neg = iv.isSigned() && iv.isNegative();
+                    ua->VpiValue((neg ? "INT:" : "UINT:") + digits);
+                }
+            }
+        }
+        av->push_back(ua);
+        stored.push_back(ua);
+    }
 }
 
 const std::vector<UHDM::attribute*>* UhdmExporter::findAttrs(const Symbol* sym) {
@@ -51463,6 +51524,12 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             if (portDeclAttr)
                 break;
         }
+        // § ansiPortAttrLeak640 — the definition's attribute on its first
+        // ANSI port rides the port as the port's own would.
+        if (!portDeclAttr && comp.getAttributes(*internal).empty() &&
+            lawOn(640, "R11U640_ANSIATTRLEAK_OFF") &&
+            !ansiLeakAttrs640(body, *internal).empty())
+            portDeclAttr = true;
         if (portDeclAttr)
             if (auto* pattrs = findAttrs(internal); pattrs && !pattrs->empty()) {
                 auto* av9 = s.MakeAttributeVec();
@@ -69101,6 +69168,42 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
         else
             info.nets[it.sym] = n;
         nets->push_back(n);
+        // § ifaceAnsiPortAttr640 (r11u640, R11U640_IFANSIATTR_OFF) — AN
+        // INTERFACE'S ANSI PORT KEEPS ITS ATTRIBUTE INSTANCE.  Surelog v1.96
+        // (8bdf73cd1e): collectInterfaceObjects_ passes `m_attributes` to
+        // compileAnsiPortDeclaration as the module collector does
+        // (CompileModule.cpp:1737-1741, CompileHelper.cpp:2408-2413), so the
+        // definition's net and port and the instance's net carry it (golden
+        // r11u640repro AT/a05 `(* mark *) input logic clk`, a16 on the
+        // second port, a17 an instance read through a modport port, a19 two
+        // instances; Surelog's tests/AnsiPortAttributes `ifc`), where v1.95
+        // wrote none.  The interface road wrote no net attribute at all; it
+        // writes the ANSI port's only.  ABSTAINS: an attribute of a body
+        // declaration of the interface (a23, golden keeps it, v1.95 too) and
+        // of a non-ANSI port declaration (a24, golden keeps it and lets it
+        // reach the next declaration) — not written here yet.  The
+        // definition's own attribute reaches the first ANSI port as on the
+        // module road (§ ansiPortAttrLeak640, a06, a22).
+        if (lawOn(640, "R11U640_IFANSIATTR_OFF")) {
+            auto attrs640 = comp.getAttributes(*it.sym);
+            bool ansi640 = false;
+            for (auto* a640 : attrs640)
+                for (auto q640 = a640->getSyntax(); q640 && !ansi640; q640 = q640->parent)
+                    ansi640 = q640->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                              q640->kind == syntax::SyntaxKind::ExplicitAnsiPort;
+            if (!ansi640)
+                attrs640 = {};
+            if (attrs640.empty() && lawOn(640, "R11U640_ANSIATTRLEAK_OFF"))
+                attrs640 = ansiLeakAttrs640(body, *it.sym);
+            if (!attrs640.empty()) {
+                lawTrace(640, "§ ifaceAnsiPortAttr640", prefix + "." + name);
+                auto* av640 = s.MakeAttributeVec();
+                std::vector<UHDM::attribute*> stored640;
+                fillNetAttrs(attrs640, n, av640, stored640);
+                n->Attributes(av640);
+                attrMap[it.sym] = stored640;
+            }
+        }
         // § caIfacePortDeclNetMint93 face ARRAY (v11u93 VERIFIER fix) — a
         // PORT-DECLARATION mint NEVER carries an unpacked dimension, so
         // § ifaceDefArrayNetIsAnyUnpackedDim225 must not fire on it.  The
@@ -70083,6 +70186,81 @@ static bool pvBasedInit115v(const ParameterSymbol& rp) {
         e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
     return e && (e->kind == syntax::SyntaxKind::IntegerVectorExpression ||
                  e->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression);
+}
+// § pvRecvCarrierTs640v (v11u640, R11V640_CARRIER_OFF) — THE VERIFIER'S FIX
+// OF § pvRecvParamTs640: "not a bare name" was read on the SYNTAX, but what
+// decides golden is the CONSTANT Surelog's reduction leaves: the Value takes
+// that constant's own typespec when it has one (DesignElaboration.cpp
+// :2908-2914, `cts ? cts : ts`), and a constant read out of a parameter
+// has one.  So an initializer whose reduction IS a name's constant behaves
+// as the bare name: a conditional whose SELECTED arm is a name (golden
+// v11u640repro PT c3 `1 ? N : 2`, c9 `N > 9 ? 2 : N`, c2, c8, c11, w06
+// `N > 2 ? N : 2`, body c20: the unlocated int of h05) against a selected
+// literal or operation (c1 `N > 9 ? N : 2`, c4, c23, body c24: the
+// receiver's own); `$unsigned` passes its argument through (c7
+// `$unsigned(N)` unlocated, c17 `$unsigned(5)` the receiver's own).  Two
+// forms golden writes otherwise are abstained (the older code runs): a
+// unary plus (c21 `+5`, c5 `+N`: golden keeps the interface's typespec)
+// and `$signed` (c18 `$signed(5)`, c6: golden an unlocated logic
+// typespec).  True = abstain.
+static bool pvCarriesTs640v(const Expression& e, const ParameterSymbol& ps,
+                            int depth = 0) {
+    if (depth > 16)
+        return true;
+    switch (e.kind) {
+        case ExpressionKind::NamedValue:
+        case ExpressionKind::HierarchicalValue:
+            return true;
+        case ExpressionKind::Conversion: {
+            auto& cv = e.as<ConversionExpression>();
+            return cv.isImplicit() && pvCarriesTs640v(cv.operand(), ps, depth + 1);
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& ce = e.as<ConditionalExpression>();
+            if (ce.conditions.size() != 1 || ce.conditions[0].pattern)
+                return true;
+            EvalContext ctx(ps);
+            ConstantValue c = ce.conditions[0].expr->eval(ctx);
+            if (!c)
+                return true;
+            return pvCarriesTs640v(c.isTrue() ? ce.left() : ce.right(), ps, depth + 1);
+        }
+        case ExpressionKind::UnaryOp:
+            return e.as<UnaryExpression>().op == UnaryOperator::Plus;
+        case ExpressionKind::Call: {
+            auto& ce = e.as<CallExpression>();
+            if (!ce.isSystemCall())
+                return false;
+            auto nm = ce.getSubroutineName();
+            if (nm == "$signed")
+                return true;
+            if (nm == "$unsigned")
+                return ce.arguments().size() != 1 ||
+                       pvCarriesTs640v(*ce.arguments()[0], ps, depth + 1);
+            return false;
+        }
+        default:
+            return false;
+    }
+}
+// § pvRecvDefparamOvr640v (v11u640, R11V640_DEFPARAM_OFF) — THE VERIFIER'S
+// FIX: a `defparam` overrides the receiver parameter as `#()` does (golden
+// v11u640repro PT c12, c14 header and c15 body: the interface's typespec,
+// as h07), but leaves the declared initializer bound, so isOverriddenParam
+// answers false; read the instance body's hierarchy override node as
+// § defparamHidesTheOverride90v does (ExprEmit.cpp).
+static bool pvDefparamOvr640v(const ParameterSymbol& p) {
+    auto* syn = p.getSyntax();
+    if (!syn)
+        return false;
+    for (auto sc = p.getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+        auto& sy = sc->asSymbol();
+        if (sy.kind != SymbolKind::InstanceBody)
+            continue;
+        auto* node = sy.as<InstanceBodySymbol>().hierarchyOverrideNode;
+        return node && node->paramOverrides.find(syn) != node->paramOverrides.end();
+    }
+    return false;
 }
 static bool pvFold115(const InstanceSymbol* portView, const Scope* declScope,
                       const Scope* foldScope, bool recvOn, bool exprOn,
@@ -71485,7 +71663,35 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // ADDRESS_WIDTH 16 in every one of the 25 elements. block_1's own
     // ADDRESS_WIDTH is 7 and its override is 7, so it is indistinguishable —
     // which is why the residue only ever showed up on one of the two blocks.
-    if (auto* pas9 = iface->Param_assigns()) {
+    // § ifaceNoEnclosingParam640 (r11u640, R11U640_IFENCPARAM_OFF) — GONE AT
+    // SURELOG v1.96 (c278a2a095, ModuleInstance.cpp:168-183): an interface
+    // instance is a scoping boundary of `ModuleInstance::getValue`, so its
+    // param_assign takes its own override or default, never the enclosing
+    // scope's same-named parameter (golden r11u640repro IE/e01 positional,
+    // e02 named, e03 no override, e04 generate block, e05 localparam, e06
+    // instance array, e07/e08 a child module overridden from above, e13 a
+    // generate-block localparam: the interface's value in every one, where
+    // v1.95 wrote the enclosing one).  The capture below does not run.
+    static const bool noEnc640 = lawOn(640, "R11U640_IFENCPARAM_OFF");
+    if (noEnc640)
+        lawTrace(640, "§ ifaceNoEnclosingParam640", prefix);
+    // § ifaceEncBareSame640v (v11u640, R11V640_BARESAME_OFF) — THE VERIFIER'S
+    // FIX: the capture keeps running where the instance's override of the
+    // parameter READS the enclosing same-named parameter and evaluates to
+    // its value (`itf #(P) u`, `itf #(P == L0 ? L0 : L1) u` inside
+    // `#(parameter pt_t P = L0)`): there golden v1.96 writes the reduced
+    // constant, which is that parameter's, its form included (`1'b0`, BIN:0,
+    // size 1, const type 3 for an enum parameter: golden v11u640repro IE t1
+    // positional array, t5 named, t9 conditional; Tnoc
+    // `tnoc_flit_if_slicer`'s `tnoc_flit_if #(PACKET_CONFIG, CHANNELS,
+    // PORT_TYPE) flit_if[]`, 286 elements), which the capture copies and the
+    // instance's own evaluation does not (UINT:0).  The pristine binary was
+    // STRICT_EQUAL on t1, t5 and t9; § ifaceNoEnclosingParam640 alone made
+    // them CMP_FAIL.  Copied only when the values are equal, so only the
+    // form moves.  Another name (t2 `itf #(Q)`) is not this capture's cell
+    // (open before the pass).
+    static const bool bareSame640v = fixOn(640, "R11V640_BARESAME_OFF");
+    if (auto* pas9 = (noEnc640 && !bareSame640v) ? nullptr : iface->Param_assigns()) {
         for (auto* pa9 : *pas9) {
             auto* lhs9 = pa9->Lhs();
             auto* rhs9 = pa9->Rhs();
@@ -71504,6 +71710,58 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 found9 = sc9->find(std::string_view(pn9));
             if (!found9 || found9->kind != SymbolKind::Parameter)
                 continue;
+            if (noEnc640) {
+                // § ifaceEncBareSame640v: only the bare same-name override.
+                bool bare640v = false;
+                if (auto* own640v = inst.body.find(std::string_view(pn9));
+                    own640v && own640v->kind == SymbolKind::Parameter) {
+                    auto& ops640v = own640v->as<ParameterSymbol>();
+                    if (isOverriddenParam(ops640v))
+                        if (const Expression* e640v = ops640v.getInitializer()) {
+                            // reduces to a NAMED constant (a name, through
+                            // implicit conversions and the selected arm of a
+                            // conditional: t1, t9; not an operation, t12
+                            // `W + 4'h0`, golden the operation's constant) ...
+                            for (int d640v = 0; e640v && d640v < 16; d640v++) {
+                                if (e640v->kind == ExpressionKind::Conversion &&
+                                    e640v->as<ConversionExpression>().isImplicit()) {
+                                    e640v = &e640v->as<ConversionExpression>().operand();
+                                    continue;
+                                }
+                                if (e640v->kind == ExpressionKind::ConditionalOp) {
+                                    auto& ce640v = e640v->as<ConditionalExpression>();
+                                    if (ce640v.conditions.size() != 1 ||
+                                        ce640v.conditions[0].pattern)
+                                        break;
+                                    EvalContext ctx640v(ops640v);
+                                    ConstantValue c640v =
+                                        ce640v.conditions[0].expr->eval(ctx640v);
+                                    if (!c640v)
+                                        break;
+                                    e640v = c640v.isTrue() ? &ce640v.left() : &ce640v.right();
+                                    continue;
+                                }
+                                bare640v = e640v->kind == ExpressionKind::NamedValue;
+                                break;
+                            }
+                            // ... and evaluates to the enclosing parameter's
+                            // value (t9 `P == L0 ? L0 : L1`; not t11 `P == L0 ?
+                            // L1 : L0`), so only the form moves
+                            if (bare640v) {
+                                const ConstantValue& a640v = ops640v.getValue();
+                                const ConstantValue& b640v =
+                                    found9->as<ParameterSymbol>().getValue();
+                                bare640v = a640v.isInteger() && b640v.isInteger() &&
+                                           a640v.integer().getBitWidth() ==
+                                               b640v.integer().getBitWidth() &&
+                                           (bool)(a640v.integer() == b640v.integer());
+                            }
+                        }
+                }
+                if (!bare640v)
+                    continue;
+                lawTrace(640, "§ ifaceEncBareSame640v", prefix + "." + pn9);
+            }
             const UHDM::constant* src9 = nullptr;
             if (auto eit9 = elabParamConst.find(found9);
                 eit9 != elabParamConst.end() && eit9->second)
@@ -72188,7 +72446,70 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                                     v.visitDefault(ce);
                                 }));
                         }
-                    if (shadow287 && !shadow287->isPortParam() && litInit287 &&
+                    // § pvRecvParamTs640 (r11u640, R11U640_PVRECVTS_OFF) —
+                    // Surelog v1.96 (c278a2a095, ModuleInstance.cpp:168-183):
+                    // `ModuleInstance::getValue` no longer climbs out of an
+                    // INTERFACE instance, so the port view's shadowed value
+                    // is no longer read from the receiver's netlist
+                    // param_assigns but from the receiver's value map
+                    // (ValuedComponentI::getValue, ValuedComponentI.cpp:38-60,
+                    // through m_parentScope), a Value that carries the
+                    // typespec DesignElaboration gave it (DesignElaboration.cpp
+                    // :2908-2914, `cts ? cts : ts`); NetlistElaboration.cpp
+                    // :545-570 stamps it on the constant.  So the receiver's
+                    // HEADER parameter binds its own typespec too (golden
+                    // r11u640repro PT/h01 against the v1.95 interface
+                    // typespec), and so does any initializer that reduces to
+                    // a constant without a typespec of its own: an operation
+                    // (h06, h30 `N + 1`), a system call (h04, h28, b05), a
+                    // conditional (h33).  Not where the receiver's value is
+                    // an OVERRIDE at its instantiation (h07, h08: the override
+                    // Value carries no typespec, the interface's stays), and
+                    // not where the initializer is a bare NAME (h05 `N`, h34
+                    // `(N)`: an unlocated int; h11 `pk::X`: the package
+                    // parameter's) — abstained there, also where golden binds
+                    // the receiver's own (h35 untyped N, h36 an imported X).
+                    // Takes over the cell of § pvRecvBodyParamTs287's
+                    // `!isPortParam()` and literal-only clauses.
+                    bool bare640 = true;
+                    if (shadow287)
+                        if (auto* ps640 = shadow287->getSyntax();
+                            ps640 && ps640->kind == syntax::SyntaxKind::Declarator)
+                            if (auto* in640 = ps640->as<syntax::DeclaratorSyntax>()
+                                                  .initializer) {
+                                const syntax::SyntaxNode* e640 = in640->expr;
+                                while (e640 && e640->kind ==
+                                                   syntax::SyntaxKind::ParenthesizedExpression)
+                                    e640 = e640->as<syntax::ParenthesizedExpressionSyntax>()
+                                               .expression;
+                                bare640 = !e640 ||
+                                          e640->kind == syntax::SyntaxKind::IdentifierName ||
+                                          e640->kind == syntax::SyntaxKind::ScopedName;
+                            }
+                    // § pvRecvCarrierTs640v: an initializer whose reduction
+                    // is a name's constant is abstained like the bare name
+                    // (the older code runs, the base's bytes).
+                    // § pvRecvDefparamOvr640v: a defparam overrides.
+                    bool carry640v = false, dp640v = false;
+                    if (shadow287 && !bare640 && lawOn(640, "R11U640_PVRECVTS_OFF")) {
+                        if (fixOn(640, "R11V640_CARRIER_OFF"))
+                            if (auto* bi640v = shadow287->getInitializer())
+                                carry640v = pvCarriesTs640v(*bi640v, *shadow287);
+                        dp640v = fixOn(640, "R11V640_DEFPARAM_OFF") &&
+                                 pvDefparamOvr640v(*shadow287);
+                        if (carry640v)
+                            lawTrace(640, "§ pvRecvCarrierTs640v",
+                                     std::string(shadow287->name));
+                    }
+                    if (shadow287 && !carry640v && lawOn(640, "R11U640_PVRECVTS_OFF")) {
+                        if (!bare640 && !isOverriddenParam(*shadow287) && !dp640v)
+                            if (auto* rt640 = ((UHDM::constant*)rhs6)->Typespec()) {
+                                lawTrace(640, "§ pvRecvParamTs640",
+                                         std::string(shadow287->name));
+                                pvRecvTs287().push_back({rt640, shadow287});
+                            }
+                    }
+                    else if (shadow287 && !shadow287->isPortParam() && litInit287 &&
                         lawOn(287, "R11U287_PVRECVBODYTS_OFF"))
                         if (auto* rt287 = ((UHDM::constant*)rhs6)->Typespec()) {
                             lawTrace(287, "pvRecvBodyParamTs287",
@@ -73331,6 +73652,15 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 setLoc(ln, nameSpan(it.sym->location, it.sym->name));
                 if (int32_t nt = netTypeFor(*it.sym))
                     ln->VpiNetType(nt);
+                // § ifaceAnsiPortAttr640 — the instance's net shares the
+                // definition's attribute objects (module road: emitInstance).
+                if (lawOn(640, "R11U640_IFANSIATTR_OFF"))
+                    if (auto* at640 = findAttrs(it.sym); at640 && !at640->empty()) {
+                        auto* av640 = s.MakeAttributeVec();
+                        for (auto* ua640 : *at640)
+                            av640->push_back(ua640);
+                        ln->Attributes(av640);
+                    }
                 if (it.sym->getDeclaredType() &&
                     it.sym->getDeclaredType()->getType().isSigned())
                     ln->VpiSigned(true);

@@ -14,10 +14,12 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <span>
 #include <vector>
 
 namespace slang::ast {
 class Compilation;
+class AttributeSymbol;
 class ClassType;
 class InstanceSymbol;
 class InstanceBodySymbol;
@@ -7074,6 +7076,10 @@ private:
     // Elab instances past the first carry DISTINCT body symbols; fall back
     // to name+location identity when the pointer key misses.
     const std::vector<UHDM::attribute*>* findAttrs(const slang::ast::Symbol* sym);
+    // The attribute objects of a definition-view net (ModuleEmit.cpp).
+    void fillNetAttrs(std::span<const slang::ast::AttributeSymbol* const> attrs,
+                      UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
+                      std::vector<UHDM::attribute*>& stored);
     // ONE attribute object per (* *) spec, shared across a multi-declarator
     // group (parent = the LAST net emitted with it — Surelog).
     std::map<const void*, UHDM::attribute*> sharedAttrObjs;
