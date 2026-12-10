@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4294. Cases in the gate: 49134, tied to one law 47873, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3598;
+Laws with a commit on this branch: 3602;
 laws with cases in the gate: 3183.
 
 ## 1. Laws
@@ -3555,7 +3555,7 @@ laws with cases in the gate: 3183.
 - cases in the evidence (tools/probe/): r11u539repro/cases/FL/l06_for_compound/dut.sv? r11u539repro/cases/FL/l09_int_return/dut.sv? r11u539repro/cases/FL/l10_param_init/dut.sv? r11u539repro/cases/FL/s10_param_init_dec/dut.sv? v11u539repro/cases/A/a05_for_local_read_int/dut.sv v11u539repro/cases/A/a09_for_case_ret/dut.sv v11u539repro/cases/A/a10_for_if_return/dut.sv v11u539repro/cases/A/a12_local_array_read/dut.sv v11u539repro/cases/A/a16_gen_cond/dut.sv v11u539repro/cases/A/a17_port_actual/dut.sv v11u539repro/cases/A/a21_case_local_int/dut.sv v11u539repro/cases/A/a23_ret_unvalued_bit/dut.sv v11u539repro/cases/A/a26_incr_local/dut.sv v11u539repro/cases/A/a27_genscope_loop_local/dut.sv v11u539repro/cases/A/a31_unvalued_loop/dut.sv v11u539repro/cases/A/d08_wide/dut.sv v11u539repro/cases/A/d09_wider_lit/dut.sv v11u539repro/cases/A/d11_wide65/dut.sv v11u539repro/cases/A/d18_octal/dut.sv v11u539repro/cases/A/d23_enum_ret/dut.sv v11u539repro/cases/A/d25_nested_int_inner/dut.sv v11u539repro/cases/A/d26_nested_logic_inner_int_outer/dut.sv v11u539repro/cases/A/d30_pkg_param_ret/dut.sv v11u539repro/cases/A/d34_signed_neg_lit/dut.sv v11u539repro/cases/A/d36_above_int64/dut.sv v11u539repro/cases/A/e01_lhs_concat/dut.sv v11u539repro/cases/A/e03_lhs_implicit/dut.sv v11u539repro/cases/A/e05_lhs_select/dut.sv v11u539repro/cases/A/f02_interface_fn/dut.sv v11u539repro/cases/A/g02_case_default_match_label/dut.sv v11u539repro/cases/A/g03_casez/dut.sv v11u539repro/cases/A/g05_case_in_loop_default/dut.sv
 
 ### `callFoldFlowKind660`
-- commits: none on this branch
+- commits: c43ac0009
 - pass: r11u660repro (verified by v11u660repro)
 - switches: R11U660_CALLFLOWKIND_OFF R11U660_DFLTBOUND_OFF R11U660_INTFOLDTS_OFF R11V660_HIERCALL_OFF R11V660_OFF
 - source: src/ModuleEmit.cpp(6) src/ParamEmit.cpp(5) src/TaskFuncEmit.cpp(1)
@@ -18560,7 +18560,7 @@ laws with cases in the gate: 3183.
 - also mentioned by: r11u100repro r11u102repro
 
 ### `intFoldSharesRetTs660`
-- commits: none on this branch
+- commits: c43ac0009
 - pass: r11u660repro (verified by v11u660repro)
 - switches: R11U660_CALLFLOWKIND_OFF R11U660_DFLTBOUND_OFF R11U660_INTFOLDTS_OFF R11U660_OFF R11V660_GENSCOPE_OFF R11V660_HIERCALL_OFF R11V660_OFF
 - source: src/ModuleEmit.cpp(2) src/TaskFuncEmit.cpp(2)
@@ -22728,7 +22728,7 @@ laws with cases in the gate: 3183.
 - also mentioned by: v11u608repro
 
 ### `omittedDefaultAbstain660v`
-- commits: none on this branch
+- commits: c43ac0009
 - pass: - (verified by v11u660repro)
 - switches: R11U660_CALLFLOWKIND_OFF R11U660_DFLTBOUND_OFF R11U660_INTFOLDTS_OFF R11V660_GENSCOPE_OFF R11V660_HIERCALL_OFF R11V660_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -22736,7 +22736,7 @@ laws with cases in the gate: 3183.
 - cases in the evidence (tools/probe/): v11u660repro/cases/A/a13_unsized_d/dut.sv? v11u660repro/cases/B/b01_localparam_int/dut.sv? v11u660repro/cases/D/d08_bit8/dut.sv? v11u660repro/cases/D/d09_byte_uns/dut.sv? v11u660repro/cases/D/d10_shortint_uns/dut.sv? v11u660repro/cases/D/d13_bit/dut.sv? v11u660repro/cases/D/d15_typedef_ret_sub/dut.sv? v11u660repro/cases/E/e16_lt/dut.sv? v11u660repro/cases/E/e21_nested/dut.sv? v11u660repro/cases/E/e35_recursion/dut.sv? v11u660repro/cases/G/g04_for_neg/dut.sv? v11u660repro/cases/G/g05_for_sub/dut.sv? v11u660repro/cases/G/g09_if_neg_sub/dut.sv? v11u660repro/cases/G/g10_if_sizeddec/dut.sv? v11u660repro/cases/G/g11_case_gen/dut.sv? v11u660repro/cases/G/g21_nested_if_in_for/dut.sv? v11u660repro/cases/I/i10_genif_qual_omit_sub/dut.sv? v11u660repro/cases/I/i11_genfor_omit_sub/dut.sv? v11u660repro/cases/I/i12_unit_fn/dut.sv? v11u660repro/cases/I/i14_iface_fn/dut.sv? v11u660repro/cases/I/i16_iface_explicit_sub/dut.sv? v11u660repro/cases/I/i18_iface_omit_add/dut.sv? v11u660repro/cases/I/i19_iface_port_omit/dut.sv? v11u660repro/cases/I/i20_iface_port_explicit/dut.sv? v11u660repro/cases/I/i23_hier_mod_fn_omit/dut.sv? v11u660repro/cases/I/i24_hier_mod_fn_explicit/dut.sv? v11u660repro/cases/K/k17_dflt_ssized/dut.sv? v11u660repro/cases/K/k17_dflt_ssized_sub/dut.sv? v11u660repro/cases/K/k37_omit_if/dut.sv? v11u660repro/cases/K/k46_omit_genif/dut.sv? v11u660repro/cases/K/k47_omit_genif_sizeddflt/dut.sv? v11u660repro/cases/K/k48_omit_genfor/dut.sv? v11u660repro/cases/K/k49_omit_genfor_hexdflt/dut.sv? v11u660repro/cases/K/k59_omit_case/dut.sv? v11u660repro/cases/K/k60_omit_if_expr/dut.sv? v11u660repro/cases/K/k63_omit_if_local/dut.sv? v11u660repro/cases/K/k68_omit_fname_if/dut.sv? v11u660repro/cases/K/k72_omit_if_untaken_bare/dut.sv? v11u660repro/cases/K/k75_omit_ret_formal_sized/dut.sv? v11u660repro/cases/K/k81_omit_ret_formal_ssized/dut.sv? v11u660repro/cases/K/k82_omit_ret_formal_32d/dut.sv? v11u660repro/cases/Q/q02_lhs_fullsel/dut.sv? v11u660repro/cases/Q/q03_lhs_concat1/dut.sv? v11u660repro/cases/Q/q04_lhs_logic1/dut.sv? v11u660repro/cases/Q/q06_call_upward/dut.sv? v11u660repro/cases/Q/q08_call_upward_explicit/dut.sv? v11u660repro/cases/Q/q09_genif_omit/dut.sv? v11u660repro/cases/Q/q12_ret_bare_sized/dut.sv? v11u660repro/cases/Q/q13_ret_bare_branch/dut.sv? v11u660repro/cases/X/x05_cast_omit/dut.sv? v11u660repro/cases/X/x10_lhs_concat/dut.sv? v11u660repro/cases/X/x11_lhs_concat_explicit/dut.sv? v11u660repro/cases/X/x12_lhs_concat_omit_add/dut.sv? v11u660repro/cases/X/x14_lhs_partsel_omit/dut.sv? v11u660repro/cases/X/x15_lhs_partsel_explicit/dut.sv? v11u660repro/cases/X/x16_lhs_bitsel_omit/dut.sv? v11u660repro/cases/X/x18_lhs_scalar_omit/dut.sv? v11u660repro/cases/X/x20_lhs_concat_omit_bit_ret/dut.sv? v11u660repro/cases/X/x29_lhs_partsel_omit_add/dut.sv? v11u660repro/landing/c01_assign_and_localparam/dut.sv? v11u660repro/landing/c02_omitted_and_explicit_same_function/dut.sv? v11u660repro/landing/c03_two_defaults_one_omitted/dut.sv? v11u660repro/landing/c04_sized_and_hex_defaults/dut.sv? v11u660repro/landing/c05_unsized_hex_actual/dut.sv? v11u660repro/landing/c06_logic_vector_return/dut.sv? v11u660repro/landing/c07_package_function_wildcard_bare/dut.sv? v11u660repro/landing/c08_package_function_qualified_no_import/dut.sv? v11u660repro/landing/c09_package_function_qualified_with_import/dut.sv? v11u660repro/landing/c10_child_twice_and_in_loop/dut.sv? v11u660repro/landing/c11_generate_if_call/dut.sv? v11u660repro/landing/c12_generate_for_three_unsized/dut.sv? v11u660repro/landing/c13_branch_returns_formal_bare/dut.sv? v11u660repro/landing/c14_left_side_select_and_concat/dut.sv? v11u660repro/landing/c15_operand_and_nested_call/dut.sv? v11u660repro/landing/c16_port_actual_and_override/dut.sv? v11u660repro/landing/c17_negative_actual/dut.sv? v11u660repro/landing/c18_localparam_chain/dut.sv? v11u660repro/landing/c19_procedural_call/dut.sv? v11u660repro/landing/c20_bit_vector_return_binary_actual/dut.sv? v11u660repro/landing/c21_static_function_declared_after_use/dut.sv? v11u660repro/landing/c22_unit_scope_function/dut.sv? v11u660repro/landing/c23_interface_call/dut.sv? v11u660repro/landing/c24_net_initializer/dut.sv? v11u660repro/landing/c25_unsized_based_default/dut.sv? v11u660repro/landing/c26_function_calls_function_omitting/dut.sv? v11u660repro/landing/c27_range_bound/dut.sv? v11u660repro/landing/c28_generate_condition/dut.sv? v11u660repro/landing/c29_all_defaults_no_arguments/dut.sv? v11u660repro/landing/c30_one_bit_four_state_left_side/dut.sv?
 
 ### `omittedDefaultBound660`
-- commits: none on this branch
+- commits: c43ac0009
 - pass: r11u660repro (verified by v11u660repro)
 - switches: R11U660_CALLFLOWKIND_OFF R11U660_DFLTBOUND_OFF R11U660_INTFOLDTS_OFF R11V660_GENSCOPE_OFF R11V660_HIERCALL_OFF R11V660_OFF
 - source: src/ModuleEmit.cpp(3)
