@@ -1264,7 +1264,7 @@ ParamNoDefault,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamNoDefault/d
 ParamNoImport,default,CMP_EQUAL,,,equal
 ParamNoImport,testflags,CMP_EQUAL,,,equal
 ParamNoSubst,default,CMP_EQUAL,,,equal
-ParamNoSubst,testflags,CMP_NOTEQUAL,decompile:,,
+ParamNoSubst,testflags,CMP_EQUAL,,,equal
 ParamOverload1,default,SLANG_REJECT,third_party/Surelog/tests/ParamOverload1/dut.sv:7:13: error: assignment pattern for 'int$[5]' requires 5 elements but 2 were provided,,
 ParamOverload1,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamOverload1/dut.sv:7:13: error: assignment pattern for 'int$[5]' requires 5 elements but 2 were provided,,
 ParamOverload2,default,CMP_EQUAL,,,equal

@@ -6427,6 +6427,27 @@ static void pkgTdAliasLastWriter215(
     }
 }
 
+// § noSubstImportReadTs656 (r11u656) — the references that law mints: the
+// attachDeclParamTypespec reference of a read import copy under
+// `--disable-feature=parametersubstitution`, parented at the operation in
+// every listing (golden ParamNoSubst `ref_typespec (work@aes_core)`, grid
+// tests/probe/r11u656repro/cases/ns n01).  The flag gates off the
+// expandPatternAssignment flatten whose FRESH, unparented reference the
+// first listing keeps below (§ impPatCopyFirstListingUnparented215), so that
+// law leaves these alone.
+static std::set<const UHDM::ref_typespec*>& refs656() {
+    static std::set<const UHDM::ref_typespec*> s;
+    return s;
+}
+// ... and the listings it typed: getValue's complex-value arm walks the
+// instance's param_assigns and stops at the FIRST of the name, so of the
+// copies one name gets per import item (`import hp::*; import ip::*;` where
+// ip re-exports hp) only the first is typed (golden n32: one of three).
+static std::set<std::pair<const void*, std::string>>& listed656() {
+    static std::set<std::pair<const void*, std::string>> s;
+    return s;
+}
+
 // § impPatCopyFirstListingUnparented215 (r11u215; pass 210's residue R1:
 // ibex_tracer d/t's last 13 records, map 13 routes; grid
 // tools/probe/r11u215repro/cases/I) — in an ELABORATED module instance's
@@ -6836,7 +6857,11 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
             if (!at || at->UhdmType() != UHDM::uhdmstruct_typespec ||
                 !((UHDM::struct_typespec*)at)->VpiPacked())
                 continue;
-            if (first && rt->VpiParent()) {
+            if (first && rt->VpiParent() && refs656().count(rt)) {
+                // § noSubstImportReadTs656: the read copy keeps its parent
+                lawTrace(656, "§ noSubstImportReadTs656", "keep parent " + where + " " + std::string(p->VpiName()));
+            }
+            else if (first && rt->VpiParent()) {
                 rt->VpiParent(nullptr);
                 std::string rn215;
                 if (r215StoredFullName(rt, rn215) && !rn215.empty())
@@ -13482,6 +13507,208 @@ static bool readInBody530(const slang::ast::Scope& body, std::string_view name) 
     walk(walk, *sx);
     memo[key] = hit;
     return hit;
+}
+
+// § noSubstImportReadTs656 (r11u656) — the reads that type an import copy
+// under `--disable-feature=parametersubstitution`.  The walk of
+// readInBody530 (the same forms are not reads: a procedural block, a
+// subroutine body, a call's argument list, a variable's initializer, the
+// member name of a select), with two forms that ARE reads once substitution
+// is refused: an override actual (`#(.R(P))`: the child's parameter no
+// longer takes the complex value by substituteAssignedValue, so the actual
+// is reduced through CompileHelper::getValue) and the initializer of a
+// parameter or localparam declared in the BODY.  A parameter of the
+// header's parameter port list stays no read (it keeps the bare ref_obj).
+// Golden grid tests/probe/r11u656repro/cases/ns and
+// tools/probe/r11u656repro/cases/ns (tools/probe/r11u656repro/run.sh, modes
+// dn/en): n01 n05 n28 n30 typed, n02 n16 n29 bare.
+static bool readInBody656(const slang::ast::Scope& body, std::string_view name,
+                          bool tdUse656v = false) {
+    auto* sx = body.asSymbol().getSyntax();
+    if (!sx)
+        return false;
+    static std::map<std::pair<const slang::syntax::SyntaxNode*, std::string>, bool> memo;
+    auto key = std::make_pair(sx, std::string(tdUse656v ? "\x01" : "") + std::string(name));
+    if (auto it = memo.find(key); it != memo.end())
+        return it->second;
+    // A PORT ACTUAL reading the name abstains: golden types the copy there
+    // too, but with the port connection's own reference on an operation it
+    // shares with the port's high connection (`ref_typespec
+    // (work@top.c.i)`, parented at the port: n22), which this law does not
+    // model (a reference of ours would be one object too many).
+    bool hit = false, port = false;
+    int inPort = 0;
+    // § noSubstReadKinds656v (v11u656, R11V656_READKINDS_OFF) — golden does
+    // NOT type the copy for these forms, which the walk above took as reads:
+    // an attribute (`(* a = P.a *)`), a concurrent assertion, a defparam,
+    // the delay of a continuous assignment, an enum value, a struct member
+    // (its default or its dimension), a package-qualified `p::P` beside the
+    // import, and a name a generate loop binds as its genvar.  Grid
+    // tools/probe/v11u656repro (cases k_*), pairs in its CLAUSES.
+    static const bool kinds656v = fixOn(656, "R11V656_READKINDS_OFF");
+    // § noSubstHdrParamRead656v (v11u656, R11V656_HDRPARAM_OFF) — the
+    // initializer of a parameter declared in the BODY is a read only in a
+    // scope without a parameter port list: `module top #(parameter int K =
+    // 0) (); ... localparam L = P.a;` leaves the copy bare in golden, the
+    // same body without the header list types it (h_top_hdr / h_top_nohdr);
+    // an EMPTY list `#()` counts as a list (pr_hdr_empty), and a declaration
+    // inside a generate block stays a read (pr_hdr_gen): only a direct member
+    // of the body is affected.
+    static const bool hdr656v = fixOn(656, "R11V656_HDRPARAM_OFF");
+    bool hdrParams656v = false;
+    if (sx->kind == slang::syntax::SyntaxKind::ModuleDeclaration ||
+        sx->kind == slang::syntax::SyntaxKind::InterfaceDeclaration ||
+        sx->kind == slang::syntax::SyntaxKind::ProgramDeclaration)
+        if (auto* hd = sx->as<slang::syntax::ModuleDeclarationSyntax>().header.get())
+            hdrParams656v = hd->parameters != nullptr;
+    auto walk = [&](auto&& self, const slang::syntax::SyntaxNode& n) -> void {
+        if (port)
+            return;
+        if (tdUse656v && (n.kind == slang::syntax::SyntaxKind::NetDeclaration ||
+                          n.kind == slang::syntax::SyntaxKind::TypedefDeclaration))
+            return;
+        if (kinds656v) {
+            switch (n.kind) {
+                case slang::syntax::SyntaxKind::AttributeInstance:
+                case slang::syntax::SyntaxKind::ConcurrentAssertionMember:
+                case slang::syntax::SyntaxKind::DefParam:
+                case slang::syntax::SyntaxKind::EnumType:
+                case slang::syntax::SyntaxKind::StructUnionMember:
+                    lawTrace(656, "§ noSubstReadKinds656v", "skip " + std::string(slang::syntax::toString(n.kind)));
+                    return;
+                case slang::syntax::SyntaxKind::ContinuousAssign: {
+                    // the assignments, not the delay
+                    for (auto* as : n.as<slang::syntax::ContinuousAssignSyntax>().assignments)
+                        self(self, *as);
+                    return;
+                }
+                case slang::syntax::SyntaxKind::ScopedName:
+                    if (n.as<slang::syntax::ScopedNameSyntax>().separator.kind ==
+                        slang::parsing::TokenKind::DoubleColon)
+                        return;
+                    break;
+                case slang::syntax::SyntaxKind::LoopGenerate:
+                    if (n.as<slang::syntax::LoopGenerateSyntax>().identifier.valueText() == name)
+                        return;
+                    break;
+                case slang::syntax::SyntaxKind::TypedefDeclaration:
+                    // § noSubstTypedefUse656v (R11V656_TDUSE_OFF) — a read
+                    // inside a typedef counts only when the body reads the
+                    // typedef's own name as a variable's or a parameter's type
+                    // or in a cast: golden types the copy for td_var /
+                    // td_lptype / td_membervar / td_cast and not for td_unused,
+                    // td_member (used only by a struct member), td_net (only
+                    // by a net declaration) or td_tdtd_used (only by a further
+                    // typedef).
+                    if (fixOn(656, "R11V656_TDUSE_OFF")) {
+                        auto& td = n.as<slang::syntax::TypedefDeclarationSyntax>();
+                        auto tdName = td.name.valueText();
+                        if (!tdName.empty() && tdName != name) {
+                            bool savedHit = hit;
+                            hit = false;
+                            for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                                if (auto* ch = n.childNode(i))
+                                    self(self, *ch);
+                            bool inTd = hit;
+                            hit = savedHit;
+                            if (inTd && !hit) {
+                                hit = readInBody656(body, tdName, true);
+                                lawTrace(656, "§ noSubstTypedefUse656v",
+                                         std::string(tdName) + (hit ? " used" : " unused"));
+                            }
+                            return;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        if (hdr656v && hdrParams656v &&
+            n.kind == slang::syntax::SyntaxKind::ParameterDeclarationStatement &&
+            n.parent == sx) {
+            lawTrace(656, "§ noSubstHdrParamRead656v", "skip body parameter " + std::string(name));
+            return;
+        }
+        if ((n.kind == slang::syntax::SyntaxKind::IdentifierName &&
+             n.as<slang::syntax::IdentifierNameSyntax>().identifier.valueText() == name) ||
+            (n.kind == slang::syntax::SyntaxKind::IdentifierSelectName &&
+             n.as<slang::syntax::IdentifierSelectNameSyntax>().identifier.valueText() == name)) {
+            if (inPort)
+                port = true;
+            else
+                hit = true;
+            return;
+        }
+        if (n.kind == slang::syntax::SyntaxKind::OrderedPortConnection ||
+            n.kind == slang::syntax::SyntaxKind::NamedPortConnection) {
+            inPort++;
+            for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                if (auto* ch = n.childNode(i))
+                    self(self, *ch);
+            inPort--;
+            return;
+        }
+        switch (n.kind) {
+            case slang::syntax::SyntaxKind::ParameterPortList:
+            case slang::syntax::SyntaxKind::TypeParameterDeclaration:
+            case slang::syntax::SyntaxKind::AlwaysBlock:
+            case slang::syntax::SyntaxKind::AlwaysCombBlock:
+            case slang::syntax::SyntaxKind::AlwaysFFBlock:
+            case slang::syntax::SyntaxKind::AlwaysLatchBlock:
+            case slang::syntax::SyntaxKind::InitialBlock:
+            case slang::syntax::SyntaxKind::FinalBlock:
+            case slang::syntax::SyntaxKind::FunctionDeclaration:
+            case slang::syntax::SyntaxKind::TaskDeclaration:
+            case slang::syntax::SyntaxKind::ArgumentList:
+                return;
+            case slang::syntax::SyntaxKind::DataDeclaration: {
+                auto& dd = n.as<slang::syntax::DataDeclarationSyntax>();
+                self(self, *dd.type);
+                for (auto* dc : dd.declarators)
+                    for (auto* dim : dc->dimensions)
+                        self(self, *dim);
+                return;
+            }
+            case slang::syntax::SyntaxKind::ScopedName: {
+                auto& sn = n.as<slang::syntax::ScopedNameSyntax>();
+                if (sn.separator.kind == slang::parsing::TokenKind::Dot) {
+                    self(self, *sn.left);
+                    return;
+                }
+                break;
+            }
+            default:
+                break;
+        }
+        for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+            if (auto* ch = n.childNode(i))
+                self(self, *ch);
+    };
+    walk(walk, *sx);
+    memo[key] = hit && !port;
+    if (hit && port)
+        lawTrace(656, "§ noSubstImportReadTs656", "abstain port actual " + std::string(name));
+    return hit && !port;
+}
+
+// § noSubstShadowParam656v (v11u656, R11V656_SHADOWPARAM_OFF) — a scope that
+// declares a parameter of the imported name itself (`import p::*;
+// localparam logic [31:0] P = 3;`) drops the import copy after its pattern
+// is built, so a reference minted there is reachable from nothing (seven
+// objects beyond golden's and the base's count, v11u656 k_shparam).  Golden
+// types the copy there with the LOCAL parameter's typespec, which this law
+// does not model: it abstains (residue k_shparam_uh).  A local VARIABLE of
+// the name is no such declaration (k_shvar: typed in golden and here).
+static bool shadowParam656v(const slang::ast::Scope& body, const slang::ast::ParameterSymbol& ps) {
+    if (!fixOn(656, "R11V656_SHADOWPARAM_OFF"))
+        return false;
+    for (auto& mb : body.members())
+        if (mb.kind == slang::ast::SymbolKind::Parameter && &mb != &ps && mb.name == ps.name) {
+            lawTrace(656, "§ noSubstShadowParam656v", "abstain " + std::string(ps.name));
+            return true;
+        }
+    return false;
 }
 
 // § tpRelayCopyRefChainName577 (r11u577, R11U577_TPRELAYREFS_OFF;
@@ -26580,6 +26807,60 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rhsRt = rt;
                         refs530().insert(rt);
                         lawTrace(530, "§ importNestedPatTs530", std::string(ps.name) + " " + std::string(prefix));
+                    } else if (noParamSubst && isImported && !inPackage &&
+                               paramSubstRefused(ps) &&
+                               lawOn(656, "R11U656_NOSUBSTREADTS_OFF") &&
+                               !shadowParam656v(body, ps) &&
+                               readInBody656(body, ps.name) &&
+                               listed656().insert({(const void*)m, std::string(ps.name)}).second) {
+                        // § noSubstImportReadTs656 (r11u656) — with
+                        // `--disable-feature=parametersubstitution` the import
+                        // copy of a package pattern parameter is typed after
+                        // all when the importing scope READS it: the read is
+                        // reduced through CompileHelper::getValue, whose
+                        // complex-value arm hands back this very operation and
+                        // attachDeclParamTypespec (Surelog src/DesignCompile/
+                        // CompileExpression.cpp:1042-1054, called at :1203)
+                        // gives it the declaring parameter's typespec, parented
+                        // at the operation and named by the importing scope
+                        // (golden `ref_typespec (work@top)`, ParamNoSubst
+                        // `work@aes_core`).  The v1.87 rule above (no typespec
+                        // under the flag: expandPatternAssignment is gated off)
+                        // still holds for a copy nothing reads.  What a read is:
+                        // readInBody656.  Flat and nested patterns alike, both
+                        // views.  Grids tests/probe/r11u656repro/cases/ns and
+                        // tools/probe/r11u656repro/cases/ns.
+                        // Switch R11U656_NOSUBSTREADTS_OFF.
+                        auto* rt = s.MakeRef_typespec();
+                        rt->VpiParent(op2);
+                        if (m)
+                            rt->VpiFullName(m->VpiFullName());
+                        op2->Typespec(rt);
+                        // § noSubstReadTsNoClone656v (v11u656,
+                        // R11V656_NOCLONE_OFF) — golden's typed copy binds a
+                        // struct typespec that already exists: its database
+                        // holds as many struct_typespec objects with the read
+                        // as without it (v11u656 vf_ov_uh against vf_nr_uh,
+                        // six each, en).  The op clone rhsRt would mint
+                        // (mintParamOpClones) was an object golden lacks; it
+                        // was hidden by an unrelated golden leftover of the
+                        // same kind and stood above golden's and the base's
+                        // count wherever that leftover is absent (a
+                        // continuous or net-declaration read of a member
+                        // written as a based literal: k_ca_uh, k_netdecl_uh,
+                        // a typedef of a typedef: v_tdtd).  The reference
+                        // binds the parameter's own elaborated typespec.
+                        if (fixOn(656, "R11V656_NOCLONE_OFF")) {
+                            bindOrParkParamTs(ps, rt);
+                            lawTrace(656, "§ noSubstReadTsNoClone656v", std::string(ps.name));
+                        } else
+                            rhsRt = rt;
+                        // kept out of the later re-minting of an import
+                        // copy's reference, as § importNestedPatTs530's,
+                        // and out of the first listing's unparenting
+                        refs530().insert(rt);
+                        refs656().insert(rt);
+                        lawTrace(656, "§ noSubstImportReadTs656", std::string(ps.name) + " " + std::string(prefix));
                     }
                     auto* opnds = s.MakeAnyVec();
                     ASTContext ectx(comp.getRoot(), LookupLocation::max);
@@ -50704,6 +50985,16 @@ void UhdmExporter::drainShareDefParamTs() {
                     // verifier fix at refs530): the law's reference stays
                     if (rt && refs530().count(rt) && fixOn(530, "R11V530_KEEPREF_OFF")) {
                         lawTrace(530, "§ importBailPatTs530", "keep ref " + std::string(l->VpiName()));
+                        continue;
+                    }
+                    // § noSubstReadTsKeepRef656v (v11u656, R11V656_KEEPREF_OFF)
+                    // — § noSubstImportReadTs656's reference keeps its parent
+                    // here on its own switch: with only pass 530's verifier
+                    // switch guarding it, R11V530_KEEPREF_OFF left it without
+                    // a parent, an object beyond golden's and the base's count
+                    // (r11u656 cases n08, n17, n18; v11u656 README §4).
+                    if (rt && refs656().count(rt) && fixOn(656, "R11V656_KEEPREF_OFF")) {
+                        lawTrace(656, "§ noSubstReadTsKeepRef656v", "keep ref " + std::string(l->VpiName()));
                         continue;
                     }
                     // Packed targets only: the flatten runs on a packed
