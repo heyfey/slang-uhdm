@@ -1506,7 +1506,7 @@ type_param_unpacked_port,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typed_named_pattern,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typed_net_packed_struct_array,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typedef_2d_unpacked_elem_select,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-typedef_bits_child_port_actual,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 2 common constant assignments match
+typedef_bits_child_port_actual,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typedef_chain_dims,EQUIVALENT,OK,OK,80,80,nohier il synth,✅ Formal equivalence check PASSED for <work>/typedef_chain_dims/equiv/typedef_chain_dims
 typedef_dir_param_range,IDENTICAL,OK,OK,776,776,,
 typedef_package,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -1540,7 +1540,7 @@ typeparam_default_twin_inst,IDENTICAL,OK,OK,32,32,,
 typeparam_genscope_struct,IDENTICAL,OK,OK,2,2,,
 typeparam_nested_member_port_actual,IDENTICAL,OK,OK,138,138,,
 typeparam_packed_array_outer_dims,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-typeparam_port_bits_localparam,EQUIVALENT,OK,OK,5,5,nohier il,✅ Formal equivalence check PASSED for <work>/typeparam_port_bits_localparam/equiv/typeparam_port_bits_localparam
+typeparam_port_bits_localparam,IDENTICAL,OK,OK,5,5,,
 typeparam_relay_member_range,EQUIVALENT,OK,OK,2,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/typeparam_relay_member_range/equiv/typeparam_relay_member_range
 typeparam_relay_name_capture,IDENTICAL,OK,OK,66,66,,
 typeparam_struct_member_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,

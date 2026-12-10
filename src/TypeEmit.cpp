@@ -836,6 +836,57 @@ static void cpFile125(UHDM::BaseClass* dst, const UHDM::BaseClass* src) {
 static UHDM::typespec* bareElemTypespec(UHDM::Serializer& s,
                                         const slang::ast::Type& leaf);
 
+// § modTdParamBitsKeepsCall652 — whether a module typedef's width reads a
+// parameter (or localparam) of a module: every identifier of its type syntax
+// is looked up where the typedef stands; a typedef it names is followed (its
+// own syntax, depth-limited); a package-qualified name (`q::P`) is not a
+// module parameter.  Struct and union bodies are part of the syntax walked.
+static bool modTdWidthReadsModParam652(const slang::ast::TypeAliasType& ta, int depth) {
+    if (depth > 8)
+        return false;
+    auto* tsyn = ta.targetType.getTypeSyntax();
+    auto* scope = ta.getParentScope();
+    if (!tsyn || !scope)
+        return false;
+    bool found = false;
+    std::function<void(const syntax::SyntaxNode&)> scan =
+        [&](const syntax::SyntaxNode& sn) {
+            if (found)
+                return;
+            if (sn.kind == syntax::SyntaxKind::ScopedName)
+                return;
+            // § tdBitsInitNotWidth652v (R11V652_TDINIT_OFF; cases
+            // tests/probe/v11u652repro/cases/TI) — an initializer (an enum
+            // constant's value `EA = AW`) is not part of the width: golden
+            // folds `$bits` there (TI i01) and keeps the call when the
+            // parameter stands in the enum's base range (TI i02).
+            if (sn.kind == syntax::SyntaxKind::EqualsValueClause &&
+                fixOn(652, "R11V652_TDINIT_OFF"))
+                return;
+            if (sn.kind == syntax::SyntaxKind::IdentifierName) {
+                std::string nm(sn.as<syntax::IdentifierNameSyntax>()
+                                   .identifier.valueText());
+                if (auto* sym = Lookup::unqualified(*scope, nm)) {
+                    if (sym->kind == SymbolKind::Parameter) {
+                        auto* ps = sym->getParentScope();
+                        if (ps && ps->asSymbol().kind == SymbolKind::InstanceBody)
+                            found = true;
+                    }
+                    else if (sym->kind == SymbolKind::TypeAlias &&
+                             modTdWidthReadsModParam652(sym->as<TypeAliasType>(),
+                                                        depth + 1))
+                        found = true;
+                }
+                return;
+            }
+            for (size_t i = 0; i < sn.getChildCount(); i++)
+                if (auto* cn = sn.childNode(i))
+                    scan(*cn);
+        };
+    scan(*tsyn);
+    return found;
+}
+
 // True when a signal's declared-type packed dimensions reference a PARAMETER
 // (its width can be overridden per instance) — such widths keep $bits(sig)
 // unfolded; a fixed width (int, logic [7:0]) folds.
@@ -32608,6 +32659,38 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     foldQuery = false;
                     lawTrace(434, "modTdRangeClogKeeps434",
                              std::string(rawText(syn.sourceRange())));
+                }
+                // § modTdParamBitsKeepsCall652 (R11U652_TDPARAMBITS_OFF;
+                // cases tests/probe/r11u652repro/cases/TB) — in the
+                // definition listing `$bits(<module typedef>)` written in a
+                // typedef's range (a struct member's or a vector typedef's)
+                // stays a sys_func_call over a ref_obj when the typedef's
+                // width reads a parameter or localparam of the module,
+                // through any chain of typedefs and struct members (golden
+                // TB t02, t03, t06, t10, t14, t16): Surelog cannot size
+                // the type without an instance.  A literal width (t01, t09,
+                // t12 `int`) or a package parameter (t11) folds as before.
+                // A typedef of a packed array of such a typedef (t13) is
+                // folded at another site and stays a residue.
+                // Under --elabuhdm golden's listing holds the folded constant
+                // (t02 in that mode): the law abstains there.
+                if (foldQuery && currentScope && sysName == "$bits" &&
+                    !elabUhdmView121 &&
+                    inv.arguments && inv.arguments->parameters.size() == 1) {
+                    std::string an652(
+                        rawText(inv.arguments->parameters[0]->sourceRange()));
+                    if (!an652.empty() &&
+                        std::all_of(an652.begin(), an652.end(), [](char ch) {
+                            return std::isalnum((unsigned char)ch) || ch == '_';
+                        }))
+                        if (auto* ty652 = Lookup::unqualified(*currentScope, an652);
+                            ty652 && ty652->kind == SymbolKind::TypeAlias &&
+                            modTdWidthReadsModParam652(ty652->as<TypeAliasType>(), 0) &&
+                            lawOn(652, "R11U652_TDPARAMBITS_OFF")) {
+                            foldQuery = false;
+                            lawTrace(652, "§ modTdParamBitsKeepsCall652",
+                                     std::string(ty652->name));
+                        }
                 }
                 if (foldQuery && currentScope &&
                     (sysName == "$bits" || sysName == "$size" || sysName == "$clog2")) {

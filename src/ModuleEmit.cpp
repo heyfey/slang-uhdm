@@ -62861,6 +62861,107 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
             }
         }
+        // § caOpOverParamPartSelKeeps652 (R11U652_OPPARAMPS_OFF; cases
+        // tests/probe/r11u652repro/cases/PS) — an elaborated continuous
+        // assignment whose right side is an OPERATION (unary, binary,
+        // conditional, nested) with a part-select or indexed part-select of
+        // a parameter among its operands is not reduced by Surelog: golden
+        // keeps the operation over the part_select (PS q01..q04, q06, q09,
+        // q11..q19, q21..q24), while the same part-select written alone
+        // (q05) or in a concatenation (q10), a bit-select operand (q08) and
+        // literal operands (q20) fold as before.  A concatenation met in the
+        // walk ends it (not measured inside an operation).  UHDM's
+        // ExprEval::reduceExpr reduces a bare part_select of a parameter
+        // through its declared range (templates/ExprEval.cpp:7287-7328,
+        // q05), but golden shows the operation over one left whole; a
+        // conditional with the select as its condition (q23) is folded by
+        // another arm and stays a residue.
+        if (!rhs && topView && !skipGeneralFold) {
+            std::function<bool(const Expression&, int)> ps652 =
+                [&](const Expression& e0, int d) -> bool {
+                auto& e = stripImplicitConv(e0);
+                if (d > 32)
+                    return false;
+                switch (e.kind) {
+                    case ExpressionKind::UnaryOp:
+                        return ps652(e.as<UnaryExpression>().operand(), d + 1);
+                    case ExpressionKind::BinaryOp:
+                        return ps652(e.as<BinaryExpression>().left(), d + 1) ||
+                               ps652(e.as<BinaryExpression>().right(), d + 1);
+                    case ExpressionKind::ConditionalOp: {
+                        auto& ce = e.as<ConditionalExpression>();
+                        for (auto& c : ce.conditions)
+                            if (ps652(*c.expr, d + 1))
+                                return true;
+                        return ps652(ce.left(), d + 1) || ps652(ce.right(), d + 1);
+                    }
+                    case ExpressionKind::RangeSelect: {
+                        if (d == 0)
+                            return false;
+                        auto& v = stripImplicitConv(e.as<RangeSelectExpression>().value());
+                        return v.kind == ExpressionKind::NamedValue &&
+                               v.as<NamedValueExpression>().symbol.kind ==
+                                   SymbolKind::Parameter;
+                    }
+                    default:
+                        return false;
+                }
+            };
+            // § caOpParamPsOpBoundElab652v (R11V652_PSOPBOUND_OFF; cases
+            // tools/probe/v11u652repro/cases/PB) — under --elabuhdm a
+            // selected parameter whose range bound is an operation
+            // (`A[W-1:0]`, `A[L-1:0]`, `A[4-1:0]`) is written by our
+            // elaborated copy with the folded bound AND the unfolded
+            // operation left behind unreachable (an object golden's file
+            // lacks; the base does the same for a variable's select).
+            // Golden keeps the operation there as well; the law abstains
+            // (residue PB b01..b03; a bare name or literal bound, PB b04,
+            // b05, leaves nothing).
+            std::function<bool(const Expression&, int)> opBound652v =
+                [&](const Expression& e0, int d) -> bool {
+                auto& e = stripImplicitConv(e0);
+                if (d > 32)
+                    return false;
+                auto simple = [](const Expression& b0) {
+                    auto& b = stripImplicitConv(b0);
+                    return b.kind == ExpressionKind::IntegerLiteral ||
+                           b.kind == ExpressionKind::NamedValue;
+                };
+                switch (e.kind) {
+                    case ExpressionKind::UnaryOp:
+                        return opBound652v(e.as<UnaryExpression>().operand(), d + 1);
+                    case ExpressionKind::BinaryOp:
+                        return opBound652v(e.as<BinaryExpression>().left(), d + 1) ||
+                               opBound652v(e.as<BinaryExpression>().right(), d + 1);
+                    case ExpressionKind::ConditionalOp: {
+                        auto& ce = e.as<ConditionalExpression>();
+                        for (auto& c : ce.conditions)
+                            if (opBound652v(*c.expr, d + 1))
+                                return true;
+                        return opBound652v(ce.left(), d + 1) ||
+                               opBound652v(ce.right(), d + 1);
+                    }
+                    case ExpressionKind::RangeSelect: {
+                        auto& rs = e.as<RangeSelectExpression>();
+                        auto& v = stripImplicitConv(rs.value());
+                        return v.kind == ExpressionKind::NamedValue &&
+                               v.as<NamedValueExpression>().symbol.kind ==
+                                   SymbolKind::Parameter &&
+                               (!simple(rs.left()) || !simple(rs.right()));
+                    }
+                    default:
+                        return false;
+                }
+            };
+            if (ps652(ae.right(), 0) && elabUhdmView121 &&
+                opBound652v(ae.right(), 0) && fixOn(652, "R11V652_PSOPBOUND_OFF")) {
+                lawTrace(652, "§ caOpParamPsOpBoundElab652v", prefix);
+            }
+            else if (ps652(ae.right(), 0) && lawOn(652, "R11U652_OPPARAMPS_OFF")) {
+                skipGeneralFold = true;
+                lawTrace(652, "§ caOpOverParamPartSelKeeps652", prefix);
+            }
+        }
         if (!rhs && !bitsRhs && !skipGeneralFold && !structParamSetter &&
             !structWholeParamRef) {
             // Unbased-unsized RHS never general-folds here: '1 folded above,

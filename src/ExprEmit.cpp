@@ -9541,6 +9541,162 @@ static int64_t noInstTsBits64(const UHDM::typespec* ts, bool& unval, bool& bail,
     }
 }
 
+// § pathOperandInvalidWidth652 (R11U652_PATHOPWIDTH_OFF; cases
+// tests/probe/r11u652repro/cases/SB) — THE WIDTH THE CONTINUOUS-ASSIGNMENT
+// PATTERN WALK STAMPS ON A PATH OPERAND READS EVERY NON-CONSTANT RANGE BOUND
+// OF THE MEMBER AS 0.  Surelog's CompileHelper::adjustOpSize
+// (CompileHelper.cpp:5718-5760) reduces an operand whose own size is 0 with
+// its LOCAL `invalidValue` and then measures the member with
+// `Bits(mtps, invalidValue, ...)` through that same flag: a hier_path
+// (`x.m`, `x.m[3:0]`, `i.m` of an interface) is not a value, the reduce sets
+// the flag, and with the flag already set every bound that is not a constant
+// object reads 0 (`[W-1:0]` -> 1, `[W-1:2]` -> 3, `[W-7:0][3:0]` -> 4,
+// `[1:0][W-5:0]` -> 2, `[4+3:0]` -> 1: an operation over constants is not
+// folded either).  A bound Surelog stored as a constant keeps its value
+// (`[7:0]`, a package typedef's folded `[P-1:0]` -> 8, `int` 32).  Golden
+// SB: o01 / o08 / o09 / o14 / o15 / o17 and b02..b10, b15, b21, b22, b24,
+// b25 read the lost width; o02..o07, o10, o11 (a net, a variable, a select of
+// a variable, an operation, a concatenation, a conditional) and o13 (a
+// PARAMETER's member, which the reduce values) keep the member's width.
+// The member typespec is our emitted one (its bound objects have golden's
+// shapes on the grid); any kind this walk does not transcribe bails and the
+// caller keeps its answer.
+static int64_t pathOpBound652(const UHDM::any* e) {
+    if (!e || e->UhdmType() != UHDM::uhdmconstant)
+        return 0;
+    int64_t v = 0;
+    bool unval = false;
+    return boundNoInst64(e, v, unval) ? v : 0;
+}
+
+static int64_t pathOpRanges652(const UHDM::VectorOfrange* r, int64_t bits,
+                               bool& bail) {
+    if (!r)
+        return bits;
+    for (auto* ran : *r) {
+        // § pathOpRefBoundValue652v (R11V652_REFBOUND_OFF; cases
+        // tests/probe/v11u652repro/cases/RB) — a bound that is a bare
+        // reference (a parameter `[W:0]`, a localparam `[L:0]`, an enum
+        // constant `[Z7:0]`) keeps its value in golden's size: only an
+        // operation reads 0 (RB r01 `[W:0]` 8 against r02 `[W+0:0]` 1; r03
+        // against r04 for a localparam, r05 against r06 for an enum
+        // constant).  Any bound that is neither a constant nor an operation
+        // bails, and the caller keeps the declared width.
+        auto refBound652v = [](const UHDM::any* e) {
+            return e && e->UhdmType() != UHDM::uhdmconstant &&
+                   e->UhdmType() != UHDM::uhdmoperation;
+        };
+        if ((refBound652v(ran->Left_expr()) || refBound652v(ran->Right_expr())) &&
+            fixOn(652, "R11V652_REFBOUND_OFF")) {
+            bail = true;
+            return 0;
+        }
+        int64_t lv = pathOpBound652(ran->Left_expr());
+        int64_t rv = pathOpBound652(ran->Right_expr());
+        bits = bits * ((lv > rv) ? (lv - rv + 1) : (rv - lv + 1));
+        if (bits <= 0 || bits > 4096) {
+            bail = true;
+            return 0;
+        }
+    }
+    return bits;
+}
+
+static int64_t pathOpTsBits652(const UHDM::typespec* ts, bool& bail, int depth) {
+    if (!ts || depth > 16) {
+        bail = true;
+        return 0;
+    }
+    auto sub = [&](const UHDM::ref_typespec* rt) -> int64_t {
+        if (!rt || !rt->Actual_typespec()) {
+            bail = true;
+            return 0;
+        }
+        return pathOpTsBits652(rt->Actual_typespec(), bail, depth + 1);
+    };
+    switch (ts->UhdmType()) {
+        case UHDM::uhdmlogic_typespec: {
+            auto* t = (const UHDM::logic_typespec*)ts;
+            int64_t b = 1;
+            if (auto* rt = t->Elem_typespec()) {
+                b = sub(rt);
+                if (bail)
+                    return 0;
+            }
+            return pathOpRanges652(t->Ranges(), b, bail);
+        }
+        case UHDM::uhdmbit_typespec:
+            return pathOpRanges652(((const UHDM::bit_typespec*)ts)->Ranges(), 1,
+                                   bail);
+        case UHDM::uhdmint_typespec: {
+            auto* r = ((const UHDM::int_typespec*)ts)->Ranges();
+            if (r && !r->empty()) {
+                bail = true;
+                return 0;
+            }
+            return 32;
+        }
+        case UHDM::uhdmbyte_typespec:
+            return 8;
+        case UHDM::uhdmshort_int_typespec:
+            return 16;
+        case UHDM::uhdmlong_int_typespec:
+            return 64;
+        case UHDM::uhdmenum_typespec:
+            return sub(((const UHDM::enum_typespec*)ts)->Base_typespec());
+        case UHDM::uhdmstruct_typespec: {
+            auto* ms = ((const UHDM::struct_typespec*)ts)->Members();
+            if (!ms) {
+                bail = true;
+                return 0;
+            }
+            int64_t sum = 0;
+            for (auto* m : *ms) {
+                sum += sub(m->Typespec());
+                if (bail)
+                    return 0;
+            }
+            return sum;
+        }
+        case UHDM::uhdmpacked_array_typespec: {
+            auto* t = (const UHDM::packed_array_typespec*)ts;
+            int64_t b = sub(t->Elem_typespec());
+            if (bail)
+                return 0;
+            return pathOpRanges652(t->Ranges(), b, bail);
+        }
+        default:
+            bail = true;
+            return 0;
+    }
+}
+
+// The operand's root is a parameter (`C.A` of a struct localparam): the
+// reduce values it and the flag stays clear (golden SB o13).
+static bool pathOpRootIsParam652(const Expression& e0) {
+    const Expression* e = &stripImplicitConv(e0);
+    for (int g = 0; g < 32; ++g) {
+        switch (e->kind) {
+            case ExpressionKind::MemberAccess:
+                e = &stripImplicitConv(e->as<MemberAccessExpression>().value());
+                continue;
+            case ExpressionKind::ElementSelect:
+                e = &stripImplicitConv(e->as<ElementSelectExpression>().value());
+                continue;
+            case ExpressionKind::RangeSelect:
+                e = &stripImplicitConv(e->as<RangeSelectExpression>().value());
+                continue;
+            case ExpressionKind::NamedValue:
+            case ExpressionKind::HierarchicalValue:
+                return e->as<ValueExpressionBase>().symbol.kind ==
+                       SymbolKind::Parameter;
+            default:
+                return true;  // a root this law has not measured: abstain
+        }
+    }
+    return true;
+}
+
 // The value OBJECT a struct-pattern op-75 `rhs` holds for member `mem`
 // (declaration index `idx`), or null.  Both shapes a package param's Rhs can
 // take are read: the TAGGED listing (match the tagged_pattern whose typespec
@@ -62564,9 +62720,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             if (lb634 == std::string::npos ||
                                 b634.find('[', lb634 + 1) != std::string::npos)
                                 return false;
+                            // § lvIpsAnyBoundSplit652
+                            // (R11U652_LVIPSSPLIT_OFF; cases
+                            // tests/probe/r11u652repro/cases/LI) — takes
+                            // over pass 634's abstention: golden splits a
+                            // written `a[1].m[b +: w]` whatever the base and
+                            // width are (an operation of literals l03, l04,
+                            // l18, l20; a variable l14; a parameter l13; a
+                            // parameter width l15; an operation over a
+                            // reference l16, l21, l22), and names a
+                            // reference inside the base or width through
+                            // the unnamed select (`<select>.k`, never
+                            // `<select>.m.k`).  Abstains when the member
+                            // carries an element select of its own
+                            // (`a[1].m[j][b +: w]`): golden writes a
+                            // var_select there (LI m01, m03; pass 634's
+                            // literal-base split m02, m04 does not either).
                             if (rs.getSelectionKind() != RangeSelectionKind::Simple &&
                                 !(isLiteralExpr(rs.left()) &&
-                                  isLiteralExpr(rs.right())))
+                                  isLiteralExpr(rs.right())) &&
+                                (!lawOn(652, "R11U652_LVIPSSPLIT_OFF") ||
+                                 lastName.find('[') != std::string::npos))
                                 return false;
                             return lawOn(634, "R11U634_LVBASESELSPLIT_OFF");
                         }();
@@ -62675,15 +62849,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // ComputeFullName only skips a select DIRECTLY
                             // above the ref (sub.src[i * 8+:8].src.i).
                             std::string bPfx9 = prefix + "." + selText;
+                            // § lvIpsAnyBoundSplit652 — under the split the
+                            // select is unnamed: a reference inside an
+                            // operator base or width is named
+                            // `<select>.k` (golden LI l16, l21, l22).
+                            const bool splitRef652 =
+                                split634 && lawOn(652, "R11U652_LVIPSSPLIT_OFF");
                             if (stripImplicitConv(rs.left()).kind !=
-                                ExpressionKind::NamedValue)
+                                    ExpressionKind::NamedValue &&
+                                !splitRef652)
                                 bPfx9 += "." + lastName;
                             // § ipsBasePfxScopeJoin224 (law at
                             // ipsBasePfxJoin224): in a package or class scope
                             // the chain joins with `::`.
                             ipsBasePfxJoin224(bPfx9, prefix, selText, lastName,
                                               stripImplicitConv(rs.left()).kind !=
-                                                  ExpressionKind::NamedValue);
+                                                      ExpressionKind::NamedValue &&
+                                                  !splitRef652);
                             // § hpConnElemIdxFold17 — the BASE of the trailing
                             // indexed part-select folds by the SAME law as the
                             // element index above (`0+1*l` -> INT:0 / INT:1,
@@ -62755,7 +62937,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             else if (auto* w2 = emitExpr(rs.right(), ips2,
                                                          ipsWidthPfx224(prefix, selText, lastName,
                                                                         stripImplicitConv(rs.right()).kind !=
-                                                                            ExpressionKind::NamedValue),
+                                                                                ExpressionKind::NamedValue &&
+                                                                            !splitRef652),
                                                          netMap))
                                 ips2->Width_expr((UHDM::expr*)w2);
                             hcMpRoot65v = savedMp65v;
@@ -65620,9 +65803,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                  i9++) {
                                 int64_t bw9 = surelogTsBits(
                                     fields9[i9]->getDeclaredType()->getType());
+                                int64_t sw652 = bw9;
+                                // § pathOperandInvalidWidth652 (law beside
+                                // pathOpTsBits652): a path operand is
+                                // stamped with the member width read with
+                                // every non-constant bound at 0.
+                                if (bw9 >= 0 &&
+                                    (*fops9)[i9]->UhdmType() ==
+                                        UHDM::uhdmhier_path &&
+                                    slots9[i9] &&
+                                    !pathOpRootIsParam652(*slots9[i9]) &&
+                                    (*mems9)[i9]->Typespec() &&
+                                    lawOn(652, "R11U652_PATHOPWIDTH_OFF")) {
+                                    bool bail652 = false;
+                                    int64_t w652 = pathOpTsBits652(
+                                        (*mems9)[i9]->Typespec()->Actual_typespec(),
+                                        bail652, 0);
+                                    if (!bail652 && w652 > 0 && w652 != bw9) {
+                                        lawTrace(652, "§ pathOperandInvalidWidth652",
+                                                 std::to_string(bw9) + " -> " +
+                                                     std::to_string(w652));
+                                        sw652 = w652;
+                                    }
+                                }
                                 if (bw9 >= 0)
                                     ((UHDM::expr*)(*fops9)[i9])
-                                        ->VpiSize((int32_t)bw9);
+                                        ->VpiSize((int32_t)sw652);
                                 // § caTernaryArmPatternFlatten99 (r10earl99) —
                                 // THE WALK ALSO ABORTS ON A MEMBER 65 BITS OR
                                 // WIDER, whatever its value.  Surelog copies

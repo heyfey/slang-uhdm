@@ -2763,8 +2763,8 @@ struct_array,default,CMP_EQUAL,,,equal
 struct_array,testflags,CMP_EQUAL,,,equal
 struct_array_2d_elem_member_field,default,CMP_EQUAL,,,equal
 struct_array_2d_elem_member_field,testflags,CMP_EQUAL,,,equal
-struct_array_elem_field_partsel_write,default,CMP_NOTEQUAL,decompile:,,
-struct_array_elem_field_partsel_write,testflags,CMP_NOTEQUAL,decompile:,,
+struct_array_elem_field_partsel_write,default,CMP_EQUAL,,,equal
+struct_array_elem_field_partsel_write,testflags,CMP_EQUAL,,,equal
 struct_array_elem_field_read,default,CMP_EQUAL,,,equal
 struct_array_elem_field_read,testflags,CMP_EQUAL,,,equal
 struct_array_elem_member_elem_write,default,CMP_EQUAL,,,equal
@@ -3013,8 +3013,8 @@ typed_net_packed_struct_array,default,CMP_EQUAL,,,equal
 typed_net_packed_struct_array,testflags,CMP_EQUAL,,,equal
 typedef_2d_unpacked_elem_select,default,CMP_EQUAL,,,equal
 typedef_2d_unpacked_elem_select,testflags,CMP_EQUAL,,,equal
-typedef_bits_child_port_actual,default,CMP_NOTEQUAL,decompile:,,
-typedef_bits_child_port_actual,testflags,CMP_NOTEQUAL,decompile:,,
+typedef_bits_child_port_actual,default,CMP_EQUAL,,,equal
+typedef_bits_child_port_actual,testflags,CMP_EQUAL,,,equal
 typedef_chain_dims,default,CMP_NOTEQUAL,decompile:,,
 typedef_chain_dims,testflags,CMP_NOTEQUAL,decompile:,,
 typedef_dir_param_range,default,CMP_EQUAL,,,equal
@@ -3081,8 +3081,8 @@ typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
 typeparam_nested_member_port_actual,testflags,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,default,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,testflags,CMP_EQUAL,,,equal
-typeparam_port_bits_localparam,default,CMP_NOTEQUAL,decompile:,,
-typeparam_port_bits_localparam,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_port_bits_localparam,default,CMP_EQUAL,,,equal
+typeparam_port_bits_localparam,testflags,CMP_EQUAL,,,equal
 typeparam_relay_member_range,default,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_member_range,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_relay_name_capture,default,CMP_EQUAL,,,equal

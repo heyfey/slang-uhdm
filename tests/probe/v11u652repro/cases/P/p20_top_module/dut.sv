@@ -1,0 +1,4 @@
+module dut (output logic [7:0] w);
+  localparam int A = 5;
+  assign w = A[3:0] + 1;
+endmodule
