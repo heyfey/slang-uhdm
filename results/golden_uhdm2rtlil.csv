@@ -2381,8 +2381,8 @@ paramod_genscope_child,default,CMP_EQUAL,,,equal
 paramod_genscope_child,testflags,CMP_EQUAL,,,equal
 paramod_override_inlined_localparam,default,CMP_EQUAL,,,equal
 paramod_override_inlined_localparam,testflags,CMP_EQUAL,,,equal
-paramod_struct_default_array_fill,default,CMP_NOTEQUAL,decompile:,,
-paramod_struct_default_array_fill,testflags,CMP_NOTEQUAL,decompile:,,
+paramod_struct_default_array_fill,default,CMP_EQUAL,,,equal
+paramod_struct_default_array_fill,testflags,CMP_EQUAL,,,equal
 paramod_struct_param,default,CMP_EQUAL,,,equal
 paramod_struct_param,testflags,CMP_EQUAL,,,equal
 paramod_wide_array_param,default,CMP_EQUAL,,,equal
@@ -3269,8 +3269,8 @@ VarPassedTo2Submodules,default,CMP_EQUAL,,,equal
 VarPassedTo2Submodules,testflags,CMP_EQUAL,,,equal
 varsel_concat_genvar_elem,default,CMP_EQUAL,,,equal
 varsel_concat_genvar_elem,testflags,CMP_EQUAL,,,equal
-varsel_flat_alias_elem_write,default,CMP_NOTEQUAL,decompile:,,
-varsel_flat_alias_elem_write,testflags,CMP_NOTEQUAL,decompile:,,
+varsel_flat_alias_elem_write,default,CMP_EQUAL,,,equal
+varsel_flat_alias_elem_write,testflags,CMP_EQUAL,,,equal
 VarSelect,default,CMP_EQUAL,,,equal
 VarSelect,testflags,CMP_EQUAL,,,equal
 varselect_whole_vector_compound_write,default,CMP_EQUAL,,,equal

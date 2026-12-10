@@ -39133,4 +39133,83 @@ void UhdmExporter::ifacePortReadMovesParamValue604(UHDM::design* d) {
     }
 }
 
+
+// The drain of § paramTsCloneTakesStretchedEnd650, run before the save
+// (uhdm_main.cpp): the parameters' typespec copies are minted late (the
+// write-phase parameter patch, the elaborator's clones).
+void paramTsStretchDrain650(UHDM::Serializer& s) {
+// § paramTsCloneTakesStretchedEnd650 (r11u650, R11U650_PARAMTSSTRETCH_OFF)
+// — a module struct / union typedef's listing whose END Surelog moved
+// (the unpacked-array declarator stretch: `s_t arr [2];` ends the shared
+// `s_t` at `[2]`) is the object a PARAMETER's typespec copy is cloned
+// from: golden's `localparam s_t D` lists its copy (the typespec under the
+// parameter's ref_typespec) at the stretched end, in the definition and
+// the elaborated listing, while the copy under an assignment pattern's
+// operation keeps the declaration's (golden s1: `ref_typespec(work@dut.D)`
+// -> 2:11-4:14, `ref_typespec(work@dut)` under the pattern -> 2:11-2:46).
+// Ours built every copy from the typedef's syntax.  Only a pure end move
+// (the start unchanged: a formal's move is § modAggTfArgCloneFollows180's)
+// within the listing's own definition (Surelog UhdmWriter writeNets'
+// populateCoreMembers moves the shared typedef before NetlistElaboration
+// clones the parameter's typespec; § defNetTypedefEndWrite134).  Abstains
+// for a package typedef (st08), an interface or generate-block declarator
+// and a formal-moved typedef (residues tools/probe/r11u650repro/cases/ST).
+// Grid tests/probe/r11u650repro/cases/ST.
+if (lawOn(650, "R11U650_PARAMTSSTRETCH_OFF") && !modTdDecls650().empty()) {
+    auto defOf650 = [](const UHDM::BaseClass* o) -> std::string {
+        for (int i = 0; o && i < 64; i++, o = o->VpiParent()) {
+            auto t = o->UhdmType();
+            if (t == UHDM::uhdmmodule_inst || t == UHDM::uhdminterface_inst ||
+                t == UHDM::uhdmprogram)
+                return std::string(((const UHDM::instance*)o)->VpiDefName());
+            if (t == UHDM::uhdmpackage || t == UHDM::uhdmdesign)
+                return std::string();
+        }
+        return std::string();
+    };
+    std::vector<UHDM::typespec*> all650;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (UHDM::BaseClass*)kv.first;
+        auto t = o->UhdmType();
+        if (t == UHDM::uhdmstruct_typespec || t == UHDM::uhdmunion_typespec)
+            all650.push_back((UHDM::typespec*)o);
+    }
+    std::sort(all650.begin(), all650.end(),
+              [](const UHDM::BaseClass* a, const UHDM::BaseClass* b) {
+                  return a->UhdmId() < b->UhdmId();
+              });
+    for (auto& d : modTdDecls650()) {
+        auto* L = d.listing;
+        if (!L || L->VpiFile() != d.file || L->VpiLineNo() != d.l0 ||
+            L->VpiColumnNo() != d.c0 ||
+            (L->VpiEndLineNo() == d.l1 && L->VpiEndColumnNo() == d.c1))
+            continue;
+        std::string ldef = defOf650(L);
+        if (ldef.empty())
+            continue;
+        for (auto* o : all650) {
+            if (o == L || o->UhdmType() != L->UhdmType() ||
+                o->VpiName() != L->VpiName() || o->VpiFile() != d.file ||
+                o->VpiLineNo() != d.l0 || o->VpiColumnNo() != d.c0 ||
+                o->VpiEndLineNo() != d.l1 || o->VpiEndColumnNo() != d.c1)
+                continue;
+            auto* rt = o->VpiParent();
+            if (!rt || rt->UhdmType() != UHDM::uhdmref_typespec)
+                continue;
+            auto* pp = rt->VpiParent();
+            if (!pp || pp->UhdmType() != UHDM::uhdmparameter ||
+                ((UHDM::parameter*)pp)->Typespec() != rt)
+                continue;
+            if (defOf650(pp) != ldef)
+                continue;
+            o->VpiEndLineNo(L->VpiEndLineNo());
+            o->VpiEndColumnNo(L->VpiEndColumnNo());
+            lawTrace(650, "§ paramTsCloneTakesStretchedEnd650",
+                     std::string(pp->VpiName()) + " " + std::string(o->VpiName()));
+        }
+    }
+    modTdDecls650().clear();
+}
+}
+
 } // namespace slang_uhdm

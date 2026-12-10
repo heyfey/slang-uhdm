@@ -2183,4 +2183,36 @@ inline std::map<std::string, void*>& anonEnumCopies653() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 650
+// § paramTsCloneTakesStretchedEnd650 (r11u650, R11U650_PARAMTSSTRETCH_OFF) —
+// every MODULE / interface struct or union typedef listing, with the span it
+// was declared at (TypeEmit.cpp records it; the design-final drain in
+// UhdmExporter.cpp gives a parameter's typespec copy the listing's stretched
+// end).
+struct ModTdDecl650 {
+    UHDM::typespec* listing;
+    std::string file;
+    uint32_t l0, c0, l1, c1;
+};
+inline std::vector<ModTdDecl650>& modTdDecls650() {
+    static std::vector<ModTdDecl650> v;
+    return v;
+}
+// § memberEnumCloneLastImporter650v (v11u650, R11V650_MEMBERENUMLASTIMPORT_OFF)
+// — set while the struct copy of a parameter SUBSTITUTED into an override's
+// concatenation (.P({PX})) is built: that copy keeps the enum's home package
+// (golden HJ/j13, ibex_top_tracing), as the pattern operation's copy does.
+inline bool& concatSubstClone650v() {
+    static bool v = false;
+    return v;
+}
+// § dimFoldAdjusterLeftoverErased650v (v11u650, R11V650_DIMFOLDGC_OFF) —
+// every constant § dimSizeEnumConstFoldIsEnumValue650 wrote (all value
+// forms); after the adjuster, those the design walk no longer reaches leave
+// the serializer (TypeEmit.cpp dimFoldLeftovers650v).
+inline std::vector<UHDM::constant*>& dimFoldMade650v() {
+    static std::vector<UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

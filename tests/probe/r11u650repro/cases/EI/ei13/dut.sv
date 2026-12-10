@@ -1,0 +1,8 @@
+package p;
+  typedef enum logic [1:0] { A, B, C } e_t;
+endpackage
+module dut (output logic [2:0] o);
+  typedef struct packed { logic x; p::e_t m; } s_t;
+  s_t v;
+  assign o = v;
+endmodule

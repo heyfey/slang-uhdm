@@ -19037,8 +19037,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         std::string savedPfx9 = syntaxRefPrefix;
                         syntaxRefPrefix = modPfx9;
                         structCloneMemberRefParent = true;
+                        concatSubstClone650v() = true;  // § memberEnumCloneLastImporter650v
                         auto* scl9 = makeParamTs(*csp9, /*typedParam=*/true,
                                                  /*parentBounds=*/true);
+                        concatSubstClone650v() = false;
                         structCloneMemberRefParent = false;
                         syntaxRefPrefix = savedPfx9;
                         crt9->Actual_typespec(scl9);

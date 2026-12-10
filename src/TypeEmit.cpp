@@ -14576,6 +14576,49 @@ static bool inClassScope580(const slang::ast::Symbol& sym) {
     return false;
 }
 
+// § memberEnumCloneLastImporter650v (v11u650, R11V650_MEMBERENUMLASTIMPORT_OFF)
+// — § memberEnumCloneEnumHome650 on the PARAMETER's own struct copy (not the
+// pattern operation's copy, which keeps the enum's home): golden instances
+// the member's enum copy at the LAST package, in source order, that holds the
+// enum, its home or a package importing it (`import colors::*;` or
+// `import colors::hue_t;`): tools/probe/v11u650repro HI/i01 (no importer:
+// colors) against HI/i02 (a later `package tracer; import colors::*;`:
+// tracer), HJ/j03 (two importers: the last), HJ/j06 (a package importing
+// another package: colors), HJ/j05 (the struct's own package imports:
+// shapes).  The uhdm2rtlil ibex_top_tracing row: ibex_tracer_pkg on the
+// three parameters' own copies.
+static const slang::ast::Symbol* lastEnumImporter650v(
+    const std::map<const void*, UHDM::package*>& pkgs,
+    const slang::ast::Symbol* enumPkg, std::string_view enumName) {
+    // The copy substituted into an override's concatenation (.P({PX}),
+    // ParamEmit concatSubstClone650v) keeps the home: HJ/j13 against HI/i02,
+    // and ibex_top_tracing's dcsr_t / status_t copies.
+    if (!enumPkg || !fixOn(650, "R11V650_MEMBERENUMLASTIMPORT_OFF") ||
+        concatSubstClone650v())
+        return enumPkg;
+    const slang::ast::Symbol* best = enumPkg;
+    for (auto& kv : pkgs) {
+        auto* sy = (const slang::ast::Symbol*)kv.first;
+        if (!sy || !kv.second || sy == enumPkg ||
+            sy->kind != slang::ast::SymbolKind::Package)
+            continue;
+        bool imp = false;
+        for (auto& m : sy->as<slang::ast::PackageSymbol>().members()) {
+            if (m.kind == slang::ast::SymbolKind::WildcardImport &&
+                m.as<slang::ast::WildcardImportSymbol>().packageName == enumPkg->name)
+                imp = true;
+            else if (m.kind == slang::ast::SymbolKind::ExplicitImport &&
+                     m.as<slang::ast::ExplicitImportSymbol>().packageName ==
+                         enumPkg->name &&
+                     m.as<slang::ast::ExplicitImportSymbol>().importName == enumName)
+                imp = true;
+        }
+        if (imp && best->location < sy->location)
+            best = sy;
+    }
+    return best;
+}
+
 // Shared enum_typespec builder: base typespec (when the syntax declares
 // one) + enum constants with Surelog value encodings.
 // § anonEnumDimRefCopy653 (r11u653, R11U653_ANONENUMREF_OFF; the law at
@@ -25342,6 +25385,30 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                             if (auto sit = pkgDefMap.find(containerPkg);
                                 sit != pkgDefMap.end())
                                 ecl->Instance(sit->second);
+                        // § memberEnumCloneEnumHome650 (r11u650,
+                        // R11U650_MEMBERENUMHOME_OFF) — the member's enum copy
+                        // is instanced at the ENUM's own home package, not at
+                        // the struct's container: golden lists the copy under
+                        // a struct param clone with `vpiInstance p` for a
+                        // struct typedef in a MODULE (none was written) and
+                        // for one in ANOTHER package q (ours wrote q).  The
+                        // copy is a clone of the package's enum typespec
+                        // (UHDM clone_tree keeps Instance; Surelog
+                        // NetlistElaboration's parameter clone).  The enum's
+                        // home only: a MODULE enum is § localEnumMemberClone624's
+                        // (ei08).  Grid tests/probe/r11u650repro/cases/EI.
+                        if (lawOn(650, "R11U650_MEMBERENUMHOME_OFF"))
+                            if (auto hit650 = pkgDefMap.find(
+                                    paramOpCloneCtx ? enumPkg
+                                                    : lastEnumImporter650v(
+                                                          pkgDefMap, enumPkg,
+                                                          etAlias.name));
+                                hit650 != pkgDefMap.end() &&
+                                ecl->Instance() != hit650->second) {
+                                ecl->Instance(hit650->second);
+                                lawTrace(650, "§ memberEnumCloneEnumHome650",
+                                         memRefFull + "." + enumNm);
+                            }
                         if (auto eit = pkgDefMap.find(enumPkg);
                             eit != pkgDefMap.end() && ecl->Base_typespec() &&
                             ecl->Base_typespec()->Actual_typespec()) {
@@ -26646,6 +26713,30 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                             if (auto sit = pkgDefMap.find(containerPkg);
                                 sit != pkgDefMap.end())
                                 ecl->Instance(sit->second);
+                        // § memberEnumCloneEnumHome650 (r11u650,
+                        // R11U650_MEMBERENUMHOME_OFF) — the member's enum copy
+                        // is instanced at the ENUM's own home package, not at
+                        // the struct's container: golden lists the copy under
+                        // a struct param clone with `vpiInstance p` for a
+                        // struct typedef in a MODULE (none was written) and
+                        // for one in ANOTHER package q (ours wrote q).  The
+                        // copy is a clone of the package's enum typespec
+                        // (UHDM clone_tree keeps Instance; Surelog
+                        // NetlistElaboration's parameter clone).  The enum's
+                        // home only: a MODULE enum is § localEnumMemberClone624's
+                        // (ei08).  Grid tests/probe/r11u650repro/cases/EI.
+                        if (lawOn(650, "R11U650_MEMBERENUMHOME_OFF"))
+                            if (auto hit650 = pkgDefMap.find(
+                                    paramOpCloneCtx ? enumPkg
+                                                    : lastEnumImporter650v(
+                                                          pkgDefMap, enumPkg,
+                                                          etAlias.name));
+                                hit650 != pkgDefMap.end() &&
+                                ecl->Instance() != hit650->second) {
+                                ecl->Instance(hit650->second);
+                                lawTrace(650, "§ memberEnumCloneEnumHome650",
+                                         memRefFull + "." + enumNm);
+                            }
                         if (auto eit = pkgDefMap.find(enumPkg);
                             eit != pkgDefMap.end() && ecl->Base_typespec() &&
                             ecl->Base_typespec()->Actual_typespec()) {
@@ -28520,6 +28611,96 @@ void modTdSubstOrphans619v(UHDM::Serializer& s, UHDM::design* d) {
     }
     made.clear();
 }
+// § dimFoldAdjusterLeftoverErased650v (v11u650, R11V650_DIMFOLDGC_OFF) — the
+// fold § dimSizeEnumConstFoldIsEnumValue650 writes is the enum_const's own
+// value, its size included: an UNSIZED based literal (`LD = 'h6`, `'b110`,
+// `'d6`) has vpiSize -1, as golden's definition view holds it (lc650
+// sendback f04 default: `'h6`, size -1, under the `- 1`).  Under --elabuhdm
+// UHDM's UhdmAdjuster::leaveConstant replaces a size -1 constant under an
+// operation by a clone (size 64, no parent) in the operation's operands,
+// and the replaced constant is referenced by nothing.  Surelog saves with
+// its garbage collection on (golden f04 elaborated: one constant at the
+// dimension, the clone); this exporter saves without it, so the replaced
+// constant stayed, one object per sized dimension and instance beyond the
+// base (idnew `constant '' 5:18 ^- ''`, lc650 sendback u01..u12).  So after
+// the adjuster, every constant the fold wrote, in every value form, that the
+// walk from the design no longer reaches, and that holds no typespec
+// reference, is erased.  A fold the adjuster leaves in place (a sized value,
+// an INT/UINT value) is reached and stays.  Default view: no call.
+void dimFoldLeftovers650v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& made = dimFoldMade650v();
+    if (made.empty() || !d || !fixOn(650, "R11V650_DIMFOLDGC_OFF")) {
+        made.clear();
+        return;
+    }
+    std::set<const UHDM::any*> live;
+    s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) { live.insert(k); });
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::set<const UHDM::any*> gone;
+    auto stillOperand = [](const UHDM::constant* c) {
+        if (auto* p = c->VpiParent(); p && p->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ops = ((const UHDM::operation*)p)->Operands();
+                ops && std::find(ops->begin(), ops->end(), c) != ops->end())
+                return true;
+        return false;
+    };
+    // § dimFoldAdjusterLeftoverClonesErased650v (v11u650, R11V650_DIMFOLDGCCLONE_OFF)
+    // — UHDM's constant::DeepClone (clone_tree.cpp) copies a constant only
+    // when its vpiSize is -1, so the elaborator gives every GENERATE scope
+    // copy of the dimension (each iteration of a generate-for, the body of
+    // a module instantiated under a generate-if) its own copy of the
+    // unsized fold, parented at that copy's operation.  The adjuster then
+    // replaces each copy as it replaced the original, and the copy is
+    // referenced by nothing (lc650 sendback3 g01: three copies `constant
+    // ^operation` unreached, one per iteration; g03: one).  Golden's file
+    // holds none (its GC).  So the constants that are a copy of a fold
+    // constant (same file, span, value and decompile, vpiSize -1), unreached,
+    // with no typespec and no longer an operand of the operation that is
+    // their parent, are erased as the fold's own are.  The adjuster's
+    // replacements are reached and stay (golden's per-scope constants).
+    std::set<std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t, std::string,
+                        std::string>>
+        sig;
+    if (fixOn(650, "R11V650_DIMFOLDGCCLONE_OFF"))
+        for (auto* c : made)
+            if (live.count(c) && c->VpiSize() == -1)
+                sig.insert({std::string(c->VpiFile()), c->VpiLineNo(), c->VpiColumnNo(),
+                            c->VpiEndLineNo(), c->VpiEndColumnNo(), std::string(c->VpiValue()),
+                            std::string(c->VpiDecompile())});
+    for (auto* c : made) {
+        if (!live.count(c) || vis.count(c) || c->Typespec() || !gone.insert(c).second)
+            continue;
+        // still an operand of its holder: not the adjuster's leftover
+        if (stillOperand(c))
+            continue;
+        lawTrace(650, "dimFoldAdjusterLeftoverErased650v",
+                 std::to_string(c->VpiLineNo()) + ":" + std::to_string(c->VpiColumnNo()));
+        s.Erase(c);
+    }
+    if (!sig.empty()) {
+        std::vector<UHDM::constant*> clones;
+        s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+            auto* c = (UHDM::constant*)k;
+            if (gone.count(c) || vis.count(c) || c->Typespec() || c->VpiSize() != -1 ||
+                !c->VpiParent() || c->VpiParent()->UhdmType() != UHDM::uhdmoperation ||
+                stillOperand(c))
+                return;
+            if (sig.count({std::string(c->VpiFile()), c->VpiLineNo(), c->VpiColumnNo(),
+                           c->VpiEndLineNo(), c->VpiEndColumnNo(), std::string(c->VpiValue()),
+                           std::string(c->VpiDecompile())}))
+                clones.push_back(c);
+        });
+        for (auto* c : clones) {
+            gone.insert(c);
+            lawTrace(650, "dimFoldAdjusterLeftoverClonesErased650v",
+                     std::to_string(c->VpiLineNo()) + ":" + std::to_string(c->VpiColumnNo()));
+            s.Erase(c);
+        }
+    }
+    made.clear();
+}
 void eraseRanges617(UHDM::Serializer& s, UHDM::VectorOfrange* rv, const UHDM::any* owner) {
     if (!rv || !fixOn(617, "R11V617_ERASE_OFF"))
         return;
@@ -29913,6 +30094,13 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
             // § modAggCloneOwnDefOnly180v — record the declaration.
             if (typeSyn)
                 noteModAggDecl180v(sts, ta.getSyntax());
+            // § paramTsCloneTakesStretchedEnd650 — record the declaration
+            // span (the drain is in UhdmExporter.cpp).
+            if (typeSyn && lawOn(650, "R11U650_PARAMTSSTRETCH_OFF"))
+                modTdDecls650().push_back({sts, std::string(sts->VpiFile()),
+                                           sts->VpiLineNo(), sts->VpiColumnNo(),
+                                           sts->VpiEndLineNo(),
+                                           sts->VpiEndColumnNo()});
             // § modAggTfArgLastWriter155 — the struct half.
             if (auto lw155 = modTfArgLastTok155(body, ta);
                 lw155.start() != SourceLocation::NoLocation) {
@@ -30099,6 +30287,13 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
             // § modAggCloneOwnDefOnly180v — record the declaration.
             if (typeSyn)
                 noteModAggDecl180v(uts, ta.getSyntax());
+            // § paramTsCloneTakesStretchedEnd650 — record the declaration
+            // span (the drain is in UhdmExporter.cpp).
+            if (typeSyn && lawOn(650, "R11U650_PARAMTSSTRETCH_OFF"))
+                modTdDecls650().push_back({uts, std::string(uts->VpiFile()),
+                                           uts->VpiLineNo(), uts->VpiColumnNo(),
+                                           uts->VpiEndLineNo(),
+                                           uts->VpiEndColumnNo()});
             // § modAggTfArgLastWriter155 — the union half.
             if (auto lw155 = modTfArgLastTok155(body, ta);
                 lw155.start() != SourceLocation::NoLocation) {
@@ -37723,6 +37918,73 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                             lawTrace(580, "§ unitPortDimBind580",
                                      std::string(ro->VpiFullName()));
                         }
+                    // § portDimEnumConstBind650 (r11u650,
+                    // R11U650_PORTDIMENUM_OFF) — the same late binding answers
+                    // an ENUM CONSTANT: a module port's or a subroutine
+                    // argument's unpacked size `[C]` naming an enum member
+                    // (imported in the header, `::`-free, or a `$unit` enum)
+                    // binds the enum's own enum_const (golden `vpiActual
+                    // enum_const C` at the typedef), where a module parameter
+                    // of the same spelling stays dangling (§ above; Surelog
+                    // UhdmWriter.cpp lateBinding, :3800-4060, finds the
+                    // name among the component's enum typespecs).  An
+                    // interface definition's array net abstains (residue
+                    // tools/probe/r11u650repro/cases/PD/i).  Grid
+                    // tests/probe/r11u650repro/cases/PD.
+                    // § portDimEnumConstOnlyPortsAndNonClassArgs650v (v11u650,
+                    // R11V650_PDPARAM_OFF, R11V650_PDCLASS_OFF) — the law is
+                    // a PORT's and a subroutine argument's: golden leaves the
+                    // size ref of a PARAMETER's array_typespec dangling
+                    // (`parameter logic [7:0] T [ST]`, tools/probe/v11u650repro
+                    // PV/pv02 against PV/pv01, the port), and so the argument
+                    // of a CLASS method (PV/pv04 against PV/pv03, the same
+                    // function in the module).
+                    bool skip650v = false;
+                    if (fixOn(650, "R11V650_PDPARAM_OFF") &&
+                        sym.kind == SymbolKind::Parameter)
+                        skip650v = true;
+                    if (fixOn(650, "R11V650_PDCLASS_OFF"))
+                        for (auto* sc = sym.getParentScope(); sc && !skip650v;
+                             sc = sc->asSymbol().getParentScope())
+                            if (sc->asSymbol().kind == SymbolKind::ClassType ||
+                                sc->asSymbol().kind == SymbolKind::GenericClassDef)
+                                skip650v = true;
+                    // ... and in a TOP (uninstantiated) program or interface
+                    // golden leaves the ref dangling where the instantiated
+                    // one binds (PV/pv06 top program task against PV/pv07
+                    // the program instantiated; PV/pv08 against PV/pv09 an
+                    // interface function); a top MODULE binds (PV/pv05)
+                    // (R11V650_PDTOPNONMOD_OFF).
+                    if (!skip650v && fixOn(650, "R11V650_PDTOPNONMOD_OFF"))
+                        for (auto* sc = sym.getParentScope(); sc;
+                             sc = sc->asSymbol().getParentScope())
+                            if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                                auto& b650 = sc->asSymbol().as<InstanceBodySymbol>();
+                                if (b650.getDefinition().definitionKind !=
+                                        DefinitionKind::Module &&
+                                    (!b650.parentInstance ||
+                                     !b650.parentInstance->getParentScope() ||
+                                     b650.parentInstance->getParentScope()
+                                             ->asSymbol()
+                                             .kind == SymbolKind::Root))
+                                    skip650v = true;
+                                break;
+                            }
+                    if (!ro->Actual_group() && !ifcArr436 && !skip650v &&
+                        (parent->UhdmType() == UHDM::uhdmarray_typespec ||
+                         parent->UhdmType() == UHDM::uhdmio_decl) &&
+                        lawOn(650, "R11U650_PORTDIMENUM_OFF"))
+                        if (auto sc650 = sym.getParentScope())
+                            if (auto* u650 = sc650->lookupName(nm);
+                                u650 && u650->kind == SymbolKind::EnumValue)
+                                if (auto e650 = enumConstMap.find(u650);
+                                    e650 != enumConstMap.end() && e650->second &&
+                                    e650->second->UhdmType() ==
+                                        UHDM::uhdmenum_const) {
+                                    ro->Actual_group(e650->second);
+                                    lawTrace(650, "§ portDimEnumConstBind650",
+                                             std::string(ro->VpiFullName()));
+                                }
                     ops->push_back(ro);
                     auto* one = s.MakeConstant();
                     one->VpiSize(64);
@@ -38769,6 +39031,162 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                             setLoc(sc, w9->sourceRange());
                         }
                 }
+                // § dimSizeEnumConstFoldIsEnumValue650 (r11u650,
+                // R11U650_DIMENUMFOLD_OFF) — an unpacked SIZE dimension `[C]`
+                // naming an ENUM CONSTANT folds to that constant's own value
+                // object: golden's fold under the `- 1` is `INT:<v>` /
+                // vpiIntConst at the enum_const's size (3 for a `logic [2:0]`
+                // base, 64 for an enum with no base), where ours wrote the
+                // parameter-style `UINT:<v>` at the expression's width (3 /
+                // 32): Surelog's reduceExpr (CompileExpression.cpp) hands the
+                // enum's own Value (`uhdmValue()`, `getSize()`) to the fold.
+                // A parameter of the same value keeps its own encoding (DF/l,
+                // DF/u).  A packed range bound and a `::`-qualified name
+                // abstain (residues tools/probe/r11u650repro/cases/DF/pk,
+                // PD/q).  Grid tests/probe/r11u650repro/cases/DF.
+                // § dimFoldNotAtParameter650v (v11u650, R11V650_DIMFOLDPARAM_OFF)
+                // — a PARAMETER's dimension `parameter logic [7:0] PA [LD]` is
+                // not folded by golden at all: it keeps the `ref_obj LD` under
+                // the `- 1` (all value forms; v11u650 X/<form>__param against
+                // X/<form>__var, DV/d18).  The base writes its own constant
+                // there; the fold changed that constant, and for an unsized
+                // value the elaborated adjuster's clone moved the view further
+                // from golden (dump diff 153 -> 159 lines, X/h__param
+                // elaborated).  The law abstains: the base's bytes.
+                // § dimFoldNotInProceduralScope650v (v11u650,
+                // R11V650_DIMFOLDPROC_OFF) — a PROCEDURAL local (a task's or a
+                // function's, automatic or static, or a named block's in an
+                // `initial`) keeps golden's `ref_obj LD` under the `- 1`, in
+                // every value form (v11u650 V/<sub>__<form> against X/<form>__var;
+                // lc650 sendback3 g06): the law abstains, the base's bytes
+                // (the unsized fold moved the elaborated view away, 22 -> 24
+                // dump lines).
+                bool proc650v = false;
+                // (a subroutine's FORMAL ARGUMENT is not a local: golden folds
+                // it, X/h__farg)
+                if (sym.kind != SymbolKind::FormalArgument &&
+                    fixOn(650, "R11V650_DIMFOLDPROC_OFF"))
+                    for (auto* ps650 = sym.getParentScope(); ps650 && !proc650v;
+                         ps650 = ps650->asSymbol().getParentScope()) {
+                        auto k650 = ps650->asSymbol().kind;
+                        if (k650 == SymbolKind::Subroutine || k650 == SymbolKind::StatementBlock)
+                            proc650v = true;
+                        if (k650 == SymbolKind::InstanceBody || k650 == SymbolKind::Package ||
+                            k650 == SymbolKind::CompilationUnit || k650 == SymbolKind::Root)
+                            break;
+                    }
+                if (sizeSyn->kind == syntax::SyntaxKind::IdentifierName && !proc650v &&
+                    !(sym.kind == SymbolKind::Parameter &&
+                      fixOn(650, "R11V650_DIMFOLDPARAM_OFF")) &&
+                    lawOn(650, "R11U650_DIMENUMFOLD_OFF"))
+                    if (auto sc650 = sym.getParentScope())
+                        if (auto* u650 = sc650->lookupName(
+                                sizeSyn->as<syntax::IdentifierNameSyntax>()
+                                    .identifier.valueText());
+                            u650 && u650->kind == SymbolKind::EnumValue)
+                            if (auto e650 = enumConstMap.find(u650);
+                                e650 != enumConstMap.end() && e650->second &&
+                                e650->second->UhdmType() == UHDM::uhdmenum_const) {
+                                auto* ec650 = (UHDM::enum_const*)e650->second;
+                                std::string v650(ec650->VpiValue());
+                                std::string w650 = std::to_string(ua.range.width());
+                                int ct650 = v650 == "INT:" + w650    ? vpiIntConst
+                                            : v650 == "UINT:" + w650 ? vpiUIntConst
+                                                                     : 0;
+                                // § dimSizeEnumConstFoldTakesLiteralForm650v
+                                // (v11u650, R11V650_DIMENUMFOLDFORM_OFF) — the
+                                // fold is the enum_const's value in EVERY
+                                // form golden and ours write alike: a based
+                                // literal value `LD = 4'h6` folds to `HEX:6`,
+                                // decompile `4'h6`, vpiHexConst, and `4'b0110`
+                                // to `BIN:0110` / vpiBinaryConst
+                                // (tools/probe/v11u650repro DV/d10 hex, DV/d31
+                                // bin, against DV/d33 `4'd6`, already INT).
+                                // An octal value abstains: ours writes the
+                                // enum_const `OCT:` where golden writes UINT
+                                // (residue DV/d32).
+                                bool form650v = false;
+                                if (!ct650 && fixOn(650, "R11V650_DIMENUMFOLDFORM_OFF")) {
+                                    int base650v = v650.rfind("HEX:", 0) == 0   ? 16
+                                                   : v650.rfind("BIN:", 0) == 0 ? 2
+                                                                                : 0;
+                                    // The value is a based literal of that
+                                    // form in the source (its decompile):
+                                    // an expression value `LD = NOP + 2`
+                                    // abstains, ours writes `BIN:` where
+                                    // golden writes UINT (residue DV/d09).
+                                    std::string dc650v(ec650->VpiDecompile());
+                                    auto q650v = dc650v.find('\'');
+                                    if (q650v != std::string::npos &&
+                                        q650v + 1 < dc650v.size() &&
+                                        (dc650v[q650v + 1] == 's' ||
+                                         dc650v[q650v + 1] == 'S'))
+                                        q650v++;
+                                    char f650v = q650v != std::string::npos &&
+                                                         q650v + 1 < dc650v.size()
+                                                     ? (char)std::tolower(
+                                                           (unsigned char)dc650v[q650v + 1])
+                                                     : 0;
+                                    if (base650v != (f650v == 'h'   ? 16
+                                                     : f650v == 'b' ? 2
+                                                                    : 0) ||
+                                        dc650v.find_first_of(" ()+-*/&|^~<>?:{}") !=
+                                            std::string::npos)
+                                        base650v = 0;
+                                    if (base650v && v650.size() > 4 &&
+                                        v650.find_first_not_of(
+                                            base650v == 16 ? "0123456789abcdefABCDEF" : "01",
+                                            4) == std::string::npos &&
+                                        v650.size() - 4 <= 15 &&
+                                        std::stoull(v650.substr(4), nullptr, base650v) ==
+                                            ua.range.width()) {
+                                        ct650 = base650v == 16 ? vpiHexConst : vpiBinaryConst;
+                                        form650v = true;
+                                    }
+                                }
+                                // § dimFoldTickB1SizeOne650v (v11u650,
+                                // R11V650_DIMFOLDTICKB1_OFF) — `LD = 'b1` is
+                                // Surelog's one-token literal (CompileExpression
+                                // paNumber_Tickb1), whose value has size 1:
+                                // golden's fold is `1'b1`, size 1 (g11 Y/b1_value),
+                                // where ours writes the enum_const at size -1 (an
+                                // older difference, lc650 sendback u01); copied,
+                                // the -1 sent the elaborated fold through the
+                                // adjuster's clone.  The fold takes size 1.
+                                const bool tickB1z650v =
+                                    form650v && ct650 == vpiBinaryConst &&
+                                    (std::string_view(ec650->VpiDecompile()) == "'b1" ||
+                                     std::string_view(ec650->VpiDecompile()) == "'B1") &&
+                                    fixOn(650, "R11V650_DIMFOLDTICKB1_OFF");
+                                if (ct650) {
+                                    if (form650v) {
+                                        sc->VpiDecompile(std::string(ec650->VpiDecompile()));
+                                        // § dimFoldDecompileIsSurelogs650v (v11u650,
+                                        // R11V650_DIMFOLDDECOMP_OFF) — golden's fold
+                                        // is Surelog's StValue: its decompile is
+                                        // StValue::decompiledValue() (Value.cpp), the
+                                        // size when it is neither 0 nor -1, then `'h`
+                                        // / `'b` in LOWER case, then the value's
+                                        // digits, not the enum's source text: `'H6`
+                                        // folds to `'h6` (lc650 sendback u03), `4'sh6`
+                                        // to `4'h6` (u08), `'h6` stays `'h6` (f04).
+                                        if (fixOn(650, "R11V650_DIMFOLDDECOMP_OFF")) {
+                                            int32_t z650v = tickB1z650v ? 1 : ec650->VpiSize();
+                                            sc->VpiDecompile(
+                                                (z650v && z650v != -1 ? std::to_string(z650v)
+                                                                      : std::string()) +
+                                                (ct650 == vpiHexConst ? "'h" : "'b") +
+                                                v650.substr(4));
+                                        }
+                                    }
+                                    sc->VpiValue(v650);
+                                    sc->VpiSize(tickB1z650v ? 1 : ec650->VpiSize());
+                                    sc->VpiConstType(ct650);
+                                    dimFoldMade650v().push_back(sc);  // § dimFoldAdjusterLeftoverErased650v
+                                    lawTrace(650, "§ dimSizeEnumConstFoldIsEnumValue650",
+                                             std::string(sym.name) + " " + v650);
+                                }
+                            }
                 ops->push_back(sc);
                 auto* one = s.MakeConstant();
                 one->VpiSize(64);
