@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4171. Cases in the gate: 47017, tied to one law 45756, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3472;
+Laws with a commit on this branch: 3482;
 laws with cases in the gate: 3089.
 
 ## 1. Laws
@@ -1979,7 +1979,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): none
 
 ### `caCloneIdxAtSel647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -7111,7 +7111,7 @@ laws with cases in the gate: 3089.
 - also mentioned by: r11u538repro
 
 ### `connConstIdxAbstain647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -7904,7 +7904,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): v11u255repro/cases/C/vc10_lit_2d_leaf/dut.sv v11u255repro/cases/C/vc12_lit_spaced/dut.sv
 
 ### `defGenCfcMidOpIdxSel647`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: r11u647repro (verified by v11u647repro)
 - switches: R11U647_DEFHPOPIDX_OFF R11U647_HPOPIDX_OFF R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/TypeEmit.cpp(6)
@@ -9711,7 +9711,7 @@ laws with cases in the gate: 3089.
 - also mentioned by: r10earl110repro r10earl111repro r10earl65repro r10earl69repro r10vearl110repro r11u256repro r11u314repro
 
 ### `elabHpMidOpIdxLeftovers647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ParamEmit.cpp(1)
@@ -9719,7 +9719,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): v11u647repro/landing/X_x1_name_index/dut.sv? v11u647repro/landing/X_x2_op_index/dut.sv? v11u647repro/landing/Y_y1_block_localparam/dut.sv? v11u647repro/landing/Y_y2_module_param/dut.sv? v11u647repro/landing/c01_nested_package_struct/dut.sv? v11u647repro/landing/c02_member_typedef_of_another_package/dut.sv? v11u647repro/landing/c03_three_instances_one_override/dut.sv? v11u647repro/landing/c04_child_two_levels_down/dut.sv? v11u647repro/landing/c05_header_import_bare_override/dut.sv? v11u647repro/landing/c06_non_ansi_ports/dut.sv? v11u647repro/landing/c07_type_parameter_without_default/dut.sv? v11u647repro/landing/c08_two_scalar_typedefs_and_a_bit/dut.sv? v11u647repro/landing/g01_typedefs_in_package_qualified/dut.sv? v11u647repro/landing/g02_typedefs_in_package_imported/dut.sv? v11u647repro/landing/g03_typedefs_in_module_body_variable/dut.sv? v11u647repro/landing/g04_ascending_member_range/dut.sv? v11u647repro/landing/g05_loop_from_zero_plus/dut.sv? v11u647repro/landing/g06_descending_loop/dut.sv? v11u647repro/landing/g07_loop_step_two/dut.sv? v11u647repro/landing/g08_two_genvars_nested/dut.sv? v11u647repro/landing/g09_genvar_minus_parameter/dut.sv? v11u647repro/landing/g10_parameter_first_three_leaves/dut.sv? v11u647repro/landing/g11_literal_first/dut.sv? v11u647repro/landing/g12_sized_literal/dut.sv? v11u647repro/landing/g13_hex_literal/dut.sv? v11u647repro/landing/g14_two_instances_parameter_loop/dut.sv? v11u647repro/landing/g15_three_level_hierarchy/dut.sv? v11u647repro/landing/g16_member_is_union/dut.sv? v11u647repro/landing/g17_path_depth_four/dut.sv? v11u647repro/landing/g18_two_paths_one_assignment/dut.sv? v11u647repro/landing/g19_unnamed_loop_block/dut.sv? v11u647repro/residue/VA/a01b_unary_only/dut.sv? v11u647repro/residue/VA/a02_paren/dut.sv? v11u647repro/residue/VA/a04_func/dut.sv? v11u647repro/residue/VA/a05_sysfn/dut.sv? v11u647repro/residue/VA/a06_cond/dut.sv? v11u647repro/residue/VA/a07_param_only/dut.sv? v11u647repro/residue/VA/a09_genvar_param/dut.sv? v11u647repro/residue/VA/a10_shift/dut.sv? v11u647repro/residue/VA/a11_mod/dut.sv? v11u647repro/residue/VA/a13_xor/dut.sv? v11u647repro/residue/VA/a14_and/dut.sv? v11u647repro/residue/VA/a23_lhs/dut.sv? v11u647repro/residue/VA/a28_if_gen/dut.sv? v11u647repro/residue/VA/a29_case_gen/dut.sv? v11u647repro/residue/VA/a31_portconn/dut.sv? v11u647repro/residue/VA/a34_base_unpacked/dut.sv? v11u647repro/residue/VA/a35_two_inst/dut.sv? v11u647repro/residue/VA/a37_interface/dut.sv? v11u647repro/residue/VB/b03_ifgen_param/dut.sv? v11u647repro/residue/VB/b04_genfor_always_param/dut.sv? v11u647repro/residue/VB/b05_modlevel_portconn_param/dut.sv? v11u647repro/residue/VB/b11_genfor_portconn_signal/dut.sv? v11u647repro/residue/VB/b12_genfor_param_ctrl_fill/dut.sv? v11u647repro/residue/VB/b13_lhs_fill/dut.sv? v11u647repro/residue/VB/b14_lhs_rhs_fill/dut.sv? v11u647repro/residue/VB/b15_lhs_ctrl/dut.sv? v11u647repro/residue/VK/k04_child_out/dut.sv? v11u647repro/residue/VK/k05_task_out/dut.sv? v11u647repro/residue/VK/k06_partial_ca/dut.sv? v11u647repro/residue/VK/k09_unpacked_port/dut.sv? v11u647repro/residue/VK/k10_unused_body/dut.sv? v11u647repro/residue/VK/k14_func_arg_ret/dut.sv? v11u647repro/residue/VK/k19_alias_of_alias/dut.sv? v11u647repro/residue/VK/k24_struct_alias_ovr/dut.sv? v11u647repro/residue/VK/k26_relay/dut.sv? v11u647repro/residue/VK/k30_localparam_of_T/dut.sv? v11u647repro/residue/VK/k32_mod_struct_holds_pkg/dut.sv? v11u647repro/residue/VK/k33_interface_tp/dut.sv? v11u647repro/residue/VL/l01_modlevel_lhs_param/dut.sv? v11u647repro/residue/VL/l02_modlevel_lhs_param_oprhs/dut.sv? v11u647repro/residue/VL/l03_genfor_lhs_always/dut.sv? v11u647repro/residue/VP/p11_concat/dut.sv? v11u647repro/residue/VP/p12_repl/dut.sv? v11u647repro/residue/VP/p24_eq_fill_unsized/dut.sv?
 
 ### `elabHpMidOpIdxSel647`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: r11u647repro (verified by v11u647repro)
 - switches: R11U647_DEFHPOPIDX_OFF R11U647_HPOPIDX_OFF R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(5) src/ParamEmit.cpp(2) uhdm_main.cpp(3)
@@ -14068,7 +14068,7 @@ laws with cases in the gate: 3089.
 - also mentioned by: r11u173verify r11u303repro
 
 ### `genParamIdxAbstain647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -18746,7 +18746,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): r11u574repro/cases/gs/gs12_else_if_net_named_else_empty_then/dut.sv? r11u574repro/cases/gt/gt04_op_ctl/dut.sv? r11u574repro/cases/gt/gt07_param/dut.sv? r11u574repro/cases/hb/hb13_gen_bsel/dut.sv? r11u574repro/cases/ik/ik02_union/dut.sv? r11u574repro/cases/pk/pk09_ansi_unpacked_ctl/dut.sv? r11u574repro/cases/pk/pk11_ansi_wire/dut.sv? r11u574repro/cases/ta/ta02_hdr_localparam/dut.sv? r11u574repro/cases/ta/ta03_body_localparam/dut.sv? r11u574repro/cases/ta/ta10_interface/dut.sv? v11u574repro/cases/bs/b12_sysfunc_arg/dut.sv? v11u574repro/cases/bs/b15_unary/dut.sv? v11u574repro/cases/cf/c01_shift/dut.sv? v11u574repro/cases/gs/s01_named_outer_else/dut.sv? v11u574repro/cases/gs/s08_else_has_two/dut.sv? v11u574repro/cases/gs/s10_in_for_named_else/dut.sv? v11u574repro/cases/gs/s13_else_if_then_lp/dut.sv? v11u574repro/cases/gs/s15_else_two_ifs/dut.sv? v11u574repro/cases/gt/g04_strength_delay/dut.sv? v11u574repro/cases/gt/g08_param_term/dut.sv? v11u574repro/cases/gt/g09_const_expr/dut.sv? v11u574repro/cases/gt/g12_const_out_first/dut.sv? v11u574repro/cases/hb/h06_three_comp/dut.sv? v11u574repro/cases/hb/h11_pkg_param/dut.sv? v11u574repro/cases/ic/i04_array_inst/dut.sv? v11u574repro/cases/ic/i08_two_insts/dut.sv? v11u574repro/cases/ic/i09_generic_port/dut.sv? v11u574repro/cases/icx/m01_mod_named/dut.sv? v11u574repro/cases/icx/m02_mod_pos/dut.sv? v11u574repro/cases/icx/m03_mod_three/dut.sv? v11u574repro/cases/icx/m04_mod_none/dut.sv? v11u574repro/cases/ik/k01_union/dut.sv? v11u574repro/cases/lt/l02_default/dut.sv? v11u574repro/cases/lt/l03_gen/dut.sv? v11u574repro/cases/lt/l08_in_call/dut.sv? v11u574repro/cases/lt/l14_two_inst/dut.sv? v11u574repro/cases/pk/k02_typedef_arr_port/dut.sv? v11u574repro/cases/pk/k03_shared_type/dut.sv? v11u574repro/cases/pk/k04_unpacked_too/dut.sv? v11u574repro/cases/pk/k06_iface_port/dut.sv? v11u574repro/cases/pk/k07_net_kw/dut.sv? v11u574repro/cases/ta/t02_iface_param/dut.sv? v11u574repro/cases/ta/t04_qualified_formal/dut.sv?
 
 ### `lhsAbstain647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(1)
@@ -22466,7 +22466,7 @@ laws with cases in the gate: 3089.
 - also mentioned by: r11u218dec r11u220repro r11u221verify
 
 ### `opIdxSpelled647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(2) src/TypeEmit.cpp(2)
@@ -22474,7 +22474,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): v11u647repro/landing/X_x1_name_index/dut.sv? v11u647repro/landing/X_x2_op_index/dut.sv? v11u647repro/landing/Y_y1_block_localparam/dut.sv? v11u647repro/landing/Y_y2_module_param/dut.sv? v11u647repro/landing/c01_nested_package_struct/dut.sv? v11u647repro/landing/c02_member_typedef_of_another_package/dut.sv? v11u647repro/landing/c03_three_instances_one_override/dut.sv? v11u647repro/landing/c04_child_two_levels_down/dut.sv? v11u647repro/landing/c05_header_import_bare_override/dut.sv? v11u647repro/landing/c06_non_ansi_ports/dut.sv? v11u647repro/landing/c07_type_parameter_without_default/dut.sv? v11u647repro/landing/c08_two_scalar_typedefs_and_a_bit/dut.sv? v11u647repro/landing/g01_typedefs_in_package_qualified/dut.sv? v11u647repro/landing/g02_typedefs_in_package_imported/dut.sv? v11u647repro/landing/g03_typedefs_in_module_body_variable/dut.sv? v11u647repro/landing/g04_ascending_member_range/dut.sv? v11u647repro/landing/g05_loop_from_zero_plus/dut.sv? v11u647repro/landing/g06_descending_loop/dut.sv? v11u647repro/landing/g07_loop_step_two/dut.sv? v11u647repro/landing/g08_two_genvars_nested/dut.sv? v11u647repro/landing/g09_genvar_minus_parameter/dut.sv? v11u647repro/landing/g10_parameter_first_three_leaves/dut.sv? v11u647repro/landing/g11_literal_first/dut.sv? v11u647repro/landing/g12_sized_literal/dut.sv? v11u647repro/landing/g13_hex_literal/dut.sv? v11u647repro/landing/g14_two_instances_parameter_loop/dut.sv? v11u647repro/landing/g15_three_level_hierarchy/dut.sv? v11u647repro/landing/g16_member_is_union/dut.sv? v11u647repro/landing/g17_path_depth_four/dut.sv? v11u647repro/landing/g18_two_paths_one_assignment/dut.sv? v11u647repro/landing/g19_unnamed_loop_block/dut.sv? v11u647repro/residue/VA/a01b_unary_only/dut.sv? v11u647repro/residue/VA/a02_paren/dut.sv? v11u647repro/residue/VA/a04_func/dut.sv? v11u647repro/residue/VA/a05_sysfn/dut.sv? v11u647repro/residue/VA/a06_cond/dut.sv? v11u647repro/residue/VA/a07_param_only/dut.sv? v11u647repro/residue/VA/a09_genvar_param/dut.sv? v11u647repro/residue/VA/a10_shift/dut.sv? v11u647repro/residue/VA/a11_mod/dut.sv? v11u647repro/residue/VA/a13_xor/dut.sv? v11u647repro/residue/VA/a14_and/dut.sv? v11u647repro/residue/VA/a23_lhs/dut.sv? v11u647repro/residue/VA/a28_if_gen/dut.sv? v11u647repro/residue/VA/a29_case_gen/dut.sv? v11u647repro/residue/VA/a31_portconn/dut.sv? v11u647repro/residue/VA/a34_base_unpacked/dut.sv? v11u647repro/residue/VA/a35_two_inst/dut.sv? v11u647repro/residue/VA/a37_interface/dut.sv? v11u647repro/residue/VB/b03_ifgen_param/dut.sv? v11u647repro/residue/VB/b04_genfor_always_param/dut.sv? v11u647repro/residue/VB/b05_modlevel_portconn_param/dut.sv? v11u647repro/residue/VB/b11_genfor_portconn_signal/dut.sv? v11u647repro/residue/VB/b12_genfor_param_ctrl_fill/dut.sv? v11u647repro/residue/VB/b13_lhs_fill/dut.sv? v11u647repro/residue/VB/b14_lhs_rhs_fill/dut.sv? v11u647repro/residue/VB/b15_lhs_ctrl/dut.sv? v11u647repro/residue/VK/k04_child_out/dut.sv? v11u647repro/residue/VK/k05_task_out/dut.sv? v11u647repro/residue/VK/k06_partial_ca/dut.sv? v11u647repro/residue/VK/k09_unpacked_port/dut.sv? v11u647repro/residue/VK/k10_unused_body/dut.sv? v11u647repro/residue/VK/k14_func_arg_ret/dut.sv? v11u647repro/residue/VK/k19_alias_of_alias/dut.sv? v11u647repro/residue/VK/k24_struct_alias_ovr/dut.sv? v11u647repro/residue/VK/k26_relay/dut.sv? v11u647repro/residue/VK/k30_localparam_of_T/dut.sv? v11u647repro/residue/VK/k32_mod_struct_holds_pkg/dut.sv? v11u647repro/residue/VK/k33_interface_tp/dut.sv? v11u647repro/residue/VL/l01_modlevel_lhs_param/dut.sv? v11u647repro/residue/VL/l02_modlevel_lhs_param_oprhs/dut.sv? v11u647repro/residue/VL/l03_genfor_lhs_always/dut.sv? v11u647repro/residue/VP/p11_concat/dut.sv? v11u647repro/residue/VP/p12_repl/dut.sv? v11u647repro/residue/VP/p24_eq_fill_unsized/dut.sv?
 
 ### `opIdxSpelledTail647v`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: - (verified by v11u647repro)
 - switches: R11U647_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ExprEmit.cpp(1) src/TypeEmit.cpp(1)
@@ -32554,7 +32554,7 @@ laws with cases in the gate: 3089.
 - cases in the evidence (tools/probe/): v11u281repro/cases/VN/vn08_ordered_override_unpacked/dut.sv v11u281repro/cases/VN/vn13_ordered_plain_net_ctl/dut.sv v11u281repro/cases/VN/vn14_ordered_extra_packed/dut.sv v11u281repro/cases/VN/vn15_named_then_ordered_unpacked/dut.sv v11u281repro/cases/VN/vn16_ordered_unpacked_scalar_ports/dut.sv
 
 ### `tpPkgAggCopyBare647`
-- commits: none on this branch
+- commits: 17bec04d1
 - pass: r11u647repro (verified by v11u647repro)
 - switches: R11U647_OFF R11U647_PKGAGGCOPY_OFF R11V647_CLONEPAR_OFF R11V647_CONNCONST_OFF R11V647_GENPARAM_OFF R11V647_LHS_OFF R11V647_SPELLTAIL_OFF R11V647_SPELL_OFF R11V647_SWEEP_OFF
 - source: src/ModuleEmit.cpp(6) src/ParamEmit.cpp(2)
