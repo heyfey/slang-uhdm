@@ -110,7 +110,7 @@ bits_iface_typeparam_member,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_anonymous_packed_type,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_local_typedef,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_of_type_param,IDENTICAL,OK,OK,193,193,,
-bits_pkg_typedef_alias,EQUIVALENT,OK,OK,48,48,nohier il,✅ Formal equivalence check PASSED for <work>/bits_pkg_typedef_alias/equiv/bits_pkg_typedef_alias
+bits_pkg_typedef_alias,IDENTICAL,OK,OK,48,48,,
 bits_type_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 bits_typeparam_override_scope,IDENTICAL,OK,OK,8,8,,
 BitsCallOnExpression,IDENTICAL,NO_GATES,NO_GATES,0,0,,

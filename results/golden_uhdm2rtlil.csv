@@ -221,8 +221,8 @@ bits_of_local_typedef,default,CMP_EQUAL,,,equal
 bits_of_local_typedef,testflags,CMP_EQUAL,,,equal
 bits_of_type_param,default,CMP_EQUAL,,,equal
 bits_of_type_param,testflags,CMP_EQUAL,,,equal
-bits_pkg_typedef_alias,default,CMP_NOTEQUAL,decompile:,,
-bits_pkg_typedef_alias,testflags,CMP_NOTEQUAL,decompile:,,
+bits_pkg_typedef_alias,default,CMP_EQUAL,,,equal
+bits_pkg_typedef_alias,testflags,CMP_EQUAL,,,equal
 bits_type_param,default,CMP_EQUAL,,,equal
 bits_type_param,testflags,CMP_EQUAL,,,equal
 bits_typeparam_override_scope,default,CMP_EQUAL,,,equal

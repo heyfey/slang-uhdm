@@ -47,6 +47,7 @@ void dimFoldLeftovers650v(UHDM::Serializer&, UHDM::design*);  // § dimFoldAdjus
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
 void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
+void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
 void lawLeftoverSweep648v(UHDM::Serializer&, UHDM::design*);  // § lawLeftoverDrop648v (ModuleEmit.cpp, v11u648)
 void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
 }
@@ -1622,6 +1623,17 @@ static int realMain(int argc, char** argv) {
                 serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
                     slang_uhdm::hpOpIdxPre647().insert(k);
                 });
+            // § pkgAliasBitsAdjLeftoverGc657v (aliasBitsLeftoverGc657v,
+            // src/TypeEmit.cpp, last before the save): the objects before
+            // the elaborator, when § pkgAliasBitsKeeps657 kept a call.
+            if (!slang_uhdm::aliasBitsCalls657v().empty() &&
+                slang_uhdm::lawOn(657, "R11U657_ALIASBITS_OFF") &&
+                slang_uhdm::fixOn(657, "R11V657_ADJGC_OFF")) {
+                slang_uhdm::aliasBitsGcArmed657v() = true;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        slang_uhdm::aliasBitsPre657v().insert((const UHDM::any*)kv.first);
+            }
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
@@ -2701,6 +2713,10 @@ static int realMain(int argc, char** argv) {
     // § paramTsCloneTakesStretchedEnd650 (src/UhdmExporter.cpp): a parameter's
     // typespec copy of a stretched module typedef takes the stretched end.
     slang_uhdm::paramTsStretchDrain650(serializer);
+    // § pkgAliasBitsAdjLeftoverGc657v (src/TypeEmit.cpp): what the elaborator
+    // and the adjuster left of the bounds § pkgAliasBitsKeeps657 kept, that
+    // nothing reaches and nothing kept refers to, leaves the file.
+    slang_uhdm::aliasBitsLeftoverGc657v(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

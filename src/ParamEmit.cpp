@@ -50586,6 +50586,123 @@ static void pkgAliasTdNames284(Compilation& comp) {
     recs.clear();
 }
 
+// § pkgStructAliasWriteUnparent657 (r11u657, R11U657_STRUCTALIASWRITE_OFF;
+// grid {tests,tools}/probe/r11u657repro/cases/AV) — the elaborated package listing's
+// object of a STRUCT alias-of-typedef (`typedef base_t alias_t;`, base_t a
+// packed struct) is unparented when a whole-signal continuous assignment
+// writes a module-body signal declared with it, as § pkgAliasTdRefNameByParent284
+// measured for a vector alias (UhdmWriter::writeCont_assign ends with
+// `tps->VpiParent(nullptr)` on the left side's declared typedef object):
+// golden v01 (`pk::alias_t v; assign v = d_i;`) lists `struct_typespec
+// pk::alias_t` under topPackages with no parent, its typedef-alias reference
+// named `pk::alias_t` and each member's reference `pk::alias_t.<member>`
+// (ComputeFullName over the parentless chain); v07 (the same signal written by
+// `always_comb`) and v08 (written member by member) keep the package parent
+// and the `pk::pk::alias_t` names, as ours already wrote.  The vector alias is
+// pass 284's road (its listing object is built parentless; this one is built
+// at the package and that law abstains on it).  The written set is pass
+// 284v's continuous-assignment arm: a signal declared in a MODULE body
+// (also of a child instance, v14, or written from inside a generate block,
+// v13) written whole by a continuous assignment.  Its boundaries on golden:
+// a signal declared in a generate block (v12 against v13) and one declared in
+// an interface (v16 against v14) keep the package parent, as the scan does
+// not collect them.  Abstains: a net declaration assignment (v11: golden
+// unparents but names the reference `pk::pk::alias_t` and members
+// `pk::pk::alias_t::a`, another naming), a variable initializer (v09: golden
+// unparents and writes a second copy), a union alias (v15: golden unparents,
+// but ours lists two union objects on the base already), an alias with packed
+// dimensions (v18, equal on the base: not a struct listing object).
+static void pkgStructAliasWrite657(Compilation& comp, UHDM::design* d) {
+    if (!d || !d->TopPackages() || !lawOn(657, "R11U657_STRUCTALIASWRITE_OFF"))
+        return;
+    std::set<const Type*> written;
+    auto modBody = [](const Symbol& sym) {
+        auto* ps = sym.getParentScope();
+        return ps && ps->asSymbol().kind == SymbolKind::InstanceBody &&
+               ps->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                   DefinitionKind::Module;
+    };
+    std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+        for (auto& mem : sc.members()) {
+            if (mem.kind == SymbolKind::ContinuousAssign) {
+                auto& asn = mem.as<ContinuousAssignSymbol>().getAssignment();
+                if (asn.kind != ExpressionKind::Assignment)
+                    continue;
+                auto& lc = stripImplicitConv(asn.as<AssignmentExpression>().left());
+                if (lc.kind != ExpressionKind::NamedValue)
+                    continue;
+                auto& ls = static_cast<const Symbol&>(lc.as<NamedValueExpression>().symbol);
+                if (!modBody(ls))
+                    continue;
+                if (auto* dt = ls.getDeclaredType())
+                    written.insert(&dt->getType());
+            }
+            else if (mem.kind == SymbolKind::GenerateBlock) {
+                if (!mem.as<GenerateBlockSymbol>().isUninstantiated)
+                    scan(mem.as<GenerateBlockSymbol>());
+            }
+            else if (mem.kind == SymbolKind::GenerateBlockArray) {
+                for (auto* ge : mem.as<GenerateBlockArraySymbol>().entries)
+                    scan(*ge);
+            }
+            else if (mem.kind == SymbolKind::Instance) {
+                scan(mem.as<InstanceSymbol>().body);
+            }
+            else if (mem.kind == SymbolKind::InstanceArray) {
+                std::function<void(const Symbol&)> arr = [&](const Symbol& el) {
+                    if (el.kind == SymbolKind::Instance)
+                        scan(el.as<InstanceSymbol>().body);
+                    else if (el.kind == SymbolKind::InstanceArray)
+                        for (auto* e2 : el.as<InstanceArraySymbol>().elements)
+                            arr(*e2);
+                };
+                arr(mem);
+            }
+        }
+    };
+    for (auto* inst : comp.getRoot().topInstances)
+        scan(inst->body);
+    lawTrace(657, "STRUCTALIASWRITE", "written " + std::to_string(written.size()));
+    if (written.empty())
+        return;
+    for (auto* p : *d->TopPackages()) {
+        if (!p || !p->Typespecs())
+            continue;
+        auto* pk = comp.getPackage(p->VpiName());
+        if (!pk)
+            continue;
+        std::string pre = std::string(p->VpiName()) + "::";
+        for (auto* t : *p->Typespecs()) {
+            // the listing object still at a package of this name (the
+            // package's definition or elaborated object)
+            if (!t || t->UhdmType() != UHDM::uhdmstruct_typespec || !t->VpiParent() ||
+                t->VpiParent()->UhdmType() != UHDM::uhdmpackage ||
+                ((const UHDM::package*)t->VpiParent())->VpiName() != p->VpiName())
+                continue;
+            auto* al = t->Typedef_alias();
+            std::string nm(t->VpiName());
+            if (!al || nm.compare(0, pre.size(), pre) != 0)
+                continue;
+            auto* m = pk->find(nm.substr(pre.size()));
+            if (!m || m->kind != SymbolKind::TypeAlias)
+                continue;
+            auto& ta = m->as<TypeAliasType>();
+            if (ta.targetType.getType().kind != SymbolKind::TypeAlias ||
+                ta.getCanonicalType().kind != SymbolKind::PackedStructType ||
+                !written.count(&ta))
+                continue;
+            lawTrace(657, "§ pkgStructAliasWriteUnparent657", nm);
+            t->VpiParent(nullptr);
+            al->VpiFullName(nm);
+            if (auto* ms = ((UHDM::struct_typespec*)t)->Members())
+                for (auto* tm : *ms)
+                    if (tm && tm->Typespec())
+                        ((UHDM::ref_typespec*)tm->Typespec())
+                            ->VpiFullName(nm + "." + std::string(tm->VpiName()));
+        }
+    }
+}
+
 // § ifPortViewArithIntForm419 / § ifPortViewPaLhsOwn419 (r11u419) — AN
 // INTERFACE PORT VIEW'S PARAM_ASSIGNS ARE ITS DEFINITION'S, ONE LHS EACH,
 // RHS IN ITS OWN CONSTANT TYPE'S FORM.  Surelog v1.87 builds a port view's
@@ -51766,6 +51883,8 @@ void UhdmExporter::drainShareDefParamTs() {
     // § pkgAliasTdRefNameByParent284 / § pkgTdNamedDimsElemByChain284
     // (r11u284; decode and law at pkgAliasTdNames284).
     pkgAliasTdNames284(comp);
+    // § pkgStructAliasWriteUnparent657 (r11u657; law at pkgStructAliasWrite657).
+    pkgStructAliasWrite657(comp, d);
     // § ifPortViewArithIntForm419 / § ifPortViewPaLhsOwn419 (r11u419).
     ifPortViewPas419(s, d);
     // § caseItemPkgFoldTsLate423 (law at EmitHelpers.h's CiLateTs423): stamp

@@ -2249,4 +2249,29 @@ memberBoundCopy655() {
     return v;
 }
 
+// ---- pass 657 (tests/LAWS.md; tools/probe/v11u657repro) ----
+// § pkgAliasBitsAdjLeftoverGc657v (v11u657, R11V657_ADJGC_OFF) — the
+// objects of the bounds § pkgAliasBitsKeeps657 writes unfolded, and their
+// values; the --elabuhdm run drops what of them the elaborator and the
+// adjuster left unreached, with the constants they minted for them and
+// attached nowhere (uhdm_main.cpp).
+inline std::vector<UHDM::any*>& aliasBitsCalls657v() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+inline std::set<int64_t>& aliasBitsValues657v() {
+    static std::set<int64_t> v;
+    return v;
+}
+// the objects before the elaborator, taken when the collection is armed
+// (--elabuhdm, the law kept a bound, the fix on)
+inline std::unordered_set<const UHDM::any*>& aliasBitsPre657v() {
+    static std::unordered_set<const UHDM::any*> v;
+    return v;
+}
+inline bool& aliasBitsGcArmed657v() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

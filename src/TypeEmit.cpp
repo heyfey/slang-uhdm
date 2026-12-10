@@ -3807,6 +3807,131 @@ static bool tdCutDeclShape576v(const Symbol& declSymbol, const PortSymbol* portC
     return ok;
 }
 
+// § pkgAliasBitsKeeps657 — does the bound syntax `root` hold a `$bits(P::T)`
+// whose argument names, package-qualified, a typedef of package P declared
+// over another NAMED type (`typedef base_t T;`, `typedef pk::base_t T;`,
+// `typedef base_t [1:0] T;`)?  Surelog sizes no such argument (the package's
+// data type of an alias-of-typedef carries no typespec its compileBits lookup
+// accepts), so the call survives in every view and the operation around it
+// stays unreduced.  The law and its grid are at the use in makeTypespec.
+//
+// Abstains (false) when the bound holds a NAME operand beside the call (OF
+// o03-o07, o10, see the walk), any OTHER system call (BA m01:
+// golden folds a sibling `$bits(pk::base_t)` inside the kept operation, which
+// the unfolded emission would keep as a call) and when the bound is written
+// in a TYPEDEF declaration (BA t01: golden keeps the call in the typedef's own
+// copy and folds it in the signal's clone of the typedef; the clone is this
+// emitter's).
+static bool pkgAliasBitsCall657(Compilation& comp, const syntax::SyntaxNode& root,
+                                std::vector<std::string_view>* pkgs657v = nullptr) {
+    for (const syntax::SyntaxNode* up = root.parent.get(); up; up = up->parent.get())
+        if (up->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return false;
+    bool found = false;
+    bool other = false;
+    std::function<void(const syntax::SyntaxNode&)> walk = [&](const syntax::SyntaxNode& n) {
+        if (other)
+            return;
+        if (n.kind == syntax::SyntaxKind::InvocationExpression) {
+            auto& iv = n.as<syntax::InvocationExpressionSyntax>();
+            bool hit = false;
+            if (iv.left && iv.left->kind == syntax::SyntaxKind::SystemName &&
+                iv.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() == "$bits" &&
+                iv.arguments && iv.arguments->parameters.size() == 1 &&
+                iv.arguments->parameters[0]->kind == syntax::SyntaxKind::OrderedArgument) {
+                const syntax::SyntaxNode* x =
+                    iv.arguments->parameters[0]->as<syntax::OrderedArgumentSyntax>().expr.get();
+                if (x && x->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                    x = x->as<syntax::SimplePropertyExprSyntax>().expr.get();
+                if (x && x->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                    x = x->as<syntax::SimpleSequenceExprSyntax>().expr.get();
+                if (x && x->kind == syntax::SyntaxKind::NamedType)
+                    x = x->as<syntax::NamedTypeSyntax>().name.get();
+                if (x && x->kind == syntax::SyntaxKind::ScopedName) {
+                    auto& sn = x->as<syntax::ScopedNameSyntax>();
+                    if (sn.separator.kind == parsing::TokenKind::DoubleColon && sn.left &&
+                        sn.left->kind == syntax::SyntaxKind::IdentifierName && sn.right &&
+                        sn.right->kind == syntax::SyntaxKind::IdentifierName)
+                        if (auto* pk = comp.getPackage(
+                                sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText()))
+                            if (auto* m = pk->find(
+                                    sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                                m && m->kind == SymbolKind::TypeAlias)
+                                if (auto* ts = m->getSyntax();
+                                    ts && ts->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                                    ts->as<syntax::TypedefDeclarationSyntax>().type->kind ==
+                                        syntax::SyntaxKind::NamedType) {
+                                    hit = true;
+                                    if (pkgs657v)
+                                        pkgs657v->push_back(sn.left->as<syntax::IdentifierNameSyntax>()
+                                                                .identifier.valueText());
+                                }
+                }
+            }
+            if (hit) {
+                found = true;
+                return;  // its argument is a name, nothing below it
+            }
+            if (iv.left && iv.left->kind == syntax::SyntaxKind::SystemName) {
+                other = true;
+                return;
+            }
+        }
+        // § pkgAliasBitsCallFreeAbstain657v (v11u657, R11V657_CALLFREE_OFF;
+        // cases tools/probe/v11u657repro/cases/VU, VK) — a COMPOUND operand
+        // beside the call that holds no call (a unary operator over a literal
+        // `-1`, `-4'd1`, `-'d1`, `~0`, `!0`; a binary or conditional of
+        // literals `(1+1)`, `2*1`, `1 ? 1 : 2`) is folded by golden into ONE
+        // constant inside the kept operation (golden u01 `-1` constant INT:-1
+        // over the operator token; u05 `~0` UINT:18446744073709551615), where
+        // the unfolded emission writes its operation tree: objects golden
+        // lacks (verifier grid VU u01-u03, u05, u07; VK k01-k03, k05, k06).
+        // A lone or parenthesized literal (k04 `(1)`) and an operator whose
+        // operand holds the call (u04 `-(-$bits(..))`, u08 `+$bits(..)`,
+        // VL l17, l18, l19) are written as golden writes them.  Abstain.
+        if (syntax::ExpressionSyntax::isKind(n.kind) &&
+            !syntax::DataTypeSyntax::isKind(n.kind) &&
+            !syntax::LiteralExpressionSyntax::isKind(n.kind) &&
+            !syntax::IntegerVectorExpressionSyntax::isKind(n.kind) &&
+            n.kind != syntax::SyntaxKind::ParenthesizedExpression &&
+            n.kind != syntax::SyntaxKind::InvocationExpression &&
+            fixOn(657, "R11V657_CALLFREE_OFF")) {
+            std::function<bool(const syntax::SyntaxNode&)> hasCall =
+                [&](const syntax::SyntaxNode& m) {
+                    if (m.kind == syntax::SyntaxKind::InvocationExpression)
+                        return true;
+                    for (size_t i = 0; i < m.getChildCount(); i++)
+                        if (auto* c = m.childNode(i); c && hasCall(*c))
+                            return true;
+                    return false;
+                };
+            if (!hasCall(n)) {
+                lawTrace(657, "§ pkgAliasBitsCallFreeAbstain657v",
+                         std::string(syntax::toString(n.kind)));
+                other = true;
+                return;
+            }
+        }
+        // A NAME operand beside the call (a parameter, a localparam, a
+        // package parameter, an enum constant, a genvar: OF o03-o07, o10)
+        // is substituted by golden inside the kept operation, where the
+        // unfolded emission writes a reference: abstain.  Literal operands
+        // of any form (OF o01, o02, o08) are written as golden writes them.
+        if (n.kind == syntax::SyntaxKind::IdentifierName ||
+            n.kind == syntax::SyntaxKind::IdentifierSelectName ||
+            n.kind == syntax::SyntaxKind::ScopedName ||
+            n.kind == syntax::SyntaxKind::ClassName) {
+            other = true;
+            return;
+        }
+        for (size_t i = 0; i < n.getChildCount(); i++)
+            if (auto* c = n.childNode(i))
+                walk(*c);
+    };
+    walk(root);
+    return found && !other;
+}
+
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
@@ -9248,6 +9373,126 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             if (bsyn)
                                 scan(*bsyn);
                         }
+                        // § pkgAliasBitsKeeps657 (r11u657, R11U657_ALIASBITS_OFF;
+                        // grid {tests,tools}/probe/r11u657repro/cases/BA, OF) — a bound
+                        // holding `$bits(P::T)`, T a package typedef declared
+                        // over another NAMED type, is not folded in any view:
+                        // golden keeps the `$bits` sys_func_call over a
+                        // ref_obj `P::T` with no actual, and the operation
+                        // around it (`-1`, `+1`) unreduced, in the elaborated
+                        // copies of a port, a variable, a net and a generate
+                        // block variable as in the definition (b01, b05, n01,
+                        // g01, b07, b15); the target written as a struct, a
+                        // vector, an int or an enum typedef, with packed
+                        // dimensions or not, in the same or another package,
+                        // through a chain (b01, b03, b08, b09, e01, b11, b12).
+                        // `$bits(pk::base_t)` of the struct itself folds (b02,
+                        // the pair of b01), and so does the same alias reached
+                        // through a wildcard import (b04, the pair of b01) or a
+                        // module-local alias (b10).  Ours folded through slang's
+                        // value.  Abstains: a parameter initializer (b06) and a
+                        // continuous assignment (c01, c03), which other
+                        // emitters write; `$size` (b14: golden keeps
+                        // `$size(pk::base_t)` too, another rule); a name
+                        // operand beside the call (OF o03-o07, o10: golden
+                        // substitutes it, see the helper).  Literal operands
+                        // of any form and either bound (OF o01, o02, o08, o09).
+                        bool pkgAliasBits657 = false;
+                        std::vector<std::string_view> pkgs657v;
+                        // § pkgAliasBitsGenScopeAbstain657v (v11u657,
+                        // R11V657_GENSCOPE_OFF; cases
+                        // tests/probe/v11u657repro/cases/VI, residues
+                        // tools/probe/v11u657repro/cases/VI) -- two places in a
+                        // generate block where the kept call is not what golden
+                        // holds and the base's fold is the nearer bytes: (1) a
+                        // generate block between the declaration and its module
+                        // imports the call's package (`import P::*;` or
+                        // `import P::T;` inside the block): golden folds the
+                        // call in the elaborated signal's typespec (the adjuster
+                        // resolves the name through the block's import, a
+                        // constant ^- in the kept operation) where ours, whose
+                        // generate scope does not carry the import's copies,
+                        // keeps a second call and argument, objects golden lacks
+                        // (r2 grid IO i6gen o1-o3, IA i6gen p02 p03 p09 p10, IG
+                        // i6gen *: 1 to 5 calls above golden, elaborated); the
+                        // same import at module, header or compilation-unit
+                        // scope is written as golden writes it (IO i1wild,
+                        // i4header, i5unit).  (2) a NET declared with an
+                        // initializer in a generate block: the base writes its
+                        // typespec twice (the net's and the initializer's
+                        // copy) where golden holds one, and the kept call
+                        // doubles the extra copy's content (GN n1, n6 in both
+                        // views; the same net at module scope GN n3 and without
+                        // an initializer GN n2 are clean).  Abstain.
+                        auto genAbstain657v = [&]() -> bool {
+                            // § pkgAliasBitsNetInitAbstain657v (v11u657,
+                            // R11V657_NETINIT_OFF; cases
+                            // tools/probe/v11u657repro/cases/VN) -- a NET
+                            // declared with an initializer, at any scope:
+                            // for some initializers the base writes the net's
+                            // typespec once more for the initializer's
+                            // assignment where golden holds no such copy (a
+                            // system call `= $bits(P::T)` in both views, an
+                            // unsized literal `= '1` and an assignment
+                            // pattern in the elaborated one: 3 typespecs
+                            // against golden's 2), and the kept call doubles
+                            // that copy's content, objects above golden's and
+                            // the base's count (verifier r3 grid N1 net and
+                            // `wire logic` n04 n12 n15, N2 child net n12).  The
+                            // same bound on a variable with any initializer
+                            // is written (N1 var, varkw).  Abstain for every
+                            // net initializer (the generate-block clause of
+                            // § pkgAliasBitsGenScopeAbstain657v, at module
+                            // and instance scope).
+                            if (declSymbol.kind == SymbolKind::Net &&
+                                declSymbol.as<NetSymbol>().getInitializer() &&
+                                fixOn(657, "R11V657_NETINIT_OFF")) {
+                                lawTrace(657, "§ pkgAliasBitsNetInitAbstain657v",
+                                         std::string(declSymbol.name));
+                                return true;
+                            }
+                            if (!fixOn(657, "R11V657_GENSCOPE_OFF"))
+                                return false;
+                            bool inGen = false;
+                            for (const Scope* sc = declSymbol.getParentScope(); sc;) {
+                                auto& ss = sc->asSymbol();
+                                if (ss.kind == SymbolKind::GenerateBlock) {
+                                    inGen = true;
+                                    for (auto& m : sc->members()) {
+                                        std::string_view ip;
+                                        if (m.kind == SymbolKind::WildcardImport)
+                                            ip = m.as<WildcardImportSymbol>().packageName;
+                                        else if (m.kind == SymbolKind::ExplicitImport)
+                                            ip = m.as<ExplicitImportSymbol>().packageName;
+                                        else
+                                            continue;
+                                        for (auto pn : pkgs657v)
+                                            if (pn == ip) {
+                                                lawTrace(657, "§ pkgAliasBitsGenScopeAbstain657v",
+                                                         std::string("import ") + std::string(ip));
+                                                return true;
+                                            }
+                                    }
+                                }
+                                else if (ss.kind != SymbolKind::GenerateBlockArray)
+                                    break;
+                                sc = ss.getParentScope();
+                            }
+                            if (inGen && declSymbol.kind == SymbolKind::Net &&
+                                declSymbol.as<NetSymbol>().getInitializer()) {
+                                lawTrace(657, "§ pkgAliasBitsGenScopeAbstain657v", "net initializer");
+                                return true;
+                            }
+                            return false;
+                        };
+                        if (bsyn && !bitsOfSignal && pkgAliasBitsCall657(comp, *bsyn, &pkgs657v) &&
+                            !genAbstain657v() &&
+                            lawOn(657, "R11U657_ALIASBITS_OFF")) {
+                            pkgAliasBits657 = true;
+                            lawTrace(657, "§ pkgAliasBitsKeeps657",
+                                     std::string(declSymbol.name) + " " +
+                                         std::string(rawText(bsyn->sourceRange())));
+                        }
                         // A PARAMETER's own typespec keeps its range bounds
                         // SYMBOLIC — a bare param ref ([DepthW:0] on
                         // localparam FullDepth, issue326) as a scoped
@@ -9676,7 +9921,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // § portBoundFoldsConnected606: the port the bound
                         // reaches is a generic `interface` port
                         bool genericPortBound606 = false;
-                        if (bsyn && !tfContext && !bitsOfSignal &&
+                        if (bsyn && !tfContext && !bitsOfSignal && !pkgAliasBits657 &&
                             !bareParamInParamTs && !defModuleParamDim) {
                             const InstanceBodySymbol* ib = nullptr;
                             for (auto sc = declSymbol.getParentScope(); sc;
@@ -10782,7 +11027,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // substitution replaces (its span and its symbol).
                         SourceRange memberInitRef225;
                         const Symbol* memberInitRefSym225 = nullptr;
-                        if (bsyn && currentScope && !tfContext && !bitsOfSignal &&
+                        if (bsyn && currentScope && !tfContext && !bitsOfSignal && !pkgAliasBits657 &&
                             !bareParamInParamTs && !defModuleParamDim &&
                             !ifacePortBound && !defPortDim) {
                             ASTContext bctx(*currentScope, LookupLocation::max);
@@ -10817,7 +11062,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // carry the override-site spans.
                         const ParameterSymbol* ovHierParam = nullptr;
                         if (!memberInitParam && bsyn && currentScope &&
-                            elabInstanceTs && !tfContext && !bitsOfSignal &&
+                            elabInstanceTs && !tfContext && !bitsOfSignal && !pkgAliasBits657 &&
                             !bareParamInParamTs && !defModuleParamDim &&
                             !ifacePortBound) {
                             ASTContext bctx(*currentScope, LookupLocation::max);
@@ -11311,7 +11556,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         const ParameterSymbol* symCallParam = nullptr;
                         const Scope* symCallScope = nullptr;
                         if (bsyn && !memberInitParam &&
-                            !ovHierParam && !tfContext && !bitsOfSignal &&
+                            !ovHierParam && !tfContext && !bitsOfSignal && !pkgAliasBits657 &&
                             !bareParamInParamTs && !defModuleParamDim &&
                             !ifacePortBound && !defPortDim) {
                             const Scope* cand12[2] = {
@@ -11438,7 +11683,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 if (auto* he = emitSymCall(r, bsyn))
                                     return he;
                         }
-                        if ((tfContext && !tfFormalTs) || bitsOfSignal ||
+                        if ((tfContext && !tfFormalTs) || bitsOfSignal || pkgAliasBits657 ||
                             bareParamInParamTs || defModuleParamDim ||
                             ifacePortBound || structMemberSymBound ||
                             unitXFileVarBound || misevalVarBound) {
@@ -11471,6 +11716,30 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             if (setTf7)
                                 tfTypeScope = savedTfS7;
                             boundCallNameSpan = savedBCN;
+                            // § pkgAliasBitsAdjLeftoverGc657v (v11u657,
+                            // R11V657_ADJGC_OFF): the kept bound's objects
+                            // and value, for the --elabuhdm collection after
+                            // the adjuster.
+                            if (pkgAliasBits657 && e0bcn) {
+                                aliasBitsValues657v().insert(value);
+                                std::function<void(UHDM::any*)> rec657v =
+                                    [&](UHDM::any* n0) {
+                                        if (!n0)
+                                            return;
+                                        aliasBitsCalls657v().push_back(n0);
+                                        if (n0->UhdmType() == UHDM::uhdmsys_func_call) {
+                                            if (auto* as = ((UHDM::sys_func_call*)n0)->Tf_call_args())
+                                                for (auto* o2 : *as)
+                                                    rec657v(o2);
+                                        }
+                                        else if (n0->UhdmType() == UHDM::uhdmoperation) {
+                                            if (auto* ops = ((UHDM::operation*)n0)->Operands())
+                                                for (auto* o2 : *ops)
+                                                    rec657v(o2);
+                                        }
+                                    };
+                                rec657v(e0bcn);
+                            }
                             // § crossPkgRangeBoundFold — swap the QUALIFIED
                             // package-parameter leaves of the unfolded bound
                             // tree for their substituted constants.
@@ -34317,6 +34586,39 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         r->VpiName(argName);
                         r->VpiParent(sfc);
                         setLoc(r, argSpan);
+                        // § scopedSysArgRefScopeSpan657 (r11u657,
+                        // R11U657_SCOPEDARGSPAN_OFF; grid tools/probe/
+                        // r11u657repro/cases/SP, tests and tools) — a query-call argument
+                        // written `X::name` that stays a ref_obj is located
+                        // at its SCOPE PREFIX `X::` alone: golden
+                        // `$bits(pk::base_t)` ref_obj 6:16-6:20 over
+                        // `pk::base_t` at 6:16 (sp01, sp08, sp10, sp13, a
+                        // struct, enum or vector typedef; a port, a variable),
+                        // `$bits(C::t)` 5:16-5:19 for a class scope (sp12);
+                        // the same name reached through a wildcard import
+                        // spans the whole name (sp04, the pair of sp01).  Ours
+                        // spanned the whole scoped name.  Abstains on a nested
+                        // or parameterized scope (sp15 `p::C::t`: golden spans
+                        // `p::C::`, through the last scope, where ours folds the
+                        // call; sp14 `C#(8)::t`, folded by ours as well).
+                        {
+                            const syntax::SyntaxNode* sx657 = an9;
+                            if (sx657 && sx657->kind == syntax::SyntaxKind::NamedType)
+                                sx657 = sx657->as<syntax::NamedTypeSyntax>().name.get();
+                            if (sx657 && sx657->kind == syntax::SyntaxKind::ScopedName) {
+                                auto& sn657 = sx657->as<syntax::ScopedNameSyntax>();
+                                if (sn657.separator.kind == parsing::TokenKind::DoubleColon &&
+                                    sn657.left &&
+                                    sn657.left->kind == syntax::SyntaxKind::IdentifierName &&
+                                    sn657.right &&
+                                    sn657.right->kind == syntax::SyntaxKind::IdentifierName &&
+                                    lawOn(657, "R11U657_SCOPEDARGSPAN_OFF")) {
+                                    setLoc(r, SourceRange(sx657->sourceRange().start(),
+                                                          sn657.separator.range().end()));
+                                    lawTrace(657, "§ scopedSysArgRefScopeSpan657", argName);
+                                }
+                            }
+                        }
                         // § pkgStructMemberSysArgBind404 — a query-call
                         // argument naming a parameter of the SAME package, in
                         // a packed-struct MEMBER range of that package's own
@@ -44693,5 +44995,181 @@ void UhdmExporter::pkgFlatSurelogBits117(
     }
 }
 
+
+// § pkgAliasBitsAdjLeftoverGc657v (v11u657, R11V657_ADJGC_OFF; cases
+// tests/probe/v11u657repro/cases/VI, VN) -- where § pkgAliasBitsKeeps657
+// keeps `$bits(P::T)` in a bound, the elaborated view's adjuster can
+// resolve the name (an import of P in scope) and folds the kept call: it
+// swaps a fresh unparented constant into the operation and leaves the call
+// and its argument below it attached nowhere, and the reduction of the
+// operation over it mints a second constant no holder takes (a range parent,
+// an arm updateParentWithReducedExpression lacks); an unsized literal
+// operand is minted again and the written one stays behind; sizing the
+// signal through the kept operation (a generate block's `assign y = '0`)
+// mints location-less constants holding the bound's value.  Surelog saves
+// with its garbage collection on, so golden holds none of them (landing
+// check lc657 s01 s02 s03 m25; verifier r2 grid IO o3unsized, IG g1for3
+// g2if).  Last before the save, the unreached objects of the kept bounds,
+// the unreached expression objects the elaborator or the adjuster minted
+// within a kept bound's span, the unreached location-less unparented
+// constants they minted holding a kept bound's value, and what those reach
+// unreached, leave the serializer.
+//
+// § pkgAliasBitsGcRefProof657v (v11u657, R11V657_GCREF_OFF; cases
+// tests/probe/v11u657repro/cases/VN) -- an object is erased only when no
+// object that stays refers to it: what any unreached object that stays
+// reaches through any field the listener walks (operands, ranges' bounds,
+// a reference's actual, typespecs, ...) stays, and so does the parent of
+// anything that stays, to a fixpoint.  The second round's check read only
+// the parents, operands, arguments and actuals of what stayed: a net
+// initialized by an operation (`wire [$bits(P::T)-1:0] m = ~d;`, with or
+// without an import) keeps an unreached copy of the net's typespec whose
+// range's left bound is the kept operation the cleanup erased, and the save
+// read it (exit 139, Serializer::SaveAdapter<range>; lc657 crashv d2 c3 d5
+// d6 c8 c9, cases2 h08).
+void aliasBitsLeftoverGc657v(UHDM::Serializer& s, UHDM::design* d) {
+    if (!aliasBitsGcArmed657v() || !d)
+        return;
+    aliasBitsGcArmed657v() = false;
+    const auto& pre = aliasBitsPre657v();
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::unordered_set<const UHDM::any*> live;
+    std::vector<const UHDM::any*> all, unreached;
+    for (auto& kv : s.AllObjects())
+        if (kv.first) {
+            auto* o = (const UHDM::any*)kv.first;
+            live.insert(o);
+            all.push_back(o);
+            if (!vis.count(o))
+                unreached.push_back(o);
+        }
+    auto span = [](const UHDM::any* o) {
+        return std::make_tuple(std::string(o->VpiFile()), o->VpiLineNo(), o->VpiColumnNo(),
+                               o->VpiEndLineNo(), o->VpiEndColumnNo());
+    };
+    std::set<decltype(span(nullptr))> spans;
+    std::unordered_set<const UHDM::any*> roots;
+    for (auto* o : aliasBitsCalls657v()) {
+        if (!o || !live.count(o))
+            continue;
+        if (o->UhdmType() == UHDM::uhdmoperation || o->UhdmType() == UHDM::uhdmsys_func_call)
+            spans.insert(span(o));
+        if (!vis.count(o))
+            roots.insert(o);
+    }
+    auto inSpan = [&](const UHDM::any* o) {
+        if (o->VpiLineNo() == 0)
+            return false;
+        auto a = std::make_pair(o->VpiLineNo(), o->VpiColumnNo());
+        auto b = std::make_pair(o->VpiEndLineNo(), o->VpiEndColumnNo());
+        for (auto& [f, ln, c, el, ec] : spans)
+            if (o->VpiFile() == f && a >= std::make_pair(ln, c) && b <= std::make_pair(el, ec))
+                return true;
+        return false;
+    };
+    for (auto* o : unreached) {
+        if (pre.count(o))
+            continue;
+        const auto t = o->UhdmType();
+        if (t != UHDM::uhdmconstant && t != UHDM::uhdmoperation &&
+            t != UHDM::uhdmsys_func_call && t != UHDM::uhdmref_obj)
+            continue;
+        if (inSpan(o)) {
+            roots.insert(o);
+            continue;
+        }
+        if (t == UHDM::uhdmconstant && o->VpiLineNo() == 0 && !o->VpiParent()) {
+            std::string_view v = ((const UHDM::constant*)o)->VpiValue();
+            for (int64_t kv : aliasBitsValues657v())
+                if (v == "INT:" + std::to_string(kv) || v == "UINT:" + std::to_string(kv)) {
+                    roots.insert(o);
+                    break;
+                }
+        }
+    }
+    aliasBitsCalls657v().clear();
+    aliasBitsPre657v().clear();
+    if (roots.empty())
+        return;
+    // the roots' unreached content: below them by parent, and what they
+    // reach unreached
+    std::unordered_set<const UHDM::any*> drop;
+    for (auto* o : unreached) {
+        const UHDM::any* r = o;
+        for (int k = 0; r && k < 64 && !vis.count(r); ++k, r = r->VpiParent())
+            if (roots.count(r)) {
+                drop.insert(o);
+                break;
+            }
+    }
+    if (fixOn(657, "R11V657_GCREF_OFF")) {
+        {
+            UHDM::UhdmListener lc;
+            for (auto* o : std::vector<const UHDM::any*>(drop.begin(), drop.end()))
+                lc.listenAny(o);
+            for (auto* o : lc.getVisited())
+                if (!vis.count(o) && live.count(o))
+                    drop.insert(o);
+        }
+        // nothing that stays may refer to an erased object: what an
+        // unreached object that stays reaches stays, and so does the parent
+        // of anything that stays, to a fixpoint (reached objects reach only
+        // reached ones)
+        for (bool changed = true; changed;) {
+            changed = false;
+            UHDM::UhdmListener lo;
+            for (auto* o : unreached)
+                if (!drop.count(o))
+                    lo.listenAny(o);
+            for (auto* o : lo.getVisited())
+                if (drop.erase(o)) {
+                    changed = true;
+                    lawTrace(657, "§ pkgAliasBitsGcRefProof657v",
+                             std::string("kept: referred ") + UHDM::UhdmName(o->UhdmType()));
+                }
+            for (auto* o : all)
+                if (!drop.count(o))
+                    if (auto* p = o->VpiParent(); p && drop.erase(p)) {
+                        changed = true;
+                        lawTrace(657, "§ pkgAliasBitsGcRefProof657v",
+                                 std::string("kept: parent ") + UHDM::UhdmName(p->UhdmType()));
+                    }
+        }
+    }
+    else {
+        // the second round's check: the parents, operands, arguments and
+        // actuals of what stays
+        for (auto* o : all) {
+            if (drop.count(o))
+                continue;
+            std::vector<const UHDM::any*> held{o->VpiParent()};
+            if (o->UhdmType() == UHDM::uhdmoperation) {
+                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                    held.insert(held.end(), ops->begin(), ops->end());
+            }
+            else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+                if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                    held.insert(held.end(), as->begin(), as->end());
+            }
+            else if (o->UhdmType() == UHDM::uhdmref_obj)
+                held.push_back(((const UHDM::ref_obj*)o)->Actual_group());
+            for (auto* h : held)
+                if (h && drop.count(h)) {
+                    lawTrace(657, "§ pkgAliasBitsAdjLeftoverGc657v",
+                             std::string("abstain: held by ") + UHDM::UhdmName(o->UhdmType()));
+                    return;
+                }
+        }
+    }
+    std::vector<const UHDM::any*> order(drop.begin(), drop.end());
+    std::sort(order.begin(), order.end(),
+              [](auto* a, auto* b) { return a->UhdmId() < b->UhdmId(); });
+    for (auto* o : order) {
+        lawTrace(657, "§ pkgAliasBitsAdjLeftoverGc657v", UHDM::UhdmName(o->UhdmType()));
+        s.Erase((UHDM::BaseClass*)o);
+    }
+}
 
 } // namespace slang_uhdm
