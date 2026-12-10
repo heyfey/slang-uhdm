@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4187. Cases in the gate: 47182, tied to one law 45921, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3491;
+Laws with a commit on this branch: 3498;
 laws with cases in the gate: 3101.
 
 ## 1. Laws
@@ -17099,7 +17099,7 @@ laws with cases in the gate: 3101.
 - also mentioned by: r10uvm199repro r10uvm200repro r10uvm201repro r10uvm203repro r10uvm206repro r10uvm210repro
 
 ### `impDefCopyUnaryOpSpan649`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: r11u649repro (verified by v11u649repro)
 - switches: R11U649_IMPFOLDLOCTS_OFF R11U649_IMPUNARYSPAN_OFF R11U649_QUERYARGELAB_OFF
 - source: src/ParamEmit.cpp(2)
@@ -17126,7 +17126,7 @@ laws with cases in the gate: 3101.
 - also mentioned by: r11u499repro
 
 ### `impFoldLocatedTyped649`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: r11u649repro (verified by v11u649repro)
 - switches: R11U649_IMPFOLDLOCTS_OFF R11U649_IMPUNARYSPAN_OFF
 - source: src/ParamEmit.cpp(4)
@@ -17143,7 +17143,7 @@ laws with cases in the gate: 3101.
 - also mentioned by: r10uvm203repro r10uvm206repro r10uvm210repro
 
 ### `impLeftoverGc649v`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: - (verified by v11u649repro)
 - switches: R11V649_FOLDGAP_OFF R11V649_LEFTOVERGC_OFF R11V649_OFF R11V649_QUERYWHOLE_OFF
 - source: src/ParamEmit.cpp(5) uhdm_main.cpp(2)
@@ -22108,7 +22108,7 @@ laws with cases in the gate: 3101.
 - also mentioned by: r10buvm13repro r11u614repro r11u615repro
 
 ### `noPortListImpCopyElab649`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: r11u649repro (verified by v11u649repro)
 - switches: R11U649_NOPORTIMPELAB_OFF
 - source: src/ParamEmit.cpp(4)
@@ -24661,7 +24661,7 @@ laws with cases in the gate: 3101.
 - also mentioned by: r11u496repro
 
 ### `pkgElabFoldGap649v`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: - (verified by v11u649repro)
 - switches: R11V649_FOLDGAP_OFF R11V649_LEFTOVERGC_OFF R11V649_OFF R11V649_QUERYWHOLE_OFF
 - source: include/UhdmExporter.h(1) src/ParamEmit.cpp(7) src/TypeEmit.cpp(1)
@@ -27939,7 +27939,7 @@ laws with cases in the gate: 3101.
 - cases in the evidence (tools/probe/): r10uvm46repro/t63f/dut.sv r10uvm46repro/t64a/dut.sv r10uvm46repro/t64b/dut.sv
 
 ### `queryArgImpElabValue649`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: r11u649repro (verified by v11u649repro)
 - switches: R11U649_IMPFOLDLOCTS_OFF R11U649_IMPUNARYSPAN_OFF R11U649_NOPORTIMPELAB_OFF R11U649_QUERYARGELAB_OFF
 - source: include/UhdmExporter.h(1) src/TypeEmit.cpp(4)
@@ -27947,7 +27947,7 @@ laws with cases in the gate: 3101.
 - cases in the evidence (tools/probe/): r11u649repro/residue/IC/e05_signcast_np/dut.sv? r11u649repro/residue/IC/e05_signcast_pl/dut.sv? r11u649repro/residue/IC/e08_unparr_np/dut.sv? r11u649repro/residue/IC/e14_untyped_castcat_np/dut.sv? r11u649repro/residue/IF/h01_ranged_cast_np/dut.sv? r11u649repro/residue/IF/h03_ranged_not_np/dut.sv? r11u649repro/residue/IF/h04_ranged_lit_np/dut.sv? r11u649repro/residue/OV/d04_ov_concat2d_noport/dut.sv? r11u649repro/residue/TD/c04_pkgtd_portparam_lit_default/dut.sv? r11u649repro/residue/TD/c06_pkgtd_var/dut.sv? r11u649repro/residue/TD/c07_pkgtd_bodylocalparam_lit/dut.sv? r11u649repro/residue/WC/w01_wild_inside/dut.sv? r11u649repro/residue/WC/w04_wildlit_inside/dut.sv? v11u649repro/landing/X_f1_operator_initializer/dut.sv? v11u649repro/landing/X_f2_literal_initializer/dut.sv? v11u649repro/landing/h01_package_localparam/dut.sv? v11u649repro/landing/h02_depends_on_same_package_parameter/dut.sv? v11u649repro/landing/h03_depends_on_other_package_parameter/dut.sv? v11u649repro/landing/h04_named_import_read_in_assign/dut.sv? v11u649repro/landing/h05_header_import_read_in_always_comb/dut.sv? v11u649repro/landing/h06_read_in_function_body/dut.sv? v11u649repro/landing/h07_read_in_port_range/dut.sv? v11u649repro/landing/h08_read_in_generate_if/dut.sv? v11u649repro/landing/h09_read_in_generate_for_bound/dut.sv? v11u649repro/landing/h10_read_in_module_localparam/dut.sv? v11u649repro/landing/h11_two_operator_parameters_both_read/dut.sv? v11u649repro/landing/h12_shift_initializer/dut.sv? v11u649repro/landing/h13_signed_vector_negative/dut.sv? v11u649repro/landing/h14_typed_by_package_typedef/dut.sv? v11u649repro/landing/h15_enum_typed_parameter/dut.sv? v11u649repro/landing/h16_clog2_in_variable_range/dut.sv? v11u649repro/landing/h17_bits_in_module_localparam/dut.sv? v11u649repro/landing/h18_bits_of_package_typedef/dut.sv? v11u649repro/landing/h19_no_ports_read_in_initial/dut.sv? v11u649repro/landing/h20_child_imports_instantiated_twice/dut.sv? v11u649repro/landing/h21_interface_importer_reads/dut.sv? v11u649repro/landing/h22_qualified_read_no_import/dut.sv? v11u649repro/landing/h23_ternary_initializer_read_in_concat/dut.sv? v11u649repro/landing/h24_replication_initializer/dut.sv? v11u649repro/landing/h25_fill_initializer_read/dut.sv? v11u649repro/landing/h26_minus_of_package_parameter/dut.sv? v11u649repro/residue/G/g03_plus/dut.sv? v11u649repro/residue/G/g05_bits_pk2_op/dut.sv? v11u649repro/residue/G/g07_bits_plus/dut.sv? v11u649repro/residue/G/g09_pk2_not_pl/dut.sv? v11u649repro/residue/L/l06_ranged_castcat_np/dut.sv? v11u649repro/residue/L/l07_castneg_np/dut.sv? v11u649repro/residue/N/n1_d_castref/dut.sv? v11u649repro/residue/N/n1_d_neg/dut.sv? v11u649repro/residue/N/n1_d_negneg/dut.sv? v11u649repro/residue/N/n1_d_paren_neg/dut.sv? v11u649repro/residue/N/n1_d_pattern/dut.sv? v11u649repro/residue/N/n1_d_plusu/dut.sv? v11u649repro/residue/N/n1_d_redand/dut.sv? v11u649repro/residue/N/n2_t_ranged/dut.sv? v11u649repro/residue/N/n2_t_real/dut.sv? v11u649repro/residue/N/n2_t_string/dut.sv? v11u649repro/residue/N/n2_t_untyped/dut.sv? v11u649repro/residue/N/n2_t_untyped_neg/dut.sv? v11u649repro/residue/P/p_sarr_pos_np/dut.sv? v11u649repro/residue/P/p_vec_dflt_np/dut.sv? v11u649repro/residue/Q/q01_high/dut.sv? v11u649repro/residue/Q/q1_f_high/dut.sv? v11u649repro/residue/Q/q1_f_size/dut.sv? v11u649repro/residue/Q/q3_d_plusu/dut.sv? v11u649repro/residue/Q/q4_t_pk2/dut.sv? v11u649repro/residue/Q/q4_t_ranged/dut.sv? v11u649repro/residue/Q/q5_p_genblk/dut.sv? v11u649repro/residue/Q/q6_lit_genblk/dut.sv?
 
 ### `queryWholeFoldAbstain649v`
-- commits: none on this branch
+- commits: a0c10f9e0
 - pass: - (verified by v11u649repro)
 - switches: R11V649_FOLDGAP_OFF R11V649_LEFTOVERGC_OFF R11V649_OFF R11V649_QUERYWHOLE_OFF
 - source: src/TypeEmit.cpp(2)
