@@ -2081,6 +2081,29 @@ inline std::vector<std::pair<uint32_t, uint32_t>>& gcWin649v() {
     static std::vector<std::pair<uint32_t, uint32_t>> v;
     return v;
 }
+// ---------------------------------------------------------------- pass 659
+// § wildCastTsImpliedRange659 (r11u659, R11U659_WILDCASTRANGE_OFF) — the
+// package whose own elaborated listing emitParameters is writing
+// (ParamEmit.cpp), null elsewhere: the implied range's bounds of that
+// package's OWN parameters stay unparented there.
+inline const void*& pkgTopListing659() {
+    static const void* v = nullptr;
+    return v;
+}
+// § wildRangeUnreachedDrop659v (v11u659, R11V659_WILDRANGEGC_OFF) — the
+// implied ranges § wildCastTsImpliedRange659 wrote (ParamEmit.cpp
+// makeParamTs): the typespec, the range and its two bounds, read at the save
+// by wildRangeGc659v (ParamEmit.cpp).
+struct WildRange659v {
+    void* ts;
+    void* r;
+    void* l;
+    void* rr;
+};
+inline std::vector<WildRange659v>& wildRange659v() {
+    static std::vector<WildRange659v> v;
+    return v;
+}
 }  // namespace slang_uhdm
 namespace slang::ast {
 class Scope;

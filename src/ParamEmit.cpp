@@ -14614,7 +14614,78 @@ bool UhdmExporter::pkgElabFoldGap649v(const ParameterSymbol& ps) const {
 // window per parameter, recorded in gcWin649v) that nothing reaches at the
 // save leave the file; an object still named as parent, or reached from an
 // unreached object outside the windows, stays.  Nothing reached is touched.
+// § wildRangeUnreachedDrop659v (v11u659, R11V659_WILDRANGEGC_OFF; cases
+// tools/probe/v11u659repro/cases/F f08_arg_inside_op_w, elaborated) —
+// § wildCastTsImpliedRange659 writes the implied range into EVERY copy of the
+// untyped parameter's typespec, also into the copies the base leaves
+// unreached (the leftover elaboration of a continuous assignment whose Rhs
+// is an operation over a function call: two ranges and four bounds nothing
+// reaches, golden none).  At the save, an unlocated range nothing reaches,
+// on an int_typespec nothing reaches that has the span of a typespec the law
+// wrote a range into (the copy itself or the elaborator's clone of it), is
+// taken off the typespec and leaves the file with its two unlocated
+// bounds; a typespec something reaches keeps its range.
+static void wildRangeGc659v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = wildRange659v();
+    if (rec.empty() || !d) {
+        rec.clear();
+        return;
+    }
+    std::unordered_set<const UHDM::BaseClass*> live;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            live.insert(kv.first);
+    // the typespecs the law wrote a range into, by their declaration span:
+    // the elaborator's clones of them carry the same span
+    std::set<std::tuple<std::string, int, int, int, int>> locs;
+    auto locOf = [](const UHDM::BaseClass* o) {
+        return std::make_tuple(std::string(o->VpiFile()), (int)o->VpiLineNo(),
+                               (int)o->VpiColumnNo(), (int)o->VpiEndLineNo(),
+                               (int)o->VpiEndColumnNo());
+    };
+    for (auto& e : rec)
+        if (live.count((const UHDM::BaseClass*)e.ts))
+            locs.insert(locOf((const UHDM::BaseClass*)e.ts));
+    rec.clear();
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<UHDM::range*> drop;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (const UHDM::any*)kv.first;
+        if (!o || o->UhdmType() != UHDM::uhdmrange || vis.count(o) || o->VpiLineNo() != 0)
+            continue;
+        auto* r = (UHDM::range*)o;
+        auto* ts = (const UHDM::any*)r->VpiParent();
+        if (!ts || ts->UhdmType() != UHDM::uhdmint_typespec || vis.count(ts) ||
+            !locs.count(locOf(ts)))
+            continue;
+        auto* rv = ((const UHDM::int_typespec*)ts)->Ranges();
+        if (!rv || rv->size() != 1 || (*rv)[0] != r)
+            continue;
+        bool bounds = true;
+        for (auto* b : {r->Left_expr(), r->Right_expr()})
+            if (!b || b->UhdmType() != UHDM::uhdmconstant || vis.count(b) ||
+                b->VpiLineNo() != 0 || (b->VpiParent() && b->VpiParent() != r))
+                bounds = false;
+        if (bounds)
+            drop.push_back(r);
+    }
+    for (auto* r : drop) {
+        ((UHDM::int_typespec*)r->VpiParent())->Ranges(nullptr);
+        auto* lb = (UHDM::BaseClass*)r->Left_expr();
+        auto* rb = (UHDM::BaseClass*)r->Right_expr();
+        s.Erase(lb);
+        if (rb != lb)
+            s.Erase(rb);
+        s.Erase(r);
+        lawTrace(659, "wildRangeUnreachedDrop659v", "range");
+    }
+}
+
 void impLeftoverGc649v(UHDM::Serializer& s, UHDM::design* d) {
+    if (fixOn(659, "R11V659_WILDRANGEGC_OFF"))
+        wildRangeGc659v(s, d);  // § wildRangeUnreachedDrop659v
     auto& win = gcWin649v();
     if (win.empty() || !d) {
         win.clear();
@@ -14697,6 +14768,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         bool v;
         ~EpdRestore() { f = v; }
     } epdRestore{elabParamDim, savedEpd};
+    // § wildCastTsImpliedRange659: the package's own ELABORATED listing (its
+    // implied range's bounds stay unparented there, golden
+    // SizeCastParamWildcard's topPackages copy).
+    struct PkgTop659Restore {
+        const void* v;
+        ~PkgTop659Restore() { pkgTopListing659() = v; }
+    } pkgTop659Restore{pkgTopListing659()};
+    pkgTopListing659() = (inPackage && topView && !funcScope) ? (const void*)&body : nullptr;
     // § bitsStructTpDefaultsDef643: the DEFINITION listing of a module's
     // parameters (the law is at the `$bits` fold, ExprEmit.cpp).
     bool savedBitsDef643 = bitsDefView643();
@@ -15455,6 +15534,78 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // unflipped path's located elaborated copy (r11u141 g05).
                 if (isLiteralExpr(*in649))
                     typed649 = false;
+            }
+        }
+        // § untypedSizeCastLitImpElab659 (r11u659, R11U659_UNTYPEDCASTFLIP_OFF;
+        // grid tools/probe/r11u659repro/cases/B) — the UNTYPED abstention of
+        // § noPortListImpCopyElab649 holds for its measured shape, a cast of a
+        // concatenation (`3'({3'h1})`, which the package's elaboration keeps
+        // as an operation); a SIZE cast of an integer LITERAL (`8'(24)`,
+        // `(W)'('b??1?_????)`, `W'('h1?)`) is reduced by the package's
+        // elaboration (UHDM ExprEval vpiCastOp, wildcard digits kept by
+        // wildcardBinaryImage) and the importer's definition listing holds
+        // the folded copy too, with or without a parameter port list (golden
+        // b15 / b17 / b20 against b18; CompileHelper::importPackage clones
+        // the reduced param_assign).  Implicitly typed and unranged only:
+        // a ranged one is typed649 already.
+        if (!typed649 && !inPackage && isImported && !topView &&
+            !isRangedUntypedParam(ps) && ps.getInitializer()) {
+            auto& c659 = stripImplicitConv(*ps.getInitializer());
+            bool sc659 = false;
+            if (c659.kind == ExpressionKind::Conversion &&
+                !c659.as<ConversionExpression>().isImplicit() && c659.syntax &&
+                c659.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                auto lk659 = c659.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+                sc659 = (lk659 == syntax::SyntaxKind::IntegerLiteralExpression ||
+                         lk659 == syntax::SyntaxKind::ParenthesizedExpression ||
+                         lk659 == syntax::SyntaxKind::IdentifierName) &&
+                        stripImplicitConv(c659.as<ConversionExpression>().operand()).kind ==
+                            ExpressionKind::IntegerLiteral;
+                // § untypedCastFlipUnknownLead659v (v11u659,
+                // R11V659_FLIPUNKLEAD_OFF; grid tools/probe/v11u659repro/cases
+                // WB, W) — a literal with x / z / ? digits is reduced only
+                // when law 526 images it (binary, hex) or a known digit leads
+                // it (`'o1?`, strtoull's prefix); an octal or decimal literal
+                // whose FIRST digit is unknown (`'ox`, `'dx`, `'dz`, `8'dx`)
+                // keeps golden's operation in every listing (WB/n_ox against
+                // WB/n_o1x, W/n_d_x), which the flip would replace by the
+                // base's UINT:0 fold.
+                if (sc659 && fixOn(659, "R11V659_FLIPUNKLEAD_OFF")) {
+                    auto& lit659v = stripImplicitConv(c659.as<ConversionExpression>().operand());
+                    std::string img659v;
+                    if (lit659v.as<IntegerLiteral>().getValue().hasUnknown() &&
+                        !unkBinCastImage526(
+                            c659, [&](SourceRange r) { return std::string(rawText(r)); },
+                            img659v)) {
+                        std::string rr659v;
+                        for (char ch : rawText(lit659v.sourceRange))
+                            if (ch != '_' && ch != ' ' && ch != '\t')
+                                rr659v += ch;
+                        size_t bp659v = rr659v.find('\'');
+                        if (bp659v != std::string::npos) {
+                            bp659v++;
+                            if (bp659v < rr659v.size() &&
+                                (rr659v[bp659v] == 's' || rr659v[bp659v] == 'S'))
+                                bp659v++;
+                            bp659v++;  // the base letter
+                            if (bp659v >= rr659v.size() ||
+                                std::string("xXzZ?").find(rr659v[bp659v]) != std::string::npos) {
+                                sc659 = false;
+                                lawTrace(659, "untypedCastFlipUnknownLead659v",
+                                         std::string(ps.name));
+                            }
+                        }
+                    }
+                }
+            }
+            bool untyped659 = false;
+            if (auto d659 = ps.getDeclaredType())
+                if (auto t659 = d659->getTypeSyntax())
+                    untyped659 = t659->kind == syntax::SyntaxKind::ImplicitType &&
+                                 !t659->as<syntax::ImplicitTypeSyntax>().signing.valid();
+            if (sc659 && untyped659 && lawOn(659, "R11U659_UNTYPEDCASTFLIP_OFF")) {
+                typed649 = true;
+                lawTrace(659, "untypedSizeCastLitImpElab659", std::string(ps.name));
             }
         }
         bool noPortImpElab649 = !inPackage && !funcScope && !defImpElabShape9 &&
@@ -23701,6 +23852,38 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         c->VpiSize((int32_t)img526.size());
                         c->VpiValue("BIN:" + img526);
                         c->VpiConstType(vpiBinaryConst);
+                        // § wildCastBareWidthDecompile659 (r11u659,
+                        // R11U659_WILDBAREDEC_OFF) — a cast whose width is a
+                        // bare PARAMETER name (`W'(...)`) is typed with a
+                        // logic_typespec, and UHDM ExprEval's logic_typespec
+                        // branch writes the image as the decompile too
+                        // (`wc->VpiDecompile(wimg)`); the integer_typespec
+                        // branch (`20'`, `(W)'`) writes none.  Golden
+                        // SizeCastParamWildcard a_gp; grid
+                        // tools/probe/r11u659repro/cases/B b03 against b02.
+                        if (auto& cc659 = stripImplicitConv(*init);
+                            cc659.syntax &&
+                            cc659.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                            cc659.syntax->as<syntax::CastExpressionSyntax>().left->kind ==
+                                syntax::SyntaxKind::IdentifierName &&
+                            lawOn(659, "R11U659_WILDBAREDEC_OFF")) {
+                            c->VpiDecompile(img526);
+                            lawTrace(659, "wildCastBareWidthDecompile659", std::string(ps.name));
+                        }
+                        // § wildCastElabModDecompile659 (r11u659,
+                        // R11U659_WILDELABDEC_OFF) — the ELABORATED listing of
+                        // an importing module (the physical elaborated view,
+                        // not the flipped definition listing) re-renders the
+                        // folded Rhs with its size and base:
+                        // `<size>'b<image>` (golden b22 `8'b??1?????`,
+                        // SizeCastParamWildcard `20'b0000101100000000????`,
+                        // every width form), where the package's listings and
+                        // the definition copy keep the forms above.
+                        if (!inPackage && !defViewOrig9 &&
+                            lawOn(659, "R11U659_WILDELABDEC_OFF")) {
+                            c->VpiDecompile(std::to_string(img526.size()) + "'b" + img526);
+                            lawTrace(659, "wildCastElabModDecompile659", std::string(ps.name));
+                        }
                     }
                     c->VpiParent(pa);
                     setLoc(c, init->sourceRange);
@@ -36313,7 +36496,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // ...at the ELABORATED home package, like the param's own
                     // ts above: Compare follows vpiInstance, so a def-view
                     // link pulls the unelaborated package in behind it.
-                    if (!inPackage && isImported && typedParam && ps.getParentScope()) {
+                    // § rangedUntypedLhsTsInst659 (r11u659,
+                    // R11U659_RANGEDLHSINST_OFF) — a RANGED untyped import's
+                    // Lhs clone is a copy of the same declaration typespec,
+                    // which is instanced at the home package (the param's own
+                    // ts above, isRangedUntypedParam): golden carries
+                    // vpiInstance on all three module copies (grid
+                    // tools/probe/r11u659repro/cases/A a01 against a02, the
+                    // unranged one, which golden leaves instance-less).
+                    const bool rl659 = !typedParam && isRangedUntypedParam(ps) &&
+                                       lawOn(659, "R11U659_RANGEDLHSINST_OFF");
+                    if (rl659)
+                        lawTrace(659, "rangedUntypedLhsTsInst659", std::string(ps.name));
+                    if (!inPackage && isImported && (typedParam || rl659) &&
+                        ps.getParentScope()) {
                         const void* homeL = &ps.getParentScope()->asSymbol();
                         if (auto titL = pkgTopMap.find(homeL);
                             titL != pkgTopMap.end())
@@ -46828,6 +47024,7 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
     // (loc-less, value-only INT constants).
     if (!typedParam && !explicitRange) {
         int64_t litW9 = -1;
+        bool wildRange659 = false;  // § wildCastTsImpliedRange659
         // § ovUntypedTsDeclWidth427 (r11u427, R11U427_OVTSDECLW_OFF) — an
         // OVERRIDDEN untyped parameter's implied `[w-1:0]` range is the
         // DECLARATION default's width, also when the override actual is a
@@ -46888,6 +47085,25 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
             if (lit.kind == ExpressionKind::IntegerLiteral &&
                 rawTextLit(lit).find('\'') != std::string::npos)
                 litW9 = (int64_t)lit.type->getBitWidth();
+            // § wildCastTsImpliedRange659 (r11u659, R11U659_WILDCASTRANGE_OFF)
+            // — a SIZE cast over a literal with x / z / ? digits folds to a
+            // BINARY constant (law 526's image), and Surelog gives the
+            // untyped parameter's int_typespec the implied `[w-1:0]` of that
+            // binary value, as for a based-literal default, in every copy
+            // (golden b31 against b11, the same cast without a wildcard digit:
+            // no range).  An ordinary size cast folds to an int and keeps
+            // none.
+            else if (litW9 < 0 && lit.kind == ExpressionKind::Conversion) {
+                std::string img659;
+                if (unkBinCastImage526(
+                        *init, [&](SourceRange r) { return std::string(rawText(r)); },
+                        img659) &&
+                    lawOn(659, "R11U659_WILDCASTRANGE_OFF")) {
+                    litW9 = (int64_t)img659.size();
+                    wildRange659 = true;
+                    lawTrace(659, "wildCastTsImpliedRange659", std::string(ps.name));
+                }
+            }
         }
         // An OVERRIDDEN param's semantic initializer is the OVERRIDE actual,
         // so a based-literal DEFAULT stops being visible there — but the
@@ -46935,7 +47151,16 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                 auto* c = s.MakeConstant();
                 c->VpiValue("INT:" + std::to_string(v));
                 // Write-phase (instance) param ts bounds are parented.
-                if (parentBounds)
+                // § wildCastTsImpliedRange659: golden parents the bounds of
+                // the implied range at the range in every copy but the home
+                // package's own elaborated listing and a `$unit` parameter's
+                // (b43); a package's import copy of another package's
+                // parameter parents them (BlackBePipeInt bp_be_pkg).
+                if (parentBounds ||
+                    (wildRange659 &&
+                     pkgTopListing659() != (const void*)ps.getParentScope() &&
+                     !(ps.getParentScope() &&
+                       ps.getParentScope()->asSymbol().kind == SymbolKind::CompilationUnit)))
                     c->VpiParent(r);
                 return c;
             };
@@ -46945,6 +47170,10 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
             rv->push_back(r);
             if (intTs)
                 intTs->Ranges(rv);
+            // § wildRangeUnreachedDrop659v — recorded for the save.
+            if (wildRange659 && intTs && fixOn(659, "R11V659_WILDRANGEGC_OFF"))
+                wildRange659v().push_back(
+                    {intTs, r, (void*)r->Left_expr(), (void*)r->Right_expr()});
         }
     }
     return its;
@@ -47166,6 +47395,13 @@ static bool unkBinCastImage526(const Expression& init,
     fit(bits, cw);
     img = bits;
     return true;
+}
+
+// § wildCastReadIsImage659 — ExprEmit's module-side read takes the same image.
+bool unkBinCastImage659(const Expression& init,
+                        const std::function<std::string(SourceRange)>& raw,
+                        std::string& img) {
+    return unkBinCastImage526(init, raw, img);
 }
 
 bool UhdmExporter::unknownBasedCastFold(const Expression& init, uint64_t& out) {

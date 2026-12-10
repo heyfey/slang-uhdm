@@ -837,7 +837,7 @@ initial_self_read_assign,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 initial_seq_values,IDENTICAL,OK,OK,19,19,,
 initial_testbench_loop_ignored,IDENTICAL,OK,OK,22,22,,
 initval,SLANG_REJECT,,,,,,
-inside_wildcard_pattern_member,EQUIVALENT,OK,OK,12,12,nohier,✅ Formal equivalence check PASSED for <work>/inside_wildcard_pattern_member/equiv/inside_wildcard_pattern_member
+inside_wildcard_pattern_member,IDENTICAL,OK,OK,12,12,,
 inst_arr_dyn_read,IDENTICAL,OK,OK,41,41,,
 inst_array_port_slice,IDENTICAL,OK,OK,11,11,,
 inst_name_module_prefix_boundary,IDENTICAL,OK,OK,1,1,,

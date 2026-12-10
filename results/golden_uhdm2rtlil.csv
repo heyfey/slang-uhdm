@@ -1317,8 +1317,8 @@ hana_test_parse2synthtrans,default,CMP_EQUAL,,,equal
 hana_test_parse2synthtrans,testflags,CMP_EQUAL,,,equal
 hello-uvm,default,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:11:1: error: unknown macro or compiler directive '`uvm_analysis_imp_decl',,
 hello-uvm,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/hello-uvm/dut.sv:11:1: error: unknown macro or compiler directive '`uvm_analysis_imp_decl',,
-hex_literal_wildcard_digits,default,CMP_NOTEQUAL,decompile:,,
-hex_literal_wildcard_digits,testflags,CMP_NOTEQUAL,decompile:,,
+hex_literal_wildcard_digits,default,CMP_EQUAL,,,equal
+hex_literal_wildcard_digits,testflags,CMP_EQUAL,,,equal
 hier_child_param_read,default,CMP_EQUAL,,,equal
 hier_child_param_read,testflags,CMP_EQUAL,,,equal
 hier_param_unpacked_elem,default,CMP_EQUAL,,,equal
@@ -1675,8 +1675,8 @@ initial_testbench_loop_ignored,default,CMP_EQUAL,,,equal
 initial_testbench_loop_ignored,testflags,CMP_EQUAL,,,equal
 initval,default,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: error: redefinition of 'foo' [-Wredefinition],,
 initval,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: error: redefinition of 'foo' [-Wredefinition],,
-inside_wildcard_pattern_member,default,CMP_NOTEQUAL,decompile:,,
-inside_wildcard_pattern_member,testflags,CMP_NOTEQUAL,decompile:,,
+inside_wildcard_pattern_member,default,CMP_EQUAL,,,equal
+inside_wildcard_pattern_member,testflags,CMP_EQUAL,,,equal
 inst_arr_dyn_read,default,CMP_EQUAL,,,equal
 inst_arr_dyn_read,testflags,CMP_EQUAL,,,equal
 inst_array_port_slice,default,CMP_EQUAL,,,equal

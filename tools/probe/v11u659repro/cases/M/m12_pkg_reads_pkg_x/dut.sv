@@ -1,0 +1,12 @@
+package p;
+  localparam W = 8;
+  localparam U = 20'h0_8???;
+endpackage
+package q;
+  import p::*;
+  localparam V = U;
+endpackage
+module top (input logic [19:0] a, output logic y);
+  import q::*;
+  assign y = a == V;
+endmodule

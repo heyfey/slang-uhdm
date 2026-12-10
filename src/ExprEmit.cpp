@@ -159,6 +159,11 @@ namespace slang_uhdm {
 
 // § pkgRealConvAbstain619v (v11u619) — defined in src/TypeEmit.cpp.
 bool pkgInitRealConv619v(const slang::ast::ParameterSymbol& p);
+// § wildCastReadIsImage659 (r11u659) — defined in src/ParamEmit.cpp: law
+// 526's binary image of a size cast over a literal with x / z / ? digits.
+bool unkBinCastImage659(const slang::ast::Expression& init,
+                        const std::function<std::string(slang::SourceRange)>& raw,
+                        std::string& img);
 // § loopVarReadBindsModuleDecl439 (r11u439) — the declaration a foreach loop
 // variable's read binds by name (see the law at the implicit-net mint in
 // emitExpr's NamedValue branch): walking out from the loop through statement
@@ -35962,8 +35967,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                  std::string(psym.name) + " " + rl427);
                     }
                 }
+                // § wildCastReadIsImage659 (r11u659, R11U659_WILDCASTREAD_OFF)
+                // — a module-side read of a PACKAGE parameter whose
+                // initializer is a SIZE cast over a based literal with x / z /
+                // ? digits (`(W)'('b??1?_????)`, `20'('h0_b00?)`) is
+                // substituted like any other folded package parameter:
+                // Surelog v1.96's ExprEval folds the cast to the literal's
+                // binary image at the cast width (vpiCastOp arm,
+                // wildcardBinaryImage; law 526 writes it on the package's
+                // elaborated Rhs), and the read is the clone of that Rhs:
+                // BIN:<image>, the cast width, vpiBinaryConst, no decompile.
+                // Ours kept a ref_obj because slang's value holds unknowns.
+                // Grid tools/probe/r11u659repro/cases/B.
+                std::string img659;
+                bool xCast659 = false;
+                if (cv.isInteger() && cv.integer().hasUnknown() && !xz102 &&
+                    psym.getInitializer() && psym.getParentScope() &&
+                    psym.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                    unkBinCastImage659(
+                        *psym.getInitializer(),
+                        [&](SourceRange r) { return std::string(rawText(r)); }, img659) &&
+                    lawOn(659, "R11U659_WILDCASTREAD_OFF")) {
+                    xCast659 = true;
+                    lawTrace(659, "wildCastReadIsImage659",
+                             std::string(psym.name) + " " + img659);
+                }
                 if ((cv.isInteger() && !cv.integer().hasUnknown() && !xz102) ||
-                    xLeaf427 ||
+                    xLeaf427 || xCast659 ||
                     // § pkgPackedConcatFolds496 — an x/z bit reached through
                     // an operand parameter still folds (grid g1 a45 BIN:x1x1)
                     (cv.isInteger() && !xz102 && pkgCatTop496(psym))) {
@@ -36193,6 +36223,62 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // unconditional form is byte-identical (dump column
                     // included), so nothing in the corpus ever wanted 64.
                     c->VpiSize((int32_t)psym.getType().getBitWidth());
+                    // § untypedSizeCastReadIsInt659 (r11u659,
+                    // R11U659_CASTREADINT_OFF) — ...but an UNTYPED, unranged
+                    // parameter whose initializer is a SIZE cast of an integer
+                    // literal (`localparam U = 8'(24)`, `(W)'('b0001_1000)`)
+                    // reads at 32: the package's elaborated Rhs the read
+                    // clones is the reduced cast written back as an int (size
+                    // 32, ParamEmit's pkgElabComputed), not at the cast width
+                    // slang gives the parameter's type.  A wildcard image
+                    // keeps the cast width (§ wildCastReadIsImage659).  Golden
+                    // grid tools/probe/r11u659repro/cases/B b21 against b23
+                    // (the literal itself, size 8 both).
+                    // A QUALIFIED read (`p::A`) goes through Surelog's
+                    // package-scope arm and keeps the cast width (golden
+                    // r11u554repro ca/ca10, B/b45 against B/b21).
+                    const bool qualRead659 =
+                        nv.syntax && nv.syntax->kind == syntax::SyntaxKind::ScopedName;
+                    if (!xCast659 && psym.getInitializer()) {
+                        bool ut659 = false;
+                        if (auto d659 = psym.getDeclaredType())
+                            if (auto t659 = d659->getTypeSyntax())
+                                ut659 = t659->kind == syntax::SyntaxKind::ImplicitType &&
+                                        t659->as<syntax::ImplicitTypeSyntax>()
+                                            .dimensions.empty() &&
+                                        !t659->as<syntax::ImplicitTypeSyntax>()
+                                             .signing.valid();
+                        auto& ci659 = stripImplicitConv(*psym.getInitializer());
+                        if (ut659 && ci659.kind == ExpressionKind::Conversion &&
+                            !ci659.as<ConversionExpression>().isImplicit() &&
+                            ci659.syntax &&
+                            ci659.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                            auto lk659 =
+                                ci659.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+                            if ((lk659 == syntax::SyntaxKind::IntegerLiteralExpression ||
+                                 lk659 == syntax::SyntaxKind::ParenthesizedExpression ||
+                                 lk659 == syntax::SyntaxKind::IdentifierName) &&
+                                stripImplicitConv(
+                                    ci659.as<ConversionExpression>().operand())
+                                        .kind == ExpressionKind::IntegerLiteral &&
+                                !qualRead659 &&
+                                // § castReadCallArgKeepsWidth659v (v11u659,
+                                // R11V659_CASTREADCALLARG_OFF) — a direct
+                                // argument of a function call in a continuous
+                                // assignment keeps the cast width (golden
+                                // F/f01_arg_c, f07: size 8; the same call in
+                                // an always_comb, F/f04_arg_always_c, and a
+                                // task call in an initial, f06: size 32).
+                                !(contAssignView != 0 && parent &&
+                                  parent->UhdmType() == UHDM::uhdmfunc_call &&
+                                  fixOn(659, "R11V659_CASTREADCALLARG_OFF")) &&
+                                lawOn(659, "R11U659_CASTREADINT_OFF")) {
+                                c->VpiSize(32);
+                                lawTrace(659, "untypedSizeCastReadIsInt659",
+                                         std::string(psym.name));
+                            }
+                        }
+                    }
                     // A pkg param whose init is a CONST-FUNCTION CALL with a
                     // signed return folds INT (Surelog); others fold UINT.
                     bool callSigned9 = false;
@@ -36382,6 +36468,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 }
                             }
                         }
+                    }
+                    if (xCast659) {  // § wildCastReadIsImage659
+                        c->VpiValue("BIN:" + img659);
+                        c->VpiConstType(vpiBinaryConst);
+                        c->VpiSize((int32_t)img659.size());
+                        c->VpiDecompile(std::string());
+                        // § wildCastBareWidthDecompile659: the `W'(...)` form's
+                        // folded Rhs, which the read clones, carries the image
+                        // as its decompile.
+                        if (auto& cc659 = stripImplicitConv(*psym.getInitializer());
+                            cc659.syntax &&
+                            cc659.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                            cc659.syntax->as<syntax::CastExpressionSyntax>().left->kind ==
+                                syntax::SyntaxKind::IdentifierName &&
+                            lawOn(659, "R11U659_WILDBAREDEC_OFF"))
+                            c->VpiDecompile(img659);
+                        // A QUALIFIED read (`p::U`, Surelog's package-scope
+                        // arm) takes the elaborated value re-rendered with its
+                        // size and base, `<size>'b<image>` (golden B/b44
+                        // against B/b02).
+                        if (nv.syntax && nv.syntax->kind == syntax::SyntaxKind::ScopedName)
+                            c->VpiDecompile(std::to_string(img659.size()) + "'b" + img659);
+                        // § wildCastReadIsImage659: the reference the read
+                        // began with is left unreached; the leftover sweep
+                        // drops it (impLeftoverGc649v, an id window).
+                        if (fixOn(649, "R11V649_LEFTOVERGC_OFF"))
+                            gcWin649v().push_back({ref->UhdmId() - 1, ref->UhdmId() + 1});
                     }
                     // § pkgReadRefChainLitForm475 (r11u475,
                     // R11U475_READCHAIN_OFF) — a module-side read of a
@@ -37927,8 +38040,62 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 syntaxRefPrefix = procAsgFold471  // § procAsgRhsPkgFoldTs471
                                                       ? std::string(rt->VpiFullName())
                                                       : prefix;
+                                // § untypedImpFoldTsIsDeclTs659 (r11u659,
+                                // R11U659_UNTYPEDFOLDTS_OFF) — the clone is a
+                                // copy of the parameter's DECLARATION typespec,
+                                // so an UNTYPED parameter (implicit type: bare,
+                                // ranged `[19:0]`, `signed [19:0]`; an unranged
+                                // `signed` abstains, a14) takes the untyped
+                                // shape the import copy itself has
+                                // (makeParamTs(ps, false), ParamEmit's
+                                // typedParam): a ranged one is the int_typespec
+                                // at the packed range carrying its range, an
+                                // unranged one with a sized value the
+                                // declaration's int_typespec with the value's
+                                // unlocated [size-1:0].  The `true` form wrote
+                                // the whole declaration span with no range.
+                                // Surelog: CompileExpression.cpp's
+                                // substituteAssignedValue clones the
+                                // param_assign Rhs with its typespec; golden
+                                // grid tools/probe/r11u659repro/cases/A.
+                                bool typed659 = true;
+                                if (auto d659 = nv.symbol.as<ParameterSymbol>()
+                                                    .getDeclaredType())
+                                    if (auto* t659 = d659->getTypeSyntax();
+                                        t659 &&
+                                        t659->kind == syntax::SyntaxKind::ImplicitType &&
+                                        (!t659->as<syntax::ImplicitTypeSyntax>().signing.valid() ||
+                                         !t659->as<syntax::ImplicitTypeSyntax>().dimensions.empty()) &&
+                                        lawOn(659, "R11U659_UNTYPEDFOLDTS_OFF")) {
+                                        typed659 = false;
+                                        lawTrace(659, "untypedImpFoldTsIsDeclTs659",
+                                                 std::string(nv.symbol.name) + " " + prefix);
+                                    }
+                                // An untyped clone's implied range keeps its
+                                // bounds at the range, as golden's clone does
+                                // (a02 `^range`).
                                 auto* cl9 = makeParamTs(
-                                    nv.symbol.as<ParameterSymbol>(), true);
+                                    nv.symbol.as<ParameterSymbol>(), typed659,
+                                    /*parentBounds=*/!typed659);
+                                // § untypedImpFoldTsIsDeclTs659 — a later arm
+                                // can drop the clone (an unsized value's
+                                // constant keeps no typespec); what the law
+                                // added under it then leaves the file
+                                // (impLeftoverGc649v, an id window over the
+                                // clone and its range).
+                                if (!typed659 && fixOn(649, "R11V649_LEFTOVERGC_OFF")) {
+                                    uint32_t hi659 = cl9->UhdmId();
+                                    if (auto* it659 = dynamic_cast<UHDM::int_typespec*>(cl9);
+                                        it659 && it659->Ranges())
+                                        for (auto* r659 : *it659->Ranges()) {
+                                            hi659 = std::max(hi659, r659->UhdmId());
+                                            if (r659->Left_expr())
+                                                hi659 = std::max(hi659, r659->Left_expr()->UhdmId());
+                                            if (r659->Right_expr())
+                                                hi659 = std::max(hi659, r659->Right_expr()->UhdmId());
+                                        }
+                                    gcWin649v().push_back({cl9->UhdmId() - 1, hi659 + 1});
+                                }
                                 syntaxRefPrefix = savedPfx9;
                                 if (procAsgFold471)
                                     lawTrace(471, "procAsgRhsPkgFoldTs471",
@@ -38754,6 +38921,67 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             lawTrace(425, "unszPkgFoldNdaNoTs425", std::string(psym.name));
                             c->Typespec(nullptr);
                         }
+                    }
+                    // § wildCastReadIsImage659 — the read is Surelog's
+                    // clone of the param_assign Rhs, parented at the
+                    // param_assign where no holder takes it (golden b38, a
+                    // casez item: `^param_assign`).
+                    // § wildCastParamInitHolder659v (v11u659,
+                    // R11V659_WILDPARAMINIT_OFF) — in a parameter's
+                    // initializer (`localparam V = U;`, the same package or
+                    // another) the holder is the READER's param_assign, which
+                    // the caller sets, not the read parameter's (golden
+                    // P/p07_pkg_chain_w and M/m12_pkg_reads_pkg_w: @V's
+                    // param_assign, as the plain cast's fold P/p07_pkg_chain_c).
+                    // § wildCastCallArgAtPa659v (v11u659,
+                    // R11V659_WILDCALLARGPA_OFF) — a bare read passed to a
+                    // function or task call hangs at the parameter's
+                    // param_assign, as the sized literal's fold does there
+                    // (golden F/f01_arg_w, f04, f06, f07 `^param_assign`);
+                    // the elaborated clone of a continuous assignment keeps
+                    // the call (golden F/f08_arg_inside_op_w `^func_call`).
+                    const bool callArg659v =
+                        xCast659 && c->VpiParent() && c->VpiParent() == parent &&
+                        (parent->UhdmType() == UHDM::uhdmfunc_call ||
+                         parent->UhdmType() == UHDM::uhdmtask_call) &&
+                        contAssignView != 2 &&
+                        !(nv.syntax && nv.syntax->kind == syntax::SyntaxKind::ScopedName) &&
+                        fixOn(659, "R11V659_WILDCALLARGPA_OFF");
+                    if (callArg659v)
+                        lawTrace(659, "wildCastCallArgAtPa659v", std::string(psym.name));
+                    const bool paramInit659v = xCast659 && !c->VpiParent() && inParamInit &&
+                                               parent &&
+                                               fixOn(659, "R11V659_WILDPARAMINIT_OFF");
+                    if (paramInit659v) {
+                        c->VpiParent(parent);
+                        lawTrace(659, "wildCastParamInitHolder659v", std::string(psym.name));
+                    }
+                    if (xCast659 && (!c->VpiParent() || callArg659v)) {
+                        const UHDM::any* pa659 = nullptr;
+                        if (auto cIt = pkgParamConst.find(&nv.symbol);
+                            cIt != pkgParamConst.end() && cIt->second->VpiParent())
+                            pa659 = cIt->second->VpiParent();
+                        else if (auto vIt = pkgValuePa38.find(&nv.symbol);
+                                 vIt != pkgValuePa38.end())
+                            pa659 = vIt->second;
+                        if (pa659) {
+                            c->VpiParent((UHDM::any*)pa659);
+                            lawTrace(659, "wildCastReadIsImage659", "parent param_assign");
+                        }
+                    }
+                    // A QUALIFIED read as a member of an `inside` set in the
+                    // definition view: Surelog's package-scope arm hands back
+                    // the clone unparented and the paINSIDE arm does not
+                    // re-parent its members (golden B/b44 `^-`; the
+                    // elaborated cont-assign clone parents it at the
+                    // operation).
+                    if (xCast659 && contAssignView == 1 && nv.syntax &&
+                        nv.syntax->kind == syntax::SyntaxKind::ScopedName && parent &&
+                        parent->UhdmType() == UHDM::uhdmoperation &&
+                        ((UHDM::operation*)parent)->VpiOpType() == vpiInsideOp &&
+                        c->VpiParent() == parent) {
+                        c->VpiParent(nullptr);
+                        lawTrace(659, "wildCastReadIsImage659", "qualified inside member unparented");
                     }
                     return c;
                 }
@@ -68456,12 +68684,42 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             const bool openRange30 = insideOpenRange30(ie);
             // § gcaChainInsideSetKeepsInst169v — the set members follow.
             insideSetOps169v.insert(op);
+            // § insideElabCaMemberAtOp659 (r11u659, R11U659_INSIDEELABCA_OFF)
+            // — the ELABORATED copy of a continuous assignment is Surelog's
+            // clone (UhdmWriter::writeCont_assign: clone_tree + reduce), and
+            // the clone parents every operand of the cloned `inside` at the
+            // cloned operation; insideSetParamFoldKeepsPa270's param_assign
+            // parent stays the definition's (golden: b02 / u01 / u15 / b11
+            // elaborated `^operation`, definition `^param_assign`; b39, the
+            // same set in an always_comb, `^param_assign`).
+            // § insideNdaGenCaMemberAtOp659v (v11u659, R11V659_INSIDENDAGEN_OFF)
+            // — the same holds for the two other copies Surelog rebuilds: a
+            // net declaration assignment (`wire t = a inside {U};`, golden
+            // N/n01_inside_{w,k,s,c} `^operation`) and an elaborated
+            // generate-scope continuous assignment whose Lhs binds to a
+            // module net and whose Rhs is an operation (caBoundLhsOpRhs17:
+            // golden GS/f1..f3_bare_*, if_bare_* `^operation`, any iteration
+            // count); a select Lhs or a generate-local Lhs keeps the
+            // param_assign (golden GS/f3_sel_*, f3_local_*, G/g01).
+            const bool ndaGen659v =
+                (ndaRhsEmit || (inGenScopeCaRhs && caBoundLhsOpRhs17)) &&
+                fixOn(659, "R11V659_INSIDENDAGEN_OFF");
+            auto insideElabCaOp659 = [&]() {
+                if ((contAssignView != 2 && !ndaGen659v) ||
+                    !lawOn(659, "R11U659_INSIDEELABCA_OFF"))
+                    return false;
+                if (contAssignView != 2)
+                    lawTrace(659, "insideNdaGenCaMemberAtOp659v", prefix);
+                lawTrace(659, "insideElabCaMemberAtOp659", prefix);
+                return true;
+            };
             for (auto* rle : ie.rangeList()) {
                 if (!openRange30) {
                     if (auto* e = emitExpr(*rle, op, prefix, netMap)) {
                         operands->push_back(e);
                         // § insideSetParamFoldKeepsPa270
-                        insidePaRecord270(*rle, e, op);
+                        if (!insideElabCaOp659())
+                            insidePaRecord270(*rle, e, op);
                     }
                     continue;
                 }
@@ -68487,7 +68745,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         one30->push_back(e30);
                         // § insideSetParamFoldKeepsPa270 — a plain member of
                         // an open-range set (I/i07).
-                        insidePaRecord270(*rle, e30, ol30);
+                        if (!insideElabCaOp659())
+                            insidePaRecord270(*rle, e30, ol30);
                     }
                     ol30->Operands(one30);
                     operands->push_back(ol30);

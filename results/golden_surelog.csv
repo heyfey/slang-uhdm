@@ -1519,8 +1519,8 @@ SimpleVMM,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/vmm-1.1.1a/sv
 SimpleVMM,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/vmm-1.1.1a/sv/std_lib/xvc_xactor.sv:161:18: error: virtual method 'main' is 'public' but declared 'prote,,
 SimplifyHierPath,default,CMP_EQUAL,,,equal
 SimplifyHierPath,testflags,CMP_EQUAL,,,equal
-SizeCastParamWildcard,default,CMP_NOTEQUAL,decompile:,,
-SizeCastParamWildcard,testflags,CMP_NOTEQUAL,decompile:,,
+SizeCastParamWildcard,default,CMP_EQUAL,,,equal
+SizeCastParamWildcard,testflags,CMP_EQUAL,,,equal
 Sky130Cell,default,SLANG_REJECT,error: no input files,,
 Sky130Cell,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Sky130Cell/batch.txt:1:105: error: expected a declaration name,,
 Sky130Udp,default,SLANG_REJECT,error: no input files,,
@@ -1865,8 +1865,8 @@ Wand,default,CMP_EQUAL,,,equal
 Wand,testflags,CMP_EQUAL,,,equal
 WideConstBitops,default,CMP_EQUAL,,,equal
 WideConstBitops,testflags,CMP_EQUAL,,,equal
-WildcardCastFold,default,CMP_NOTEQUAL,decompile:,,
-WildcardCastFold,testflags,CMP_NOTEQUAL,decompile:,,
+WildcardCastFold,default,CMP_EQUAL,,,equal
+WildcardCastFold,testflags,CMP_EQUAL,,,equal
 WildcardConcatExtend,default,CMP_NOTEQUAL,decompile:,,
 WildcardConcatExtend,testflags,CMP_NOTEQUAL,decompile:,,
 WildConn,default,CMP_EQUAL,,,equal
