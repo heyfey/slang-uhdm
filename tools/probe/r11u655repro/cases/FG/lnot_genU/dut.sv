@@ -1,0 +1,8 @@
+module dut;
+  function automatic bit f(int n);
+    return !n;
+  endfunction
+  for (genvar i = 0; i < 2; ++i) begin : g
+    localparam L = f(i);
+  end
+endmodule

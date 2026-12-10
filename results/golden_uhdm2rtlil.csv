@@ -1501,8 +1501,8 @@ iface_member_in_instance_actual_expr,default,CMP_EQUAL,,,equal
 iface_member_in_instance_actual_expr,testflags,CMP_EQUAL,,,equal
 iface_member_named_pattern_width,default,CMP_EQUAL,,,equal
 iface_member_named_pattern_width,testflags,CMP_EQUAL,,,equal
-iface_member_packed_elem_select,default,CMP_NOTEQUAL,decompile:,,
-iface_member_packed_elem_select,testflags,CMP_NOTEQUAL,decompile:,,
+iface_member_packed_elem_select,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+iface_member_packed_elem_select,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 iface_member_port,default,CMP_EQUAL,,,equal
 iface_member_port,testflags,CMP_EQUAL,,,equal
 iface_member_read_assign,default,CMP_EQUAL,,,equal

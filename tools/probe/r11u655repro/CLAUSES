@@ -1,0 +1,32 @@
+# Clause table of pass 655 (tools/probe/r11u655repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+patMemberBoundCopy655 | B | the bound is a bare member select of a struct parameter (pt.B): a copy of the pattern's member constant; under an operator (pt.B+1) golden folds its own constant and the law leaves it | tests/probe/r11u655repro/cases/MS/m02_var_lhs | tests/probe/r11u655repro/cases/MS/m03_var_expr
+patMemberBoundCopy655 | B | the left bound as the right one | tests/probe/r11u655repro/cases/MS/m02_var_lhs | tests/probe/r11u655repro/cases/MS/m01_var_rhs
+patMemberBoundCopy655 | B | both bounds members (one copy each) | tests/probe/r11u655repro/cases/MS/m25_twobounds | tests/probe/r11u655repro/cases/MS/m03_var_expr
+patMemberBoundCopy655 | B | the written form of the member value is kept: sized hex, sized decimal, unsized decimal at the member width, an expression's fold | tests/probe/r11u655repro/cases/MS/m22_sizeddec | tests/probe/r11u655repro/cases/MS/m10_decimal
+patMemberBoundCopy655 | B | the pattern spelled named, positional, reversed or with default: the member's operand of the elaborated pattern | tests/probe/r11u655repro/cases/MS/m09_positional | tests/probe/r11u655repro/cases/MS/m11_revorder
+patMemberBoundCopy655 | B | the member value is an expression (2+2): its folded operand | tests/probe/r11u655repro/cases/MS/m12_memberexpr | tests/probe/r11u655repro/cases/MS/m08_localstruct
+patMemberBoundCopy655 | B | a module localparam as a module parameter with a package default | tests/probe/r11u655repro/cases/MS/m08_localstruct | tests/probe/r11u655repro/cases/MS/m01_var_rhs
+patMemberBoundCopy655 | B | a parameter passed down (#(.pt(pt))) as a default | tests/probe/r11u655repro/cases/MS/m06_override | tests/probe/r11u655repro/cases/MS/m01_var_rhs
+patMemberBoundCopy655 | B | the package default with or without an import | tests/probe/r11u655repro/cases/MS/m40_noimport | tests/probe/r11u655repro/cases/MS/m01_var_rhs
+patMemberBoundCopy655 | B | an int member: an unsized literal read from the package's own listing takes the member's width (32) | tests/probe/r11u655repro/cases/MS/m34_typed_int_member | tests/probe/r11u655repro/cases/MS/m10_decimal
+patMemberBoundCopy655 | B | a body variable's copy references the member typespec named after the variable; an ANSI port's is unnamed | tests/probe/r11u655repro/cases/MS/m36_bodyvar | tests/probe/r11u655repro/cases/MS/m37_portout
+patMemberBoundCopy655 | B | a body net (wire) as a body variable | tests/probe/r11u655repro/cases/MS/m30_bodywire | tests/probe/r11u655repro/cases/MS/m36_bodyvar
+patMemberBoundCopy655 | B | two declarators of one declaration share one copy, named after the LAST declarator | tests/probe/r11u655repro/cases/MS/m32_twovars | tests/probe/r11u655repro/cases/MS/m36_bodyvar
+patMemberBoundCopy655 | B | an input port as an output port; two ports of one declaration share one copy | tests/probe/r11u655repro/cases/MS/m39_twoports | tests/probe/r11u655repro/cases/MS/m31_inport_var
+patMemberBoundCopy655 | B | the port's typespec owns the copy its net shares, at the top and in a child instance | tests/probe/r11u655repro/cases/MS/m41_inport_wrapped | tests/probe/r11u655repro/cases/MS/m31_inport_var
+patMemberBoundCopy655 | B | a variable of a child instance as of the top | tests/probe/r11u655repro/cases/MS/m42_var_wrapped | tests/probe/r11u655repro/cases/MS/m36_bodyvar
+patMemberBoundCopy655 | B | a port of a child instance in a port list | tests/probe/r11u655repro/cases/MS/m29_portlist | tests/probe/r11u655repro/cases/MS/m04_port
+patMemberBoundCopy655 | B | an interface variable as a module variable | tests/probe/r11u655repro/cases/MS/m17_iface | tests/probe/r11u655repro/cases/MS/m01_var_rhs
+patMemberBoundCopy655 | A | a member operand that carries a typespec of its own (B: Q, a named int): golden differs at more than the copy; not modelled | tools/probe/r11u655repro/cases/MS/m13_memberref
+patMemberBoundCopy655 | A | a value that is not a pattern (LP = 14'h0484): golden a BIN select of the value (hierarchicalSelector's constant arm); not modelled | tools/probe/r11u655repro/cases/MS/m14_nonpattern
+patMemberBoundCopy655 | A | an unpacked dimension (logic x [7:LP.B]): another builder, not reached | tools/probe/r11u655repro/cases/MS/m16_unpacked
+patMemberBoundCopy655 | A | an unpacked struct parameter: not reached (the value is not a packed struct) | tools/probe/r11u655repro/cases/MS/m35_unpacked_struct
+patMemberBoundCopy655 | A | a function argument's range: another route, not reached | tools/probe/r11u655repro/cases/MS/m19_funcarg
+patMemberBoundCopy655 | A | an override by a literal pattern (#(.pt('{..}))): our elaborated listing of the instance holds a folded constant, not the pattern; the law abstains in that instance (the default instance beside it converts) | tools/probe/r11u655repro/cases/MS/m24_ovpattern
+patMemberBoundCopy655 | A | a plain parameter bound ([7:P], P = 5'h04): not a member select; golden writes the parameter's HEX text at the reference, ours the UINT fold: another cause, not modelled | tools/probe/r11u655repro/cases/MS/m07_plainparam
+patMemberBoundCopy655 | A | a localparam whose value reads a member (Q = LP.B): not a range bound | tools/probe/r11u655repro/cases/MS/m27_localparam
+patMemberBoundCopy655 | A | residue: the package parameter read directly (DEF.B): the copy is right, golden binds a further ref_typespec of the variable at depth 5; not equal, no object the base lacks | tools/probe/r11u655repro/cases/MS/m05_pkgparam
+patMemberBoundCopy655 | A | residue: a variable in a generate block: the copy is right, the reference's name is golden's chain through the block; not equal, no object the base lacks | tools/probe/r11u655repro/cases/MS/m18_genblk
+patMemberBoundCopy655 | A | residue: a typedef's range (typedef logic [7:LP.B] w_t): the copy hangs under the pattern as in golden, its reference's derived name differs (golden none, ours the module); not equal, no object the base lacks | tools/probe/r11u655repro/cases/MS/m20_typedef
+patMemberBoundCopy655 | A | residue: a non-ANSI port (output logic [7:pt.B] o; in the body): golden names the copy's reference after the module; not equal, no object the base lacks | tools/probe/r11u655repro/cases/MS/m33_nonansi

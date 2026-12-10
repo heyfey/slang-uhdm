@@ -12453,6 +12453,573 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             }
                             else
                                 setLoc(c, bsyn->getFirstToken().range());
+                            // § patMemberBoundCopy655 (r11u655,
+                            // R11U655_PATMEMBOUND_OFF) — A PACKED RANGE BOUND
+                            // WRITTEN AS A BARE MEMBER SELECT OF A STRUCT
+                            // PARAMETER (`logic [7:pt.B] x`) WHOSE VALUE IS AN
+                            // ASSIGNMENT PATTERN IS A COPY OF THAT PATTERN'S
+                            // MEMBER CONSTANT.  Surelog reduces the hier_path
+                            // to the member's own value object (CompileHelper
+                            // ::reduceExpr's hier_path arm, through UHDM
+                            // templates/ExprEval.cpp ExprEval::
+                            // hierarchicalSelector:3319, over the parameter's
+                            // elaborated pattern operation) and
+                            // the range keeps a copy of it: the member value's
+                            // span in the pattern, its written form (`5'h04`
+                            // HEX, `5'd4` DEC, `4` UINT at the member width)
+                            // and a reference to the member's typespec.  One
+                            // copy serves every typespec of the declaration
+                            // (an ANSI port's and its net's, each declarator
+                            // of `logic [7:pt.B] x, y`), owned by the
+                            // declaration's own typespec; its reference is
+                            // named after the LAST declarator of a variable
+                            // declaration and unnamed for a port and a
+                            // typedef (whose copy hangs under the pattern).
+                            // An unsized literal read from the package's own
+                            // listing of the default takes the member's width.
+                            // Golden grid tools/probe/r11u655repro/cases/MS,
+                            // both modes: a module variable either bound, a
+                            // body net, ANSI ports in and out, a port list, a
+                            // non-top instance, an interface variable, a
+                            // package default with or without import, an
+                            // override, a local pattern, positional, reversed,
+                            // decimal, sized-decimal and `default:` patterns,
+                            // an `int` member; ours wrote the folded UINT at
+                            // 64 bits at the reference.  A bound under an
+                            // operator (`pt.B+1`, golden its own fold), a
+                            // value that is not a pattern (golden a BIN select
+                            // of the value), a member operand that carries a
+                            // typespec of its own (`B: Q`), an unpacked struct
+                            // and an override our elaborated listing folded
+                            // abstain (CLAUSES).
+                            if (bop->kind == syntax::SyntaxKind::ScopedName &&
+                                lawOn(655, "R11U655_PATMEMBOUND_OFF"))
+                                if (auto* ds655 = declSymbol.getParentScope()) {
+                                    ASTContext ctx655(*ds655, LookupLocation::max);
+                                    auto& be655 =
+                                        stripImplicitConv(Expression::bind(*bsyn, ctx655));
+                                    const UHDM::constant* op655 = nullptr;
+                                    const UHDM::typespec* mts655 = nullptr;
+                                    const char* why655 = "notmember";
+                                    bool tagged655 = false;
+                                    const UHDM::operation* src655 = nullptr;
+                                    uint32_t fw655 = 0;
+                                    const void* mp655v = nullptr;
+                                    const void* mf655v = nullptr;
+                                    if (!be655.bad() &&
+                                        be655.kind == ExpressionKind::MemberAccess) {
+                                        auto& ma655 = be655.as<MemberAccessExpression>();
+                                        auto& bv655 = stripImplicitConv(ma655.value());
+                                        why655 = "notparam";
+                                        if (ma655.member.kind == SymbolKind::Field &&
+                                            bv655.kind == ExpressionKind::NamedValue &&
+                                            bv655.type &&
+                                            bv655.type->getCanonicalType().kind ==
+                                                SymbolKind::PackedStructType &&
+                                            bv655.as<NamedValueExpression>().symbol.kind ==
+                                                SymbolKind::Parameter) {
+                                            why655 = "nooperand";
+                                            mp655v = &bv655.as<NamedValueExpression>().symbol;
+                                            mf655v = &ma655.member;
+                                            uint32_t ix655 =
+                                                ma655.member.as<FieldSymbol>().fieldIndex;
+                                            fw655 = (uint32_t)ma655.member.as<FieldSymbol>()
+                                                        .getType()
+                                                        .getBitWidth();
+                                            size_t nf655 = 0;
+                                            for (auto& f655 : bv655.type->getCanonicalType()
+                                                                  .as<PackedStructType>()
+                                                                  .membersOfType<FieldSymbol>()) {
+                                                (void)f655;
+                                                nf655++;
+                                            }
+                                            // the parameter's elaborated value; before the
+                                            // instance's own parameters are listed (an
+                                            // elaborated port's typespec), the value of the
+                                            // parameter its default names, when it is not
+                                            // overridden
+                                            const Symbol* vs655 =
+                                                &bv655.as<NamedValueExpression>().symbol;
+                                            const UHDM::operation* po655 = nullptr;
+                                            for (int hop655 = 0; vs655 && hop655 < 4; hop655++) {
+                                                // a package parameter: the package's own
+                                                // elaborated listing (an import copy in a
+                                                // module listing rewrites the other map)
+                                                if (vs655->getParentScope() &&
+                                                    vs655->getParentScope()->asSymbol().kind ==
+                                                        SymbolKind::Package)
+                                                    if (auto pk655 = pkgOwnElabRhs302().find(vs655);
+                                                        pk655 != pkgOwnElabRhs302().end() &&
+                                                        pk655->second) {
+                                                        if (pk655->second->UhdmType() ==
+                                                            UHDM::uhdmoperation)
+                                                            po655 = (const UHDM::operation*)
+                                                                        pk655->second;
+                                                        break;
+                                                    }
+                                                auto it655 = elabParamRhsObj6.find(vs655);
+                                                if (it655 != elabParamRhsObj6.end() &&
+                                                    it655->second) {
+                                                    if (it655->second->UhdmType() ==
+                                                        UHDM::uhdmoperation)
+                                                        po655 = (const UHDM::operation*)
+                                                                    it655->second;
+                                                    break;
+                                                }
+                                                auto& pp655 = vs655->as<ParameterSymbol>();
+                                                const Expression* in655 = pp655.getInitializer();
+                                                vs655 = nullptr;
+                                                if (in655 && !isOverriddenParam(pp655)) {
+                                                    auto& si655 = stripImplicitConv(*in655);
+                                                    if (si655.kind == ExpressionKind::NamedValue &&
+                                                        si655.as<NamedValueExpression>()
+                                                                .symbol.kind ==
+                                                            SymbolKind::Parameter)
+                                                        vs655 = &si655.as<NamedValueExpression>()
+                                                                     .symbol;
+                                                }
+                                            }
+                                            if (po655 && po655->VpiOpType() == vpiAssignmentPatternOp &&
+                                                po655->Operands() &&
+                                                po655->Operands()->size() == nf655 &&
+                                                ix655 < nf655 &&
+                                                (*po655->Operands())[ix655]->UhdmType() ==
+                                                    UHDM::uhdmconstant)
+                                                op655 = (const UHDM::constant*)(*po655
+                                                                                     ->Operands())[ix655];
+                                            // the package's own listing keeps the member
+                                            // names: the tagged pattern of the member
+                                            else if (po655 &&
+                                                     po655->VpiOpType() == vpiAssignmentPatternOp &&
+                                                     po655->Operands())
+                                                for (auto* o655 : *po655->Operands()) {
+                                                    if (o655->UhdmType() != UHDM::uhdmtagged_pattern)
+                                                        continue;
+                                                    auto* tp655 = (const UHDM::tagged_pattern*)o655;
+                                                    if (tp655->Typespec() &&
+                                                        tp655->Typespec()->Actual_typespec() &&
+                                                        tp655->Typespec()->Actual_typespec()->VpiName() ==
+                                                            ma655.member.name &&
+                                                        tp655->Pattern() &&
+                                                        tp655->Pattern()->UhdmType() ==
+                                                            UHDM::uhdmconstant) {
+                                                        op655 = (const UHDM::constant*)
+                                                                    tp655->Pattern();
+                                                        tagged655 = true;
+                                                        break;
+                                                    }
+                                                }
+                                            // the member's typespec: the pattern's struct
+                                            // typespec, else the parameter's, else the
+                                            // typedef's own listing
+                                            const UHDM::typespec* sts655 = nullptr;
+                                            if (op655 && po655->Typespec())
+                                                sts655 = po655->Typespec()->Actual_typespec();
+                                            if (op655 && !sts655 && po655->VpiParent() &&
+                                                po655->VpiParent()->UhdmType() ==
+                                                    UHDM::uhdmparam_assign)
+                                                if (auto* lhs655 = ((const UHDM::param_assign*)
+                                                                        po655->VpiParent())
+                                                                       ->Lhs();
+                                                    lhs655 &&
+                                                    lhs655->UhdmType() == UHDM::uhdmparameter)
+                                                    if (auto* lrt655 =
+                                                            ((const UHDM::parameter*)lhs655)
+                                                                ->Typespec())
+                                                        sts655 = lrt655->Actual_typespec();
+                                            if (op655 && !sts655 && bv655.type->isAlias())
+                                                if (auto ta655 = typedefTs.find(
+                                                        &bv655.type->as<TypeAliasType>());
+                                                    ta655 != typedefTs.end())
+                                                    sts655 = ta655->second;
+                                            if (sts655 &&
+                                                sts655->UhdmType() == UHDM::uhdmstruct_typespec)
+                                                if (auto* mv655 =
+                                                        ((const UHDM::struct_typespec*)sts655)->Members();
+                                                    mv655 && ix655 < mv655->size() &&
+                                                    (*mv655)[ix655]->Typespec())
+                                                    mts655 = (*mv655)[ix655]
+                                                                 ->Typespec()
+                                                                 ->Actual_typespec();
+                                            src655 = po655;
+                                            if (op655)
+                                                why655 = !mts655 ? "nomemberts"
+                                                         : op655->Typespec() ? "ownts" : "";
+                                            // § patMemberBoundCall655v (v11u655,
+                                            // R11V655_CALL_OFF) -- a member whose
+                                            // written value is a function call
+                                            // (`lo: two()`): golden keeps the call
+                                            // in the pattern and the bound stays the
+                                            // hier_path; our listing folded the
+                                            // call, so the law abstains (cells
+                                            // tools/probe/v11u655repro/cases/A f24
+                                            // against f05).  The default chain is
+                                            // read; an override's expression is not.
+                                            if (op655 && fixOn(655, "R11V655_CALL_OFF")) {
+                                                const Symbol* cs655v =
+                                                    &bv655.as<NamedValueExpression>().symbol;
+                                                for (int h655v = 0; cs655v && h655v < 4; h655v++) {
+                                                    auto& cp655v = cs655v->as<ParameterSymbol>();
+                                                    cs655v = nullptr;
+                                                    const Expression* ci655v =
+                                                        cp655v.isOverridden()
+                                                            ? nullptr
+                                                            : cp655v.getInitializer();
+                                                    if (!ci655v)
+                                                        break;
+                                                    auto& cx655v = stripImplicitConv(*ci655v);
+                                                    if (cx655v.kind == ExpressionKind::NamedValue &&
+                                                        cx655v.as<NamedValueExpression>()
+                                                                .symbol.kind ==
+                                                            SymbolKind::Parameter) {
+                                                        cs655v = &cx655v.as<NamedValueExpression>()
+                                                                      .symbol;
+                                                        continue;
+                                                    }
+                                                    if (cx655v.kind ==
+                                                            ExpressionKind::SimpleAssignmentPattern ||
+                                                        cx655v.kind ==
+                                                            ExpressionKind::StructuredAssignmentPattern) {
+                                                        auto els655v =
+                                                            static_cast<
+                                                                const AssignmentPatternExpressionBase&>(
+                                                                cx655v)
+                                                                .elements();
+                                                        if (ix655 < els655v.size() && els655v[ix655]) {
+                                                            auto& el655v =
+                                                                stripImplicitConv(*els655v[ix655]);
+                                                            if (el655v.kind == ExpressionKind::Call &&
+                                                                !el655v.as<CallExpression>()
+                                                                     .isSystemCall()) {
+                                                                op655 = nullptr;
+                                                                why655 = "call";
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // § patMemberBoundUnreduced655v (v11u655,
+                                    // R11V655_UNREDUCED_OFF) -- the packed type of a
+                                    // PARAMETER (`localparam logic [7:C.lo] Q`) and of a
+                                    // CLASS property keep the written hier_path in
+                                    // golden (no copy): the law abstains there (cells
+                                    // tools/probe/v11u655repro/cases/A p09 against b08,
+                                    // p14 against q01).
+                                    if (op655 && fixOn(655, "R11V655_UNREDUCED_OFF") &&
+                                        (declSymbol.kind == SymbolKind::Parameter ||
+                                         ds655->asSymbol().kind == SymbolKind::ClassType)) {
+                                        op655 = nullptr;
+                                        why655 = "unreduced";
+                                    }
+                                    // § patMemberBoundPortSel655v (v11u655,
+                                    // R11V655_PORTSEL_OFF) -- a bound selecting the
+                                    // member through an interface port (`p.C.lo`)
+                                    // reaches the interface instance's own copy:
+                                    // golden moves that one object to this range,
+                                    // stamps it at this bound's span and names it
+                                    // after this variable (cells tools/probe/
+                                    // v11u655repro/cases/A p23 against h01).
+                                    if (!op655 && fixOn(655, "R11V655_PORTSEL_OFF") &&
+                                        !be655.bad() &&
+                                        be655.kind == ExpressionKind::MemberAccess) {
+                                        auto& mq655v = be655.as<MemberAccessExpression>();
+                                        auto& vq655v = stripImplicitConv(mq655v.value());
+                                        if (mq655v.member.kind == SymbolKind::Field &&
+                                            vq655v.kind == ExpressionKind::HierarchicalValue) {
+                                            auto& sq655v =
+                                                vq655v.as<HierarchicalValueExpression>().symbol;
+                                            if (sq655v.kind == SymbolKind::Parameter &&
+                                                sq655v.getParentScope()) {
+                                                auto fq655v = memberBoundCopy655().find(
+                                                    std::make_tuple(
+                                                        (const void*)sq655v.getParentScope(),
+                                                        (const void*)&sq655v,
+                                                        (const void*)&mq655v.member));
+                                                if (fq655v != memberBoundCopy655().end()) {
+                                                    auto* cq655v = fq655v->second;
+                                                    if (auto* ort655 = c->Typespec()) {
+                                                        c->Typespec(nullptr);
+                                                        if (ort655->VpiParent() == c)
+                                                            s.Erase((UHDM::ref_typespec*)ort655);
+                                                    }
+                                                    s.Erase(c);
+                                                    cq655v->VpiParent(r);
+                                                    setLoc(cq655v, bsyn->sourceRange());
+                                                    bool nq655v =
+                                                        declSymbol.kind == SymbolKind::Variable &&
+                                                        !boundOwnerFullName.empty() &&
+                                                        !hasVarKeywordDecl(declSymbol);
+                                                    if (cq655v->Typespec())
+                                                        cq655v->Typespec()->VpiFullName(
+                                                            nq655v ? boundOwnerFullName
+                                                                   : std::string());
+                                                    lawTrace(655, "§ patMemberBoundPortSel655v",
+                                                             std::string(rawText(
+                                                                 bsyn->sourceRange())) +
+                                                                 " decl=" +
+                                                                 std::string(declSymbol.name));
+                                                    return cq655v;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (op655 && mts655 && !op655->Typespec()) {
+                                        // every typespec of one declaration (the
+                                        // elaborated port's, its net's, each
+                                        // declarator's) shares the copy (golden: one
+                                        // constant, every range). A port's copy and a
+                                        // typedef's are unnamed; a variable's is named
+                                        // after the LAST declarator of its declaration.
+                                        bool port655 = portCtx != nullptr;
+                                        if (!port655 &&
+                                            ds655->asSymbol().kind == SymbolKind::InstanceBody)
+                                            for (auto* pp655 : ds655->asSymbol()
+                                                                   .as<InstanceBodySymbol>()
+                                                                   .getPortList())
+                                                if (pp655 && pp655->name == declSymbol.name) {
+                                                    port655 = true;
+                                                    break;
+                                                }
+                                        for (auto* q655 = declSymbol.getSyntax(); q655 && !port655;
+                                             q655 = q655->parent)
+                                            if (q655->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                                q655->kind == syntax::SyntaxKind::ExplicitAnsiPort ||
+                                                q655->kind == syntax::SyntaxKind::PortDeclaration)
+                                                port655 = true;
+                                        bool td655 = false;
+                                        for (const syntax::SyntaxNode* q655 = bsyn->parent; q655 && !td655;
+                                             q655 = q655->parent)
+                                            if (q655->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                                td655 = true;
+                                        std::string own655 = boundOwnerFullName;
+                                        if (!own655.empty())
+                                            if (auto* dx655 = declSymbol.getSyntax();
+                                                dx655 &&
+                                                dx655->kind == syntax::SyntaxKind::Declarator &&
+                                                dx655->parent &&
+                                                dx655->parent->kind ==
+                                                    syntax::SyntaxKind::DataDeclaration) {
+                                                auto& dd655 = dx655->parent
+                                                                  ->as<syntax::DataDeclarationSyntax>();
+                                                if (dd655.declarators.size() > 1) {
+                                                    auto lst655 =
+                                                        dd655.declarators[dd655.declarators.size() - 1]
+                                                            ->name.valueText();
+                                                    auto dot655 = own655.rfind('.');
+                                                    if (dot655 != std::string::npos)
+                                                        own655 = own655.substr(0, dot655 + 1) +
+                                                                 std::string(lst655);
+                                                }
+                                            }
+                                        bool named655 = !port655 && !td655 && !own655.empty() &&
+                                                        declSymbol.kind == SymbolKind::Variable;
+                                        // § patMemberBoundName655v (v11u655,
+                                        // R11V655_NAME_OFF) -- a variable declared
+                                        // with the `var` keyword or as `reg` leaves
+                                        // the copy's reference unnamed in golden
+                                        // (cells tools/probe/v11u655repro/cases/A
+                                        // n01 `logic` against n02 `var logic` and
+                                        // n03 `reg`).
+                                        if (named655 && fixOn(655, "R11V655_NAME_OFF")) {
+                                            if (hasVarKeywordDecl(declSymbol))
+                                                named655 = false;
+                                            else if (auto* dx655v = declSymbol.getSyntax();
+                                                     dx655v && dx655v->parent &&
+                                                     dx655v->parent->kind ==
+                                                         syntax::SyntaxKind::DataDeclaration &&
+                                                     dx655v->parent
+                                                             ->as<syntax::DataDeclarationSyntax>()
+                                                             .type->kind ==
+                                                         syntax::SyntaxKind::RegType)
+                                                named655 = false;
+                                        }
+                                        auto key655 = std::make_tuple(
+                                            (const void*)ds655, (const void*)bsyn,
+                                            (const void*)nullptr);
+                                        auto sh655 = memberBoundCopy655().find(key655);
+                                        // § patMemberBoundShare655v (v11u655,
+                                        // R11V655_SHARE_OFF) -- golden keeps ONE copy
+                                        // per member constant in a scope, shared by
+                                        // EVERY declaration whose bound selects that
+                                        // member (two variables, two ports, a port
+                                        // and a variable, two packed dimensions of
+                                        // one declaration): the last declaration's
+                                        // range owns it and names its reference; a
+                                        // typedef's copy (under the pattern) is
+                                        // taken by a later declaration, a typedef
+                                        // never takes a declaration's copy (cells
+                                        // tools/probe/v11u655repro/cases/A b09 h03
+                                        // h04 h10 h11 b04 p04 against b10 and f01).
+                                        // keyed by the parameter and its member (the
+                                        // port's typespec reads the default's listing,
+                                        // the body's the instance's: two operands)
+                                        // § patMemberBoundGenShare655v (v11u655,
+                                        // R11V655_GENSHARE_OFF) -- every generate block
+                                        // of one instance (each iteration of a loop,
+                                        // nested loops, two named blocks side by side)
+                                        // shares ONE copy per member, apart from the
+                                        // instance's own scope (cells tools/probe/
+                                        // v11u655repro/cases/G g03 g07 g04 against
+                                        // g22 g08 and g13).
+                                        const void* sk655v = ds655;
+                                        if (fixOn(655, "R11V655_GENSHARE_OFF")) {
+                                            const Scope* up655v = ds655;
+                                            bool gen655v = false;
+                                            // a struct member's typespec: the scope the
+                                            // struct is declared in (cells .../cases/G
+                                            // g27 g28 against g29)
+                                            while (up655v &&
+                                                   (up655v->asSymbol().kind ==
+                                                        SymbolKind::PackedStructType ||
+                                                    up655v->asSymbol().kind ==
+                                                        SymbolKind::PackedUnionType)) {
+                                                up655v = up655v->asSymbol().getParentScope();
+                                                sk655v = up655v;
+                                            }
+                                            while (up655v &&
+                                                   (up655v->asSymbol().kind ==
+                                                        SymbolKind::GenerateBlock ||
+                                                    up655v->asSymbol().kind ==
+                                                        SymbolKind::GenerateBlockArray)) {
+                                                gen655v = true;
+                                                up655v = up655v->asSymbol().getParentScope();
+                                            }
+                                            if (gen655v && up655v &&
+                                                up655v->asSymbol().kind ==
+                                                    SymbolKind::InstanceBody &&
+                                                up655v->asSymbol()
+                                                    .as<InstanceBodySymbol>()
+                                                    .parentInstance)
+                                                sk655v = up655v->asSymbol()
+                                                             .as<InstanceBodySymbol>()
+                                                             .parentInstance;
+                                        }
+                                        auto mkey655v = std::make_tuple(sk655v, mp655v, mf655v);
+                                        bool other655v = false;
+                                        if (sh655 == memberBoundCopy655().end() &&
+                                            fixOn(655, "R11V655_SHARE_OFF")) {
+                                            auto sm655v = memberBoundCopy655().find(mkey655v);
+                                            if (sm655v != memberBoundCopy655().end()) {
+                                                sh655 = sm655v;
+                                                other655v = true;
+                                            }
+                                        }
+                                        if (sh655 != memberBoundCopy655().end() && other655v) {
+                                            auto* cp655v = sh655->second;
+                                            if (auto* ort655 = c->Typespec()) {
+                                                c->Typespec(nullptr);
+                                                if (ort655->VpiParent() == c)
+                                                    s.Erase((UHDM::ref_typespec*)ort655);
+                                            }
+                                            s.Erase(c);
+                                            bool tdOwned655v =
+                                                cp655v->VpiParent() &&
+                                                cp655v->VpiParent()->UhdmType() ==
+                                                    UHDM::uhdmoperation;
+                                            // a copy a port select restamped
+                                            // (§ patMemberBoundPortSel655v) keeps that
+                                            // select's range
+                                            bool sel655v = cp655v->VpiLineNo() != op655->VpiLineNo() ||
+                                                           cp655v->VpiColumnNo() != op655->VpiColumnNo();
+                                            if (!td655 && !(sel655v && fixOn(655, "R11V655_PORTSEL_OFF"))) {
+                                                cp655v->VpiParent(r);
+                                                if (cp655v->Typespec())
+                                                    cp655v->Typespec()->VpiFullName(
+                                                        named655 ? own655 : std::string());
+                                            }
+                                            memberBoundCopy655()[key655] = cp655v;
+                                            lawTrace(655, "§ patMemberBoundShare655v",
+                                                     std::string(rawText(bsyn->sourceRange())) +
+                                                         " decl=" + std::string(declSymbol.name) +
+                                                         (td655 ? " typedef" : "") +
+                                                         (tdOwned655v ? " fromtypedef" : "") +
+                                                         (named655 ? " named" : ""));
+                                            return cp655v;
+                                        }
+                                        if (sh655 != memberBoundCopy655().end()) {
+                                            if (auto* ort655 = c->Typespec()) {
+                                                c->Typespec(nullptr);
+                                                if (ort655->VpiParent() == c)
+                                                    s.Erase((UHDM::ref_typespec*)ort655);
+                                            }
+                                            s.Erase(c);
+                                            // the last variable declarator names it
+                                            if (named655 && sh655->second->Typespec())
+                                                sh655->second->Typespec()->VpiFullName(own655);
+                                            // the declaration's own typespec (the port's,
+                                            // an interface variable's: built with no
+                                            // elaborated net or variable owning it) owns it;
+                                            // § patMemberBoundShare655v: a typedef's copy
+                                            // stays under the pattern
+                                            if (boundOwnerFullName.empty() &&
+                                                !(td655 && fixOn(655, "R11V655_SHARE_OFF")) &&
+                                                !((sh655->second->VpiLineNo() != op655->VpiLineNo() ||
+                                                   sh655->second->VpiColumnNo() !=
+                                                       op655->VpiColumnNo()) &&
+                                                  fixOn(655, "R11V655_PORTSEL_OFF")))
+                                                sh655->second->VpiParent(r);
+                                            lawTrace(655, "§ patMemberBoundCopy655",
+                                                     "shared " +
+                                                         std::string(rawText(bsyn->sourceRange())) +
+                                                         " decl=" + std::string(declSymbol.name) +
+                                                         (named655 ? " named" : "") +
+                                                         (boundOwnerFullName.empty() ? " noowner" : ""));
+                                            return sh655->second;
+                                        }
+                                        c->VpiFile(op655->VpiFile());
+                                        c->VpiLineNo(op655->VpiLineNo());
+                                        c->VpiColumnNo(op655->VpiColumnNo());
+                                        c->VpiEndLineNo(op655->VpiEndLineNo());
+                                        c->VpiEndColumnNo(op655->VpiEndColumnNo());
+                                        c->VpiDecompile(op655->VpiDecompile());
+                                        c->VpiValue(op655->VpiValue());
+                                        // the package's own listing keeps an unsized
+                                        // literal at 64 bits; golden's copy has the
+                                        // member's width (the module listing's operand)
+                                        c->VpiSize(tagged655 && fw655 &&
+                                                           op655->VpiDecompile().find('\'') ==
+                                                               std::string_view::npos
+                                                       ? (int)fw655
+                                                       : op655->VpiSize());
+                                        c->VpiConstType(op655->VpiConstType());
+                                        if (auto* ort655 = c->Typespec()) {
+                                            c->Typespec(nullptr);
+                                            if (ort655->VpiParent() == c)
+                                                s.Erase((UHDM::ref_typespec*)ort655);
+                                        }
+                                        auto* rt655 = s.MakeRef_typespec();
+                                        rt655->VpiParent(c);
+                                        // named after a VARIABLE declaration; a port's
+                                        // and a typedef's copy is unnamed
+                                        if (named655)
+                                            rt655->VpiFullName(own655);
+                                        rt655->Actual_typespec(
+                                            const_cast<UHDM::typespec*>(mts655));
+                                        c->Typespec(rt655);
+                                        // a typedef's copy hangs under the pattern
+                                        // it was read from (golden: parent operation)
+                                        if (td655 && src655)
+                                            c->VpiParent(const_cast<UHDM::operation*>(src655));
+                                        memberBoundCopy655()[key655] = c;
+                                        if (fixOn(655, "R11V655_SHARE_OFF"))
+                                            memberBoundCopy655()[mkey655v] = c;
+                                        lawTrace(655, "§ patMemberBoundCopy655",
+                                                 std::string(rawText(bsyn->sourceRange())) + " " +
+                                                     std::string(op655->VpiDecompile()) +
+                                                     " decl=" + std::string(declSymbol.name) +
+                                                     (port655 ? " port" : "") +
+                                                     (td655 ? " typedef" : "") +
+                                                     (named655 ? " named" : "") +
+                                                     (boundOwnerFullName.empty() ? " noowner" : ""));
+                                    }
+                                    else
+                                        lawTrace(655, "§ patMemberBoundCopy655",
+                                                 "abstain " +
+                                                     std::string(rawText(bsyn->sourceRange())) +
+                                                     " " + why655);
+                                }
                         }
                         return c;
                     };

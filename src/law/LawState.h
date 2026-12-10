@@ -2215,4 +2215,15 @@ inline std::vector<UHDM::constant*>& dimFoldMade650v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 655
+// § patMemberBoundCopy655 (r11u655, R11U655_PATMEMBOUND_OFF) — the member
+// constant copy a packed range bound took, per (declaring scope, bound
+// syntax, declared name's text): the elaborated port and the net of one
+// declaration share it (TypeEmit makeTypespec writes and reads).
+inline std::map<std::tuple<const void*, const void*, const void*>, UHDM::constant*>&
+memberBoundCopy655() {
+    static std::map<std::tuple<const void*, const void*, const void*>, UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
