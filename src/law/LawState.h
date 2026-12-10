@@ -2155,4 +2155,32 @@ inline std::map<const void*, int>& enumFoldSize654() {
     return v;
 }
 
+// ---- pass 653 (tests/LAWS.md; tools/probe/r11u653repro) ----
+// § anonEnumPackedDimTs653 (r11u653, R11U653_ANONENUMDIM_OFF) — the
+// packed_array_typespec objects the law wrapped round an anonymous enum
+// with packed dimensions (TypeEmit makeTypespec records;
+// § anonEnumPackedDimVar653's makeEnumArrayVar guard reads)
+inline std::set<const void*>& anonEnumPats653() {
+    static std::set<const void*> v;
+    return v;
+}
+// ...and the slang EnumType of each (§ anonEnumDimRefCopy653 reads, ExprEmit)
+inline std::set<const void*>& anonEnumTypes653() {
+    static std::set<const void*> v;
+    return v;
+}
+// ...the enum_consts § anonEnumBasedLitValue653 valued (an elaborated
+// fold of one decompiles the Value's digits, ModuleEmit)
+inline std::set<const void*>& anonEnumLits653() {
+    static std::set<const void*> v;
+    return v;
+}
+// ...and the fresh enum_const minted for each reference SITE (file, line,
+// column, name): the elaborated clone of a reference shares the
+// definition's (§ anonEnumDimRefCopy653)
+inline std::map<std::string, void*>& anonEnumCopies653() {
+    static std::map<std::string, void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

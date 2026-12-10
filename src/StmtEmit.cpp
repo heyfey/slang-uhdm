@@ -4207,8 +4207,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             importCopyTsCollect->push_back(uts202);
                         rt->Actual_typespec(uts202);
                     }
-                    else
+                    else {
                         rt->Actual_typespec(ts);
+                        // § anonEnumPackedDimTs653 — the wrapper is parented
+                        // at the declaring block (`pats->VpiParent(pstmt)`;
+                        // golden EP ep19).
+                        if (anonEnumPats653().count(ts) && !ts->VpiParent())
+                            ts->VpiParent(b);
+                    }
                     v->Typespec(rt);
                     // § blockDeclAutomaticIsWrittenKw80, SITE 4 of 4 — the
                     // SCALAR / vector / string / class-handle / enum / struct

@@ -1378,6 +1378,9 @@ private:
     // § tdArrLocalBareVar529 (TaskFuncEmit.cpp) — the copy a typedef-named
     // subroutine or block local binds; null binds the listing object.
     UHDM::typespec* tdArrUseCopy529(const slang::ast::Symbol& v, UHDM::typespec* listing);
+    // § anonEnumDimRefCopy653 (TypeEmit.cpp) — the loc-less enum_const a
+    // reference site binds; one per site, the elaborated clone shares it.
+    UHDM::enum_const* anonEnumCopy653(const UHDM::enum_const* shared, UHDM::any* ref);
     UHDM::enum_typespec* buildEnumTs(const slang::ast::EnumType& et,
                                      const slang::syntax::SyntaxNode* enumSyn,
                                      const std::string& refFullName,

@@ -1,0 +1,7 @@
+module top(output logic [7:0] o);
+  enum logic [3:0] {SZ0 = 4'h2, SZ1 = 4'h4} sv;
+  logic [SZ1:0] arr;
+  assign sv = SZ0;
+  assign arr = '1;
+  assign o = {3'b0, arr};
+endmodule

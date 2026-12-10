@@ -11779,6 +11779,18 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
         else if (ct.isIntegral()) {
             if (ct.kind == SymbolKind::PredefinedIntegerType)
                 v = makeVar(cp, /*portBacked=*/false);
+            // § anonEnumPackedDimVar653 — a property written as an
+            // anonymous enum with a base type and packed dimensions is a
+            // packed_array_var (golden EP ep11); makeVar's arm decides.
+            if (!v && ct.kind == SymbolKind::PackedArrayType)
+                if (auto* ts653 = cp.getDeclaredType() ? cp.getDeclaredType()->getTypeSyntax()
+                                                       : nullptr;
+                    ts653 && ts653->kind == syntax::SyntaxKind::EnumType &&
+                    ts653->as<syntax::EnumTypeSyntax>().baseType &&
+                    !ts653->as<syntax::EnumTypeSyntax>().dimensions.empty() &&
+                    lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+                    lawOn(653, "R11U653_ANONENUMVAR_OFF"))
+                    v = makeVar(cp, /*portBacked=*/false);
             if (!v)
                 v = ct.isFourState() ? (UHDM::variables*)s.MakeLogic_var()
                                      : (UHDM::variables*)s.MakeBit_var();
@@ -23105,6 +23117,30 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Bind enum-value refs whose enum_const was only materialized in the
     // deferred typespec pass (anonymous enums).
     for (auto& [ref, sym] : pendingEnumRefs) {
+        // § anonEnumDimRefCopy653 — the deferred twin of the ExprEmit arm (a
+        // reference emitted before the variable's typespec built the
+        // enum): a member of an anonymous enum with packed dimensions binds
+        // a fresh loc-less enum_const parented at the reference (golden EP
+        // ep01; law at the ExprEmit arm).
+        if (auto eit = enumConstMap.find(sym);
+            eit != enumConstMap.end() &&
+            eit->second->UhdmType() == UHDM::uhdmenum_const &&
+            sym->kind == SymbolKind::EnumValue && sym->getParentScope() &&
+            anonEnumTypes653().count(&sym->getParentScope()->asSymbol()) &&
+            lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+            lawOn(653, "R11U653_ANONENUMREF_OFF")) {
+            auto* shared = (UHDM::enum_const*)eit->second;
+            std::string_view vv653 = shared->VpiValue();
+            if (vv653.rfind("INT:", 0) == 0 || vv653.rfind("UINT:", 0) == 0 ||
+                vv653.rfind("BIN:", 0) == 0 || vv653.rfind("HEX:", 0) == 0 ||
+                vv653.rfind("OCT:", 0) == 0 ||
+                // § anonEnumScalarLit653v (the ExprEmit arm's twin)
+                (vv653.rfind("SCAL:", 0) == 0 && fixOn(653, "R11V653_SCALARLIT_OFF"))) {
+                ref->Actual_group(anonEnumCopy653(shared, ref));
+                lawTrace(653, "§ anonEnumDimRefCopy653", "deferred " + std::string(sym->name));
+                continue;
+            }
+        }
         if (auto eit = enumConstMap.find(sym); eit != enumConstMap.end()) {
             ref->Actual_group(eit->second);
             continue;

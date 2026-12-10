@@ -8638,6 +8638,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
 
         // Function-local variables attach to the function's Variables.
         std::vector<UHDM::variables*> fnBlockLocalPav;
+        // § anonEnumPackedDimTs653 — each local's wrapper, parented at the
+        // local's final scope once the body is built (below)
+        std::vector<std::pair<UHDM::typespec*, UHDM::variables*>> anonEnumLocals653;
         // Which LRM production the body parsed under decides the whole local
         // model — `{ tf_item_declaration }` (the paren-less header) versus
         // `{ block_item_declaration }` (the parenthesized one):
@@ -10161,6 +10164,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 else {
                     vrt->Actual_typespec(vts);
                     deferForeignTopTs(fmv, vrt, vts);
+                    if (anonEnumPats653().count(vts) && !vts->VpiParent())
+                        anonEnumLocals653.push_back({vts, v});
                 }
                 const WrittenLife139 wlife139 = writtenLife139(fmv);
                 if (!blockLocal && !blockItems9) {
@@ -10955,6 +10960,23 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 }
         if (body)
             tf->Stmt(body);
+        // § anonEnumPackedDimTs653 — the wrapper is parented at the
+        // declaring scope (`pats->VpiParent(pstmt)`): the scope the local
+        // lands in (golden EP ep09: the function body's begin).
+        for (auto& [pt653, pv653] : anonEnumLocals653)
+            if (!pt653->VpiParent() && pv653->VpiParent()) {
+                UHDM::BaseClass* sc653 = pv653->VpiParent();
+                // § anonEnumDimInitParent653v (v11u653,
+                // R11V653_INITPARENT_OFF) — an INITIALIZED local's variable
+                // is parented at its initializing assignment, the wrapper at
+                // the scope that assignment stands in (golden v11u653 E e21
+                // function, e29 task, e32 two locals of one declaration:
+                // ^begin, where the law wrote ^assignment).
+                if (sc653->UhdmType() == UHDM::uhdmassignment && sc653->VpiParent() &&
+                    fixOn(653, "R11V653_INITPARENT_OFF"))
+                    sc653 = sc653->VpiParent();
+                pt653->VpiParent(sc653);
+            }
         // § stmtScopeTdListedOnEnclosingScope157, SITE 3 of 3 — the SUBROUTINE
         // WITH NO SYNTHESISED WRAPPER.  Surelog's "Page 983, 2017 Standard:
         // 0 or 1 Stmt" arm passes the `task`/`function` ITSELF as `pstmt`

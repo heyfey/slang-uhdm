@@ -8129,6 +8129,134 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         return pat107;
     };
     const syntax::StructUnionTypeSyntax* anonAgg107 = nullptr;
+    // § anonEnumPackedDimTs653 — AN ANONYMOUS ENUM WRITTEN WITH PACKED
+    // DIMENSIONS AFTER ITS MEMBERS (`enum logic [7:0] {A, B} [1:0] e;`, LRM
+    // A.2.2.1) IS A packed_array_typespec OVER THE ENUM, NOT A logic_typespec.
+    //
+    // Surelog v1.96 (commit d4eaa7bc8e, test EnumPackedDim) reads the
+    // dimensions after the LAST Enum_name_declaration
+    // (`src/DesignCompile/CompileType.cpp:1364-1373`) and wraps the
+    // enum_typespec (:1524-1535):
+    //
+    //   packed_array_typespec   <- populateCoreMembers(type, type): `type`
+    //   |                          is the FIRST Enum_name_declaration (the
+    //   |                          base type was stepped over), so the span
+    //   |                          is the first member `A` (`B = 8'h3c`
+    //   |                          with its value)
+    //   |vpiRange (one per written dimension, compileRanges)
+    //   |vpiElemTypespec -> ref_typespec (unnamed) -> the enum_typespec the
+    //                       dimensionless enum is (unlocated)
+    //
+    // The gates, each measured on tools/probe/r11u653repro grid EP (CLAUSES):
+    //   * the written type IS the EnumTypeSyntax and carries dimensions
+    //     (ep01 against ep02, the same enum without them);
+    //   * the declared type is a packed array whose leaf is the enum.
+    // `R11U653_ANONENUMDIM_OFF=1` drops the law.
+    auto anonEnumDim653 = [&](const syntax::SyntaxNode* tsyn653,
+                              const DeclaredType* dt653) -> bool {
+        if (!tsyn653 || !dt653 || tsyn653->kind != syntax::SyntaxKind::EnumType)
+            return false;
+        // Abstains on a port (golden parents the wrapper at the port, which
+        // this builder cannot reach: EP ep06, a residue).
+        if (portCtx)
+            return false;
+        if (auto* ds653 = declSymbol.getSyntax(); ds653 && ds653->parent &&
+            (ds653->parent->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+             ds653->parent->kind == syntax::SyntaxKind::PortDeclaration))
+            return false;
+        // Abstains on a function's return (golden keeps the return's
+        // logic_var at the keyword, no wrapper reached: EP ep27, a residue).
+        if (declSymbol.kind == SymbolKind::Variable &&
+            declSymbol.as<VariableSymbol>().flags.has(VariableFlags::CompilerGenerated))
+            return false;
+        // § anonEnumDimArgAbstain653v (v11u653, R11V653_DIMARG_OFF) —
+        // abstains on a subroutine's formal argument: golden spans the
+        // wrapper from the `enum` keyword and parents it at the io_decl
+        // (v11u653 E e20 function, e31 task), where the law wrote the first
+        // member's span with no parent (a key beyond golden and base).
+        if (declSymbol.kind == SymbolKind::FormalArgument &&
+            fixOn(653, "R11V653_DIMARG_OFF"))
+            return false;
+        // § anonEnumDimFnBlock653v (v11u653, R11V653_FNBLOCK_OFF) — abstains
+        // on a local of a block statement (`begin ... end`, named or not)
+        // inside a function: the elaborated fold of a call to the function
+        // (§ evalFuncFoldRetTs497's typing) clones the local's typespec where
+        // golden types the folded constant by the function's return type
+        // (v11u653 E e30, e34, e35); with the wrapper the clone carried
+        // thirteen objects beyond golden where the base's carried one.
+        if (fixOn(653, "R11V653_FNBLOCK_OFF"))
+            if (auto* ps653v = declSymbol.getParentScope();
+                ps653v && ps653v->asSymbol().kind == SymbolKind::StatementBlock)
+                for (auto* up653v = ps653v->asSymbol().getParentScope(); up653v;
+                     up653v = up653v->asSymbol().getParentScope()) {
+                    auto& us653v = up653v->asSymbol();
+                    if (us653v.kind == SymbolKind::Subroutine) {
+                        if (us653v.as<SubroutineSymbol>().subroutineKind ==
+                            SubroutineKind::Function)
+                            return false;
+                        break;
+                    }
+                    if (us653v.kind != SymbolKind::StatementBlock)
+                        break;
+                }
+        // Abstains on a typedef (golden keeps the enum_typespec named by
+        // the typedef, with an empty constant for the dimension: EP ep08,
+        // a residue).
+        if (tsyn653->parent && tsyn653->parent->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return false;
+        auto& es653 = tsyn653->as<syntax::EnumTypeSyntax>();
+        if (es653.dimensions.empty() || es653.members.empty())
+            return false;
+        // A written base type: without one golden spans the wrapper over
+        // more than the first member, a span not decoded (EP ep03, ep31,
+        // ep32: residues).
+        if (!es653.baseType)
+            return false;
+        const Type* t653 = &dt653->getType().getCanonicalType();
+        if (t653->kind != SymbolKind::PackedArrayType)
+            return false;
+        while (t653->kind == SymbolKind::PackedArrayType)
+            t653 = &t653->as<PackedArrayType>().elementType.getCanonicalType();
+        if (t653->kind != SymbolKind::EnumType)
+            return false;
+        return lawOn(653, "R11U653_ANONENUMDIM_OFF");
+    };
+    auto wrapAnonEnumDim653 = [&](const syntax::EnumTypeSyntax& es653,
+                                  const DeclaredType& dt653,
+                                  UHDM::typespec* lts653,
+                                  UHDM::VectorOfrange* rv653) -> UHDM::typespec* {
+        const Type* t653 = &dt653.getType().getCanonicalType();
+        while (t653->kind == SymbolKind::PackedArrayType)
+            t653 = &t653->as<PackedArrayType>().elementType.getCanonicalType();
+        auto* pat653 = s.MakePacked_array_typespec();
+        setLoc(pat653, es653.members[0]->sourceRange());
+        // § anonEnumDimNamedBase653v (v11u653, R11V653_NAMEDBASE_OFF) — the
+        // law requires a written base, so the implicit bare base ref is never
+        // golden's here; with a base written as a typedef name
+        // (`enum nib_t {..} [1:0] v;`) buildEnumTs's typedef-clone arm binds
+        // the base and the implicit arm then REPLACED it with a bare ref,
+        // orphaning the clone's ref (golden v11u653 E e23: one base ref to
+        // the typedef's clone; pair e36, a keyword base, is unmoved).
+        auto* en653 = buildEnumTs(t653->as<EnumType>(), &es653, "",
+                                  /*implicitBaseRef=*/!fixOn(653, "R11V653_NAMEDBASE_OFF"));
+        if (rv653) {
+            for (auto* r653 : *rv653)
+                r653->VpiParent(pat653);
+            pat653->Ranges(rv653);
+        }
+        auto* er653 = s.MakeRef_typespec();
+        er653->VpiParent(pat653);
+        er653->Actual_typespec(en653);
+        pat653->Elem_typespec(er653);
+        // The logic_typespec the dims arm built carried only the span and
+        // the ranges; nothing else reaches it.
+        s.Erase(lts653);
+        anonEnumPats653().insert(pat653);
+        anonEnumTypes653().insert(t653);
+        lawTrace(653, "§ anonEnumPackedDimTs653", std::string(declSymbol.name));
+        return pat653;
+    };
+    const syntax::EnumTypeSyntax* anonEnum653 = nullptr;
     SourceRange implicitArgInner155 = SourceRange::NoLocation;
     // § genClsNoDefRangeSyntax436 (R11U436_NODEFRANGE_OFF; cases
     // tools/probe/r11u436repro/cases/DL; sv-tests hdlconvertor p334) — in the
@@ -8377,6 +8505,12 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         else if (tsyn && anonAggDim107(tsyn, declared)) {
             dimSyns = &tsyn->as<syntax::StructUnionTypeSyntax>().dimensions;
             anonAgg107 = &tsyn->as<syntax::StructUnionTypeSyntax>();
+        }
+        // § anonEnumPackedDimTs653 — the anonymous enum's dimensions, the
+        // same bound builder, wrapped below.
+        else if (tsyn && anonEnumDim653(tsyn, declared)) {
+            dimSyns = &tsyn->as<syntax::EnumTypeSyntax>().dimensions;
+            anonEnum653 = &tsyn->as<syntax::EnumTypeSyntax>();
         }
         else if (tsyn && tsyn->kind == syntax::SyntaxKind::ImplicitType) {
             auto& its = tsyn->as<syntax::ImplicitTypeSyntax>();
@@ -12362,6 +12496,8 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 // § anonPackedAggDimTs107 — the ranges move to the wrapper.
                 if (anonAgg107)
                     return wrapAnonAggDim107(*anonAgg107, *declared, ts0, ranges);
+                if (anonEnum653)
+                    return wrapAnonEnumDim653(*anonEnum653, *declared, ts0, ranges);
                 ts->Ranges(ranges);
             }
             else {
@@ -12386,6 +12522,39 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
     // NET through elaboration (vlogUnresolvedLogicNet).
     if (vlogUnresolvedLogicNet(internal))
         return nullptr;
+    // § anonEnumPackedDimVar653 — a VARIABLE (not a port) written as an
+    // anonymous enum with packed dimensions (§ anonEnumPackedDimTs653's
+    // typespec) is a packed_array_var: Surelog's makeVar_ dispatches on the
+    // typespec kind (ElaborationStep.cpp, the `packed_array_typespec` arm),
+    // with no element and no range of its own; the typespec carries them.
+    // Golden grid EP: module variable ep01, package variable ep10, class
+    // property ep11 against ep02 (the dimensionless enum stays enum_var).
+    // A port stays a net (ep06); a subroutine or block local is a logic_var
+    // (ep09, ep19: makeEnumArrayVar's guard below).
+    // `R11U653_ANONENUMVAR_OFF=1` drops it.
+    if (!portBacked &&
+        (internal.kind == SymbolKind::Variable ||
+         internal.kind == SymbolKind::ClassProperty) &&
+        ct.kind == SymbolKind::PackedArrayType)
+        if (auto* tsyn653 = declared->getTypeSyntax();
+            tsyn653 && tsyn653->kind == syntax::SyntaxKind::EnumType &&
+            !tsyn653->as<syntax::EnumTypeSyntax>().dimensions.empty() &&
+            !tsyn653->as<syntax::EnumTypeSyntax>().members.empty() &&
+            // a written base type: `enum {A, B} [1:0] e;` stays a logic_net
+            // (golden ep03 against ep01)
+            tsyn653->as<syntax::EnumTypeSyntax>().baseType) {
+            const Type* lf653 = &ct;
+            while (lf653->kind == SymbolKind::PackedArrayType)
+                lf653 = &lf653->as<PackedArrayType>().elementType.getCanonicalType();
+            if (lf653->kind == SymbolKind::EnumType &&
+                lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+                lawOn(653, "R11U653_ANONENUMVAR_OFF")) {
+                lawTrace(653, "§ anonEnumPackedDimVar653", std::string(internal.name));
+                auto* v = s.MakePacked_array_var();
+                v->VpiVisibility(1);
+                return v;
+            }
+        }
     // § tpPackedArrayTsVarInit110 — the declaration § tpPackedArrayTsVar108
     // (emitTypeParamArrayVar) REFUSES because its fenced caller `continue`s
     // past the initializer — an INITIALISED body declaration (`rt_t x =
@@ -14409,6 +14578,42 @@ static bool inClassScope580(const slang::ast::Symbol& sym) {
 
 // Shared enum_typespec builder: base typespec (when the syntax declares
 // one) + enum constants with Surelog value encodings.
+// § anonEnumDimRefCopy653 (r11u653, R11U653_ANONENUMREF_OFF; the law at
+// the ExprEmit arm) — UhdmWriter's lateBinding mints the constant once,
+// on the DEFINITION's reference; the elaborated cont_assign is a clone
+// whose reference keeps that actual (golden EP ep25: one copy for the
+// def and elab views of `e[0] == B`).  So one copy per reference site.
+UHDM::enum_const* UhdmExporter::anonEnumCopy653(const UHDM::enum_const* shared,
+                                                UHDM::any* ref) {
+    std::string k653;
+    if (ref->VpiLineNo() > 0)
+        k653 = std::string(ref->VpiFile()) + ":" + std::to_string(ref->VpiLineNo()) + ":" +
+               std::to_string(ref->VpiColumnNo()) + ":" + std::string(shared->VpiName());
+    if (!k653.empty())
+        if (auto it = anonEnumCopies653().find(k653); it != anonEnumCopies653().end())
+            return (UHDM::enum_const*)it->second;
+    auto* ec = s.MakeEnum_const();
+    ec->VpiName(shared->VpiName());
+    std::string_view vv653 = shared->VpiValue();
+    ec->VpiValue(std::string(vv653));
+    // the Value's decompiledValue (Value.cpp:1881): the digits of a number,
+    // `<size>'b<digits>` of a string-held binary (golden EP ep36 `4'b10x0`)
+    std::string dg653(vv653.substr(vv653.find(':') + 1));
+    const char* b653 = vv653.rfind("BIN:", 0) == 0   ? "'b"
+                       : vv653.rfind("HEX:", 0) == 0 ? "'h"
+                       : vv653.rfind("OCT:", 0) == 0 ? "'o"
+                                                     : nullptr;
+    if (b653)
+        dg653 = (shared->VpiSize() > 0 ? std::to_string(shared->VpiSize()) : std::string()) +
+                b653 + dg653;
+    ec->VpiDecompile(dg653);
+    ec->VpiSize(shared->VpiSize());
+    ec->VpiParent(ref);
+    if (!k653.empty())
+        anonEnumCopies653()[k653] = ec;
+    return ec;
+}
+
 UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                                                const syntax::SyntaxNode* enumSyn,
                                                const std::string& refFullName,
@@ -15021,6 +15226,32 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
     bool unitEnum9 = false;
     if (auto* usc9 = et.getParentScope())
         unitEnum9 = usc9->asSymbol().kind == SymbolKind::CompilationUnit;
+    // § anonEnumBasedLitValue653 — the INLINE enum (no typedef: the
+    // declaration's own `enum ... {..} x;`) is compiled by
+    // CompileType.cpp:1452 `m_exprBuilder.evalExpr`, whose slIntConst arm
+    // (ExprBuilder.cpp:451-519) turns a based literal into a number: a
+    // SIZED one `UINT:<value>` at its size, an UNSIZED one `INT:<value>`
+    // with no size; x/z digits and hex wider than 64 bits stay strings.
+    // A typedef enum (module, package, $unit) keeps the literal's own
+    // encoding (golden AV av02 / av03 / av11 against av01).
+    bool inlineEnum653 = false;
+    // § anonEnumUnitInline653v (v11u653, R11V653_UNITINLINE_OFF) — an inline
+    // enum of a `$unit` declaration is evaluated too (golden v11u653 L l15
+    // `enum logic [7:0] {U0 = 8'h3c, U1} uv;` at `$unit`: UINT:60); the
+    // `$unit` TYPEDEF keeps the literal (av11), which the typedef walk below
+    // decides.
+    if (auto* esyn653 = et.getSyntax();
+        esyn653 && (!unitEnum9 || fixOn(653, "R11V653_UNITINLINE_OFF"))) {
+        inlineEnum653 = true;
+        for (const syntax::SyntaxNode* pp653 = esyn653->parent; pp653; pp653 = pp653->parent) {
+            if (pp653->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                inlineEnum653 = false;
+                break;
+            }
+            if (!syntax::DataTypeSyntax::isKind(pp653->kind))
+                break;
+        }
+    }
     // § enumRangedMemberSurelogVal412 (r11u412, R11U412_ENUMRANGED_OFF;
     // cases tools/probe/r11u412repro/cases/ER; sv-tests
     // chapter-6/6.19.2--enum_sequence.sv, _range) — Surelog's enum compile
@@ -15791,6 +16022,48 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                             // (MultirangesStartNotFromZero), not DEC.
                             value = "INT:" + digits;
                             break;
+                    }
+                    // § anonEnumBasedLitValue653 (see the note above the
+                    // loop): the inline enum's evaluated value.
+                    if (inlineEnum653) {
+                        SVInt lv653 = lit.as<IntegerLiteral>().getValue();
+                        if (!lv653.hasUnknown() && lv653.getBitWidth() <= 64 &&
+                            lawOn(653, "R11U653_ANONENUMLIT_OFF")) {
+                            lv653.setSigned(false);
+                            if (auto u653 = lv653.as<uint64_t>()) {
+                                // § anonEnumScalarLit653v (v11u653,
+                                // R11V653_SCALARLIT_OFF) — the scalar tokens
+                                // `1'b0` `1'b1` `'b0` `'b1` (either case of
+                                // b) are their own lexer tokens, which
+                                // ExprBuilder.cpp:619-653 values
+                                // Value::Type::Scalar: SCAL:<digit>, at size
+                                // 1 written, with no size unsized.  Golden
+                                // v11u653 L l03, l36, l37 (sized) and l34,
+                                // l40 (unsized) against l33 `1'h1` (UINT:1).
+                                const std::string rw653v = rawText(lit.sourceRange);
+                                const bool scal653v =
+                                    (rw653v == "1'b0" || rw653v == "1'b1" || rw653v == "1'B0" ||
+                                     rw653v == "1'B1" || rw653v == "'b0" || rw653v == "'b1" ||
+                                     rw653v == "'B0" || rw653v == "'B1") &&
+                                    fixOn(653, "R11V653_SCALARLIT_OFF");
+                                if (scal653v) {
+                                    value = "SCAL:" + std::to_string(*u653);
+                                    if (tick == 0)
+                                        ec->VpiSize(0);
+                                    lawTrace(653, "§ anonEnumScalarLit653v",
+                                             std::string(ev.name) + " " + value);
+                                }
+                                else if (tick == 0) {
+                                    value = "INT:" + std::to_string(*u653);
+                                    ec->VpiSize(0);
+                                }
+                                else
+                                    value = "UINT:" + std::to_string(*u653);
+                                anonEnumLits653().insert(ec);
+                                lawTrace(653, "§ anonEnumBasedLitValue653",
+                                         std::string(ev.name) + " " + value);
+                            }
+                        }
                     }
                 }
                 else {
@@ -41889,6 +42162,13 @@ UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
                                                        UHDM::BaseClass* parent) {
     if (!ts || ts->UhdmType() != UHDM::uhdmpacked_array_typespec)
         return nullptr;
+    // § anonEnumPackedDimVar653 — a subroutine or block local written as an
+    // anonymous enum with packed dimensions is a logic_var over the
+    // packed_array_typespec (golden EP ep09, ep19), not this element form.
+    if (anonEnumPats653().count(ts) && lawOn(653, "R11U653_ANONENUMVAR_OFF")) {
+        lawTrace(653, "§ anonEnumPackedDimVar653", "local " + fullName);
+        return nullptr;
+    }
     auto* pat = (UHDM::packed_array_typespec*)ts;
     UHDM::typespec* elemTs = nullptr;
     if (auto* ert = pat->Elem_typespec())

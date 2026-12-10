@@ -489,8 +489,8 @@ EnumConstElab,default,CMP_EQUAL,,,equal
 EnumConstElab,testflags,CMP_EQUAL,,,equal
 EnumImplicitVal,default,CMP_EQUAL,,,equal
 EnumImplicitVal,testflags,CMP_EQUAL,,,equal
-EnumPackedDim,default,CMP_NOTEQUAL,decompile:,,
-EnumPackedDim,testflags,CMP_NOTEQUAL,decompile:,,
+EnumPackedDim,default,CMP_EQUAL,,,equal
+EnumPackedDim,testflags,CMP_EQUAL,,,equal
 EnumParenType,default,SLANG_REJECT,third_party/Surelog/tests/EnumParenType/dut.sv:9:20: error: expected a declaration name,,
 EnumParenType,testflags,SLANG_REJECT,third_party/Surelog/tests/EnumParenType/dut.sv:9:20: error: expected a declaration name,,
 EnumRangedMembers,default,CMP_EQUAL,,,equal

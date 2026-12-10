@@ -59222,6 +59222,22 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
         rt->VpiParent(v);
         rt->Actual_typespec(ts);
         v->Typespec(rt);
+        // § anonEnumPackedDimTs653 — compileTypespec parents the wrapper at
+        // the declaration it compiles (`pats->VpiParent(pstmt)`): golden EP
+        // ep10, the package variable in both package views.
+        // The package's stamp lands on the enum's BASE typespec, not on the
+        // wrapper (golden EP ep10).
+        if (anonEnumPats653().count(ts)) {
+            if (!ts->VpiParent())
+                ts->VpiParent(v);
+            if (stampTsInstance && !pkgVarNoInst560())
+                if (auto* er653 = ((UHDM::packed_array_typespec*)ts)->Elem_typespec())
+                    if (auto* en653 = er653->Actual_typespec();
+                        en653 && en653->UhdmType() == UHDM::uhdmenum_typespec)
+                        if (auto* br653 = ((UHDM::enum_typespec*)en653)->Base_typespec())
+                            if (auto* b653 = br653->Actual_typespec(); b653 && !b653->Instance())
+                                b653->Instance(up);
+        }
         // A package-scope declaration's typespec is resolved in the package's
         // own scope, so it carries vpiInstance = the package — the same stamp
         // emitTaskFuncs already puts on a package subroutine's typespecs.

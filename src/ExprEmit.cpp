@@ -42565,6 +42565,48 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ec->VpiParent(ref);
                     ref->Actual_group(ec);
                 }
+                // § anonEnumDimRefCopy653 — a reference to a member of an
+                // anonymous enum written with packed dimensions
+                // (§ anonEnumPackedDimTs653) binds a FRESH loc-less
+                // enum_const parented at the reference: UhdmWriter's
+                // lateBinding (UhdmWriter.cpp:3994-4060) finds the name in
+                // no typedef and in no enum_var's enum_typespec (the
+                // variable is a packed_array_var now), so it mints the
+                // constant from the module's value map: name, value, size,
+                // and the Value's decimal decompile.  Golden EP ep01 (A,
+                // B), EnumPackedDim (`B = 8'h3c`: UINT:60, decompile 60);
+                // the dimensionless enum binds the located constant (ep02).
+                // A string-held value (x/z digits) decompiles
+                // `<size>'b<digits>` (ep36).  Abstains for any other value
+                // kind (a string, a real).
+                // `R11U653_ANONENUMREF_OFF=1` drops it.
+                else if (auto eit = enumConstMap.find(&nv.symbol);
+                         eit != enumConstMap.end() &&
+                         eit->second->UhdmType() == UHDM::uhdmenum_const &&
+                         nv.symbol.kind == SymbolKind::EnumValue &&
+                         nv.symbol.getParentScope() &&
+                         anonEnumTypes653().count(&nv.symbol.getParentScope()->asSymbol()) &&
+                         [&] {
+                             std::string_view v653 =
+                                 ((UHDM::enum_const*)eit->second)->VpiValue();
+                             return v653.rfind("INT:", 0) == 0 || v653.rfind("UINT:", 0) == 0 ||
+                                    v653.rfind("BIN:", 0) == 0 || v653.rfind("HEX:", 0) == 0 ||
+                                    v653.rfind("OCT:", 0) == 0 ||
+                                    // § anonEnumScalarLit653v — a scalar
+                                    // member binds its fresh copy too (golden
+                                    // v11u653 L l36: SCAL:1, decompile 1)
+                                    (v653.rfind("SCAL:", 0) == 0 &&
+                                     fixOn(653, "R11V653_SCALARLIT_OFF"));
+                         }() &&
+                         lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+                         lawOn(653, "R11U653_ANONENUMREF_OFF")) {
+                    auto* shared = (UHDM::enum_const*)eit->second;
+                    // the site key needs the reference's location now
+                    if (ref->VpiLineNo() <= 0)
+                        setLoc(ref, nv.sourceRange);
+                    ref->Actual_group(anonEnumCopy653(shared, ref));
+                    lawTrace(653, "§ anonEnumDimRefCopy653", std::string(nv.symbol.name));
+                }
                 else if (auto eit = enumConstMap.find(&nv.symbol); eit != enumConstMap.end())
                     ref->Actual_group(eit->second);
                 else if (auto uit = unitParamMap.find(&nv.symbol);

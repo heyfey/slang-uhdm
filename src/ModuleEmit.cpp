@@ -56807,6 +56807,35 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § caSelLhsEnumRhsFold653 — a module's continuous assignment whose
+        // left side is NOT a whole name (a bit-, part- or indexed select, a
+        // concatenation) and whose whole right side is an unqualified enum
+        // member is a FRESH cell in the elaborated module: Surelog's
+        // writeCont_assign reduces the right side to the member's constant
+        // and clones the cell around it (the Lhs cloned with it), as it does
+        // for a whole-name Lhs; ours shared the definition's cell (golden
+        // grid SF: sf02-sf05, sf07-sf10, sf12, sf14-sf17 against sf13, a
+        // signal right side that shares).  The fold constant is the
+        // member's value at the member's own size: no Lhs width adjust (sf03
+        // `w[3:0] = B` keeps size 2), the decimal decompile of an INT/UINT
+        // value, the written one of a based value (sf02 8'h3c, sf04 2'b01).
+        // Abstains: a package-qualified member (sf06, golden shares the
+        // definition's cell), an interface (sf18), a generate block (sf11,
+        // not this function).  `R11U653_SELENUMFOLD_OFF=1` drops it.
+        const bool selEnumFold653 =
+            topView && enumRhs &&
+            stripImplicitConv(ae.left()).kind != ExpressionKind::NamedValue && m &&
+            m->UhdmType() == UHDM::uhdmmodule_inst &&
+            casym.getParentScope() == (const Scope*)&body &&
+            rawText(stripImplicitConv(ae.right()).sourceRange).find("::") ==
+                std::string::npos &&
+            // the member's listed constant: by symbol, or by declaration
+            // site for a child instance's own typedef (fold below)
+            (enumConstMap.count(enumRhs) ||
+             (enumRhs->getSyntax() && enumConstSite62.count(enumRhs->getSyntax()))) &&
+            lawOn(653, "R11U653_SELENUMFOLD_OFF");
+        if (selEnumFold653)
+            lawTrace(653, "§ caSelLhsEnumRhsFold653", prefix + " " + std::string(enumRhs->name));
         // A select of a PACKAGE parameter (pkg::A[0]) folds in the elab view
         // to a BIN constant anchored at the param init's first char.
         const ParameterSymbol* pkgParamSel = nullptr;
@@ -59549,6 +59578,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
+              !selEnumFold653 &&
               !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
               !modParamSel520 && !modParamOp520) ||
              (plainLhs &&
@@ -59959,8 +59989,22 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
         }
         if (enumRhs && (topView || pkgEnumRhs)) {
-            if (auto eit = enumConstMap.find(enumRhs); eit != enumConstMap.end()) {
-                auto* src = (UHDM::enum_const*)eit->second;
+            // § caSelLhsEnumRhsFold653 — in a CHILD instance the member of
+            // the definition's own `typedef enum` is a symbol of that
+            // instance's body, which the symbol-keyed map does not hold;
+            // the declaration site does (§ defBodyTypedefSiteShare62's key):
+            // golden SF sf12 folds in both instances.
+            UHDM::any* ec653 = nullptr;
+            if (auto eit = enumConstMap.find(enumRhs); eit != enumConstMap.end())
+                ec653 = eit->second;
+            else if (selEnumFold653)
+                if (auto* es653 = enumRhs->getSyntax())
+                    if (auto sit653 = enumConstSite62.find(es653);
+                        sit653 != enumConstSite62.end() && sit653->second &&
+                        sit653->second->UhdmType() == UHDM::uhdmenum_const)
+                        ec653 = sit653->second;
+            if (ec653) {
+                auto* src = (UHDM::enum_const*)ec653;
                 auto* c = s.MakeConstant();
                 c->VpiParent(ca);
                 c->VpiSize(src->VpiSize());
@@ -59992,6 +60036,24 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // XDEBUGVER_NO). Other bases keep the source decompile.
                 else if (v.rfind("INT:", 0) == 0)
                     c->VpiDecompile(v.substr(4));
+                // § caSelLhsEnumRhsFold653 — the Value's decimal decompile
+                // of a UINT member too (EnumPackedDim `B = 8'h3c`: 60).
+                else if (selEnumFold653 && v.rfind("UINT:", 0) == 0)
+                    c->VpiDecompile(v.substr(5));
+                // § anonEnumBasedLitValue653 — the elaborated fold of an
+                // inline enum's based member reads the evaluated Value, so
+                // it decompiles the digits (golden AV av01 `A = 8'h3c`: 60,
+                // av06 `B = 4'h1`: 1).
+                else if (v.rfind("UINT:", 0) == 0 && anonEnumLits653().count(src) &&
+                         lawOn(653, "R11U653_ANONENUMLIT_OFF"))
+                    c->VpiDecompile(v.substr(5));
+                // § anonEnumScalarLit653v (v11u653, R11V653_SCALARLIT_OFF) —
+                // the fold of a scalar member (`1'b1`, `'b0`) decompiles its
+                // digit too (golden v11u653 L l36, l40: `1`, `0`).
+                else if (v.rfind("SCAL:", 0) == 0 && anonEnumLits653().count(src) &&
+                         lawOn(653, "R11U653_ANONENUMLIT_OFF") &&
+                         fixOn(653, "R11V653_SCALARLIT_OFF"))
+                    c->VpiDecompile(v.substr(5));
                 else
                     c->VpiDecompile(src->VpiDecompile());
                 if (aliasEnumLhs) {
@@ -60011,7 +60073,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // AnonEnumRanged, where the enum_const itself is 64 wide);
                 // ours copied the enum_const's 64.  A package member's fold
                 // (pkgEnumRhs, shared across views) abstains.
-                else if (!pkgEnumRhs && ae.left().type &&
+                else if (!pkgEnumRhs && !selEnumFold653 && ae.left().type &&
                          ae.left().type->isIntegral() &&
                          (int64_t)ae.left().type->getBitWidth() != src->VpiSize() &&
                          lawOn(550, "R11U550_ENUMFOLDW_OFF")) {
@@ -60028,6 +60090,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     c->VpiConstType(vpiDecConst);
                 else if (v.rfind("INT:", 0) == 0)
                     c->VpiConstType(vpiIntConst);
+                // § anonEnumScalarLit653v — a SCAL fold is a vpiScalar
+                // constant (golden v11u653 L l36: vpiConstType 17).
+                else if (v.rfind("SCAL:", 0) == 0 && fixOn(653, "R11V653_SCALARLIT_OFF"))
+                    c->VpiConstType(vpiScalar);
                 else
                     c->VpiConstType(vpiUIntConst);
                 rhs = c;
@@ -64963,8 +65029,79 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         (int)defRhsOp139, (int)elabFound139,
                         (int)(lhsMapP139 != &lhsMap));
         }
-        if (auto* l = emitExpr(ae.left(), ca, prefix, *lhsMapP139))
+        if (auto* l = emitExpr(ae.left(), ca, prefix, *lhsMapP139)) {
             ca->Lhs((UHDM::expr*)l);
+            // § caSelLhsEnumRhsFold653 — the cloned Lhs: UHDM's clone
+            // parents a part select's bounds (and an indexed one's base and
+            // width) at the select, which the definition's leaves unparented
+            // (golden SF sf02, sf08).
+            if (selEnumFold653) {
+                auto par653 = [&](UHDM::any* x) {
+                    if (x && !x->VpiParent())
+                        x->VpiParent(l);
+                };
+                if (l->UhdmType() == UHDM::uhdmpart_select) {
+                    par653(((UHDM::part_select*)l)->Left_range());
+                    par653(((UHDM::part_select*)l)->Right_range());
+                }
+                else if (l->UhdmType() == UHDM::uhdmindexed_part_select) {
+                    par653(((UHDM::indexed_part_select*)l)->Base_expr());
+                    par653(((UHDM::indexed_part_select*)l)->Width_expr());
+                }
+                // § caSelLhsBoundsDeep653v (v11u653, R11V653_SELBOUNDDEEP_OFF)
+                // — the clone parents the bounds of EVERY part select of the
+                // Lhs, not only of a top-level one: a select under a
+                // var_select (`mm[1][3:2]`), a concatenation (`{bus[1:0]}`,
+                // `{bus[5 -: 2], bus[1:0]}`), a hier_path (`u.r[1:0]`), an
+                // element of an unpacked array (`ua[1][1:0]`).  Golden
+                // v11u653 F f05, f07, f31, f39, f40, f41: the bounds are
+                // parented at their part_select; the law left them
+                // parentless (one object per bound beyond golden and base).
+                else if (fixOn(653, "R11V653_SELBOUNDDEEP_OFF")) {
+                    std::function<void(UHDM::any*)> deep653v = [&](UHDM::any* x) {
+                        if (!x)
+                            return;
+                        switch (x->UhdmType()) {
+                            case UHDM::uhdmpart_select: {
+                                auto* ps = (UHDM::part_select*)x;
+                                if (auto* lr = ps->Left_range(); lr && !lr->VpiParent())
+                                    lr->VpiParent(ps);
+                                if (auto* rr = ps->Right_range(); rr && !rr->VpiParent())
+                                    rr->VpiParent(ps);
+                                break;
+                            }
+                            case UHDM::uhdmindexed_part_select: {
+                                auto* ip = (UHDM::indexed_part_select*)x;
+                                if (auto* b = ip->Base_expr(); b && !b->VpiParent())
+                                    b->VpiParent(ip);
+                                if (auto* w = ip->Width_expr(); w && !w->VpiParent())
+                                    w->VpiParent(ip);
+                                break;
+                            }
+                            case UHDM::uhdmoperation:
+                                if (auto* ops = ((UHDM::operation*)x)->Operands())
+                                    for (auto* o : *ops)
+                                        deep653v(o);
+                                break;
+                            case UHDM::uhdmvar_select:
+                                if (auto* es = ((UHDM::var_select*)x)->Exprs())
+                                    for (auto* e : *es)
+                                        deep653v(e);
+                                break;
+                            case UHDM::uhdmhier_path:
+                                if (auto* pe = ((UHDM::hier_path*)x)->Path_elems())
+                                    for (auto* e : *pe)
+                                        deep653v(e);
+                                break;
+                            default:
+                                break;
+                        }
+                    };
+                    deep653v(l);
+                    lawTrace(653, "§ caSelLhsBoundsDeep653v", prefix);
+                }
+            }
+        }
         elabContAssignLhs = false;
         elabLhsReelab = false;
         inLhs = false;
