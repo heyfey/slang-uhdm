@@ -1887,6 +1887,31 @@ inline std::map<const UHDM::typespec*, UHDM::typespec*>& tpBoundCopy620() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 647
+// § tpPkgAggCopyBare647 (r11u647; ModuleEmit.cpp pkgAggSiteCopy647) — the
+// nets bound to a package struct / union listing that the law copies, by
+// full name: true when no continuous assignment writes the net whole (the
+// net parents its copy).  The copy is minted once the module's nets are
+// listed, so a net that is not listed mints none.
+inline std::map<std::string, bool>& pkgAggNets647() {
+    static std::map<std::string, bool> v;
+    return v;
+}
+// § elabHpMidOpIdxSel647 (r11u647; ExprEmit.cpp) — each bit_select the law
+// minted with its operator index: the --elabuhdm elaborator replaces the
+// index by its folded value and the old operation, unreached, leaves the
+// file before the save (hpOpIdxOrphans647, uhdm_main.cpp).
+inline std::vector<std::pair<const UHDM::any*, const UHDM::any*>>& hpOpIdx647() {
+    static std::vector<std::pair<const UHDM::any*, const UHDM::any*>> v;
+    return v;
+}
+// ... and the constants that stood before the elaborator ran (uhdm_main.cpp):
+// a constant the elaborator's evaluation of such an index minted is not one.
+inline std::set<const void*>& hpOpIdxPre647() {
+    static std::set<const void*> v;
+    return v;
+}
+
 // ---------------------------------------------------------------- pass 622
 // § connIpsBoundParamValue622 (r11u622, R11U622_CONNIPSBOUND_OFF), and the
 // left-side reach of § childLoopCaLhsWindow622 / § loopCaLhsSelIdxFold622:

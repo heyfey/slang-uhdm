@@ -22171,6 +22171,77 @@ static bool hcKeepKind518(const UHDM::any* o) {
     }
 }
 
+// § tpPkgAggCopyBare647 (ParamEmit.cpp, r11u647): the deep copy and its gate.
+UHDM::typespec* pkgAggCopy647(UHDM::Serializer& s, const UHDM::typespec* src,
+                              UHDM::any* parent);
+bool pkgAggRenames647(const UHDM::typespec* t, int depth);
+
+// § tpPkgAggCopyBare647 (r11u647, R11U647_PKGAGGCOPY_OFF) — A NET OR PORT
+// TYPED BY A TYPE PARAMETER THAT A NAMED OVERRIDE BINDS TO A PACKAGE STRUCT
+// OR UNION WRITTEN WITH ITS BODY HOLDS ITS OWN DEEP COPY of the package's
+// object, in which every package SCALAR typedef the copy reaches reads the
+// bare name it had before UhdmWriter qualified the listing.  Surelog v1.96
+// (CompileType.cpp bindInstanceTypeParam) clones the bound typespec at every
+// declaration it compiles with the parameter's name (UHDM clone_tree: the
+// member's Typedef_alias target is copied too); tpPkgBoundTs620 shares the
+// listing object there, which reads as golden's copy only when nothing in it
+// is renamed.  Golden PK pk03 (`typedef logic [1:0] w_t; typedef struct
+// packed { w_t a; ... } s_t;`, `.T(pk::s_t)`): four copies, one per net and
+// port; `ref_typespec (work@dut.u.i.pk::s_t.a.w_t)` -> `logic_typespec
+// (w_t)`, vpiInstance pk, where ours read the listing `pk::w_t`.  A net's
+// copy is parented at the net, unless a continuous assignment writes the net
+// whole (pass 637's rule for the module clone, tpAggCloneCaUnparented637:
+// pk17 against pk03's `o`, pk20, pk21); a port's is unparented.  The type
+// parameter itself keeps the listing (golden pk03 `type_parameter T` ->
+// `pk::s_t` parented at the package).  Clauses: tools/probe/r11u647repro/
+// CLAUSES.
+UHDM::typespec* pkgAggSiteCopy647(UHDM::Serializer& s, UHDM::typespec* b) {
+    if (!b || (b->UhdmType() != UHDM::uhdmstruct_typespec &&
+               b->UhdmType() != UHDM::uhdmunion_typespec) ||
+        b->Typedef_alias() || !b->Instance() ||
+        b->Instance()->UhdmType() != UHDM::uhdmpackage ||
+        !pkgAggRenames647(b, 0) || !lawOn(647, "R11U647_PKGAGGCOPY_OFF"))
+        return b;
+    auto* c = pkgAggCopy647(s, b, nullptr);
+    if (!c)
+        return b;
+    lawTrace(647, "§ tpPkgAggCopyBare647", std::string(b->VpiName()));
+    return c;
+}
+// Whether a continuous assignment of the instance writes `sym` whole (`assign
+// o = i;`: the left side names it).
+static bool caWritesWhole647(const Scope& body, const Symbol& sym) {
+    bool hit = false;
+    std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+        for (auto& cm : sc.members()) {
+            if (hit)
+                return;
+            if (cm.kind == SymbolKind::GenerateBlock) {
+                if (!cm.as<GenerateBlockSymbol>().isUninstantiated)
+                    scan(cm.as<GenerateBlockSymbol>());
+                continue;
+            }
+            if (cm.kind == SymbolKind::GenerateBlockArray) {
+                for (auto* e : cm.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated)
+                        scan(*e);
+                continue;
+            }
+            if (cm.kind != SymbolKind::ContinuousAssign)
+                continue;
+            auto& ae = cm.as<ContinuousAssignSymbol>().getAssignment();
+            if (ae.kind != ExpressionKind::Assignment)
+                continue;
+            auto& lhs = ae.as<AssignmentExpression>().left();
+            if (lhs.kind == ExpressionKind::NamedValue &&
+                &lhs.as<NamedValueExpression>().symbol == &sym)
+                hit = true;
+        }
+    };
+    scan(body);
+    return hit;
+}
+
 UHDM::typespec* UhdmExporter::tpPkgBoundTs620(const TypeAliasType& ta) {
     UHDM::typespec* ts = nullptr;
     if (auto it = pkgTopTypedefTs.find(&ta); it != pkgTopTypedefTs.end())
@@ -24525,6 +24596,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         b620 && b620->UhdmType() == ts->UhdmType()) {
                         lawTrace(620, "§ tpNetBindsPkgClone620", fullName);
                         ts = b620;
+                        // § tpPkgAggCopyBare647 — the net's own copy,
+                        // minted when the net is listed (below).
+                        if (lawOn(647, "R11U647_PKGAGGCOPY_OFF"))
+                            pkgAggNets647()[fullName] = !caWritesWhole647(body, *it.sym);
                     }
         // § tpDimWrapOnce627v (v11u627, R11V627_WRAPONCE_OFF) — a declaration
         // of § tpDimDeclIsVar627's predicate takes no typespec from here
@@ -27008,6 +27083,23 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
     // module home's bytes are this block's, moved and not changed.
     emitHoistedPkgListing83(body, m, prefix, vars, nets, arrayNets,
                             topNets, &sigOrder);
+    // § tpPkgAggCopyBare647 — a net's copy is parented at the net, unless a
+    // continuous assignment writes the net whole (PK pk17 `struct_net (i)`;
+    // pk20 `o` written: unparented).
+    if (!pkgAggNets647().empty()) {
+        for (auto* n647 : *nets)
+            if (n647 && n647->UhdmType() == UHDM::uhdmstruct_net)
+                if (auto e647 = pkgAggNets647().find(std::string(n647->VpiFullName()));
+                    e647 != pkgAggNets647().end())
+                    if (auto* r647 = ((UHDM::struct_net*)n647)->Typespec())
+                        if (auto* a647 = (UHDM::typespec*)r647->Actual_typespec())
+                            if (auto* c647 = pkgAggSiteCopy647(s, a647); c647 != a647) {
+                                r647->Actual_typespec(c647);
+                                if (e647->second)
+                                    c647->VpiParent(n647);
+                            }
+        pkgAggNets647().clear();
+    }
     if (!nets->empty())
         m->Nets(nets);
     mintUnitEnumNets(body, m, prefix, topNets, /*defView=*/false);
@@ -32369,7 +32461,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                      !fixOn(620, "R11V620_PROGPORT_OFF")))
                     if (auto* b620 = tpPkgBoundTs620(*ta620)) {
                         lawTrace(620, "§ tpPortBindsPkgOvr620", prefix + "." + std::string(ps.name));
-                        pts = b620;
+                        pts = pkgAggSiteCopy647(s, b620);  // § tpPkgAggCopyBare647
                     }
                 auto tit = typeParamDefaultTs.find(
                     {(const void*)&inst.getDefinition(), std::string(tpp->name)});

@@ -19,6 +19,37 @@
 #include "slang/ast/ASTVisitor.h"
 
 namespace slang_uhdm {
+// § opIdxSpelled647v (v11u647, R11V647_SPELL_OFF; the definition-view half,
+// § defGenCfcMidOpIdxSel647) — an index written with `+ - * /` over names
+// and integer literals, without parentheses: the forms the path's text
+// (dottedDisp) spells as Surelog decompiles them.  A call (`fi(d)` -> the
+// base's `fid`, golden `x.ent[]`), `%`, `^`, `&`, `<<`, a conditional and a
+// parenthesized operand keep the base's select (cases v11u647 VA).
+static bool arithIdxSyn647v(const slang::syntax::SyntaxNode* n, bool leftmost = true) {
+    using namespace slang::syntax;
+    if (!n)
+        return false;
+    switch (n->kind) {
+        case SyntaxKind::IdentifierName:
+        case SyntaxKind::IntegerLiteralExpression:
+            return true;
+        case SyntaxKind::UnaryMinusExpression: {
+            auto* o = n->as<PrefixUnaryExpressionSyntax>().operand.get();
+            return leftmost && (o->kind == SyntaxKind::IdentifierName ||
+                                o->kind == SyntaxKind::IntegerLiteralExpression);
+        }
+        case SyntaxKind::AddExpression:
+        case SyntaxKind::SubtractExpression:
+        case SyntaxKind::MultiplyExpression:
+        case SyntaxKind::DivideExpression: {
+            auto& b = n->as<BinaryExpressionSyntax>();
+            return arithIdxSyn647v(b.left.get(), leftmost) &&
+                   arithIdxSyn647v(b.right.get(), false);
+        }
+        default:
+            return false;
+    }
+}
 // § ifPortAliasElemDeclaring608 (v11u608, second round) — the element
 // typespec of a packed array whose element is written as an alias that
 // reaches its type THROUGH AN INTERFACE (`interface fi (types t); typedef
@@ -34720,6 +34751,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             const bool span161 = r161("R11U161_ROUTE_OFF", "R11U161_SPAN_OFF");
             const bool name161 = r161("R11U161_ROUTE_OFF", "R11U161_NAME_OFF");
             bool selIdxBase161 = false;
+            bool midOp647 = false;  // § defGenCfcMidOpIdxSel647 fired
             if (route161 && r161Trace())
                 fprintf(stderr, "R11U161 route %s %s\n", sel161 ? "SEL" : "CFC",
                         raw.c_str());
@@ -34744,7 +34776,13 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     auto* bs = s.MakeBit_select();
                     bs->VpiName(base);
                     bs->VpiParent(hp);
-                    bs->VpiFullName(dottedSoFar);
+                    // § opIdxSpelledTail647v (R11V647_SPELLTAIL_OFF): a
+                    // literal select AFTER the law's operator component is
+                    // named through the decompiled path too (golden
+                    // `x.blk[d - 2].ent[1]`, ours `x.blk[d-2].ent[1]`; VA
+                    // a21 against a20).
+                    bs->VpiFullName(midOp647 && fixOn(647, "R11V647_SPELLTAIL_OFF")
+                                        ? dottedDisp : dottedSoFar);
                     setLoc(bs, SourceRange(at183(off),
                                            at183(off + base.size())));
                     auto* c = s.MakeConstant();
@@ -34808,7 +34846,10 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         std::string base9 = pname.substr(0, lb);
                         auto* ps9 = s.MakePart_select();
                         ps9->VpiName(base9);
-                        ps9->VpiFullName(dottedSoFar);
+                        // § defGenCfcMidOpIdxSel647 — past an expression-
+                        // selected middle component the select's full name
+                        // spells that index decompiled (`s.arr[d - 2].f[7:0]`).
+                        ps9->VpiFullName(midOp647 ? dottedDisp : dottedSoFar);
                         ps9->VpiParent(hp);
                         ps9->VpiConstantSelect(true);
                         setLoc(ps9, SourceRange(at183(off),
@@ -34861,7 +34902,9 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         std::string base8 = pname.substr(0, lb);
                         auto* ip8 = s.MakeIndexed_part_select();
                         ip8->VpiName(base8);
-                        ip8->VpiFullName(dottedSoFar);
+                        // § defGenCfcMidOpIdxSel647 — as the part_select
+                        // above (HQ q09 `s.arr[d - 2].f[0+:4]`).
+                        ip8->VpiFullName(midOp647 ? dottedDisp : dottedSoFar);
                         ip8->VpiParent(hp);
                         ip8->VpiConstantSelect(true);
                         ip8->VpiIndexedPartSelectType(
@@ -35210,9 +35253,40 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                                     at183(off + rb255 + 1)));
                             lawTrace(255, "genPathExprSelSpan255", dispRaw);
                         }
+                        // § defGenCfcMidOpIdxSel647 (r11u647,
+                        // R11U647_DEFHPOPIDX_OFF) — on the CFC writer (§
+                        // defGenPathSel161: the right side of a definition-
+                        // view generate continuous assignment) a MIDDLE
+                        // component selected by an EXPRESSION index
+                        // (`s.d_req[d-2].reps`) is written as the identifier
+                        // arm above writes a middle `[k]`: the bit_select
+                        // spans its NAME and is named by the path so far
+                        // (`s.d_req[d - 2]`), and its index hangs at the
+                        // hier_path, its references named through the path
+                        // alone (`<scope>.<path>.d`; golden HP h02, h03 at
+                        // 18:45-18:50, where ours spanned the index, named
+                        // the select through the scope and the index through
+                        // the select).  The trailing select (a leaf) keeps
+                        // its bracket-contents span (cases HQ).
+                        const bool mid647 = route161 == 2 && i > 0 &&
+                                            i + 1 < parts.size() &&
+                                            // § opIdxSpelled647v
+                                            (!fixOn(647, "R11V647_SPELL_OFF") ||
+                                             (bsx9.expr->kind != syntax::SyntaxKind::IdentifierName &&
+                                              bsx9.expr->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                                              arithIdxSyn647v(bsx9.expr.get()))) &&
+                                            lawOn(647, "R11U647_DEFHPOPIDX_OFF");
+                        if (mid647) {
+                            midOp647 = true;
+                            bs9->VpiFullName(dottedDisp);
+                            setLoc(bs9, SourceRange(at183(off),
+                                                    at183(off + base9.size())));
+                            lawTrace(647, "§ defGenCfcMidOpIdxSel647", dispRaw);
+                        }
                         if (!boundScope9.empty())
-                            syntaxRefPrefix = boundScope9 + "." + base9;
-                        if (auto* ix9 = emitSyntaxExpr(*bsx9.expr, bs9))
+                            syntaxRefPrefix = mid647 ? boundScope9 : boundScope9 + "." + base9;
+                        if (auto* ix9 = emitSyntaxExpr(*bsx9.expr,
+                                                       mid647 ? (UHDM::BaseClass*)hp : bs9))
                             bs9->VpiIndex((UHDM::expr*)ix9);
                         syntaxRefPrefix = savedSRP9;
                         elems->push_back(bs9);

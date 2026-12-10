@@ -1,0 +1,13 @@
+package q2;
+  typedef logic [1:0] ut_e;
+  typedef ut_e [0:2] row_t;
+  typedef struct packed {
+    row_t [0:1] U;
+  } impl_t;
+  localparam impl_t IMPL = '{U: 12'b010101101010};
+endpackage
+
+module top (output logic o);
+  localparam q2::row_t UT = 6'b010101;
+  assign o = 1'b0;
+endmodule

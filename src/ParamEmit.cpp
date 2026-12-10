@@ -13629,6 +13629,96 @@ static bool tpIfaceOwner637v(const Scope& body) {
            fixOn(637, "R11V637_IFCABSTAIN_OFF");
 }
 
+// § tpPkgAggCopyBare647 (r11u647, R11U647_PKGAGGCOPY_OFF; the law and its
+// sites are at pkgAggSiteCopy647 in ModuleEmit.cpp: the ports and nets, and
+// the bare imported override's type_parameter, of an instance whose type
+// parameter a named override binds to a PACKAGE struct or union typedef) —
+// the copy.  Surelog copies the package's object with UHDM's clone_tree (the
+// same uniquifying copy pass 637 reads for a module typedef:
+// ref_typespec::DeepCopy clones the actual), and the copy of a package SCALAR typedef it reaches (a member
+// written `w_t a;` through its Typedef_alias, or `pk::w_t a;` directly) keeps
+// the BARE name it had before UhdmWriter::writeDataTypes qualified the
+// package listing (`w_t`, vpiInstance the package, the declaration's span);
+// an aggregate typedef (the struct itself, a nested struct, an enum) keeps
+// the name it was compiled with (`pk::s_t`, `pk::e_t`).  Cases
+// tests/probe/r11u647repro/cases/PK (pk03 against pk04 and pk14).
+UHDM::typespec* pkgAggSiteCopy647(UHDM::Serializer& s, UHDM::typespec* b);  // ModuleEmit.cpp
+UHDM::typespec* pkgAggCopy647(UHDM::Serializer& s, const UHDM::typespec* src,
+                              UHDM::any* parent) {
+    UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+    auto* cp = (UHDM::typespec*)UHDM::clone_tree(src, &ctx);
+    if (!cp || cp == src)
+        return nullptr;
+    cp->VpiParent(parent);
+    std::vector<UHDM::any*> in;
+    listInside637(cp, in);
+    for (auto* o : in) {
+        switch (o->UhdmType()) {
+            case UHDM::uhdmlogic_typespec: case UHDM::uhdmbit_typespec:
+            case UHDM::uhdmint_typespec: case UHDM::uhdminteger_typespec:
+            case UHDM::uhdmbyte_typespec: case UHDM::uhdmshort_int_typespec:
+            case UHDM::uhdmlong_int_typespec: case UHDM::uhdmstring_typespec: {
+                auto* t = (UHDM::typespec*)o;
+                auto* in647 = t->Instance();
+                std::string_view n = t->VpiName();
+                auto q = n.rfind("::");
+                if (in647 && in647->UhdmType() == UHDM::uhdmpackage &&
+                    q != std::string_view::npos)
+                    t->VpiName(std::string(n.substr(q + 2)));
+                break;
+            }
+            default:
+                break;
+        }
+    }
+    return cp;
+}
+// Whether the copy renames anything: a member of `t` (nested aggregates
+// included) whose typespec, or the Typedef_alias / element chain of it,
+// reaches a package scalar typedef listing object (`pk::w_t`).  Cases PK
+// pk04 (inline members) and pk14 (an enum member): nothing to rename, and
+// golden's copy reads as the listing does.
+bool pkgAggRenames647(const UHDM::typespec* t, int depth) {
+    if (!t || depth > 16)
+        return false;
+    switch (t->UhdmType()) {
+        case UHDM::uhdmlogic_typespec: case UHDM::uhdmbit_typespec:
+        case UHDM::uhdmint_typespec: case UHDM::uhdminteger_typespec:
+        case UHDM::uhdmbyte_typespec: case UHDM::uhdmshort_int_typespec:
+        case UHDM::uhdmlong_int_typespec: case UHDM::uhdmstring_typespec: {
+            auto* in647 = ((UHDM::typespec*)t)->Instance();
+            if (in647 && in647->UhdmType() == UHDM::uhdmpackage &&
+                t->VpiName().find("::") != std::string_view::npos)
+                return true;
+            break;
+        }
+        default:
+            break;
+    }
+    if (auto* a = t->Typedef_alias())
+        if (pkgAggRenames647(a->Actual_typespec(), depth + 1))
+            return true;
+    const UHDM::VectorOftypespec_member* ms = nullptr;
+    if (t->UhdmType() == UHDM::uhdmstruct_typespec)
+        ms = ((UHDM::struct_typespec*)t)->Members();
+    else if (t->UhdmType() == UHDM::uhdmunion_typespec)
+        ms = ((UHDM::union_typespec*)t)->Members();
+    else if (t->UhdmType() == UHDM::uhdmlogic_typespec) {
+        if (auto* e = ((UHDM::logic_typespec*)t)->Elem_typespec())
+            return pkgAggRenames647(e->Actual_typespec(), depth + 1);
+    }
+    else if (t->UhdmType() == UHDM::uhdmpacked_array_typespec) {
+        if (auto* e = ((UHDM::packed_array_typespec*)t)->Elem_typespec())
+            return pkgAggRenames647(e->Actual_typespec(), depth + 1);
+    }
+    if (ms)
+        for (auto* m : *ms)
+            if (m && m->Typespec() &&
+                pkgAggRenames647(m->Typespec()->Actual_typespec(), depth + 1))
+                return true;
+    return false;
+}
+
 // § tpAggCloneDeepCopy637 — the --elabuhdm elaborator evaluates every bound
 // reference of a typespec it reaches and leaves the value as an unparented
 // constant at the reference's span that nothing reaches (base: one per
@@ -13668,6 +13758,231 @@ void aggCopyOrphans637(UHDM::Serializer& s, UHDM::design* d) {
         if (auto* rt = ((UHDM::constant*)o)->Typespec(); rt && rt->VpiParent() == o && !vis.count(rt))
             s.Erase(rt);
         lawTrace(637, "§ tpAggCloneDeepCopy637 orphan", std::to_string(o->VpiLineNo()));
+        s.Erase(o);
+    }
+}
+
+// § elabHpMidOpIdxSel647 (ExprEmit.cpp, r11u647) — under --elabuhdm the
+// elaborator folds the operator index of a select the law minted (`d - 2`
+// -> 0 in gen_dim[2]) and leaves the old operation unreached, with the
+// constant it bound the genvar reference to (no parent, no position).
+// Golden holds neither (Surelog saves with its garbage collection on): the
+// unreached old index and what only it reaches leave the file (cases HP h02,
+// h06 --elabuhdm: idnew `operation ^bit_select`, `constant 0:0 ^-`).  Called
+// last before the save (uhdm_main.cpp).  Default view: every index stays.
+void hpOpIdxOrphans647(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = hpOpIdx647();
+    if (rec.empty() || !d) {
+        rec.clear();
+        return;
+    }
+    std::set<const UHDM::any*> live;
+    s.ForEachObject(UHDM::uhdmbit_select, [&](UHDM::BaseClass* k) { live.insert(k); });
+    s.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) { live.insert(k); });
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<UHDM::BaseClass*> drop;
+    std::set<const UHDM::BaseClass*> seen;
+    std::function<void(UHDM::BaseClass*)> take = [&](UHDM::BaseClass* x) {
+        if (!x || vis.count(x) || !seen.insert(x).second)
+            return;
+        drop.push_back(x);
+        if (x->UhdmType() == UHDM::uhdmoperation) {
+            if (auto* os = ((UHDM::operation*)x)->Operands())
+                for (auto* o : *os)
+                    take(o);
+        } else if (x->UhdmType() == UHDM::uhdmref_obj) {
+            if (auto* a = ((UHDM::ref_obj*)x)->Actual_group();
+                a && a->UhdmType() == UHDM::uhdmconstant && !a->VpiParent() &&
+                a->VpiLineNo() == 0)
+                take((UHDM::BaseClass*)a);
+        }
+    };
+    // (a) the law's own select left unreached (the pre-elaboration path the
+    // elaborator cloned): its index goes, the select keeps none; (b) a
+    // clone's operator index the elaborator replaced by its value (an
+    // unreached operation at a recorded index's position, parented at a
+    // select or a path).
+    std::set<std::pair<uint32_t, uint16_t>> at;
+    for (auto& [bs, ix] : rec) {
+        if (!live.count(bs) || !live.count(ix))
+            continue;
+        at.insert({ix->VpiLineNo(), ix->VpiColumnNo()});
+        if (!vis.count(bs)) {
+            if (((const UHDM::bit_select*)bs)->VpiIndex() == ix)
+                ((UHDM::bit_select*)bs)->VpiIndex(nullptr);
+            take((UHDM::BaseClass*)ix);
+        }
+    }
+    s.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* o) {
+        if (!o || vis.count(o) || !at.count({o->VpiLineNo(), o->VpiColumnNo()}))
+            return;
+        auto* pa = o->VpiParent();
+        if (!pa || !vis.count(pa))
+            return;
+        if (pa->UhdmType() == UHDM::uhdmbit_select &&
+            ((const UHDM::bit_select*)pa)->VpiIndex() != o)
+            take(o);
+        else if (pa->UhdmType() == UHDM::uhdmhier_path)
+            take(o);
+    });
+    // § elabHpMidOpIdxLeftovers647v (v11u647, R11V647_SWEEP_OFF) — what the
+    // count of unreached objects showed above the base's (VA a37, VB b11, HP
+    // h15 --elabuhdm) and the save the sweep broke (VA a01, a03, a15: an
+    // operation left behind whose parent the sweep had erased; Serializer::Save
+    // followed the dangling parent).  (a') the elaborator's unreached CLONES
+    // of the law's select (a port connection's pre-elaboration copies) lose
+    // their operator index as the law's own select does in (a); (c') the
+    // value constants the evaluation leaves at the index's own position; (d)
+    // the operand the elaborator replaced in the operation the law's path is
+    // an operand of (`p & '1`: the reduced `'1` reached, the old one left
+    // under the operation).  Then the closure: nothing is erased that a
+    // surviving object still names as its parent, operand, index, actual or
+    // path element; an unreached object whose parent is erased goes with it.
+    const bool fx647v = fixOn(647, "R11V647_SWEEP_OFF");
+    using Pos647 = std::pair<uint32_t, uint16_t>;
+    auto pos647 = [](const UHDM::BaseClass* o) {
+        return Pos647{o->VpiLineNo(), o->VpiColumnNo()};
+    };
+    std::set<Pos647> selAt647, hpAt647;
+    if (fx647v) {
+        std::set<const UHDM::any*> hps;
+        s.ForEachObject(UHDM::uhdmhier_path, [&](UHDM::BaseClass* k) { hps.insert(k); });
+        for (auto& [bs, ix] : rec) {
+            if (!live.count(bs))
+                continue;
+            selAt647.insert(pos647(bs));
+            if (auto* hp = bs->VpiParent(); hp && hps.count(hp))
+                hpAt647.insert(pos647(hp));
+        }
+        // (a')
+        s.ForEachObject(UHDM::uhdmbit_select, [&](UHDM::BaseClass* k) {
+            if (vis.count(k) || !selAt647.count(pos647(k)))
+                return;
+            auto* b = (UHDM::bit_select*)k;
+            auto* ix = (UHDM::BaseClass*)b->VpiIndex();
+            if (ix && live.count(ix) && ix->UhdmType() == UHDM::uhdmoperation &&
+                !vis.count(ix) && at.count(pos647(ix))) {
+                b->VpiIndex(nullptr);
+                take(ix);
+            }
+        });
+        // (d)
+        std::set<const UHDM::any*> opsWithPath, theirOperands;
+        s.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+            if (!vis.count(k))
+                return;
+            auto* os = ((UHDM::operation*)k)->Operands();
+            if (!os)
+                return;
+            bool has = false;
+            for (auto* o : *os)
+                if (o && o->UhdmType() == UHDM::uhdmhier_path && hpAt647.count(pos647(o)))
+                    has = true;
+            if (has) {
+                opsWithPath.insert(k);
+                for (auto* o : *os)
+                    theirOperands.insert(o);
+            }
+        });
+        if (!opsWithPath.empty())
+            s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* o) {
+                if (!vis.count(o) && o->VpiParent() && opsWithPath.count(o->VpiParent()) &&
+                    !theirOperands.count(o))
+                    take(o);
+            });
+    }
+    rec.clear();
+    // (c) the value constants the elaborator's evaluation of such an index
+    // left (clone_tree hier_path::DeepClone, evalIndex: unparented, no
+    // position, referenced by nothing): golden none (HP h02 --elabuhdm:
+    // `constant 0:0 ^-`, one per evaluated index).
+    auto& pre = hpOpIdxPre647();
+    if (!pre.empty()) {
+        std::set<const UHDM::any*> held;
+        s.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* k) {
+            if (auto* a = ((UHDM::ref_obj*)k)->Actual_group())
+                held.insert(a);
+        });
+        s.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* o) {
+            if (o && !pre.count(o) && !vis.count(o) && !o->VpiParent() &&
+                (o->VpiLineNo() == 0 || (fx647v && at.count(pos647(o)))) &&  // (c')
+                !held.count((const UHDM::any*)o) &&
+                !seen.count(o) && seen.insert(o).second)
+                drop.push_back(o);
+        });
+        pre.clear();
+    }
+    if (fx647v && !drop.empty()) {
+        std::set<UHDM::BaseClass*> ds(drop.begin(), drop.end());
+        static const UHDM::UHDM_OBJECT_TYPE kinds647[] = {
+            UHDM::uhdmoperation,     UHDM::uhdmconstant,     UHDM::uhdmref_obj,
+            UHDM::uhdmref_typespec,  UHDM::uhdmbit_select,   UHDM::uhdmpart_select,
+            UHDM::uhdmindexed_part_select, UHDM::uhdmhier_path, UHDM::uhdmfunc_call,
+            UHDM::uhdmsys_func_call, UHDM::uhdmvar_select,   UHDM::uhdmrange,
+            UHDM::uhdmcont_assign,   UHDM::uhdmassignment,   UHDM::uhdmtagged_pattern,
+            UHDM::uhdmmethod_func_call, UHDM::uhdmport,      UHDM::uhdmparam_assign};
+        bool changed = true;
+        while (changed) {
+            changed = false;
+            auto keep = [&](const UHDM::any* r) {
+                if (r && ds.erase((UHDM::BaseClass*)r))
+                    changed = true;
+            };
+            for (auto kd : kinds647)
+                s.ForEachObject(kd, [&](UHDM::BaseClass* x) {
+                    if (ds.count(x))
+                        return;
+                    if (auto* p = (UHDM::BaseClass*)x->VpiParent(); p && ds.count(p)) {
+                        if (!vis.count(x))
+                            ds.insert(x);
+                        else
+                            ds.erase(p);
+                        changed = true;
+                        return;
+                    }
+                    switch (x->UhdmType()) {
+                        case UHDM::uhdmoperation:
+                            if (auto* os = ((UHDM::operation*)x)->Operands())
+                                for (auto* o : *os)
+                                    keep(o);
+                            break;
+                        case UHDM::uhdmbit_select:
+                            keep(((UHDM::bit_select*)x)->VpiIndex());
+                            break;
+                        case UHDM::uhdmref_obj:
+                            keep(((UHDM::ref_obj*)x)->Actual_group());
+                            break;
+                        case UHDM::uhdmhier_path:
+                            if (auto* es = ((UHDM::hier_path*)x)->Path_elems())
+                                for (auto* o : *es)
+                                    keep(o);
+                            break;
+                        case UHDM::uhdmpart_select:
+                            keep(((UHDM::part_select*)x)->Left_range());
+                            keep(((UHDM::part_select*)x)->Right_range());
+                            break;
+                        case UHDM::uhdmindexed_part_select:
+                            keep(((UHDM::indexed_part_select*)x)->Base_expr());
+                            keep(((UHDM::indexed_part_select*)x)->Width_expr());
+                            break;
+                        case UHDM::uhdmcont_assign:
+                            keep(((UHDM::cont_assign*)x)->Rhs());
+                            keep(((UHDM::cont_assign*)x)->Lhs());
+                            break;
+                        default:
+                            break;
+                    }
+                });
+        }
+        drop.assign(ds.begin(), ds.end());
+    }
+    for (auto* o : drop) {
+        lawTrace(647, "§ elabHpMidOpIdxSel647 orphan", std::to_string(o->VpiLineNo()));
+        if (!fx647v && o->UhdmType() == UHDM::uhdmconstant)
+            if (auto* rt = ((UHDM::constant*)o)->Typespec(); rt && rt->VpiParent() == o && !vis.count(rt))
+                s.Erase(rt);
         s.Erase(o);
     }
 }
@@ -35825,6 +36140,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         if (auto* b620 = tpPkgBoundTs620(*ta620)) {
                             lawTrace(620, "§ tpListBareBound620 import", joinPath(prefix, tps.name));
                             its = b620;
+                            // § tpPkgAggCopyBare647 — the bare override's
+                            // listing is a copy too, parented at the
+                            // parameter (PK pk19 `.T(s_t)` against pk03
+                            // `.T(pk::s_t)`, which lists the package's
+                            // object).
+                            if (auto* c647 = pkgAggSiteCopy647(s, its); c647 != its) {
+                                c647->VpiParent(tp);
+                                its = c647;
+                            }
                         }
             }
             bool sharedPkgTs9 = its != nullptr;

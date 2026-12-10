@@ -33,6 +33,129 @@
 #include <uhdm/UhdmListener.h>
 
 namespace slang_uhdm {
+// § elabHpMidOpIdxSel647 — whether a syntax node stands inside an if or case
+// generate block (the law's abstention).
+static bool inCondGen647(const slang::syntax::SyntaxNode* n) {
+    for (auto* p = n; p; p = p->parent)
+        if (p->kind == slang::syntax::SyntaxKind::IfGenerate ||
+            p->kind == slang::syntax::SyntaxKind::CaseGenerate)
+            return true;
+    return false;
+}
+// § opIdxSpelled647v (v11u647, R11V647_SPELL_OFF) — the index forms whose
+// text the law spells as Surelog decompiles them: `+ - * /` over names and
+// integer literals (spaceIdxOps spaces exactly those).  Golden drops the
+// parentheses (`x.ent[(d-2)]` -> `x.ent[d - 2]`), spaces `%`, `^`, `&`, `<<`,
+// `==` too and spells a unary minus its own way (`-(2-d)` -> `-2 - d`); the
+// law abstains there (cases v11u647 VA a01, a02, a10, a11, a13, a14, a06).
+static bool arithIdx647v(const slang::ast::Expression& e, bool leftmost = true) {
+    using namespace slang::ast;
+    const Expression* x = &e;
+    while (x->kind == ExpressionKind::Conversion &&
+           x->as<ConversionExpression>().isImplicit())
+        x = &x->as<ConversionExpression>().operand();
+    switch (x->kind) {
+        case ExpressionKind::NamedValue:
+        case ExpressionKind::IntegerLiteral:
+            return true;
+        case ExpressionKind::UnaryOp: {
+            // A sign on the index's FIRST leaf stays tight (`[-d + 4]`,
+            // spaceIdxOps leaves a sign after `[` alone; VA a01).
+            auto& u = x->as<UnaryExpression>();
+            if (!leftmost || u.op != UnaryOperator::Minus)
+                return false;
+            auto& o = u.operand();
+            return o.kind == ExpressionKind::NamedValue ||
+                   o.kind == ExpressionKind::IntegerLiteral;
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = x->as<BinaryExpression>();
+            switch (b.op) {
+                case BinaryOperator::Add:
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                case BinaryOperator::Divide:
+                    return arithIdx647v(b.left(), leftmost) &&
+                           arithIdx647v(b.right(), false);
+                default:
+                    return false;
+            }
+        }
+        default:
+            return false;
+    }
+}
+// § genParamIdxAbstain647v (v11u647, R11V647_GENPARAM_OFF) — whether the
+// index reads a parameter declared outside every generate block (a module
+// parameter): golden's elaborated generate copies name the path through its
+// VALUE (`x.ent[K-1]` -> `x.ent[2 - 1]`, `d + 2 - 4`, `d - 1`), the rule HQ
+// q10 met inside an if generate; a generate block's own localparam keeps its
+// name (VB b10 `J - 2`).
+static bool modParamIdx647v(const slang::ast::Expression& e) {
+    using namespace slang::ast;
+    bool hit = false;
+    e.visitSymbolReferences([&](const Expression&, const Symbol& sym) {
+        if (sym.kind != SymbolKind::Parameter)
+            return;
+        auto* sc = sym.getParentScope();
+        if (!sc || sc->asSymbol().kind != SymbolKind::GenerateBlock)
+            hit = true;
+    });
+    return hit;
+}
+// § connConstIdxAbstain647v (v11u647, R11V647_CONNCONST_OFF) — whether the
+// index reads nothing but parameters and genvars: golden folds such an index
+// of an elaborated port connection (`.a(x.ent[K-1]...)` -> `x.ent[1]`, in a
+// generate loop `x.ent[d-2]` -> `x.ent[0]`); a signal index keeps the
+// operation (VB b05 / a31 against b06 / b11).
+static bool constIdx647v(const slang::ast::Expression& e) {
+    using namespace slang::ast;
+    bool c = true;
+    e.visitSymbolReferences([&](const Expression&, const Symbol& sym) {
+        if (sym.kind != SymbolKind::Parameter && sym.kind != SymbolKind::Genvar)
+            c = false;
+    });
+    return c;
+}
+// § caCloneIdxAtSel647v (v11u647, R11V647_CLONEPAR_OFF) — whether Surelog's
+// UhdmWriter::writeCont_assign clones the ELABORATED continuous assignment
+// whose right side holds `sx` (UhdmWriter.cpp:2131-2177, the ref_obj arm: a
+// bare left-side name bindVariable finds and an operation on the right;
+// :2293-2303, DetectUnsizedConstant: a constant of size -1, `'0 '1 'x 'z`,
+// anywhere in the right side).  clone_tree parents the select's index at
+// the select (golden VP p08, p15, p21, p23, p26, VB b16, b17 against p01,
+// p14, p17, b01; the definition view never clones: p28).  `bareOpRhs` is the
+// caller's reading of the ref_obj arm.
+static bool caRhsUnsized647v(const slang::syntax::SyntaxNode* sx,
+                             const slang::syntax::SyntaxNode** asnOut) {
+    using namespace slang::syntax;
+    const SyntaxNode* prev = nullptr;
+    const SyntaxNode* asn = nullptr;
+    for (auto* p = sx; p; prev = p, p = p->parent)
+        if (p->kind == SyntaxKind::AssignmentExpression) {
+            asn = p;
+            break;
+        }
+    if (!asn || prev != asn->as<BinaryExpressionSyntax>().right.get())
+        return false;
+    *asnOut = asn;
+    bool hit = false;
+    std::function<void(const SyntaxNode*)> scan = [&](const SyntaxNode* n) {
+        if (!n || hit)
+            return;
+        if (n->kind == SyntaxKind::UnbasedUnsizedLiteralExpression) {
+            hit = true;
+            return;
+        }
+        for (size_t k = 0; k < n->getChildCount(); k++)
+            scan(n->childNode(k));
+    };
+    scan(prev);
+    return hit;
+}
+}  // namespace slang_uhdm
+
+namespace slang_uhdm {
 
 // § pkgRealConvAbstain619v (v11u619) — defined in src/TypeEmit.cpp.
 bool pkgInitRealConv619v(const slang::ast::ParameterSymbol& p);
@@ -62059,6 +62182,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             compSel.assign(revs.rbegin(), revs.rend());
                         }
                         std::string dottedSoFar17;
+                        bool opIdx647 = false;  // § elabHpMidOpIdxSel647 fired
                         for (size_t ci = 0; ci + 1 < comps.size(); ci++) {
                             auto& [cn, co] = comps[ci];
                             // § hpConnElemIdxFold17 — the FOLDED element: a
@@ -62127,6 +62251,141 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 elems->push_back(bsv);
                                 continue;
                             }
+                            // § elabHpMidOpIdxSel647 (r11u647,
+                            // R11U647_HPOPIDX_OFF) — (abstains inside an
+                            // if / case generate block: golden names the
+                            // path there through the parameter's VALUE,
+                            // `s.arr[2 - 1]`, another rule; HQ q10) a component selected by
+                            // an OPERATOR expression (`d_req[d-2]`, ahead of
+                            // a trailing range select) is a bit_select too,
+                            // not a ref_obj named by the raw text: named by
+                            // its base, spanning it, full name the path so far
+                            // as Surelog decompiles it (`nd_req_i.d_req[d -
+                            // 2]`), its index the operation itself, parented
+                            // at the hier_path as the name arm's index is,
+                            // its references storing no full name (read
+                            // through the path: `<scope>.<path>.d`).  Golden HP h02
+                            // against h05 (a genvar name, the arm above);
+                            // the path's own name spaces the operator
+                            // (below, after the loop).
+                            if (lb2 != std::string::npos &&
+                                rb2 == cn.size() - 1 && rb2 > lb2 + 1 &&
+                                cn.find_first_not_of("0123456789", lb2 + 1) != rb2 &&
+                                ci < compSel.size() && compSel[ci] &&
+                                stripImplicitConv(*compSel[ci]).kind ==
+                                    ExpressionKind::BinaryOp &&
+                                // § genParamIdxAbstain647v takes the place of
+                                // the if / case generate abstention: golden
+                                // writes the law's form there when the index
+                                // reads no module parameter (VB b01, b02, b08,
+                                // b09) and names a module parameter by its
+                                // value in a generate loop too (VA a07, a09,
+                                // a35, VB b04, b12).
+                                (fixOn(647, "R11V647_GENPARAM_OFF")
+                                     ? !((inGenScopeCaRhs || inGenScopeProc) &&
+                                         modParamIdx647v(*compSel[ci]))
+                                     : !inCondGen647(expr.syntax)) &&
+                                // § opIdxSpelled647v
+                                (!fixOn(647, "R11V647_SPELL_OFF") ||
+                                 (arithIdx647v(*compSel[ci]) &&
+                                  cn.find('(') == std::string::npos)) &&
+                                // § connConstIdxAbstain647v
+                                !(elabConnEmit21 && constIdx647v(*compSel[ci]) &&
+                                  fixOn(647, "R11V647_CONNCONST_OFF")) &&
+                                // § lhsAbstain647v (R11V647_LHS_OFF): a path
+                                // on a left side is another form in golden
+                                // (the select spans `ent[d - 2]`, is named
+                                // through the whole path, `<scope>.q.ent[d -
+                                // 2].lo[5:0].ent`, and holds the index), in
+                                // every view and in an always block too (VL
+                                // l01, l03, VA a23, VB b13-b15): the law
+                                // leaves it to the base (a residue).
+                                !(inLhs && fixOn(647, "R11V647_LHS_OFF")) &&
+                                lawOn(647, "R11U647_HPOPIDX_OFF")) {
+                                std::string bn = cn.substr(0, lb2);
+                                auto* bsv = s.MakeBit_select();
+                                bsv->VpiName(bn);
+                                bsv->VpiFullName(spaceIdxOps(dottedSoFar17));
+                                bsv->VpiParent(hp);
+                                setLoc(bsv, SourceRange(exprStart + co,
+                                                        exprStart + co + bn.size()));
+                                if (auto* ix = emitExpr(*compSel[ci], bsv, prefix, netMap)) {
+                                    std::function<void(UHDM::any*)> unst647 =
+                                        [&](UHDM::any* x) {
+                                            if (!x)
+                                                return;
+                                            if (x->UhdmType() == UHDM::uhdmref_obj)
+                                                ((UHDM::ref_obj*)x)->VpiFullName("");
+                                            else if (x->UhdmType() == UHDM::uhdmoperation)
+                                                if (auto* os = ((UHDM::operation*)x)->Operands())
+                                                    for (auto* o : *os)
+                                                        unst647(o);
+                                        };
+                                    unst647((UHDM::any*)ix);
+                                    // An operand of an operation that has an
+                                    // unbased unsized literal operand (`v ? p
+                                    // : '0`, `p & '1`) keeps the index at the
+                                    // select: golden HP h06, h10, h15 against
+                                    // h13 (`32'h0`), h14 (a signal), h08
+                                    // (`& 32'hff`), h12 (two paths).
+                                    bool fill647 = false;
+                                    if (auto* sx = expr.syntax) {
+                                        const syntax::SyntaxNode* up = sx->parent;
+                                        while (up && up->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                            up = up->parent;
+                                        if (up)
+                                            for (size_t k = 0; k < up->getChildCount(); k++)
+                                                if (auto* ch = up->childNode(k);
+                                                    ch && ch->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression)
+                                                    fill647 = true;
+                                    }
+                                    // § caCloneIdxAtSel647v — the clause is
+                                    // Surelog's clone of the elaborated
+                                    // continuous assignment, not the operand
+                                    // beside the path: an unsized constant
+                                    // anywhere in the right side, or a bare
+                                    // bound left side with an operation on
+                                    // the right; never an always block (VP
+                                    // p17, p18) or the definition view (p28).
+                                    if (fixOn(647, "R11V647_CLONEPAR_OFF")) {
+                                        fill647 = false;
+                                        const syntax::SyntaxNode* asn647 = nullptr;
+                                        if ((contAssignView == 2 || inGenScopeCaRhs) &&
+                                            expr.syntax) {
+                                            bool uns647 = caRhsUnsized647v(expr.syntax, &asn647);
+                                            bool bareOp647 = false;
+                                            if (asn647 && inGenScopeCaRhs)
+                                                bareOp647 = caBoundLhsOpRhs17;
+                                            else if (asn647 && contAssignView == 2 && caRhs516()) {
+                                                auto& lx647 = *asn647->as<syntax::BinaryExpressionSyntax>().left;
+                                                bool bare647 = lx647.kind == syntax::SyntaxKind::IdentifierName;
+                                                switch (stripImplicitConv(*caRhs516()).kind) {
+                                                    case ExpressionKind::BinaryOp:
+                                                    case ExpressionKind::UnaryOp:
+                                                    case ExpressionKind::ConditionalOp:
+                                                    case ExpressionKind::Concatenation:
+                                                    case ExpressionKind::Replication:
+                                                    case ExpressionKind::Inside:
+                                                    case ExpressionKind::Streaming:
+                                                    case ExpressionKind::Conversion:
+                                                        bareOp647 = bare647;
+                                                        break;
+                                                    default:
+                                                        break;
+                                                }
+                                            }
+                                            fill647 = uns647 || bareOp647;
+                                        }
+                                    }
+                                    ((UHDM::any*)ix)->VpiParent(fill647 ? (UHDM::any*)bsv : (UHDM::any*)hp);
+                                    bsv->VpiIndex((UHDM::expr*)ix);
+                                    hpOpIdx647().emplace_back(bsv, (UHDM::any*)ix);
+                                }
+                                lawTrace(647, "§ elabHpMidOpIdxSel647", cn);
+                                opIdx647 = true;
+                                elems->push_back(bsv);
+                                continue;
+                            }
                             if (lb2 != std::string::npos && rb2 != std::string::npos &&
                                 rb2 > lb2 + 1 &&
                                 cn.find_first_not_of("0123456789", lb2 + 1) == rb2) {
@@ -62136,7 +62395,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 bsm->VpiName(bn);
                                 // Surelog names the element by its INDEXED
                                 // text (a[0]), not the bare base name.
-                                bsm->VpiFullName(hpElemSelName154(cn, dottedSoFar17));
+                                // § opIdxSpelledTail647v (the elaborated half).
+                                bsm->VpiFullName(opIdx647 && fixOn(647, "R11V647_SPELLTAIL_OFF")
+                                                     ? spaceIdxOps(hpElemSelName154(cn, dottedSoFar17))
+                                                     : hpElemSelName154(cn, dottedSoFar17));
                                 bsm->VpiParent(hp);
                                 setLoc(bsm, SourceRange(exprStart + co,
                                                         exprStart + co + bn.size()));
@@ -62219,6 +62481,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             setLoc(r2, SourceRange(exprStart + co2,
                                                    exprStart + co2 + cn.size()));
                             elems->push_back(r2);
+                        }
+                        // § elabHpMidOpIdxSel647 — the path's name (and the
+                        // trailing select's full name) spell the operator
+                        // index decompiled: `nd_req_i.d_req[d - 2].reps[31:0]`.
+                        if (opIdx647) {
+                            selText = spaceIdxOps(selText);
+                            hp->VpiName(selText);
+                            hp->VpiFullName(selText);
                         }
                         std::string lastName =
                             comps.empty() ? std::string{} : comps.back().first;

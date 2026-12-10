@@ -2847,8 +2847,8 @@ struct_pattern_named_default,default,CMP_EQUAL,,,equal
 struct_pattern_named_default,testflags,CMP_EQUAL,,,equal
 struct_pattern_procedural,default,CMP_EQUAL,,,equal
 struct_pattern_procedural,testflags,CMP_EQUAL,,,equal
-struct_port_array_elem_member_partsel,default,CMP_NOTEQUAL,decompile:,,
-struct_port_array_elem_member_partsel,testflags,CMP_NOTEQUAL,decompile:,,
+struct_port_array_elem_member_partsel,default,CMP_EQUAL,,,equal
+struct_port_array_elem_member_partsel,testflags,CMP_EQUAL,,,equal
 struct_sizebits,default,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_sizebits/dut.sv:40:35: error: invalid argument type 'logic' to system function,,
 struct_sizebits,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_sizebits/dut.sv:40:35: error: invalid argument type 'logic' to system function,,
 struct_typedef_packed_array,default,CMP_EQUAL,,,equal

@@ -44,6 +44,7 @@ void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBo
 void genPselKeptSweep632v(UHDM::Serializer&, UHDM::design*);  // § genPselUnreachedCopyDrop632v (ModuleEmit.cpp, v11u632)
 void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
+void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 }
 
 using namespace slang;
@@ -1611,6 +1612,12 @@ static int realMain(int argc, char** argv) {
             const bool gc641v = !slang_uhdm::pvTpListed641v().empty() &&
                                 slang_uhdm::lawOn(641, "R11U641_PVTPLIST_OFF") &&
                                 slang_uhdm::fixOn(641, "R11V641_TPLISTGC_OFF");
+            // § elabHpMidOpIdxSel647 (src/ExprEmit.cpp): the constants
+            // before the elaborator, when the law minted an operator index.
+            if (!slang_uhdm::hpOpIdx647().empty())
+                serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                    slang_uhdm::hpOpIdxPre647().insert(k);
+                });
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
@@ -2674,6 +2681,9 @@ static int realMain(int argc, char** argv) {
     // § tpAggCloneDeepCopy637 (src/ParamEmit.cpp): the constants the
     // elaborator left at the copied references, unreached, leave the file.
     slang_uhdm::aggCopyOrphans637(serializer, design);
+    // § elabHpMidOpIdxSel647 (src/ExprEmit.cpp): the folded-away operator
+    // indexes of the law's selects, unreached, leave the file.
+    slang_uhdm::hpOpIdxOrphans647(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {
