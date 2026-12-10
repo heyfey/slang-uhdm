@@ -152,14 +152,17 @@ def build():
     ambiguous = {law for law, ps in primary.items()
                  if len({verifies.get(p, p) for p in ps}) > 1}
 
-    # 3. Commits naming the law (this branch).
-    log = subprocess.run(['git', 'log', '--format=%h%x00%s%x00%B%x01'], capture_output=True,
+    # 3. Commits naming the law (this branch). The first nine digits of the
+    # full hash: git's own abbreviation (%h) grows with the number of objects
+    # in the clone, so the same history would give another index elsewhere.
+    log = subprocess.run(['git', 'log', '--format=%H%x00%s%x00%B%x01'], capture_output=True,
                          text=True, errors='replace').stdout
     commits, commit_tests = collections.defaultdict(list), collections.defaultdict(set)
     for entry in log.split('\x01'):
         if '\x00' not in entry:
             continue
         sha, subject, body = entry.strip('\n').split('\x00', 2)
+        sha = sha[:9]
         words = set(re.findall(r'[A-Za-z0-9_]+', subject))
         for law in set(LAW.findall(body)):
             commits[law].append(sha)
