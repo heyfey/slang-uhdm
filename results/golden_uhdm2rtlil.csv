@@ -95,8 +95,8 @@ array_elem_field_write_whole_default,default,CMP_EQUAL,,,equal
 array_elem_field_write_whole_default,testflags,CMP_EQUAL,,,equal
 array_elem_nested_struct_member_read,default,CMP_EQUAL,,,equal
 array_elem_nested_struct_member_read,testflags,CMP_EQUAL,,,equal
-array_elem_union_member_read,default,CMP_NOTEQUAL,decompile:,,
-array_elem_union_member_read,testflags,CMP_NOTEQUAL,decompile:,,
+array_elem_union_member_read,default,CMP_EQUAL,,,equal
+array_elem_union_member_read,testflags,CMP_EQUAL,,,equal
 array_init_2d,default,CMP_EQUAL,,,equal
 array_init_2d,testflags,CMP_EQUAL,,,equal
 array_var_elem_copy_field_write,default,CMP_NOTEQUAL,decompile:,,
@@ -2193,10 +2193,10 @@ packed_2d_row_single_index,default,CMP_EQUAL,,,equal
 packed_2d_row_single_index,testflags,CMP_EQUAL,,,equal
 packed_array_elem_select,default,CMP_EQUAL,,,equal
 packed_array_elem_select,testflags,CMP_EQUAL,,,equal
-packed_array_enum_alias_elem_read,default,CMP_NOTEQUAL,decompile:,,
-packed_array_enum_alias_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
-packed_array_enum_alias_width,default,CMP_NOTEQUAL,decompile:,,
-packed_array_enum_alias_width,testflags,CMP_NOTEQUAL,decompile:,,
+packed_array_enum_alias_elem_read,default,CMP_EQUAL,,,equal
+packed_array_enum_alias_elem_read,testflags,CMP_EQUAL,,,equal
+packed_array_enum_alias_width,default,CMP_EQUAL,,,equal
+packed_array_enum_alias_width,testflags,CMP_EQUAL,,,equal
 packed_array_of_structs_net_elem_write,default,CMP_EQUAL,,,equal
 packed_array_of_structs_net_elem_write,testflags,CMP_EQUAL,,,equal
 packed_array_reset_loop,default,CMP_EQUAL,,,equal
@@ -3127,8 +3127,8 @@ undefined_paramod_blackbox,default,SLANG_REJECT,third_party/uhdm2rtlil/test/unde
 undefined_paramod_blackbox,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/undefined_paramod_blackbox/dut.sv:16:3: error: unknown module 'hub',,
 union4_repro,default,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
 union4_repro,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
-union_array_elem_member_write,default,CMP_NOTEQUAL,decompile:,,
-union_array_elem_member_write,testflags,CMP_NOTEQUAL,decompile:,,
+union_array_elem_member_write,default,CMP_EQUAL,,,equal
+union_array_elem_member_write,testflags,CMP_EQUAL,,,equal
 union_field_partsel,default,CMP_EQUAL,,,equal
 union_field_partsel,testflags,CMP_EQUAL,,,equal
 union_member_elem_select,default,CMP_EQUAL,,,equal

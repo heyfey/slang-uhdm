@@ -40840,6 +40840,29 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
         classElem414 = true;
         lawTrace(414, "classArrElemVar414", fullName);
     }
+    // § unpArrUnionElemVar658 (r11u658, R11U658_UNIONELEM_OFF; grid
+    // tools/probe/r11u658repro/cases/U, cases tests/probe/r11u658repro/cases/U)
+    // — the element reg of an unpacked array whose element type is a PACKED
+    // UNION (`u_t evt [3]`, u_t a union typedef) is a union_var: Surelog's
+    // makeVar_ dispatches on the element typespec's kind
+    // (ElaborationStep.cpp, the union_typespec arm beside the struct one),
+    // golden u01 against the logic-vector typedef u03 (logic_var) and the
+    // struct u02 (struct_var, the arm above).  It fell to logic_var
+    // (uhdm2rtlil union_array_elem_member_write `ev_t evt [Ev_Count]`).
+    // The typespec the reg refers to is unchanged.  The element is written
+    // as a NAMED type (a typedef, local, imported or package-qualified): an
+    // inline anonymous union (`union packed {..} evt [3]`) is golden an
+    // array_net over a struct_net (u06), a shape not written here.
+    const Type* ld658 = &declared->getType();
+    while (ld658->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        ld658 = &ld658->as<FixedSizeUnpackedArrayType>().elementType;
+    if (!kind406 && !tpPaReg110 && !aggElemTs && !enumElem && !structElem &&
+        leaf->getCanonicalType().kind == SymbolKind::PackedUnionType &&
+        ld658->kind == SymbolKind::TypeAlias &&
+        lawOn(658, "R11U658_UNIONELEM_OFF")) {
+        kind406 = s.MakeUnion_var();
+        lawTrace(658, "§ unpArrUnionElemVar658", fullName);
+    }
     // § arrElemPackedAggWrap523 (r11u523, R11U523_ARRELEMPKAGG_OFF; cases
     // tools/probe/r11u523repro/cases/GA) — an unpacked array whose element is
     // a packed array WRITTEN at the declaration over an enum or packed-struct

@@ -18746,6 +18746,34 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
                 case ExpressionKind::NamedValue: {
                     auto& sy7 = x7.as<NamedValueExpression>().symbol;
+                    // § ovActEnumConstInt658 (r11u658,
+                    // R11U658_OVENUMINT_OFF; grid
+                    // tools/probe/r11u658repro/cases/O) — an ENUM CONSTANT
+                    // operand reduces to a signed vpiIntConst whatever the
+                    // enum's base type (its enum_const value is `INT:`), so
+                    // the `+` of an override actual over one is INT (the
+                    // reading § enumConstReducesInt648 gave a range bound):
+                    // `.NumCopies(NumAgentsIdx+2)` is golden INT:5, ours
+                    // was UINT:5 (uhdm2rtlil packed_array_enum_alias_width,
+                    // _elem_read).  A bare enum-constant actual never
+                    // reaches this walk (the BinaryOp/UnaryOp arm calls it).
+                    // The constant's value is IMPLICIT (no `= value`
+                    // written; one after an explicit member counts, o50):
+                    // an explicit value reduces as its own literal (`N = 3`
+                    // UINT, o49; `N = 4'd3` INT, o52), which this arm does
+                    // not spell (abstains: the walk's previous answer).
+                    if (sy7.kind == SymbolKind::EnumValue &&
+                        lawOn(658, "R11U658_OVENUMINT_OFF")) {
+                        auto* ds658 = sy7.getSyntax();
+                        bool expl658 = ds658 && ds658->kind == syntax::SyntaxKind::Declarator &&
+                                       ds658->as<syntax::DeclaratorSyntax>().initializer;
+                        if (!expl658) {
+                            lawTrace(658, "§ ovActEnumConstInt658", std::string(sy7.name));
+                            return true;
+                        }
+                        lawTrace(658, "§ ovActEnumConstInt658 explicit abstain",
+                                 std::string(sy7.name));
+                    }
                     if (sy7.kind != SymbolKind::Parameter)
                         return false;
                     auto* in7 = sy7.as<ParameterSymbol>().getInitializer();
@@ -55152,6 +55180,89 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             outer->VpiParent(up);
             if (typeSyn)
                 setLoc(outer, typeSyn->sourceRange());
+            // § pkgAggArrBoundReduce658 (r11u658, R11U658_AGGARRBOUND_OFF;
+            // grid tools/probe/r11u658repro/cases/A, cases
+            // tests/probe/r11u658repro/cases/A) — a bound of this listing
+            // (the typedef's range and its alias twin's alike) written as a
+            // BINARY operation is the constant Surelog's reduceExpr minted
+            // for it: that operator's encoding (`N-1`, `N*2`, `N/1`, an enum
+            // constant operand: INT; `N+1` over unsigned operands: UINT;
+            // § rangeBoundReduceEnc33's table) at the span of the root
+            // operation's LEFT operand (`N-1-1` -> `N-1`, `(N-1)` -> `N`,
+            // `-N+5` -> `-N`), exactly as the integral typedef's listing
+            // already is (golden pkg_logic_uns).  The arm wrote every bound
+            // UINT over the whole bound text (Surelog PackedEnumArrayPattern,
+            // uhdm2rtlil param_dyn_elem_select: `typedef ut_e [0:NFMT-1]`).
+            // A bare name (golden: size 32 with the parameter's typespec)
+            // and a literal (unchanged) are not reduced here; the bounds are
+            // read off the NAMED element spelling (`e_t [..]`), an inline
+            // struct body abstains.
+            const syntax::ExpressionSyntax* rb658[2] = {nullptr, nullptr};
+            if (typeSyn && lawOn(658, "R11U658_AGGARRBOUND_OFF")) {
+                auto db658 = namedTypeDimBounds(typeSyn);
+                if (!db658.empty()) {
+                    rb658[0] = db658[0].first;
+                    rb658[1] = db658[0].second;
+                }
+            }
+            auto red658 = [&](UHDM::constant* c658, int i658, int64_t v658) {
+                const syntax::ExpressionSyntax* b658 = rb658[i658];
+                const syntax::ExpressionSyntax* x658 = b658;
+                while (x658 && x658->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    x658 = x658->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                int32_t ct658 = 0, sz658 = 0;
+                if (!x658 || !syntax::BinaryExpressionSyntax::isKind(x658->kind))
+                    return;
+                // An enum constant WITH AN EXPLICIT VALUE read by a `+` (the
+                // one operator whose encoding follows its operands) abstains:
+                // golden reduces it as its written literal (`C = 2` then
+                // `C+1`: UINT, a34; `C = 2'd2`: INT, a33), where the shared
+                // table answers INT for every enum constant.  Under `-`, `*`,
+                // `/` the answer is INT whatever the operand (a35).
+                bool expl658 = false;
+                std::function<void(const syntax::SyntaxNode&)> walk658 =
+                    [&](const syntax::SyntaxNode& n658) {
+                        if (n658.kind == syntax::SyntaxKind::ParenthesizedExpression) {
+                            walk658(*n658.as<syntax::ParenthesizedExpressionSyntax>().expression);
+                            return;
+                        }
+                        if (n658.kind == syntax::SyntaxKind::AddExpression) {
+                            walk658(*n658.as<syntax::BinaryExpressionSyntax>().left);
+                            walk658(*n658.as<syntax::BinaryExpressionSyntax>().right);
+                            return;
+                        }
+                        if (n658.kind == syntax::SyntaxKind::IdentifierName ||
+                            n658.kind == syntax::SyntaxKind::ScopedName) {
+                            std::string nm658;
+                            for (char ch : rawText(n658.sourceRange()))
+                                if (!isspace((unsigned char)ch))
+                                    nm658 += ch;
+                            const Symbol* sy658 =
+                                ta.getParentScope() ? ta.getParentScope()->lookupName(nm658)
+                                                    : nullptr;
+                            if (sy658 && sy658->kind == SymbolKind::EnumValue)
+                                if (auto* d658 = sy658->getSyntax();
+                                    d658 && d658->kind == syntax::SyntaxKind::Declarator &&
+                                    d658->as<syntax::DeclaratorSyntax>().initializer)
+                                    expl658 = true;
+                        }
+                    };
+                walk658(*b658);
+                if (expl658) {
+                    lawTrace(658, "§ pkgAggArrBoundReduce658 explicit-enum abstain",
+                             std::string(ta.name));
+                    return;
+                }
+                if (!boundReduceEnc33(*b658, ta.getParentScope(), v658, ct658, sz658))
+                    return;
+                std::string d658 = std::to_string(v658);
+                c658->VpiValue((ct658 == vpiIntConst ? "INT:" : "UINT:") + d658);
+                c658->VpiConstType(ct658);
+                c658->VpiSize(sz658);
+                setLoc(c658, dimFoldSpan79(*b658));
+                lawTrace(658, "§ pkgAggArrBoundReduce658",
+                         std::string(ta.name) + " " + d658);
+            };
             auto* cl = s.MakePacked_array_typespec();
             // The alias-actual clone is LOCATED at the typedef type span,
             // pkg-Instanced, and carries the dim range with token-anchored
@@ -55183,10 +55294,12 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                         setLoc(c9, *lc9);
                     return c9;
                 };
-                clr9->Left_expr(
-                    mkB9c(pat.range.left, cds9 ? &cds9->left : nullptr));
-                clr9->Right_expr(
-                    mkB9c(pat.range.right, cds9 ? &cds9->right : nullptr));
+                auto* cl658 = mkB9c(pat.range.left, cds9 ? &cds9->left : nullptr);
+                auto* cr658 = mkB9c(pat.range.right, cds9 ? &cds9->right : nullptr);
+                red658((UHDM::constant*)cl658, 0, pat.range.left);
+                red658((UHDM::constant*)cr658, 1, pat.range.right);
+                clr9->Left_expr(cl658);
+                clr9->Right_expr(cr658);
                 auto* clrv9 = s.MakeRangeVec();
                 clrv9->push_back(clr9);
                 cl->Ranges(clrv9);
@@ -55246,9 +55359,14 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                     setLoc(c, *lc);
                 return c;
             };
-            r->Left_expr(mkB2(pat.range.left, ods124 ? &ods124->left : nullptr));
-            r->Right_expr(
-                mkB2(pat.range.right, ods124 ? &ods124->right : nullptr));
+            {
+                auto* ol658 = mkB2(pat.range.left, ods124 ? &ods124->left : nullptr);
+                auto* or658 = mkB2(pat.range.right, ods124 ? &ods124->right : nullptr);
+                red658((UHDM::constant*)ol658, 0, pat.range.left);
+                red658((UHDM::constant*)or658, 1, pat.range.right);
+                r->Left_expr(ol658);
+                r->Right_expr(or658);
+            }
             rvec->push_back(r);
             outer->Ranges(rvec);
             // Element ref -> the shared element typedef ts (by alias Type, or
