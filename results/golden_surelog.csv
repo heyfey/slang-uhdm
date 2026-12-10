@@ -329,8 +329,8 @@ ComplexVarSelect,default,CMP_EQUAL,,,equal
 ComplexVarSelect,testflags,CMP_EQUAL,,,equal
 CompoundAssignExpr,default,CMP_EQUAL,,,equal
 CompoundAssignExpr,testflags,CMP_EQUAL,,,equal
-CompoundAssignRhsAlias,default,CMP_NOTEQUAL,decompile:,,
-CompoundAssignRhsAlias,testflags,CMP_NOTEQUAL,decompile:,,
+CompoundAssignRhsAlias,default,CMP_EQUAL,,,equal
+CompoundAssignRhsAlias,testflags,CMP_EQUAL,,,equal
 ConcatOrder,default,SLANG_REJECT,third_party/Surelog/tests/ConcatOrder/dut.sv:16:6: error: identifier 'bp_default_cfg_p' used before its declaration,,
 ConcatOrder,testflags,SLANG_REJECT,third_party/Surelog/tests/ConcatOrder/dut.sv:16:6: error: identifier 'bp_default_cfg_p' used before its declaration,,
 ConcatRadix,default,SLANG_REJECT,third_party/Surelog/tests/ConcatRadix/dut.sv:6:5: error: unknown module 'bar',,

@@ -2084,4 +2084,27 @@ inline std::vector<UHDM::any*>& bareLetGc645v() {
     return v;
 }
 
+// ---- pass 646 (tests/LAWS.md; tools/probe/r11u646repro) ----
+// § callIntParamRead646 (r11u646, R11U646_CALLINTREAD_OFF) — the module
+// parameters whose value is a user call folded to an INT constant
+// (ParamEmit analyzeParamEnc records, ExprEmit isIntEncoded's `+` reads).
+inline std::set<const void*>& callIntParams646() {
+    static std::set<const void*> v;
+    return v;
+}
+// § pkgEnumArrayTdAgg646 (r11u646, R11U646_PKGENUMARR_OFF) — the
+// packed_array_typespec listings the law wrote for an enum-array package
+// typedef (ParamEmit emitPackage records, makeParamTs reads)
+inline std::set<const void*>& enumArrOuter646() {
+    static std::set<const void*> v;
+    return v;
+}
+// § pkgAggArrMemberListing646 (r11u646, R11U646_AGGMEMBER_OFF) — the TOP
+// listing of every package typedef of a packed array of a named aggregate,
+// by its TypeAlias (ParamEmit emitPackage records and reads)
+inline std::map<const void*, UHDM::typespec*>& aggArrOuter646() {
+    static std::map<const void*, UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

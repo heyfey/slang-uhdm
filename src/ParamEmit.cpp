@@ -10644,6 +10644,266 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
     };
 }
 
+// § enumArrPkgUseAbstain646v (v11u646, R11V646_PKGUSE_OFF; residues
+// tools/probe/v11u646repro/cases/E) — § pkgEnumArrayTdAgg646 ABSTAINS FOR A
+// TYPEDEF A PACKAGE NAMES OUTSIDE A PACKED STRUCT OR UNION TYPEDEF MEMBER.
+// The law routes the enum-element array through the struct/union arm of
+// emitPackage, and that arm writes, for a package-scope use of the typedef
+// (a package variable, a subroutine argument, return or local, an alias
+// typedef, an unpacked or anonymous struct member, another package's member
+// reaching it through an import), a fresh unnamed packed_array tree golden
+// does not have (golden: `unsupported_typespec (arr_t)` in the definition
+// view, or the import clone listed as a packed_array) -- the base's struct
+// element cells show the same objects (v11u646 E s_pkg_var & co.), and a
+// function return left two unreached objects besides.  For those typedefs
+// the base's integral listing stays (named abstention); a packed struct or
+// union typedef member of the typedef's own package, or written qualified in
+// another package, is § pkgAggArrMemberListing646's and does not abstain.
+static bool enumArrPkgUse646v(const TypeAliasType& ta, Compilation& comp) {
+    const Scope* home = ta.getParentScope();
+    auto named = [&](const DeclaredType* dt) {
+        return dt && &dt->getType() == static_cast<const Type*>(&ta);
+    };
+    // a packed member's type is set without its syntax: read the member's
+    // own `StructUnionMember` (the declarator's parent)
+    auto qualified = [](const FieldSymbol& f) {
+        const syntax::DataTypeSyntax* ts = f.getDeclaredType()->getTypeSyntax();
+        if (!ts)
+            if (auto* d = f.getSyntax(); d && d->parent &&
+                                         d->parent->kind == syntax::SyntaxKind::StructUnionMember)
+                ts = d->parent->as<syntax::StructUnionMemberSyntax>().type;
+        return ts && ts->kind == syntax::SyntaxKind::NamedType &&
+               ts->as<syntax::NamedTypeSyntax>().name->kind == syntax::SyntaxKind::ScopedName;
+    };
+    bool hit = false;
+    // the members of a struct or union type: `packedTd` when the type is the
+    // target of a package typedef and packed
+    auto fields = [&](const Type& t, bool packedTd, const Scope* where) {
+        auto& c = t.getCanonicalType();
+        const Scope* fs = nullptr;
+        if (c.kind == SymbolKind::PackedStructType)
+            fs = &c.as<PackedStructType>();
+        else if (c.kind == SymbolKind::PackedUnionType)
+            fs = &c.as<PackedUnionType>();
+        else if (c.kind == SymbolKind::UnpackedStructType) {
+            fs = &c.as<UnpackedStructType>();
+            packedTd = false;
+        }
+        else if (c.kind == SymbolKind::UnpackedUnionType) {
+            fs = &c.as<UnpackedUnionType>();
+            packedTd = false;
+        }
+        if (!fs)
+            return;
+        for (auto& f : fs->membersOfType<FieldSymbol>())
+            if (named(f.getDeclaredType()) &&
+                !(packedTd && (where == home || qualified(f))))
+                hit = true;
+    };
+    for (auto* pk : comp.getPackages()) {
+        if (hit)
+            break;
+        pk->visit(makeVisitor(
+            [&](auto& v, const VariableSymbol& s) {
+                if (named(s.getDeclaredType()))
+                    hit = true;
+                else if (!s.getDeclaredType() ||
+                         s.getDeclaredType()->getType().kind != SymbolKind::TypeAlias)
+                    fields(s.getType(), false, static_cast<const Scope*>(pk));
+                v.visitDefault(s);
+            },
+            [&](auto& v, const FormalArgumentSymbol& s) {
+                if (named(s.getDeclaredType()))
+                    hit = true;
+                v.visitDefault(s);
+            },
+            [&](auto& v, const NetSymbol& s) {
+                if (named(s.getDeclaredType()))
+                    hit = true;
+                v.visitDefault(s);
+            },
+            [&](auto& v, const SubroutineSymbol& s) {
+                if (named(&s.declaredReturnType))
+                    hit = true;
+                v.visitDefault(s);
+            },
+            [&](auto& v, const TypeAliasType& s) {
+                if (&s.targetType.getType() == static_cast<const Type*>(&ta))
+                    hit = true;
+                else if (&s != &ta)
+                    fields(s.targetType.getType(), true, static_cast<const Scope*>(pk));
+                v.visitDefault(s);
+            }));
+    }
+    return hit;
+}
+
+// § seqCompoundRetKind646 (r11u646, R11U646_SEQCOMPOUND_OFF; grid
+// tools/probe/r11u646repro/cases/SK, cases tests/probe/r11u646repro/cases/SK)
+// — A COMPOUND ASSIGNMENT STORES A CONSTANT OF ITS OPERATOR'S KIND, AND IN A
+// STRAIGHT-LINE BODY THE FOLD IS THE KIND OF THE LAST STORE.  UHDM's
+// setValueInInstance (templates/ExprEval.cpp:7787-8215) computes `a += b`
+// into a copy it re-labels `UINT:` and `a -= b`, `a *= b`, `a /= b` into one
+// re-labelled `INT:` whatever the operands were; any other compound operator
+// stores the right-hand constant as it is.  § constCallValueKind621's
+// fixed point is flow-insensitive and poisons a variable a compound
+// assignment writes, so `a = 3; b = 2; a -= b; return a;` folded UINT where
+// golden reads INT (Surelog CompoundAssignRhsAlias's A_SUB, A_MUL, A_DIV).
+// Where the body runs straight through (declarations, assignments to locals,
+// one final return: no condition, loop, call statement or increment) the
+// store a return reads is the last one before it, so the kind is computed
+// statement by statement; a body with any other statement abstains (the
+// 621 model decides as before).  The expression table is 621's.
+// § seqCompoundRetKind646 — the operand a compound assignment adds: slang
+// binds `a op= b`'s right side as the binary `<lvalue ref> op b`
+static const Expression& compoundRhs646(const AssignmentExpression& ax) {
+    auto& r = stripImplicitConv(ax.right());
+    if (r.kind == ExpressionKind::BinaryOp) {
+        auto& be = r.as<BinaryExpression>();
+        if (stripImplicitConv(be.left()).kind == ExpressionKind::LValueReference)
+            return be.right();
+    }
+    return ax.right();
+}
+static CallKind621 seqRetKind646(const SubroutineSymbol& sub) {
+    std::map<const Symbol*, CallKind621> k;
+    std::function<CallKind621(const Expression&)> kindOf =
+        [&](const Expression& e) -> CallKind621 {
+        auto& se = stripImplicitConv(e);
+        switch (se.kind) {
+            case ExpressionKind::IntegerLiteral:
+                if (se.as<IntegerLiteral>().isDeclaredUnsized && se.syntax &&
+                    se.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                    return CallKind621::Uint;
+                return CallKind621::Unknown;
+            case ExpressionKind::NamedValue: {
+                auto it = k.find(&se.as<NamedValueExpression>().symbol);
+                return it == k.end() ? CallKind621::Unknown : it->second;
+            }
+            case ExpressionKind::UnaryOp: {
+                auto op = se.as<UnaryExpression>().op;
+                if (op == UnaryOperator::Minus)
+                    return CallKind621::Int;
+                if (op == UnaryOperator::BitwiseNot)
+                    return CallKind621::Uint;
+                return CallKind621::Unknown;
+            }
+            case ExpressionKind::BinaryOp: {
+                auto& bo = se.as<BinaryExpression>();
+                switch (bo.op) {
+                    case BinaryOperator::Subtract:
+                    case BinaryOperator::Multiply:
+                    case BinaryOperator::Divide:
+                    case BinaryOperator::Mod:
+                    case BinaryOperator::Power:
+                        return CallKind621::Int;
+                    case BinaryOperator::BinaryAnd:
+                    case BinaryOperator::BinaryOr:
+                    case BinaryOperator::BinaryXor:
+                    case BinaryOperator::LogicalShiftLeft:
+                    case BinaryOperator::LogicalShiftRight:
+                        return CallKind621::Uint;
+                    case BinaryOperator::Add: {
+                        auto l = kindOf(bo.left());
+                        auto r = kindOf(bo.right());
+                        if (l == CallKind621::Int || r == CallKind621::Int)
+                            return CallKind621::Int;
+                        if (l == CallKind621::Uint && r == CallKind621::Uint)
+                            return CallKind621::Uint;
+                        return CallKind621::Unknown;
+                    }
+                    default:
+                        return CallKind621::Unknown;
+                }
+            }
+            default:
+                return CallKind621::Unknown;
+        }
+    };
+    bool sawCompound = false, done = false, ok = true;
+    CallKind621 ret = CallKind621::Unknown;
+    std::function<void(const Statement&)> run = [&](const Statement& st) {
+        if (!ok || done)
+            return;
+        switch (st.kind) {
+            case StatementKind::List:
+                for (auto* x : st.as<StatementList>().list)
+                    if (x)
+                        run(*x);
+                return;
+            case StatementKind::Block:
+                run(st.as<BlockStatement>().body);
+                return;
+            case StatementKind::Empty:
+                return;
+            case StatementKind::VariableDeclaration: {
+                auto& d = st.as<VariableDeclStatement>();
+                if (auto* in = d.symbol.getInitializer())
+                    k[&d.symbol] = kindOf(*in);
+                else
+                    k.erase(&d.symbol);
+                return;
+            }
+            case StatementKind::ExpressionStatement: {
+                auto& x = stripImplicitConv(st.as<ExpressionStatement>().expr);
+                if (x.kind != ExpressionKind::Assignment) {
+                    ok = false;
+                    return;
+                }
+                auto& ax = x.as<AssignmentExpression>();
+                auto& l = stripImplicitConv(ax.left());
+                if (ax.isNonBlocking() || l.kind != ExpressionKind::NamedValue ||
+                    l.as<NamedValueExpression>().symbol.kind != SymbolKind::Variable) {
+                    ok = false;
+                    return;
+                }
+                auto* sy = &l.as<NamedValueExpression>().symbol;
+                if (ax.isCompound()) {
+                    sawCompound = true;
+                    switch (*ax.op) {
+                        case BinaryOperator::Add:
+                            k[sy] = CallKind621::Uint;
+                            return;
+                        case BinaryOperator::Subtract:
+                        case BinaryOperator::Multiply:
+                        case BinaryOperator::Divide:
+                            k[sy] = CallKind621::Int;
+                            return;
+                        default:
+                            // `|=` `%=` ...: the stored constant is the
+                            // right operand's own (slang writes the right
+                            // side as `<lvalue> op rhs`)
+                            k[sy] = kindOf(compoundRhs646(ax));
+                            return;
+                    }
+                }
+                k[sy] = kindOf(ax.right());
+                return;
+            }
+            case StatementKind::Return: {
+                auto& rs = st.as<ReturnStatement>();
+                if (rs.expr)
+                    ret = kindOf(*rs.expr);
+                done = true;
+                return;
+            }
+            default:
+                ok = false;
+                return;
+        }
+    };
+    run(body557(sub));
+    if (!ok)
+        return CallKind621::Unknown;
+    if (!done && sub.returnValVar) {
+        auto it = k.find((const Symbol*)sub.returnValVar);
+        ret = it == k.end() ? CallKind621::Unknown : it->second;
+    }
+    // only where a compound assignment ran: every other straight-line body
+    // is § constCallValueKind621's (its fixed point reads it alike)
+    return sawCompound ? ret : CallKind621::Unknown;
+}
+
 static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
                                       int32_t* selWidth = nullptr,
                                       bool model621 = true,
@@ -10676,6 +10936,19 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
     // b26-b35: a returned comparison, concatenation or `->` the base left
     // UINT and the assignment-form arm would make another wrong constant).
     static const bool retjoin621 = on621 && fixOn(621, "R11V621_RETJOIN_OFF");
+    // § seqCompoundRetKind646 — a straight-line body with a compound store
+    // takes the kind of the store its return reads
+    if (on621 && model621 && !inClass621 && sub.getReturnType().isPredefinedInteger() &&
+        lawOn(646, "R11U646_SEQCOMPOUND_OFF")) {
+        auto k646 = seqRetKind646(sub);
+        if (k646 == CallKind621::Int || k646 == CallKind621::Uint) {
+            lawTrace(646, "§ seqCompoundRetKind646",
+                     std::string(sub.name) + (k646 == CallKind621::Int ? " INT" : " UINT"));
+            if (by621)
+                *by621 = true;
+            return k646 == CallKind621::Int ? ConstCallEnc::Int : ConstCallEnc::Uint;
+        }
+    }
     if (retjoin621 && kind621) {
         if (rk621 == CallKind621::Int || rk621 == CallKind621::Uint) {
             lawTrace(621, "§ constCallValueKind621",
@@ -11050,6 +11323,23 @@ static ConstCallProd63 constCallProducer63(const SubroutineSymbol& sub) {
             classify63(*r.expr);
         v.visitDefault(r);
     }));
+    // § seqCompoundRetKind646 — the typed parameter's producer: a
+    // straight-line body whose return reads what a compound store left
+    // hands back the stored object (`-= *= /=` INT, `+=` UINT, 64 bits)
+    static const bool on646 = lawOn(646, "R11U646_SEQCOMPOUND_OFF");
+    if (on646 && sub.getReturnType().isPredefinedInteger() &&
+        !(sub.getParentScope() &&
+          sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType)) {
+        auto k646 = seqRetKind646(sub);
+        if (k646 == CallKind621::Int || k646 == CallKind621::Uint) {
+            p = ConstCallProd63{};
+            if (k646 == CallKind621::Int)
+                p.ct = vpiIntConst;
+            lawTrace(646, "§ seqCompoundRetKind646",
+                     std::string(sub.name) + " producer" +
+                         (k646 == CallKind621::Int ? " INT" : " UINT"));
+        }
+    }
     return p;
 }
 
@@ -11222,8 +11512,44 @@ private:
         auto& e = stripImplicitConv(e0);
         if (e.kind == ExpressionKind::Assignment) {
             auto& asn = e.as<AssignmentExpression>();
-            if (asn.isCompound())
-                return false;
+            // § seqCompoundRetKind646 — the digit check replays `+= -= *= /=`
+            // on a local holding a value as setValueInInstance computes them
+            // (UHDM templates/ExprEval.cpp:8211-8235: the 64-bit word, `+`
+            // unsigned, `-` `*` `/` signed, a division by zero 0)
+            if (asn.isCompound()) {
+                static const bool on646 = lawOn(646, "R11U646_SEQCOMPOUND_OFF");
+                auto& l646 = stripImplicitConv(asn.left());
+                if (!on646 || !asn.op || l646.kind != ExpressionKind::NamedValue)
+                    return false;
+                auto it646 = env.find(&l646.as<NamedValueExpression>().symbol);
+                if (it646 == env.end())
+                    return false;
+                auto r646 = evalExpr(compoundRhs646(asn));
+                if (!r646)
+                    return false;
+                const int64_t p646 = it646->second, v646 = *r646;
+                switch (*asn.op) {
+                    case BinaryOperator::Add:
+                        it646->second = (int64_t)((uint64_t)p646 + (uint64_t)v646);
+                        break;
+                    case BinaryOperator::Subtract:
+                        it646->second = (int64_t)((uint64_t)p646 - (uint64_t)v646);
+                        break;
+                    case BinaryOperator::Multiply:
+                        it646->second = (int64_t)((uint64_t)p646 * (uint64_t)v646);
+                        break;
+                    case BinaryOperator::Divide:
+                        it646->second = v646 == 0 ? 0
+                                        : (p646 == INT64_MIN && v646 == -1) ? p646
+                                                                            : p646 / v646;
+                        break;
+                    default:
+                        return false;
+                }
+                if (it646->first == retVar)
+                    retSrc = &e;
+                return true;
+            }
             auto& lhs = stripImplicitConv(asn.left());
             auto v = evalExpr(asn.right());
             if (!v)
@@ -45145,7 +45471,13 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     if (auto tTt = pkgTopTypedefTs.find((const void*)&taSym);
                         tTt != pkgTopTypedefTs.end())
                         sharedTd = tTt->second;
-                if (sharedTd && sharedTd->UhdmType() != UHDM::uhdmlogic_typespec)
+                // § pkgEnumArrayTdAgg646 — the packed_array_typespec that law
+                // lists for an enum-array typedef stands where the integral
+                // arm's logic listing stood: the parameter keeps its clone
+                // (golden's parameter typespec is a packed_array clone, not
+                // written here; residue EA/ea03_enum_param)
+                const bool ea646 = sharedTd && enumArrOuter646().count(sharedTd);
+                if (sharedTd && sharedTd->UhdmType() != UHDM::uhdmlogic_typespec && !ea646)
                     sharedTd = nullptr;
                 if (sharedTd) {
                     // already resolved to this view's listing object
@@ -45165,8 +45497,9 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                                 break;
                             }
                 }
+                const bool eaT646 = sharedTd && enumArrOuter646().count(sharedTd);
                 if (sharedTd &&
-                    sharedTd->UhdmType() == UHDM::uhdmlogic_typespec) {
+                    (sharedTd->UhdmType() == UHDM::uhdmlogic_typespec || eaT646)) {
                     const syntax::SyntaxNode* tgtSyn = nullptr;
                     if (auto asyn = taSym.getSyntax())
                         if (asyn->kind == syntax::SyntaxKind::TypedefDeclaration)
@@ -45268,8 +45601,30 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     ((UHDM::logic_typespec*)cl)->Typedef_alias(art);
                     cl->VpiName(taSym.name);
                     its = cl;
+                    // § pkgEnumArrayTdAgg646 — written qualified, the
+                    // elaborated instance's parameter is typed by a COPY of
+                    // the package listing named `pkg::T` (r11u111's face 1;
+                    // golden's copy is the packed_array listing's, with its
+                    // alias, range and element, residue EA/ea03_enum_param):
+                    // the copy keeps the listing's name, location and package
+                    if (eaT646 && qualPkgVecTd111(ps) == &taSym && !defViewParamTs &&
+                        ps.getParentScope() &&
+                        ps.getParentScope()->asSymbol().kind != SymbolKind::Package &&
+                        !ifaceHome111(ps) &&
+                        sharedTd->VpiName().find("::") != std::string_view::npos) {
+                        auto* q646 = s.MakeLogic_typespec();
+                        q646->VpiName(std::string(sharedTd->VpiName()));
+                        q646->VpiFile(sharedTd->VpiFile());
+                        q646->VpiLineNo(sharedTd->VpiLineNo());
+                        q646->VpiColumnNo(sharedTd->VpiColumnNo());
+                        q646->VpiEndLineNo(sharedTd->VpiEndLineNo());
+                        q646->VpiEndColumnNo(sharedTd->VpiEndColumnNo());
+                        q646->Instance((UHDM::instance*)sharedTd->Instance());
+                        f1ElabBare111()[q646] = cl;
+                        its = q646;
+                    }
                     if (tgtSyn)
-                        tr = tgtSyn->sourceRange(); auto f1r111 = packedRanges111(taSym); bool f1imp111 = pkgTdQualImpCopy111On() && ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::Package && syntaxRefPrefix.rfind("work@", 0) == 0; if (auto* q111 = (qualPkgVecTd111(ps) == &taSym && (f1imp111 || (!defViewParamTs && ps.getParentScope() && ps.getParentScope()->asSymbol().kind != SymbolKind::Package && !ifaceHome111(ps))) && sharedTd->VpiName().find("::") != std::string_view::npos) ? copyLogicTs111(s, sharedTd, (syntaxRefPrefix.empty() ? "work@" + ps.getHierarchicalPath() : syntaxRefPrefix) + "." + std::string(sharedTd->VpiName()), &f1r111) : nullptr) { f1ElabBare111()[q111] = cl; its = q111; if (f1imp111) q111->VpiName(std::string(taSym.name)); if (namedDimsSet284().count(sharedTd)) { if ((ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) || !lawOn(284, "R11U284_F3GENLOCAL_OFF")) f3Unloc284 = f3ParamCopyDeep284(s, q111); else lawTrace(284, "F3PARAMCOPY_ABSTAIN", "generate-local " + std::string(ps.name)); } }
+                        tr = tgtSyn->sourceRange(); auto f1r111 = packedRanges111(taSym); bool f1imp111 = pkgTdQualImpCopy111On() && ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::Package && syntaxRefPrefix.rfind("work@", 0) == 0; if (auto* q111 = (!eaT646 /* § pkgEnumArrayTdAgg646 */ && qualPkgVecTd111(ps) == &taSym && (f1imp111 || (!defViewParamTs && ps.getParentScope() && ps.getParentScope()->asSymbol().kind != SymbolKind::Package && !ifaceHome111(ps))) && sharedTd->VpiName().find("::") != std::string_view::npos) ? copyLogicTs111(s, sharedTd, (syntaxRefPrefix.empty() ? "work@" + ps.getHierarchicalPath() : syntaxRefPrefix) + "." + std::string(sharedTd->VpiName()), &f1r111) : nullptr) { f1ElabBare111()[q111] = cl; its = q111; if (f1imp111) q111->VpiName(std::string(taSym.name)); if (namedDimsSet284().count(sharedTd)) { if ((ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) || !lawOn(284, "R11U284_F3GENLOCAL_OFF")) f3Unloc284 = f3ParamCopyDeep284(s, q111); else lawTrace(284, "F3PARAMCOPY_ABSTAIN", "generate-local " + std::string(ps.name)); } }
                 }
             }
         }
@@ -51291,6 +51646,16 @@ void UhdmExporter::drainDefParamTs() {
             // A VECTOR typedef (typedef logic[X-1:0] my_type_t) is CLONED with a
             // Typedef_alias in both views (like struct/union/enum params take the
             // share shortcut) — fall through to makeParamTs for the clone.
+            // § pkgEnumArrayParamShare646v (v11u646, R11V646_PARAMSHARE_OFF;
+            // tools/probe/v11u646repro) — the definition listing's module
+            // parameter typed `p::arr_t`, with arr_t the packed array of an
+            // enum § pkgEnumArrayTdAgg646 lists as a packed_array_typespec,
+            // binds that top listing as it bound the integral listing before
+            // (r11u111's qualified share below): golden r11u646 EA ea03 binds
+            // `packed_array_typespec (p::arr_t)` there; without the share the
+            // parameter bound the bare clone `arr_t`, a name neither golden
+            // nor the base has (Surelog PackedEnumArrayPattern Def/Idx/Pos/
+            // Desc, uhdm2rtlil param_dyn_elem_select UT).
             bool vectorAlias =
                 dt0.kind == SymbolKind::TypeAlias &&
                 dt0.getCanonicalType().kind == SymbolKind::PackedArrayType &&
@@ -51299,7 +51664,7 @@ void UhdmExporter::drainDefParamTs() {
                 // typedef ts instead — Surelog builds no usable param clone
                 // for it (typedef_param ch).
                 dt0.as<TypeAliasType>().targetType.getType().kind !=
-                    SymbolKind::TypeAlias; if (vectorAlias && !importCopy0 && pkgTdQualParamDefShare111On()) if (auto* qa111 = qualPkgVecTd111(*pd.ps); qa111 && qa111 == &dt0) if (auto t111 = pkgTopTypedefTs.find((const void*)qa111); t111 != pkgTopTypedefTs.end() && t111->second && t111->second->UhdmType() == UHDM::uhdmlogic_typespec) { if (pd.inPackage) { its = t111->second; sharedTs = true; } else f1s111 = t111->second; }
+                    SymbolKind::TypeAlias; if (vectorAlias && !importCopy0 && pkgTdQualParamDefShare111On()) if (auto* qa111 = qualPkgVecTd111(*pd.ps); qa111 && qa111 == &dt0) if (auto t111 = pkgTopTypedefTs.find((const void*)qa111); t111 != pkgTopTypedefTs.end() && t111->second && (t111->second->UhdmType() == UHDM::uhdmlogic_typespec || (enumArrOuter646().count(t111->second) && fixOn(646, "R11V646_PARAMSHARE_OFF") /* § pkgEnumArrayParamShare646v */))) { if (pd.inPackage) { its = t111->second; sharedTs = true; } else f1s111 = t111->second; }
             // An aggregate param typed by a PACKAGE typedef named BARE (a
             // wildcard-imported target_cfg_t / flash_req_t) gets a FRESH clone
             // in the DEF view too — exactly the qualification rule the ELAB
@@ -51521,7 +51886,15 @@ void UhdmExporter::drainDefParamTs() {
             pd.di->paramTs[pd.member] = its;
         if (pd.rhsRt)
             pd.rhsRt->Actual_typespec(f1s111 ? f1s111 : its);
-        pd.prt->Actual_typespec(f1s111 ? f1s111 : its); if (f1s111) f1DefBare111()[pd.prt] = its;
+        pd.prt->Actual_typespec(f1s111 ? f1s111 : its); if (f1s111 && !(enumArrOuter646().count(f1s111) && fixOn(646, "R11V646_ELABRHS_OFF"))) f1DefBare111()[pd.prt] = its;
+        // § pkgEnumArrayElabRhsTs646v (v11u646, R11V646_ELABRHS_OFF;
+        // tools/probe/v11u646repro) — the share above does not hand the bare
+        // clone `arr_t` to the elaborated Rhs (the definition-share reader of
+        // f1DefBare111) when the shared listing is § pkgEnumArrayTdAgg646's
+        // packed_array: a folded value read by a variable select (`P[s]`)
+        // then bound the clone, a name neither golden nor the base binds; it
+        // keeps the elaborated parameter's `p::arr_t` copy, the base's object
+        // (v11u646 E3 param_lp_ports, uhdm2rtlil param_dyn_elem_select UT)
         if (!sharedTs && pd.typedParam && !importAliasEnum0)
             its->VpiParent(pd.up);
         // A bare-package-typedef aggregate param defers to SHARE its ELAB
@@ -52054,6 +52427,70 @@ void UhdmExporter::analyzeParamEnc(const Scope& body) {
                      si.kind == ExpressionKind::BinaryOp &&
                      si.as<BinaryExpression>().op == BinaryOperator::Subtract)
                 paramIntEnc[&member] = true;
+            // § callIntParamRead646 (r11u646, R11U646_CALLINTREAD_OFF; cases
+            // tests/probe/r11u646repro/cases/CI) — a module parameter whose
+            // value is a user function call folded to an INT constant
+            // (§ constCallValueKind621's kind, with its digit check) is read
+            // as that INT constant by an `+` over it: the fold mints INT
+            // (ExprEval's vpiAddOp reads the operand's const type, as for a
+            // `-` initializer above).  Golden CI ci01 `P + 1` INT:5 against
+            // ci02 (an UINT call) UINT; ci07 `P | 1` and ci08 `P << 1` stay
+            // UINT (the bit and shift arms mint UINT whatever they read).
+            // Abstains: a package parameter (its call is not folded in the
+            // package listing), an overridden one (the override's value is
+            // read), and a range bound reading it (ci03: golden's bound is
+            // INT at the parameter's width with an unlocated int_typespec,
+            // a shape this law does not write; residue).
+            else if (si.kind == ExpressionKind::Call &&
+                     body.asSymbol().kind == SymbolKind::InstanceBody &&
+                     !ps.isOverridden() &&
+                     lawOn(646, "R11U646_CALLINTREAD_OFF")) {
+                auto& ce646 = si.as<CallExpression>();
+                const SubroutineSymbol* sub646 = nullptr;
+                if (!ce646.isSystemCall())
+                    if (auto sp = std::get_if<const SubroutineSymbol*>(&ce646.subroutine))
+                        sub646 = *sp;
+                // a typed integral parameter is folded by the producer model
+                // (§ constCallFoldAdjustSize63's arm), an untyped one by
+                // constCallEncoding with § constCallValueKind621's digit check
+                bool typed646 = false;
+                if (auto* ts646 = ps.getDeclaredType()->getTypeSyntax())
+                    typed646 = ts646->kind != syntax::SyntaxKind::ImplicitType;
+                bool int646 = false;
+                if (sub646 && typed646) {
+                    auto& pt646 = ps.getType().getCanonicalType();
+                    int646 = pt646.isIntegral() && !pt646.isEnum() &&
+                             pt646.getBitWidth() > 0 && pt646.getBitWidth() <= 64 &&
+                             constCallProducer63(*sub646).ct == vpiIntConst;
+                }
+                else if (sub646) {
+                    bool by646 = false;
+                    int32_t w646 = 0;
+                    if (constCallEncoding(*sub646, &w646, true, &by646) == ConstCallEnc::Int &&
+                        by646) {
+                        auto& v646 = ps.getValue();
+                        SrlgFold df646;
+                        df646.ext621 = true;
+                        auto dv646 = df646.call(*sub646, ce646.arguments());
+                        int646 = v646.isInteger() && !v646.integer().hasUnknown() && dv646 &&
+                                 v646.integer().toString(LiteralBase::Decimal, false) ==
+                                     std::to_string(*dv646);
+                    }
+                }
+                // a negative value abstains: the `+` then prints its digits
+                // unsigned where golden's INT reads them signed (residue
+                // CI/ci12_neg, the base's digits)
+                if (int646) {
+                    auto& nv646 = ps.getValue();
+                    if (!nv646.isInteger() || nv646.integer().hasUnknown() ||
+                        (nv646.integer().isSigned() && nv646.integer().isNegative()))
+                        int646 = false;
+                }
+                if (int646) {
+                    callIntParams646().insert(&member);
+                    lawTrace(646, "§ callIntParamRead646", std::string(member.name));
+                }
+            }
         }
     }
 }
@@ -54060,12 +54497,53 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
         // Range (UINT bounds), and an Elem ref -> the SHARED element typedef
         // ts — all refs doubled-scoped pkg::pkg::b (Surelog).
         bool aggArray = false;
+        bool enumArr646 = false;  // § pkgEnumArrayTdAgg646
         if (ct.kind == SymbolKind::PackedArrayType) {
             const Type* el0 = &ct;
             while (el0->getCanonicalType().kind == SymbolKind::PackedArrayType)
                 el0 = &el0->getCanonicalType().as<PackedArrayType>().elementType;
             auto& elc = el0->getCanonicalType();
             aggArray = elc.isStruct() || elc.isUnion();
+            // § pkgEnumArrayTdAgg646 (r11u646, R11U646_PKGENUMARR_OFF; grid
+            // tools/probe/r11u646repro, cases tests/probe/r11u646repro/cases/EA)
+            // — a package typedef of a packed array whose element is an ENUM
+            // typedef is written like the struct/union one below: Surelog's
+            // compileTypespec named-type arm wraps any named element
+            // (struct, union or enum) in a packed_array_typespec carrying
+            // the packed range (third_party/Surelog/src/DesignCompile/
+            // CompileType.cpp:2303-2313, struct, enum and union alike),
+            // listed in the TOP package view only, with the Typedef_alias
+            // twin and the Elem ref to the shared enum typedef.  Ours fell
+            // through to the integral arm: an empty logic_typespec listed in
+            // both views (Surelog PackedEnumArrayPattern, uhdm2rtlil
+            // param_dyn_elem_select, enum_funcsized_member_replication).
+            // The element is written as a BARE name (`e_t`, declared here or
+            // imported): a package-qualified spelling (`q::e_t`, `p::e_t`)
+            // gives golden an unlocated listing with its own enum clone
+            // (residues EA/ea09, ea18, ea19), a shape not written here.
+            bool bare646 = false;
+            if (auto* tsy646 = ta.getSyntax();
+                tsy646 && tsy646->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                auto* dt646 = tsy646->as<syntax::TypedefDeclarationSyntax>().type.get();
+                bare646 = dt646 && dt646->kind == syntax::SyntaxKind::NamedType &&
+                          dt646->as<syntax::NamedTypeSyntax>().name->kind !=
+                              syntax::SyntaxKind::ScopedName;
+            }
+            if (!aggArray && elc.kind == SymbolKind::EnumType && bare646 &&
+                lawOn(646, "R11U646_PKGENUMARR_OFF") &&
+                // § enumArrPkgUseAbstain646v
+                !(fixOn(646, "R11V646_PKGUSE_OFF") && enumArrPkgUse646v(ta, comp)) &&
+                // § enumArrAliasTdAbstain646v (v11u646, R11V646_ALIASTD_OFF):
+                // an alias of an enum-array typedef (`typedef arr_t arr2_t;`)
+                // abstains: golden lists it as a packed_array with the
+                // ranges located at arr_t's, the arm here writes them
+                // unlocated (residue tools/probe/v11u646repro/cases/E/alias_of_arr)
+                !(ta.targetType.getType().kind == SymbolKind::TypeAlias &&
+                  fixOn(646, "R11V646_ALIASTD_OFF"))) {
+                aggArray = true;
+                enumArr646 = true;
+                lawTrace(646, "§ pkgEnumArrayTdAgg646", std::string(ta.name));
+            }
         }
         if (aggArray) {
             // Listed in the TOP package view only (Surelog).
@@ -54208,6 +54686,17 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 ert->Actual_typespec(ets2);
                 outer->Elem_typespec(ert);
             }
+            // § pkgEnumArrayTdAgg646 — every use of the typedef shares this
+            // object (golden: a port, a variable and a parameter of the
+            // type bind p::arr_t itself), so the declaration-side lookup
+            // keyed on typedefTs must find it
+            if (enumArr646) {
+                typedefTs.emplace(&ta, outer);
+                enumArrOuter646().insert(outer);
+            }
+            // § pkgAggArrMemberListing646 — the listing a struct member of
+            // this package typed by the typedef binds
+            aggArrOuter646()[(const void*)&ta] = outer;
             ts = outer;
         }
         else if (ct.kind == SymbolKind::FixedSizeUnpackedArrayType &&
@@ -55919,6 +56408,121 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 art50->VpiFullName(cts50->VpiName());
                 art50->Actual_typespec(bts50);
                 cts50->Typedef_alias(art50);
+            }
+        }
+    }
+    // § pkgAggArrMemberListing646 (r11u646, R11U646_AGGMEMBER_OFF; cases
+    // tests/probe/r11u646repro/cases/EA ea20 ea21 ea25) — A PACKED STRUCT OR
+    // UNION MEMBER TYPED BY A PACKAGE TYPEDEF OF A PACKED ARRAY OF A NAMED
+    // AGGREGATE (struct, union or enum) BINDS THAT TYPEDEF'S LISTING.
+    // Surelog compiles the member's type through the package's datatype map
+    // and gets the one packed_array_typespec the typedef is (CompileType.cpp
+    // named-type arm), the object listed in the TOP package view: golden's
+    // member reference in the definition and the elaborated struct object
+    // alike reads `packed_array_typespec (p::arr_t)` at the typedef.  Ours
+    // built the member's type fresh at the member (unnamed, located at the
+    // member's type span): the definition view compiles the struct before
+    // the top view lists the array.  Here, once the top view has the
+    // listing, every member of the package's struct/union typedefs whose
+    // declared type is such a typedef (of this package or, qualified, of
+    // an earlier one: EA ea25) is re-bound to it and
+    // the fresh tree is erased.  Abstains on a fresh tree with a bound that
+    // is not a constant (left as it was).
+    if (topView && !aggArrOuter646().empty() &&
+        lawOn(646, "R11U646_AGGMEMBER_OFF")) {
+        std::function<bool(UHDM::typespec*, bool)> fresh646 =
+            [&](UHDM::typespec* t, bool doErase) -> bool {
+            if (!t || t->UhdmType() != UHDM::uhdmpacked_array_typespec)
+                return false;
+            auto* pa = (UHDM::packed_array_typespec*)t;
+            if (pa->Typedef_alias() || !pa->VpiName().empty())
+                return false;
+            if (auto* rs = pa->Ranges())
+                for (auto* r : *rs)
+                    if (!r || !r->Left_expr() || !r->Right_expr() ||
+                        r->Left_expr()->UhdmType() != UHDM::uhdmconstant ||
+                        r->Right_expr()->UhdmType() != UHDM::uhdmconstant ||
+                        r->Left_expr()->VpiParent() != r ||
+                        r->Right_expr()->VpiParent() != r)
+                        return false;
+            UHDM::typespec* inner = nullptr;
+            if (auto* e = pa->Elem_typespec())
+                if (auto* ea = e->Actual_typespec(); ea && ea->VpiParent() == e) {
+                    if (!fresh646(ea, false))
+                        return false;
+                    inner = ea;
+                }
+            if (!doErase)
+                return true;
+            if (inner)
+                fresh646(inner, true);
+            if (auto* rs = pa->Ranges())
+                for (auto* r : *rs) {
+                    s.Erase(r->Left_expr());
+                    s.Erase(r->Right_expr());
+                    s.Erase(r);
+                }
+            if (auto* e = pa->Elem_typespec())
+                s.Erase(e);
+            s.Erase(pa);
+            return true;
+        };
+        std::set<const void*> gone646;
+        for (auto& m646 : pkg.members()) {
+            if (m646.kind != SymbolKind::TypeAlias)
+                continue;
+            auto& sta = m646.as<TypeAliasType>();
+            auto& sct = sta.targetType.getType().getCanonicalType();
+            if (sct.kind != SymbolKind::PackedStructType &&
+                sct.kind != SymbolKind::PackedUnionType)
+                continue;
+            std::vector<UHDM::typespec*> objs;
+            if (auto it = typedefTs.find(&sta); it != typedefTs.end())
+                objs.push_back(it->second);
+            if (auto it = pkgTopTypedefTs.find((const void*)&sta); it != pkgTopTypedefTs.end())
+                objs.push_back(it->second);
+            const Scope* fsc646 =
+                sct.kind == SymbolKind::PackedStructType
+                    ? static_cast<const Scope*>(&sct.as<PackedStructType>())
+                    : static_cast<const Scope*>(&sct.as<PackedUnionType>());
+            for (auto& fld : fsc646->membersOfType<FieldSymbol>()) {
+                const DeclaredType* fdt = fld.getDeclaredType();
+                if (!fdt || fdt->getType().kind != SymbolKind::TypeAlias)
+                    continue;
+                auto& fta = fdt->getType().as<TypeAliasType>();
+                // the typedef may be another package's (`q::arr_t`): its
+                // top listing was recorded when that package was emitted
+                auto oit = aggArrOuter646().find((const void*)&fta);
+                if (oit == aggArrOuter646().end())
+                    continue;
+                for (auto* o : objs) {
+                    if (!o || (o->UhdmType() != UHDM::uhdmstruct_typespec &&
+                               o->UhdmType() != UHDM::uhdmunion_typespec))
+                        continue;
+                    auto* ms = o->UhdmType() == UHDM::uhdmstruct_typespec
+                                   ? ((UHDM::struct_typespec*)o)->Members()
+                                   : ((UHDM::union_typespec*)o)->Members();
+                    if (!ms)
+                        continue;
+                    for (auto* tm : *ms) {
+                        if (tm->VpiName() != fld.name || !tm->Typespec())
+                            continue;
+                        auto* rf = tm->Typespec();
+                        auto* old = rf->Actual_typespec();
+                        if (old && gone646.count(old)) {
+                            rf->Actual_typespec(oit->second);
+                            continue;
+                        }
+                        if (!old || old == oit->second || old->VpiParent() != tm ||
+                            !fresh646(old, false))
+                            continue;
+                        gone646.insert(old);
+                        rf->Actual_typespec(oit->second);
+                        fresh646(old, true);
+                        lawTrace(646, "§ pkgAggArrMemberListing646",
+                                 std::string(sta.name) + "." + std::string(fld.name));
+                    }
+                }
             }
         }
     }

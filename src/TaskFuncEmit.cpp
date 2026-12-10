@@ -11189,6 +11189,13 @@ struct Emu497 {
     // § evalFuncSelBinForm553: the calls whose returned constant is the
     // BIN-form object a select wrote or read (see selBinOn553)
     std::map<const CallExpression*, int> retBin553;   // the BIN width
+    // § typedParamRetLitSize646: the calls whose returned constant IS a body
+    // literal (the object a store left in the return variable, uncopied)
+    std::map<const CallExpression*, const Expression*> retLit646;
+    static bool retLitOn646() {
+        static const bool on = lawOn(646, "R11U646_RETLITSIZE_OFF");
+        return on;
+    }
     // a parameter's DEFINITION literal (§ srlgUnvaluedActualLitRetFold8's reader)
     std::function<bool(const slang::ast::Symbol&, uint64_t&)> defParam;
     std::set<const SubroutineSymbol*> active;
@@ -11319,6 +11326,9 @@ struct Emu497 {
         std::map<const slang::ast::Symbol*, const Expression*> pat537;
         // § evalFuncSelBinForm553: the locals whose stored constant is BIN form
         std::map<const slang::ast::Symbol*, int> bin553;   // the BIN width
+        // § typedParamRetLitSize646: the body literal whose object a local
+        // holds as its value (stored verbatim, no arithmetic copy since)
+        std::map<const slang::ast::Symbol*, const Expression*> lit646;
         // § varSelWriteClobbers559: per unpacked local array, the entries
         // setValueInInstance keeps under its name, in list order: an
         // array_expr (one value per element) or a whole-variable constant
@@ -12057,6 +12067,28 @@ struct Emu497 {
         // kept even when this replay cannot read the value: Surelog may, and
         // the fold law below only reads it where our own emission folded
         f.own[lhsSym] = owner;
+        // § typedParamRetLitSize646 — what the store leaves in the variable:
+        // the literal itself (setValueInInstance keeps reduceExpr's object,
+        // a constant reduces to itself), or the object a bare read of a local
+        // hands over; an arithmetic compound (`+= -= *= /=`) stores a copy
+        // (UHDM #1162), every other right-hand side a new constant.
+        if (retLitOn646()) {
+            const Expression* l646 = nullptr;
+            if (!arith) {
+                auto& r646 = stripImplicitConv(*rsel);
+                bool k646 = false;
+                if (lit(r646, k646) && k646)
+                    l646 = &r646;
+                else if (r646.kind == ExpressionKind::NamedValue)
+                    if (auto it = f.lit646.find(&r646.as<slang::ast::NamedValueExpression>().symbol);
+                        it != f.lit646.end())
+                        l646 = it->second;
+            }
+            if (l646)
+                f.lit646[lhsSym] = l646;
+            else
+                f.lit646.erase(lhsSym);
+        }
         // § evalFuncSelBinForm553: the stored object is BIN when the Rhs is a
         // select of a local, a bare read of a BIN-holding local, or a call
         // that returned one
@@ -12310,6 +12342,16 @@ struct Emu497 {
                             v.visitDefault(nv);
                         }));
                 }
+                // § typedParamRetLitSize646 — a select, member or
+                // concatenation write changes the object a local holds: it
+                // is no longer the body literal (golden v11u575 B b07:
+                // `F = 0; F[2] = d[0];` hands back the BIN the write left)
+                if (retLitOn646())
+                    ae.left().visit(makeVisitor(
+                        [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                            f.lit646.erase(&nv.symbol);
+                            v.visitDefault(nv);
+                        }));
                 if (!f.invalid && selBinOn553()) {
                     if (auto* bs = selBase553(ae.left(), *f.sub)) {
                         if (!ae.isCompound() && !shadowed(f, bs)) {
@@ -12436,6 +12478,8 @@ struct Emu497 {
                     // PackageBind `for (result = 0; ..; result++)` then
                     // `return result` folds with the RETURN typespec)
                     f.own[&operand.as<slang::ast::NamedValueExpression>().symbol] = nullptr;
+                    // § typedParamRetLitSize646 — no longer the literal
+                    f.lit646.erase(&operand.as<slang::ast::NamedValueExpression>().symbol);
                     return;
                 }
             }
@@ -12906,6 +12950,13 @@ struct Emu497 {
                 ro = it->second;
         }
         retOwner[&ce] = ro;
+        if (retLitOn646()) {
+            auto it = sub.returnValVar ? f.lit646.find(sub.returnValVar) : f.lit646.end();
+            if (!f.invalid && it != f.lit646.end())
+                retLit646[&ce] = it->second;
+            else
+                retLit646.erase(&ce);
+        }
         if (selBinOn553() && !f.invalid && sub.returnValVar && f.bin553.count(sub.returnValVar))
             retBin553[&ce] = f.bin553[sub.returnValVar];
         else
@@ -13631,6 +13682,13 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // parameter initializer started stamped, with the variable it stamped
     static const bool paramRun601 = lawOn(601, "R11U601_PARAMRUNFILL_OFF");
     std::map<Key, const slang::ast::Symbol*> keyParamRun601;
+    // § typedParamRetLitSize646: the literal a typed parameter's fold resized
+    // in place, with the width (-1: two parameters disagree, abstain)
+    std::map<Key, int> size646;
+    std::map<Key, std::pair<const void*, slang::SourceLocation>> sizeAt646;
+    // the typed parameters (declaration key, scope path) whose call returned
+    // a body literal: § typedParamRetLitSize646's typespec clause
+    std::set<std::pair<Key, std::string>> litT646;
     // R11V521_IMPCLONE_OFF: package name -> the packages it wildcard-imports
     std::map<std::string, std::set<std::string>> wildImports521;
     for (auto* pk : comp.getPackages())
@@ -13799,6 +13857,97 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     foldsT519.emplace(std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
                                                      scopePath515(*ps)),
                                       std::make_pair(*sp, it->second));
+                }
+        // § typedParamRetLitSize646 (r11u646, R11U646_RETLITSIZE_OFF; grid
+        // tools/probe/r11u646repro/cases/RL, cases tests/probe/r11u646repro/
+        // cases/RL) — A TYPED PARAMETER'S FOLD RESIZES THE BODY LITERAL ITS
+        // CALL RETURNED.  evalFunc hands back the constant the return
+        // variable holds without a copy for a non-logic return type (UHDM
+        // templates/ExprEval.cpp:9109-9206, `return (expr *)p->Rhs()`), and
+        // for `return 2;` or `b = 2; ... return b;` that constant is the
+        // body's own literal (reduceExpr returns a constant as itself,
+        // setValueInInstance stores it, :7787-7810 copy only for `+= -= *=
+        // /=`).  DesignElaboration then sizes the parameter's value IN PLACE
+        // (third_party/Surelog/src/DesignCompile/DesignElaboration.cpp:2891-
+        // 2896, CompileHelper::adjustSize without uniquify, CompileHelper.cpp:
+        // 4600-4613: a UINT constant takes the declared type's width, its
+        // value masked to it), so the function's definition listing shows the
+        // literal at the parameter's width: `localparam int P = f()` 32,
+        // `localparam logic [7:0] P = f()` 8.  An untyped parameter is not
+        // sized (no adjustSize), a continuous assignment's fold neither; a
+        // literal the run copied (`a += b; return a;`) or replaced by an
+        // operation keeps 64.  Only an unsized decimal literal (UINT) is
+        // modelled; a literal two parameters resize to different widths
+        // abstains.
+        if (Emu497::retLitOn646())
+            for (auto& [ps, c] : pasT519)
+                if (c == ce) {
+                    auto it = emu.retLit646.find(ce);
+                    if (it == emu.retLit646.end() || !it->second)
+                        continue;
+                    auto& l646 = *it->second;
+                    if (l646.kind != ExpressionKind::IntegerLiteral ||
+                        !l646.as<slang::ast::IntegerLiteral>().isDeclaredUnsized ||
+                        !l646.syntax ||
+                        l646.syntax->kind != slang::syntax::SyntaxKind::IntegerLiteralExpression)
+                        continue;
+                    auto& pt = ps->getType();
+                    if (!pt.isIntegral() || pt.getBitWidth() == 0 || pt.getBitWidth() > 64)
+                        continue;
+                    // a PACKAGE parameter abstains: golden's value there is
+                    // the literal object itself, moved under the param_assign
+                    // (residue RL/rl11_pkg), a form not written here
+                    if (auto* psc646 = ps->getParentScope();
+                        !psc646 || psc646->asSymbol().kind == SymbolKind::Package)
+                        continue;
+                    // a logic_typespec return (`logic`, `reg`, an implicit
+                    // `function [7:0]`) is cloned by evalFunc before it is
+                    // handed back (ExprEval.cpp:9150-9156): the literal stays
+                    // (golden RL/rl19_logic_ret)
+                    auto* sp646 = std::get_if<const SubroutineSymbol*>(&ce->subroutine);
+                    if (!sp646 || !*sp646)
+                        continue;
+                    auto& rt646 = (*sp646)->getReturnType();
+                    if (!rt646.isPredefinedInteger() && rt646.isFourState())
+                        continue;
+                    std::string f;
+                    uint32_t k[4];
+                    locKey497(l646.sourceRange, f, k);
+                    if (!k[0])
+                        continue;
+                    const int w = (int)pt.getBitWidth();
+                    // adjustSize runs once per parameter, in declaration
+                    // order, on the one shared literal: the LAST declared
+                    // parameter of a scope leaves its width (golden RL rl09
+                    // `int P; logic [7:0] Q` 8, rl21 swapped 32); parameters
+                    // of different scopes, whose elaboration order this
+                    // replay does not model, abstain when they disagree
+                    auto [sit, fresh] = size646.emplace(Key{f, k[0], k[1], k[2], k[3]}, w);
+                    auto [oit, ofresh] = sizeAt646.emplace(
+                        Key{f, k[0], k[1], k[2], k[3]},
+                        std::make_pair((const void*)ps->getParentScope(), ps->location));
+                    if (!fresh && sit->second != w) {
+                        if (sit->second > 0 && !ofresh &&
+                            oit->second.first == (const void*)ps->getParentScope()) {
+                            if (oit->second.second < ps->location) {
+                                sit->second = w;
+                                oit->second.second = ps->location;
+                            }
+                        }
+                        else
+                            sit->second = -1;
+                    }
+                    else if (!ofresh && oit->second.first == (const void*)ps->getParentScope() &&
+                             oit->second.second < ps->location)
+                        oit->second.second = ps->location;
+                    {
+                        uint32_t l = 0, cc = 0;
+                        locLineCol(ps->location, l, cc);
+                        litT646.insert(std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
+                                                      scopePath515(*ps)));
+                    }
+                    lawTrace(646, "§ typedParamRetLitSize646",
+                             std::string(ps->name) + " w=" + std::to_string(w));
                 }
         if (bin575 && Emu497::selBinOn553() && emu.retBin553.count(ce))
             for (auto* pv : {&pas515, &pasT519})
@@ -13999,6 +14148,25 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         auto* c = (UHDM::constant*)c0;
         if (lit497 && ts)
             fill(c);
+        // § typedParamRetLitSize646 — adjustSize's UINT arm on the literal
+        if (lit497 && ts && !size646.empty())
+            if (auto it = size646.find(keyOf(c));
+                it != size646.end() && it->second > 0 &&
+                c->VpiConstType() == vpiUIntConst && c->VpiSize() == 64) {
+                std::string_view v = c->VpiValue();
+                if (v.rfind("UINT:", 0) == 0) {
+                    uint64_t uv = std::strtoull(std::string(v.substr(5)).c_str(), nullptr, 10);
+                    if (it->second < 64)
+                        uv &= ((uint64_t)1 << it->second) - 1;
+                    c->VpiValue("UINT:" + std::to_string(uv));
+                    c->VpiDecompile(std::to_string(uv));
+                    c->VpiSize(it->second);
+                    lawTrace(646, "§ typedParamRetLitSize646",
+                             std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()) +
+                                 ":" + std::to_string(c->VpiColumnNo()) + " size " +
+                                 std::to_string(it->second));
+                }
+            }
         if (!lit497 || !ts || c->Typespec())
             return;
         auto* rt = s.MakeRef_typespec();
@@ -14794,9 +14962,18 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             auto* ts = ownerTs(*at->second.second);
             if (!ts || ts == rt->Actual_typespec())
                 continue;
+            // § typedParamRetLitSize646 — the abstention is for a value the
+            // call computed (r11u519 T t04: `return x + 1`); a body literal
+            // handed back uncopied keeps the typespec its store stamped,
+            // under a logic-vector parameter too (golden RL rl03: `int b;
+            // b = 2; return b;` under `logic [7:0] P` binds b's int)
+            bool lit646 = false;
             if (rt->Actual_typespec()->UhdmType() == UHDM::uhdmlogic_typespec &&
-                ts->UhdmType() != UHDM::uhdmlogic_typespec)
-                continue;
+                ts->UhdmType() != UHDM::uhdmlogic_typespec) {
+                if (!(litT646.count(at->first) && Emu497::retLitOn646()))
+                    continue;
+                lit646 = true;
+            }
             // a same-scope `assign y = P;` sharing this constant: writeCont_assign
             // adjustSize's the shared object to its left side in place
             // (UhdmWriter.cpp:2251-2281), and golden keeps the parameter's own
@@ -14817,6 +14994,13 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             rt2->VpiName(rt->VpiName());
             rt2->Actual_typespec(const_cast<UHDM::typespec*>(ts));
             c->Typespec(rt2);
+            // § typedParamRetLitSize646 — the parameter's own reference the
+            // constant held is the constant's alone here (its actual, the
+            // declared logic typespec, stays with the parameter): it goes
+            if (lit646 && rt->VpiParent() == (const UHDM::any*)c) {
+                lawTrace(646, "§ typedParamRetLitSize646", "logic param ts");
+                s.Erase((UHDM::ref_typespec*)rt);
+            }
             lawTrace(519, "§ typedParamFoldTs519",
                      std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
         }

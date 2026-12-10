@@ -18900,6 +18900,20 @@ bool UhdmExporter::isIntEncoded(const Expression& e) {
                 if (isIntEncoded(be.left()) || isIntEncoded(be.right()))
                     return true;
             }
+            // § callIntParamRead646 — an `+` reading a parameter folded from
+            // a call to an INT constant mints INT (ParamEmit analyzeParamEnc)
+            if (be.op == BinaryOperator::Add && addChain477 &&
+                !callIntParams646().empty() && lawOn(646, "R11U646_CALLINTREAD_OFF")) {
+                for (auto* o646 : {&be.left(), &be.right()}) {
+                    auto& x646 = stripImplicitConv(*o646);
+                    if (x646.kind == ExpressionKind::NamedValue &&
+                        callIntParams646().count(
+                            &x646.as<NamedValueExpression>().symbol)) {
+                        lawTrace(646, "§ callIntParamRead646", "add");
+                        return true;
+                    }
+                }
+            }
             // § caAddLeafIntMint477 (r11u477, R11U477_CAADDLEAF_OFF; cases
             // tests/probe/r11u477repro/cases/AD; the r11u475 case RC/rc02)
             // -- ExprEval's vpiAddOp branch mints INT: when ANY reduced operand
