@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4180. Cases in the gate: 47106, tied to one law 45845, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3482;
+Laws with a commit on this branch: 3491;
 laws with cases in the gate: 3094.
 
 ## 1. Laws
@@ -3444,7 +3444,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): r11u539repro/cases/FL/l06_for_compound/dut.sv? r11u539repro/cases/FL/l09_int_return/dut.sv? r11u539repro/cases/FL/l10_param_init/dut.sv? r11u539repro/cases/FL/s10_param_init_dec/dut.sv? v11u539repro/cases/A/a05_for_local_read_int/dut.sv v11u539repro/cases/A/a09_for_case_ret/dut.sv v11u539repro/cases/A/a10_for_if_return/dut.sv v11u539repro/cases/A/a12_local_array_read/dut.sv v11u539repro/cases/A/a16_gen_cond/dut.sv v11u539repro/cases/A/a17_port_actual/dut.sv v11u539repro/cases/A/a21_case_local_int/dut.sv v11u539repro/cases/A/a23_ret_unvalued_bit/dut.sv v11u539repro/cases/A/a26_incr_local/dut.sv v11u539repro/cases/A/a27_genscope_loop_local/dut.sv v11u539repro/cases/A/a31_unvalued_loop/dut.sv v11u539repro/cases/A/d08_wide/dut.sv v11u539repro/cases/A/d09_wider_lit/dut.sv v11u539repro/cases/A/d11_wide65/dut.sv v11u539repro/cases/A/d18_octal/dut.sv v11u539repro/cases/A/d23_enum_ret/dut.sv v11u539repro/cases/A/d25_nested_int_inner/dut.sv v11u539repro/cases/A/d26_nested_logic_inner_int_outer/dut.sv v11u539repro/cases/A/d30_pkg_param_ret/dut.sv v11u539repro/cases/A/d34_signed_neg_lit/dut.sv v11u539repro/cases/A/d36_above_int64/dut.sv v11u539repro/cases/A/e01_lhs_concat/dut.sv v11u539repro/cases/A/e03_lhs_implicit/dut.sv v11u539repro/cases/A/e05_lhs_select/dut.sv v11u539repro/cases/A/f02_interface_fn/dut.sv v11u539repro/cases/A/g02_case_default_match_label/dut.sv v11u539repro/cases/A/g03_casez/dut.sv v11u539repro/cases/A/g05_case_in_loop_default/dut.sv
 
 ### `callIntParamRead646`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: r11u646repro (verified by v11u646repro)
 - switches: R11U646_CALLINTREAD_OFF R11U646_PKGENUMARR_OFF R11U646_SEQCOMPOUND_OFF
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(2)
@@ -10612,7 +10612,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): none
 
 ### `enumArrAliasTdAbstain646v`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: - (verified by v11u646repro)
 - switches: R11V646_ALIASTD_OFF R11V646_ELABRHS_OFF R11V646_PARAMSHARE_OFF R11V646_PKGUSE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -10620,7 +10620,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): v11u646repro/cases/C/op_mul/dut.sv? v11u646repro/cases/C/override/dut.sv? v11u646repro/cases/C/range_bound/dut.sv? v11u646repro/cases/E/alias_of_arr/dut.sv? v11u646repro/cases/E/m_anon_struct_var/dut.sv? v11u646repro/cases/E/m_import_other/dut.sv? v11u646repro/cases/E/m_unpacked_struct/dut.sv? v11u646repro/cases/E/mod_fn_arg/dut.sv? v11u646repro/cases/E/param_bare_import/dut.sv? v11u646repro/cases/E/param_lp_ports/dut.sv? v11u646repro/cases/E/param_opbound/dut.sv? v11u646repro/cases/E/pkg_fn_arg/dut.sv? v11u646repro/cases/E/pkg_fn_local/dut.sv? v11u646repro/cases/E/pkg_fn_ret/dut.sv? v11u646repro/cases/E/pkg_net/dut.sv? v11u646repro/cases/E/pkg_var/dut.sv? v11u646repro/cases/E/s_pkg_var/dut.sv? v11u646repro/cases/E/second_pkg_use/dut.sv? v11u646repro/cases/E/second_pkg_var/dut.sv? v11u646repro/cases/R/lit_d_based/dut.sv? v11u646repro/cases/R/lit_fill0/dut.sv? v11u646repro/cases/R/pkgfn_two_mods/dut.sv? v11u646repro/cases/S/or/dut.sv? v11u646repro/cases/S/postinc/dut.sv? v11u646repro/cases/S/sub_loop/dut.sv? v11u646repro/landing/Q_q1_plain_package_enum/dut.sv? v11u646repro/landing/T_t1_untaken_arm_typed/dut.sv? v11u646repro/landing/T_t2_taken_arm_typed/dut.sv? v11u646repro/landing/W_w1_variable_select/dut.sv? v11u646repro/landing/W_w2_constant_select/dut.sv? v11u646repro/landing/Z_z1_enum_element/dut.sv? v11u646repro/landing/Z_z2_logic_vector_element/dut.sv? v11u646repro/landing/e01_enum_with_explicit_values/dut.sv? v11u646repro/landing/e02_enum_with_a_name_range/dut.sv? v11u646repro/landing/e03_range_not_from_zero/dut.sv? v11u646repro/landing/e04_two_packages_same_names/dut.sv? v11u646repro/landing/e05_struct_with_the_member_as_port_type/dut.sv? v11u646repro/landing/e06_typedef_used_in_two_modules/dut.sv? v11u646repro/landing/e07_inline_enum_in_the_array_typedef/dut.sv? v11u646repro/landing/e08_package_parameter_of_the_element_enum/dut.sv? v11u646repro/landing/e09_struct_with_the_member_in_an_array_typedef/dut.sv? v11u646repro/landing/e10_enum_with_int_base/dut.sv? v11u646repro/landing/e11_module_function_returns_the_typedef/dut.sv? v11u646repro/landing/h01_non_ansi_function_arguments/dut.sv? v11u646repro/landing/h02_function_declared_after_the_parameter/dut.sv? v11u646repro/landing/h03_literal_in_a_nested_block/dut.sv? v11u646repro/landing/h04_two_unused_arguments/dut.sv? v11u646repro/landing/h05_case_before_the_return/dut.sv? v11u646repro/landing/h06_two_functions_two_parameters/dut.sv? v11u646repro/landing/h07_child_instantiated_twice/dut.sv? v11u646repro/landing/h08_package_function_port_list_parameter/dut.sv? v11u646repro/landing/h09_literal_return_read_by_a_sum/dut.sv? v11u646repro/landing/h10_compound_store_read_by_a_sum/dut.sv? v11u646repro/landing/h11_chain_of_localparams_over_the_call/dut.sv? v11u646repro/landing/h12_sum_of_two_call_parameters/dut.sv? v11u646repro/landing/h13_call_with_an_argument/dut.sv? v11u646repro/landing/h14_unpacked_array_parameter_of_calls/dut.sv? v11u646repro/landing/h15_call_as_a_range_bound/dut.sv?
 
 ### `enumArrPkgUseAbstain646v`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: - (verified by v11u646repro)
 - switches: R11V646_ALIASTD_OFF R11V646_PARAMSHARE_OFF R11V646_PKGUSE_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24231,7 +24231,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): v11u643repro/landing/r01_bound_clog2_of_param_child_has_name/dut.sv? v11u643repro/landing/r02_bound_body_localparam_child_has_name/dut.sv? v11u643repro/landing/r03_bound_enum_literal_child_has_name/dut.sv? v11u643repro/landing/r04_bound_genvar_child_has_name/dut.sv? v11u643repro/landing/r05_bound_struct_param_member_child_has_name/dut.sv? v11u643repro/landing/r06_sub_instance_is_interface_with_name/dut.sv? v11u643repro/landing/r07_child_in_generate_block_has_name/dut.sv? v11u643repro/landing/r08_decl_module_in_loop_two_overrides/dut.sv? v11u643repro/landing/r09_three_levels_three_types/dut.sv? v11u643repro/landing/r10_declaring_module_is_top/dut.sv? v11u643repro/landing/r11_child_overridden_by_parent_name/dut.sv? v11u643repro/landing/r12_two_names_two_types_child_has_both/dut.sv? v11u643repro/landing/r13_sub_instance_is_gate_primitive/dut.sv? v11u643repro/landing/r14_bound_in_function_return_type/dut.sv? v11u643repro/landing/s01_three_levels_two_shadows/dut.sv? v11u643repro/landing/s02_shadowing_child_in_parent_loop/dut.sv? v11u643repro/landing/s03_shadowing_child_instance_array/dut.sv? v11u643repro/landing/s04_parent_sees_name_through_its_own_other_package/dut.sv? v11u643repro/landing/t01_leaf_two_levels_down/dut.sv? v11u643repro/landing/t02_leaf_in_loop_two_overrides/dut.sv? v11u643repro/landing/t03_two_type_params_one_overridden/dut.sv? v11u643repro/landing/t04_top_has_the_type_param/dut.sv? v11u643repro/landing/t05_leaf_twice_default_and_overridden/dut.sv? v11u643repro/landing/t06_override_by_package_typedef/dut.sv? v11u643repro/landing/t07_bits_in_generate_block_localparam/dut.sv? v11u643repro/landing/t08_localparam_passed_to_child/dut.sv? v11u643repro/landing/x01_bits_localparam_is_range_bound_with_child/dut.sv? v11u643repro/landing/x02_shadowing_param_is_range_bound_with_child/dut.sv? v11u643repro/residue/BT/c09_def_enum3/dut.sv? v11u643repro/residue/BT/c10_def_enum_nobase/dut.sv? v11u643repro/residue/BT/c11_def_pkgstruct_arr/dut.sv? v11u643repro/residue/BT/c11b_def_pkgstruct_arr3/dut.sv? v11u643repro/residue/BT/c11c_member_arr_of_struct_over_tp/dut.sv? v11u643repro/residue/BT/c13_def_module_struct_bodyparam/dut.sv? v11u643repro/residue/BT/c14b_def_names_other_tp_both_ov/dut.sv? v11u643repro/residue/BT/c15_no_default/dut.sv? v11u643repro/residue/BT/c16_typedef_of_typedef/dut.sv? v11u643repro/residue/BT/c16b_member_alias_vec_of_tp/dut.sv? v11u643repro/residue/BT/c16c_member_alias_of_alias/dut.sv? v11u643repro/residue/BT/c16d_alias_member_ca/dut.sv? v11u643repro/residue/BT/c16e_def_is_module_alias/dut.sv? v11u643repro/residue/BT/c19_tp_vec_member_2d/dut.sv? v11u643repro/residue/BT/s04_always_comb/dut.sv? v11u643repro/residue/BT/s05_function_body/dut.sv? v11u643repro/residue/BT/s06_generate_cond/dut.sv? v11u643repro/residue/BT/s08_initial/dut.sv? v11u643repro/residue/BT/s10_member_bits/dut.sv? v11u643repro/residue/BT/s10b_member_bits_ca/dut.sv? v11u643repro/residue/BT/s15_bits_in_ca_expr/dut.sv? v11u643repro/residue/BT/s17_genblk_typedef/dut.sv? v11u643repro/residue/BT/s18_func_local_typedef/dut.sv? v11u643repro/residue/BT/s21_unpacked_struct_ctl/dut.sv? v11u643repro/residue/PS/q23_parent_enum_literal/dut.sv? v11u643repro/residue/PS/q29_child_body_param_parent_named/dut.sv? v11u643repro/residue/RS/a15_untyped_sized/dut.sv? v11u643repro/residue/RS/a15_untyped_sized_nochild/dut.sv? v11u643repro/residue/RS/a16c_logic_signed8/dut.sv? v11u643repro/residue/RS/a16c_logic_signed8_nochild/dut.sv? v11u643repro/residue/RS/a20_parenW/dut.sv? v11u643repro/residue/RS/a20_parenW_nochild/dut.sv? v11u643repro/residue/RS/a22_pkg_qualified/dut.sv? v11u643repro/residue/RS/a22_pkg_qualified_nochild/dut.sv? v11u643repro/residue/RS/a28_typedef/dut.sv? v11u643repro/residue/RS/a28_typedef_nochild/dut.sv? v11u643repro/residue/RS/a33b_interface_holds_interface/dut.sv? v11u643repro/residue/RS/a38_func_local_var/dut.sv?
 
 ### `pkgAggArrMemberListing646`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: r11u646repro (verified by v11u646repro)
 - switches: R11U646_AGGMEMBER_OFF R11U646_PKGENUMARR_OFF
 - source: src/ParamEmit.cpp(4)
@@ -24673,7 +24673,7 @@ laws with cases in the gate: 3094.
 - also mentioned by: r11u217verify
 
 ### `pkgEnumArrayElabRhsTs646v`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: - (verified by v11u646repro)
 - switches: R11V646_ALIASTD_OFF R11V646_ELABRHS_OFF R11V646_PARAMSHARE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -24681,7 +24681,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): v11u646repro/cases/C/op_mul/dut.sv? v11u646repro/cases/C/override/dut.sv? v11u646repro/cases/C/range_bound/dut.sv? v11u646repro/cases/E/alias_of_arr/dut.sv? v11u646repro/cases/E/m_anon_struct_var/dut.sv? v11u646repro/cases/E/m_import_other/dut.sv? v11u646repro/cases/E/m_unpacked_struct/dut.sv? v11u646repro/cases/E/mod_fn_arg/dut.sv? v11u646repro/cases/E/param_bare_import/dut.sv? v11u646repro/cases/E/param_lp_ports/dut.sv? v11u646repro/cases/E/param_opbound/dut.sv? v11u646repro/cases/E/pkg_fn_arg/dut.sv? v11u646repro/cases/E/pkg_fn_local/dut.sv? v11u646repro/cases/E/pkg_fn_ret/dut.sv? v11u646repro/cases/E/pkg_net/dut.sv? v11u646repro/cases/E/pkg_var/dut.sv? v11u646repro/cases/E/s_pkg_var/dut.sv? v11u646repro/cases/E/second_pkg_use/dut.sv? v11u646repro/cases/E/second_pkg_var/dut.sv? v11u646repro/cases/R/lit_d_based/dut.sv? v11u646repro/cases/R/lit_fill0/dut.sv? v11u646repro/cases/R/pkgfn_two_mods/dut.sv? v11u646repro/cases/S/or/dut.sv? v11u646repro/cases/S/postinc/dut.sv? v11u646repro/cases/S/sub_loop/dut.sv? v11u646repro/landing/Q_q1_plain_package_enum/dut.sv? v11u646repro/landing/T_t1_untaken_arm_typed/dut.sv? v11u646repro/landing/T_t2_taken_arm_typed/dut.sv? v11u646repro/landing/W_w1_variable_select/dut.sv? v11u646repro/landing/W_w2_constant_select/dut.sv? v11u646repro/landing/Z_z1_enum_element/dut.sv? v11u646repro/landing/Z_z2_logic_vector_element/dut.sv? v11u646repro/landing/e01_enum_with_explicit_values/dut.sv? v11u646repro/landing/e02_enum_with_a_name_range/dut.sv? v11u646repro/landing/e03_range_not_from_zero/dut.sv? v11u646repro/landing/e04_two_packages_same_names/dut.sv? v11u646repro/landing/e05_struct_with_the_member_as_port_type/dut.sv? v11u646repro/landing/e06_typedef_used_in_two_modules/dut.sv? v11u646repro/landing/e07_inline_enum_in_the_array_typedef/dut.sv? v11u646repro/landing/e08_package_parameter_of_the_element_enum/dut.sv? v11u646repro/landing/e09_struct_with_the_member_in_an_array_typedef/dut.sv? v11u646repro/landing/e10_enum_with_int_base/dut.sv? v11u646repro/landing/e11_module_function_returns_the_typedef/dut.sv? v11u646repro/landing/h01_non_ansi_function_arguments/dut.sv? v11u646repro/landing/h02_function_declared_after_the_parameter/dut.sv? v11u646repro/landing/h03_literal_in_a_nested_block/dut.sv? v11u646repro/landing/h04_two_unused_arguments/dut.sv? v11u646repro/landing/h05_case_before_the_return/dut.sv? v11u646repro/landing/h06_two_functions_two_parameters/dut.sv? v11u646repro/landing/h07_child_instantiated_twice/dut.sv? v11u646repro/landing/h08_package_function_port_list_parameter/dut.sv? v11u646repro/landing/h09_literal_return_read_by_a_sum/dut.sv? v11u646repro/landing/h10_compound_store_read_by_a_sum/dut.sv? v11u646repro/landing/h11_chain_of_localparams_over_the_call/dut.sv? v11u646repro/landing/h12_sum_of_two_call_parameters/dut.sv? v11u646repro/landing/h13_call_with_an_argument/dut.sv? v11u646repro/landing/h14_unpacked_array_parameter_of_calls/dut.sv? v11u646repro/landing/h15_call_as_a_range_bound/dut.sv?
 
 ### `pkgEnumArrayParamShare646v`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: - (verified by v11u646repro)
 - switches: R11V646_ALIASTD_OFF R11V646_ELABRHS_OFF R11V646_PARAMSHARE_OFF R11V646_PKGUSE_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24689,7 +24689,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): v11u646repro/cases/C/op_mul/dut.sv? v11u646repro/cases/C/override/dut.sv? v11u646repro/cases/C/range_bound/dut.sv? v11u646repro/cases/E/alias_of_arr/dut.sv? v11u646repro/cases/E/m_anon_struct_var/dut.sv? v11u646repro/cases/E/m_import_other/dut.sv? v11u646repro/cases/E/m_unpacked_struct/dut.sv? v11u646repro/cases/E/mod_fn_arg/dut.sv? v11u646repro/cases/E/param_bare_import/dut.sv? v11u646repro/cases/E/param_lp_ports/dut.sv? v11u646repro/cases/E/param_opbound/dut.sv? v11u646repro/cases/E/pkg_fn_arg/dut.sv? v11u646repro/cases/E/pkg_fn_local/dut.sv? v11u646repro/cases/E/pkg_fn_ret/dut.sv? v11u646repro/cases/E/pkg_net/dut.sv? v11u646repro/cases/E/pkg_var/dut.sv? v11u646repro/cases/E/s_pkg_var/dut.sv? v11u646repro/cases/E/second_pkg_use/dut.sv? v11u646repro/cases/E/second_pkg_var/dut.sv? v11u646repro/cases/R/lit_d_based/dut.sv? v11u646repro/cases/R/lit_fill0/dut.sv? v11u646repro/cases/R/pkgfn_two_mods/dut.sv? v11u646repro/cases/S/or/dut.sv? v11u646repro/cases/S/postinc/dut.sv? v11u646repro/cases/S/sub_loop/dut.sv? v11u646repro/landing/Q_q1_plain_package_enum/dut.sv? v11u646repro/landing/T_t1_untaken_arm_typed/dut.sv? v11u646repro/landing/T_t2_taken_arm_typed/dut.sv? v11u646repro/landing/W_w1_variable_select/dut.sv? v11u646repro/landing/W_w2_constant_select/dut.sv? v11u646repro/landing/Z_z1_enum_element/dut.sv? v11u646repro/landing/Z_z2_logic_vector_element/dut.sv? v11u646repro/landing/e01_enum_with_explicit_values/dut.sv? v11u646repro/landing/e02_enum_with_a_name_range/dut.sv? v11u646repro/landing/e03_range_not_from_zero/dut.sv? v11u646repro/landing/e04_two_packages_same_names/dut.sv? v11u646repro/landing/e05_struct_with_the_member_as_port_type/dut.sv? v11u646repro/landing/e06_typedef_used_in_two_modules/dut.sv? v11u646repro/landing/e07_inline_enum_in_the_array_typedef/dut.sv? v11u646repro/landing/e08_package_parameter_of_the_element_enum/dut.sv? v11u646repro/landing/e09_struct_with_the_member_in_an_array_typedef/dut.sv? v11u646repro/landing/e10_enum_with_int_base/dut.sv? v11u646repro/landing/e11_module_function_returns_the_typedef/dut.sv? v11u646repro/landing/h01_non_ansi_function_arguments/dut.sv? v11u646repro/landing/h02_function_declared_after_the_parameter/dut.sv? v11u646repro/landing/h03_literal_in_a_nested_block/dut.sv? v11u646repro/landing/h04_two_unused_arguments/dut.sv? v11u646repro/landing/h05_case_before_the_return/dut.sv? v11u646repro/landing/h06_two_functions_two_parameters/dut.sv? v11u646repro/landing/h07_child_instantiated_twice/dut.sv? v11u646repro/landing/h08_package_function_port_list_parameter/dut.sv? v11u646repro/landing/h09_literal_return_read_by_a_sum/dut.sv? v11u646repro/landing/h10_compound_store_read_by_a_sum/dut.sv? v11u646repro/landing/h11_chain_of_localparams_over_the_call/dut.sv? v11u646repro/landing/h12_sum_of_two_call_parameters/dut.sv? v11u646repro/landing/h13_call_with_an_argument/dut.sv? v11u646repro/landing/h14_unpacked_array_parameter_of_calls/dut.sv? v11u646repro/landing/h15_call_as_a_range_bound/dut.sv?
 
 ### `pkgEnumArrayTdAgg646`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: r11u646repro (verified by v11u646repro)
 - switches: R11U646_PKGENUMARR_OFF
 - source: src/ParamEmit.cpp(10)
@@ -29206,7 +29206,7 @@ laws with cases in the gate: 3094.
 - cases in the evidence (tools/probe/): r11u420repro/cases/SA/sa21/dut.sv v11u420repro/cases/VS/vs13/dut.sv v11u420repro/cases/VS/vs32/dut.sv
 
 ### `seqCompoundRetKind646`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: r11u646repro (verified by v11u646repro)
 - switches: R11U646_CALLINTREAD_OFF R11U646_PKGENUMARR_OFF R11U646_SEQCOMPOUND_OFF
 - source: src/ParamEmit.cpp(7)
@@ -33291,7 +33291,7 @@ laws with cases in the gate: 3094.
 - also mentioned by: r11u553repro r11u575repro v11u573repro
 
 ### `typedParamRetLitSize646`
-- commits: none on this branch
+- commits: aae9d695c
 - pass: r11u646repro (verified by v11u646repro)
 - switches: R11U646_PKGENUMARR_OFF R11U646_RETLITSIZE_OFF
 - source: src/TaskFuncEmit.cpp(14)
