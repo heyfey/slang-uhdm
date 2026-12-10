@@ -33057,6 +33057,114 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             auto& nv = expr.as<NamedValueExpression>();
             if (refCollector && (!inProcessEmit || callArgDepth > 0 || inLhs))
                 refCollector->insert(&nv.symbol);
+            // § varInitPatEnumFold654 (r11u654, R11U654_VARINITPATENUM_OFF) —
+            // AN ENUM CONSTANT WRITTEN AS AN ELEMENT OR A KEY VALUE OF AN
+            // ASSIGNMENT PATTERN THAT INITIALIZES A MODULE, INTERFACE OR
+            // PACKAGE VARIABLE IS ITS VALUE.  Surelog compiles a variable's
+            // initializer with Reduce::Yes against the instance
+            // (NetlistElaboration.cpp:2461 elabSignal; a package variable
+            // the same way), and compileAssignmentPattern
+            // (CompileExpression.cpp:4750-4753) forces Reduce::Yes for the
+            // pattern's elements, whose name arm answers an enum constant
+            // with its value (instance->getValue, :3820): golden writes the
+            // enum_const's own stored value (INT:1 at the enum_const's size,
+            // UINT:7 for `OFF = 7`, HEX:A / 4'hA at 4 for `4'hA`), at the
+            // name's span, unparented.  A bare initializer (`int v = OFF`)
+            // keeps the ref_obj, and so does the same pattern written as a
+            // procedural assignment, in a function local, a block's static
+            // local or a class property (golden grid
+            // tools/probe/r11u654repro/cases/pk).  The enclosing pattern
+            // walk below accepts only pattern operations, tagged patterns,
+            // the concatenation of a replicated pattern and variables, so an
+            // element written inside another operation (`OFF + 1`, golden
+            // folds the whole operation) abstains.
+            if (nv.symbol.kind == SymbolKind::EnumValue && parent &&
+                lawOn(654, "R11U654_VARINITPATENUM_OFF")) {
+                auto patOp654 = [](const UHDM::any* a) {
+                    if (!a || a->UhdmType() != UHDM::uhdmoperation)
+                        return 0;
+                    int t = ((const UHDM::operation*)a)->VpiOpType();
+                    return (t == vpiAssignmentPatternOp ||
+                            t == vpiMultiAssignmentPatternOp) ? t : 0;
+                };
+                auto step654 = [&](const UHDM::any* a) {
+                    if (!a)
+                        return false;
+                    if (patOp654(a) || a->UhdmType() == UHDM::uhdmtagged_pattern)
+                        return true;
+                    return a->UhdmType() == UHDM::uhdmoperation &&
+                           ((const UHDM::operation*)a)->VpiOpType() == vpiConcatOp &&
+                           patOp654(a->VpiParent()) == vpiMultiAssignmentPatternOp;
+                };
+                const UHDM::any* q654 = (const UHDM::any*)parent;
+                if (step654(q654)) {
+                    const UHDM::any* var654 = nullptr;
+                    for (int g654 = 0; q654 && g654 < 64; ++g654) {
+                        if (step654(q654)) {
+                            if (var654)
+                                break;
+                            q654 = q654->VpiParent();
+                            continue;
+                        }
+                        if (dynamic_cast<const UHDM::variables*>(q654)) {
+                            var654 = q654;
+                            q654 = q654->VpiParent();
+                            continue;
+                        }
+                        break;
+                    }
+                    bool cont654 =
+                        q654 && (q654->UhdmType() == UHDM::uhdmmodule_inst ||
+                                 q654->UhdmType() == UHDM::uhdminterface_inst ||
+                                 q654->UhdmType() == UHDM::uhdmpackage ||
+                                 q654->UhdmType() == UHDM::uhdmgen_scope ||
+                                 q654->UhdmType() == UHDM::uhdmprogram);
+                    if (var654 && cont654) {
+                        // the enum_const's own size, remembered from the
+                        // first fold that found it emitted: a second instance
+                        // of the same body reads another enumConstMap entry
+                        // and enumMemberSubstConst would fall back to the
+                        // enum type's width (golden cases/pk sub_inst: 64 in
+                        // both instances); no remembered size, no fold.
+                        // (keyed by the member's declaration syntax, which
+                        // every instance body of the definition shares)
+                        int own654 = 0;
+                        const void* key654 = nv.symbol.getSyntax()
+                                                 ? (const void*)nv.symbol.getSyntax()
+                                                 : (const void*)&nv.symbol;
+                        if (auto em654 = enumConstMap.find(&nv.symbol);
+                            em654 != enumConstMap.end() && em654->second &&
+                            em654->second->UhdmType() == UHDM::uhdmenum_const) {
+                            own654 = ((UHDM::enum_const*)em654->second)->VpiSize();
+                            enumFoldSize654()[key654] = own654;
+                        }
+                        else if (auto er654 = enumFoldSize654().find(key654);
+                                 er654 != enumFoldSize654().end())
+                            own654 = er654->second;
+                        auto* c654 = own654 > 0 ? enumMemberSubstConst(nv.symbol) : nullptr;
+                        if (c654) {
+                            c654->VpiSize(own654);
+                            setLoc(c654, expr.sourceRange);
+                            // a MEMBER-keyed value is parented at the pattern
+                            // (golden cases/pk struct_var_key), a positional
+                            // element or an index-key value is not
+                            // (struct_var, assoc_int): the parenting every
+                            // literal of the same slot takes.
+                            if (forceConstParent)
+                                c654->VpiParent(parent);
+                            enumFoldSize654()[c654] = c654->VpiSize();
+                            lawTrace(654, "§ varInitPatEnumFold654",
+                                     std::string(nv.symbol.name) + " " +
+                                         std::string(c654->VpiValue()));
+                            return c654;
+                        }
+                    }
+                    else
+                        lawTrace(654, "varInitPatEnumFold654 abstain",
+                                 std::string(nv.symbol.name) +
+                                     (var654 ? " container" : " novar"));
+                }
+            }
             // § superMemberHierPath413 (r11u413, R11U413_SUPERMEMBER_OFF) — a
             // base-class PROPERTY read through `super.` (`super.value`, slang's
             // plain NamedValue whose syntax keeps the handle) is golden's
@@ -64483,9 +64591,84 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // func-arg / param-default pattern keeps 64 and leaves the
                     // element UNparented. Nested-pattern elements always keep 64.
                     else if (!wasInPattern && e->UhdmType() == UHDM::uhdmconstant) {
+                        // § keyValuePatKeepsSize654 (r11u654,
+                        // R11U654_KEYVALPATSIZE_OFF) — A POSITIONAL PATTERN
+                        // WRITTEN AS THE VALUE OF A KEY OF AN ENCLOSING PATTERN
+                        // (`'{0: '{1, 2}, 1: '{3, 4}}`, `'{10: '{OFF, "s"}}`)
+                        // IS A NESTED PATTERN: its elements keep their own
+                        // size, 64 for an unsized literal or an 8-character
+                        // string, a sized literal its width (golden grid
+                        // tools/probe/r11u654repro/cases/ks: an int, a byte, a
+                        // string and a struct element, in a module or package
+                        // variable, a function local and a procedural
+                        // assignment), as they do under a positional outer
+                        // pattern; only an OUTERMOST positional pattern sizes
+                        // its elements at the element type (`int va[2] =
+                        // '{1, 2}` 32).  The key values are emitted with the
+                        // outer pattern operation as their parent and the
+                        // positional-nesting flag clear, so the outermost
+                        // resize took them (a string element to size 0).
+                        bool keyVal654 =
+                            parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                            ((UHDM::operation*)parent)->VpiOpType() ==
+                                vpiAssignmentPatternOp &&
+                            lawOn(654, "R11U654_KEYVALPATSIZE_OFF");
+                        if (keyVal654 && suppressConstParent &&
+                            ((UHDM::expr*)e)->VpiSize() == 64)
+                            lawTrace(654, "§ keyValuePatKeepsSize654",
+                                     rawText(el->sourceRange));
                         if (suppressConstParent) {
-                            if (((UHDM::expr*)e)->VpiSize() == 64)
+                            if (((UHDM::expr*)e)->VpiSize() == 64 && !keyVal654)
                                 ((UHDM::expr*)e)->VpiSize((int32_t)el->type->getBitWidth());
+                            // § varInitPatEnumElemWidth654v (v11u654,
+                            // R11V654_ENUMELEMWIDTH_OFF) — an enum constant the
+                            // element fold (§ varInitPatEnumFold654) wrote as
+                            // an OUTERMOST positional element of an unpacked
+                            // array takes the element width whatever its own
+                            // size, not only from 64: golden `logic [7:0]
+                            // v[2] = '{A2, A1}` over a `logic [3:0]` enum 8, an
+                            // `int` array 32, `byte` 8, `shortint` 16, `logic
+                            // [1:0]` 2, a queue 8 (cases ew), while a sized
+                            // literal beside it keeps its own (`'{A2, 5, 4'd3}`:
+                            // 8 8 4) and an index-key, `default:` or nested
+                            // element keeps the enum's own size (4); a struct
+                            // target is sized by ModuleEmit's adjust.  An
+                            // OVERRIDDEN type parameter in the element type's
+                            // alias chain or the enum's base type abstains:
+                            // golden sizes at the default's width there
+                            // (`typedef enum T {..}`, `#(.T(byte))`: 4, where
+                            // slang's element is 8; cases tp).
+                            else if (!keyVal654 && expr.type &&
+                                     expr.type->getCanonicalType().isUnpackedArray() &&
+                                     el->type && el->type->getBitWidth() > 0 &&
+                                     enumFoldSize654().count(e) &&
+                                     [&] {
+                                         auto ov = [](const Type* t) {
+                                             for (int h = 0; t && h < 32 &&
+                                                             t->kind == SymbolKind::TypeAlias;
+                                                  ++h) {
+                                                 auto& ta = t->as<TypeAliasType>();
+                                                 if (auto* tp = typeParamOfAlias(ta);
+                                                     tp && tp->isOverridden())
+                                                     return true;
+                                                 t = &ta.targetType.getType();
+                                             }
+                                             return false;
+                                         };
+                                         const Type* et = expr.type->getArrayElementType();
+                                         if (!et)
+                                             return false;
+                                         if (ov(et))
+                                             return false;
+                                         auto& ec = et->getCanonicalType();
+                                         return !(ec.kind == SymbolKind::EnumType &&
+                                                  ov(&ec.as<EnumType>().baseType));
+                                     }() &&
+                                     fixOn(654, "R11V654_ENUMELEMWIDTH_OFF")) {
+                                ((UHDM::expr*)e)->VpiSize((int32_t)el->type->getBitWidth());
+                                lawTrace(654, "§ varInitPatEnumElemWidth654v",
+                                         rawText(el->sourceRange));
+                            }
                         }
                         else {
                             ((UHDM::expr*)e)->VpiParent(nullptr);

@@ -26925,6 +26925,39 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                          fullName + " " + std::to_string(i601) + " w=" +
                                              std::to_string(bw601));
                             }
+                        // § varInitPatEnumFold654 — the enum constant the
+                        // element fold substituted takes the same adjust as an
+                        // unsized literal: Bits(struct) when every member has
+                        // a width (golden cases/pk sv_enum_byte 40,
+                        // sv_lenum_byte 10, sv_byte_enum 40, sv_enum_enum 64),
+                        // and its own enum_const size when a member has none
+                        // (struct_var, a string member: 64), where the
+                        // re-emitted first-operand stamp had written the
+                        // member width.
+                        if (els601.size() == ops601->size() &&
+                            lawOn(654, "R11U654_VARINITPATENUM_OFF"))
+                            for (size_t i654 = 0; i654 < els601.size(); i654++) {
+                                auto* o654 = (*ops601)[i654];
+                                auto& el654 = stripImplicitConv(*els601[i654]);
+                                if (o654->UhdmType() != UHDM::uhdmconstant ||
+                                    el654.kind != ExpressionKind::NamedValue ||
+                                    el654.as<NamedValueExpression>().symbol.kind !=
+                                        SymbolKind::EnumValue)
+                                    continue;
+                                int32_t w654 = bw601;
+                                if (w654 <= 0) {
+                                    auto ei654 = enumFoldSize654().find(o654);
+                                    if (ei654 == enumFoldSize654().end())
+                                        continue;
+                                    w654 = ei654->second;
+                                }
+                                if (w654 <= 0)
+                                    continue;
+                                ((UHDM::constant*)o654)->VpiSize(w654);
+                                lawTrace(654, "§ varInitPatEnumFold654 size",
+                                         fullName + " " + std::to_string(i654) + " w=" +
+                                             std::to_string(w654));
+                            }
                     }
                 }
                 topNets[it.sym] = sv;

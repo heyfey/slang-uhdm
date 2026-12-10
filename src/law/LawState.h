@@ -2143,4 +2143,16 @@ inline std::set<std::pair<uint32_t, uint32_t>>& boundPos648v() {
     return v;
 }
 
+// ---- pass 654 (tests/LAWS.md; tools/probe/r11u654repro) ----
+// § varInitPatEnumFold654 (r11u654, R11U654_VARINITPATENUM_OFF) — keyed by
+// the constant the element fold substituted for an enum constant: that
+// constant's own size (ExprEmit records, ModuleEmit's struct-variable size
+// adjust reads it back after the first-operand stamp); keyed by the enum
+// member's declaration syntax: the size of its emitted enum_const, read when
+// a later instance's enumConstMap does not hold the enum_const (ExprEmit)
+inline std::map<const void*, int>& enumFoldSize654() {
+    static std::map<const void*, int> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

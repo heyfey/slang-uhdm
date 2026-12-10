@@ -1329,8 +1329,8 @@ PatternAssignWide,default,CMP_EQUAL,,,equal
 PatternAssignWide,testflags,CMP_EQUAL,,,equal
 PatternFieldParamDefault,default,CMP_EQUAL,,,equal
 PatternFieldParamDefault,testflags,CMP_EQUAL,,,equal
-PatternIndexKeyArray,default,CMP_NOTEQUAL,decompile:,,
-PatternIndexKeyArray,testflags,CMP_NOTEQUAL,decompile:,,
+PatternIndexKeyArray,default,CMP_EQUAL,,,equal
+PatternIndexKeyArray,testflags,CMP_EQUAL,,,equal
 PatternOrder,default,CMP_EQUAL,,,equal
 PatternOrder,testflags,CMP_EQUAL,,,equal
 PkgConcatParamFold,default,CMP_EQUAL,,,equal
