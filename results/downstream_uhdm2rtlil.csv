@@ -1096,8 +1096,8 @@ packed2d_indexed_partsel_cont_assign_elems,IDENTICAL,OK,OK,158,158,,
 packed2d_ips_read,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_2d_row_single_index,IDENTICAL,OK,OK,48,48,,
 packed_array_elem_select,IDENTICAL,OK,OK,32,32,,
-packed_array_enum_alias_elem_read,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 3 common constant assignments match
-packed_array_enum_alias_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 2 common constant assignments match
+packed_array_enum_alias_elem_read,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+packed_array_enum_alias_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_array_of_structs_net_elem_write,IDENTICAL,OK,OK,79,79,,
 packed_array_reset_loop,IDENTICAL,OK,OK,8,8,,
 packed_array_struct,IDENTICAL,NO_GATES,NO_GATES,0,0,,

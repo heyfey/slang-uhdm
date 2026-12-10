@@ -25149,11 +25149,73 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     nets->push_back(pan);
                     continue;
                 }
-                if (auto* pav8 = (!paScoped88 ||
+                // § scopedEnumPortPaVar648 (r11u648, R11U648_SCOPEDENUMPORT_OFF)
+                // — the scoped-spelling net rule above is a rule of STRUCT
+                // leaves (bindStructInPackage's struct-member scan,
+                // ElaborationStep.cpp:1233): a port written `pkg::e [d] x`
+                // whose leaf is an ENUM elaborates as a packed_array_var of
+                // enum_vars exactly as the imported spelling `e [d] x` does
+                // (Surelog's isNet walk stops at the packed_array_typespec,
+                // NetlistElaboration.cpp elab_signal_), in either direction.
+                // Pairs tools/probe/r11u648repro/cases/PV ou_s_s (scoped
+                // all-logic struct: a packed_array_net) / ou_e_s (scoped
+                // enum: a packed_array_var); ou_e_i / ou_e_s (the spelling
+                // alone: a var on both sides).  Ours fell to a logic_net
+                // over the packed_array_typespec.
+                const bool scEnum648 =
+                    paScoped88 && paElemTs88 == nullptr && [&]() {
+                        const Type* l648 =
+                            &it.sym->getDeclaredType()->getType().getCanonicalType();
+                        while (l648->getCanonicalType().kind ==
+                               SymbolKind::PackedArrayType)
+                            l648 = &l648->getCanonicalType()
+                                        .as<PackedArrayType>()
+                                        .elementType;
+                        return l648->getCanonicalType().kind == SymbolKind::EnumType;
+                    }() && lawOn(648, "R11U648_SCOPEDENUMPORT_OFF") &&
+                    // § enumPortBareAbstains648v (v11u648,
+                    // R11V648_ENUMPORTBARE_OFF) — an ANSI port written with
+                    // no direction keyword drops its packed dims in golden
+                    // (an enum_var typed by the enum, the rule the struct
+                    // arm above writes as a struct_net): not this route
+                    // (case tools/probe/v11u648repro/cases/P bare).  A port
+                    // that inherits the previous declaration's direction and
+                    // type (`output p::e [N-1:0] a, c`: `c`'s header is
+                    // empty) is not bare (case P twoports).
+                    !(bareAnsiPort9 && fixOn(648, "R11V648_ENUMPORTBARE_OFF") && [&] {
+                        const syntax::SyntaxNode* q648 = it.port->getSyntax();
+                        while (q648 && q648->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                            q648 = q648->parent;
+                        if (!q648)
+                            return false;
+                        auto& h648 = *q648->as<syntax::ImplicitAnsiPortSyntax>().header;
+                        if (h648.kind == syntax::SyntaxKind::VariablePortHeader)
+                            return h648.as<syntax::VariablePortHeaderSyntax>().dataType->kind !=
+                                   syntax::SyntaxKind::ImplicitType;
+                        return true;
+                    }());
+                if (scEnum648)
+                    lawTrace(648, "§ scopedEnumPortPaVar648", fullName);
+                if (auto* pav8 = (!paScoped88 || scEnum648 ||
                                   (!r10e88Off && paElemTs88 != nullptr))
                                      ? emitPackedStructArrayVar(*it.sym, name,
                                                                 fullName, m)
                                      : nullptr) {
+                    if (scEnum648) {
+                        // § enumPortNonAnsiAtHeader648v (v11u648,
+                        // R11V648_ENUMPORTLOC_OFF) — a NON-ANSI port's
+                        // variable sits at the port-list name, as
+                        // § nonAnsiTpVarAtHeader299 places the type-parameter
+                        // variable (golden tools/probe/v11u648repro/cases/P
+                        // nonansi: 9:13, ours the declaration's 11:23).
+                        if (it.port && !it.bodyDecl &&
+                            fixOn(648, "R11V648_ENUMPORTLOC_OFF"))
+                            setLocNamed(pav8, *it.port);
+                        // § lawLeftoverDrop648v — the typespec minted for the
+                        // signal above is bound by nothing on this route.
+                        if (ts && fixOn(648, "R11V648_GC_OFF"))
+                            portTsLeft648v().push_back(ts);
+                    }
                     topNets[it.sym] = pav8;
                     sigOrder.emplace_back(it.sym, pav8);
                     vars->push_back(pav8);
@@ -47609,6 +47671,24 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     // 2:9-7:44, the end of `[1:0]`).  Ours minted a fresh unnamed
     // logic_typespec over the whole declaration.  Grid
     // tools/probe/r11u290repro/cases/T.  Switch: R11U290_PKGTDPACKED_OFF.
+    // § pkgTdPackedDimsWrapped648 (r11u648, R11U648_PKGTDWRAP_OFF) — the
+    // defect the law below copies is gone: since Surelog v1.88 (commit
+    // ff34ff4110, CompileType.cpp:1803-1830) compileTypespec keeps the outer
+    // packed dims of a package-qualified logic/bit typedef, wrapping them in
+    // a fresh logic_typespec (bit: packed_array_typespec) whose Elem is the
+    // typedef, exactly as for the imported spelling; the typedef object
+    // keeps its own span.  Golden v1.96 pairs tools/probe/r11u648repro/cases/
+    // EB var_tdi / var_tds (imported / scoped: the same anonymous wrapper,
+    // the typedef 2:11-2:22 on both).  What stays of the scoped spelling
+    // is the location: compileTypespec's package-scope arm does not populate
+    // the wrapper, so writeNets' end-only populate gives it no start (0:0)
+    // and the END (and file) of the first unpacked, else packed, dimension
+    // -- the end the law below wrote onto the shared typedef.  With this
+    // law on the net keeps the wrapper makeTypespec builds for it (the law
+    // below is skipped), the wrapper takes that end-only location where the
+    // net's typespec is bound (end of this function), and the typedef keeps
+    // its own span.
+    SourceLocation wrapEnd648 = SourceLocation::NoLocation;
     if (auto dt290 = pn.sym->getDeclaredType();
         dt290 && pn.rt->VpiParent() &&
         pn.rt->VpiParent()->UhdmType() != UHDM::uhdmport &&
@@ -47688,6 +47768,68 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                     // the law at the interface's or the program's).  Within a
                     // kind the definition name orders, within a definition the
                     // last declaration wins.  Switch R11V290_WRITERKIND_OFF.
+                    if (lawOn(648, "R11U648_PKGTDWRAP_OFF")) {
+                        // § wrapFormAbstains648v (v11u648, R11V648_WRAPFORM_OFF)
+                        // — the wrapper is written where our makeTypespec
+                        // builds golden's: a LOGIC typedef (a bit typedef's
+                        // wrapper is a packed_array_typespec in golden, ours
+                        // a bit_typespec: cases tools/probe/v11u648repro/
+                        // cases/D b1), ONE packed dimension (two or more:
+                        // ours a bare logic_typespec over the declaration,
+                        // golden's has the ranges and no location: D s2,
+                        // s3), each bound a form boundFormOk648v admits,
+                        // outside an interface or a subroutine.  Elsewhere
+                        // the net binds the shared typedef as before, and
+                        // the typedef keeps its own span: golden v1.96 never
+                        // moves it (every cell of the grids), so the end the
+                        // law below wrote is not written.
+                        bool wrap648 = true;
+                        if (fixOn(648, "R11V648_WRAPFORM_OFF")) {
+                            const syntax::NameSyntax* n648 =
+                                tsyn290->as<syntax::NamedTypeSyntax>().name;
+                            while (n648 && n648->kind == syntax::SyntaxKind::ScopedName)
+                                n648 = n648->as<syntax::ScopedNameSyntax>().right;
+                            auto& sels648 =
+                                n648->as<syntax::IdentifierSelectNameSyntax>().selectors;
+                            // § scopedDimsAbstainCtx648v (v11u648,
+                            // R11V648_SCOPEDCTX_OFF; src/EmitHelpers.h) — in an
+                            // interface, a subroutine or a net declaration the
+                            // pass-648 laws abstain: our emitter writes the
+                            // variable there in another kind than golden.
+                            wrap648 = sh290->UhdmType() == UHDM::uhdmlogic_typespec &&
+                                      sels648.size() == 1 &&
+                                      !scopedDimsAbstainCtx648v(tsyn290);
+                            if (wrap648) {
+                                auto b648 = namedTypeDimBounds(tsyn290);
+                                const Scope* sc648 = pn.sym->getParentScope();
+                                wrap648 = b648.size() == 1 &&
+                                          boundFormOk648v(b648[0].first, sc648, true) &&
+                                          boundFormOk648v(b648[0].second, sc648, true);
+                            }
+                        }
+                        if (wrap648) {
+                            wrapEnd648 = e290;
+                            // § lawLeftoverAnyBound648v: the wrapped bounds'
+                            // places as this exporter writes them (inside a
+                            // macro: the expansion's line,
+                            // tests/probe/v11u290repro/cases/VT/vt14_macro).
+                            if (fixOn(648, "R11V648_GCANYBOUND_OFF"))
+                                for (auto& bb648 : namedTypeDimBounds(tsyn290))
+                                    for (auto* e648 : {bb648.first, bb648.second})
+                                        if (e648) {
+                                            uint32_t L648 = 0, C648 = 0;
+                                            locLineCol(e648->sourceRange().start(), L648, C648);
+                                            boundPos648v().insert({L648, C648});
+                                        }
+                            lawTrace(648, "§ pkgTdPackedDimsWrapped648",
+                                     std::string(pn.sym->name) + " " + std::to_string(l290) +
+                                         ":" + std::to_string(c290));
+                            goto noShare648;
+                        }
+                        pn.rt->Actual_typespec(sh290);
+                        lawTrace(648, "§ wrapFormAbstains648v", std::string(pn.sym->name));
+                        return;
+                    }
                     bool apply290v = true;
                     {
                         static std::map<const UHDM::typespec*,
@@ -47740,6 +47882,7 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                           (sh290 ? (overAlias290 ? " overAlias" : " kind") : " noTop"));
             }
     }
+noShare648:;
     if (auto dt2 = pn.sym->getDeclaredType()) {
         auto& t2 = dt2->getType();
         if (typedefClone.count(&t2)) {
@@ -48254,7 +48397,12 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
         // The anonymous logic ts's Elem ref binds the BARE shared typedef;
         // Surelog instead points it at a fresh NAMED alias-clone (name, ranges,
         // Typedef_alias -> the shared base, Instance = module) created per use.
+        // § pkgTdPackedDimsWrapped648: the SCOPED spelling's wrapper binds
+        // the typedef itself, no per-use clone (golden EB var_tds: one
+        // wrapper, Elem -> the module's `p::t`; var_tdi, imported: the
+        // named clone).
         if (vectorTypedefArray && vtaElem && vtaBase &&
+            wrapEnd648 == SourceLocation::NoLocation &&
             ts->UhdmType() == UHDM::uhdmlogic_typespec) {
             if (auto* et = ((UHDM::logic_typespec*)ts)->Elem_typespec()) {
                 const syntax::SyntaxNode* tgtSyn = nullptr;
@@ -48860,6 +49008,20 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
             }
         if (progTop589 && unbindRangeRefs589(ts))
             lawTrace(589, "§ progDefPortTyped589 UNBOUND", std::string(pn.sym->name));
+    }
+    // § pkgTdPackedDimsWrapped648 — the wrapper's end-only location.
+    if (wrapEnd648 != SourceLocation::NoLocation && ts &&
+        ((ts->UhdmType() == UHDM::uhdmlogic_typespec &&
+          ((UHDM::logic_typespec*)ts)->Elem_typespec()) ||
+         (ts->UhdmType() == UHDM::uhdmpacked_array_typespec &&
+          ((UHDM::packed_array_typespec*)ts)->Elem_typespec()))) {
+        uint32_t l648 = 0, c648 = 0;
+        locLineCol(wrapEnd648, l648, c648);
+        ts->VpiLineNo(0);
+        ts->VpiColumnNo(0);
+        ts->VpiEndLineNo(l648);
+        ts->VpiEndColumnNo(c648);
+        ts->VpiFile(fullFilePath(wrapEnd648));
     }
     pn.rt->Actual_typespec(ts);
 }
@@ -85754,6 +85916,193 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
 // name and span) that the walk does not reach, held by a select or operation
 // the walk does not reach either, leaves that holder and the file.  Run last
 // before the save, like § connIpsBoundParamValue622's sweep.
+// § lawLeftoverDrop648v (v11u648, R11V648_GC_OFF) — Surelog saves with its
+// garbage collection on, so golden's file holds nothing its walk misses; the
+// pass-648 laws leave three kinds of object nothing reaches: (1) the signal
+// typespec minted before § scopedEnumPortPaVar648 sends a port down the
+// variable route (cases tests/probe/r11u648repro/cases/PV ou_e_s: unreached
+// 0 -> 5 objects); (2) the typespecs the exporter builds for a scoped named
+// type and drops (the base leaves them too, with a folded constant bound),
+// whose bound § scopedNamedDimBounds648 now writes as the definition view's
+// operation with its reference and constant (EB var_td: unreached 17 -> 21,
+// `operation` and `ref_obj` objects neither golden nor the base holds); (3)
+// the unparented constant the --elabuhdm elaborator mints when it reduces
+// an operation the laws wrote (v11u648 M mod, X fn_i).  After everything,
+// before the save: an unreached, unparented recorded port typespec; an
+// unreached, unparented typespec one of whose range bounds (any form) sits
+// at a bound position the laws recorded; an unreached, unparented constant
+// at such a position — each leaves the file with the unreached objects
+// below it.  Nothing reached is touched; the sweep abstains whole when a
+// kept object would name a dropped one (parent, actual typespec, actual).
+void lawLeftoverSweep648v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& ports = portTsLeft648v();
+    auto& pos = boundPos648v();
+    if (!d || (ports.empty() && pos.empty())) {
+        ports.clear();
+        pos.clear();
+        return;
+    }
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::unordered_set<const UHDM::any*> live;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            live.insert((const UHDM::any*)kv.first);
+    auto un = [&](const UHDM::any* o) { return o && live.count(o) && !vis.count(o); };
+    auto at = [&](const UHDM::any* o) {
+        return o && pos.count({o->VpiLineNo(), o->VpiColumnNo()}) > 0;
+    };
+    std::unordered_set<const UHDM::any*> roots;
+    for (auto* t : ports)
+        if (un(t) && !t->VpiParent())
+            roots.insert(t);
+    if (!pos.empty())
+        for (auto* o : live) {
+            if (!un(o) || o->VpiParent())
+                continue;
+            if (o->UhdmType() == UHDM::uhdmconstant) {
+                // § lawLeftoverNoLocConst648v (v11u648b,
+                // R11V648_GCNOLOC_OFF) — elaborated view: reducing an
+                // operation the laws wrote, the elaborator leaves its
+                // intermediate values as constants with no parent and no
+                // location (a struct member `p::t [K3+1:0] m`: two beyond
+                // the base's count, tools/probe/v11u648repro/cases/F
+                // t_encop_mem).  When the laws wrote here, such a constant
+                // that nothing names leaves the file.
+                if (at(o) || (o->VpiLineNo() == 0 && o->VpiColumnNo() == 0 &&
+                              fixOn(648, "R11V648_GCNOLOC_OFF")))
+                    roots.insert(o);
+                continue;
+            }
+            const UHDM::VectorOfrange* rv = nullptr;
+            if (o->UhdmType() == UHDM::uhdmlogic_typespec)
+                rv = ((const UHDM::logic_typespec*)o)->Ranges();
+            else if (o->UhdmType() == UHDM::uhdmbit_typespec)
+                rv = ((const UHDM::bit_typespec*)o)->Ranges();
+            else if (o->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                rv = ((const UHDM::packed_array_typespec*)o)->Ranges();
+            if (!rv)
+                continue;
+            for (auto* r : *rv)
+                if (r)
+                    for (const UHDM::any* b : {(const UHDM::any*)r->Left_expr(),
+                                               (const UHDM::any*)r->Right_expr()})
+                        // § lawLeftoverAnyBound648v (v11u648b,
+                        // R11V648_GCANYBOUND_OFF) — whatever the bound's
+                        // form.  A LITERAL bound (`p::t [3:0] v`) keeps its
+                        // constant in the typespecs the exporter builds for
+                        // the scoped spelling and drops (two per variable,
+                        // the base's); once § pkgTdPackedDimsWrapped648
+                        // writes golden's wrapper, both stay beside it: four
+                        // objects per variable beyond the base's count by
+                        // key (tests/probe/r11u648repro/cases/ER/var_td_lit:
+                        // 90 / 100 / 105, beyond golden 11 -> 15).  The rule
+                        // is the drop's own: a typespec no walk reaches,
+                        // without a parent, built over a bound the laws read
+                        // or wrote; the bound's form is not a clause.
+                        if (b && at(b) &&
+                            (b->UhdmType() != UHDM::uhdmconstant ||
+                             fixOn(648, "R11V648_GCANYBOUND_OFF")))
+                            roots.insert(o);
+        }
+    ports.clear();
+    pos.clear();
+    if (roots.empty())
+        return;
+    // The unreached objects below a root: by parent, and the operands of a
+    // dropped operation (the operand of a unary minus has no parent, in
+    // golden's file as in ours: case tools/probe/v11u648repro/cases/W v_neg).
+    // § lawLeftoverPerRoot648v (v11u648b, R11V648_GCPERROOT_OFF) — a root
+    // whose objects a kept object still names (any field: a walk from every
+    // kept unreached object; the reached ones name only reached objects)
+    // stays, with everything below it; the other roots leave.  Without the
+    // switch's fix one such name kept every root.
+    // Below a root: the unreached objects by parent, and the unreached
+    // operands of an operation below it (the operand of a unary minus has
+    // no parent, in golden's file as in ours: W v_neg).  Each object has
+    // one owner, the first root that reaches it.
+    std::unordered_map<const UHDM::any*, std::vector<const UHDM::any*>> kids;
+    for (auto* o : live)
+        if (un(o) && o->VpiParent())
+            kids[o->VpiParent()].push_back(o);
+    std::unordered_map<const UHDM::any*, const UHDM::any*> owner;
+    for (auto* r : roots) {
+        if (owner.count(r))
+            continue;
+        std::vector<const UHDM::any*> st{r};
+        owner[r] = r;
+        while (!st.empty()) {
+            auto* o = st.back();
+            st.pop_back();
+            std::vector<const UHDM::any*> nx;
+            if (auto it = kids.find(o); it != kids.end())
+                nx = it->second;
+            if (o->UhdmType() == UHDM::uhdmoperation)
+                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                    for (auto* x : *ops)
+                        if (un(x))
+                            nx.push_back(x);
+            for (auto* x : nx)
+                if (owner.emplace(x, r).second)
+                    st.push_back(x);
+        }
+    }
+    std::unordered_set<const UHDM::any*> drop;
+    for (bool again = true; again;) {
+        again = false;
+        drop.clear();
+        for (auto& [o, r] : owner)
+            if (roots.count(r))
+                drop.insert(o);
+        std::vector<const UHDM::any*> hit;
+        for (auto* o : live) {
+            if (drop.count(o))
+                continue;
+            if (o->VpiParent() && drop.count(o->VpiParent()))
+                hit.push_back(o->VpiParent());
+            if (o->UhdmType() == UHDM::uhdmref_typespec)
+                if (auto* t = ((const UHDM::ref_typespec*)o)->Actual_typespec(); t && drop.count(t))
+                    hit.push_back(t);
+            if (o->UhdmType() == UHDM::uhdmref_obj)
+                if (auto* t = ((const UHDM::ref_obj*)o)->Actual_group(); t && drop.count(t))
+                    hit.push_back(t);
+            if (o->UhdmType() == UHDM::uhdmoperation)
+                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                    for (auto* x : *ops)
+                        if (x && drop.count(x))
+                            hit.push_back(x);
+        }
+        if (fixOn(648, "R11V648_GCPERROOT_OFF")) {
+            UHDM::UhdmListener l2;
+            for (auto* o : live)
+                if (un(o) && !drop.count(o) && !l2.getVisited().count(o))
+                    l2.listenAny(o);
+            for (auto* x : drop)
+                if (l2.getVisited().count(x))
+                    hit.push_back(x);
+        }
+        if (hit.empty())
+            break;
+        if (!fixOn(648, "R11V648_GCPERROOT_OFF")) {
+            lawTrace(648, "§ lawLeftoverDrop648v", "abstain: a kept object names a dropped one");
+            return;
+        }
+        for (auto* x : hit)
+            if (auto it = owner.find(x); it != owner.end() && roots.erase(it->second)) {
+                again = true;
+                lawTrace(648, "§ lawLeftoverPerRoot648v",
+                         std::string("keep root ") + UHDM::UhdmName(it->second->UhdmType()));
+            }
+        if (!again)
+            return;
+    }
+    for (auto* o : drop) {
+        lawTrace(648, "§ lawLeftoverDrop648v", UHDM::UhdmName(o->UhdmType()));
+        s.Erase(o);
+    }
+}
+
 void genPselKeptSweep632v(UHDM::Serializer& s, UHDM::design* d) {
     auto& rec = genPselKept632v();
     if (rec.empty() || !d) {

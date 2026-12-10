@@ -46,6 +46,7 @@ void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstO
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
 void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
+void lawLeftoverSweep648v(UHDM::Serializer&, UHDM::design*);  // § lawLeftoverDrop648v (ModuleEmit.cpp, v11u648)
 }
 
 using namespace slang;
@@ -2688,6 +2689,9 @@ static int realMain(int argc, char** argv) {
     // § impLeftoverGc649v (src/ParamEmit.cpp): what the import-copy laws of
     // pass 649 wrote that nothing reaches leaves the file.
     slang_uhdm::impLeftoverGc649v(serializer, design);
+    // § lawLeftoverDrop648v (src/ModuleEmit.cpp): what the pass-648 laws
+    // leave unreached leaves the file.
+    slang_uhdm::lawLeftoverSweep648v(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

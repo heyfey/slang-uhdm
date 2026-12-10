@@ -2801,8 +2801,8 @@ struct_member_dyn_indexed_partsel,default,CMP_EQUAL,,,equal
 struct_member_dyn_indexed_partsel,testflags,CMP_EQUAL,,,equal
 struct_member_dyn_indexed_partsel_write,default,CMP_EQUAL,,,equal
 struct_member_dyn_indexed_partsel_write,testflags,CMP_EQUAL,,,equal
-struct_member_elem_writes_update_range,default,CMP_NOTEQUAL,decompile:,,
-struct_member_elem_writes_update_range,testflags,CMP_NOTEQUAL,decompile:,,
+struct_member_elem_writes_update_range,default,CMP_EQUAL,,,equal
+struct_member_elem_writes_update_range,testflags,CMP_EQUAL,,,equal
 struct_member_expr_index,default,CMP_EQUAL,,,equal
 struct_member_expr_index,testflags,CMP_EQUAL,,,equal
 struct_member_named_like_parent_iface_param,default,CMP_EQUAL,,,equal

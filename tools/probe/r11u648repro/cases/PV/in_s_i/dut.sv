@@ -1,0 +1,11 @@
+package p;
+  typedef logic [1:0] t;
+  typedef enum logic [1:0] {A, B} e;
+  typedef struct packed {logic [1:0] f;} s;
+endpackage
+module dut import p::*; #(parameter int N = 4) (
+  input s
+    [N-1:0] a,
+  output logic [7:0] b);
+  assign b = a;
+endmodule

@@ -6710,6 +6710,69 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 return (UHDM::expr*)cF;
                             }
                         }
+                        // § patBinBoundViews648 (r11u648, R11U648_PATBINBOUND_OFF)
+                        // — the view rule of the `<ident>-<digits>` arm above
+                        // holds for EVERY binary bound of a packed array over
+                        // an enum / struct element, not for the `-` form
+                        // alone: the definition (tfContext) typespec keeps
+                        // the written operation tree, the elaborated one
+                        // folds it with reduceExpr's encoding (UINT for `+`
+                        // over an int parameter, INT when an operand is an
+                        // enum constant of an int enum, ExprEval.cpp) at the
+                        // LEFT operand's span (§ dimExprBoundFold79).  Pairs
+                        // tools/probe/r11u648repro/cases/EC var_e_pm (`N-1`,
+                        // the arm above) / var_e_pp (`N+1`, ours folded the
+                        // whole text in both views); var_e_pp / var_e_ep
+                        // (an enum-constant operand: INT).  A struct /
+                        // union member keeps its own rules (abstains).
+                        if (loc && !structMemberTsCtx &&
+                            lawOn(648, "R11U648_PATBINBOUND_OFF")) {
+                            const syntax::ExpressionSyntax* bs648 = nullptr;
+                            auto db648 = namedTypeDimBounds(declared->getTypeSyntax());
+                            if (i < (int)db648.size())
+                                for (auto* e648 : {db648[i].first, db648[i].second})
+                                    if (e648 && e648->sourceRange().start() == loc->start())
+                                        bs648 = e648;
+                            if (bs648 && syntax::BinaryExpressionSyntax::isKind(bs648->kind)) {
+                                // § boundFormOk648v: a definition-view tree
+                                // golden writes in another form abstains.
+                                if (tfContext &&
+                                    (!fixOn(648, "R11V648_BOUNDFORM_OFF") ||
+                                     boundFormOk648v(bs648, declSymbol.getParentScope(), true))) {
+                                    if (auto* e648 = emitSyntaxExpr(*bs648, r)) {
+                                        lawTrace(648, "§ patBinBoundViews648",
+                                                 "def " + std::string(declSymbol.name));
+                                        // § lawLeftoverDrop648v
+                                        if (fixOn(648, "R11V648_GC_OFF"))
+                                            boundPos648v().insert(
+                                                {((UHDM::any*)e648)->VpiLineNo(),
+                                                 ((UHDM::any*)e648)->VpiColumnNo()});
+                                        return (UHDM::expr*)e648;
+                                    }
+                                }
+                                else if (tfContext)
+                                    lawTrace(648, "§ boundFormOk648v",
+                                             "patBin abstain " + std::string(declSymbol.name));
+                                else {
+                                    int32_t ct648 = 0, sz648 = 0;
+                                    if (boundReduceEnc33(*bs648, declSymbol.getParentScope(),
+                                                         v, ct648, sz648)) {
+                                        auto* c648 = s.MakeConstant();
+                                        std::string dg648 = std::to_string(v);
+                                        c648->VpiDecompile(dg648);
+                                        c648->VpiSize(sz648);
+                                        c648->VpiValue((ct648 == vpiIntConst ? "INT:" : "UINT:") +
+                                                       dg648);
+                                        c648->VpiConstType(ct648);
+                                        c648->VpiParent(r);
+                                        setLoc(c648, dimFoldSpan79(*bs648));
+                                        lawTrace(648, "§ patBinBoundViews648",
+                                                 "elab " + std::string(declSymbol.name) + " " + dg648);
+                                        return c648;
+                                    }
+                                }
+                            }
+                        }
                         auto* c = s.MakeConstant();
                         std::string digits = std::to_string(v);
                         c->VpiDecompile(digits);
@@ -7249,6 +7312,79 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                          std::string(declSymbol.name) + " " + dg638);
                                 return c638;
                             }
+                        }
+                        // § tdElemMemberBoundViews648 (r11u648,
+                        // R11U648_TDMEMBOUND_OFF) — a struct / union MEMBER
+                        // written `t [L:R] m` over a vector typedef `t`
+                        // takes the member-bound view rule every other
+                        // element kind takes (enum, struct, keyword vector:
+                        // grid tools/probe/r11u648repro/cases/EB m_en, m_st,
+                        // m_lg, equal on the base): the member-scoped
+                        // (definition) typespec keeps the written binary
+                        // bound, the elaborated listing folds it with
+                        // reduceExpr's encoding at the LEFT operand's span.
+                        // Surelog builds the member through the same
+                        // compileTypespec paPacked_dimension arm whatever the
+                        // element (CompileType.cpp:1803-1830 wraps a vector
+                        // typedef).  Ours folded the whole text to a UINT in
+                        // both views.  Pairs EB m_en / m_td (element kind
+                        // alone), m_td_lit (a literal bound: no change).
+                        if (structMemberTsCtx &&
+                            lawOn(648, "R11U648_TDMEMBOUND_OFF")) {
+                            const syntax::ExpressionSyntax* mb648 = bs9;
+                            if (!mb648) {
+                                auto dm648 = namedTypeDimBounds(typeSynFor());
+                                if (i576 < dm648.size())
+                                    for (auto* e648 : {dm648[i576].first, dm648[i576].second})
+                                        if (e648 && loc &&
+                                            e648->sourceRange().start() == loc->start())
+                                            mb648 = e648;
+                            }
+                            if (mb648 &&
+                                syntax::BinaryExpressionSyntax::isKind(mb648->kind)) {
+                                // § boundFormOk648v: a definition-view tree
+                                // golden writes in another form abstains.
+                                if (!syntaxRefPrefix.empty() &&
+                                    (!fixOn(648, "R11V648_BOUNDFORM_OFF") ||
+                                     boundFormOk648v(mb648, declSymbol.getParentScope(), true))) {
+                                    if (auto* e648 = emitSyntaxExpr(*mb648, rng9)) {
+                                        lawTrace(648, "§ tdElemMemberBoundViews648",
+                                                 "def " + std::string(declSymbol.name) + " " +
+                                                     std::to_string(((UHDM::any*)e648)->UhdmType()));
+                                        // § lawLeftoverDrop648v
+                                        if (fixOn(648, "R11V648_GC_OFF"))
+                                            boundPos648v().insert(
+                                                {((UHDM::any*)e648)->VpiLineNo(),
+                                                 ((UHDM::any*)e648)->VpiColumnNo()});
+                                        return (UHDM::expr*)e648;
+                                    }
+                                }
+                                else if (!syntaxRefPrefix.empty())
+                                    lawTrace(648, "§ boundFormOk648v",
+                                             "tdElem abstain " + std::string(declSymbol.name));
+                                else {
+                                    int32_t ct648 = 0, sz648 = 0;
+                                    if (boundReduceEnc33(*mb648, declSymbol.getParentScope(),
+                                                         v, ct648, sz648)) {
+                                        auto* c648 = s.MakeConstant();
+                                        std::string dg648 = std::to_string(v);
+                                        c648->VpiDecompile(dg648);
+                                        c648->VpiSize(sz648);
+                                        c648->VpiValue((ct648 == vpiIntConst ? "INT:" : "UINT:") +
+                                                       dg648);
+                                        c648->VpiConstType(ct648);
+                                        c648->VpiParent(rng9);
+                                        setLoc(c648, dimFoldSpan79(*mb648));
+                                        lawTrace(648, "§ tdElemMemberBoundViews648",
+                                                 "elab " + std::string(declSymbol.name) + " " + dg648);
+                                        return c648;
+                                    }
+                                }
+                            }
+                            else
+                                lawTrace(648, "§ tdElemMemberBoundViews648",
+                                         "nobound " + std::string(declSymbol.name) +
+                                             (bs9 ? " bs9" : "") );
                         }
                         if (bs9 &&
                             syntax::BinaryExpressionSyntax::isKind(bs9->kind))
@@ -36202,6 +36338,20 @@ int32_t UhdmExporter::dimRedCt79(const slang::syntax::ExpressionSyntax& e0,
             const Symbol* sy79 = scope->lookupName(nm79);
             if (!sy79 && nm79.find(':') == std::string::npos)
                 sy79 = Lookup::unqualified(*scope, nm79);
+            // § enumConstReducesInt648 (r11u648, R11U648_ENUMCONSTINT_OFF) —
+            // an ENUM CONSTANT operand reduces to a signed vpiIntConst
+            // whatever the enum's base type: Surelog's enum_const value is an
+            // `INT:` constant (CompileType.cpp, the enum arm's value), and
+            // reduceExpr's `+` yields INT when an operand reduces to one.
+            // Pairs tools/probe/r11u648repro/cases/EC var_e_pp (`N+1`, an
+            // int parameter: UINT) / var_e_ep (`K3+1`, an enum constant:
+            // INT); var_e_ep (enum int) / var_e_ep_lb (enum logic [2:0]):
+            // INT on both.  We answered UINT for any name not a parameter.
+            if (sy79 && sy79->kind == SymbolKind::EnumValue &&
+                lawOn(648, "R11U648_ENUMCONSTINT_OFF")) {
+                lawTrace(648, "§ enumConstReducesInt648", nm79);
+                return vpiIntConst;
+            }
             if (!sy79 || sy79->kind != SymbolKind::Parameter)
                 return vpiUIntConst;
             auto& pp79 = sy79->as<ParameterSymbol>();
@@ -41495,6 +41645,33 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
                     // Arith folds encode INT (Surelog), size stays 64.
                     c->VpiValue("INT:" + std::string(c->VpiDecompile()));
                     c->VpiConstType(vpiIntConst);
+                }
+                // § pavBinBoundFold648 (r11u648, R11U648_PAVBINBOUND_OFF) —
+                // the variable's copy of the dimension carries the value,
+                // size and encoding of the typespec copy (§ patBinBoundViews648)
+                // for every binary bound, not for `<head>-<digits>` alone:
+                // reduceExpr's encoding at the LEFT operand's span.  Pairs
+                // tools/probe/r11u648repro/cases/EC var_e_pm (`N-1`, the arm
+                // above) / var_e_pp (`N+1`: golden UINT:5 at `N`, ours the
+                // whole text); var_e_pp / var_e_ep (enum constant: INT).
+                // The packed_array_net copy (emitPackedStructArrayNet)
+                // abstains: no golden pair.
+                else if (lawOn(648, "R11U648_PAVBINBOUND_OFF")) {
+                    auto db648 = namedTypeDimBounds(declared->getTypeSyntax());
+                    const syntax::ExpressionSyntax* bs648 = nullptr;
+                    if (i < (int)db648.size())
+                        for (auto* e648 : {db648[i].first, db648[i].second})
+                            if (e648 && e648->sourceRange().start() == loc->start())
+                                bs648 = e648;
+                    int32_t ct648 = 0, sz648 = 0;
+                    if (bs648 && syntax::BinaryExpressionSyntax::isKind(bs648->kind) &&
+                        boundReduceEnc33(*bs648, sym.getParentScope(), v, ct648, sz648)) {
+                        c->VpiValue((ct648 == vpiIntConst ? "INT:" : "UINT:") + digits);
+                        c->VpiConstType(ct648);
+                        c->VpiSize(sz648);
+                        setLoc(c, dimFoldSpan79(*bs648));
+                        lawTrace(648, "§ pavBinBoundFold648", std::string(sym.name) + " " + digits);
+                    }
                 }
             }
             return c;

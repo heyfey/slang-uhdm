@@ -2126,4 +2126,21 @@ inline std::map<const void*, UHDM::typespec*>& aggArrOuter646() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 648
+// § lawLeftoverDrop648v (v11u648, R11V648_GC_OFF) — what the pre-save sweep
+// of pass 648 may drop when the walk does not reach it (ModuleEmit.cpp
+// lawLeftoverSweep648v): the signal typespecs § scopedEnumPortPaVar648's
+// variable route leaves bound by nothing, and the (line, column) of every
+// packed-dimension bound the pass-648 laws wrote as an expression (a
+// scoped named type's bound read by § scopedNamedDimBounds648, the
+// operations of § patBinBoundViews648 and § tdElemMemberBoundViews648).
+inline std::vector<UHDM::any*>& portTsLeft648v() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+inline std::set<std::pair<uint32_t, uint32_t>>& boundPos648v() {
+    static std::set<std::pair<uint32_t, uint32_t>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

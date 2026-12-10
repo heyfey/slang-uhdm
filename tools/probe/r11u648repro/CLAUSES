@@ -1,0 +1,24 @@
+# Clause table of pass 648 (tools/probe/r11u648repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+scopedNamedDimBounds648 | B | the named type is package-qualified (p::t [..] x): its packed dims are read off the rightmost name as for the imported spelling (t [..] x) | tests/probe/r11u648repro/cases/EB/var_td | tests/probe/r11u648repro/cases/EB/var_tdi
+scopedNamedDimBounds648 | B | the same for a struct member over a scoped typedef | tests/probe/r11u648repro/cases/EB/m_tds | tests/probe/r11u648repro/cases/EB/m_td
+scopedEnumPortPaVar648 | B | a scoped ENUM leaf port with packed dims is a packed_array_var in the elaborated view (as the imported spelling) | tests/probe/r11u648repro/cases/PV/ou_e_s | tests/probe/r11u648repro/cases/PV/ou_e_i
+scopedEnumPortPaVar648 | B | input and output alike | tests/probe/r11u648repro/cases/PV/in_e_s | tests/probe/r11u648repro/cases/PV/in_e_i
+scopedEnumPortPaVar648 | B | the leaf is an enum; a scoped struct leaf is the older scoped-struct rule's (same object, no change) | tests/probe/r11u648repro/cases/EB/port_en | tests/probe/r11u648repro/cases/PV/ou_s_s
+scopedEnumPortPaVar648 | A | a scoped logic-typedef leaf port (p::t [..] a): golden's port typespec differs at more than the variable; not modelled | tools/probe/r11u648repro/cases/PV/ou_t_s
+patBinBoundViews648 | B | a binary bound of the packed_array_typespec over an enum leaf folds at its left operand with reduceExpr's encoding (`+`: UINT, `-`: INT) | tests/probe/r11u648repro/cases/EC/var_e_pp | tests/probe/r11u648repro/cases/EC/var_e_pm
+patBinBoundViews648 | A | a plain identifier bound ([N:0]) of a struct-member typedef element: golden differs elsewhere; not modelled | tools/probe/r11u648repro/cases/EB/m_td_id
+tdElemMemberBoundViews648 | B | a struct member over a logic typedef with a binary packed bound: the member-scoped definition view keeps the operation, the elaborated view folds at the left operand | tests/probe/r11u648repro/cases/EB/m_td | tests/probe/r11u648repro/cases/EB/m_td_lit
+tdElemMemberBoundViews648 | B | `+` as `-` | tests/probe/r11u648repro/cases/EB/m_td_add | tests/probe/r11u648repro/cases/EB/m_td_lit
+tdElemMemberBoundViews648 | B | the same in a module-local struct typedef (no package member scope) | tests/probe/r11u648repro/cases/EB/mem_tdi | tests/probe/r11u648repro/cases/EB/m_td_lit
+enumConstReducesInt648 | B | an enum constant operand reduces INT where an int parameter reduces UINT | tests/probe/r11u648repro/cases/EC/var_e_ep | tests/probe/r11u648repro/cases/EC/var_e_pp
+enumConstReducesInt648 | B | whatever the enum's base type (int, integer, logic [2:0]) | tests/probe/r11u648repro/cases/EC/var_e_ep_lb | tests/probe/r11u648repro/cases/EC/var_e_pp
+enumConstReducesInt648 | A | the packed_array_var range over a logic typedef element (srlgRedIntSyn, syntax only) is not extended: golden INT:4, ours UINT:4 | tools/probe/r11u648repro/cases/EC/var_t_ep
+enumConstReducesInt648 | A | an enum constant in a parameter override value (c #(.NC(K3+2))): another site, golden INT there too; not modelled | tools/probe/r11u648repro/cases/OV/ep
+pavBinBoundFold648 | B | the packed_array_var's own range copy folds every binary bound as the typespec copy does, not only `<head>-<digits>` | tests/probe/r11u648repro/cases/EC/var_e_pp | tests/probe/r11u648repro/cases/EC/var_e_pm
+pavBinBoundFold648 | A | the packed_array_net copy (emitPackedStructArrayNet) is not changed: no golden pair; a `-` bound over an enum constant keeps the older arm (residue: the definition ref_obj K3 unbound, another cause) | tools/probe/r11u648repro/cases/EC/var_e_em
+pkgTdPackedDimsWrapped648 | B | the scoped spelling of a package logic typedef with packed dims: the def net binds a fresh wrapper (Elem -> the typedef, unlocated start, end of the first dim); the typedef keeps its span | tests/probe/r11u648repro/cases/EB/var_td | tests/probe/r11u648repro/cases/EB/var_tdi
+pkgTdPackedDimsWrapped648 | B | literal bounds as parameter bounds | tests/probe/r11u648repro/cases/ER/var_td_lit | tests/probe/r11u648repro/cases/EB/var_tdi
+pkgTdPackedDimsWrapped648 | A | a bound naming the module's parameter alone ([N:0]): golden binds the elaborated bound's typespec; not modelled | tools/probe/r11u648repro/cases/ER/var_td_ref
+pkgTdPackedDimsWrapped648 | A | ports over a scoped logic typedef (the port typespec route): not modelled | tools/probe/r11u648repro/cases/EB/port_td
+pkgTdPackedDimsWrapped648 | A | two or more outer packed dims (p::t [1:0][7:0] x): golden's wrapper has no location at all and ours takes another route; closer than the base (50 vs 53 difflines), not equal | tests/probe/r11u290repro/cases/T/t01_two_dims

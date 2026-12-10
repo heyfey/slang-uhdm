@@ -7114,6 +7114,80 @@ inline size_t arithBoundHeadLen(const std::string& raw) {
     return (allDigits || ident) ? d : 0;
 }
 
+// § scopedDimsAbstainCtx648v (v11u648, R11V648_SCOPEDCTX_OFF) — a scoped
+// named type written inside an INTERFACE or a FUNCTION / TASK declaration:
+// there our emitter writes the variable of the imported spelling `t [..] x`
+// in another kind than golden (an interface member: a logic_var over a
+// logic_typespec where golden lists a packed_array_var; a subroutine
+// local over an enum: a packed_array_var where golden lists an enum_var),
+// and reading the scoped spelling's dims hands that wrong object the
+// definition view's operation (cases tests/probe/v11u648repro/cases/X
+// ifc_s / ifc_i, fn_s / fn_i).  So inside a NET declaration (`wire p::t
+// [N-1:0] v`: golden a logic_net, ours a packed_array_var; cases W
+// pl_wire, tools/probe/r11u290repro T t04_wire).  The pass-648 laws abstain
+// there.
+inline bool scopedDimsAbstainCtx648v(const syntax::SyntaxNode* n) {
+    for (const syntax::SyntaxNode* q = n; q; q = q->parent)
+        if (q->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+            q->kind == syntax::SyntaxKind::NetDeclaration ||
+            q->kind == syntax::SyntaxKind::FunctionDeclaration ||
+            q->kind == syntax::SyntaxKind::TaskDeclaration)
+            return true;
+    return false;
+}
+
+// § boundFormOk648v (v11u648, R11V648_BOUNDFORM_OFF) — the bound forms whose
+// definition-view operation tree the pass-648 laws write as golden does:
+// an integer literal, or a binary expression whose operands are literals,
+// names, binary expressions, a unary minus or `$clog2(...)`.  A
+// parenthesized bound, a bare name, a conditional, another system call
+// (`$bits`) or a package-qualified ENUM CONSTANT operand (`q::K3`, which
+// emitSyntaxExpr folds to a constant where golden keeps the reference) is
+// written in another form than golden's (cases
+// tools/probe/v11u648repro/cases W v_par, v_id, v_cond, v_bits; E v_qk3):
+// the laws abstain.  `top` is the bound itself.
+inline bool boundFormOk648v(const syntax::ExpressionSyntax* e, const slang::ast::Scope* sc,
+                            bool top) {
+    using SK = syntax::SyntaxKind;
+    if (!e)
+        return false;
+    if (e->kind == SK::IntegerLiteralExpression)
+        return true;
+    if (syntax::BinaryExpressionSyntax::isKind(e->kind)) {
+        auto& b = e->as<syntax::BinaryExpressionSyntax>();
+        return boundFormOk648v(b.left, sc, false) && boundFormOk648v(b.right, sc, false);
+    }
+    if (top)
+        return false;
+    if (e->kind == SK::IdentifierName)
+        return true;
+    if (e->kind == SK::ScopedName) {
+        if (!sc)
+            return false;
+        std::string nm;
+        for (char ch : e->toString())
+            if (!isspace((unsigned char)ch))
+                nm += ch;
+        const slang::ast::Symbol* sy = sc->lookupName(nm);
+        return sy && sy->kind != slang::ast::SymbolKind::EnumValue;
+    }
+    if (e->kind == SK::UnaryMinusExpression)
+        return boundFormOk648v(e->as<syntax::PrefixUnaryExpressionSyntax>().operand, sc, false);
+    if (e->kind == SK::InvocationExpression) {
+        auto& iv = e->as<syntax::InvocationExpressionSyntax>();
+        if (!iv.left || iv.left->kind != SK::SystemName ||
+            iv.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() != "$clog2" ||
+            !iv.arguments || iv.arguments->parameters.size() != 1)
+            return false;
+        auto* a = iv.arguments->parameters[0];
+        if (!a || a->kind != SK::OrderedArgument)
+            return false;
+        return boundFormOk648v(connActualSyntax(a->as<syntax::OrderedArgumentSyntax>().expr), sc,
+                               false);
+    }
+    return false;
+}
+
 // The packed dimensions written after a NAMED type (`my_vec_t [1:`N-1] x`)
 // are parsed by slang onto the type's NAME — an `IdentifierSelectName` whose
 // selectors carry them — not onto the `DataTypeSyntax`, which is a bare
@@ -7127,8 +7201,50 @@ namedTypeDimBounds(const syntax::SyntaxNode* tsyn) {
     if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
         return out;
     const syntax::NameSyntax* nm = tsyn->as<syntax::NamedTypeSyntax>().name;
+    // § scopedNamedDimBounds648 (r11u648, R11U648_SCOPEDDIMS_OFF) — a
+    // package-qualified named type (`p::t [N-1:0] x`) carries its packed
+    // dims on the RIGHTMOST name of its ScopedName, the IdentifierSelectName
+    // `t [N-1:0]`; Surelog reads the dims of `p::t [..]` and of `t [..]`
+    // (the same typedef imported) alike (compileTypespec's
+    // paPacked_dimension after the slStringConst / class-scope name,
+    // CompileType.cpp:1329-1379), and golden is the same on both spellings:
+    // pairs tools/probe/r11u648repro/cases/EB var_tdi / var_tds,
+    // port_tdi / port_tds.  We read no bound syntax for the scoped spelling
+    // and wrote every bound a folded UINT over its whole text.
+    bool scoped648 = false;
+    if (nm && nm->kind == syntax::SyntaxKind::ScopedName &&
+        lawOn(648, "R11U648_SCOPEDDIMS_OFF") &&
+        !(fixOn(648, "R11V648_SCOPEDCTX_OFF") && scopedDimsAbstainCtx648v(tsyn))) {
+        while (nm && nm->kind == syntax::SyntaxKind::ScopedName)
+            nm = nm->as<syntax::ScopedNameSyntax>().right;
+        scoped648 = true;
+        if (nm && nm->kind == syntax::SyntaxKind::IdentifierSelectName)
+            lawTrace(648, "§ scopedNamedDimBounds648", std::string(nm->toString()));
+    }
     if (!nm || nm->kind != syntax::SyntaxKind::IdentifierSelectName)
         return out;
+    // § lawLeftoverDrop648v: the bounds read for the scoped spelling, by
+    // (line, column), for the pre-save sweep.
+    if (scoped648 && helperSM && fixOn(648, "R11V648_GC_OFF"))
+        for (const syntax::ElementSelectSyntax* sel :
+             nm->as<syntax::IdentifierSelectNameSyntax>().selectors)
+            if (sel && sel->selector &&
+                sel->selector->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                auto& rs = sel->selector->as<syntax::RangeSelectSyntax>();
+                for (const syntax::ExpressionSyntax* b : {(const syntax::ExpressionSyntax*)rs.left,
+                                                          (const syntax::ExpressionSyntax*)rs.right})
+                    if (b) {
+                        // A bound inside a macro: the objects take the
+                        // expansion's place (tests/probe/v11u290repro/cases/VT/vt14_macro),
+                        // so both places are recorded.
+                        auto l = origLoc(b->sourceRange().start());
+                        boundPos648v().insert({(uint32_t)helperSM->getLineNumber(l),
+                                               (uint32_t)helperSM->getColumnNumber(l)});
+                        auto x = helperSM->getFullyExpandedLoc(b->sourceRange().start());
+                        boundPos648v().insert({(uint32_t)helperSM->getLineNumber(x),
+                                               (uint32_t)helperSM->getColumnNumber(x)});
+                    }
+            }
     for (const syntax::ElementSelectSyntax* sel :
          nm->as<syntax::IdentifierSelectNameSyntax>().selectors) {
         const syntax::SelectorSyntax* sl = sel ? sel->selector : nullptr;
