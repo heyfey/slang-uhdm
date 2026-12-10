@@ -98,7 +98,8 @@ regression to fix, not a baseline to update. The one other writer of the
 baselines is the record of a pin move (bump-matrix skill): it copies a whole
 measured sweep and names what the pin moved. Exceptions decided by the user
 are recorded in tests/README.md and README.md (the four fenced tests, Tnoc,
-stamped_gen_param, three sv-tests rows); do not add to that list.
+stamped_gen_param, three sv-tests rows, BlackParrotComplex, MacroPasteName);
+do not add to that list.
 
 ## What is not a claim
 

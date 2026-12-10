@@ -254,6 +254,19 @@ decision 2026-11-02). A landing promotes a conversion with
 `check_svtests.py --write` or by copying the sweep's `svtests.csv` over the
 baseline after a gate that read only the intended conversions.
 
+## Known exceptions
+
+A both-compile row that is not equal is an open row, unless the user
+decided it is an exception. The baselines keep the measured status of
+an exception; no pass takes it as a target and a release may hold it.
+Beside the four fenced tests (FENCED.md) and the three sv-tests rows
+named above, by the user's decision of 2026-12-10, in both modes:
+
+| Test (Surelog suite) | Why golden cannot be reproduced by a rule of Surelog's output |
+|---|---|
+| `BlackParrotComplex` | Surelog evaluates the unpacked array concatenation `parameter int A3[0:2] = {1, 2, 3}` as a packed vector, so `A3[2]` reads `1'b0` where slang gives 3 (IEEE 1800-2017 10.10); on that value it elaborates a generate branch slang rules false and holds an instance of a module that is defined nowhere. One other difference of the row, the parent of a constant in `top`, stays open for a pass. |
+| `MacroPasteName` | Three independent differences: a macro name built by a `` paste, which slang pastes in another order and leaves unexpanded (22.5.1 does not order a paste against a neighbouring expansion); Surelog's own placeholder text for an undefined macro; an attribute value where ours holds the macro body's text (ours, open for a pass, not converting alone). |
+
 ## The golden cache
 
 Surelog's database for a test never changes while the producer and the

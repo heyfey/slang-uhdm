@@ -71,6 +71,10 @@ Not claimed:
   for the counts).
 - **Four fenced tests** where slang and Surelog evaluate a constant
   differently before the exporter runs ([tests/FENCED.md](tests/FENCED.md)).
+- **Two Surelog-suite tests** whose golden holds an evaluation of
+  Surelog's that the exporter does not copy (`BlackParrotComplex`,
+  `MacroPasteName`; a user decision, see "Known exceptions" in
+  [tests/README.md](tests/README.md)).
 - **Surelog's non-database output:** caching, logging, preprocessor dumps.
 
 ## Quick start
