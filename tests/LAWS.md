@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4213. Cases in the gate: 47572, tied to one law 46311, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3521;
+Laws with a commit on this branch: 3524;
 laws with cases in the gate: 3121.
 
 ## 1. Laws
@@ -18548,7 +18548,7 @@ laws with cases in the gate: 3121.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `keyValuePatKeepsSize654`
-- commits: none on this branch
+- commits: c2822ecd7
 - pass: r11u654repro (verified by v11u654repro)
 - switches: R11U654_KEYVALPATSIZE_OFF R11U654_OFF R11U654_VARINITPATENUM_OFF R11V654_ENUMELEMWIDTH_OFF R11V654_OFF
 - source: src/ExprEmit.cpp(2)
@@ -35926,7 +35926,7 @@ laws with cases in the gate: 3121.
 - also mentioned by: r11u414repro
 
 ### `varInitPatEnumElemWidth654v`
-- commits: none on this branch
+- commits: c2822ecd7
 - pass: - (verified by v11u654repro)
 - switches: R11U654_OFF R11V654_ENUMELEMWIDTH_OFF R11V654_OFF
 - source: src/ExprEmit.cpp(2)
@@ -35934,7 +35934,7 @@ laws with cases in the gate: 3121.
 - cases in the evidence (tools/probe/): v11u654repro/cases/ef/castel/dut.sv? v11u654repro/cases/in/param_same2/dut.sv? v11u654repro/cases/in/param_width2/dut.sv? v11u654repro/cases/in/param_width2_rev/dut.sv? v11u654repro/cases/ks/assoc_str_key/dut.sv? v11u654repro/cases/ks/class_prop/dut.sv? v11u654repro/cases/ks/cont_assign/dut.sv? v11u654repro/cases/ks/func_ret/dut.sv? v11u654repro/cases/ks/gen_var/dut.sv? v11u654repro/cases/ks/neg_el/dut.sv? v11u654repro/cases/ks/param_assign/dut.sv? v11u654repro/cases/ks/typed_key_value/dut.sv? v11u654repro/cases/ks/var_el/dut.sv? v11u654repro/cases/pf/memberdefault/dut.sv? v11u654repro/cases/pf/memberkey/dut.sv? v11u654repro/cases/pf/mixed_lit_var/dut.sv? v11u654repro/cases/pl/bit_qual/dut.sv? v11u654repro/cases/pl/pkg_struct/dut.sv? v11u654repro/cases/tp/enum_T_default/dut.sv? v11u654repro/cases/tp/enum_T_override_l8/dut.sv? v11u654repro/cases/vt/arr_in_struct/dut.sv? v11u654repro/cases/ws/a_8_12/dut.sv? v11u654repro/landing/n01_same_thrice/dut.sv? v11u654repro/landing/n02_two_declarators/dut.sv? v11u654repro/landing/n03_two_enums_struct/dut.sv? v11u654repro/landing/n04_two_dims/dut.sv? v11u654repro/landing/n05_assoc_keys/dut.sv? v11u654repro/landing/n06_wide_mixed_literal/dut.sv? v11u654repro/landing/n07_replication/dut.sv? v11u654repro/landing/n08_default_key/dut.sv? v11u654repro/landing/n09_wide_elem_unsized/dut.sv? v11u654repro/landing/n10_int_elem_sized/dut.sv? v11u654repro/landing/n11_keyvalue_pair_unsized/dut.sv? v11u654repro/landing/n12_keyvalue_literal_forms/dut.sv? v11u654repro/landing/v01_sized_hex/dut.sv? v11u654repro/landing/v02_unsized_hex/dut.sv? v11u654repro/landing/v03_unsized_bin/dut.sv? v11u654repro/landing/v04_unsized_dec/dut.sv? v11u654repro/landing/v05_plain_dec/dut.sv? v11u654repro/landing/v06_signed_sized/dut.sv? v11u654repro/landing/v07_underscore/dut.sv? v11u654repro/landing/v08_upper_base/dut.sv? v11u654repro/landing/v09_expression/dut.sv? v11u654repro/landing/v10_localparam/dut.sv? v11u654repro/landing/v11_octal/dut.sv? v11u654repro/landing/v12_int_negative/dut.sv? v11u654repro/landing/v13_int_unsized_hex/dut.sv?
 
 ### `varInitPatEnumFold654`
-- commits: none on this branch
+- commits: c2822ecd7
 - pass: r11u654repro (verified by v11u654repro)
 - switches: R11U654_KEYVALPATSIZE_OFF R11U654_OFF R11U654_VARINITPATENUM_OFF R11V654_ENUMELEMWIDTH_OFF R11V654_OFF
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(2)
