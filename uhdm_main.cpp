@@ -44,6 +44,7 @@ void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBo
 void genPselKeptSweep632v(UHDM::Serializer&, UHDM::design*);  // § genPselUnreachedCopyDrop632v (ModuleEmit.cpp, v11u632)
 void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
 void dimFoldLeftovers650v(UHDM::Serializer&, UHDM::design*);  // § dimFoldAdjusterLeftoverErased650v (TypeEmit.cpp, v11u650)
+void anonEnumLeftovers661v(UHDM::Serializer&, UHDM::design*);  // § genScopeAnonEnumLeftoverErased661v (ModuleEmit.cpp, v11u661)
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
 void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
@@ -2214,6 +2215,11 @@ static int realMain(int argc, char** argv) {
             // the function in TypeEmit.cpp): the fold constants the adjuster
             // replaced leave the serializer.  Switch R11V650_DIMFOLDGC_OFF.
             slang_uhdm::dimFoldLeftovers650v(serializer, design);
+            // § genScopeAnonEnumLeftoverErased661v (v11u661, law and decode
+            // at the function in ModuleEmit.cpp): the unreached copies of
+            // § genScopeAnonEnumVar661's variables leave the serializer.
+            // Switch R11V661_ENUMGC_OFF.
+            slang_uhdm::anonEnumLeftovers661v(serializer, design);
         }
 
         if (synthSubset) {

@@ -567,7 +567,7 @@ FunctionWireAssignmentOnDeclaration,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 FunctionWithoutReturn,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 FunctionWithOverriddenParameter,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 gate_terminal_vector_lsb,IDENTICAL,OK,OK,1,1,,
-gen_enum_const_parent_shadow,DIVERGENT,OK,OK,5,2,nohier il synth,----------------------------------------------
+gen_enum_const_parent_shadow,IDENTICAL,OK,OK,5,5,,
 gen_region_bare_always,IDENTICAL,OK,OK,71,71,,
 gen_scope_iface_member_clk_actual,IDENTICAL,OK,OK,4,4,,
 gen_scope_numports,IDENTICAL,NO_GATES,NO_GATES,0,0,,

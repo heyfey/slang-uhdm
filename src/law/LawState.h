@@ -2274,4 +2274,14 @@ inline bool& aliasBitsGcArmed657v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 661
+// § genScopeAnonEnumLeftoverErased661v (v11u661, R11V661_ENUMGC_OFF) — the
+// enum_typespecs § genScopeAnonEnumVar661 wrote in the elaborated gen_scopes;
+// after the adjuster, the variables bound to them that the design walk no
+// longer reaches leave the serializer (ModuleEmit.cpp anonEnumLeftovers661v).
+inline std::set<const void*>& anonEnumTs661v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

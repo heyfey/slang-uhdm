@@ -1135,8 +1135,8 @@ FunctionWithOverriddenParameter,default,CMP_EQUAL,,,equal
 FunctionWithOverriddenParameter,testflags,CMP_EQUAL,,,equal
 gate_terminal_vector_lsb,default,CMP_EQUAL,,,equal
 gate_terminal_vector_lsb,testflags,CMP_EQUAL,,,equal
-gen_enum_const_parent_shadow,default,CMP_NOTEQUAL,decompile:,,
-gen_enum_const_parent_shadow,testflags,CMP_NOTEQUAL,decompile:,,
+gen_enum_const_parent_shadow,default,CMP_EQUAL,,,equal
+gen_enum_const_parent_shadow,testflags,CMP_EQUAL,,,equal
 gen_region_bare_always,default,CMP_NOTEQUAL,decompile:,,
 gen_region_bare_always,testflags,CMP_NOTEQUAL,decompile:,,
 gen_scope_iface_member_clk_actual,default,CMP_EQUAL,,,equal
@@ -1269,8 +1269,8 @@ genscope_select_write_scoped_base,default,CMP_EQUAL,,,equal
 genscope_select_write_scoped_base,testflags,CMP_EQUAL,,,equal
 genscope_struct_array_elem_field_case_write,default,CMP_EQUAL,,,equal
 genscope_struct_array_elem_field_case_write,testflags,CMP_EQUAL,,,equal
-genscope_struct_array_elem_member_write,default,CMP_NOTEQUAL,decompile:,,
-genscope_struct_array_elem_member_write,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_struct_array_elem_member_write,default,CMP_EQUAL,,,equal
+genscope_struct_array_elem_member_write,testflags,CMP_EQUAL,,,equal
 genscope_struct_member,default,CMP_EQUAL,,,equal
 genscope_struct_member,testflags,CMP_EQUAL,,,equal
 genscope_two_procs_same_reg,default,CMP_EQUAL,,,equal

@@ -38769,6 +38769,162 @@ static void spliceConnRename603(UHDM::BaseClass* g, const std::string& from,
     walk(g);
 }
 
+// § genScopeAnonEnumVar661 / § defGenAnonEnumStmt661 — the abstention both
+// laws share: an anonymous enum whose written base type names an identifier
+// (`enum logic [W-1:0] {..}`).  Golden writes the variable there too, but
+// the definition view's copy sizes every enum_const 1 and the elaborated
+// copy folds the bound to a constant (AE e21); neither is reproduced yet.
+static bool enumBaseNamesId661(const syntax::SyntaxNode& enumSyn) {
+    if (enumSyn.kind != syntax::SyntaxKind::EnumType)
+        return false;
+    auto* base = enumSyn.as<syntax::EnumTypeSyntax>().baseType;
+    if (!base)
+        return false;
+    std::function<bool(const syntax::SyntaxNode&)> named =
+        [&](const syntax::SyntaxNode& n) {
+            if (n.kind == syntax::SyntaxKind::IdentifierName)
+                return true;
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    if (named(*c))
+                        return true;
+            return false;
+        };
+    return named(*base);
+}
+
+// § anonEnumValueNamesId661v (v11u661, R11V661_ENUMVALNAME_OFF; pair
+// tools/probe/v11u661repro/cases/A a32 (abstains) vs
+// tests/probe/v11u661repro/cases/A a39; residues a26 a27 a31) — the
+// abstention of § genScopeAnonEnumVar661 and § defGenAnonEnumStmt661 on the
+// VALUE side, as enumBaseNamesId661 is on the base side: a member whose
+// value (or range) is written with a name (`HI = V`, `HI = pk::V`, `HI = n`
+// of a genvar).  Golden writes the variable there too, but the definition
+// listing's copy keeps such a constant as `INT:0` with the name's decompile
+// and no size, and the elaborated copy of a genvar value is UINT of size 64;
+// the laws wrote the folded value (a32: INT:3 vpiSize 2), and in a25 (an
+// imported package name shadowed by the block's constant) the copy made a
+// reference golden substitutes reachable.  Neither is reproduced yet.
+static bool anonEnumValueNamesId661v(const syntax::SyntaxNode& enumSyn) {
+    if (enumSyn.kind != syntax::SyntaxKind::EnumType)
+        return false;
+    std::function<bool(const syntax::SyntaxNode&)> named =
+        [&](const syntax::SyntaxNode& n) {
+            if (n.kind == syntax::SyntaxKind::IdentifierName ||
+                n.kind == syntax::SyntaxKind::ScopedName)
+                return true;
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    if (named(*c))
+                        return true;
+            return false;
+        };
+    for (auto* m : enumSyn.as<syntax::EnumTypeSyntax>().members)
+        if (m && named(*m))
+            return true;
+    return false;
+}
+
+// § genScopeAnonEnumLeftoverErased661v (v11u661, R11V661_ENUMGC_OFF; cases
+// tests/probe/v11u661repro/cases/M m01 m02 m03 m07, AE e17, A a06) — under
+// -elabuhdm UHDM's elaborator clones a gen_scope that holds
+// § genScopeAnonEnumVar661's enum_var: the clone of a module instantiated
+// inside a generate block is made more than once and only one copy stays in
+// the design (e17: 8 enum_var 's', 4 of them and their 4 ref_typespec
+// unreached; m03 two levels: 12 + 12), and the adjuster replaces an
+// initializer's operand (a06 `(1 > 0) ? HI : LO`: the `1 > 0` operation).
+// Surelog saves with its garbage collection on (CommandLineParser
+// m_gc(true)) and golden holds none of them; this exporter saves without it
+// and the base held none (it wrote no such variable).  So after the
+// adjuster, the objects the design walk does not reach whose parent chain
+// meets an enum_var bound to one of the law's enum_typespecs (the law's own
+// variables and the elaborator's clones of them, uniquifyTypespec(false)
+// keeps the typespec shared) leave the serializer; an unreached holder lets
+// go of them (a gen_scope's variables, an operation's operands).  Nothing
+// reached and nothing outside those variables is touched: when a reached
+// object or a reference still names one, nothing is erased.
+void anonEnumLeftovers661v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& ts = anonEnumTs661v();
+    if (ts.empty() || !d || !fixOn(661, "R11V661_ENUMGC_OFF")) {
+        ts.clear();
+        return;
+    }
+    std::set<const UHDM::any*> roots;
+    s.ForEachObject(UHDM::uhdmenum_var, [&](UHDM::BaseClass* k) {
+        auto* v = (UHDM::enum_var*)k;
+        if (auto* rt = v->Typespec(); rt && ts.count(rt->Actual_typespec()))
+            roots.insert(v);
+    });
+    ts.clear();
+    if (roots.empty())
+        return;
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<const UHDM::any*> live;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            live.push_back((const UHDM::any*)kv.first);
+    std::set<const UHDM::any*> drop;
+    for (auto* o : live) {
+        if (vis.count(o))
+            continue;
+        const UHDM::any* r = o;
+        for (int dd = 0; r && dd < 64; ++dd, r = r->VpiParent())
+            if (roots.count(r)) {
+                drop.insert(o);
+                break;
+            }
+    }
+    if (drop.empty())
+        return;
+    // nothing reached may name a dropped object as its parent or its
+    // actual; an unreached reference lets go of it
+    std::vector<UHDM::any*> unbind;
+    for (auto* o : live) {
+        if (drop.count(o))
+            continue;
+        bool names = false;
+        if (o->VpiParent() && drop.count(o->VpiParent()))
+            names = true;
+        else if (o->UhdmType() == UHDM::uhdmref_obj &&
+                 drop.count(((const UHDM::ref_obj*)o)->Actual_group())) {
+            names = true;
+            if (!vis.count(o)) {
+                unbind.push_back((UHDM::any*)o);
+                continue;
+            }
+        }
+        else if (o->UhdmType() == UHDM::uhdmref_typespec &&
+                 drop.count(((const UHDM::ref_typespec*)o)->Actual_typespec()))
+            names = true;
+        if (names) {
+            lawTrace(661, "§ genScopeAnonEnumLeftoverErased661v",
+                     std::string("abstain: ") + UHDM::UhdmName(o->UhdmType()));
+            return;
+        }
+    }
+    for (auto* o : unbind)
+        ((UHDM::ref_obj*)o)->Actual_group(nullptr);
+    // the holders that stay let go of what leaves
+    for (auto* o : drop) {
+        auto* h = (UHDM::any*)o->VpiParent();
+        if (!h || drop.count(h))
+            continue;
+        if (h->UhdmType() == UHDM::uhdmgen_scope)
+            if (auto* vv = ((UHDM::gen_scope*)h)->Variables())
+                vv->erase(std::remove(vv->begin(), vv->end(), (UHDM::variables*)o),
+                          vv->end());
+        if (h->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ops = ((UHDM::operation*)h)->Operands())
+                ops->erase(std::remove(ops->begin(), ops->end(), (UHDM::any*)o), ops->end());
+    }
+    for (auto* o : drop) {
+        lawTrace(661, "§ genScopeAnonEnumLeftoverErased661v", UHDM::UhdmName(o->UhdmType()));
+        s.Erase(o);
+    }
+}
+
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -40839,6 +40995,9 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         auto* gvars = s.MakeVariablesVec();
         for (auto* ev9 : *gvarsEarly)
             gvars->push_back(ev9);
+        // § genScopeAnonEnumVar661 — one elaborated enum_typespec per
+        // anonymous-enum DECLARATION of this scope (its declarators share it).
+        std::map<const syntax::SyntaxNode*, UHDM::enum_typespec*> anonEnumTs661;
         for (auto& gm : blk.members()) {
             if (gm.kind != SymbolKind::Variable)
                 continue;
@@ -40860,8 +41019,50 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 UHDM::typespec* eets = nullptr;
                 if (auto* dtE = gm.getDeclaredType())
                     eets = sharedAliasTs(dtE->getType());
+                // § genScopeAnonEnumVar661 (r11u661, R11U661_GENANONENUM_OFF;
+                // cases tools/probe/r11u661repro/cases/AE) — an ANONYMOUS
+                // enum variable of a generate block (`enum logic {A, B} s;`
+                // in the block) is an enum_var of the elaborated gen_scope
+                // too.  Surelog elaborates the block's declaration per
+                // gen_scope (makeVar_ on the compiled enum_typespec,
+                // ElaborationStep.cpp): golden writes ONE enum_typespec per
+                // declaration per scope — per iteration of a for-generate
+                // (AE e05, e06), per instance of the holding module (e16,
+                // e17) — that all its declarators share; the typespec is
+                // parented at the LAST declarator's enum_var and its base
+                // reference is named by that variable (e09; the head
+                // gen_enum_const_parent_shadow).  The elaborated references
+                // bind that copy's enum_consts.  The arm above knew only a
+                // typedef'd enum (sharedAliasTs), so every anonymous one was
+                // dropped from the gen_scope.  An unpacked array of an
+                // anonymous enum (e23) is not an EnumType here and abstains.
+                std::string vfullE = fullName + "." + std::string(gm.name);
+                bool anon661 = false;
+                if (!eets && lawOn(661, "R11U661_GENANONENUM_OFF"))
+                    if (auto* dtA = gm.getDeclaredType())
+                        if (auto* tsA = dtA->getTypeSyntax();
+                            tsA && tsA->kind == syntax::SyntaxKind::EnumType &&
+                            dtA->getType().kind == SymbolKind::EnumType &&
+                            !enumBaseNamesId661(*tsA) &&
+                            !(anonEnumValueNamesId661v(*tsA) &&
+                              fixOn(661, "R11V661_ENUMVALNAME_OFF"))) {
+                            auto& slot661 = anonEnumTs661[tsA];
+                            if (!slot661)
+                                slot661 = buildEnumTs(vct.as<EnumType>(), tsA, vfullE,
+                                                      /*implicitBaseRef=*/true);
+                            if (slot661) {
+                                if (auto* br661 = slot661->Base_typespec())
+                                    br661->VpiFullName(vfullE);
+                                eets = slot661;
+                                anon661 = true;
+                                // § genScopeAnonEnumLeftoverErased661v: the
+                                // copies whose variables are collected after
+                                // the adjuster (anonEnumLeftovers661v).
+                                anonEnumTs661v().insert(slot661);
+                                lawTrace(661, "§ genScopeAnonEnumVar661", vfullE);
+                            }
+                        }
                 if (eets && eets->UhdmType() == UHDM::uhdmenum_typespec) {
-                    std::string vfullE = fullName + "." + std::string(gm.name);
                     auto* ev = s.MakeEnum_var();
                     ev->VpiName(gm.name);
                     ev->VpiFullName(vfullE);
@@ -40873,6 +41074,17 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     ert->VpiParent(ev);
                     ert->Actual_typespec(eets);
                     ev->Typespec(ert);
+                    if (anon661) {
+                        // § genScopeAnonEnumVar661 — the copy is the last
+                        // declarator's; an initialised one spans decl..init
+                        // and carries the initializer as vpiExpr (AE e15),
+                        // as the other generate-block locals do.
+                        eets->VpiParent(ev);
+                        if (gm.getDeclaredType()->getInitializer() && gm.getSyntax()) {
+                            setLoc(ev, gm.getSyntax()->sourceRange());
+                            pendingGenVarInit.push_back({ev, &gm, vfullE});
+                        }
+                    }
                     netMap[&gm] = ev;
                     gvars->push_back(ev);
                     continue;
@@ -78776,6 +78988,233 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 // anonymous member type.
                                 std::vector<std::pair<size_t, const syntax::NameSyntax*>>
                                     mUns590;
+                                // § defGenBlkMemberTdCopy661 — the members
+                                // named by a struct typedef of the same
+                                // block: (member index, (typedef, written
+                                // member type)).  The typedef is a packed
+                                // struct whose own members name no type
+                                // (BP b12 abstains), written bare or with
+                                // range dims only.
+                                std::vector<std::pair<size_t,
+                                                      std::pair<const TypeAliasType*,
+                                                                const syntax::DataTypeSyntax*>>>
+                                    mBlk661;
+                                auto blkMemberTd661 =
+                                    [&](const syntax::NameSyntax* n661) -> const TypeAliasType* {
+                                    std::string id661;
+                                    if (n661->kind == syntax::SyntaxKind::IdentifierName)
+                                        id661 = std::string(
+                                            n661->as<syntax::IdentifierNameSyntax>()
+                                                .identifier.valueText());
+                                    else if (n661->kind ==
+                                             syntax::SyntaxKind::IdentifierSelectName) {
+                                        auto& is661 =
+                                            n661->as<syntax::IdentifierSelectNameSyntax>();
+                                        for (auto* es661 : is661.selectors)
+                                            if (!es661->selector ||
+                                                es661->selector->kind !=
+                                                    syntax::SyntaxKind::SimpleRangeSelect)
+                                                return nullptr;
+                                        id661 = std::string(is661.identifier.valueText());
+                                    }
+                                    if (id661.empty() || !astBlock)
+                                        return nullptr;
+                                    auto* b661 = astBlock->find(id661);
+                                    if (!b661 || b661->kind != SymbolKind::TypeAlias)
+                                        return nullptr;
+                                    auto* bs661 = b661->getSyntax();
+                                    if (!bs661 ||
+                                        bs661->kind != syntax::SyntaxKind::TypedefDeclaration)
+                                        return nullptr;
+                                    auto* bt661 =
+                                        bs661->as<syntax::TypedefDeclarationSyntax>().type.get();
+                                    if (!bt661 || bt661->kind != syntax::SyntaxKind::StructType ||
+                                        b661->as<TypeAliasType>().getCanonicalType().kind !=
+                                            SymbolKind::PackedStructType)
+                                        return nullptr;
+                                    std::function<bool(const syntax::SyntaxNode&)> nm661 =
+                                        [&](const syntax::SyntaxNode& x661) {
+                                            if (x661.kind == syntax::SyntaxKind::NamedType)
+                                                return true;
+                                            for (size_t i661 = 0; i661 < x661.getChildCount();
+                                                 i661++)
+                                                if (auto* c661 = x661.childNode(i661))
+                                                    if (nm661(*c661))
+                                                        return true;
+                                            return false;
+                                        };
+                                    if (nm661(*bt661))
+                                        return nullptr;
+                                    return &b661->as<TypeAliasType>();
+                                };
+                                // The typedef's statement-scope copy: built
+                                // as a `S v;` declaration of the block builds
+                                // it (§ defGenBareNamedTypeStmt590's struct
+                                // arm: bare name, unparented, spanning the
+                                // written struct type) and cached with it.
+                                auto blkTdCopy661 =
+                                    [&](const TypeAliasType& tS661) -> UHDM::typespec* {
+                                    auto& c661 = defGenBlockTdTs590();
+                                    if (auto i661 = c661.find(&tS661); i661 != c661.end())
+                                        return i661->second;
+                                    auto* tt661 = tS661.getSyntax()
+                                                      ->as<syntax::TypedefDeclarationSyntax>()
+                                                      .type.get();
+                                    bool sB661 = bypassTypedefShare;
+                                    bool sT661 = tfContext;
+                                    bypassTypedefShare = true;
+                                    tfContext = true;
+                                    auto* x661 = makeTypespec(tS661, tt661);
+                                    tfContext = sT661;
+                                    bypassTypedefShare = sB661;
+                                    if (!x661 || x661->UhdmType() != UHDM::uhdmstruct_typespec)
+                                        return nullptr;
+                                    x661->VpiName(tS661.name);
+                                    x661->VpiParent(nullptr);
+                                    setLoc(x661, tt661->sourceRange());
+                                    c661[&tS661] = x661;
+                                    return x661;
+                                };
+                                // § defGenBlkMemberDeclOrder661v (v11u661,
+                                // R11V661_BLKORDER_OFF; cases
+                                // tests/probe/v11u661repro/cases/S s04 s28,
+                                // residues tools/probe/v11u661repro/cases/S
+                                // s25 s29 s31 s36) — the copy's parent and
+                                // names are those of the LAST member, in the
+                                // block's declaration order, written with the
+                                // bare name of the typedef: of any struct or
+                                // union typedef of the block, used by a
+                                // variable or not (s25: golden keeps the
+                                // unused container's copy as that parent),
+                                // nested in an anonymous member type (s29),
+                                // under an unpacked dimension (s31), or of a
+                                // variable of an anonymous struct type (s36);
+                                // an alias typedef is no such member (s30).
+                                // The law bound in the order its statements
+                                // were written (s04: `bag_t g; box_t b;`
+                                // named the copy box_t.c where golden names it
+                                // bag_t.e).  The member found here is the one
+                                // whose binding re-parents; when it is not a
+                                // direct member, without dimensions, of a
+                                // typedef a variable of the block names, its
+                                // binding is not written here and the law
+                                // abstains for that typedef (base).
+                                // nullptr: no bare member (the copy keeps its
+                                // parent and names, BP b02).
+                                std::map<const TypeAliasType*,
+                                         std::pair<bool, const syntax::DeclaratorSyntax*>>
+                                    win661v;
+                                auto blkWinner661v = [&](const TypeAliasType& tS)
+                                    -> std::pair<bool, const syntax::DeclaratorSyntax*> {
+                                    if (auto it = win661v.find(&tS); it != win661v.end())
+                                        return it->second;
+                                    const syntax::DeclaratorSyntax* w = nullptr;
+                                    const Symbol* wc = nullptr;
+                                    bool wTop = false;
+                                    std::function<void(const syntax::StructUnionTypeSyntax&,
+                                                       bool, const Symbol*)>
+                                        walk = [&](const syntax::StructUnionTypeSyntax& su,
+                                                   bool top, const Symbol* cont) {
+                                            for (auto* m : su.members) {
+                                                auto* mt = m->type.get();
+                                                if (!mt)
+                                                    continue;
+                                                if (mt->kind == syntax::SyntaxKind::NamedType) {
+                                                    auto* nn = mt->as<syntax::NamedTypeSyntax>()
+                                                                   .name.get();
+                                                    if (nn->kind ==
+                                                            syntax::SyntaxKind::IdentifierName &&
+                                                        nn->as<syntax::IdentifierNameSyntax>()
+                                                                .identifier.valueText() ==
+                                                            tS.name &&
+                                                        !m->declarators.empty()) {
+                                                        w = m->declarators[m->declarators.size() - 1];
+                                                        wc = cont;
+                                                        wTop = top;
+                                                    }
+                                                }
+                                                else if (mt->kind ==
+                                                             syntax::SyntaxKind::StructType ||
+                                                         mt->kind == syntax::SyntaxKind::UnionType)
+                                                    walk(mt->as<syntax::StructUnionTypeSyntax>(),
+                                                         false, cont);
+                                            }
+                                        };
+                                    if (astBlock)
+                                        for (auto& mb : astBlock->members()) {
+                                            const syntax::DataTypeSyntax* ty = nullptr;
+                                            bool td = false;
+                                            if (mb.kind == SymbolKind::TypeAlias) {
+                                                auto* sy = mb.getSyntax();
+                                                if (sy && sy->kind ==
+                                                              syntax::SyntaxKind::TypedefDeclaration) {
+                                                    ty = sy->as<syntax::TypedefDeclarationSyntax>()
+                                                             .type.get();
+                                                    td = true;
+                                                }
+                                            }
+                                            else if (mb.kind == SymbolKind::Variable ||
+                                                     mb.kind == SymbolKind::Net) {
+                                                if (auto* dt = mb.getDeclaredType())
+                                                    ty = dt->getTypeSyntax();
+                                            }
+                                            if (ty && (ty->kind == syntax::SyntaxKind::StructType ||
+                                                       ty->kind == syntax::SyntaxKind::UnionType))
+                                                walk(ty->as<syntax::StructUnionTypeSyntax>(), td,
+                                                     td ? &mb : nullptr);
+                                        }
+                                    bool ok = true;
+                                    if (w) {
+                                        ok = wTop && wc && w->dimensions.empty();
+                                        if (ok) {
+                                            bool used = false;
+                                            for (auto& mb : astBlock->members()) {
+                                                if (mb.kind != SymbolKind::Variable)
+                                                    continue;
+                                                auto* dt = mb.getDeclaredType();
+                                                auto* tx = dt ? dt->getTypeSyntax() : nullptr;
+                                                if (tx && tx->kind == syntax::SyntaxKind::NamedType) {
+                                                    auto* nn = tx->as<syntax::NamedTypeSyntax>()
+                                                                   .name.get();
+                                                    if (nn->kind ==
+                                                            syntax::SyntaxKind::IdentifierName &&
+                                                        nn->as<syntax::IdentifierNameSyntax>()
+                                                                .identifier.valueText() ==
+                                                            wc->name)
+                                                        used = true;
+                                                }
+                                            }
+                                            ok = used;
+                                        }
+                                    }
+                                    return win661v[&tS] = {ok, w};
+                                };
+                                // the declarator of each entry of mBlk661
+                                std::vector<const syntax::DeclaratorSyntax*> mBlkDcl661v;
+                                // § defGenBlkMemberScoped661v (v11u661,
+                                // R11V661_BLKSCOPED_OFF; residues
+                                // tools/probe/v11u661repro/cases/S s14 s32,
+                                // pairs against s13 s33) — a package-qualified
+                                // name in the typedef or in the member's
+                                // written type (`logic [pk::W-1:0] f`, `S
+                                // [pk::N-1:0] c`): golden writes the
+                                // parameter's value (a constant with its
+                                // int_typespec) where this exporter keeps a
+                                // ref_obj `pk::W` (the base's gen_scope copy
+                                // of the typedef: older); the law would add
+                                // one more, so it abstains.  A bare name
+                                // after a wildcard import is not affected
+                                // (s13, s33).
+                                std::function<bool(const syntax::SyntaxNode&)> scoped661v =
+                                    [&](const syntax::SyntaxNode& n) {
+                                        if (n.kind == syntax::SyntaxKind::ScopedName)
+                                            return true;
+                                        for (size_t i = 0; i < n.getChildCount(); i++)
+                                            if (auto* c = n.childNode(i))
+                                                if (scoped661v(*c))
+                                                    return true;
+                                        return false;
+                                    };
                                 bool mAbst590 = false;
                                 if (v590 && (tt590->kind == syntax::SyntaxKind::StructType ||
                                              tt590->kind == syntax::SyntaxKind::UnionType)) {
@@ -78794,6 +79233,58 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                          tt590->as<syntax::StructUnionTypeSyntax>().members) {
                                         size_t nd590 = mem590->declarators.size();
                                         const syntax::DataTypeSyntax* mt590 = mem590->type;
+                                        // § defGenBlkMemberTdCopy661 (r11u661,
+                                        // R11U661_DEFGENBLKMEMBER_OFF; cases
+                                        // tools/probe/r11u661repro/cases/BP) —
+                                        // a member written with the name of a
+                                        // STRUCT typedef of the same block, bare
+                                        // (`S a;`) or under packed dims (`S [1:0]
+                                        // a;`), binds that typedef's
+                                        // statement-scope copy (the one a `S v;`
+                                        // declaration of the block binds: one per
+                                        // typedef, golden BP b03, b19, b20); see
+                                        // the binding below.
+                                        if (mt590 && mt590->kind == syntax::SyntaxKind::NamedType &&
+                                            lawOn(661, "R11U661_DEFGENBLKMEMBER_OFF"))
+                                            if (auto* tB661 = blkMemberTd661(
+                                                    mt590->as<syntax::NamedTypeSyntax>().name.get())) {
+                                                bool take661v = true;
+                                                // § defGenBlkMemberUdim661v (v11u661,
+                                                // R11V661_BLKUDIM_OFF; residue
+                                                // tools/probe/v11u661repro/cases/S
+                                                // s07) — an unpacked dimension on
+                                                // the member's declarator (`S c
+                                                // [2];`): golden binds an
+                                                // array_typespec over the copy; the
+                                                // law bound the copy itself and left
+                                                // the builder's array_typespec
+                                                // attached nowhere.  It abstains.
+                                                if (fixOn(661, "R11V661_BLKUDIM_OFF"))
+                                                    for (auto* dc661 : mem590->declarators)
+                                                        if (!dc661->dimensions.empty())
+                                                            take661v = false;
+                                                if (take661v &&
+                                                    fixOn(661, "R11V661_BLKSCOPED_OFF") &&
+                                                    (scoped661v(*mt590) ||
+                                                     scoped661v(*tB661->getSyntax())))
+                                                    take661v = false;
+                                                if (take661v &&
+                                                    fixOn(661, "R11V661_BLKORDER_OFF") &&
+                                                    !blkWinner661v(*tB661).first)
+                                                    take661v = false;
+                                                if (take661v) {
+                                                    for (size_t d9 = 0; d9 < nd590; d9++) {
+                                                        mBlk661.push_back({mi590 + d9,
+                                                                           {tB661, mt590}});
+                                                        mBlkDcl661v.push_back(
+                                                            mem590->declarators[d9]);
+                                                    }
+                                                    mi590 += nd590;
+                                                    continue;
+                                                }
+                                                lawTrace(661, "§ defGenBlkMemberTdCopy661",
+                                                         "abstain (v) " + std::string(tB661->name));
+                                            }
                                         if (mt590 && hasNm590(*mt590)) {
                                             if (mt590->kind != syntax::SyntaxKind::NamedType ||
                                                 mt590->as<syntax::NamedTypeSyntax>().name->kind !=
@@ -78974,6 +79465,119 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                                     um590->VpiParent(tm590);
                                                     setLoc(um590, nm590->sourceRange());
                                                     rf590->Actual_typespec(um590);
+                                                }
+                                                // § defGenBlkMemberTdCopy661 —
+                                                // the binding (see the member
+                                                // scan above).
+                                                for (size_t k661 = 0; k661 < mBlk661.size(); k661++) {
+                                                    auto& [ix661, tb661] = mBlk661[k661];
+                                                    if (!mv590 || ix661 >= mv590->size())
+                                                        break;
+                                                    auto* tm661 = (*mv590)[ix661];
+                                                    auto* rf661 = tm661->Typespec();
+                                                    if (!rf661)
+                                                        continue;
+                                                    auto* sc661 = blkTdCopy661(*tb661.first);
+                                                    auto* ac661 = rf661->Actual_typespec();
+                                                    lawTrace(661, "§ defGenBlkMemberTdCopy661",
+                                                             branchPrefix + "." + vname + " " +
+                                                                 std::string(tm661->VpiName()) +
+                                                                 (sc661 ? "" : " abstain"));
+                                                    if (!sc661)
+                                                        continue;
+                                                    std::string tn661(ta590.name);
+                                                    std::string mn661(tm661->VpiName());
+                                                    auto* nm661 =
+                                                        tb661.second->as<syntax::NamedTypeSyntax>()
+                                                            .name.get();
+                                                    if (nm661->kind ==
+                                                        syntax::SyntaxKind::IdentifierSelectName) {
+                                                        // Under packed dims: a
+                                                        // packed_array_typespec of the
+                                                        // member spanning its written
+                                                        // type, one range per dim as
+                                                        // written, its element reference
+                                                        // named `<T>.<member>` bound to
+                                                        // the copy, which keeps its
+                                                        // parent and names (BP b02, b05,
+                                                        // b24).
+                                                        auto* pa661 = s.MakePacked_array_typespec();
+                                                        pa661->VpiParent(tm661);
+                                                        setLoc(pa661, tb661.second->sourceRange());
+                                                        auto* rv661 = s.MakeRangeVec();
+                                                        for (auto* es661 :
+                                                             nm661->as<syntax::IdentifierSelectNameSyntax>()
+                                                                 .selectors) {
+                                                            auto& rs661 =
+                                                                es661->selector
+                                                                    ->as<syntax::RangeSelectSyntax>();
+                                                            auto* r661 = s.MakeRange();
+                                                            r661->VpiParent(pa661);
+                                                            setLoc(r661, es661->sourceRange());
+                                                            if (auto* le661 =
+                                                                    emitSyntaxExpr(*rs661.left, r661))
+                                                                r661->Left_expr((UHDM::expr*)le661);
+                                                            if (auto* re661 =
+                                                                    emitSyntaxExpr(*rs661.right, r661))
+                                                                r661->Right_expr((UHDM::expr*)re661);
+                                                            rv661->push_back(r661);
+                                                        }
+                                                        pa661->Ranges(rv661);
+                                                        auto* er661 = s.MakeRef_typespec();
+                                                        er661->VpiParent(pa661);
+                                                        er661->VpiFullName(tn661 + "." + mn661);
+                                                        er661->Actual_typespec(sc661);
+                                                        pa661->Elem_typespec(er661);
+                                                        rf661->Actual_typespec(pa661);
+                                                    }
+                                                    else {
+                                                        // Bare: the member binds the
+                                                        // copy itself, which takes the
+                                                        // member as its parent and
+                                                        // names its own members'
+                                                        // references
+                                                        // `<T>.<member>.<S>.<field>`; the
+                                                        // last bare binding of the block
+                                                        // wins (BP b01, b19, b22, b23,
+                                                        // b26).
+                                                        rf661->Actual_typespec(sc661);
+                                                        // § defGenBlkMemberDeclOrder661v:
+                                                        // only the block's last bare
+                                                        // member re-parents and renames.
+                                                        bool win661v = true;
+                                                        if (fixOn(661, "R11V661_BLKORDER_OFF") &&
+                                                            k661 < mBlkDcl661v.size())
+                                                            win661v =
+                                                                blkWinner661v(*tb661.first).second ==
+                                                                mBlkDcl661v[k661];
+                                                        if (win661v)
+                                                        sc661->VpiParent(tm661);
+                                                        if (!win661v)
+                                                            lawTrace(661,
+                                                                     "§ defGenBlkMemberDeclOrder661v",
+                                                                     "not last " + mn661);
+                                                        else if (auto* sm661 =
+                                                                ((UHDM::struct_typespec*)sc661)
+                                                                    ->Members())
+                                                            for (auto* f661 : *sm661)
+                                                                if (auto* fr661 = f661->Typespec())
+                                                                    fr661->VpiFullName(
+                                                                        tn661 + "." + mn661 + "." +
+                                                                        std::string(sc661->VpiName()) +
+                                                                        "." +
+                                                                        std::string(f661->VpiName()));
+                                                    }
+                                                    // The flat typespec the struct
+                                                    // builder gave the member is
+                                                    // replaced: take it out of the
+                                                    // file (it is the member's own).
+                                                    if (ac661 && ac661 != sc661 &&
+                                                        ac661->VpiParent() == tm661) {
+                                                        lawTrace(661, "§ defGenBlkMemberTdCopy661",
+                                                                 std::string("erase ") +
+                                                                     UHDM::UhdmName(ac661->UhdmType()));
+                                                        s.Erase(ac661);
+                                                    }
                                                 }
                                             }
                                         }
@@ -79544,6 +80148,97 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         }
                         stmts->push_back(as3);
                         continue;
+                    }
+                    // § defGenAnonEnumStmt661 (r11u661,
+                    // R11U661_DEFGENANONENUM_OFF; cases
+                    // tools/probe/r11u661repro/cases/AE) — a generate-block
+                    // declaration written with an ANONYMOUS enum type (`enum
+                    // logic {A, B} s, t;`) stmt-ifies in the definition view
+                    // like the built-in declarations below: Surelog's
+                    // compileStmt sends the block's paData_declaration to
+                    // compileDataDeclaration (CompileStmt.cpp:936-960),
+                    // which compiles the type once per declarator.  Golden
+                    // (AE e01, e09, the head gen_enum_const_parent_shadow):
+                    // one blocking vpiOpType-82 assignment per declarator,
+                    // spanning the declarator name (decl..init when
+                    // initialised, the initializer as Rhs: e15), whose Lhs
+                    // is a LOGIC_VAR (not an enum_var) named in the branch,
+                    // its ref_typespec bound to a fresh enum_typespec per
+                    // declarator: unparented, no location, its base
+                    // reference named bare.  The definition view's
+                    // references keep reading no enum_const (the copy does
+                    // not enter the binding map).  An unpacked array of the
+                    // enum (e23) is not an EnumType here and abstains.
+                    // § defGenAnonEnumInitCall661v (v11u661,
+                    // R11V661_ANONINITCALL_OFF; residue
+                    // tools/probe/v11u661repro/cases/A a36, controls a37
+                    // a38) — an initializer holding a call (`= p.first()`):
+                    // golden's Rhs is a hier_path (ref_obj + method_func_call)
+                    // where this listing writes a func_call for every
+                    // declaration of the block (the base's a37, a38: older);
+                    // the law would add one more object golden lacks, so it
+                    // abstains there.
+                    std::function<bool(const syntax::SyntaxNode&)> call661v =
+                        [&](const syntax::SyntaxNode& n) {
+                            if (n.kind == syntax::SyntaxKind::InvocationExpression)
+                                return true;
+                            for (size_t i = 0; i < n.getChildCount(); i++)
+                                if (auto* c = n.childNode(i))
+                                    if (call661v(*c))
+                                        return true;
+                            return false;
+                        };
+                    if (vct.kind == SymbolKind::EnumType &&
+                        dd.type->kind == syntax::SyntaxKind::EnumType &&
+                        vsym->getType().kind == SymbolKind::EnumType &&
+                        !enumBaseNamesId661(*dd.type) &&
+                        !(anonEnumValueNamesId661v(*dd.type) &&
+                          fixOn(661, "R11V661_ENUMVALNAME_OFF")) &&
+                        !(dcl->initializer && call661v(*dcl->initializer->expr) &&
+                          fixOn(661, "R11V661_ANONINITCALL_OFF")) &&
+                        lawOn(661, "R11U661_DEFGENANONENUM_OFF")) {
+                        auto& et661 = vct.as<EnumType>();
+                        std::vector<const Symbol*> fresh661;
+                        for (auto& ev661 : et661.values())
+                            if (!enumConstMap.count(&ev661))
+                                fresh661.push_back(&ev661);
+                        auto* ets661 = buildEnumTs(et661, dd.type, "",
+                                                   /*implicitBaseRef=*/true);
+                        for (auto* f661 : fresh661)
+                            enumConstMap.erase(f661);
+                        if (ets661) {
+                            ets661->VpiParent(nullptr);
+                            auto* as661 = s.MakeAssignment();
+                            as661->VpiParent(b);
+                            as661->VpiOpType(82);
+                            as661->VpiBlocking(true);
+                            if (dcl->initializer) {
+                                setLoc(as661, dcl->sourceRange());
+                                if (auto* r661 =
+                                        emitSyntaxExpr(*dcl->initializer->expr, as661)) {
+                                    if (r661->UhdmType() == UHDM::uhdmconstant)
+                                        ((UHDM::expr*)r661)->VpiParent(nullptr);
+                                    as661->Rhs((UHDM::expr*)r661);
+                                }
+                            }
+                            else
+                                setLoc(as661, nameSpan(dcl->name.location(), vname));
+                            auto* lv661 = s.MakeLogic_var();
+                            lv661->VpiName(vname);
+                            lv661->VpiFullName(branchPrefix + "." + vname);
+                            lv661->VpiParent(as661);
+                            setLoc(lv661, nameSpan(dcl->name.location(), vname));
+                            auto* rt661 = s.MakeRef_typespec();
+                            rt661->VpiFullName(branchPrefix + "." + vname);
+                            rt661->VpiParent(lv661);
+                            rt661->Actual_typespec(ets661);
+                            lv661->Typespec(rt661);
+                            as661->Lhs(lv661);
+                            stmts->push_back(as661);
+                            lawTrace(661, "§ defGenAnonEnumStmt661",
+                                     branchPrefix + "." + vname);
+                            continue;
+                        }
                     }
                     // int/shortint/longint/byte/bit locals stmt-ify with
                     // their OWN var/typespec class (Surelog).
