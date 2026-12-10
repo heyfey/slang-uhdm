@@ -1037,14 +1037,39 @@ UHDM::function* UhdmExporter::crossPkgCallFn18(std::string_view qualName) const 
 }
 
 UHDM::constant* UhdmExporter::crossPkgBoundFoldConst9(const ParameterSymbol& psym,
-                                                      UHDM::BaseClass* parent) {
+                                                      UHDM::BaseClass* parent,
+                                                      bool elabValue649) {
     // The substituted object is the package's OWN value constant: decompile,
     // value string and const type come across VERBATIM (`8'd6` stays `8'd6`
     // with DEC:6/vpiDecConst, `'h3` stays `'h3` with HEX:3) — witness j.sv.
-    auto cIt = pkgParamConst.find(&psym);
-    if (cIt == pkgParamConst.end() || !cIt->second)
+    UHDM::constant* src = nullptr;
+    if (auto cIt = pkgParamConst.find(&psym); cIt != pkgParamConst.end())
+        src = cIt->second;
+    // § queryArgImpElabValue649 (r11u649, R11U649_QUERYARGELAB_OFF; cases
+    // tests/probe/r11u649repro/cases/QA) — a query call's argument naming a
+    // wildcard-imported package parameter whose written default is NOT a
+    // literal (`3'h1 + 3'h1`, `3'({3'h1})`) is substituted all the same:
+    // Surelog's identifier arm clones the importer's param_assign Rhs, the
+    // materialized copy of the ELABORATED package's fold
+    // (CompileExpression.cpp, `clone_tree(param_ass->Rhs())` when that Rhs is
+    // a constant), so golden reads `$bits(P)` over the folded constant
+    // (UINT:2 at P's declared size, the ts ref onto P's typespec) exactly as
+    // over a literal-valued P.  Pair QA qa01 (literal, substituted on the
+    // base) / qa02 (operation, ref_obj on the base, constant in golden).  A
+    // parameter whose elaborated package fold is not a constant (a
+    // multi-dimensional concatenation) has no constant to clone: abstains.
+    queryArgElabUsed649() = false;
+    if (!src && elabValue649 && lawOn(649, "R11U649_QUERYARGELAB_OFF") &&
+        !pkgElabFoldGap649v(psym))  // § pkgElabFoldGap649v
+        if (auto vIt = pkgValuePa38.find(&psym);
+            vIt != pkgValuePa38.end() && vIt->second && vIt->second->Rhs() &&
+            vIt->second->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+            src = (UHDM::constant*)vIt->second->Rhs();
+            queryArgElabUsed649() = true;
+            lawTrace(649, "§ queryArgImpElabValue649", std::string(psym.name));
+        }
+    if (!src)
         return nullptr;
-    UHDM::constant* src = cIt->second;
     auto* c = s.MakeConstant();
     c->VpiDecompile(src->VpiDecompile());
     c->VpiValue(src->VpiValue());
@@ -32922,7 +32947,49 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                     // copy — the qualified-bound fold and the
                                     // query-call fold are ONE substitution.
                                     if (auto* c9 = crossPkgBoundFoldConst9(
-                                            mp9, sfc)) {
+                                            mp9, sfc, /*elabValue649*/ [&] {
+                                                // § queryWholeFoldAbstain649v
+                                                // (v11u649,
+                                                // R11V649_QUERYWHOLE_OFF; cases
+                                                // tests/probe/v11u649repro/cases/Q)
+                                                // -- golden writes `$high`,
+                                                // `$low`, `$left`, `$right` of
+                                                // an imported parameter folded
+                                                // WHOLE (no call is left to
+                                                // hold an argument: Q q01 /
+                                                // q02, `$bits` keeps its call
+                                                // and the substituted value);
+                                                // the base keeps the call over
+                                                // a read, and the law's
+                                                // constant and its ts
+                                                // reference were two objects
+                                                // golden lacks where the base
+                                                // had one.
+                                                if ((sysName == "$high" || sysName == "$low" ||
+                                                     sysName == "$left" || sysName == "$right") &&
+                                                    fixOn(649, "R11V649_QUERYWHOLE_OFF")) {
+                                                    lawTrace(649, "§ queryWholeFoldAbstain649v",
+                                                             std::string(sysName));
+                                                    return false;
+                                                }
+                                                // § queryArgImpElabValue649:
+                                                // not inside a generate block,
+                                                // where golden keeps the read
+                                                // (grid k01; r11u198 O cases).
+                                                // The written source decides:
+                                                // the call's syntax ancestors.
+                                                for (const syntax::SyntaxNode* g649 = an9->parent.get(); g649;
+                                                     g649 = g649->parent.get()) {
+                                                    auto k649 = g649->kind;
+                                                    if (k649 == syntax::SyntaxKind::GenerateBlock ||
+                                                        k649 == syntax::SyntaxKind::IfGenerate ||
+                                                        k649 == syntax::SyntaxKind::LoopGenerate ||
+                                                        k649 == syntax::SyntaxKind::CaseGenerate ||
+                                                        k649 == syntax::SyntaxKind::GenerateRegion)
+                                                        return false;
+                                                }
+                                                return true;
+                                            }())) {
                                         setLoc(c9, argSpan);
                                         // ...and the TS REF splits on the
                                         // WRITTEN SPELLING: an UNQUALIFIED
@@ -32935,8 +33002,15 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                         // through different lookups and only
                                         // the import path re-types the value.
                                         if (an9->kind ==
-                                            syntax::SyntaxKind::ScopedName)
+                                            syntax::SyntaxKind::ScopedName) {
+                                            auto* drop649 = c9->Typespec();
                                             c9->Typespec(nullptr);
+                                            // § queryArgImpElabValue649: the
+                                            // dropped reference leaves the file
+                                            // (QA qa03).
+                                            if (drop649 && queryArgElabUsed649())
+                                                s.Erase(drop649);
+                                        }
                                         // § sysArgFoldTsUnitName261 (r11u261,
                                         // Earlgrey #136315 / #137760, sha2.sv
                                         // `logic [$clog2(NumRound)-1:0]`) —

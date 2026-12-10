@@ -10677,7 +10677,14 @@ private:
     // value constant re-sized to the package parameter's DECLARED width,
     // carrying a ts ref to that parameter's own typespec.
     UHDM::constant* crossPkgBoundFoldConst9(
-        const slang::ast::ParameterSymbol& psym, UHDM::BaseClass* parent);
+        const slang::ast::ParameterSymbol& psym, UHDM::BaseClass* parent,
+        bool elabValue649 = false);  // § queryArgImpElabValue649
+    // § pkgElabFoldGap649v (v11u649, R11V649_FOLDGAP_OFF; ParamEmit.cpp) —
+    // a package parameter whose initializer golden's elaborated package
+    // keeps as an operation while the base folds it there (a type with more
+    // than one packed dimension, a unary-plus initializer): the laws of pass
+    // 649 that copy the elaborated package's fold abstain.
+    bool pkgElabFoldGap649v(const slang::ast::ParameterSymbol& ps) const;
     // Replace every such leaf inside an already-emitted (unfolded) bound
     // operation tree.
     // `bareScope` (the declaring module's own scope) additionally folds the

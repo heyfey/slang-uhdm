@@ -579,8 +579,8 @@ DisplayWithBinFormatSpecifier,default,CMP_EQUAL,,,equal
 DisplayWithBinFormatSpecifier,testflags,CMP_EQUAL,,,equal
 DisplayWithHexFormatSpecifier,default,CMP_EQUAL,,,equal
 DisplayWithHexFormatSpecifier,testflags,CMP_EQUAL,,,equal
-DivisionOfSize,default,CMP_NOTEQUAL,decompile:,,
-DivisionOfSize,testflags,CMP_NOTEQUAL,decompile:,,
+DivisionOfSize,default,CMP_EQUAL,,,equal
+DivisionOfSize,testflags,CMP_EQUAL,,,equal
 DotMultirange,default,CMP_EQUAL,,,equal
 DotMultirange,testflags,CMP_EQUAL,,,equal
 DotRange,default,CMP_EQUAL,,,equal

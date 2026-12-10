@@ -1,0 +1,26 @@
+# Clause table of the verifier of pass 649 (verify-pass section 2).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on the first case and not on the second) or
+# <law> | A | clause | residue case (golden does the same just outside, the law abstains).
+#
+# The three verifier laws.
+pkgElabFoldGap649v | B | a multi-dimensional packed parameter (`logic [1:0][3:0]`): golden's elaborated package keeps the operation the base folds, so no law copies the base's fold (one dimension: the laws apply) | tests/probe/v11u649repro/cases/G/g01_pk2_castcat | tests/probe/v11u649repro/cases/G/g02_pk1_castcat
+pkgElabFoldGap649v | B | the multi-dimensional clause holds under an operator initializer only: an unbased fill (a concatenation, a literal) folds in golden's elaborated package and the laws apply (r11u131 o04, r11u254 q04 stay converted) | tests/probe/v11u649repro/cases/K/k_pk2_castcat_np | tests/probe/v11u649repro/cases/K/k_pk2_fill1_np
+pkgElabFoldGap649v | B | a unary-plus initializer (`+8'h3`): golden keeps the operation in every listing (a bitwise not folds) | tools/probe/v11u649repro/residue/G/g03_plus | tests/probe/v11u649repro/cases/G/g04_not
+pkgElabFoldGap649v | B | the same gap read by a query argument (`$bits(P)` over a two-dimensional packed parameter) | tools/probe/v11u649repro/residue/G/g05_bits_pk2_op | tests/probe/v11u649repro/cases/G/g06_bits_pk1_op
+pkgElabFoldGap649v | B | an assignment-pattern initializer: golden keeps the pattern operation (no listing holds a located fold of it for an aggregate element: uhdm2rtlil genvar_param_slice_by_struct_array_member, loopvar_param_struct_elem_guard); the located copy is not written (a cast over a concatenation: written) | tools/probe/v11u649repro/residue/P/p_sarr_pos_np | tests/probe/v11u649repro/cases/N/n00_ref
+pkgElabFoldGap649v | A | the base's elaborated package folds what golden keeps: the abstention leaves the base's bytes (the gap is pkgValuePa38's, not this pass's) | tools/probe/v11u649repro/residue/G/g07_bits_plus | tools/probe/v11u649repro/residue/G/g09_pk2_not_pl
+queryWholeFoldAbstain649v | B | `$high`, `$low`, `$left`, `$right` of an imported parameter: golden folds the whole call, no argument stays; `$bits` keeps the call and its substituted argument | tools/probe/v11u649repro/residue/Q/q01_high | tests/probe/v11u649repro/cases/Q/q02_bits
+queryWholeFoldAbstain649v | A | the whole-call fold itself is not written (the base's read stays) | tools/probe/v11u649repro/residue/Q/q01_high
+impLeftoverGc649v | B | an object a fired law minted and the design does not reach is erased (no port list: the flip fires; with a port list the base's path, untouched) | tests/probe/v11u649repro/cases/L/l01_tern_np | tests/probe/v11u649repro/cases/L/l02_tern_pl
+impLeftoverGc649v | B | the same for a fill and a size cast of a literal | tests/probe/v11u649repro/cases/L/l03_fill_np | tests/probe/v11u649repro/cases/L/l08_castlit_pl
+impLeftoverGc649v | A | a leftover the base writes too (outside every window) stays: the count of unreached objects returns to the base's, not to golden's zero | tools/probe/v11u649repro/residue/L/l07_castneg_np | tools/probe/v11u649repro/residue/L/l06_ranged_castcat_np
+#
+# The implementer's laws: the clauses the verifier's grids settled (verify-pass section 2).
+noPortListImpCopyElab649 | B | the reference cell of the held-out grid N (a cast over a concatenation, body import) and the assignment-pattern fence: golden's elaborated package keeps a pattern | tests/probe/v11u649repro/cases/N/n00_ref | tools/probe/v11u649repro/residue/N/n1_d_pattern
+noPortListImpCopyElab649 | B | the typed-or-ranged fence: an implicitly typed cast keeps the operation in golden's elaborated package and definition listing | tools/probe/v11u649repro/residue/N/n2_t_ranged | tools/probe/v11u649repro/residue/N/n2_t_untyped
+noPortListImpCopyElab649 | A | an implicitly typed negation (`P = -3`): golden folds the definition listing, the base and the law keep the operation (the fence is not a golden boundary for this operator) | tools/probe/v11u649repro/residue/N/n2_t_untyped_neg
+noPortListImpCopyElab649 | A | a string or real parameter: golden keeps the operation, the base's elaborated package folds (scalar clause abstains) | tools/probe/v11u649repro/residue/N/n2_t_string | tools/probe/v11u649repro/residue/N/n2_t_real
+noPortListImpCopyElab649 | A | a negation, a double negation, a parenthesized negation, a reduction, a cast of a reference: the flip fires and lands nearer, the elaborated package's own operator span (pkgElabUnaryFoldOpSpan274) stays the base's gap | tools/probe/v11u649repro/residue/N/n1_d_neg | tools/probe/v11u649repro/residue/N/n1_d_redand
+queryArgImpElabValue649 | B | the reference cell of the held-out grid Q and the generate fence: inside a generate block golden keeps the read | tests/probe/v11u649repro/cases/Q/q00_ref | tools/probe/v11u649repro/residue/Q/q5_p_genblk
+queryArgImpElabValue649 | A | a literal read inside a generate block: golden keeps the read, the base substitutes (the base's gap, untouched) | tools/probe/v11u649repro/residue/Q/q6_lit_genblk
+queryArgImpElabValue649 | A | a ranged parameter: the substituted constant is parented at the call where golden parents it at the importer's param_assign (the base's literal shape) | tools/probe/v11u649repro/residue/Q/q4_t_ranged

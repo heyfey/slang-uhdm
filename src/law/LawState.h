@@ -2062,6 +2062,25 @@ inline bool& bitsDefView643() {
     static bool v = false;
     return v;
 }
+
+// ---------------------------------------------------------------- pass 649
+// § queryArgImpElabValue649 (r11u649, R11U649_QUERYARGELAB_OFF) — set by
+// crossPkgBoundFoldConst9 when the substituted constant was cloned from the
+// elaborated package's fold; the query-call site erases the typespec
+// reference a QUALIFIED spelling drops (TypeEmit.cpp), so no unreached
+// reference is left in the file.
+inline bool& queryArgElabUsed649() {
+    static bool v = false;
+    return v;
+}
+// § impLeftoverGc649v (v11u649, R11V649_LEFTOVERGC_OFF) — per parameter
+// § noPortListImpCopyElab649 or § impFoldLocatedTyped649 wrote, the open
+// interval of object ids created meanwhile (ParamEmit.cpp); the sweep before
+// the save drops what of it nothing reaches (impLeftoverGc649v).
+inline std::vector<std::pair<uint32_t, uint32_t>>& gcWin649v() {
+    static std::vector<std::pair<uint32_t, uint32_t>> v;
+    return v;
+}
 }  // namespace slang_uhdm
 namespace slang::ast {
 class Scope;

@@ -14313,6 +14313,151 @@ void hpOpIdxOrphans647(UHDM::Serializer& s, UHDM::design* d) {
     }
 }
 
+// § pkgElabFoldGap649v (v11u649, R11V649_FOLDGAP_OFF; cases
+// tests/probe/v11u649repro/cases/G) — the laws of pass 649 copy the
+// ELABORATED package's fold of a package parameter (the definition listing of
+// an importer without a parameter port list, the located and typed import
+// copy, the query-call argument).  Golden keeps the OPERATION in its
+// elaborated package (and so in the importer's definition listing, the
+// elaborated copy bare, the query argument a read) for a type with more than
+// one packed dimension under an operator initializer (`logic [1:0][3:0] P =
+// 8'({4'h1, 4'h2})`: G g01 / g02, the 1-D twin folds) and for a unary-plus initializer (`+8'h3`: G g03 /
+// g04, `~8'h1` folds), where the base's elaborated package folds: the laws
+// copied that wrong fold to three more places (v11u649 grid N n2_t_pkd2d,
+// pristine STRICT_EQUAL, patched CMP_FAIL).  There the laws abstain and the
+// base's bytes stand (the elaborated package's own fold is the residue).
+bool UhdmExporter::pkgElabFoldGap649v(const ParameterSymbol& ps) const {
+    if (!fixOn(649, "R11V649_FOLDGAP_OFF"))
+        return false;
+    auto* syn = ps.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::Declarator)
+        return false;
+    auto& d = syn->as<syntax::DeclaratorSyntax>();
+    if (!d.initializer || !d.initializer->expr)
+        return false;
+    const syntax::ExpressionSyntax* e = d.initializer->expr;
+    while (e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    if (e->kind == syntax::SyntaxKind::UnaryPlusExpression) {
+        lawTrace(649, "§ pkgElabFoldGap649v unaryplus", std::string(ps.name));
+        return true;
+    }
+    // ...and an assignment pattern: golden's elaborated package keeps the
+    // pattern operation (N n1_d_pattern), and no listing of golden holds a
+    // located fold of it for an aggregate element (grid P, a packed array of
+    // packed structs: uhdm2rtlil genvar_param_slice_by_struct_array_member,
+    // loopvar_param_struct_elem_guard keep the operation in every view); the
+    // located copy moved no cell nearer (grid P: distance unchanged in all
+    // 20 cells, one object key golden lacks in each).
+    if (e->kind == syntax::SyntaxKind::AssignmentPatternExpression) {
+        lawTrace(649, "§ pkgElabFoldGap649v pattern", std::string(ps.name));
+        return true;
+    }
+    // ...the multi-dimensional clause holds for an OPERATOR initializer (a
+    // cast, a unary or binary operator, a conditional, a replication: grid K
+    // k_pk2_castcat_np / k_pk2_neg_np / k_pk2_repl_np); a fill, a
+    // concatenation or a literal golden folds the same in every listing and
+    // the laws apply (K k_pk2_fill1_np, r11u131 o04, r11u254 q04).
+    bool op = syntax::CastExpressionSyntax::isKind(e->kind) ||
+              syntax::PrefixUnaryExpressionSyntax::isKind(e->kind) ||
+              syntax::BinaryExpressionSyntax::isKind(e->kind) ||
+              e->kind == syntax::SyntaxKind::ConditionalExpression ||
+              e->kind == syntax::SyntaxKind::MultipleConcatenationExpression;
+    const Type* t = &ps.getType().getCanonicalType();
+    if (op && t->kind == SymbolKind::PackedArrayType &&
+        t->as<PackedArrayType>().elementType.getCanonicalType().kind ==
+            SymbolKind::PackedArrayType) {
+        lawTrace(649, "§ pkgElabFoldGap649v packed2d", std::string(ps.name));
+        return true;
+    }
+    return false;
+}
+
+// § impLeftoverGc649v (v11u649, R11V649_LEFTOVERGC_OFF; cases
+// tests/probe/v11u649repro/cases/L) — the materialized import copies that
+// § noPortListImpCopyElab649 and § impFoldLocatedTyped649 write leave
+// objects nothing reaches: the flipped definition listing goes through the
+// elaborated-shape path, which leaves the parentless constants of a
+// ternary's branch folds (one more than the base: IC ic05, N n1_d_tern) and
+// the size-cast fold's second constant; the typed fold's ts reference is
+// replaced by a later arm for a ranged parameter, an unbased fill, a cast of
+// a negation (N n2_t_ranged, n1_d_fill, n1_d_castneg; r11u141 g05, r11u131
+// p05).  Golden (Surelog saves with its garbage collection on) holds none.
+// The objects created while one of those laws wrote a parameter (an id
+// window per parameter, recorded in gcWin649v) that nothing reaches at the
+// save leave the file; an object still named as parent, or reached from an
+// unreached object outside the windows, stays.  Nothing reached is touched.
+void impLeftoverGc649v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& win = gcWin649v();
+    if (win.empty() || !d) {
+        win.clear();
+        return;
+    }
+    auto inWin = [&](const UHDM::any* o) {
+        if (!o)
+            return false;
+        uint32_t id = o->UhdmId();
+        for (auto& w : win)
+            if (id > w.first && id < w.second)
+                return true;
+        return false;
+    };
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::vector<const UHDM::any*> all, unreached;
+    for (auto& kv : s.AllObjects())
+        if (kv.first) {
+            all.push_back((const UHDM::any*)kv.first);
+            if (!vis.count((const UHDM::any*)kv.first))
+                unreached.push_back((const UHDM::any*)kv.first);
+        }
+    // the unreached objects the laws wrote, and the unreached objects a
+    // later arm or drain hung on them (a discarded ts reference under the
+    // law's constant), with what those reach unreached
+    std::unordered_set<const UHDM::any*> drop;
+    for (auto* o : unreached)
+        if (inWin(o) || inWin(o->VpiParent()))
+            drop.insert(o);
+    win.clear();
+    if (drop.empty())
+        return;
+    {
+        UHDM::UhdmListener lc;
+        for (auto* o : std::vector<const UHDM::any*>(drop.begin(), drop.end()))
+            lc.listenAny(o);
+        for (auto* o : lc.getVisited())
+            if (!vis.count(o))
+                drop.insert(o);
+    }
+    // what an unreached object outside them reaches stays
+    {
+        UHDM::UhdmListener lo;
+        for (auto* o : unreached)
+            if (!drop.count(o))
+                lo.listenAny(o);
+        for (auto* o : lo.getVisited())
+            drop.erase(o);
+    }
+    // an object something kept names as its parent stays
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (auto* o : all) {
+            if (drop.count(o))
+                continue;
+            if (auto* p = o->VpiParent(); p && drop.erase(p))
+                changed = true;
+        }
+    }
+    std::vector<const UHDM::any*> order(drop.begin(), drop.end());
+    std::sort(order.begin(), order.end(),
+              [](auto* a, auto* b) { return a->UhdmId() < b->UhdmId(); });
+    for (auto* o : order) {
+        lawTrace(649, "§ impLeftoverGc649v", UHDM::UhdmName(o->UhdmType()));
+        s.Erase((UHDM::BaseClass*)o);
+    }
+}
+
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
                                   NetMap& netMap, bool topView, DefInfo* di, bool inPackage,
                                   bool topShareTs, bool funcScope) {
@@ -14927,6 +15072,26 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // Imported = the param belongs to ANOTHER scope (a package), not the
         // body being emitted (a package emitting its own params is NOT that).
         bool isImported = ps.getParentScope() != &body;
+        // § impLeftoverGc649v — the id window of this parameter, opened when
+        // a law of pass 649 writes it, closed at the end of the iteration.
+        struct GcWin649v {
+            UHDM::Serializer& s;
+            uint32_t lo = 0;
+            static uint32_t mark(UHDM::Serializer& z) {
+                auto* d = z.MakeConstant();
+                uint32_t id = d->UhdmId();
+                z.Erase(d);
+                return id;
+            }
+            void open() {
+                if (!lo && fixOn(649, "R11V649_LEFTOVERGC_OFF"))
+                    lo = mark(s);
+            }
+            ~GcWin649v() {
+                if (lo)
+                    gcWin649v().push_back({lo, mark(s)});
+            }
+        } gcWin649v_{s};
         // A PACKAGE parameter's init is emitted with no currentScope, so a
         // size cast written in it could not re-bind its width syntax (see
         // castBindScope). Expose the DECLARING scope for the whole iteration.
@@ -15014,8 +15179,67 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // operand widths).
         bool impFlipAgg9 = ps.getType().getCanonicalType().kind ==
                            SymbolKind::FixedSizeUnpackedArrayType;
+        // § noPortListImpCopyElab649 (r11u649, R11U649_NOPORTIMPELAB_OFF;
+        // cases tests/probe/r11u649repro/cases/IC) — the DEF listing of a
+        // module, interface or program WITHOUT a parameter port list carries
+        // its materialized import copies in the elaborated shape as well:
+        // Surelog's CompileHelper::importPackage (CompileHelper.cpp:242-277)
+        // clones the package's param_assign after the package was reduced,
+        // so the copy holds the folded constant whatever the importer's
+        // header.  Golden (v1.96) on minimal pairs: a cast of a concatenation
+        // `3'({3'h1})`, `~3'h1`, `3'(Q)`, `unsigned'(x)` fold in the copy of
+        // a module with and without a parameter port list alike (IC ic01 to
+        // ic08); § modDefImportShape's port-list scope predates that
+        // measurement (its DivisionOfSize witness reads folded on v1.95 and
+        // v1.96).  An unpacked-array parameter keeps the package's form as
+        // with a port list (impFlipAgg9, kept); a function scope abstains.
+        // An UNTYPED parameter (implicit type, `parameter P = 3'({3'h1})`)
+        // abstains: golden keeps its operation in the elaborated package and
+        // in the importer's definition listing alike (IC ic09, pristine
+        // right), which the flip would fold.
+        bool typed649 = false;
+        if (auto d649 = ps.getDeclaredType())
+            if (auto t649 = d649->getTypeSyntax())
+                typed649 = t649->kind != syntax::SyntaxKind::ImplicitType;
+        if (!typed649 && isRangedUntypedParam(ps))
+            typed649 = true;  // `localparam [W-1:0] U = ...` (IC ic10)
+        // ...of an integral vector or atom type: a struct (packed or not),
+        // an aggregate pattern default, a real or a string abstain (their
+        // definition listings carry other laws' shapes; r11u268 Q, r11u61
+        // h1 are the measured controls).
+        if (typed649) {
+            const Type* et649 = &ps.getType().getCanonicalType();
+            while (et649->kind == SymbolKind::PackedArrayType)
+                et649 = &et649->as<PackedArrayType>()
+                             .elementType.getCanonicalType();
+            if (et649->kind != SymbolKind::ScalarType &&
+                et649->kind != SymbolKind::PredefinedIntegerType)
+                typed649 = false;
+            // An assignment-pattern default (`int'{default: 1}`, Surelog
+            // DefaultPatternAssign) abstains as well.
+            if (auto* in649 = ps.getInitializer()) {
+                auto k649 = stripImplicitConv(*in649).kind;
+                if (k649 == ExpressionKind::SimpleAssignmentPattern ||
+                    k649 == ExpressionKind::StructuredAssignmentPattern ||
+                    k649 == ExpressionKind::ReplicatedAssignmentPattern)
+                    typed649 = false;
+                // A literal default: both listings read the literal in
+                // golden (ic11), and an unbased fill (`'1`) keeps the
+                // unflipped path's located elaborated copy (r11u141 g05).
+                if (isLiteralExpr(*in649))
+                    typed649 = false;
+            }
+        }
+        bool noPortImpElab649 = !inPackage && !funcScope && !defImpElabShape9 &&
+                                !impFlipAgg9 && isImported && !topView && typed649 &&
+                                lawOn(649, "R11U649_NOPORTIMPELAB_OFF") &&
+                                !pkgElabFoldGap649v(ps);  // § pkgElabFoldGap649v
+        if (noPortImpElab649) {
+            lawTrace(649, "§ noPortListImpCopyElab649", std::string(ps.name));
+            gcWin649v_.open();  // § impLeftoverGc649v
+        }
         if (!topView && isImported &&
-            (inPackage || (defImpElabShape9 && !impFlipAgg9)))
+            (inPackage || (defImpElabShape9 && !impFlipAgg9) || noPortImpElab649))
             topView = true;
         flushPaTag9();
         paMarkPort9 = !isImported && ps.isPortParam();
@@ -16940,7 +17164,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // (Surelog).
         UHDM::parameter* upLhs9 = nullptr;
         UHDM::ref_typespec* prtLhs9 = nullptr;
-        if (!topView && !inPackage && isImported && prt) {
+        // § noPortListImpCopyElab649 — the flip borrows the elaborated SHAPE
+        // of the values only: the definition listing keeps its separate Lhs
+        // parameter clone with its own typespec clone chain (golden IC ic01
+        // `logic [2:0] P = 3'h1`: the vpiParameter entry and the param_assign
+        // Lhs each reach a fresh logic_typespec instanced at the package).
+        if ((!topView || noPortImpElab649) && !inPackage && isImported && prt) {
             bool wantLhsClone9 = false;
             if (auto dLhs = ps.getDeclaredType()) {
                 // Vector-typedef materialized imports (its home typedef) and
@@ -24143,7 +24372,52 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         lawOn(252, "R11U252_IMPCASTLOC_OFF");
                     if (castLoc252)
                         lawTrace(252, "impSizeCastFoldLocated252", std::string(ps.name));
-                    if (!importedFold || castLoc252)
+                    // § impFoldLocatedTyped649 (r11u649,
+                    // R11U649_IMPFOLDLOCTS_OFF; cases
+                    // tests/probe/r11u649repro/cases/IF) — Surelog v1.96 no
+                    // longer hands a materialized import copy's folded
+                    // cast / concatenation / unary value back bare: the copy
+                    // is a clone of the elaborated package's param_assign
+                    // (CompileHelper::importPackage, CompileHelper.cpp:
+                    // 242-277), so it carries the package fold's location and
+                    // its ts ref to the parameter's typespec, in the
+                    // definition listing (the flipped view) and the
+                    // elaborated instance alike.  Golden pairs: `3'({3'h1})`,
+                    // `~3'h1`, `3'(Q)` located and typed where the base wrote
+                    // a bare constant (IF if01 to if06, both header forms);
+                    // the bare-constant laws (the importedFold family,
+                    // § impSizeCastFoldLocated252's concatenation
+                    // exclusion) were measured on older pins (their cases
+                    // r11u252repro F f15, f16 are open on v1.96).
+                    // An UNTYPED parameter keeps the bare constant (golden
+                    // IF: `parameter P = 3'({3'h1})` noloc, no typespec in
+                    // the elaborated instance): typedParam.
+                    const bool impLocTs649 =
+                        importedFold && (typedParam || rangedFold) &&
+                        // A size cast of a LITERAL is
+                        // impSizeCastFoldLocated252's cell: there the copy
+                        // golden reads is written by another path and this
+                        // constant is not reached (IC ic13_cast_int;
+                        // a cast of a reference, ic03, is this law's).
+                        !(castLoc252 && [&] {
+                            auto& c649 = stripImplicitConv(*init);
+                            return c649.kind == ExpressionKind::Conversion &&
+                                   isLiteralExpr(stripImplicitConv(
+                                       c649.as<ConversionExpression>()
+                                           .operand()));
+                        }()) &&
+                        lawOn(649, "R11U649_IMPFOLDLOCTS_OFF") &&
+                        !pkgElabFoldGap649v(ps);  // § pkgElabFoldGap649v
+                    if (impLocTs649) {
+                        lawTrace(649, "§ impFoldLocatedTyped649", std::string(ps.name));
+                        gcWin649v_.open();  // § impLeftoverGc649v
+                        // ...and the fold itself (minted before the window:
+                        // what a later arm hangs on it and discards)
+                        if (fixOn(649, "R11V649_LEFTOVERGC_OFF"))
+                            gcWin649v().push_back(
+                                {rhs->UhdmId() - 1, rhs->UhdmId() + 1});
+                    }
+                    if (!importedFold || castLoc252 || impLocTs649)
                         setLoc((UHDM::constant*)rhs, rhsLoc);
                     // § paramInitMemberSelFoldBaseSpan294 (r11u294) — THE
                     // ELABORATED FOLD OF A FUNCTION-ASSEMBLED STRUCT PARAMETER'S
@@ -25106,7 +25380,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                          castSizeFold) &&
                         wantTs &&
                         !isPattern && !partSelectFold && !replFoldTs &&
-                        !importedFold && !elabMultiDimNoTs9) {
+                        (!importedFold || impLocTs649) && !elabMultiDimNoTs9) {
                         auto* rt = s.MakeRef_typespec();
                         std::string tsPrefix = prefix;
                         if (tsPrefix.size() >= 2 &&
@@ -34541,6 +34815,36 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 else {
                     lawTrace(274, "PKGUNARYSPAN", "fire " + std::string(ps.name));
                     setLoc(pa->Rhs(), r274);
+                }
+            }
+        }
+        // § impDefCopyUnaryOpSpan649 (r11u649, R11U649_IMPUNARYSPAN_OFF;
+        // cases tests/probe/r11u649repro/cases/IF) — a module's DEFINITION
+        // listing of a materialized import copy is a clone of the elaborated
+        // package's param_assign (CompileHelper::importPackage,
+        // CompileHelper.cpp:242-277), so a prefix-unary initializer's folded
+        // constant sits at the operator token there, as
+        // § pkgElabUnaryFoldOpSpan274 writes it in the package: golden
+        // `~3'h1` 3:30-31 and `-3` 2:22-23 in the definition listing of the
+        // importer (with and without a parameter port list), the whole
+        // initializer in the elaborated instance (§ impFoldLocatedTyped649).
+        // The flipped definition view only (defViewOrig9 under topView).
+        if (topView && defViewOrig9 && !inPackage && isImported && !funcScope &&
+            pa->Rhs() && pa->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+            pa->Rhs()->VpiParent() == pa &&
+            lawOn(649, "R11U649_IMPUNARYSPAN_OFF") &&
+            !pkgElabFoldGap649v(ps)) {  // § pkgElabFoldGap649v
+            const syntax::SyntaxNode* sy649 = nullptr;
+            if (auto* ini649 = ps.getInitializer())
+                sy649 = ini649->syntax;
+            while (sy649 && sy649->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                sy649 = sy649->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (sy649 && syntax::PrefixUnaryExpressionSyntax::isKind(sy649->kind)) {
+                auto r649 = sy649->as<syntax::PrefixUnaryExpressionSyntax>()
+                                .operatorToken.range();
+                if (!sm->isMacroLoc(r649.start())) {
+                    lawTrace(649, "§ impDefCopyUnaryOpSpan649", std::string(ps.name));
+                    setLoc(pa->Rhs(), r649);
                 }
             }
         }
