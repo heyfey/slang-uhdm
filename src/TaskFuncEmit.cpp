@@ -14723,11 +14723,44 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             auto* ts = ownerTs(*it->second.second);
             if (!ts)
                 continue;
+            // § intFoldSharesRetTs660 (r11u660, R11U660_INTFOLDTS_OFF; grid
+            // tools/probe/r11u660repro/cases/H, G, F) — AN INT FOLD BINDS THE
+            // DECLARED TYPESPEC ITSELF; ONLY A UINT FOLD CARRIES A CLONE.
+            // Golden: every fold whose constant is INT (`-`, `*`, unary `-`,
+            // a sized decimal operand: H h09 `return a - b;`, h01 a local,
+            // h03 the assignment form, h05 a typedef return, h07 a module
+            // instantiated twice, h11 a generate-if, h12 a package function,
+            // h14 a module in a generate block; G g02, g03, g47; F f03) has
+            // no typespec parented at the fold's ref_typespec, while its UINT
+            // twin (h10, h02, h04, h06; G g01) has the clone in the weakly
+            // referenced tail; the base cloned for both (an unreachable
+            // surplus no verdict shows: H h09 STRICT_EQUAL on the base with
+            // one object more than golden).  UHDM's INT reduce arms return a
+            // constant whose ref_typespec writeCont_assign's adjustSize keeps
+            // pointing at the evaluator's typespec (no copy is made).  The
+            // reference keeps the base's name; no object is cloned.  Only
+            // where § callFoldFlowKind660 ANSWERED INT (LawState.h
+            // intFoldKnown660): an INT the base wrote by its own rule may be
+            // golden's UINT (a parameter or enum actual, G g42, g43), whose
+            // clone golden has; there the base's clone stays (abstention: G
+            // g07 `f(P, 3)` INT in golden keeps the base's surplus clone).
+            auto* c = (UHDM::constant*)r;
+            if (c->VpiConstType() == vpiIntConst && intFoldKnown660().count(c) &&
+                lawOn(660, "R11U660_INTFOLDTS_OFF")) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(c);
+                rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(ts));
+                c->Typespec(rt);
+                ++nf497;
+                lawTrace(660, "§ intFoldSharesRetTs660",
+                         std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+                continue;
+            }
             UHDM::ElaboratorContext ctx497(&s, false, /*muteErrors=*/true);
             auto* cl = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx497);
             if (!cl)
                 continue;
-            auto* c = (UHDM::constant*)r;
             auto* rt = s.MakeRef_typespec();
             rt->VpiParent(c);
             rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());

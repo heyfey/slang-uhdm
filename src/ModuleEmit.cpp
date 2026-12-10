@@ -5707,7 +5707,28 @@ static bool r287EvalKeeps(const slang::ast::Expression& rhs, const char* site,
           std::string(site) + " " + scope + " arm=" + (arm ? arm : "?"));
     return true;
 }
-static bool r196OmittedDefaultKeeps(const slang::ast::Expression& rhs0) {
+// § callFoldFlowKind660 (src/ParamEmit.cpp): 1 INT, 0 UINT, -1 no answer.
+int callFoldFlowKind660(const slang::ast::CallExpression& call);
+// § omittedDefaultBound660 — a default built from literals only (integer
+// literals under unary and binary operators and conversions)
+static bool literalOnly660(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral:
+            return true;
+        case ExpressionKind::UnaryOp:
+            return literalOnly660(e.as<UnaryExpression>().operand());
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            return literalOnly660(b.left()) && literalOnly660(b.right());
+        }
+        default:
+            return false;
+    }
+}
+static bool r196OmittedDefaultKeeps(const slang::ast::Expression& rhs0,
+                                    bool genScope660 = false,
+                                    const slang::ast::Expression* lhs660 = nullptr) {
     using namespace slang::ast;
     if (!lawOn(196, "R11U196_DFLTARG_OFF"))
         return false;
@@ -5744,6 +5765,244 @@ static bool r196OmittedDefaultKeeps(const slang::ast::Expression& rhs0) {
     }
     if (omitted.empty())
         return false;
+    // § omittedDefaultBound660 (r11u660, R11U660_DFLTBOUND_OFF; grid
+    // tools/probe/r11u660repro/cases/F, cases tests/probe/r11u660repro/cases/F)
+    // — AN OMITTED TRAILING ARGUMENT OF A POSITIONAL CALL IS BOUND TO ITS
+    // DEFAULT, SO THE CALL FOLDS.  Since UHDM v1.94 (commit 5a325c9, #1233)
+    // ExprEval::evalFunc appends, for a call with fewer actuals than formals,
+    // the reduced default of every trailing formal before it binds the
+    // arguments (templates/ExprEval.cpp:8876-8899), so the body's read of the
+    // omitted formal reduces and writeCont_assign folds the call where this
+    // law's decode (evalFunc binding only the call's own list) kept it.
+    // Golden F: f01 `f(1)` with `int b = 2` folds UINT:3 like f02 `f(1, 2)`;
+    // a negative, sized or hex default (f03, f04, f19), two
+    // omitted (f05), one of two given (f26), a branch reading it (f16), a
+    // package function (f11), a generate-if, a generate-for, a module
+    // instantiated in a generate block and twice (f09, f10, f12, f13), a
+    // logic return (f21), a parameter default (f08, f20): all fold.  Only a
+    // POSITIONAL call whose omitted formals all come after its last actual:
+    // an empty slot or a named call gets compileTfCallArguments' INT:0
+    // placeholder instead (f06 `f(1, , 3)` INT:4, f07 `f(.a(1))` INT:1; §
+    // omittedDefaultTs607's boundary), not modelled: the law abstains and the
+    // call stays kept.  Only where every omitted default is a constant slang
+    // evaluates: golden also folds a default that reads a module variable
+    // (f24 UINT:3), which slang does not value (abstention).
+    if (lawOn(660, "R11U660_DFLTBOUND_OFF")) {
+        bool pos660 = false;
+        if (call.syntax && call.syntax->kind == syntax::SyntaxKind::InvocationExpression) {
+            auto& inv = call.syntax->as<syntax::InvocationExpressionSyntax>();
+            if (inv.arguments) {
+                pos660 = true;
+                size_t n660 = 0;
+                for (auto* a : inv.arguments->parameters) {
+                    if (a->kind != syntax::SyntaxKind::OrderedArgument)
+                        pos660 = false;
+                    n660++;
+                }
+                for (size_t i = 0; pos660 && i < fs.size(); i++)
+                    if (omitted.count(fs[i]) && i < n660)
+                        pos660 = false;
+            }
+        }
+        if (pos660) {
+            EvalContext ctx660(sub);
+            ctx660.flags |= rc557(sub, &call);
+            for (size_t i = 0; pos660 && i < fs.size(); i++) {
+                if (!omitted.count(fs[i]))
+                    continue;
+                const Expression* d = fs[i]->getDefaultValue();
+                ConstantValue v = d ? d->eval(ctx660) : ConstantValue();
+                if (!v || !v.isInteger() || v.integer().hasUnknown())
+                    pos660 = false;
+                // an unbased unsized default ('1): golden re-encodes the
+                // default constant in place (BIN, 32 ones, typed), which the
+                // base does not write for an explicit '1 actual either (G
+                // g23): abstention, the call stays kept (f22)
+                else if (d && stripImplicitConv(*d).kind ==
+                                  ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                    pos660 = false;
+                // a default built from literals only: a default naming a
+                // parameter, a localparam or an enum constant is not
+                // modelled (golden keeps r11u276repro CA/ca12 `y = K` and
+                // r11u153verify fa/g04 `x = B`, folds r11u278repro K/k32
+                // `x = K` (K = p::A) UINT and F f08, f20 with the
+                // parameter's kind): abstention, the call stays kept
+                else if (d && !literalOnly660(*d))
+                    pos660 = false;
+            }
+        }
+        // only a call whose kind § callFoldFlowKind660 models: a formal of
+        // another type than a predefined integer (F f30 `logic [31:0] b =
+        // 2`, f34 `bit [31:0]`, f35 `logic [11:0]`: golden UINT where the
+        // base's rule writes INT) abstains, f33 `byte b = 2` folds UINT
+        if (pos660 && callFoldFlowKind660(call) < 0)
+            pos660 = false;
+        // § omittedDefaultAbstain660v (v11u660; residues
+        // tools/probe/v11u660repro/cases) — FOUR PLACES WHERE GOLDEN FOLDS
+        // OR KEEPS OTHERWISE THAN THE BASE'S FOLD WOULD WRITE; the law
+        // abstains (the call stays kept, the base's bytes).
+        // (1) R11V660_HIERCALL_OFF: a call through an instance name (`i.f(1)`
+        // of an interface instance or port, `u.f(1)` of a module instance):
+        // golden keeps the call and writes no instance cont_assign (I i14,
+        // i18, i19, i23); the fold added a cont_assign, its constant and its
+        // ref_obj golden lacks (the explicit twin i16 carries the same
+        // surplus on the base).
+        // (2) R11V660_GENSCOPE_OFF: a call in a generate scope: golden folds
+        // (parented at the cont_assign, size 64 in a generate-for), the base's
+        // generate-scope fold writes a parentless constant, and under
+        // --elabuhdm the elaborated scope's cont_assign, gen_scope and
+        // gen_scope_array the kept call's objects led to are left unreached
+        // (F f09, K k46, k47, I i10; generate-for F f10, K k48, k49, I i11:
+        // unreached 11 to 26).
+        // (3) R11V660_BARERET_OFF: the value of a formal reaches the result
+        // as it is (a bare read returned, assigned or initialized) inside an
+        // if, case or loop, or, for an omitted formal, with a default that
+        // is not built from unsized decimal literals: golden locates the
+        // fold at the default or the actual (F f16, K k37, k59, k63, k68:
+        // 2:43; r11u204verify DF/e07 `if (b > 0) return a;` at the actual,
+        // where the base's fold is unlocated) or binds the default's own constant (K k75 `8'd2`,
+        // k81 `8'sd2`, k82 `32'd2`: the io_decl's constant reparented at
+        // the cont_assign, where the fold wrote a typed copy), against K k56
+        // `b = 2` and k69 / k70 / k71 (straight-line bare reads of an
+        // unsized default) where the fold is golden's.
+        if (pos660 && fixOn(660, "R11V660_HIERCALL_OFF") && call.syntax &&
+            call.syntax->kind == syntax::SyntaxKind::InvocationExpression) {
+            const syntax::ExpressionSyntax* left =
+                call.syntax->as<syntax::InvocationExpressionSyntax>().left.get();
+            if (left && left->kind == syntax::SyntaxKind::ScopedName &&
+                left->as<syntax::ScopedNameSyntax>().separator.kind == parsing::TokenKind::Dot) {
+                pos660 = false;
+                lawTrace(660, "§ omittedDefaultAbstain660v", std::string(sub.name) + " hier");
+            }
+        }
+        // (4) R11V660_LHSFORM_OFF: a left side that is not a whole variable
+        // or net (a part- or bit-select, a concatenation) or a 1-bit
+        // four-state one: golden folds INT / UINT (X x10 `{y, z} = f(1)`
+        // INT:-1 size 64) where the base's select, concat and scalar fold
+        // arms write BIN with a typespec copy (the explicit twins x11, x15,
+        // x17, x19 on the base); the fold raised the cell's surplus (X x10,
+        // x12, x14, x16, x18, x20, x29) against Q q01 `y = f(1)`, Q q02
+        // `y[31:0] = f(1)`, Q q03 `{y} = f(1)` and X x26 `bit y` / x18
+        // `logic y`.
+        if (pos660 && fixOn(660, "R11V660_LHSFORM_OFF")) {
+            bool whole = !lhs660 ||
+                         stripImplicitConv(*lhs660).kind == ExpressionKind::NamedValue;
+            bool scalar4 = rhs0.type && rhs0.type->isFourState() &&
+                           rhs0.type->getBitWidth() == 1;
+            if (!whole || scalar4) {
+                pos660 = false;
+                lawTrace(660, "§ omittedDefaultAbstain660v", std::string(sub.name) + " lhs");
+            }
+        }
+        if (pos660 && genScope660 && fixOn(660, "R11V660_GENSCOPE_OFF")) {
+            pos660 = false;
+            lawTrace(660, "§ omittedDefaultAbstain660v", std::string(sub.name) + " genscope");
+        }
+        if (pos660 && fixOn(660, "R11V660_BARERET_OFF")) {
+            std::function<bool(const Expression&)> udec = [&](const Expression& e0) {
+                auto& e = stripImplicitConv(e0);
+                if (e.kind == ExpressionKind::IntegerLiteral)
+                    return e.syntax && e.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                if (e.kind == ExpressionKind::UnaryOp)
+                    return udec(e.as<UnaryExpression>().operand());
+                if (e.kind == ExpressionKind::BinaryOp)
+                    return udec(e.as<BinaryExpression>().left()) &&
+                           udec(e.as<BinaryExpression>().right());
+                return false;
+            };
+            bool bare = false;
+            auto check = [&](const Expression& e0, bool nested) {
+                auto& e = stripImplicitConv(e0);
+                if (e.kind != ExpressionKind::NamedValue)
+                    return;
+                auto* sy = &e.as<NamedValueExpression>().symbol;
+                if (sy->kind != SymbolKind::FormalArgument)
+                    return;
+                // any formal read bare in a branch (r11u204verify DF/e07
+                // `if (b > 0) return a;`: golden at the actual, the fold
+                // unlocated); an omitted one also at top level when its
+                // default is not built from unsized decimals
+                if (nested)
+                    bare = true;
+                else if (omitted.count(sy)) {
+                    auto* d = sy->as<FormalArgumentSymbol>().getDefaultValue();
+                    if (!d || !udec(*d))
+                        bare = true;
+                }
+            };
+            std::function<void(const Statement&, bool)> walk = [&](const Statement& st,
+                                                                    bool nested) {
+                switch (st.kind) {
+                    case StatementKind::Block:
+                        walk(st.as<BlockStatement>().body, nested);
+                        break;
+                    case StatementKind::List:
+                        for (auto* s2 : st.as<StatementList>().list)
+                            walk(*s2, nested);
+                        break;
+                    case StatementKind::Return:
+                        if (auto* re = st.as<ReturnStatement>().expr)
+                            check(*re, nested);
+                        break;
+                    case StatementKind::ExpressionStatement: {
+                        auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+                        if (e.kind == ExpressionKind::Assignment &&
+                            !e.as<AssignmentExpression>().isCompound())
+                            check(e.as<AssignmentExpression>().right(), nested);
+                        break;
+                    }
+                    case StatementKind::VariableDeclaration:
+                        if (auto* ie = st.as<VariableDeclStatement>().symbol.getInitializer())
+                            check(*ie, nested);
+                        break;
+                    case StatementKind::Conditional: {
+                        auto& c = st.as<ConditionalStatement>();
+                        walk(c.ifTrue, true);
+                        if (c.ifFalse)
+                            walk(*c.ifFalse, true);
+                        break;
+                    }
+                    case StatementKind::Case: {
+                        auto& c = st.as<CaseStatement>();
+                        for (auto& it : c.items)
+                            walk(*it.stmt, true);
+                        if (c.defaultCase)
+                            walk(*c.defaultCase, true);
+                        break;
+                    }
+                    case StatementKind::ForLoop:
+                        walk(st.as<ForLoopStatement>().body, true);
+                        break;
+                    case StatementKind::WhileLoop:
+                        walk(st.as<WhileLoopStatement>().body, true);
+                        break;
+                    case StatementKind::DoWhileLoop:
+                        walk(st.as<DoWhileLoopStatement>().body, true);
+                        break;
+                    case StatementKind::RepeatLoop:
+                        walk(st.as<RepeatLoopStatement>().body, true);
+                        break;
+                    case StatementKind::ForeverLoop:
+                        walk(st.as<ForeverLoopStatement>().body, true);
+                        break;
+                    case StatementKind::ForeachLoop:
+                        walk(st.as<ForeachLoopStatement>().body, true);
+                        break;
+                    default:
+                        break;
+                }
+            };
+            walk(body557(sub), false);
+            if (bare) {
+                pos660 = false;
+                lawTrace(660, "§ omittedDefaultAbstain660v", std::string(sub.name) + " bare");
+            }
+        }
+        if (pos660) {
+            lawTrace(660, "§ omittedDefaultBound660", std::string(sub.name) + " folds");
+            return false;
+        }
+    }
     bool hit = false;
     // § dfltArgExecutedRead196v (v11u196, R11V196_DFLTEXEC_OFF) — evalFunc
     // EXECUTES the body with the omitted formal UNSET (ExprEval::evalStmt:
@@ -43070,7 +43329,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             const bool evalKeepGen148 =
                 !rhs && (evalFuncSelectKeepsCall148(ae.right(), "genscope", fullName) ||
                          r191ConstCallKeeps(ae.right()) ||
-                         r196OmittedDefaultKeeps(ae.right()) ||
+                         r196OmittedDefaultKeeps(ae.right(), /*genScope660=*/true) ||
                          r237PkgSelKeeps(ae.right(), "genscope", fullName) ||
                          r287EvalKeeps(ae.right(), "genscope", fullName) ||
                          r571CaseXzKeeps(ae.right(), "genscope", fullName));
@@ -43118,14 +43377,26 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (gcv && gcv.isInteger() && !gcv.integer().hasUnknown() &&
                         (!subp3 || !subWritesNonLocal(**subp3))) {
                         auto giv = gcv.integer();
-                        giv.setSigned(false);
+                        // § callFoldFlowKind660 (ParamEmit.cpp) — the
+                        // generate-scope site: an INT flow writes INT (the
+                        // call itself is the Rhs, not a cast of it)
+                        bool int660 = false;
+                        if (callE == &stripImplicitConv(ae.right()) &&
+                            lawOn(660, "R11U660_CALLFLOWKIND_OFF") &&
+                            callFoldFlowKind660(callE->as<CallExpression>()) == 1) {
+                            int660 = true;
+                            lawTrace(660, "§ callFoldFlowKind660", fullName + " genscope INT");
+                        }
+                        giv.setSigned(int660);
                         auto* c = s.MakeConstant();
                         std::string digits =
                             giv.toString(LiteralBase::Decimal, false);
                         c->VpiDecompile(digits);
                         c->VpiSize((int32_t)ae.left().type->getBitWidth());
-                        c->VpiValue("UINT:" + digits);
-                        c->VpiConstType(vpiUIntConst);
+                        c->VpiValue((int660 ? "INT:" : "UINT:") + digits);
+                        c->VpiConstType(int660 ? vpiIntConst : vpiUIntConst);
+                        if (int660) // § intFoldSharesRetTs660 (TaskFuncEmit.cpp)
+                            intFoldKnown660().insert(c);
                         rhs = c;
                     }
                 }
@@ -58119,7 +58390,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             topView && (evalFuncSelectKeepsCall148(ae.right(), "module", prefix,
                                                    clob559.has_value()) ||
                         r191ConstCallKeeps(ae.right()) ||
-                        r196OmittedDefaultKeeps(ae.right()) ||
+                        r196OmittedDefaultKeeps(ae.right(), false, &ae.left()) ||
                         r237PkgSelKeeps(ae.right(), "module", prefix) ||
                         r287EvalKeeps(ae.right(), "module", prefix) ||
                         r571CaseXzKeeps(ae.right(), "module", prefix));
@@ -61889,7 +62160,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             bool hasArgs = rcCall.kind == ExpressionKind::Call &&
                            !rcCall.as<CallExpression>().arguments().empty();
             bool sgn = hasArgs ? iv.isSigned() : (iv.isSigned() && iv.isNegative());
+            // § callFoldFlowKind660 (ParamEmit.cpp) — the module-scope site:
+            // the kind the value flowed with replaces both rules above; a
+            // UINT value is written unsigned (G g57 `1 << 31` UINT:2147483648)
+            int k660 = -1;
+            if (rcCall.kind == ExpressionKind::Call &&
+                lawOn(660, "R11U660_CALLFLOWKIND_OFF")) {
+                k660 = callFoldFlowKind660(rcCall.as<CallExpression>());
+                if (k660 >= 0) {
+                    if (sgn != (k660 == 1))
+                        lawTrace(660, "§ callFoldFlowKind660",
+                                 prefix + (k660 == 1 ? " INT" : " UINT"));
+                    sgn = k660 == 1;
+                }
+            }
             std::string digits = iv.toString(LiteralBase::Decimal, false);
+            if (k660 >= 0 && iv.isSigned() != sgn) {
+                auto iv660 = iv;
+                iv660.setSigned(sgn);
+                digits = iv660.toString(LiteralBase::Decimal, false);
+            }
             auto* c = s.MakeConstant();
             // A SCALAR (1-bit logic) call result encodes as BINARY with a
             // based decompile (1'b1); wider results keep decimal.
@@ -61951,6 +62241,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 c->VpiSize((int32_t)iv.getBitWidth());
                 c->VpiValue((sgn ? "INT:" : "UINT:") + digits);
                 c->VpiConstType(sgn ? vpiIntConst : vpiUIntConst);
+                // § intFoldSharesRetTs660 (TaskFuncEmit.cpp): the kind is
+                // the model's answer
+                if (k660 == 1)
+                    intFoldKnown660().insert(c);
             }
             c->VpiParent(ca);
             // A folded call that returns a[K] of a pattern-initialized local

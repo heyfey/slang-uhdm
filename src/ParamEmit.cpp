@@ -10485,10 +10485,15 @@ enum class ConstCallEnc { Uint, BoolBin, ConcatBin, Int, SelBin };
 // Unknown keeps the arms below (abstention: FK k12, k13, k16, cases kept as
 // residues).  Only for a PREDEFINED-integer return (a logic return is
 // re-encoded UINT by evalFunc's logic_typespec arm, ExprEval.cpp:8955-8988).
-enum class CallKind621 { Pending, Int, Uint, Unknown };
+// NonInt660: § callFoldFlowKind660's kind of a based (hex, octal, binary) or
+// unbased literal argument (a HEX / OCT / BIN constant): not INT, so `+`
+// over it and a non-INT operand is UINT; read bare it is no answer.  Only
+// the seeds of § callFoldFlowKind660 produce it.
+enum class CallKind621 { Pending, Int, Uint, Unknown, NonInt660 };
 
 static std::function<CallKind621(const Expression&)>
-callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
+callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr,
+                 const std::map<const Symbol*, CallKind621>* seeds660 = nullptr) {
     struct St {
         std::map<const Symbol*, std::vector<const Expression*>> stores;
         std::set<const Symbol*> poisoned;
@@ -10555,11 +10560,16 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
             v.visitDefault(r);
         }));
     St* stp = st.get();
-    st->kindOf = [stp](const Expression& e) -> CallKind621 {
+    st->kindOf = [stp, seeds660](const Expression& e) -> CallKind621 {
         auto& se = stripImplicitConv(e);
         auto* st = stp;
         auto& kindOf = stp->kindOf;
         auto rd = [&](const Symbol* sy) {
+            // § callFoldFlowKind660 — a formal the body never writes reads
+            // the kind of the constant evalFunc bound to it
+            if (seeds660 && sy && !st->stores.count(sy) && !st->poisoned.count(sy))
+                if (auto it = seeds660->find(sy); it != seeds660->end())
+                    return it->second;
             if (!sy || sy->kind != SymbolKind::Variable || st->poisoned.count(sy))
                 return CallKind621::Unknown;
             auto it = st->kinds.find(sy);
@@ -10608,7 +10618,12 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
                         auto r = kindOf(bo.right());
                         if (l == CallKind621::Int || r == CallKind621::Int)
                             return CallKind621::Int;
-                        if (l == CallKind621::Uint && r == CallKind621::Uint)
+                        // § callFoldFlowKind660: a HEX / OCT / BIN operand is
+                        // not INT either (golden G g04, g05: UINT)
+                        auto nonInt = [](CallKind621 k) {
+                            return k == CallKind621::Uint || k == CallKind621::NonInt660;
+                        };
+                        if (nonInt(l) && nonInt(r))
                             return CallKind621::Uint;
                         if (l == CallKind621::Pending || r == CallKind621::Pending)
                             return CallKind621::Pending;
@@ -10667,6 +10682,155 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr) {
         auto k = st->kindOf(e);
         return k == CallKind621::Pending ? CallKind621::Unknown : k;
     };
+}
+
+// § callFoldFlowKind660 (r11u660, R11U660_CALLFLOWKIND_OFF; grid
+// tools/probe/r11u660repro/cases/G, cases tests/probe/r11u660repro/cases/G)
+// — THE KIND OF AN ELABORATED CONTINUOUS ASSIGNMENT'S FOLDED CALL IS THE KIND
+// THE VALUE FLOWED WITH THROUGH evalFunc, THE ARGUMENTS' CONSTANTS INCLUDED.
+// writeCont_assign reduces the call through ExprEval::evalFunc
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8885-9010):
+// each formal is bound to the REDUCED ACTUAL (an omitted trailing one to its
+// reduced default) and only a logic_typespec formal re-encodes it, so the
+// body computes with the argument constants' own kinds, and a predefined-
+// integer return hands the result back verbatim (§ constCallValueKind621's
+// expression table: `+` INT when an operand is INT, else UINT; `-` `*` `/`
+// `%` `**` and unary `-` INT; `&` `|` `^` `<<` `>>` `~` UINT).  Golden: an
+// unsized decimal actual is UINT (G g01 `f(1, 3)` UINT:4 against g02
+// `f(-1, 3)` INT:2), a sized decimal INT (g03 `32'd1`, g45 `4'd1`, g06
+// `32'sd1`), a based hex / octal / binary or an unbased literal is not INT
+// (g05 `4'h1` UINT against g45 `4'd1` INT; g04, g34, g35, g36, g23); the
+// same at a generate-scope assignment (g27 `-1` INT, g29 `32'd1` INT against
+// g15 UINT) and for a call without arguments (g47 `return 5 - 3;` INT:2
+// against g46 `return 1 + 3;` UINT:4), where the base wrote INT for every
+// call with arguments, UINT by magnitude without, and UINT at every
+// generate-scope assignment.  A `logic` vector return is re-encoded UINT by
+// evalFunc's logic_typespec arm whatever the flow (g54, g58, g60 against h09
+// `int`), a `bit` vector return keeps the flow (g59 INT).  The answer: 1
+// INT, 0 UINT, -1 no answer (the caller keeps its own rule); the module
+// site writes a UINT answer's value unsigned (g57 `1 << 31`
+// UINT:2147483648).  Abstains (no answer): an actual or a default
+// that reads a name (a parameter: G g07, g08 INT, g42 a package parameter
+// UINT, g41 an override reduced at the definition's value; an enum constant
+// g43; a call g44), a formal that is not of a predefined integer type (a
+// logic formal re-encodes, g24), a formal the body writes (g26), a value
+// whose kind the 621 table does not give (a HEX formal read bare, g32), a
+// subroutine of a class, a return that is not a predefined integer.
+static CallKind621 argKind660(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral: {
+            auto* sy = e.syntax;
+            if (!sy)
+                return CallKind621::Unknown;
+            if (sy->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                return CallKind621::Uint;
+            if (sy->kind != syntax::SyntaxKind::IntegerVectorExpression)
+                return CallKind621::Unknown;
+            auto& iv = sy->as<syntax::IntegerVectorExpressionSyntax>();
+            if (!iv.base)
+                return CallKind621::Unknown;
+            switch (iv.base.numericFlags().base()) {
+                case LiteralBase::Decimal:
+                    // an unsized `'d1` is not measured
+                    return iv.size ? CallKind621::Int : CallKind621::Unknown;
+                case LiteralBase::Hex:
+                case LiteralBase::Octal:
+                case LiteralBase::Binary:
+                    return CallKind621::NonInt660;
+                default:
+                    return CallKind621::Unknown;
+            }
+        }
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+            return CallKind621::NonInt660;
+        case ExpressionKind::UnaryOp: {
+            auto op = e.as<UnaryExpression>().op;
+            if (op == UnaryOperator::Minus)
+                return CallKind621::Int;
+            if (op == UnaryOperator::BitwiseNot)
+                return CallKind621::Uint;
+            return CallKind621::Unknown;
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& bo = e.as<BinaryExpression>();
+            switch (bo.op) {
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                case BinaryOperator::Divide:
+                case BinaryOperator::Mod:
+                case BinaryOperator::Power:
+                    return CallKind621::Int;
+                case BinaryOperator::BinaryAnd:
+                case BinaryOperator::BinaryOr:
+                case BinaryOperator::BinaryXor:
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::LogicalShiftRight:
+                    return CallKind621::Uint;
+                case BinaryOperator::Add: {
+                    auto l = argKind660(bo.left());
+                    auto r = argKind660(bo.right());
+                    if (l == CallKind621::Int || r == CallKind621::Int)
+                        return CallKind621::Int;
+                    auto nonInt = [](CallKind621 k) {
+                        return k == CallKind621::Uint || k == CallKind621::NonInt660;
+                    };
+                    return nonInt(l) && nonInt(r) ? CallKind621::Uint : CallKind621::Unknown;
+                }
+                default:
+                    return CallKind621::Unknown;
+            }
+        }
+        default:
+            return CallKind621::Unknown;
+    }
+}
+
+int callFoldFlowKind660(const CallExpression& call) {
+    if (call.isSystemCall())
+        return -1;
+    auto sp = std::get_if<const SubroutineSymbol*>(&call.subroutine);
+    if (!sp || !*sp)
+        return -1;
+    const SubroutineSymbol& sub = **sp;
+    if (sub.getParentScope() &&
+        sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType)
+        return -1;
+    auto& rty = sub.getReturnType();
+    if (!rty.isPredefinedInteger()) {
+        // a packed vector return: evalFunc's logic_typespec arm re-encodes
+        // the result UINT whatever it flowed as (G g54 `logic [31:0]`, g58
+        // `logic signed [31:0]`, g60 `logic [7:0]` over `a - b`: UINT, against
+        // h09 the `int` return: INT); a `bit` vector is a bit_typespec, not
+        // re-encoded, and keeps the flow (g59 `bit [31:0]`: INT)
+        auto& ct = rty.getCanonicalType();
+        if (!rty.isSimpleBitVector() || rty.isEnum() ||
+            ct.kind == SymbolKind::ScalarType)
+            return -1;
+        if (rty.isFourState())
+            return 0;
+    }
+    std::map<const Symbol*, CallKind621> seeds;
+    auto fs = sub.getArguments();
+    auto as = call.arguments();
+    for (size_t i = 0; i < fs.size(); i++) {
+        if (!fs[i]->getType().isPredefinedInteger())
+            continue;
+        // slang hands an omitted formal its default expression as the actual
+        const Expression* a = i < as.size() ? as[i] : fs[i]->getDefaultValue();
+        if (!a)
+            continue;
+        auto k = argKind660(*a);
+        if (k != CallKind621::Unknown)
+            seeds[fs[i]] = k;
+    }
+    CallKind621 rk = CallKind621::Unknown;
+    (void)callKindModel621(sub, &rk, &seeds);
+    if (rk == CallKind621::Int)
+        return 1;
+    if (rk == CallKind621::Uint)
+        return 0;
+    return -1;
 }
 
 // § enumArrPkgUseAbstain646v (v11u646, R11V646_PKGUSE_OFF; residues

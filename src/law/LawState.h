@@ -2284,4 +2284,15 @@ inline std::set<const void*>& anonEnumTs661v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 660
+// § intFoldSharesRetTs660 (r11u660, R11U660_INTFOLDTS_OFF) — the folded call
+// constants § callFoldFlowKind660 answered INT for (ModuleEmit.cpp, the
+// module-scope and generate-scope sites); the typing of
+// § evalFuncFoldRetTs497 (TaskFuncEmit.cpp) binds their declared typespec
+// without a clone.
+inline std::set<const UHDM::constant*>& intFoldKnown660() {
+    static std::set<const UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
