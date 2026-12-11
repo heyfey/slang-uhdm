@@ -28401,6 +28401,34 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                     ifaceTailDup.find(arrSym.elements[0]);
                                 dit9 != ifaceTailDup.end())
                                 hc->Actual_group(dit9->second);
+                            // § ifaceArrWholeActualBindsElemDup667 (r11u667,
+                            // R11U667_ARRDUPBIND_OFF) — a WHOLE interface
+                            // array handed by its bare name to a child that
+                            // stands in a GENERATE block (`if (1) begin : g
+                            // sub u (.p(a)); end`, a generate-for, nested
+                            // blocks): golden's HighConn binds the first
+                            // element's col-0 duplicate (work@top.a[0] at
+                            // line:N:0), the same object it binds when the
+                            // child stands in the module body.  The body's
+                            // scan registers that duplicate as the tail
+                            // duplicate only for a sibling in the body
+                            // itself; for a child in a generate block the
+                            // array's element loop still mints it
+                            // (§ declIfaceArrayElab613, ifaceArrDup613), and
+                            // the base bound the home element instead
+                            // (uhdm2rtlil iface_array_actual_in_genscope,
+                            // iface_modport_omits_iface_port).  Pairs
+                            // tools/probe/r11u667repro/CLAUSES (grid WA).
+                            // Where no duplicate was minted (613 abstains)
+                            // the home element stays.
+                            else if (auto d667 =
+                                         ifaceArrDup613().find(arrSym.elements[0]);
+                                     d667 != ifaceArrDup613().end() &&
+                                     lawOn(667, "R11U667_ARRDUPBIND_OFF")) {
+                                lawTrace(667, "§ ifaceArrWholeActualBindsElemDup667",
+                                         std::string(hc->VpiFullName()));
+                                hc->Actual_group(d667->second);
+                            }
                             else if (auto eit =
                                          ifaceInstMap.find(arrSym.elements[0]);
                                      eit != ifaceInstMap.end())
@@ -75187,10 +75215,96 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                     }
                     lawTrace(641, "§ ifcTpStructMemberVar641", "abstain net-like package struct " + fullName);
                 }
+        // § ifcStructMemberScanVar667 (r11u667, R11U667_IFSTRUCTVAR_OFF) — an
+        // interface member typed by a NAMED struct (scalar `pk::T x;` or an
+        // unpacked array of it, `pk::T arr [2];`) whose struct the member
+        // scan demotes (a member that is neither logic nor a struct: a
+        // packed array of structs `R [2:0] regTag`, an enum, an int —
+        // structTsIsNetLike false) is a VARIABLE in the elaborated interface,
+        // home view and port view alike: golden writes the struct_var / the
+        // array_var over struct_var a module body writes for the same
+        // declaration (Surelog's elabSignal struct arm,
+        // NetlistElaboration.cpp:2351-2363, is the same code for an interface
+        // instance; golden grid AV k1, k6; uhdm2rtlil
+        // iface_array_member_nested_elem_field: work@top.i.arr and
+        // work@top.d.p.arr array_var).  The interface road wrote every
+        // struct member a struct_net / array_net.  A net-like struct (every
+        // member logic or struct: AV k2 k3 k4) keeps the net; an anonymous
+        // struct (no typedef typespec to scan) abstains; the `var` keyword
+        // changes nothing (AV m7).  emitArrayVar writes the array, as for a
+        // module.
+        const UHDM::typespec* scan667 = nullptr;
+        if (it.sym->kind == SymbolKind::Variable && it.sym->getDeclaredType() &&
+            !it.port && !it.sym->getDeclaredType()->getInitializer()) {
+            const Type* el667 = &it.sym->getDeclaredType()->getType();
+            while (el667->getCanonicalType().kind ==
+                   SymbolKind::FixedSizeUnpackedArrayType)
+                el667 = &el667->getCanonicalType()
+                             .as<FixedSizeUnpackedArrayType>()
+                             .elementType;
+            if (el667->kind == SymbolKind::TypeAlias &&
+                el667->getCanonicalType().isStruct()) {
+                if (auto t667 = pkgTopTypedefTs.find(el667);
+                    t667 != pkgTopTypedefTs.end())
+                    scan667 = t667->second;
+                else if (auto u667 = typedefTs.find(el667); u667 != typedefTs.end())
+                    scan667 = u667->second;
+            }
+        }
+        const bool structVar667 =
+            scan667 && scan667->UhdmType() == UHDM::uhdmstruct_typespec &&
+            !structTsIsNetLike(scan667) && lawOn(667, "R11U667_IFSTRUCTVAR_OFF");
+        if (structVar667) {
+            lawTrace(667, "§ ifcStructMemberScanVar667", fullName);
+            UHDM::variables* v667 = nullptr;
+            if (it.sym->getDeclaredType()->getType().getCanonicalType().kind ==
+                SymbolKind::FixedSizeUnpackedArrayType) {
+                const UHDM::BaseClass* par667v = scan667->VpiParent();
+                v667 = emitArrayVar(*it.sym, name, fullName, iface,
+                                    const_cast<UHDM::typespec*>(scan667));
+                // § ifcStructArrVarTsParentKept667v (v11u667,
+                // R11V667_TSPARENT_OFF) — emitArrayVar parents an element
+                // typespec it is handed at the element struct_var (it takes
+                // it for a per-use clone); the law hands it the SHARED
+                // typedef typespec, so an UNPACKED struct typedef of the
+                // compilation unit (`typedef struct { logic [3:0] sub [2];
+                // logic f; } O;` `O arr [2];`, no aggregate clone) left its
+                // design parent for the struct_var: `struct_typespec 'O'
+                // ^struct_var`, a key neither golden (^design) nor the base
+                // holds (tools/probe/v11u667repro/cases/VU u01 u06 against
+                // the base).  The typedef's own parent is kept.
+                if (scan667->VpiParent() != par667v &&
+                    fixOn(667, "R11V667_TSPARENT_OFF")) {
+                    lawTrace(667, "§ ifcStructArrVarTsParentKept667v", fullName);
+                    const_cast<UHDM::typespec*>(scan667)->VpiParent(
+                        const_cast<UHDM::BaseClass*>(par667v));
+                }
+            }
+            else {
+                auto* sv667 = s.MakeStruct_var();
+                sv667->VpiName(name);
+                sv667->VpiFullName(fullName);
+                sv667->VpiParent(iface);
+                setLoc(sv667, nameSpan(it.sym->location, it.sym->name));
+                sv667->VpiVisibility(1);
+                auto* rt667 = s.MakeRef_typespec();
+                rt667->VpiFullName(fullName);
+                rt667->VpiParent(sv667);
+                rt667->Actual_typespec(const_cast<UHDM::typespec*>(scan667));
+                sv667->Typespec(rt667);
+                v667 = sv667;
+            }
+            if (v667) {
+                netMap[it.sym] = v667;
+                vars->push_back(v667);
+                continue;
+            }
+        }
         // A struct-typed interface member is a struct_net (Nets, wire) in the
         // elab HOME view, its typespec ref sharing the typedef's
         // struct_typespec. PORT views carry it on the modport io_decl instead.
-        if (it.sym->kind == SymbolKind::Variable && it.sym->getDeclaredType() &&
+        if (!structVar667 && it.sym->kind == SymbolKind::Variable &&
+            it.sym->getDeclaredType() &&
             it.sym->getDeclaredType()->getType().getCanonicalType().isStruct()) {
             if (portView)
                 continue;
@@ -75282,7 +75396,8 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 elemNamed = &ua0.elementType;
                 canon = &elemNamed->getCanonicalType();
             }
-            if (!portView && elemNamed && canon->isStruct()) {
+            if (!portView && elemNamed && canon->isStruct() &&
+                !structVar667) {  // § ifcStructMemberScanVar667
                 UHDM::typespec* sts = nullptr;
                 if (auto tt = pkgTopTypedefTs.find(elemNamed);
                     tt != pkgTopTypedefTs.end())
@@ -75375,7 +75490,41 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         // (iface_array_elem_struct_member_elem_field: `wire \f[1].flit`
         // 1 bit where golden's is 32).  Port views and header ports keep the
         // old road.
-        if (!portView && !it.port && it.sym->kind == SymbolKind::Variable &&
+        // § pvVarPackedAggWrap667 (r11u667, R11U667_PVPKAGG_OFF) — the same
+        // packed_array_var in an interface PORT view (`ifc.s p` / `ifc p`
+        // reached through a module's interface port: work@top.u.p.flit), as
+        // golden writes it in the home view: the port view is the same
+        // netlist elaboration of the interface (golden grid PV q1 q2 q4 q7-q14:
+        // a local, $unit or wildcard-imported struct typedef, an enum
+        // typedef, two packed dims, a parameter dim, the interface twice, a
+        // chain of three, an interface array in a generate-for of three).
+        // The base wrote a struct_var over a packed_array_typespec there
+        // (uhdm2rtlil iface_port_member_elem_write).  An EXPLICITLY
+        // package-qualified element (`pk::g_t [1:0] flit`, PV q3) abstains:
+        // golden makes that member a packed_array_net, carried on the
+        // modport io_decl, and no port-view variable at all.
+        // § pvVarQualEnumWrap667v (v11u667, R11V667_PVQUALENUM_OFF) — the
+        // abstention above is golden's for a STRUCT element only: an
+        // explicitly package-qualified ENUM element (`pk::e_t [1:0] v`) is a
+        // packed_array_var over enum_vars in the port view as in the home
+        // view (pair tests/probe/v11u667repro/cases/VP q04 qualified enum
+        // against tools/probe/v11u667repro/cases/VP q01 qualified struct:
+        // golden packed_array_net, no port-view variable).
+        bool qualEnum667v = false;
+        if (portView && it.sym->kind == SymbolKind::Variable &&
+            it.sym->getDeclaredType() && isExplicitPkgQualified(*it.sym)) {
+            const Type* le667v = &it.sym->getDeclaredType()->getType();
+            while (le667v->kind == SymbolKind::PackedArrayType)
+                le667v = &le667v->as<PackedArrayType>().elementType;
+            qualEnum667v = le667v->getCanonicalType().kind == SymbolKind::EnumType &&
+                           fixOn(667, "R11V667_PVQUALENUM_OFF");
+        }
+        const bool pv667 =
+            portView && (!isExplicitPkgQualified(*it.sym) || qualEnum667v) &&
+            it.sym->kind == SymbolKind::Variable && it.sym->getDeclaredType() &&
+            it.sym->getDeclaredType()->getType().kind == SymbolKind::PackedArrayType &&
+            lawOn(667, "R11U667_PVPKAGG_OFF");
+        if ((!portView || pv667) && !it.port && it.sym->kind == SymbolKind::Variable &&
             it.sym->getDeclaredType() &&
             it.sym->getDeclaredType()->getType().kind == SymbolKind::PackedArrayType &&
             // § ifcVarPackedAggWrap523 fences (v11u523, R11V523_VARKW_OFF,
@@ -75413,6 +75562,8 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 typedefTs.erase(key627v);
             if (pav523) {
                 lawTrace(523, "§ ifcVarPackedAggWrap523", fullName);
+                if (pv667)
+                    lawTrace(667, "§ pvVarPackedAggWrap667", fullName);
                 netMap[it.sym] = pav523;
                 vars->push_back(pav523);
                 continue;

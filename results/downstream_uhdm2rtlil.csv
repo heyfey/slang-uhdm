@@ -717,7 +717,7 @@ iface_array_internal_assign,IDENTICAL,OK,OK,2,2,,
 iface_array_member_dyn_field,IDENTICAL,OK,OK,4,4,,
 iface_array_member_elem_select,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_member_logic_elem,IDENTICAL,OK,OK,14,14,,
-iface_array_member_nested_elem_field,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 5 common constant assignments match
+iface_array_member_nested_elem_field,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_member_struct_one,IDENTICAL,OK,OK,3,3,,
 iface_array_modport_drive,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_of_one_port_passthrough,IDENTICAL,NO_GATES,NO_GATES,0,0,,

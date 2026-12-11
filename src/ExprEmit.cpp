@@ -19602,6 +19602,25 @@ static HpRoute157 hpRoute157(const UHDM::BaseClass* parent,
     return r;
 }
 
+// § ifaceMemberVarIdxBound667 — the net map of the member-access emission
+// that hands its path to buildDottedHierPath (the two interface-member arms
+// of emitExpr's MemberAccess case), so the builder can emit a member select's
+// variable index from its expression; null everywhere else (the law
+// abstains).  Set and restored around the call by Netmap667Guard.
+static std::map<const slang::ast::Symbol*, UHDM::BaseClass*>*& dottedNetMap667() {
+    static thread_local std::map<const slang::ast::Symbol*, UHDM::BaseClass*>* v =
+        nullptr;
+    return v;
+}
+struct NetMap667Guard {
+    std::map<const slang::ast::Symbol*, UHDM::BaseClass*>* saved;
+    explicit NetMap667Guard(std::map<const slang::ast::Symbol*, UHDM::BaseClass*>* m)
+        : saved(dottedNetMap667()) {
+        dottedNetMap667() = m;
+    }
+    ~NetMap667Guard() { dottedNetMap667() = saved; }
+};
+
 // A dotted interface-member reference (s.req.adr): hier_path whose ref_obj
 // elements anchor at their own token; the LAST element carries the
 // module-scoped fullname (work@mod.<last>) — Surelog quirk.
@@ -19742,6 +19761,73 @@ UHDM::hier_path* UhdmExporter::buildDottedHierPath(const Expression& expr,
         std::string b0 = parts[0].first.substr(0, parts[0].first.find('['));
         setLoc(hp, SourceRange(st0, st0 + b0.size()));
     }
+    // § ifaceMemberVarIdxBound667 (r11u667, R11U667_IFMEMVARIDX_OFF) — an
+    // RVALUE path through an interface (an instance or an interface port)
+    // whose MEMBER (not the path's base) is selected by an identifier
+    // (`i.arr[s].a`, `p.arr[k].regTag[j].num`, `assign a = i.arr[s].a`):
+    // golden's bit_select is named by the path so far (`i.arr[s]`,
+    // `p.arr[i].regTag[j]`), as the constant-index component above is
+    // (`i.arr[1]`), whatever the identifier is (a variable, a net, a
+    // subroutine argument, a genvar, a parameter); and the index ref_obj of
+    // a variable, a net or a subroutine argument is BOUND (work@top.s, the
+    // loop's int_var, the argument's io_decl), at the hier_path, where a
+    // genvar's and a parameter's stay unbound as the builder writes them.
+    // The builder named the select by its own text (`arr[s]`) and left every
+    // index unbound (uhdm2rtlil iface_array_member_dyn_field,
+    // iface_array_member_nested_elem_field).  The bound index is emitted
+    // from its own expression (the selector whose span starts at the index
+    // text), so it binds as every other read does.  Only the two interface-
+    // member arms of emitExpr's MemberAccess case hand the builder their net
+    // map (dottedNetMap667); other callers keep the base.  Abstains: the
+    // path's BASE component (`man[i].req.lck`, the generate rule above), an
+    // lvalue (golden names an lvalue's member select through the whole path,
+    // `work@top.i.arr[s].a.arr`, residue EX/e8), an index that is not one
+    // identifier (an operation, a second select: the builder sees text
+    // only, residues EX/e4, IV/v12).  Grid tools/probe/r11u667repro/CLAUSES.
+    auto memberVarIdxName667 = [&](size_t compIdx) -> bool {
+        return compIdx != 0 && !genVarBasePath && !selName157 &&
+               dottedNetMap667() && lawOn(667, "R11U667_IFMEMVARIDX_OFF");
+    };
+    auto memberVarIdx667 = [&](slang::SourceLocation idxStart) -> UHDM::ref_obj* {
+        const Expression* selx = nullptr;
+        std::function<void(const Expression&)> find667 = [&](const Expression& x0) {
+            const Expression& x = stripImplicitConv(x0);
+            if (selx)
+                return;
+            if (x.kind == ExpressionKind::MemberAccess)
+                find667(x.as<MemberAccessExpression>().value());
+            else if (x.kind == ExpressionKind::ElementSelect) {
+                auto& es = x.as<ElementSelectExpression>();
+                if (es.selector().sourceRange.start() == idxStart)
+                    selx = &stripImplicitConv(es.selector());
+                else
+                    find667(es.value());
+            }
+        };
+        find667(expr);
+        if (!selx || selx->kind != ExpressionKind::NamedValue)
+            return nullptr;
+        auto sk = selx->as<NamedValueExpression>().symbol.kind;
+        // § ifaceMemberEnumIdxBound667v (v11u667, R11V667_ENUMIDX_OFF) — an
+        // enum constant index (`p.arr[K2].a`) is bound too: golden's index
+        // ref_obj carries vpiActual enum_const K2, where a parameter's stays
+        // unbound (pair tests/probe/v11u667repro/cases/VI i10e enum constant
+        // against i10p parameter, the same module).
+        const bool enum667v =
+            sk == SymbolKind::EnumValue && fixOn(667, "R11V667_ENUMIDX_OFF");
+        if (sk != SymbolKind::Variable && sk != SymbolKind::Net &&
+            sk != SymbolKind::FormalArgument && !enum667v)
+            return nullptr;
+        auto* ix = emitExpr(*selx, hp, prefix, *dottedNetMap667());
+        if (!ix || ix->UhdmType() != UHDM::uhdmref_obj) {
+            lawTrace(667, "§ ifaceMemberVarIdxBound667 abstain-kind");
+            return nullptr;
+        }
+        auto* r = (UHDM::ref_obj*)ix;
+        lawTrace(667, "§ ifaceMemberVarIdxBound667", dotted);
+        r->VpiParent(hp);
+        return r;
+    };
     std::string dottedSoFar;
     for (size_t i = 0; i < parts.size(); i++) {
         auto& [pname, off] = parts[i];
@@ -19789,6 +19875,21 @@ UHDM::hier_path* UhdmExporter::buildDottedHierPath(const Expression& expr,
             bs->VpiFullName(pname);
             bs->VpiParent(hp);
             setLoc(bs, SourceRange(exprStart + off, exprStart + off + base.size()));
+            size_t ioff667 = off + lb + 1;
+            // § ifaceMemberVarIdxBound667 — the select of a MEMBER (not the
+            // base) is named by the path so far, and the index of a
+            // variable, net or argument is bound (the lambdas above).
+            const bool name667 = memberVarIdxName667(i);
+            if (name667)
+                bs->VpiFullName(dottedSoFar);
+            if (auto* ir667 = name667 ? memberVarIdx667(exprStart + ioff667)
+                                      : nullptr) {
+                setLoc(ir667, SourceRange(exprStart + ioff667,
+                                          exprStart + ioff667 + varIdx.size()));
+                bs->VpiIndex(ir667);
+                elems->push_back(bs);
+                continue;
+            }
             auto* ir = s.MakeRef_obj();
             ir->VpiName(varIdx);
             ir->VpiFullName(prefix + "." + varIdx);
@@ -64397,8 +64498,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 if (ebv.kind == ExpressionKind::ArbitrarySymbol ||
                     ebv.kind == ExpressionKind::HierarchicalValue) {
                     std::string dotted = rawText(expr.sourceRange);
-                    if (dotted.find('.') != std::string::npos)
+                    if (dotted.find('.') != std::string::npos) {
+                        NetMap667Guard g667(&netMap);  // § ifaceMemberVarIdxBound667
                         return buildDottedHierPath(expr, dotted, parent, prefix);
+                    }
                 }
             }
             // § ifacePortArrMemberChainPath401 (r11u401,
@@ -64428,6 +64531,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     std::string dotted = rawText(expr.sourceRange);
                     if (dotted.find('.') != std::string::npos) {
                         lawTrace(401, "ifacePortArrMemberChainPath401", dotted);
+                        NetMap667Guard g667(&netMap);  // § ifaceMemberVarIdxBound667
                         return buildDottedHierPath(expr, dotted, parent, prefix);
                     }
                 }

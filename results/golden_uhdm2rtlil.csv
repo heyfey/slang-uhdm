@@ -1403,8 +1403,8 @@ iface_arr_struct_field_partsel,default,CMP_EQUAL,,,equal
 iface_arr_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_arr_struct_whole_field,default,CMP_EQUAL,,,equal
 iface_arr_struct_whole_field,testflags,CMP_EQUAL,,,equal
-iface_array_actual_in_genscope,default,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
-iface_array_actual_in_genscope,testflags,STRICT_NOTEQUAL,differ:actual(1),,differ:actual(1)
+iface_array_actual_in_genscope,default,CMP_EQUAL,,,equal
+iface_array_actual_in_genscope,testflags,CMP_EQUAL,,,equal
 iface_array_count,default,CMP_EQUAL,,,equal
 iface_array_count,testflags,CMP_EQUAL,,,equal
 iface_array_elem_actual_genscope_width,default,CMP_EQUAL,,,equal
@@ -1429,14 +1429,14 @@ iface_array_elem_struct_member_elem_field,default,CMP_EQUAL,,,equal
 iface_array_elem_struct_member_elem_field,testflags,CMP_EQUAL,,,equal
 iface_array_internal_assign,default,CMP_EQUAL,,,equal
 iface_array_internal_assign,testflags,CMP_EQUAL,,,equal
-iface_array_member_dyn_field,default,CMP_NOTEQUAL,decompile:,,
-iface_array_member_dyn_field,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_member_dyn_field,default,CMP_EQUAL,,,equal
+iface_array_member_dyn_field,testflags,CMP_EQUAL,,,equal
 iface_array_member_elem_select,default,CMP_EQUAL,,,equal
 iface_array_member_elem_select,testflags,CMP_EQUAL,,,equal
 iface_array_member_logic_elem,default,CMP_NOTEQUAL,decompile:,,
 iface_array_member_logic_elem,testflags,CMP_NOTEQUAL,decompile:,,
-iface_array_member_nested_elem_field,default,CMP_NOTEQUAL,decompile:,,
-iface_array_member_nested_elem_field,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_member_nested_elem_field,default,CMP_EQUAL,,,equal
+iface_array_member_nested_elem_field,testflags,CMP_EQUAL,,,equal
 iface_array_member_struct_one,default,CMP_EQUAL,,,equal
 iface_array_member_struct_one,testflags,CMP_EQUAL,,,equal
 iface_array_modport_drive,default,CMP_EQUAL,,,equal
@@ -1525,8 +1525,8 @@ iface_modport,default,CMP_EQUAL,,,equal
 iface_modport,testflags,CMP_EQUAL,,,equal
 iface_modport_conn,default,CMP_EQUAL,,,equal
 iface_modport_conn,testflags,CMP_EQUAL,,,equal
-iface_modport_omits_iface_port,default,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
-iface_modport_omits_iface_port,testflags,STRICT_NOTEQUAL,differ:actual(2),,differ:actual(2)
+iface_modport_omits_iface_port,default,CMP_EQUAL,,,equal
+iface_modport_omits_iface_port,testflags,CMP_EQUAL,,,equal
 iface_modport_out,default,CMP_EQUAL,,,equal
 iface_modport_out,testflags,CMP_EQUAL,,,equal
 iface_modport_output_unassigned,default,CMP_EQUAL,,,equal
@@ -1571,8 +1571,8 @@ iface_port_localparam,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_por
 iface_port_localparam,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_port_localparam/dut.sv:28:22: error: top-level module 'iface_port_localparam' has unconnected interface po,,
 iface_port_lowconn_no_stray_wire,default,CMP_EQUAL,,,equal
 iface_port_lowconn_no_stray_wire,testflags,CMP_EQUAL,,,equal
-iface_port_member_elem_write,default,CMP_NOTEQUAL,decompile:,,
-iface_port_member_elem_write,testflags,CMP_NOTEQUAL,decompile:,,
+iface_port_member_elem_write,default,CMP_EQUAL,,,equal
+iface_port_member_elem_write,testflags,CMP_EQUAL,,,equal
 iface_port_method_call_expr,default,CMP_EQUAL,,,equal
 iface_port_method_call_expr,testflags,CMP_EQUAL,,,equal
 iface_port_param_width,default,CMP_EQUAL,,,equal
