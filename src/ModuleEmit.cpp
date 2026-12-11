@@ -12273,8 +12273,22 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                 auto& ea309 = e309->as<InstanceArraySymbol>();
                 e309 = ea309.elements.empty() ? nullptr : ea309.elements[0];
             }
+            // § ifaceArrConnNetMinted674 (r11u674) — an INTERFACE instance
+            // array is a module_instantiation to Surelog's parser as well:
+            // its interface port connected to a bare interface instance of
+            // this body mints the same connection-site net, and the
+            // definition's module_array lists the port with its HighConn
+            // bound to it (golden tools/probe/r11u674repro/cases/A a01
+            // `pif p[2] (t)`, a02 `(.t(t))`; uhdm2rtlil
+            // iface_array_elem_member_named_pattern), where ours minted it
+            // for MODULE arrays only.  A single interface instance mints
+            // none (a03 `pif p (t)`: golden has no net, ours neither).
+            // Switch R11U674_IFARRCONNNET_OFF.
+            static const bool on674ia = lawOn(674, "R11U674_IFARRCONNNET_OFF");
             if (e309 && e309->kind == SymbolKind::Instance &&
-                !useInterfacePath(e309->as<InstanceSymbol>()))
+                (!useInterfacePath(e309->as<InstanceSymbol>()) ||
+                 (on674ia && e309->as<InstanceSymbol>().getDefinition().definitionKind ==
+                                 DefinitionKind::Interface)))
                 child309 = &e309->as<InstanceSymbol>();
         }
         if (!child309)
@@ -14361,6 +14375,19 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             lawTrace(662, "§ modArrUdpShapedNoDefListing662", std::string(arr.name));
         return nullptr;
     }
+    // § ifaceArrUdpShapedNoDefListing674 (r11u674, R11U674_IFARRUDP_OFF) —
+    // the same parse decides for an INTERFACE instance array: a statement
+    // whose instances take two or more purely positional connections is a
+    // udp_instantiation to Surelog's parser and its definition lists no
+    // module_array (golden tools/probe/r11u674repro/cases/A a16 `J j[2] (w,
+    // v)` against a17 `(.x(w), .z(v))`; a11 `pif p[2] (t, w)` against a15
+    // `(.t(t), .u(w))`), where ours listed one for every interface array.
+    // One positional connection stays listed (a01, a05).
+    if (!modElems && useInterfacePath(*rep) && udpShapedInstanceSyntax(arr.getSyntax()) &&
+        lawOn(674, "R11U674_IFARRUDP_OFF")) {
+        lawTrace(674, "§ ifaceArrUdpShapedNoDefListing674", std::string(arr.name));
+        return nullptr;
+    }
     if (!modElems && !useInterfacePath(*rep) && udpFormInstantiation(arr.getSyntax()) &&
         lawOn(662, "R11U662_MODARRUDP_OFF"))
         lawTrace(662, "§ modArrUdpShapedNoDefListing662", "listed " + std::string(arr.name));
@@ -14863,6 +14890,39 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             // but the module_array's broadcast HighConn names the WHOLE
             // actual: Surelog builds it from syntax, before elaboration.
             rsym = ax->getSymbolReference();
+        // § ifaceArrConnNetMinted674: an interface array's interface port
+        // connected to the interface instance that minted a connection-site
+        // net lists its port, the HighConn bound to that net.
+        // § ifaceArrConnWrittenActual674v (v11u674) — only a WRITTEN actual
+        // (ordered, or named with a parenthesized actual) lists the port this
+        // way: an implicit `.t` lists golden's port with no HighConn and a
+        // `.*` golden's one nameless `.*` port (tools/probe/v11u674repro
+        // cases W w06, w07 against w08), where ours bound a HighConn to the
+        // net another instance minted.  Those keep the base's listing.
+        // Switch R11V674_IFARRWRITTEN_OFF.
+        else if (conn->port.kind == SymbolKind::InterfacePort &&
+                 lawOn(674, "R11U674_IFARRCONNNET_OFF") &&
+                 (orderedA || !fixOn(674, "R11V674_IFARRWRITTEN_OFF") ||
+                  [&]() {
+                      auto* npc674 = findConnSyntax(*rep, conn->port.name);
+                      return npc674 && npc674->expr;
+                  }()))
+            if (auto ic674 = conn->getIfaceConn().first;
+                ic674 && (ifaceConnNet.count(ic674) ||
+                          // a slice of a whole interface array names the
+                          // array (§ ifaceArrSliceElemName309's net)
+                          [&]() {
+                              while (ic674->getParentScope() &&
+                                     ic674->getParentScope()->asSymbol().kind ==
+                                         SymbolKind::InstanceArray)
+                                  ic674 = &ic674->getParentScope()->asSymbol();
+                              return ifaceConnNet.count(ic674) > 0;
+                          }())) {
+                rsym = ic674;
+                lawTrace(674, "§ ifaceArrConnNetMinted674",
+                         prefix + "." + std::string(arr.name) + "." +
+                             std::string(ic674->name));
+            }
         auto* npcA = findConnSyntax(*rep, conn->port.name);
         // § arrayBcastConcatActual420 (r11u420) — A MODULE ARRAY'S
         // BROADCAST CONNECTION WRITTEN AS A CONCATENATION KEEPS IT.  Surelog

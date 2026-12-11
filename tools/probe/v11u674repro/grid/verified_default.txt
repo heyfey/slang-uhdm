@@ -1,0 +1,87 @@
+L_a01_connection_forms_and_sizes P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=873 gp=930
+L_a02_mixed_ports_and_parameters P=[CMP_FAIL] N=[STRICT_EQUAL 417 objects] pn=DIFF gn=136 gp=228
+L_a03_positional_net_connections P=[CMP_FAIL] N=[STRICT_EQUAL 791 objects] pn=DIFF gn=14 gp=361
+L_a04_in_generate_and_child_twice P=[CMP_FAIL] N=[STRICT_NOTEQUAL line] pn=DIFF gn=316 gp=335
+L_a05_module_array_control P=[STRICT_EQUAL 160 objects] N=[STRICT_EQUAL 160 objects] pn=SAME gn=60 gp=60
+L_k01_generate_if_function_task_foreach P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=88 gp=90
+L_k02_nested_generate_and_two_dims P=[STRICT_EQUAL 494 objects] N=[STRICT_EQUAL 494 objects] pn=SAME gn=0 gp=0
+L_k03_import_forms P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=343 gp=343
+L_k04_index_expression_kinds P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=114 gp=114
+L_k05_other_processes_and_module_scope_control P=[CMP_FAIL] N=[STRICT_EQUAL 400 objects] pn=DIFF gn=6 gp=14
+L_k06_child_twice_and_generate_of_three P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=112 gp=112
+M_m01_twice P=[CMP_FAIL] N=[STRICT_EQUAL 250 objects] pn=DIFF gn=100 gp=133
+M_m02_single_then_arr P=[CMP_FAIL] N=[STRICT_EQUAL 209 objects] pn=DIFF gn=82 gp=95
+M_m03_chain3 P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=328 gp=376
+M_m04_genfor3 P=[STRICT_NOTEQUAL line] N=[STRICT_NOTEQUAL line] pn=SAME gn=284 gp=284
+M_m05_parent_array P=[CMP_FAIL] N=[STRICT_EQUAL 291 objects] pn=DIFF gn=170 gp=190
+M_m06_modport_port P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=127 gp=147
+M_m07_plain_port_ctrl P=[CMP_FAIL] N=[STRICT_EQUAL 157 objects] pn=DIFF gn=74 gp=94
+M_m08_dotted_modport_actual P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=127 gp=127
+M_m09_two_dim P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=1018 gp=1038
+M_m10aa_port_iface_actual_aa P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=172 gp=183
+M_m10_port_iface_actual P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=172 gp=183
+M_m10zz_port_iface_actual_zz P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=162 gp=173
+M_m11_genif P=[STRICT_NOTEQUAL line] N=[STRICT_NOTEQUAL line] pn=SAME gn=110 gp=110
+M_m12_arr_elem_actual P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=123 gp=123
+M_m13_named_param P=[CMP_FAIL] N=[STRICT_EQUAL 168 objects] pn=DIFF gn=98 gp=118
+M_m15_passthrough_two_parents P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=306 gp=317
+Q_q01_two_levels P=[CMP_FAIL] N=[STRICT_EQUAL 394 objects] pn=DIFF gn=4 gp=44
+Q_q02_three_levels P=[CMP_FAIL] N=[STRICT_EQUAL 493 objects] pn=DIFF gn=4 gp=62
+Q_q03_two_levels_import P=[STRICT_EQUAL 469 objects] N=[STRICT_EQUAL 469 objects] pn=SAME gn=49 gp=49
+Q_q04_two_levels_module P=[STRICT_NOTEQUAL fullname] N=[STRICT_EQUAL 231 objects] pn=DIFF gn=0 gp=12
+Q_q05_partsel_in_idx P=[STRICT_NOTEQUAL fullname] N=[STRICT_EQUAL 166 objects] pn=DIFF gn=0 gp=18
+Q_q06_partsel_const_in_idx_cont P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=26 gp=34
+Q_q07_if_cond_sel P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=36 gp=36
+Q_q08_two_levels_imported_inner_pkg P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=94 gp=94
+R_r01_if_cond P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=12 gp=12
+R_r02_case_cond P=[CMP_FAIL] N=[STRICT_EQUAL 249 objects] pn=DIFF gn=0 gp=6
+R_r03_return_val P=[CMP_FAIL] N=[STRICT_EQUAL 243 objects] pn=DIFF gn=0 gp=6
+R_r04_func_arg P=[CMP_FAIL] N=[STRICT_EQUAL 265 objects] pn=DIFF gn=0 gp=6
+R_r05_task_arg P=[CMP_FAIL] N=[STRICT_EQUAL 263 objects] pn=DIFF gn=0 gp=6
+R_r06_nonblocking P=[CMP_FAIL] N=[STRICT_EQUAL 233 objects] pn=DIFF gn=0 gp=6
+R_r07_compound P=[CMP_FAIL] N=[STRICT_EQUAL 229 objects] pn=DIFF gn=0 gp=6
+R_r08_mixed_index P=[CMP_FAIL] N=[STRICT_EQUAL 237 objects] pn=DIFF gn=0 gp=6
+R_r09_nested_gen P=[CMP_FAIL] N=[STRICT_EQUAL 242 objects] pn=DIFF gn=0 gp=8
+R_r10_interface_gen P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=131 gp=135
+R_r11_initial_auto P=[CMP_FAIL] N=[STRICT_EQUAL 172 objects] pn=DIFF gn=0 gp=4
+R_r12_fork_local P=[CMP_FAIL] N=[STRICT_EQUAL 169 objects] pn=DIFF gn=0 gp=4
+R_r13_gen_case P=[CMP_FAIL] N=[STRICT_EQUAL 167 objects] pn=DIFF gn=0 gp=2
+R_r14_child_twice P=[CMP_FAIL] N=[STRICT_EQUAL 451 objects] pn=DIFF gn=94 gp=106
+R_r15_unsized_lit P=[CMP_FAIL] N=[STRICT_EQUAL 237 objects] pn=DIFF gn=0 gp=6
+R_r16_module_scope_if P=[STRICT_EQUAL 151 objects] N=[STRICT_EQUAL 151 objects] pn=SAME gn=2 gp=2
+R_r17_shadow P=[CMP_FAIL] N=[STRICT_EQUAL 254 objects] pn=DIFF gn=0 gp=6
+R_r18_ternary P=[STRICT_NOTEQUAL fullname] N=[STRICT_NOTEQUAL fullname] pn=SAME gn=12 gp=12
+R_r19_while_local P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=4 gp=10
+R_r20_static_func_mod P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=9 gp=9
+R_r21_pkg_ctrl P=[CMP_FAIL] N=[STRICT_EQUAL 229 objects] pn=DIFF gn=0 gp=6
+R_r22_module_localparam P=[STRICT_EQUAL 235 objects] N=[STRICT_EQUAL 235 objects] pn=SAME gn=0 gp=0
+R_r23_unit_param P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=205 gp=205
+U_u01_range_name P=[CMP_FAIL] N=[STRICT_EQUAL 219 objects] pn=DIFF gn=0 gp=61
+U_u02_range_name_named P=[STRICT_EQUAL 229 objects] N=[STRICT_EQUAL 229 objects] pn=SAME gn=0 gp=0
+U_u03_param_two_pos P=[CMP_FAIL] N=[STRICT_EQUAL 221 objects] pn=DIFF gn=0 gp=71
+U_u04_param_two_named P=[STRICT_EQUAL 233 objects] N=[STRICT_EQUAL 233 objects] pn=SAME gn=0 gp=0
+U_u05_empty_pos P=[STRICT_EQUAL 229 objects] N=[STRICT_EQUAL 229 objects] pn=SAME gn=0 gp=0
+U_u06_consts P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=20 gp=20
+U_u07_exprs P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=42 gp=42
+U_u08_three_pos P=[CMP_FAIL] N=[STRICT_EQUAL 241 objects] pn=DIFF gn=0 gp=83
+U_u09_modarr_two_pos P=[STRICT_EQUAL 240 objects] N=[STRICT_EQUAL 240 objects] pn=SAME gn=4 gp=4
+U_u10_in_gen P=[STRICT_EQUAL 358 objects] N=[STRICT_EQUAL 358 objects] pn=SAME gn=4 gp=4
+U_u11_in_gen_named P=[STRICT_EQUAL 370 objects] N=[STRICT_EQUAL 370 objects] pn=SAME gn=4 gp=4
+U_u12_net_then_iface P=[CMP_FAIL] N=[STRICT_EQUAL 170 objects] pn=DIFF gn=114 gp=173
+U_u13_net_then_iface_named P=[CMP_FAIL] N=[STRICT_EQUAL 183 objects] pn=DIFF gn=114 gp=134
+U_u14_one_pos_second_unconnected P=[STRICT_EQUAL 229 objects] N=[STRICT_EQUAL 229 objects] pn=SAME gn=0 gp=0
+U_u15_size_vs_range_one_pos P=[STRICT_EQUAL 225 objects] N=[STRICT_EQUAL 225 objects] pn=SAME gn=0 gp=0
+U_u16_named_param_two_pos P=[STRICT_EQUAL 275 objects] N=[STRICT_EQUAL 275 objects] pn=SAME gn=0 gp=0
+U_u17_two_param_two_pos P=[CMP_FAIL] N=[STRICT_EQUAL 263 objects] pn=DIFF gn=0 gp=71
+U_u18_three_param_two_pos P=[STRICT_EQUAL 275 objects] N=[STRICT_EQUAL 275 objects] pn=SAME gn=0 gp=0
+U_u19_two_param_one_pos P=[STRICT_EQUAL 271 objects] N=[STRICT_EQUAL 271 objects] pn=SAME gn=0 gp=0
+U_u20_named_param_two_pos_w P=[STRICT_EQUAL 233 objects] N=[STRICT_EQUAL 233 objects] pn=SAME gn=0 gp=0
+W_w01_modarr_wild P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=122 gp=122
+W_w02_ifarr_wild P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=100 gp=100
+W_w03_ifarr_wild_net P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=17 gp=17
+W_w04_modarr_wild_net P=[CMP_FAIL] N=[CMP_FAIL] pn=SAME gn=17 gp=17
+W_w05_ifarr_wild_plus_named P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=100 gp=120
+W_w06_ifarr_implicit_named_after P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=95 gp=115
+W_w07_ifarr_wild_after P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=104 gp=124
+W_w08_ifarr_named_after P=[CMP_FAIL] N=[STRICT_EQUAL 187 objects] pn=DIFF gn=90 gp=123
+W_w09_ifarr_wild_before P=[CMP_FAIL] N=[CMP_FAIL] pn=DIFF gn=104 gp=124

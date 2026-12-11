@@ -1209,8 +1209,8 @@ genscope_comb_arrays,default,CMP_NOTEQUAL,decompile:,,
 genscope_comb_arrays,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_comb_automatic_local,default,CMP_EQUAL,,,equal
 genscope_comb_automatic_local,testflags,CMP_EQUAL,,,equal
-genscope_comb_local_thread,default,CMP_NOTEQUAL,decompile:,,
-genscope_comb_local_thread,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_comb_local_thread,default,CMP_EQUAL,,,equal
+genscope_comb_local_thread,testflags,CMP_EQUAL,,,equal
 genscope_cond_fold_runtime_arm,default,CMP_EQUAL,,,equal
 genscope_cond_fold_runtime_arm,testflags,CMP_EQUAL,,,equal
 genscope_cont_elem_write_not_mem,default,CMP_EQUAL,,,equal
@@ -1257,8 +1257,8 @@ genscope_packed_elem_range_port_actual,default,CMP_EQUAL,,,equal
 genscope_packed_elem_range_port_actual,testflags,CMP_EQUAL,,,equal
 genscope_param_table,default,CMP_EQUAL,,,equal
 genscope_param_table,testflags,CMP_EQUAL,,,equal
-genscope_parent_local_inplace_slice,default,CMP_NOTEQUAL,decompile:,,
-genscope_parent_local_inplace_slice,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_parent_local_inplace_slice,default,CMP_EQUAL,,,equal
+genscope_parent_local_inplace_slice,testflags,CMP_EQUAL,,,equal
 genscope_reg_decl_init,default,CMP_EQUAL,,,equal
 genscope_reg_decl_init,testflags,CMP_EQUAL,,,equal
 genscope_reg_init,default,CMP_EQUAL,,,equal
@@ -1417,8 +1417,8 @@ iface_array_elem_member_bit_write_genscope,default,SLANG_REJECT,third_party/uhdm
 iface_array_elem_member_bit_write_genscope,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_array_elem_member_bit_write_genscope/dut.sv:27:31: error: top-level module 'top' has unconnected interface,,
 iface_array_elem_member_elem_write,default,CMP_EQUAL,,,equal
 iface_array_elem_member_elem_write,testflags,CMP_EQUAL,,,equal
-iface_array_elem_member_named_pattern,default,CMP_NOTEQUAL,decompile:,,
-iface_array_elem_member_named_pattern,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_elem_member_named_pattern,default,CMP_EQUAL,,,equal
+iface_array_elem_member_named_pattern,testflags,CMP_EQUAL,,,equal
 iface_array_elem_member_partsel,default,CMP_EQUAL,,,equal
 iface_array_elem_member_partsel,testflags,CMP_EQUAL,,,equal
 iface_array_elem_member_select,default,CMP_EQUAL,,,equal

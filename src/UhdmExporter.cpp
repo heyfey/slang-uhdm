@@ -24428,8 +24428,17 @@ UHDM::design* UhdmExporter::exportDesign() {
         std::vector<UHDM::ref_obj*> refs554;
         std::set<const UHDM::BaseClass*> opnd554;
         std::set<const UHDM::BaseClass*> held554;
+        // § pkgParamSelIdxSelComputedName674: the select objects of the
+        // same index chains (see after the reference loop below)
+        std::vector<UHDM::BaseClass*> sels674;
+        const bool selName674 = lawOn(674, "R11U674_PKGSELSELNAME_OFF");
         for (auto& kv554 : s.AllObjects()) {
             auto* o554 = (UHDM::BaseClass*)kv554.first;
+            if (selName674 && o554 &&
+                (o554->UhdmType() == UHDM::uhdmbit_select ||
+                 o554->UhdmType() == UHDM::uhdmpart_select ||
+                 o554->UhdmType() == UHDM::uhdmindexed_part_select))
+                sels674.push_back(o554);
             if (o554 && o554->UhdmType() == UHDM::uhdmref_obj)
                 refs554.push_back((UHDM::ref_obj*)o554);
             else if (o554 && o554->UhdmType() == UHDM::uhdmoperation)
@@ -24536,6 +24545,62 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
             if (!hit554 || !pkg554)
                 continue;
+            // § pkgSelIdxProcLocalUnboundGen674 (r11u674) — a reference in
+            // an index of a select of a WRITTEN package-qualified parameter
+            // that golden parents at the parameter (the chain just walked)
+            // does not see the procedural scopes it is written in: in an
+            // elaborated generate scope golden leaves it UNBOUND when it
+            // names a for-loop variable, a statement-block local (named or
+            // unnamed block) or a subroutine local or formal, where ours
+            // bound the declaration (uhdm2rtlil genscope_comb_local_thread,
+            // genscope_parent_local_inplace_slice: `pkg::TBL[s[k*4 +: 4]]`).
+            // A name declared in the generate scope or the module (a net, a
+            // variable, a port) stays bound (golden binds it).  Measured on
+            // tools/probe/r11u674repro/cases/K (k07/k15 the written
+            // qualifier, k07/k06 the operand role (§ 554's), k20/k31 the
+            // declaration's scope, k12/k35 the generate scope); in a module
+            // scope golden binds an implicit net it mints in the module
+            // (k08, k35, k26: abstention, residue).  The binding comes from
+            // the elaboration's late binding, which climbs the select's
+            // parent chain (parameter, package) and never meets the
+            // procedural scope (Surelog CompileHelper::bindVariable,
+            // CompileExpression.cpp; UhdmWriter lateBinding).  Switch
+            // R11U674_PKGSELLOCAL_OFF.
+            if (const UHDM::any* a674 = r554->Actual_group();
+                a674 && lawOn(674, "R11U674_PKGSELLOCAL_OFF")) {
+                auto at674 = a674->UhdmType();
+                bool decl674 = at674 == UHDM::uhdmio_decl ||
+                               any_cast<UHDM::variables*>((UHDM::any*)a674);
+                bool proc674 = false;
+                int where674 = 0;  // 1 generate scope, 2 other instance
+                for (const UHDM::BaseClass* q674 = decl674 ? a674->VpiParent() : nullptr;
+                     q674; q674 = q674->VpiParent()) {
+                    auto qt674 = q674->UhdmType();
+                    if (qt674 == UHDM::uhdmbegin || qt674 == UHDM::uhdmnamed_begin ||
+                        qt674 == UHDM::uhdmfor_stmt || qt674 == UHDM::uhdmforeach_stmt ||
+                        qt674 == UHDM::uhdmfork_stmt || qt674 == UHDM::uhdmnamed_fork ||
+                        qt674 == UHDM::uhdmfunction || qt674 == UHDM::uhdmtask)
+                        proc674 = true;
+                    if (qt674 == UHDM::uhdmgen_scope) {
+                        where674 = 1;
+                        break;
+                    }
+                    if (qt674 == UHDM::uhdmmodule_inst || qt674 == UHDM::uhdminterface_inst ||
+                        qt674 == UHDM::uhdmprogram || qt674 == UHDM::uhdmpackage ||
+                        qt674 == UHDM::uhdmclass_defn || qt674 == UHDM::uhdmdesign) {
+                        where674 = 2;
+                        break;
+                    }
+                }
+                if (proc674 && where674 == 1) {
+                    lawTrace(674, "§ pkgSelIdxProcLocalUnboundGen674",
+                             std::string(r554->VpiName()));
+                    r554->Actual_group(nullptr);
+                }
+                else if (proc674)
+                    lawTrace(674, "§ pkgSelIdxProcLocalUnboundGen674",
+                             "abstain module scope " + std::string(r554->VpiName()));
+            }
             std::string full554;
             for (size_t i554 = nm554.size(); i554-- > 0;) {
                 full554 += nm554[i554];
@@ -24546,6 +24611,98 @@ UHDM::design* UhdmExporter::exportDesign() {
                 lawTrace(554, "§ pkgParamSelIdxComputedName554",
                          std::string(r554->VpiFullName()) + " -> " + full554);
                 r554->VpiFullName(full554);
+            }
+        }
+        // § pkgParamSelIdxSelComputedName674 (r11u674) — the SELECT objects
+        // of those index chains are named the same way: a bit select, part
+        // select or indexed part select inside an index of a package
+        // parameter's select that golden parents at the parameter stores no
+        // name and UHDM's ComputeFullName names it from its parent chain
+        // (`tp::TBL[s[k*4 +: 4]]`: golden `tp::TBL::tp::TBL::s`), where ours
+        // stored the dotted scope name (`work@top.g[0].TBL.s`, in a generate
+        // scope; `work@top.TBL.s` for a bit select in a module).  The same
+        // roles as § pkgParamSelIdxComputedName554 (held, not an operand);
+        // the outermost select itself (parented at the parameter) keeps its
+        // stored name.  Grid tools/probe/r11u674repro/cases/K (k10/k16 part
+        // select, k33/k34 bit select, k01 indexed part select; k06 operand
+        // keeps the dotted name).  Switch R11U674_PKGSELSELNAME_OFF.
+        if (selName674 && lawOn(608, "R11U608_PKGSELORDER_OFF"))
+            std::stable_sort(sels674.begin(), sels674.end(), idLess608);
+        for (auto* x674 : sels674) {
+            std::vector<std::string> nm674{std::string(x674->VpiName())};
+            const UHDM::BaseClass* child674 = x674;
+            const UHDM::BaseClass* p674 = x674->VpiParent();
+            bool hit674 = false, sel674 = false, pkg674 = false;
+            if (x674->VpiName().empty())
+                continue;
+            for (int g674 = 0; p674 && g674 < 32; ++g674) {
+                auto t674 = p674->UhdmType();
+                if (t674 == UHDM::uhdmparameter) {
+                    hit674 = sel674 && !opnd554.count(child674) &&
+                             (!holder554 || held554.count(child674));
+                    for (const UHDM::BaseClass* q674 = p674; hit674 && q674;
+                         q674 = q674->VpiParent()) {
+                        auto qt674 = q674->UhdmType();
+                        if (qt674 == UHDM::uhdmdesign)
+                            break;
+                        if (qt674 == UHDM::uhdmpackage)
+                            pkg674 = true;
+                        std::string_view qn674 = q674->VpiName().empty()
+                                                     ? q674->VpiDefName()
+                                                     : q674->VpiName();
+                        if (!qn674.empty())
+                            nm674.push_back(std::string(qn674));
+                    }
+                    break;
+                }
+                bool isSel674 = t674 == UHDM::uhdmbit_select ||
+                                t674 == UHDM::uhdmpart_select ||
+                                t674 == UHDM::uhdmindexed_part_select;
+                if (!isSel674 && t674 != UHDM::uhdmoperation)
+                    break;
+                sel674 = sel674 || isSel674;
+                bool skip674 = child674->UhdmType() == UHDM::uhdmref_obj &&
+                               (t674 == UHDM::uhdmbit_select ||
+                                t674 == UHDM::uhdmindexed_part_select);
+                if (!skip674 && !p674->VpiName().empty())
+                    nm674.push_back(std::string(p674->VpiName()));
+                child674 = p674;
+                p674 = p674->VpiParent();
+            }
+            if (!hit674 || !pkg674)
+                continue;
+            std::string full674;
+            for (size_t i674 = nm674.size(); i674-- > 0;) {
+                full674 += nm674[i674];
+                if (i674)
+                    full674 += "::";
+            }
+            std::string old674;
+            switch (x674->UhdmType()) {
+                case UHDM::uhdmbit_select:
+                    old674 = std::string(((UHDM::bit_select*)x674)->VpiFullName());
+                    break;
+                case UHDM::uhdmpart_select:
+                    old674 = std::string(((UHDM::part_select*)x674)->VpiFullName());
+                    break;
+                default:
+                    old674 = std::string(((UHDM::indexed_part_select*)x674)->VpiFullName());
+                    break;
+            }
+            if (full674 != old674) {
+                lawTrace(674, "§ pkgParamSelIdxSelComputedName674",
+                         old674 + " -> " + full674);
+                switch (x674->UhdmType()) {
+                    case UHDM::uhdmbit_select:
+                        ((UHDM::bit_select*)x674)->VpiFullName(full674);
+                        break;
+                    case UHDM::uhdmpart_select:
+                        ((UHDM::part_select*)x674)->VpiFullName(full674);
+                        break;
+                    default:
+                        ((UHDM::indexed_part_select*)x674)->VpiFullName(full674);
+                        break;
+                }
             }
         }
     }
