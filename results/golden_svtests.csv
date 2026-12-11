@@ -339,7 +339,7 @@ chapter-20/20.10--error.sv,EQUAL,,equal
 chapter-20/20.10--fatal.sv,EQUAL,,equal
 chapter-20/20.10--info.sv,EQUAL,,equal
 chapter-20/20.10--warning.sv,EQUAL,,equal
-chapter-20/20.14--coverage.sv,DIFFERENT,decompile:,
+chapter-20/20.14--coverage.sv,EQUAL,,equal
 chapter-20/20.15--dist_chi_square.sv,EQUAL,,equal
 chapter-20/20.15--dist_erlang.sv,EQUAL,,equal
 chapter-20/20.15--dist_exponential.sv,EQUAL,,equal
@@ -611,7 +611,7 @@ chapter-6/6.20.5--specparam_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.20.5--
 chapter-6/6.20.6--const.sv,EQUAL,,equal
 chapter-6/6.23--localparam_type_decl.sv,EQUAL,,equal
 chapter-6/6.23--type_op.sv,EQUAL,,equal
-chapter-6/6.23--type_op_compare.sv,DIFFERENT,decompile:,
+chapter-6/6.23--type_op_compare.sv,EQUAL,,equal
 chapter-6/6.24.1--cast_op.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_fn.sv,EQUAL,,equal
 chapter-6/6.24.2--cast_task.sv,EQUAL,,equal

@@ -3287,8 +3287,8 @@ void_func_body_case_on_formal,default,CMP_EQUAL,,,equal
 void_func_body_case_on_formal,testflags,CMP_EQUAL,,,equal
 void_func_body_local,default,CMP_EQUAL,,,equal
 void_func_body_local,testflags,CMP_EQUAL,,,equal
-void_func_call_in_case_arm,default,CMP_NOTEQUAL,decompile:,,
-void_func_call_in_case_arm,testflags,CMP_NOTEQUAL,decompile:,,
+void_func_call_in_case_arm,default,CMP_EQUAL,,,equal
+void_func_call_in_case_arm,testflags,CMP_EQUAL,,,equal
 void_func_local_array_elem_write,default,CMP_EQUAL,,,equal
 void_func_local_array_elem_write,testflags,CMP_EQUAL,,,equal
 void_func_local_loop_ssa,default,CMP_EQUAL,,,equal

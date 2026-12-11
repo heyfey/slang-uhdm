@@ -1,0 +1,44 @@
+# Clause table of pass 673 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+unitStmtCallArgBinds673 | B | a reference in an argument of a subroutine call written as a STATEMENT in a $unit subroutine binds; the same call in expression position stays bare | tests/probe/r11u673repro/cases/N/n10 | tests/probe/r11u673repro/cases/N/n34
+unitStmtCallArgBinds673 | B | named and positional arguments alike, output and input formals alike | tests/probe/r11u673repro/cases/N/n01 | tests/probe/r11u673repro/cases/N/n05
+unitStmtCallArgBinds673 | B | a call in a for body or a case item stays bare (ctrlBodyDepth28 > 0); in an if / else body it binds | tests/probe/r11u673repro/cases/N/n11 | tests/probe/r11u673repro/cases/N/n12
+unitStmtCallArgBinds673 | B | a case item body stays bare | tests/probe/r11u673repro/cases/N/n19 | tests/probe/r11u673repro/cases/N/n30
+unitStmtCallArgBinds673 | B | a named-block local stays bare, an unnamed-block local binds (evCtrlBindSym108) | tests/probe/r11u673repro/cases/N/n22 | tests/probe/r11u673repro/cases/N/n23
+unitStmtCallArgBinds673 | B | a $unit variable as argument stays bare (evCtrlBindSym108) | tests/probe/r11u673repro/cases/N/n28 | tests/probe/r11u673repro/cases/N/n10
+unitStmtCallArgBinds673 | B | a cast operand stays bare (castOperandDepth161v) | tests/probe/r11u673repro/cases/N/n27 | tests/probe/r11u673repro/cases/N/n10
+unitStmtCallArgBinds673 | B | a reference under a plain concatenation stays bare, under a replication it binds (unitCondUnderConcat542v) | tests/probe/r11u673repro/cases/N/n37 | tests/probe/r11u673repro/cases/N/n38
+unitStmtCallArgBinds673 | B | a reference in an indexed part-select's base stays bare, in a bit-select index it binds (ipsOp594v) | tests/probe/r11u673repro/cases/N/n35 | tests/probe/r11u673repro/cases/N/n25
+unitStmtCallArgBinds673 | B | through an operation and a nested call's argument the walk binds | tests/probe/r11u673repro/cases/N/n15 | tests/probe/r11u673repro/cases/N/n18
+formalPkdElemTopTwin673 | B | the element of a packed-array FORMAL over a PACKAGE typedef binds the typedef's elaborated twin, a $unit typedef has none (restated by the verifier: the predicate reads no scalar formal; a scalar formal only relocates the twin, v01, and without one the twin sits at the declaration and reads equal either way, v02) | tests/probe/r11u673repro/cases/V/v01 | tests/probe/v11u673repro/cases/W/w01
+formalPkdElemTopTwin673 | B | a $unit or module typedef has no twin: the element keeps the typedef | tests/probe/r11u673repro/cases/V/v17 | tests/probe/r11u673repro/cases/V/v03
+formalPkdElemTopTwin673 | B | a subroutine in the typedef's OWN package keeps the def object; one in an importing package takes the twin | tests/probe/r11u673repro/cases/V/v09 | tests/probe/r11u673repro/cases/V/v08
+formalPkdElemTopTwin673 | B | an enum typedef as a struct typedef | tests/probe/r11u673repro/cases/V/v11 | tests/probe/r11u673repro/cases/V/v02
+formalPkdElemTopTwin673 | A | a package-qualified element type (p::S [1:0]): golden's packed_array_typespec is unlocated, not reproduced | tools/probe/r11u673repro/cases/V/v06 | tools/probe/r11u673repro/cases/V/v07
+formalPkdElemTopTwin673 | A | a packed-array LOCAL of the subroutine over the typedef: first divergence elsewhere (struct_var against logic_var) | tools/probe/r11u673repro/cases/V/v26 | tools/probe/r11u673repro/cases/V/v14
+formalPkdElemTopTwin673 | A | a return type, a two-dimensional packed formal, a typedef of the typedef, a formal in a generate block, a packed and unpacked formal: other first divergences | tools/probe/r11u673repro/cases/V/v13 | tools/probe/r11u673repro/cases/V/v15
+formalPkdElemTopTwin673 | A | (continued) | tools/probe/r11u673repro/cases/V/v16 | tools/probe/r11u673repro/cases/V/v22
+formalPkdElemTopTwin673 | A | (continued) | tools/probe/r11u673repro/cases/V/v24
+typeOpOperation673 | B | a type operator operand is operation vpiTypeOp at the type(...) span; a written keyword or integer type gives a ref_typespec to a fresh typespec at the inner type's span; a type parameter gives no operand | tests/probe/r11u673repro/cases/T/t11 | tests/probe/r11u673repro/cases/T/t10
+typeOpOperation673 | B | a typedef name (module or package) binds the typedef's typespec (narrowed by the verifier: a typedef declared over a NAME, and a module typedef named in a generate block's definition copy, give no operand: § typeOpNamedTypedef673v, § typeOpGenModTypedef673v) | tests/probe/r11u673repro/cases/T/t14 | tests/probe/r11u673repro/cases/T/t19
+typeOpOperation673 | B | a package-scoped typedef name | tests/probe/r11u673repro/cases/T/t15 | tests/probe/r11u673repro/cases/T/t41
+typeOpOperation673 | B | signing and ranges of the written type are kept | tests/probe/r11u673repro/cases/T/t18 | tests/probe/r11u673repro/cases/T/t13
+typeOpOperation673 | B | an unsized integer literal gives an unsigned int_typespec, a real literal a real_typespec, both at the type(...) span; an operation gives no operand | tests/probe/r11u673repro/cases/T/t28 | tests/probe/r11u673repro/cases/T/t21
+typeOpOperation673 | B | a select gives no operand | tests/probe/r11u673repro/cases/T/t22 | tests/probe/r11u673repro/cases/T/t11
+typeOpOperation673 | B | a type operator case item is parented at the enclosing scope; a constant item stays at the case_item | tests/probe/r11u673repro/cases/T/t40 | tests/probe/r11u673repro/cases/T/t52
+typeOpOperation673 | A | the name of a variable or net: golden binds the declaration's typespec when it has a keyword type, none for a typedef-typed one; the law abstains (base's ref_obj) | tools/probe/r11u673repro/cases/T/t16 | tools/probe/r11u673repro/cases/T/t24
+typeOpOperation673 | A | (continued: variable, typedef-typed variable, parameter) | tools/probe/r11u673repro/cases/T/t29 | tools/probe/r11u673repro/cases/T/t27
+typeOpOperation673 | A | (continued) | tools/probe/r11u673repro/cases/T/t23 | tools/probe/r11u673repro/cases/T/t45
+typeOpOperation673 | A | a type operator in a continuous assignment and in a generate condition: golden's elaborated copies differ (operands dropped), not reproduced | tools/probe/r11u673repro/cases/T/t42 | tools/probe/r11u673repro/cases/T/t43
+typeOpEqualityFolds673 | B | an equality of two type operators both of which compile folds to UINT:1 / UINT:0 spanning both operands; a type parameter on either side keeps the operation (narrowed by the verifier: where kind and signing match, a width golden cannot take does not fold and a non-integral width is not slang's: § typeOpFoldSized673v) | tests/probe/r11u673repro/cases/T/t31 | tests/probe/r11u673repro/cases/T/t30
+typeOpEqualityFolds673 | B | the value is same kind, same signing, same width: a width mismatch is 0 | tests/probe/r11u673repro/cases/T/t34 | tests/probe/r11u673repro/cases/T/t31
+typeOpEqualityFolds673 | B | a kind mismatch at equal width is 0; direction of the range is ignored | tests/probe/r11u673repro/cases/T/t35 | tests/probe/r11u673repro/cases/T/t46
+typeOpEqualityFolds673 | B | != and === fold as == does | tests/probe/r11u673repro/cases/T/t32 | tests/probe/r11u673repro/cases/T/t33
+typeOpEqualityFolds673 | B | the folded equality nested in && and in parentheses, structs, enums and real | tests/probe/r11u673repro/cases/T/t38 | tests/probe/r11u673repro/cases/T/t47
+typeOpEqualityFolds673 | B | both sides type parameters: no fold | tests/probe/r11u673repro/cases/T/t36 | tests/probe/r11u673repro/cases/T/t49
+typeOpEqualityFolds673 | A | one side abstains (a variable name): the whole equality keeps the base's objects | tools/probe/r11u673repro/cases/T/t37
+typeOpEqualityFolds673 | A | a parameter initializer: golden's constant carries a ref_typespec and decompile 1, slang folds to 1'b1 first | tools/probe/r11u673repro/cases/T/t39
+rootArgBare673 | B | a bare $root argument of a system call is an unbound ref_obj; an instance name there binds the module's implicit net | tests/probe/r11u673repro/cases/T/t01 | tests/probe/r11u673repro/cases/T/t02
+rootArgBare673 | B | system task statement and system function alike; $root as a hierarchical prefix is untouched | tests/probe/r11u673repro/cases/T/t03 | tests/probe/r11u673repro/cases/T/t04
+rootArgBare673 | B | another system function with $root last | tests/probe/r11u673repro/cases/T/t05 | tests/probe/r11u673repro/cases/T/t02

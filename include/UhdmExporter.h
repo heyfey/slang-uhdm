@@ -1665,6 +1665,9 @@ private:
                                           const std::string* stmtRefPrefix = nullptr);
     UHDM::any* emitExpr(const slang::ast::Expression& expr, UHDM::BaseClass* parent,
                         const std::string& prefix, NetMap& netMap);
+    // § typeOpOperation673 — the typespec Surelog's compileTypespec gives the
+    // operand of a type operator `type(...)` (ExprEmit.cpp), or null.
+    UHDM::typespec* typeOpOperandTs673(const slang::ast::Expression& tr, bool& abstain);
     // § pkgPatParamSubst523 — a keyed-pattern value naming a package
     // struct parameter, substituted by its pattern value (ExprEmit.cpp).
     UHDM::operation* pkgPatParamSubst523(const slang::ast::Expression& v,

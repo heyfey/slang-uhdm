@@ -10138,6 +10138,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             ue->UhdmType() == UHDM::uhdmsys_func_call ||
                             ue->UhdmType() == UHDM::uhdmfunc_call)
                             ((UHDM::expr*)ue)->VpiParent(parent);
+                        // § typeOpOperation673 — a type operator case item is
+                        // compileTypeOperator's operation, parented at its
+                        // pexpr, the enclosing scope (golden T t10, t11).
+                        else if (ue->UhdmType() == UHDM::uhdmoperation &&
+                                 ((UHDM::operation*)ue)->VpiOpType() == vpiTypeOp &&
+                                 lawOn(673, "R11U673_TYPEOP_OFF"))
+                            ((UHDM::expr*)ue)->VpiParent(parent);
                         exprs->push_back(ue);
                     }
                 }

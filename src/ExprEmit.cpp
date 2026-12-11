@@ -29838,6 +29838,227 @@ static const Expression* foldedCastChain493(Compilation& comp,
 // filled bitwise with 1s).  Abstains on any other initializer shape (a
 // default: key, a nested pattern, a non-literal member value), on a non-struct
 // parameter and on a name that is not written package-scoped.
+// § typeOpOperation673 (r11u673, R11U673_TYPEOP_OFF; grid
+// tools/probe/r11u673repro/cases/T) — the operand of a type operator
+// `type(...)` written as an expression operand (a case condition or item, an
+// equality operand).  Surelog v1.94 (bfefcc6116) compiles it in
+// CompileHelper::compileTypeOperator (CompileExpression.cpp:7924): an
+// operation of vpiTypeOp (81) at the `type(...)` span with an operand
+// vector, and, when compileTypespec answers the Type_reference node, one
+// ref_typespec at the same span bound to that typespec.  Measured per form
+// of what is written inside the parentheses (golden T):
+//   * a keyword or integer-vector data type (`int`, `logic`, `string`,
+//     `real`, `logic [11:0]`, `bit [3:0]`): a fresh unparented typespec at
+//     the inner type's span, ranges with their literal bounds (t11, t12,
+//     t13, t25, t26, t40);
+//   * the name of a typedef, module or package (`td_t`, `e_t`, `s_t`,
+//     `p::pt_t`): the typedef's own typespec (t14, t15, t17, t26, t41);
+//   * the name of a TYPE PARAMETER (`T`): no operand (t10, t19);
+//   * an unsized decimal or a real literal (`4`, `1.5`): an int_typespec
+//     (unsigned) / real_typespec at the `type(...)` span (t28);
+//   * an operation, a select or a member (`i + 1`, `a[1]`, `sv.x`): no
+//     operand (t21, t22, t27).
+// Abstains (`abstain` set; the caller keeps § typeRefExprIsTextRef401's
+// object): the name of a variable, net or parameter (golden binds the
+// declaration's typespec for a keyword-typed one, t24 / t29 / t45, and gives
+// none for a typedef-typed one or a parameter, t27 / t23: not reproduced
+// here), a range bound that is not a literal, any other literal or keyword.
+// § typeOpEqualityFolds673's abstention: while an equality between two type
+// operators cannot be decided (one operand is a form typeOpOperandTs673
+// abstains on), both operands keep the base's objects, so the law never
+// leaves a half-converted equality.
+static int typeOpHold673 = 0;
+struct TypeOpHold673 {
+    bool on;
+    explicit TypeOpHold673(bool o) : on(o) {
+        if (on)
+            ++typeOpHold673;
+    }
+    ~TypeOpHold673() {
+        if (on)
+            --typeOpHold673;
+    }
+};
+UHDM::typespec* UhdmExporter::typeOpOperandTs673(const Expression& e, bool& abstain) {
+    abstain = false;
+    if (e.kind != ExpressionKind::TypeReference || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::TypeReference) {
+        abstain = true;
+        return nullptr;
+    }
+    const syntax::ExpressionSyntax* in = e.syntax->as<syntax::TypeReferenceSyntax>().expr;
+    const Type& tt = e.as<TypeReferenceExpression>().targetType;
+    if (!in || tt.isError()) {
+        abstain = true;
+        return nullptr;
+    }
+    // a written keyword / integer-vector type
+    if (syntax::IntegerTypeSyntax::isKind(in->kind) ||
+        syntax::KeywordTypeSyntax::isKind(in->kind)) {
+        const Type* leaf = &tt.getCanonicalType();
+        while (leaf->isPackedArray())
+            leaf = &leaf->as<PackedArrayType>().elementType.getCanonicalType();
+        if (leaf->kind != SymbolKind::PredefinedIntegerType &&
+            leaf->kind != SymbolKind::ScalarType && leaf->kind != SymbolKind::FloatingType &&
+            leaf->kind != SymbolKind::StringType) {
+            abstain = true;
+            return nullptr;
+        }
+        if (auto* it = in->as_if<syntax::IntegerTypeSyntax>())
+            for (auto* d : it->dimensions) {
+                if (!d->specifier ||
+                    d->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier ||
+                    d->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector->kind !=
+                        syntax::SyntaxKind::SimpleRangeSelect) {
+                    abstain = true;
+                    return nullptr;
+                }
+                auto& rs = d->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                               .selector->as<syntax::RangeSelectSyntax>();
+                if (rs.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
+                    rs.right->kind != syntax::SyntaxKind::IntegerLiteralExpression) {
+                    abstain = true;
+                    return nullptr;
+                }
+            }
+        return makeTypeParamDefaultTs(in->as<syntax::DataTypeSyntax>(), comp.getRoot());
+    }
+    // a name: a typedef or a type parameter, else a value (abstain)
+    std::string_view last;
+    if (in->kind == syntax::SyntaxKind::IdentifierName)
+        last = in->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    else if (in->kind == syntax::SyntaxKind::ScopedName) {
+        auto& r = *in->as<syntax::ScopedNameSyntax>().right;
+        if (r.kind == syntax::SyntaxKind::IdentifierName)
+            last = r.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    }
+    if (!last.empty()) {
+        if (tt.kind == SymbolKind::TypeAlias && tt.name == last) {
+            if (tt.getSyntax() && tt.getSyntax()->kind == syntax::SyntaxKind::TypeAssignment)
+                return nullptr;  // a type parameter
+            // § typeOpNamedTypedef673v (v11u673, R11V673_TYPEDEFNAME_OFF;
+            // grid tools/probe/v11u673repro/cases/O) — a typedef whose
+            // declared type is itself a NAME (another typedef `typedef n_t
+            // m_t`, with packed dimensions `typedef n_t [1:0] w_t`, a
+            // package typedef `typedef p::pt_t lt_t`, a class `typedef C
+            // c_t`) gives no operand: golden O o04 / o03 / o10 / o01 against
+            // o15 (`typedef logic [3:0] n_t`, the ref_typespec); and so an
+            // equality with it is not folded (F f05, f16).
+            if (tt.getSyntax() && tt.getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                tt.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->kind ==
+                    syntax::SyntaxKind::NamedType &&
+                fixOn(673, "R11V673_TYPEDEFNAME_OFF"))
+                return nullptr;
+            // § typeOpGenModTypedef673v (v11u673, R11V673_GENTYPEDEF_OFF;
+            // grid tools/probe/v11u673repro/cases/H) — an UNQUALIFIED
+            // typedef name in a generate block's process, in the DEFINITION
+            // copy of the block (defGenProcessEmit; the elaborated copies
+            // g[0], g[1], ... keep the operand and fold): a typedef of the
+            // enclosing module gives no operand (golden H h03 against h05,
+            // h01 a generate-for, h11 nested; P p12: no fold there either);
+            // a package typedef reached unqualified gives none when the
+            // MODULE imports it (h06, header or body) and the operand when
+            // $unit imports it (h14); an import inside the generate block
+            // is not measured (abstain: the base's object); a $unit typedef
+            // (h10) and a package-qualified name (h09, h04) keep the operand.
+            if (defGenProcessEmit && in->kind == syntax::SyntaxKind::IdentifierName &&
+                fixOn(673, "R11V673_GENTYPEDEF_OFF")) {
+                auto* ps673 = tt.getParentScope();
+                auto pk673 = ps673 ? ps673->asSymbol().kind : SymbolKind::Unknown;
+                if (pk673 == SymbolKind::InstanceBody) {
+                    lawTrace(673, "§ typeOpGenModTypedef673v", std::string(last));
+                    return nullptr;
+                }
+                if (pk673 == SymbolKind::Package) {
+                    // who imports it: the module (no operand, h06), $unit
+                    // (the operand, h14); an import inside a generate block
+                    // is not measured (abstain)
+                    std::string_view pkn673 = ps673->asSymbol().name;
+                    auto imports673 = [&](const syntax::PackageImportDeclarationSyntax& d) {
+                        for (auto* it : d.items)
+                            if (it->package.valueText() == pkn673 &&
+                                (it->item.kind == parsing::TokenKind::Star ||
+                                 it->item.valueText() == last))
+                                return true;
+                        return false;
+                    };
+                    int who673 = 0;  // 0 none, 1 module, 2 generate block
+                    for (const syntax::SyntaxNode* a = e.syntax->parent; a && !who673;
+                         a = a->parent) {
+                        if (a->kind == syntax::SyntaxKind::GenerateBlock) {
+                            for (auto* m : a->as<syntax::GenerateBlockSyntax>().members)
+                                if (m->kind == syntax::SyntaxKind::PackageImportDeclaration &&
+                                    imports673(m->as<syntax::PackageImportDeclarationSyntax>()))
+                                    who673 = 2;
+                        } else if (syntax::ModuleDeclarationSyntax::isKind(a->kind)) {
+                            auto& md = a->as<syntax::ModuleDeclarationSyntax>();
+                            for (auto* d : md.header->imports)
+                                if (imports673(*d))
+                                    who673 = 1;
+                            for (auto* m : md.members)
+                                if (m->kind == syntax::SyntaxKind::PackageImportDeclaration &&
+                                    imports673(m->as<syntax::PackageImportDeclarationSyntax>()))
+                                    who673 = 1;
+                            break;
+                        }
+                    }
+                    if (who673 == 1) {
+                        lawTrace(673, "§ typeOpGenModTypedef673v import", std::string(last));
+                        return nullptr;
+                    }
+                    if (who673 == 2) {
+                        abstain = true;
+                        return nullptr;
+                    }
+                } else if (pk673 != SymbolKind::CompilationUnit) {
+                    abstain = true;
+                    return nullptr;
+                }
+            }
+            if (auto it = typedefTs.find(&tt); it != typedefTs.end() && it->second)
+                return it->second;
+        }
+        abstain = true;
+        return nullptr;
+    }
+    // a literal
+    if (in->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+        auto* t = s.MakeInt_typespec();
+        setLoc(t, e.sourceRange);
+        return t;
+    }
+    if (in->kind == syntax::SyntaxKind::RealLiteralExpression) {
+        auto* t = s.MakeReal_typespec();
+        setLoc(t, e.sourceRange);
+        return t;
+    }
+    // § typeOpVectorLit673v (v11u673, R11V673_VECLIT_OFF; grid
+    // tools/probe/v11u673repro/cases/L, the master's t03 line 16) — a based
+    // literal gives an int_typespec at the `type(...)` span, SIGNED for a
+    // decimal base (`4'd3`, `4'sd3`: golden L l01, l02) and unsigned for a
+    // binary, octal or hex one (`8'hff`, `4'b10x0`: l03, l05), as
+    // Surelog's paType_reference arm types a constant by its const type
+    // (vpiDecConst against vpiHexConst / vpiBinConst); the base abstained
+    // (§ 401's ref_obj).  An unbased `'1` (l04) still abstains.
+    if (in->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+        fixOn(673, "R11V673_VECLIT_OFF")) {
+        auto* t = s.MakeInt_typespec();
+        if (in->as<syntax::IntegerVectorExpressionSyntax>().base.numericFlags().base() ==
+            LiteralBase::Decimal)
+            t->VpiSigned(true);
+        setLoc(t, e.sourceRange);
+        return t;
+    }
+    if (in->kind == syntax::SyntaxKind::ParenthesizedExpression ||
+        syntax::LiteralExpressionSyntax::isKind(in->kind) ||
+        syntax::DataTypeSyntax::isKind(in->kind)) {
+        abstain = true;
+        return nullptr;
+    }
+    // an operation, a select, a member access: no operand
+    return nullptr;
+}
+
 UHDM::operation* UhdmExporter::pkgPatParamSubst523(const Expression& v,
                                                    const std::string& prefix,
                                                    NetMap& netMap) {
@@ -42307,6 +42528,60 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                     return false;
                 };
+                // § unitStmtCallArgBinds673 (r11u673, R11U673_UNITCALLARG_OFF;
+                // grid tools/probe/r11u673repro/cases/N) -- the other eager
+                // window of a `$unit` subroutine body.  A subroutine call
+                // written as a STATEMENT is made by compileTfCall, which
+                // parents the func_call / task_call to the enclosing
+                // statement scope (`call->VpiParent(pexpr)`, CompileHelper.cpp
+                // :4997) BEFORE compileTfCallArguments compiles its arguments
+                // with the call as pexpr (:5004), so CompileHelper::bindVariable
+                // climbs from an argument to the subroutine's Io_decls() /
+                // Variables() and binds (golden N n10 `g(t, a);` binds `t`
+                // and `a`), while the same call in EXPRESSION position
+                // (`t = g(a);`, n05) is compiled under a not yet parented
+                // assignment and stays bare.  The walk's other dead ends are
+                // § unitSubCondWindowBinds542's: a `for` body or `case` item
+                // (ctrlBodyDepth28 > 0: n12, n19 bare; an `if` / `else` body,
+                // parented early since Surelog v1.94, binds: n11, n30), a
+                // named-block local or a `$unit` variable (evCtrlBindSym108:
+                // n22, n28 bare; an unnamed-block local binds, n23), a cast
+                // operand (n27 bare) and a plain concatenation operand.
+                // Through an operation (n15) and a nested call's argument
+                // (n18) the walk reaches the subroutine and binds.
+                const bool unitCallArgWin673 =
+                    unitSubNoBind9 && stmtCallArgDepth481 > 0 && ctrlBodyDepth28 == 0 &&
+                    castOperandDepth161v == 0 && !ipsOp594v &&
+                    evCtrlBindSym108(nv.symbol) && !unitCondUnderConcat542v() &&
+                    lawOn(673, "R11U673_UNITCALLARG_OFF") &&
+                    // § unitCallUnderDelayBare673v (v11u673,
+                    // R11V673_DELAYBODY_OFF; grid
+                    // tools/probe/v11u673repro/cases/N) — a call in the body
+                    // of a DELAY control or a `wait` statement stays bare, at
+                    // any depth of that body: golden N2 b15 `#1 g(t, a);`,
+                    // b24 `#1 begin g(t, a); end`, b22 `wait (c) g(t, a);`
+                    // against b21 `@(a) g(t, a);` and b27 (the call after a
+                    // delayed statement), which bind.
+                    !(fixOn(673, "R11V673_DELAYBODY_OFF") && [&] {
+                        for (const syntax::SyntaxNode* a = nv.syntax ? nv.syntax->parent : nullptr;
+                             a; a = a->parent) {
+                            if (a->kind == syntax::SyntaxKind::WaitStatement)
+                                return true;
+                            if (a->kind == syntax::SyntaxKind::TimingControlStatement) {
+                                auto tk = a->template as<syntax::TimingControlStatementSyntax>()
+                                              .timingControl->kind;
+                                if (tk == syntax::SyntaxKind::DelayControl ||
+                                    tk == syntax::SyntaxKind::CycleDelay)
+                                    return true;
+                            }
+                            if (a->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                a->kind == syntax::SyntaxKind::TaskDeclaration)
+                                break;
+                        }
+                        return false;
+                    }());
+                if (unitCallArgWin673)
+                    lawTrace(673, "§ unitStmtCallArgBinds673", std::string(nv.symbol.name));
                 bool unitCondWindow542 =
                     unitSubNoBind9 && condBindDepth5 > 0 && ctrlBodyDepth28 == 0 &&
                     castOperandDepth161v == 0 && lawOn(542, "R11U542_UNITCONDBIND_OFF") &&
@@ -42347,7 +42622,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 if (((((classMethodNoBind && classArgBindDepth12 == 0) ||
                        ctrlBodyNoBind28) &&
                       !evCtrlOperandBind108) ||
-                     (unitSubNoBind9 && !unitCondWindow542) ||
+                     (unitSubNoBind9 && !unitCondWindow542 && !unitCallArgWin673) ||
                      recvCallArgNoBind52 || collArgNamedBlkNoBind15 ||
                      ctorSubLocalNoBind144 || namedBlkLocalNoBind144v ||
                      castOperandNoBind161v ||
@@ -44795,6 +45070,134 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 noteUnsupported("binary op: " + std::string(toString(be.op)));
                 return nullptr;
             }
+            // § typeOpEqualityFolds673 (r11u673, R11U673_TYPEOPFOLD_OFF; grid
+            // tools/probe/r11u673repro/cases/T) — an equality (`==`, `!=`,
+            // `===`, `!==`) between two type operators is folded to a
+            // constant when Surelog's compileTypespec answers BOTH operands
+            // (CompileHelper::foldTypeEquality, CompileExpression.cpp:8252,
+            // reached at :1966 for any expression): UINT:1 / UINT:0, size 1,
+            // located from the left operand's start to the right operand's
+            // end, true when the two typespecs are of the same kind, the same
+            // signing and the same width (Surelog's test, not LRM 6.22.1's:
+            // `logic [3:0]` and `logic [0:3]` match).  Golden t31-t35:
+            // `logic == logic` 1, `logic != bit` 1, `int === int` 1,
+            // `logic [3:0] == logic [4:0]` 0, `int == logic [31:0]` 0; t30 /
+            // t36: a type parameter on either side answers nothing, no fold
+            // (the operation of two type operators).  Abstains where
+            // typeOpOperandTs673 does.
+            bool hold673 = false;
+            if ((be.op == BinaryOperator::Equality || be.op == BinaryOperator::Inequality ||
+                 be.op == BinaryOperator::CaseEquality ||
+                 be.op == BinaryOperator::CaseInequality) &&
+                be.left().kind == ExpressionKind::TypeReference &&
+                be.right().kind == ExpressionKind::TypeReference &&
+                lawOn(673, "R11U673_TYPEOP_OFF") && lawOn(673, "R11U673_TYPEOPFOLD_OFF")) {
+                bool abl673 = false, abr673 = false;
+                auto* lts673 = typeOpOperandTs673(be.left(), abl673);
+                auto* rts673 = typeOpOperandTs673(be.right(), abr673);
+                if (!abl673 && !abr673 && lts673 && rts673) {
+                    auto sgn673 = [](const UHDM::typespec* t) -> bool {
+                        switch (t->UhdmType()) {
+                            case UHDM::uhdmlogic_typespec:
+                                return ((const UHDM::logic_typespec*)t)->VpiSigned();
+                            case UHDM::uhdmbit_typespec:
+                                return ((const UHDM::bit_typespec*)t)->VpiSigned();
+                            case UHDM::uhdmint_typespec:
+                                return ((const UHDM::int_typespec*)t)->VpiSigned();
+                            case UHDM::uhdminteger_typespec:
+                                return ((const UHDM::integer_typespec*)t)->VpiSigned();
+                            case UHDM::uhdmbyte_typespec:
+                                return ((const UHDM::byte_typespec*)t)->VpiSigned();
+                            case UHDM::uhdmshort_int_typespec:
+                                return ((const UHDM::short_int_typespec*)t)->VpiSigned();
+                            case UHDM::uhdmlong_int_typespec:
+                                return ((const UHDM::long_int_typespec*)t)->VpiSigned();
+                            default:
+                                return false;
+                        }
+                    };
+                    // § typeOpFoldSized673v (v11u673, R11V673_FOLDSIZE_OFF;
+                    // grid tools/probe/v11u673repro/cases/F) — golden compares
+                    // the widths only when kind and signing match, and a
+                    // width it cannot take (a string, chandle, event typespec:
+                    // F f01-f04, the master's t01 line 14) answers nothing:
+                    // no fold, the operation of the two type operators
+                    // (f21 `string != int`, kinds differ, folds).  Where the
+                    // kinds match on a type that is neither integral nor
+                    // floating (an unpacked array, struct or union) golden's
+                    // width is not slang's (f06, g05, g12, g15 against f07,
+                    // g06): the law abstains and keeps the base's objects.
+                    bool sized673 = true;
+                    if (lts673->UhdmType() == rts673->UhdmType() &&
+                        sgn673(lts673) == sgn673(rts673) &&
+                        fixOn(673, "R11V673_FOLDSIZE_OFF")) {
+                        switch (lts673->UhdmType()) {
+                            case UHDM::uhdmlogic_typespec:
+                            case UHDM::uhdmbit_typespec:
+                            case UHDM::uhdmint_typespec:
+                            case UHDM::uhdminteger_typespec:
+                            case UHDM::uhdmbyte_typespec:
+                            case UHDM::uhdmshort_int_typespec:
+                            case UHDM::uhdmlong_int_typespec:
+                            case UHDM::uhdmreal_typespec:
+                            case UHDM::uhdmshort_real_typespec:
+                            case UHDM::uhdmtime_typespec:
+                            case UHDM::uhdmstruct_typespec:
+                            case UHDM::uhdmenum_typespec:
+                            case UHDM::uhdmunion_typespec:
+                            case UHDM::uhdmpacked_array_typespec:
+                            case UHDM::uhdmarray_typespec: {
+                                auto& lt673 = be.left().as<TypeReferenceExpression>().targetType;
+                                auto& rt673 = be.right().as<TypeReferenceExpression>().targetType;
+                                if (!(lt673.isIntegral() || lt673.isFloating()) ||
+                                    !(rt673.isIntegral() || rt673.isFloating())) {
+                                    sized673 = false;
+                                    abl673 = true;  // keep the base's objects
+                                    lawTrace(673, "§ typeOpFoldSized673v abstain", "");
+                                }
+                                break;
+                            }
+                            default:
+                                sized673 = false;  // golden: no width, no fold
+                                lawTrace(673, "§ typeOpFoldSized673v nofold", "");
+                                break;
+                        }
+                    }
+                    // § typeOpVectorLit673v: a based literal's operand is an
+                    // int_typespec, 32 bits to golden whatever the literal's
+                    // own width (`type(4'd3) == type(1)` folds 1, L l06).
+                    auto w673 = [](const UHDM::typespec* t, const Expression& x) -> uint64_t {
+                        if (t->UhdmType() == UHDM::uhdmint_typespec &&
+                            fixOn(673, "R11V673_VECLIT_OFF"))
+                            return 32;
+                        return x.as<TypeReferenceExpression>().targetType.getBitWidth();
+                    };
+                    bool m673 = lts673->UhdmType() == rts673->UhdmType() &&
+                                sgn673(lts673) == sgn673(rts673) &&
+                                w673(lts673, be.left()) == w673(rts673, be.right());
+                    bool v673 = (be.op == BinaryOperator::Equality ||
+                                 be.op == BinaryOperator::CaseEquality)
+                                    ? m673
+                                    : !m673;
+                    if (sized673) {
+                    lawTrace(673, "§ typeOpEqualityFolds673", v673 ? "1" : "0");
+                    auto* c673 = s.MakeConstant();
+                    c673->VpiValue(v673 ? "UINT:1" : "UINT:0");
+                    c673->VpiDecompile(v673 ? "1" : "0");
+                    c673->VpiConstType(vpiUIntConst);
+                    c673->VpiSize(1);
+                    c673->VpiParent(parent);
+                    setLoc(c673, SourceRange(be.left().sourceRange.start(),
+                                             be.right().sourceRange.end()));
+                    return c673;
+                    }
+                }
+                if (abl673 || abr673) {
+                    hold673 = true;
+                    lawTrace(673, "§ typeOpEqualityFolds673 abstain", "");
+                }
+            }
+            TypeOpHold673 th673(hold673);
             auto* op = s.MakeOperation();
             op->VpiOpType(opType);
             op->VpiParent(parent);
@@ -70316,7 +70719,18 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // (StmtEmit) or a property formal (emitPropFormalRef). The ref
                 // binds to that net. AssertTempError / AssertDelayError.
                 auto& sy9 = *expr.as<ArbitrarySymbolExpression>().symbol;
-                if (implicitNetModule && parent &&
+                // § rootArgBare673 (r11u673, R11U673_ROOTARGBARE_OFF; grid
+                // tools/probe/r11u673repro/cases/T t01 against t02) — a bare
+                // `$root` argument of a system call is the unbound ref_obj
+                // Surelog v1.94's paDollar_root arm writes
+                // (CompileExpression.cpp:2369 / :4552: a ref_obj named
+                // `$root`, no actual), where an instance name there (`top`)
+                // binds the implicit net the module holds.
+                const bool root673 =
+                    sy9.kind == SymbolKind::Root && lawOn(673, "R11U673_ROOTARGBARE_OFF");
+                if (root673)
+                    lawTrace(673, "§ rootArgBare673", dotted);
+                if (implicitNetModule && parent && !root673 &&
                     (parent->UhdmType() == UHDM::uhdmsys_func_call ||
                      parent->UhdmType() == UHDM::uhdmsys_task_call)) {
                     auto& inet = implicitNetMap[&sy9];
@@ -72039,6 +72453,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         // no golden to follow; the object keeps the database accepted and
         // honest about what was written.  Grid cases/TR.
         case ExpressionKind::TypeReference:
+            // § typeOpOperation673 — the operation Surelog writes since v1.94
+            // (typeOpOperandTs673 above); § typeRefExprIsTextRef401 keeps the
+            // forms the law abstains on.
+            if (typeOpHold673 == 0 && lawOn(673, "R11U673_TYPEOP_OFF") &&
+                !sm->isMacroLoc(expr.sourceRange.start())) {
+                bool ab673 = false;
+                auto* ts673 = typeOpOperandTs673(expr, ab673);
+                if (!ab673) {
+                    lawTrace(673, "§ typeOpOperation673", std::string(rawText(expr.sourceRange)));
+                    auto* op673 = s.MakeOperation();
+                    op673->VpiOpType(vpiTypeOp);
+                    op673->VpiParent(parent);
+                    setLoc(op673, expr.sourceRange);
+                    auto* v673 = s.MakeAnyVec();
+                    op673->Operands(v673);
+                    if (ts673) {
+                        auto* rt673 = s.MakeRef_typespec();
+                        rt673->VpiParent(op673);
+                        rt673->Actual_typespec(ts673);
+                        setLoc(rt673, expr.sourceRange);
+                        v673->push_back(rt673);
+                    }
+                    return op673;
+                }
+                lawTrace(673, "§ typeOpOperation673 abstain", std::string(rawText(expr.sourceRange)));
+            }
             if (lawOn(401, "R11U401_TYPEREFEXPR_OFF") &&
                 !sm->isMacroLoc(expr.sourceRange.start())) {
                 lawTrace(401, "typeRefExprIsTextRef401");

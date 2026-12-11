@@ -598,7 +598,7 @@ FuncArgs,testflags,CMP_EQUAL,,,equal
 FuncArgsByName,default,CMP_EQUAL,,,equal
 FuncArgsByName,testflags,CMP_EQUAL,,,equal
 FuncArrayFormalMember,default,CMP_EQUAL,,,equal
-FuncArrayFormalMember,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+FuncArrayFormalMember,testflags,CMP_EQUAL,,,equal
 FuncAttrib,default,CMP_EQUAL,,,equal
 FuncAttrib,testflags,CMP_EQUAL,,,equal
 FuncBindGen,default,CMP_EQUAL,,,equal
@@ -1695,8 +1695,8 @@ Typename,default,SLANG_REJECT,third_party/Surelog/tests/Typename/dut.sv:6:58: er
 Typename,testflags,SLANG_REJECT,third_party/Surelog/tests/Typename/dut.sv:6:58: error: use of undeclared identifier 'a',,
 TypeOperator,default,CMP_EQUAL,,,equal
 TypeOperator,testflags,CMP_EQUAL,,,equal
-TypeOperatorExpr,default,CMP_NOTEQUAL,decompile:,,
-TypeOperatorExpr,testflags,CMP_NOTEQUAL,decompile:,,
+TypeOperatorExpr,default,CMP_EQUAL,,,equal
+TypeOperatorExpr,testflags,CMP_EQUAL,,,equal
 TypeParam,default,CMP_EQUAL,,,equal
 TypeParam,testflags,CMP_EQUAL,,,equal
 TypeParam2,default,SLANG_REJECT,third_party/Surelog/tests/TypeParam2/dut.sv:2:46: error: use of undeclared identifier 'DataWidth',,

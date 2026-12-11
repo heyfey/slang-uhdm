@@ -6252,6 +6252,42 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     break;
                 }
             }
+            // § formalPkdElemTopTwin673 (r11u673, R11U673_FORMALELEMTOP_OFF;
+            // grid tools/probe/r11u673repro/cases/V) -- the element of a
+            // subroutine FORMAL's packed array written over a PACKAGE
+            // typedef (`output S [1:0] y`, S from package p) binds the
+            // typedef's ELABORATED object, the one a scalar formal `S x`
+            // binds (the shared object every importer re-parents and the
+            // design lists, located at the last formal type token that
+            // wrote it): golden V v01 / v02 / v04 / v05 / v10 / v11 / v12 /
+            // v19 / v20 / v21 / v25 ($unit, module, interface and class
+            // subroutines, task, input and output, enum and struct, a
+            // wildcard import in the unit, in the module or none with
+            // `p::S`).  § subrFormalAbstain608 left the formal on the
+            // creation-order def listing object, which no module walk
+            // re-points (the formal's packed_array_typespec hangs under no
+            // module).  Not in a subroutine of the typedef's OWN package
+            // (v09: golden keeps the def listing object; v08, the same
+            // function in an importing package q, binds the twin), and only
+            // when the element chosen is the written typedef's own def
+            // object (an alias of the struct, v16, is § 608's residue).
+            if (elemTs && declSymbol.kind == SymbolKind::FormalArgument &&
+                leaf->kind == SymbolKind::TypeAlias &&
+                lawOn(673, "R11U673_FORMALELEMTOP_OFF")) {
+                auto* hsc673 = leaf->as<TypeAliasType>().getParentScope();
+                if (hsc673 && hsc673->asSymbol().kind == SymbolKind::Package &&
+                    curPkgEmitSym != &hsc673->asSymbol())
+                    if (auto d673 = typedefTs.find(leaf);
+                        d673 != typedefTs.end() && d673->second == elemTs)
+                        if (auto t673 = pkgTopTypedefTs.find((const void*)leaf);
+                            t673 != pkgTopTypedefTs.end() && t673->second &&
+                            t673->second != elemTs &&
+                            t673->second->UhdmType() == elemTs->UhdmType()) {
+                            lawTrace(673, "§ formalPkdElemTopTwin673",
+                                     std::string(declSymbol.name));
+                            elemTs = t673->second;
+                        }
+            }
             if (elemTs) {
                 auto* pat = s.MakePacked_array_typespec();
                 // Semantic dims from the packed-type walk; source spans from
