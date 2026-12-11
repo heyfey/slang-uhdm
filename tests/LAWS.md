@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4434. Cases in the gate: 51801, tied to one law 50540, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3737;
+Laws with a commit on this branch: 3742;
 laws with cases in the gate: 3308.
 
 ## 1. Laws
@@ -743,7 +743,7 @@ laws with cases in the gate: 3308.
 - cases in the evidence (tools/probe/): v11u662repro/cases/AV/in_prog/dut.sv? v11u662repro/cases/AV/vab_directed/dut.sv? v11u662repro/cases/AV/vab_first/dut.sv? v11u662repro/cases/AV/vab_import/dut.sv? v11u662repro/cases/AV/vab_inh/dut.sv? v11u662repro/cases/AW/b_iface/dut.sv? v11u662repro/cases/AW/b_prog/dut.sv? v11u662repro/cases/AW/b_prog_a/dut.sv? v11u662repro/cases/AW/b_sad/dut.sv? v11u662repro/cases/AW/b_saq/dut.sv? v11u662repro/cases/AW/b_unp/dut.sv? v11u662repro/cases/AW/b_wire/dut.sv? v11u662repro/cases/AW/b_wireq/dut.sv? v11u662repro/cases/IV/bcast_op/dut.sv? v11u662repro/cases/IV/gifprm/dut.sv? v11u662repro/cases/IV/ips/dut.sv? v11u662repro/cases/IV/n_prmsel/dut.sv? v11u662repro/cases/IV/op_prm/dut.sv? v11u662repro/cases/IV/prmsel/dut.sv? v11u662repro/cases/RV/ifport_d/dut.sv? v11u662repro/cases/RV/star/dut.sv? v11u662repro/landing/a01_unit_typedef_first_and_dims/dut.sv? v11u662repro/landing/a02_after_directed_port/dut.sv? v11u662repro/landing/a03_package_scoped_type/dut.sv? v11u662repro/landing/a04_struct_and_enum/dut.sv? v11u662repro/landing/a05_packed_and_unpacked_dims/dut.sv? v11u662repro/landing/a06_type_parameter/dut.sv? v11u662repro/landing/a08_header_import_bare_name/dut.sv? v11u662repro/landing/a09_nonansi_typed_ports/dut.sv? v11u662repro/landing/a10_input_var_then_type_name/dut.sv? v11u662repro/landing/f01_ordered_single_interface/dut.sv? v11u662repro/landing/f02_two_interfaces_ordered_named_wildcard/dut.sv? v11u662repro/landing/f03_modport_ordered/dut.sv? v11u662repro/landing/f04_interface_array_elements/dut.sv? v11u662repro/landing/f05_twice_and_loop3_ordered/dut.sv? v11u662repro/landing/f06_ordinary_port_before_interface/dut.sv? v11u662repro/landing/i01_named_and_ordered_whole/dut.sv? v11u662repro/landing/i02_ordered_select_and_operation/dut.sv? v11u662repro/landing/i03_generate_loop3_if_parent_twice/dut.sv? v11u662repro/landing/i04_parameter_range_and_ascending/dut.sv? v11u662repro/landing/i05_concat_and_literal_actuals/dut.sv? v11u662repro/landing/i06_vector_ports_sliced/dut.sv? v11u662repro/landing/k01_array_with_anon_enum_generate_and_bits_alias/dut.sv? v11u662repro/landing/k02_array_in_loop3_parent_twice_element_actuals/dut.sv? v11u662repro/landing/k03_header_import_struct_and_dims/dut.sv? v11u662repro/landing/k05_alias_of_vector_typedef/dut.sv? v11u662repro/landing/k07_interface_array_whole_and_element_in_loop/dut.sv? v11u662repro/landing/k08_nonansi_child_modport_ordered/dut.sv? v11u662repro/landing/k09_array_ordered_empty_and_concat/dut.sv? v11u662repro/landing/k10_array_of_module_with_interface_port/dut.sv? v11u662repro/landing/k11_two_dimensional_instance_array/dut.sv? v11u662repro/landing/k13_array_actual_written_by_element_and_read/dut.sv? v11u662repro/landing/k14_array_unsized_literal_and_param_override/dut.sv?
 
 ### `arrayFormalHoldsActual681`
-- commits: none on this branch
+- commits: 747bb94e0
 - pass: r11u681repro (verified by v11u681repro)
 - switches: R11U681_ARRAYFORMAL_OFF R11V681_ARRAYRANGE_OFF R11V681_TWINBIND_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -751,7 +751,7 @@ laws with cases in the gate: 3308.
 - cases in the evidence (tools/probe/): r11u681repro/cases/E/e02/dut.sv? r11u681repro/cases/E/e04/dut.sv? r11u681repro/cases/E/e07/dut.sv r11u681repro/cases/E/e13/dut.sv r11u681repro/cases/E/e14/dut.sv r11u681repro/cases/E/e15/dut.sv? r11u681repro/cases/E/e18/dut.sv r11u681repro/cases/E/e21/dut.sv r11u681repro/cases/E/e22/dut.sv v11u681repro/cases/A/a01/dut.sv v11u681repro/cases/A/a01r/dut.sv v11u681repro/cases/A/a01s/dut.sv v11u681repro/cases/A/a01t/dut.sv v11u681repro/cases/A/a02/dut.sv v11u681repro/cases/A/a03/dut.sv v11u681repro/cases/A/a04/dut.sv v11u681repro/cases/A/a05/dut.sv v11u681repro/cases/A/a06/dut.sv v11u681repro/cases/A/a07/dut.sv v11u681repro/cases/A/a08/dut.sv v11u681repro/cases/A/a09/dut.sv v11u681repro/cases/A/a10/dut.sv v11u681repro/cases/A/a10m/dut.sv v11u681repro/cases/A/a10s/dut.sv v11u681repro/cases/A/a12/dut.sv v11u681repro/cases/A/a21m/dut.sv v11u681repro/cases/A/a21p/dut.sv v11u681repro/cases/L/l02/dut.sv v11u681repro/cases/L/l03/dut.sv v11u681repro/cases/L/l06/dut.sv v11u681repro/cases/L/l08/dut.sv v11u681repro/cases/L/l09/dut.sv v11u681repro/cases/L/l13/dut.sv v11u681repro/cases/L/l14/dut.sv v11u681repro/cases/L/l15/dut.sv v11u681repro/cases/M/f01/dut.sv v11u681repro/cases/M/f02/dut.sv v11u681repro/cases/M/f03/dut.sv v11u681repro/cases/M/t01/dut.sv v11u681repro/cases/M/t02/dut.sv v11u681repro/cases/M/t03/dut.sv v11u681repro/landing/f01_array_formal_condition_forms/dut.sv? v11u681repro/landing/f02_formal_and_actual_kinds/dut.sv? v11u681repro/landing/f03_uses_of_the_folded_call_and_other_shapes/dut.sv? v11u681repro/landing/t01_assignment_forms_to_the_typeparam_struct_signal/dut.sv? v11u681repro/landing/t02_two_instances_override_port_and_local_struct/dut.sv? v11u681repro/landing/t03_plain_struct_typeparam_interface_and_genscope/dut.sv?
 
 ### `arrayFormalRange681v`
-- commits: none on this branch
+- commits: 747bb94e0
 - pass: - (verified by v11u681repro)
 - switches: R11V681_ARRAYPKG_OFF R11V681_ARRAYRANGE_OFF R11V681_TWINBIND_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -759,7 +759,7 @@ laws with cases in the gate: 3308.
 - cases in the evidence (tools/probe/): v11u681repro/landing/f01_array_formal_condition_forms/dut.sv? v11u681repro/landing/f02_formal_and_actual_kinds/dut.sv? v11u681repro/landing/f03_uses_of_the_folded_call_and_other_shapes/dut.sv? v11u681repro/landing/t01_assignment_forms_to_the_typeparam_struct_signal/dut.sv? v11u681repro/landing/t02_two_instances_override_port_and_local_struct/dut.sv? v11u681repro/landing/t03_plain_struct_typeparam_interface_and_genscope/dut.sv?
 
 ### `arrayFormalScope681v`
-- commits: none on this branch
+- commits: 747bb94e0
 - pass: - (verified by v11u681repro)
 - switches: R11V681_ARRAYPKG_OFF R11V681_ARRAYRANGE_OFF R11V681_TWINBIND_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -34723,7 +34723,7 @@ laws with cases in the gate: 3308.
 - also mentioned by: r11u217verify
 
 ### `twinLhsResetsTpStruct681`
-- commits: none on this branch
+- commits: 747bb94e0
 - pass: r11u681repro (verified by v11u681repro)
 - switches: R11U681_TWINRESET_OFF R11V681_TWINBIND_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -34731,7 +34731,7 @@ laws with cases in the gate: 3308.
 - cases in the evidence (tools/probe/): r11u681repro/cases/B/b01/dut.sv r11u681repro/cases/B/b01m/dut.sv r11u681repro/cases/C/c07/dut.sv r11u681repro/cases/C/c08/dut.sv r11u681repro/cases/C/c09/dut.sv r11u681repro/cases/C/c11/dut.sv r11u681repro/cases/C/c12/dut.sv r11u681repro/cases/C/c14/dut.sv r11u681repro/cases/C/c15/dut.sv r11u681repro/cases/C/c17/dut.sv r11u681repro/cases/C/c18/dut.sv r11u681repro/cases/E/e02/dut.sv? r11u681repro/cases/E/e04/dut.sv? r11u681repro/cases/E/e13/dut.sv r11u681repro/cases/E/e14/dut.sv r11u681repro/cases/E/e15/dut.sv? r11u681repro/cases/E/e16/dut.sv r11u681repro/cases/E/e17/dut.sv v11u681repro/cases/L/l02/dut.sv v11u681repro/cases/L/l03/dut.sv v11u681repro/cases/L/l06/dut.sv v11u681repro/cases/L/l08/dut.sv v11u681repro/cases/L/l09/dut.sv v11u681repro/cases/L/l13/dut.sv v11u681repro/cases/L/l14/dut.sv v11u681repro/cases/L/l15/dut.sv v11u681repro/cases/M/t01/dut.sv v11u681repro/cases/M/t02/dut.sv v11u681repro/cases/M/t03/dut.sv v11u681repro/landing/f01_array_formal_condition_forms/dut.sv? v11u681repro/landing/f02_formal_and_actual_kinds/dut.sv? v11u681repro/landing/f03_uses_of_the_folded_call_and_other_shapes/dut.sv? v11u681repro/landing/t01_assignment_forms_to_the_typeparam_struct_signal/dut.sv? v11u681repro/landing/t02_two_instances_override_port_and_local_struct/dut.sv? v11u681repro/landing/t03_plain_struct_typeparam_interface_and_genscope/dut.sv?
 
 ### `twinSigBindsTpStruct681v`
-- commits: none on this branch
+- commits: 747bb94e0
 - pass: - (verified by v11u681repro)
 - switches: R11V681_TWINBIND_OFF
 - source: src/UhdmExporter.cpp(4)
