@@ -10625,9 +10625,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // statement at all when a qualifier displaced its anchor.
         // § qualifiedLifetimeMethodLosesNamePortsBody46: same, one node further
         // along (a written lifetime behind a class-item qualifier).
+        // § unitOobBodyBindsAsUnitSub670 — the window of the design
+        // listing's body (ExprEmit.cpp records, the § 432 walk spares).
+        const bool savedUOB670 = unitOobBody670();
+        unitOobBody670() = unitOobFn402;
         auto* body = (qualCtor27 || qualLifetime46)
                          ? nullptr
                          : emitStmt(body557(sub), tf, fullName, funcMap);
+        unitOobBody670() = savedUOB670;
         // § unitOobBodyRefChainName432 (r11u432, R11U432_UNITOOBREF_OFF;
         // cases tests/probe/r11u432repro/cases/TN; sv-tests hdlconvertor
         // p193_2's fullname cells) — in the body of a $unit class's
@@ -10734,7 +10739,10 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     }
                     // § unitOobBodyArgRefUnbound432 — a reference to one of
                     // the function's own arguments or locals keeps no actual.
-                    if (args && o->Actual_group() && inside(o->Actual_group(), tf)) {
+                    // § unitOobBodyBindsAsUnitSub670 — except a reference
+                    // the eager walk binds (recorded at the bind gate).
+                    if (args && o->Actual_group() && inside(o->Actual_group(), tf) &&
+                        !unitOobEagerRefs670().count(o)) {
                         const_cast<UHDM::ref_obj*>(o)->Actual_group(nullptr);
                         ++na;
                     }

@@ -518,7 +518,7 @@ func_output_args_comb_case,IDENTICAL,OK,OK,37,37,,
 func_packed2d_formal_indexed_partsel,IDENTICAL,OK,OK,56,56,,
 func_packed_enum_array_reverse,IDENTICAL,OK,OK,38,38,,
 func_packed_typedef_array_result,IDENTICAL,OK,OK,316,316,,
-func_param_table_wrapper_override,EQUIVALENT,OK,OK,53,53,nohier il synth,✅ Formal equivalence check PASSED for <work>/func_param_table_wrapper_override/equiv/func_param_table_wrapper_override
+func_param_table_wrapper_override,IDENTICAL,OK,OK,53,53,,
 func_plane_bitsel,IDENTICAL,OK,OK,320,320,,
 func_port_implied_dir,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_pow_64bit_eval,IDENTICAL,OK,OK,18,18,,

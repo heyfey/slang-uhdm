@@ -65001,6 +65001,37 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     c->VpiEndLineNo(0);
                     c->VpiEndColumnNo(0);
                     c->VpiParent(nullptr);
+                } else if (ConstantValue wcv670 =
+                               w > 64 && lawOn(670, "R11U670_WIDEPATBIN_OFF")
+                                   ? tryEval557(ASTContext(body, LookupLocation::max), rc)
+                                   : ConstantValue();
+                           wcv670 && wcv670.isInteger() && !wcv670.integer().hasUnknown()) {
+                    // § widePatternFoldBinary670 (r11u670,
+                    // R11U670_WIDEPATBIN_OFF) — a folded assignment pattern
+                    // wider than 64 bits is written in binary: golden
+                    // `72'b1010...` with BIN:<w bits> and vpiConstType 3,
+                    // where the decimal form's UINT value cannot hold the
+                    // width (UHDM stores a UINT value in 64 bits and wrote 0).
+                    // Grid tools/probe/r11u670repro/cases/DP: d01 d04 d05 d06
+                    // d10 d14 (default and positional, 72 to 128 bits); pair
+                    // DP/w01_pk64 (64 bits: golden keeps the pattern
+                    // operation, this arm is not reached) against DP/w02_pk72.
+                    // The incoming constant went through a 64-bit value: the
+                    // pattern is evaluated again in the instance body (a
+                    // pattern that does not evaluate, or holds x or z,
+                    // abstains: residue DP d15).
+                    slang::SVInt sv670 = wcv670.integer();
+                    sv670.setSigned(false);
+                    sv670 = sv670.resize((slang::bitwidth_t)w);
+                    std::string bits670;
+                    for (int32_t bi = w - 1; bi >= 0; bi--)
+                        bits670 += (sv670[bi] == slang::logic_t(1)) ? '1' : '0';
+                    lawTrace(670, "§ widePatternFoldBinary670", std::to_string(w));
+                    c->VpiDecompile(std::to_string(w) + "'b" + bits670);
+                    c->VpiValue("BIN:" + bits670);
+                    c->VpiSize(w);
+                    c->VpiConstType(vpiBinaryConst);
+                    setLoc(c, rc.sourceRange);
                 } else {
                 c->VpiDecompile(std::to_string(w) + "'d" + digits);
                 c->VpiSize(w);

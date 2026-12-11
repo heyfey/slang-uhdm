@@ -17866,7 +17866,30 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         //   int Q = 5                  reads nothing      -> NOT marked
         // An un-overridden sibling instance carries no mark at all
         // (ParamOverloadProp).
-        if (topView && !overridden && !derivedOv9 && hasDefault && !inPackage) {
+        // § unpackedPatternNoRangeStamp670 (r11u670, R11U670_UNPPATOV_OFF) —
+        // a parameter declared with an UNPACKED dimension whose value is an
+        // assignment pattern (`localparam logic [W-1:0] RC [2] = '{8'h01,
+        // 8'h82}`) is not stamped by its packed range reading an overridden
+        // parameter: golden leaves vpiOverriden unset on its elaborated
+        // param_assign (NetlistElaboration.cpp:719-724 asks isOverloaded of
+        // the elaborated typespec, which for such a value carries no name;
+        // grid tools/probe/r11u670repro/cases/OV).  Pairs: OV/p14_unp_pat
+        // (unset) against OV/p15_unp_ref (the same declaration valued by a
+        // name: stamped), OV/p16_scalar_pat (no unpacked dimension: stamped)
+        // against OV/p17_unp_pat (unset).
+        bool unpPat670 = false;
+        if (topView && !overridden && !derivedOv9 && hasDefault && !inPackage &&
+            lawOn(670, "R11U670_UNPPATOV_OFF"))
+            if (auto od670 = ps.getDeclaredType())
+                if (auto* is670 = od670->getInitializerSyntax())
+                    if (is670->kind == syntax::SyntaxKind::AssignmentPatternExpression &&
+                        ps.getType().getCanonicalType().isUnpackedArray()) {
+                        unpPat670 = true;
+                        lawTrace(670, "§ unpackedPatternNoRangeStamp670",
+                                 std::string(ps.name));
+                    }
+        if (topView && !overridden && !derivedOv9 && hasDefault && !inPackage &&
+            !unpPat670) {
             if (auto od8 = ps.getDeclaredType())
                 if (auto tsyn8 = od8->getTypeSyntax()) {
                     // Only an EXPLICITLY typed range counts: `parameter

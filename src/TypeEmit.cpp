@@ -33519,6 +33519,21 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                   parent);
         case syntax::SyntaxKind::ElementSelectExpression:
         case syntax::SyntaxKind::IdentifierSelectName: {
+            // § replicationSelectIsReplication670 — the definition view of a
+            // generate block (emitted from syntax): `{2{c}}[11:8]` is the
+            // replication operation over the whole select (golden SC s08
+            // generate-for, s16 generate-if).
+            if (syn.kind == syntax::SyntaxKind::ElementSelectExpression &&
+                syn.as<syntax::ElementSelectExpressionSyntax>().left->kind ==
+                    syntax::SyntaxKind::MultipleConcatenationExpression &&
+                lawOn(670, "R11U670_REPSEL_OFF")) {
+                lawTrace(670, "§ replicationSelectIsReplication670", "syntax");
+                auto* c670 = emitSyntaxExpr(
+                    *syn.as<syntax::ElementSelectExpressionSyntax>().left, parent);
+                if (c670 && c670->UhdmType() == UHDM::uhdmoperation)
+                    setLoc((UHDM::operation*)c670, syn.sourceRange());
+                return c670;
+            }
             // t[0] -> bit_select (prefix-scoped fullname, parented index).
             std::string_view bname;
             const syntax::SelectorSyntax* sel = nullptr;

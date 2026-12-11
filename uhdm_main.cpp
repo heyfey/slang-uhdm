@@ -30,6 +30,7 @@
 #include <uhdm/uhdm.h>
 
 #include "slang/ast/Compilation.h"
+#include "slang/ast/symbols/CompilationUnitSymbols.h"
 #include "slang/diagnostics/DiagnosticEngine.h"
 #include "slang/diagnostics/LookupDiags.h"
 #include "slang/driver/Driver.h"
@@ -1099,6 +1100,330 @@ static int realMain(int argc, char** argv) {
     // owning header names a type (an interface, a typedef: slang's
     // interface-port reading would change) or the previous port is not an
     // implicit ANSI port.
+    // § blockImportOnModule670 (r11u670, R11U670_BLKIMPORT_OFF) — an import
+    // declaration written as an item of a begin-end or fork-join block inside
+    // an initial / always / final construct of a MODULE or an INTERFACE is
+    // listed by Surelog v1.96 exactly as the same import written as a module
+    // item (the import_typespec, the package's subroutines and parameters on
+    // the module, both views): golden of every block form equals golden of
+    // the hand-hoisted source modulo positions (grid
+    // tools/probe/r11u670repro/cases/BI, m03 m04 m05 m08 m09 m12 m14 m16 m17
+    // and k01 k02 k05 k06 k12 against their hoisted twins).  So the import is
+    // moved, tokens and positions unchanged, to the module's item list just
+    // before the procedural construct that holds it.  Abstains (named
+    // residues): a subroutine body (m01, m02, m13: golden's body and order
+    // differ), a program (m15), a generate block (m07), a package, `$unit`
+    // and a class (m06, m10, m11).  A trial elaboration with any error puts
+    // every list back.
+    if (slang_uhdm::lawOn(670, "R11U670_BLKIMPORT_OFF")) {
+        using syntax::SyntaxKind;
+        std::vector<std::pair<syntax::ModuleDeclarationSyntax*, syntax::SyntaxList<syntax::MemberSyntax>>>
+            undoMod670;
+        std::vector<std::pair<syntax::BlockStatementSyntax*, syntax::SyntaxList<syntax::SyntaxNode>>>
+            undoBlk670;
+        // § blockImportNoRebind670v: per module, each moved import with the
+        // block it came from (the block's undo entry is undoBlk670[index]).
+        std::map<syntax::ModuleDeclarationSyntax*,
+                 std::vector<std::pair<syntax::MemberSyntax*, syntax::BlockStatementSyntax*>>>
+            hoist670v;
+        std::map<syntax::ModuleDeclarationSyntax*, std::vector<size_t>> modBlk670v;
+        auto isProc670 = [](SyntaxKind k) {
+            return k == SyntaxKind::InitialBlock || k == SyntaxKind::FinalBlock ||
+                   k == SyntaxKind::AlwaysBlock || k == SyntaxKind::AlwaysCombBlock ||
+                   k == SyntaxKind::AlwaysFFBlock || k == SyntaxKind::AlwaysLatchBlock;
+        };
+        for (auto& tree : driver.syntaxTrees) {
+            auto& alloc670 = tree->allocator();
+            syntax::ModuleDeclarationSyntax* curMod670 = nullptr;
+            std::function<void(syntax::SyntaxNode&,
+                               std::vector<std::pair<syntax::MemberSyntax*,
+                                                     syntax::BlockStatementSyntax*>>&)>
+                pull670 = [&](syntax::SyntaxNode& n,
+                              std::vector<std::pair<syntax::MemberSyntax*,
+                                                    syntax::BlockStatementSyntax*>>& out) {
+                    if (n.kind == SyntaxKind::SequentialBlockStatement ||
+                        n.kind == SyntaxKind::ParallelBlockStatement) {
+                        auto& b = n.as<syntax::BlockStatementSyntax>();
+                        std::vector<syntax::SyntaxNode*> keep;
+                        bool any = false;
+                        for (auto* it : b.items) {
+                            if (it && it->kind == SyntaxKind::PackageImportDeclaration) {
+                                out.push_back({&it->as<syntax::MemberSyntax>(), &b});
+                                any = true;
+                            }
+                            else
+                                keep.push_back(it);
+                        }
+                        if (any) {
+                            modBlk670v[curMod670].push_back(undoBlk670.size());
+                            undoBlk670.push_back({&b, b.items});
+                            b.items = syntax::SyntaxList<syntax::SyntaxNode>(alloc670, keep);
+                        }
+                    }
+                    for (size_t k = 0; k < n.getChildCount(); k++)
+                        if (auto* cn = n.childNode(k))
+                            pull670(*cn, out);
+                };
+            std::function<void(syntax::SyntaxNode&)> walk670 = [&](syntax::SyntaxNode& n) {
+                if (n.kind == SyntaxKind::ModuleDeclaration ||
+                    n.kind == SyntaxKind::InterfaceDeclaration) {
+                    auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                    curMod670 = &md;
+                    std::vector<syntax::MemberSyntax*> mem;
+                    bool moved = false;
+                    for (auto* m : md.members) {
+                        if (m && isProc670(m->kind)) {
+                            std::vector<std::pair<syntax::MemberSyntax*,
+                                                  syntax::BlockStatementSyntax*>>
+                                imps;
+                            pull670(*m, imps);
+                            for (auto& [ip, blk] : imps) {
+                                ip->parent = &md;
+                                mem.push_back(ip);
+                                hoist670v[&md].push_back({ip, blk});
+                                moved = true;
+                                slang_uhdm::lawTrace(670, "§ blockImportOnModule670",
+                                                     std::string(ip->toString()));
+                            }
+                        }
+                        mem.push_back(m);
+                    }
+                    if (moved) {
+                        undoMod670.push_back({&md, md.members});
+                        md.members = syntax::SyntaxList<syntax::MemberSyntax>(alloc670, mem);
+                    }
+                    return;
+                }
+                for (size_t k = 0; k < n.getChildCount(); k++)
+                    if (auto* cn = n.childNode(k))
+                        walk670(*cn);
+            };
+            walk670(tree->root());
+        }
+        auto undoOne670 = [&](syntax::ModuleDeclarationSyntax* md) {
+            for (auto& u : undoMod670)
+                if (u.first == md)
+                    u.first->members = u.second;
+            for (size_t bi : modBlk670v[md]) {
+                auto& u = undoBlk670[bi];
+                u.first->items = u.second;
+                for (auto* it : u.first->items)
+                    if (it && it->kind == SyntaxKind::PackageImportDeclaration)
+                        it->parent = u.first;
+            }
+        };
+        if (!undoMod670.empty()) {
+            bool err670 = false;
+            std::set<syntax::ModuleDeclarationSyntax*> unsafe670v;
+            {
+                auto trial670 = driver.createCompilation();
+                for (auto& dg : trial670->getAllDiagnostics())
+                    if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                        DiagnosticSeverity::Error) {
+                        err670 = true;
+                        break;
+                    }
+                // § blockImportNoRebind670v (v11u670, R11V670_BLKIMPORTSAFE_OFF)
+                // — the move must not change what any name outside the
+                // block means: Surelog lists the import on the module but
+                // binds every name by the source's own scopes (lc670 b01:
+                // golden binds `assign a = P;` at module scope to the
+                // compilation unit's `P` while it lists pk's `P` on the
+                // module; b06 the same with a unit function `f` and `pk::f`).
+                // A module keeps its source when any identifier of a module,
+                // an interface, a program or a bind directive (outside
+                // import declarations and outside the right part of a
+                // scoped name) names something one of its moved imports makes visible (a
+                // wildcard: a name the package declares; an explicit
+                // import: the imported name), unless the identifier stands
+                // in a block that itself imported that name from the same
+                // package (there both forms bind it to the package's
+                // member).  A package with an export declaration keeps the
+                // source too (its visible names are not its own members).
+                // Pairs tools/probe/v11u670repro/cases/BS.
+                if (!err670 && slang_uhdm::fixOn(670, "R11V670_BLKIMPORTSAFE_OFF")) {
+                    std::set<std::string> exporting670v;
+                    for (auto& tree : driver.syntaxTrees) {
+                        if (tree->root().kind != SyntaxKind::CompilationUnit)
+                            continue;
+                        for (auto* m0 : tree->root().as<syntax::CompilationUnitSyntax>().members)
+                            if (m0 && m0->kind == SyntaxKind::PackageDeclaration) {
+                                auto& pd = m0->as<syntax::ModuleDeclarationSyntax>();
+                                for (auto* pm : pd.members)
+                                    if (pm && (pm->kind == SyntaxKind::PackageExportDeclaration ||
+                                               pm->kind == SyntaxKind::PackageExportAllDeclaration))
+                                        exporting670v.insert(
+                                            std::string(pd.header->name.valueText()));
+                            }
+                    }
+                    // block -> the (package, item) pairs it imported ("*" for a wildcard)
+                    std::map<const syntax::SyntaxNode*,
+                             std::vector<std::pair<std::string, std::string>>>
+                        blkImps670v;
+                    for (auto& [md, lst] : hoist670v)
+                        for (auto& [ip, blk] : lst)
+                            for (auto* it : ip->as<syntax::PackageImportDeclarationSyntax>().items)
+                                blkImps670v[blk].push_back(
+                                    {std::string(it->package.valueText()),
+                                     it->item.kind == parsing::TokenKind::Star
+                                         ? std::string("*")
+                                         : std::string(it->item.valueText())});
+                    // A module's own explicit imports (header or item, not
+                    // the moved ones) cover their name in the whole module:
+                    // there the name binds to the imported member in both
+                    // forms (lc670 b05: `import pk::n_t;` at module scope and
+                    // `import pk::n_t;` in a block).
+                    std::set<const syntax::SyntaxNode*> moved670v;
+                    for (auto& [md, lst] : hoist670v)
+                        for (auto& [ip, blk] : lst)
+                            moved670v.insert(ip);
+                    for (auto& [md, lst] : hoist670v) {
+                        auto addExplicit = [&](const syntax::SyntaxNode* d) {
+                            if (!d || d->kind != SyntaxKind::PackageImportDeclaration ||
+                                moved670v.count(d))
+                                return;
+                            for (auto* it : d->as<syntax::PackageImportDeclarationSyntax>().items)
+                                if (it->item.kind != parsing::TokenKind::Star)
+                                    blkImps670v[md].push_back(
+                                        {std::string(it->package.valueText()),
+                                         std::string(it->item.valueText())});
+                        };
+                        for (auto* d : md->header->imports)
+                            addExplicit(d);
+                        for (auto* d : md->members)
+                            addExplicit(d);
+                    }
+                    for (auto& [md, lst] : hoist670v) {
+                        // what this module's moved imports make visible
+                        struct Vis670 {
+                            std::string pkg, item;
+                            const ast::PackageSymbol* sym;
+                        };
+                        std::vector<Vis670> vis;
+                        bool bad = false;
+                        for (auto& [ip, blk] : lst)
+                            for (auto* it : ip->as<syntax::PackageImportDeclarationSyntax>().items) {
+                                std::string pk(it->package.valueText());
+                                bool star = it->item.kind == parsing::TokenKind::Star;
+                                const ast::PackageSymbol* ps = trial670->getPackage(pk);
+                                if (!ps || exporting670v.count(pk))
+                                    bad = true;
+                                vis.push_back({pk, star ? std::string("*")
+                                                        : std::string(it->item.valueText()),
+                                               ps});
+                            }
+                        std::vector<std::vector<std::pair<std::string, std::string>>> stack;
+                        std::function<void(const syntax::SyntaxNode&)> scan =
+                            [&](const syntax::SyntaxNode& n) {
+                                if (bad)
+                                    return;
+                                if (n.kind == SyntaxKind::PackageDeclaration ||
+                                    n.kind == SyntaxKind::PackageImportDeclaration)
+                                    return;
+                                // at the compilation unit only a module, an
+                                // interface, a program or a bind directive
+                                // can name what a module scope holds
+                                if (n.kind == SyntaxKind::CompilationUnit) {
+                                    for (auto* m0 :
+                                         n.as<syntax::CompilationUnitSyntax>().members)
+                                        if (m0 && (m0->kind == SyntaxKind::ModuleDeclaration ||
+                                                   m0->kind == SyntaxKind::InterfaceDeclaration ||
+                                                   m0->kind == SyntaxKind::ProgramDeclaration ||
+                                                   m0->kind == SyntaxKind::BindDirective))
+                                            scan(*m0);
+                                    return;
+                                }
+                                // only the left part of `a::b` / `a.b` is looked
+                                // up in the scopes an import can reach
+                                if (n.kind == SyntaxKind::ScopedName) {
+                                    auto& sn = n.as<syntax::ScopedNameSyntax>();
+                                    scan(*sn.left);
+                                    if (sn.right->kind != SyntaxKind::IdentifierName)
+                                        scan(*sn.right);
+                                    return;
+                                }
+                                // the imports that cover a name here: a moved
+                                // block's own, the module's explicit ones, and
+                                // an import left in a block or generate block
+                                std::vector<std::pair<std::string, std::string>> here;
+                                if (auto bi = blkImps670v.find(&n); bi != blkImps670v.end())
+                                    here = bi->second;
+                                auto remain = [&](const syntax::SyntaxNode* d) {
+                                    if (!d || d->kind != SyntaxKind::PackageImportDeclaration)
+                                        return;
+                                    for (auto* it :
+                                         d->as<syntax::PackageImportDeclarationSyntax>().items)
+                                        here.push_back(
+                                            {std::string(it->package.valueText()),
+                                             it->item.kind == parsing::TokenKind::Star
+                                                 ? std::string("*")
+                                                 : std::string(it->item.valueText())});
+                                };
+                                if (n.kind == SyntaxKind::SequentialBlockStatement ||
+                                    n.kind == SyntaxKind::ParallelBlockStatement)
+                                    for (auto* it : n.as<syntax::BlockStatementSyntax>().items)
+                                        remain(it);
+                                if (n.kind == SyntaxKind::GenerateBlock)
+                                    for (auto* it : n.as<syntax::GenerateBlockSyntax>().members)
+                                        remain(it);
+                                bool pushed = !here.empty();
+                                if (pushed)
+                                    stack.push_back(std::move(here));
+                                for (size_t k = 0; k < n.getChildCount() && !bad; k++) {
+                                    if (auto* cn = n.childNode(k)) {
+                                        scan(*cn);
+                                        continue;
+                                    }
+                                    auto tk = n.childToken(k);
+                                    if (tk.kind != parsing::TokenKind::Identifier)
+                                        continue;
+                                    std::string_view t = tk.valueText();
+                                    for (auto& v : vis) {
+                                        bool sees = v.item == "*"
+                                                        ? (v.sym && v.sym->find(t) != nullptr)
+                                                        : v.item == t;
+                                        if (!sees)
+                                            continue;
+                                        bool covered = false;
+                                        for (auto& b : stack)
+                                            for (auto& [bp, bi] : b)
+                                                if (bp == v.pkg && (bi == "*" || bi == t))
+                                                    covered = true;
+                                        if (!covered) {
+                                            bad = true;
+                                            slang_uhdm::lawTrace(
+                                                670, "§ blockImportNoRebind670v",
+                                                "abstain: " + std::string(t) + " from " + v.pkg);
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (pushed)
+                                    stack.pop_back();
+                            };
+                        for (auto& tree : driver.syntaxTrees)
+                            scan(tree->root());
+                        if (bad)
+                            unsafe670v.insert(md);
+                    }
+                }
+            }
+            if (err670) {
+                for (auto& u : undoMod670)
+                    u.first->members = u.second;
+                for (auto& u : undoBlk670) {
+                    u.first->items = u.second;
+                    for (auto* it : u.first->items)
+                        if (it && it->kind == SyntaxKind::PackageImportDeclaration)
+                            it->parent = u.first;
+                }
+                slang_uhdm::lawTrace(670, "§ blockImportOnModule670", "abstain: trial error");
+            }
+            else
+                for (auto* md : unsafe670v)
+                    undoOne670(md);
+        }
+    }
     if (slang_uhdm::lawOn(527, "R11U527_CONTDIMS_OFF")) {
         using syntax::SyntaxKind;
         std::vector<std::pair<syntax::DeclaratorSyntax*,

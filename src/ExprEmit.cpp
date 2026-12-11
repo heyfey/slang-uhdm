@@ -14300,10 +14300,29 @@ static bool srlgBitsRootWidth95(const slang::ast::Type& t0, uint64_t& out) {
         }
         break;
     }
+    // § timeBitsRoot64_670 (r11u670, R11U670_TIMEBITS_OFF) — Surelog v1.96
+    // answers `$bits` of a name declared `time` or `realtime` with 64, as it
+    // answers `time` / `real` as types (UHDM ExprEval::size, ExprEval.cpp
+    // :1558-1566, time_typespec and real_typespec 64; Surelog maps realtime
+    // to a real_typespec): golden folds `$bits(t)` over `time t;` and
+    // `$bits(rt)` over `realtime rt;` to UINT:64 in a continuous assignment,
+    // a process, a localparam, a class method and through a typedef alias
+    // (grid tools/probe/r11u670repro/cases/BT; pair a01_time against
+    // a09_longint, a06_realtime against a07_shortreal), where the earlier
+    // keep of § bitsSelectIgnoredRootBits95 (measured on v1.87) kept the call.
+    // A generate scope keeps the call by § genBodyBitsOuterNameKeeps429, the
+    // same as for any other name (b07, b21).
+    static const bool time670 = lawOn(670, "R11U670_TIMEBITS_OFF");
     if (ct->isFloating()) {
         // `realtime` has no answer; `real`/`shortreal` are 32.
-        if (ct->as<FloatingType>().floatKind == FloatingType::RealTime)
+        if (ct->as<FloatingType>().floatKind == FloatingType::RealTime) {
+            if (time670) {
+                lawTrace(670, "§ timeBitsRoot64_670", "realtime");
+                out = mult * 64;
+                return true;
+            }
             return false;
+        }
         // § realTsBits64_592 — `real` is 64 since UHDM v1.94 (pair
         // tools/probe/r11u592repro/cases/BT b05_real_var / b08_shortreal_var).
         out = mult * (ct->as<FloatingType>().floatKind == FloatingType::Real
@@ -14314,8 +14333,14 @@ static bool srlgBitsRootWidth95(const slang::ast::Type& t0, uint64_t& out) {
     if (ct->isIntegral()) {
         // `time` KEEPS although slang sizes it (uvm61's F2 arm).
         if (auto* pit = ct->as_if<PredefinedIntegerType>();
-            pit && pit->integerKind == PredefinedIntegerType::Time)
+            pit && pit->integerKind == PredefinedIntegerType::Time) {
+            if (time670) {
+                lawTrace(670, "§ timeBitsRoot64_670", "time");
+                out = mult * 64;
+                return true;
+            }
             return false;
+        }
         uint64_t w = ct->getBitWidth();
         if (w == 0)
             return false;
@@ -14586,6 +14611,106 @@ bool UhdmExporter::bitsRootWidth95Applies(
     // element, scalar element) in a continuous assignment, b11 always_comb,
     // b12 a module function, b14 a localparam, b16 a class method.  The
     // root rule stays the gate (a root Surelog cannot size keeps the call).
+    // § timeBitsRoot64_670 — a QUALIFIED package variable (`$bits(p::t)`)
+    // keeps the call: golden BT b11 sys_func_call, while the bare name of
+    // the same variable after `import p::*;` folds (b18).  The base folds a
+    // qualified package `logic [7:0]` variable where golden keeps it too
+    // (b25, an older residue outside this law); this law leaves the time
+    // and realtime cells of that shape as they were.
+    {
+        auto& ct670q = dt->getType().getCanonicalType();
+        const slang::ast::Type* e670q = &ct670q;
+        while (e670q->isUnpackedArray() && e670q->getArrayElementType())
+            e670q = &e670q->getArrayElementType()->getCanonicalType();
+        const bool tt670q =
+            (e670q->kind == slang::ast::SymbolKind::PredefinedIntegerType &&
+             e670q->as<slang::ast::PredefinedIntegerType>().integerKind ==
+                 slang::ast::PredefinedIntegerType::Time) ||
+            (e670q->isFloating() &&
+             e670q->as<slang::ast::FloatingType>().floatKind ==
+                 slang::ast::FloatingType::RealTime);
+        // § timeHierPathKeeps670v (v11u670, R11V670_TIMEHIER_OFF) — a name
+        // reached through a hierarchical path keeps the call as well: golden
+        // writes the sys_func_call over a hier_path for `$bits(i.t)` (an
+        // interface instance), `p.t` (an interface port), `u.t` (a child
+        // instance), `g.t` (a generate block), `top.t` (an upward path) and
+        // `i.t[3:0]`, `time` and `realtime` alike, where the bare name folds
+        // to 64 (pairs tools/probe/v11u670repro/cases/TH h02_ifc_time against
+        // tests/probe/r11u670repro/cases/BT/a01_time; h06, h10, h13, h14).
+        // A struct member `s.t` is a member access, not a path: it folds
+        // (h08, unchanged).
+        static const bool hier670v =
+            fixOn(670, "R11V670_TIMEHIER_OFF") && lawOn(670, "R11U670_TIMEBITS_OFF");
+        if (tt670q && hier670v) {
+            const slang::ast::Expression* h670 = &a;
+            while (h670->kind == slang::ast::ExpressionKind::ElementSelect ||
+                   h670->kind == slang::ast::ExpressionKind::RangeSelect)
+                h670 = h670->kind == slang::ast::ExpressionKind::ElementSelect
+                           ? &stripImplicitConv(
+                                 h670->as<slang::ast::ElementSelectExpression>().value())
+                           : &stripImplicitConv(
+                                 h670->as<slang::ast::RangeSelectExpression>().value());
+            if (h670->kind == slang::ast::ExpressionKind::HierarchicalValue ||
+                (h670->syntax && h670->syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                 h670->syntax->as<slang::syntax::ScopedNameSyntax>().separator.kind ==
+                     slang::parsing::TokenKind::Dot)) {
+                lawTrace(670, "§ timeHierPathKeeps670v", "keep");
+                return false;
+            }
+        }
+        if (tt670q && rs->getParentScope() &&
+            rs->getParentScope()->asSymbol().kind == slang::ast::SymbolKind::Package) {
+            const slang::ast::Expression* q670 = &a;
+            while (q670->kind == slang::ast::ExpressionKind::ElementSelect ||
+                   q670->kind == slang::ast::ExpressionKind::RangeSelect)
+                q670 = q670->kind == slang::ast::ExpressionKind::ElementSelect
+                           ? &stripImplicitConv(
+                                 q670->as<slang::ast::ElementSelectExpression>().value())
+                           : &stripImplicitConv(
+                                 q670->as<slang::ast::RangeSelectExpression>().value());
+            if (q670->syntax && q670->syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                lawOn(670, "R11U670_TIMEBITS_OFF"))
+                return false;
+        }
+    }
+    // § timeBitsRoot64_670 — a select INTO a `time` scalar (`$bits(t[3])`
+    // over `time t;`) strips nothing: a time_typespec has no range to strip
+    // (golden BT b01 UINT:64, where slang's select type is one bit), nor
+    // through an unpacked dimension first (`time t [3]; $bits(t[1][2])`,
+    // golden BT b24 UINT:64).
+    {
+        static const bool time670s = lawOn(670, "R11U670_TIMEBITS_OFF");
+        auto& dct670 = dt->getType().getCanonicalType();
+        const bool rootTime670 =
+            dct670.kind == slang::ast::SymbolKind::PredefinedIntegerType &&
+            dct670.as<slang::ast::PredefinedIntegerType>().integerKind ==
+                slang::ast::PredefinedIntegerType::Time;
+        bool arrTime670 = false;
+        if (dct670.isUnpackedArray()) {
+            const slang::ast::Type* e670 = &dct670;
+            while (e670->isUnpackedArray() && e670->getArrayElementType())
+                e670 = &e670->getArrayElementType()->getCanonicalType();
+            arrTime670 = e670->kind == slang::ast::SymbolKind::PredefinedIntegerType &&
+                         e670->as<slang::ast::PredefinedIntegerType>().integerKind ==
+                             slang::ast::PredefinedIntegerType::Time;
+        }
+        if (time670s && a.type &&
+            (a.kind == slang::ast::ExpressionKind::ElementSelect ||
+             a.kind == slang::ast::ExpressionKind::RangeSelect) &&
+            (rootTime670 || arrTime670)) {
+            auto& sct670 = a.type->getCanonicalType();
+            const bool intoScalar670 =
+                !sct670.isUnpackedArray() &&
+                !(sct670.kind == slang::ast::SymbolKind::PredefinedIntegerType &&
+                  sct670.as<slang::ast::PredefinedIntegerType>().integerKind ==
+                      slang::ast::PredefinedIntegerType::Time);
+            if (intoScalar670) {
+                lawTrace(670, "§ timeBitsRoot64_670", "select into time");
+                out = 64;
+                return true;
+            }
+        }
+    }
     static const bool strip516 = lawOn(516, "R11U516_BITSSTRIP_OFF");
     if (strip516 && a.type &&
         (a.kind == slang::ast::ExpressionKind::ElementSelect ||
@@ -30847,6 +30972,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // moves; where our emitter kept the call, the constant is
                 // built at the call's span (leg 4)
                 leg433 = 3;
+                // § timeBitsRoot64_670 — a `time` / `realtime` name now folds
+                // in our emitter, where the base kept the call and leg 4 built
+                // the constant PARENTED at the cont_assign (golden BT b16
+                // parents it, select Lhs); the folded constant takes that
+                // parent, so the object is the base's.
+                if (lhsKind433 == 2 && r433->UhdmType() == UHDM::uhdmconstant &&
+                    !r433->VpiParent() && lawOn(670, "R11U670_TIMEBITS_OFF")) {
+                    auto& ta670 = stripImplicitConv(
+                        *core433.as<CallExpression>().arguments()[0]);
+                    const Type* tt670 = ta670.type ? &ta670.type->getCanonicalType() : nullptr;
+                    while (tt670 && tt670->isUnpackedArray() && tt670->getArrayElementType())
+                        tt670 = &tt670->getArrayElementType()->getCanonicalType();
+                    if (tt670 &&
+                        ((tt670->kind == SymbolKind::PredefinedIntegerType &&
+                          tt670->as<PredefinedIntegerType>().integerKind ==
+                              PredefinedIntegerType::Time) ||
+                         (tt670->isFloating() &&
+                          tt670->as<FloatingType>().floatKind == FloatingType::RealTime))) {
+                        ((UHDM::constant*)r433)->VpiParent(parent);
+                        lawTrace(670, "§ timeBitsRoot64_670", "gen select-Lhs parent");
+                        return r433;
+                    }
+                }
                 if (lhsKind433 == 1 && r433->UhdmType() == UHDM::uhdmconstant)
                     ok433 = gcLeaf433((const UHDM::constant*)r433, g433) &&
                             g433.ct == vpiUIntConst;
@@ -42074,6 +42222,35 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     (!fixOn(542, "R11V542_UNITCONDCAT_OFF") || !unitCondUnderConcat542v());
                 if (unitCondWindow542)
                     lawTrace(542, "§ unitSubCondWindowBinds542", std::string(nv.symbol.name));
+                // § unitOobBodyBindsAsUnitSub670 (r11u670,
+                // R11U670_UNITOOBEAGER_OFF) — the design listing's body of a
+                // `$unit` class's out-of-body function (§ unitOobFuncOnDesign402)
+                // is compiled in `$unit` exactly as a `$unit`-scope function
+                // is: no late binding, but the EAGER bindVariable walk from a
+                // statement condition and from an increment/decrement operand
+                // reaches the function's formals and locals.  Golden binds
+                // `b` of `if (b != 0)`, `while`, `do ... while`, `case (b)`,
+                // `repeat (b)`, `b--` and a formal in a condition, and leaves
+                // an assignment's operands, a ternary, a for condition and a
+                // class property bare (grid tools/probe/r11u670repro/cases/QB,
+                // every cell the same as its `$unit`-function twin in
+                // cases/QU, which the base already gets right; pair QB/q15_if_op
+                // against QB/q09_assign_op).  The window is § 542's with
+                // unitSubNoBind9's place taken by this body; the references it
+                // admits are recorded and § unitOobBodyArgRefUnbound432's walk
+                // keeps their actual.
+                if (unitOobBody670() && !unitSubNoBind9 &&
+                    lawOn(670, "R11U670_UNITOOBEAGER_OFF")) {
+                    const bool win670 =
+                        condBindDepth5 > 0 && ctrlBodyDepth28 == 0 &&
+                        castOperandDepth161v == 0 && !ipsOp594v &&
+                        evCtrlBindSym108(nv.symbol) && !unitCondUnderConcat542v();
+                    if (win670 || incDecOperandBind21) {
+                        unitOobEagerRefs670().insert(ref);
+                        lawTrace(670, "§ unitOobBodyBindsAsUnitSub670",
+                                 std::string(nv.symbol.name));
+                    }
+                }
                 if (((((classMethodNoBind && classArgBindDepth12 == 0) ||
                        ctrlBodyNoBind28) &&
                       !evCtrlOperandBind108) ||
@@ -59665,6 +59842,17 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 (void)bs512->VpiFullName();
                 return bs512;
             }
+            // § replicationSelectIsReplication670 — the bit-select face:
+            // `{2{c}}[11]` and `{2{c}}[i]` are the replication operation
+            // over the whole select (golden SC s03, s17).
+            if (stripImplicitConv(es.value()).kind == ExpressionKind::Replication &&
+                lawOn(670, "R11U670_REPSEL_OFF")) {
+                lawTrace(670, "§ replicationSelectIsReplication670", "bit");
+                auto* c670 = emitExpr(stripImplicitConv(es.value()), parent, prefix, netMap);
+                if (c670 && c670->UhdmType() == UHDM::uhdmoperation)
+                    setLoc((UHDM::operation*)c670, expr.sourceRange);
+                return c670;
+            }
             // § lvStreamBaseKeepsActual258 (StreamRead258, above).
             StreamRead258 sr258(inLhs, parent);
             // § thisDeepStepMockupConst84 — SITE 2 of 4.  An INDEX on a step
@@ -64106,6 +64294,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ps512->Actual_group(c512);
                 (void)ps512->VpiFullName();
                 return ps512;
+            }
+            // § replicationSelectIsReplication670 (r11u670,
+            // R11U670_REPSEL_OFF) — a part select or an indexed part select
+            // of a MULTIPLE concatenation (`{2{c}}[11:8]`, `{2{c}}[8 +: 4]`)
+            // is the replication operation alone, spanning the whole select
+            // expression, the bounds dropped: golden v1.96 writes the
+            // vpiMultiConcatOp operation at the select's span (grid
+            // tools/probe/r11u670repro/cases/SC s01 s05 s06 s07 s10 s11 s12
+            // s13; pair s04_cat_part, a plain concatenation, where
+            // § concatSelectNameless512 keeps a nameless part_select).
+            // Surelog's select-on-expression arm follows the concatenation
+            // primary only (CompileExpression.cpp:4019-4027); the
+            // multiple_concatenation primary returns before its sibling
+            // range is read.
+            if (stripImplicitConv(rs.value()).kind == ExpressionKind::Replication &&
+                lawOn(670, "R11U670_REPSEL_OFF")) {
+                lawTrace(670, "§ replicationSelectIsReplication670", "range");
+                auto* c670 = emitExpr(stripImplicitConv(rs.value()), parent, prefix, netMap);
+                if (c670 && c670->UhdmType() == UHDM::uhdmoperation)
+                    setLoc((UHDM::operation*)c670, expr.sourceRange);
+                return c670;
             }
             if (stripImplicitConv(rs.value()).kind == ExpressionKind::Concatenation &&
                 lawOn(401, "R11U401_CATRANGESEL_OFF")) {

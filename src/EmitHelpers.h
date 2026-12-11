@@ -5166,6 +5166,18 @@ inline bool containsOperation(const Expression& expr) {
         case ExpressionKind::StructuredAssignmentPattern:
         case ExpressionKind::ReplicatedAssignmentPattern:
             return true;
+        case ExpressionKind::ElementSelect:
+        case ExpressionKind::RangeSelect: {
+            // § replicationSelectIsReplication670 — a select of a multiple
+            // concatenation IS the replication operation, so the instance
+            // view lists its own cont_assign, as for `assign e = {2{c}};`
+            // (golden SC s01: one cell per view, s02 likewise).
+            static const bool on670 = lawOn(670, "R11U670_REPSEL_OFF");
+            auto& v670 = expr.kind == ExpressionKind::ElementSelect
+                             ? expr.as<ElementSelectExpression>().value()
+                             : expr.as<RangeSelectExpression>().value();
+            return on670 && stripImplicitConv(v670).kind == ExpressionKind::Replication;
+        }
         default:
             return false;
     }

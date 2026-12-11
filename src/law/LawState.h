@@ -2436,4 +2436,19 @@ inline const slang::ast::Expression*& connRoot668v() {
     return e;
 }
 
+// ===== r11u670 =====
+// § unitOobBodyBindsAsUnitSub670 (TaskFuncEmit.cpp, ExprEmit.cpp): true while
+// the body of a `$unit` class's out-of-body function listed on the design is
+// emitted; the references the eager bindVariable walk of a `$unit`
+// subroutine binds there (a statement condition, an increment/decrement
+// operand) are recorded so § unitOobBodyArgRefUnbound432's walk spares them.
+inline bool& unitOobBody670() {
+    static bool v = false;
+    return v;
+}
+inline std::unordered_set<const UHDM::any*>& unitOobEagerRefs670() {
+    static std::unordered_set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

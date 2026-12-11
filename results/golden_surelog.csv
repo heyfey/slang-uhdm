@@ -157,8 +157,8 @@ BitsSelectedPrimaryGenvar,default,CMP_NOTEQUAL,decompile:,,
 BitsSelectedPrimaryGenvar,testflags,CMP_NOTEQUAL,decompile:,,
 BitsStructMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
 BitsStructMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
-BitsTimeReal,default,CMP_NOTEQUAL,decompile:,,
-BitsTimeReal,testflags,CMP_NOTEQUAL,decompile:,,
+BitsTimeReal,default,CMP_EQUAL,,,equal
+BitsTimeReal,testflags,CMP_EQUAL,,,equal
 BlackBePipeInt,default,CMP_NOTEQUAL,decompile:,,
 BlackBePipeInt,testflags,CMP_NOTEQUAL,decompile:,,
 BlackBox,default,CMP_EQUAL,,,equal
@@ -199,8 +199,8 @@ BlockLocalClassMethodCall,default,CMP_EQUAL,,,equal
 BlockLocalClassMethodCall,testflags,CMP_EQUAL,,,equal
 BlockLocalClassVarForeach,default,CMP_EQUAL,,,equal
 BlockLocalClassVarForeach,testflags,CMP_EQUAL,,,equal
-BlockPackageImport,default,CMP_NOTEQUAL,decompile:,,
-BlockPackageImport,testflags,CMP_NOTEQUAL,decompile:,,
+BlockPackageImport,default,CMP_EQUAL,,,equal
+BlockPackageImport,testflags,CMP_EQUAL,,,equal
 BuildOVMPkg,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 BuildOVMPkg,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 BuildUVMPkg,default,CMP_NOTEQUAL,decompile:,,
@@ -1417,7 +1417,7 @@ PropBinding,default,CMP_EQUAL,,,equal
 PropBinding,testflags,CMP_EQUAL,,,equal
 PureVirtualPureConstraint,default,SLANG_REJECT,third_party/Surelog/tests/PureVirtualPureConstraint/dut.sv:14:22: error: 'bad_constraint' cannot inherit from virtual class 'with_pure' with,,
 PureVirtualPureConstraint,testflags,SLANG_REJECT,third_party/Surelog/tests/PureVirtualPureConstraint/dut.sv:14:22: error: 'bad_constraint' cannot inherit from virtual class 'with_pure' with,,
-QueueSliceVarBound,default,CMP_NOTEQUAL,decompile:,,
+QueueSliceVarBound,default,CMP_EQUAL,,,equal
 QueueSliceVarBound,testflags,CMP_EQUAL,,,equal
 RandcExternConstraint,default,SLANG_REJECT,third_party/Surelog/tests/RandcExternConstraint/dut.sv:10:23: error: 'randc' variables cannot be used in 'soft' constraints,,
 RandcExternConstraint,testflags,SLANG_REJECT,third_party/Surelog/tests/RandcExternConstraint/dut.sv:10:23: error: 'randc' variables cannot be used in 'soft' constraints,,
@@ -1459,8 +1459,8 @@ Scr1SvTests,default,CMP_EQUAL,,,equal
 Scr1SvTests,testflags,CMP_EQUAL,,,equal
 SelectHierPath,default,CMP_EQUAL,,,equal
 SelectHierPath,testflags,CMP_EQUAL,,,equal
-SelectOnConcat,default,CMP_NOTEQUAL,decompile:,,
-SelectOnConcat,testflags,CMP_NOTEQUAL,decompile:,,
+SelectOnConcat,default,CMP_EQUAL,,,equal
+SelectOnConcat,testflags,CMP_EQUAL,,,equal
 Selects,default,CMP_EQUAL,,,equal
 Selects,testflags,CMP_EQUAL,,,equal
 SelectSelect,default,CMP_EQUAL,,,equal
