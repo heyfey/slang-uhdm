@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4296. Cases in the gate: 49206, tied to one law 47945, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3602;
+Laws with a commit on this branch: 3604;
 laws with cases in the gate: 3185.
 
 ## 1. Laws
@@ -2052,7 +2052,7 @@ laws with cases in the gate: 3185.
 - also mentioned by: v11u431repro
 
 ### `caCallTsEraseOwned651v`
-- commits: none on this branch
+- commits: 0f51a49e2
 - pass: - (verified by v11u651repro)
 - switches: R11V651_ERASEOWN_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -2149,7 +2149,7 @@ laws with cases in the gate: 3185.
 - cases in the evidence (tools/probe/): r11u301repro/cases/CV/c09_modvar_sysfn/dut.sv r11u301repro/cases/CV/c10_modvar_param_expr_ctl/dut.sv r11u301repro/cases/CV/c12_nested_call/dut.sv r11u301repro/cases/CV/c18_iface/dut.sv v11u301repro/cases/VV/vv02_lp_from_fn/dut.sv v11u301repro/cases/VV/vv06_pkg_var_qual_fn/dut.sv v11u301repro/cases/VV/vv14_tern_cls_arm/dut.sv
 
 ### `caCopyCallValueTs651`
-- commits: none on this branch
+- commits: 0f51a49e2
 - pass: r11u651repro (verified by v11u651repro)
 - switches: R11U651_CACALLTS_OFF
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(3)
