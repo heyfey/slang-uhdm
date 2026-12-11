@@ -2341,4 +2341,16 @@ tfSigningTs664() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 663
+// § bitRangeOvPatChain663v (v11u663, R11V663_CHAIN_OFF) — the instance
+// parameters (packed `bit` formals) whose elaborated param_assign Rhs
+// § bitRangeOvPatReorder663 kept as the pattern operation (ParamEmit.cpp);
+// the unreduced-override road (ovUnreduced9) abstains for an actual that
+// reads one, so an inner instance the chain rule does not take keeps the
+// base's fold.
+inline std::set<const slang::ast::ParameterSymbol*>& bitRangeOp663() {
+    static std::set<const slang::ast::ParameterSymbol*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

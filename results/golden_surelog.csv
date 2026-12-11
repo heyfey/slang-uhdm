@@ -1573,8 +1573,8 @@ StructParamPatternInitCast,default,CMP_NOTEQUAL,decompile:,,
 StructParamPatternInitCast,testflags,CMP_NOTEQUAL,decompile:,,
 StructPatternCompare,default,CMP_NOTEQUAL,decompile:,,
 StructPatternCompare,testflags,CMP_NOTEQUAL,decompile:,,
-StructPatternParamBitSelect,default,CMP_NOTEQUAL,decompile:,,
-StructPatternParamBitSelect,testflags,CMP_NOTEQUAL,decompile:,,
+StructPatternParamBitSelect,default,CMP_EQUAL,,,equal
+StructPatternParamBitSelect,testflags,CMP_EQUAL,,,equal
 StructRandMember,default,CMP_EQUAL,,,equal
 StructRandMember,testflags,CMP_EQUAL,,,equal
 StructStructHierPath,default,SLANG_REJECT,third_party/Surelog/tests/StructStructHierPath/dut.sv:28:24: error: use of undeclared identifier 'ctl_t',,

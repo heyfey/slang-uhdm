@@ -18230,12 +18230,106 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // `shortint` / `longint` / `time`), which is also what an UNTYPED
         // `parameter R = 0` canonicalises to.
         bool ovNonStructPat108 = false;
+        // § bitRangeOvPatReorder663 (R11U663_BITRANGEOVPAT_OFF; grid
+        // tools/probe/r11u663repro/cases/O, cases
+        // tests/probe/r11u663repro/cases/O) -- the PACKED-RANGE `bit` formal
+        // that § ovStructPatNonStructFormal108 declined (`parameter bit
+        // [31:0] RESETVALUE = '0` overridden by `p::RV`, RV a struct
+        // parameter valued by an assignment pattern) keeps the referenced
+        // pattern exactly as the range-less `bit` does (golden o01 keeps
+        // the op75 with its struct typespec clone, o11 with a `logic [7:0]`
+        // formal, the one pair that differs in the formal's keyword alone,
+        // folds), and Surelog's reorderAssignmentPattern
+        // (CompileExpression.cpp:8136-8170, called by
+        // NetlistElaboration.cpp:295 on the kept clone) REVERSES the
+        // operand vector and sets vpiReordered when the formal's first
+        // packed range DESCENDS (o01 against o08 `bit [0:7]`).  Measured on
+        // StructPatternParamBitSelect (`bit [31:0]` formal of a cv32e40x
+        // CSR).  Abstentions (the shapes where § 108's machinery itself
+        // still writes objects golden lacks on its int-formal twins, grid
+        // cases/I, or where golden keeps the package's tagged patterns
+        // unreversed): a positional pattern, a pattern written with a type,
+        // a member valued by a pattern (o21; a nested struct whose member is
+        // a literal, o33, is kept and reversed), by an operator or by a
+        // parameter read, a type-keyed setter, an interface instance.
+        // Clause table: tools/probe/r11u663repro/CLAUSES.
+        bool bitRange663 = false;
+        // ...and the kept op75 owns its typespec reference: the clone of the
+        // ACTUAL's struct typespec (mintParamOpClones), never a second
+        // reference to the packed-array formal (the packedArrayOp arm below
+        // would orphan the first one).
+        bool opTs663 = false;
+        // § bitRangeOvPatChain663v: a chain hop's formal descends
+        bool chainDesc663 = false;
         {
             auto& fk108 = ps.getType().getCanonicalType();
             bool admit108 =
                 fk108.kind == SymbolKind::PredefinedIntegerType ||
                 (fk108.kind == SymbolKind::ScalarType &&
                  fk108.as<ScalarType>().scalarKind == ScalarType::Bit);
+            if (!admit108 && fk108.kind == SymbolKind::PackedArrayType) {
+                const Type* e663 = &fk108;
+                while (e663->kind == SymbolKind::PackedArrayType)
+                    e663 = &e663->as<PackedArrayType>()
+                                .elementType.getCanonicalType();
+                // An INTERFACE instance abstains: there § 108's own op75 binds
+                // the formal's typespec where golden binds the struct clone
+                // (int-formal twin cases/I i55, residue O o55).
+                const bool modBody663 =
+                    body.asSymbol().kind == SymbolKind::InstanceBody &&
+                    body.asSymbol()
+                            .as<InstanceBodySymbol>()
+                            .getDefinition()
+                            .definitionKind == DefinitionKind::Module;
+                // § bitRangeParamReadAbst663v (v11u663, R11V663_PARAMREAD_OFF):
+                // a parameter initializer of the same instance reads the
+                // formal (`localparam bit [7:0] Y = R;`): golden types the
+                // kept op75 through a clone of THAT reader's typespec, not the
+                // struct clone (pair r_base / v11u663 cases/C c16; chained:
+                // c12 c15), so the law abstains and the base's fold stands.
+                bool pRead663 = false;
+                if (fixOn(663, "R11V663_PARAMREAD_OFF"))
+                    for (auto& mb663 : body.members())
+                        if (mb663.kind == SymbolKind::Parameter && &mb663 != &member)
+                            if (auto* mi663 = mb663.as<ParameterSymbol>().getInitializer())
+                                mi663->visit(makeVisitor(
+                                    [&](auto& vv, const NamedValueExpression& nv) {
+                                        if (&nv.symbol == &member)
+                                            pRead663 = true;
+                                        vv.visitDefault(nv);
+                                    }));
+                // § bitRangeGenArrParAbst663v (v11u663, R11V663_GENARRPAR_OFF):
+                // the instance is an element of an instance array standing in
+                // a generate block and the actual names a parameter of the
+                // parent (not a package's): golden locates the kept op75 at
+                // the parent parameter's default, the law at the actual (one
+                // key per element above golden and the base, cases/C c26);
+                // the array outside a generate (c24) and the package actual
+                // (c28) stay with the law.
+                bool genArrPar663 = false;
+                if (boundInit && modBody663 && fixOn(663, "R11V663_GENARRPAR_OFF")) {
+                    auto* pi663 = body.asSymbol().as<InstanceBodySymbol>().parentInstance;
+                    auto* ps663 = pi663 ? pi663->getParentScope() : nullptr;
+                    if (ps663 && ps663->asSymbol().kind == SymbolKind::InstanceArray) {
+                        auto* gs663 = ps663->asSymbol().getParentScope();
+                        auto& ba663 = stripImplicitConv(*boundInit);
+                        const Symbol* as663 = nullptr;
+                        if (ba663.kind == ExpressionKind::NamedValue)
+                            as663 = &ba663.as<NamedValueExpression>().symbol;
+                        if (gs663 && gs663->asSymbol().kind == SymbolKind::GenerateBlock &&
+                            as663 && as663->kind == SymbolKind::Parameter &&
+                            as663->getParentScope() &&
+                            as663->getParentScope()->asSymbol().kind != SymbolKind::Package)
+                            genArrPar663 = true;
+                    }
+                }
+                if (e663->kind == SymbolKind::ScalarType &&
+                    e663->as<ScalarType>().scalarKind == ScalarType::Bit &&
+                    topView && overridden && boundInit && modBody663 && !pRead663 &&
+                    !genArrPar663 &&
+                    lawOn(663, "R11U663_BITRANGEOVPAT_OFF"))
+                    bitRange663 = admit108 = true;
+            }
             if (admit108 && topView && overridden && boundInit) {
                 auto& bi108 = stripImplicitConv(*boundInit);
                 const Symbol* rs108 = nullptr;
@@ -18243,6 +18337,141 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     rs108 = &bi108.as<NamedValueExpression>().symbol;
                 else if (bi108.kind == ExpressionKind::HierarchicalValue)
                     rs108 = &bi108.as<HierarchicalValueExpression>().symbol;
+                // § bitRangeOvPatChain663v (v11u663, R11V663_CHAIN_OFF): a
+                // CHAIN of instances -- the actual reads a packed `bit`
+                // parameter (`ch #(.RV(MV))` inside `mid #(.MV(pk::SV)) m0`,
+                // or the top's own `parameter bit [7:0] TP = pk::SV`, or a
+                // localparam of it) whose value is, through further packed
+                // `bit` parameters, the reference to a pattern-valued struct
+                // parameter: golden keeps the op75 at the actual's place,
+                // typed by the struct clone named for THIS instance, reordered,
+                // at every level (v11u663 cases/C, master cells h08 h11-h14).
+                // Without it the outer instance's flatStructPat9 entry made the
+                // inner actual expand the package pattern by emitExpr (tagged
+                // patterns, the outer instance's typespec name, the formal's
+                // bit_typespec, an unattached `ref_obj 'SV'`).
+                if (bitRange663 && rs108 && rs108->kind == SymbolKind::Parameter &&
+                    fixOn(663, "R11V663_CHAIN_OFF")) {
+                    auto bitVec663 = [](const Type& t) {
+                        const Type* e = &t.getCanonicalType();
+                        if (e->kind != SymbolKind::PackedArrayType)
+                            return false;
+                        while (e->kind == SymbolKind::PackedArrayType)
+                            e = &e->as<PackedArrayType>().elementType.getCanonicalType();
+                        return e->kind == SymbolKind::ScalarType &&
+                               e->as<ScalarType>().scalarKind == ScalarType::Bit;
+                    };
+                    // a hop is an OVERRIDDEN instance parameter that no
+                    // parameter initializer of its own instance reads (a
+                    // localparam hop c12, the top's own parameter h11, a
+                    // default h13: golden writes other forms there)
+                    auto hopOk663 = [&](const ParameterSymbol& hp) {
+                        if (!isOverriddenParam(hp) || !hp.getParentScope())
+                            return false;
+                        bool rd = false;
+                        for (auto& mb : hp.getParentScope()->members())
+                            if (mb.kind == SymbolKind::Parameter && &mb != &hp)
+                                if (auto* mi = mb.as<ParameterSymbol>().getInitializer())
+                                    mi->visit(makeVisitor(
+                                        [&](auto& vv, const NamedValueExpression& nv) {
+                                            if (&nv.symbol == &hp)
+                                                rd = true;
+                                            vv.visitDefault(nv);
+                                        }));
+                        return !rd;
+                    };
+                    // the inner instance or one of its ancestors stands in a
+                    // generate block: under --elabuhdm the base's duplicate
+                    // scope copies would hang the kept reference of the
+                    // leaf's reads unreached (cases/C c04 c05): abstain
+                    bool inGen663 = false;
+                    if (body.asSymbol().kind == SymbolKind::InstanceBody) {
+                        const InstanceSymbol* in663 =
+                            body.asSymbol().as<InstanceBodySymbol>().parentInstance;
+                        for (int g663 = 0; in663 && g663 < 64; ++g663) {
+                            auto* sc663 = in663->getParentScope();
+                            if (!sc663)
+                                break;
+                            const Symbol* syp663 = &sc663->asSymbol();
+                            // § bitRangeChainArrAbst663v (v11u663,
+                            // R11V663_CHAINARR_OFF): the instance itself is an
+                            // element of an instance array: under --elabuhdm
+                            // the base's element copies hang the kept
+                            // reference of its reads unreached (cases/C c23,
+                            // c25); an array higher up is walked through
+                            // (c24, equal), and the direct array (master j11)
+                            // is the law's own and stays
+                            if (fixOn(663, "R11V663_CHAINARR_OFF"))
+                                while (syp663->kind == SymbolKind::InstanceArray) {
+                                    if (g663 == 0) {
+                                        inGen663 = true;
+                                        break;
+                                    }
+                                    auto* ap663 = syp663->getParentScope();
+                                    if (!ap663)
+                                        break;
+                                    syp663 = &ap663->asSymbol();
+                                }
+                            if (inGen663)
+                                break;
+                            auto& sy663 = *syp663;
+                            if (sy663.kind == SymbolKind::GenerateBlock) {
+                                inGen663 = true;
+                                break;
+                            }
+                            if (sy663.kind != SymbolKind::InstanceBody)
+                                break;
+                            in663 = sy663.as<InstanceBodySymbol>().parentInstance;
+                        }
+                    }
+                    const Symbol* h663 = inGen663 ? nullptr : rs108;
+                    const Expression* last663 = nullptr;
+                    for (int d663 = 0; d663 < 32 && h663 &&
+                                       h663->kind == SymbolKind::Parameter &&
+                                       bitVec663(h663->as<ParameterSymbol>().getType());
+                         ++d663) {
+                        if (!hopOk663(h663->as<ParameterSymbol>())) {
+                            h663 = nullptr;
+                            break;
+                        }
+                        // golden's copy keeps the head's reordering: the
+                        // operands stand reversed below any descending
+                        // formal of the chain (c14 against c09)
+                        if (firstPackedRangeDecreasing(h663->as<ParameterSymbol>().getType()))
+                            chainDesc663 = true;
+                        auto* hi663 = h663->as<ParameterSymbol>().getInitializer();
+                        if (!hi663) {
+                            h663 = nullptr;
+                            break;
+                        }
+                        auto& hs663 = stripImplicitConv(*hi663);
+                        last663 = &hs663;
+                        if (hs663.kind == ExpressionKind::NamedValue)
+                            h663 = &hs663.as<NamedValueExpression>().symbol;
+                        else if (hs663.kind == ExpressionKind::HierarchicalValue)
+                            h663 = &hs663.as<HierarchicalValueExpression>().symbol;
+                        else
+                            h663 = nullptr;
+                    }
+                    // a package parameter named BARE after an import at the
+                    // chain's head: golden shares one struct clone the chain
+                    // would write twice (cases/C c19 against c01; c03): abstain
+                    const bool bare663 =
+                        h663 && last663 && h663->getParentScope() &&
+                        h663->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                        rawText(last663->sourceRange).find("::") == std::string::npos;
+                    if (h663 && h663 != rs108 && !bare663 &&
+                        h663->kind == SymbolKind::Parameter &&
+                        h663->as<ParameterSymbol>().getType().getCanonicalType().kind ==
+                            SymbolKind::PackedStructType) {
+                        lawTrace(663, "§ bitRangeOvPatChain663v",
+                                 std::string(ps.name) + " via " + std::string(rs108->name) +
+                                     " to " + std::string(h663->name));
+                        rs108 = h663;
+                    }
+                    else
+                        chainDesc663 = false;
+                }
                 if (rs108 && rs108->kind == SymbolKind::Parameter &&
                     rs108->as<ParameterSymbol>()
                             .getType()
@@ -18255,6 +18484,95 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 ExpressionKind::StructuredAssignmentPattern ||
                             si108.kind ==
                                 ExpressionKind::SimpleAssignmentPattern) {
+                          // § bitRangeOvPatReorder663 — the law abstains
+                          // where § ovStructPatNonStructFormal108's machinery
+                          // itself writes objects golden lacks (its int-formal
+                          // twins, grid cases/I): a positional pattern (o07:
+                          // golden shares the package's operand constants), a
+                          // pattern written with a type (`st_t'{...}`, o31), a
+                          // member whose value is itself a pattern (o21), a
+                          // member value that reads a parameter (o44), and a
+                          // setter keyed by a type (o50).
+                          bool abst663 = false;
+                          if (bitRange663) {
+                              const syntax::SyntaxNode* sx663 = si108.syntax;
+                              if (si108.kind !=
+                                      ExpressionKind::StructuredAssignmentPattern ||
+                                  !sx663 ||
+                                  sx663->kind !=
+                                      syntax::SyntaxKind::AssignmentPatternExpression ||
+                                  sx663->as<syntax::AssignmentPatternExpressionSyntax>()
+                                      .type)
+                                  abst663 = true;
+                              else {
+                                  auto& sp663 =
+                                      si108.as<StructuredAssignmentPatternExpression>();
+                                  if (!sp663.typeSetters.empty() ||
+                                      !sp663.indexSetters.empty())
+                                      abst663 = true;
+                                  std::vector<const Expression*> vs663;
+                                  for (auto& ms663 : sp663.memberSetters)
+                                      vs663.push_back(ms663.expr);
+                                  if (sp663.defaultSetter)
+                                      vs663.push_back(sp663.defaultSetter);
+                                  for (auto* v663 : vs663) {
+                                      auto k663 = stripImplicitConv(*v663).kind;
+                                      if (k663 == ExpressionKind::
+                                                      StructuredAssignmentPattern ||
+                                          k663 == ExpressionKind::
+                                                      SimpleAssignmentPattern ||
+                                          k663 == ExpressionKind::
+                                                      ReplicatedAssignmentPattern)
+                                          abst663 = true;
+                                      // A member valued by an operator: golden
+                                      // keeps the package's tagged patterns and
+                                      // leaves the order for `-4'sd1`, `-1`,
+                                      // `+4'h5`, `4'h0 - 4'h1` (o58 o61 o64-o66)
+                                      // but reverses `~4'h1`, `4'h2 + 4'h3`
+                                      // (o62 o63): no rule on the source
+                                      // separates them, so the law abstains.
+                                      if (k663 == ExpressionKind::UnaryOp ||
+                                          k663 == ExpressionKind::BinaryOp ||
+                                          k663 == ExpressionKind::ConditionalOp)
+                                          abst663 = true;
+                                      // § bitRangeReplAbst663v (v11u663,
+                                      // R11V663_REPLABST_OFF): a member valued
+                                      // by a replication (`{2{2'b01}}`) -- the
+                                      // kept op75's copy of the folded member
+                                      // binds a parentless int_typespec where
+                                      // golden's is parented at the instance's
+                                      // ref_typespec (one int_typespec ^- over
+                                      // golden's and the base's count, v11u663
+                                      // r_v_repl); nested in a concatenation
+                                      // (r_v_repl_cat) the law is right.
+                                      if (k663 == ExpressionKind::Replication &&
+                                          fixOn(663, "R11V663_REPLABST_OFF"))
+                                          abst663 = true;
+                                      // A signed based literal (`4'sd5`):
+                                      // golden's kept op75 shares the
+                                      // package's int_typespec, § 108's road
+                                      // writes its own (int twin I/i59, o59).
+                                      {
+                                          auto& sv663 = stripImplicitConv(*v663);
+                                          if (sv663.kind == ExpressionKind::IntegerLiteral &&
+                                              sv663.type->isSigned() && sv663.syntax &&
+                                              sv663.syntax->kind ==
+                                                  syntax::SyntaxKind::IntegerVectorExpression)
+                                              abst663 = true;
+                                      }
+                                      v663->visit(makeVisitor(
+                                          [&](auto& vv, const NamedValueExpression& nv) {
+                                              if (nv.symbol.kind == SymbolKind::Parameter)
+                                                  abst663 = true;
+                                              vv.visitDefault(nv);
+                                          }));
+                                  }
+                              }
+                              if (abst663)
+                                  lawTrace(663, "§ bitRangeOvPatReorder663",
+                                           "abstain " + std::string(ps.name));
+                          }
+                          if (!abst663) {
                             structOvPat = &si108;
                             structOvLoc = bi108.sourceRange;
                             // § pkgQualOvrPatInitSpan268 (law at the struct
@@ -18291,6 +18609,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // verbatim; only the admission test is new.
                             structOvRefParam = &rs108->as<ParameterSymbol>();
                             ovNonStructPat108 = true;
+                          }
                         }
                     }
             }
@@ -20055,7 +20374,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // so it abstains and the base fold stands.
                     !(fixOn(612, "R11V612_OVREF_OFF") &&
                       unreducedOp612(*rs6->as<ParameterSymbol>().getInitializer(),
-                                     rs6->as<ParameterSymbol>().getParentScope())))
+                                     rs6->as<ParameterSymbol>().getParentScope())) &&
+                    // § bitRangeOvPatChain663v (v11u663, R11V663_CHAIN_OFF) — the
+                    // parameter's op75 is § bitRangeOvPatReorder663's: this road
+                    // would substitute the package pattern under the outer
+                    // instance's prefix (tagged patterns, the formal's
+                    // bit_typespec, an unattached `ref_obj`); the chain rule
+                    // at the admission takes the inner instance or the base's
+                    // fold stands (master cells h08 h12 h14, cases/C)
+                    !(fixOn(663, "R11V663_CHAIN_OFF") &&
+                      bitRangeOp663().count(&rs6->as<ParameterSymbol>())))
                     ovUnreduced9 = &rs6->as<ParameterSymbol>();
             }
             if (ovUnreduced9) {
@@ -29498,6 +29826,27 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         }
                     op2->Operands(opnds);
                     rhs = op2;
+                    // § bitRangeOvPatReorder663 — the descending first range
+                    // of a packed `bit` formal reverses the kept pattern
+                    // (decoded at the admission above; a pattern with a
+                    // nested pattern member never reaches here).
+                    if (bitRange663 && ovNonStructPat108 && structOvPat && opnds &&
+                        !opnds->empty()) {
+                        const bool desc663 =
+                            firstPackedRangeDecreasing(ps.getType()) || chainDesc663;
+                        if (desc663) {
+                            op2->VpiReordered(true);
+                            std::reverse(opnds->begin(), opnds->end());
+                        }
+                        opTs663 = op2->Typespec() != nullptr;
+                        // § bitRangeOvPatChain663v: an inner actual reading
+                        // this parameter must not take the unreduced road
+                        if (fixOn(663, "R11V663_CHAIN_OFF"))
+                            bitRangeOp663().insert(&ps);
+                        lawTrace(663, "§ bitRangeOvPatReorder663",
+                                 prefix + std::string(ps.name) +
+                                     (desc663 ? " reversed" : " kept order"));
+                    }
                     // § elabStructMemberFold — this listing's later member
                     // reads of THIS param now resolve (see flatStructPat9).
                     if (topView)
@@ -32593,7 +32942,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                          structRefSubstOp9 || (!leak114 && mdimConcatOp9) ||
                          (!leak114 && unpArrConcatTs9)) &&
                         !(opr->Typespec() &&
-                          opr->Typespec()->Actual_typespec())) {
+                          opr->Typespec()->Actual_typespec()) &&
+                        !(opTs663 && opr->Typespec())) {  // § bitRangeOvPatReorder663
                         auto* rt = s.MakeRef_typespec();
                         std::string tsPrefix = prefix;
                         if (tsPrefix.size() >= 2 &&

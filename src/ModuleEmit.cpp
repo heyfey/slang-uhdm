@@ -43981,6 +43981,213 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     }
                 }
             }
+            // § genCaParamBitSelFold663 (R11U663_GENPARAMBITSEL_OFF; grid
+            // tools/probe/r11u663repro/cases/B, cases tests/probe/r11u663repro/
+            // cases/B) -- the generate-scope twin of modParamSelFold520 (law
+            // 520 reads a module body's assignments only).  A continuous
+            // assignment in a generate block (for: b01; if: b11) whose WHOLE
+            // right side is a bit-select of the module's own packed vector
+            // parameter (`bit` or `logic`, descending or ascending: b22; a
+            // port parameter or a localparam: b13) by a constant index (the
+            // genvar: b01; a literal: b03) folds to a 1-bit BIN constant
+            // `1'b<bit>` parented at the assignment (writeCont_assign's
+            // reduce of the elaborated right side).  The select as an
+            // operand keeps it (b06, golden too); a module-level select is
+            // law 520's (b02).  Location: the default value's first column
+            // (`c->VpiEndColumnNo(col + 1)`) when the value is the literal
+            // default or a literal override (b01 b04 b05 b07 b08 b20);
+            // unlocated when the override is a reference to a struct
+            // parameter valued by an assignment pattern (b09 b10, the
+            // StructPatternParamBitSelect shape).  Abstains: a default
+            // written as an expression (b23) or an override of any other
+            // form, an `int` parameter (b12), a package parameter (b14), an
+            // indexed part-select (b16), a concatenation (b17), a value with
+            // x/z.
+            if (!rhs && lawOn(663, "R11U663_GENPARAMBITSEL_OFF")) {
+                auto& re663 = stripImplicitConv(ae.right());
+                const ParameterSymbol* p663 = nullptr;
+                if (re663.kind == ExpressionKind::ElementSelect && re663.type &&
+                    re663.type->getBitWidth() == 1) {
+                    auto& bv663 = stripImplicitConv(
+                        re663.as<ElementSelectExpression>().value());
+                    if (bv663.kind == ExpressionKind::NamedValue &&
+                        bv663.as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter)
+                        p663 = &bv663.as<NamedValueExpression>()
+                                    .symbol.as<ParameterSymbol>();
+                }
+                auto litK663 = [](const syntax::SyntaxNode* n) {
+                    return n && (n->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+                                 n->kind == syntax::SyntaxKind::IntegerVectorExpression ||
+                                 n->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression);
+                };
+                if (p663 && p663->getParentScope() == (const Scope*)&body &&
+                    body.getDefinition().definitionKind == DefinitionKind::Module) {
+                    auto& ct663 = p663->getType().getCanonicalType();
+                    const syntax::ExpressionSyntax* ds663 = paramDefaultSyn(*p663);
+                    const Expression* ini663 = p663->getInitializer();
+                    int loc663 = -1;  // 1 located, 0 unlocated, -1 abstain
+                    // a packed vector only: an `int` parameter's fold is
+                    // shared with its param_assign value downstream (b12)
+                    if (ct663.kind == SymbolKind::PackedArrayType &&
+                        ct663.as<PackedArrayType>().elementType.getCanonicalType().kind ==
+                            SymbolKind::ScalarType &&
+                        litK663(ds663) && ini663) {
+                        if (!isOverriddenParam(*p663))
+                            loc663 = 1;
+                        else {
+                            auto& ov663 = stripImplicitConv(*ini663);
+                            if (ov663.kind == ExpressionKind::IntegerLiteral ||
+                                ov663.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                                loc663 = 1;
+                            else if (ov663.kind == ExpressionKind::NamedValue &&
+                                     ov663.as<NamedValueExpression>().symbol.kind ==
+                                         SymbolKind::Parameter) {
+                                const ParameterSymbol* rp663 =
+                                    &ov663.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                                // § bitRangeOvPatChain663v (v11u663,
+                                // R11V663_CHAIN_OFF): the override reads a
+                                // packed `bit` parameter whose value is, through
+                                // further packed `bit` parameters, a reference
+                                // to a pattern-valued struct parameter (a chain
+                                // of instances): golden's fold is unlocated
+                                // there too (master cell h08, v11u663 cases/C).
+                                if (fixOn(663, "R11V663_CHAIN_OFF")) {
+                                    auto bitVecC663 = [](const Type& t) {
+                                        const Type* e = &t.getCanonicalType();
+                                        if (e->kind != SymbolKind::PackedArrayType)
+                                            return false;
+                                        while (e->kind == SymbolKind::PackedArrayType)
+                                            e = &e->as<PackedArrayType>()
+                                                     .elementType.getCanonicalType();
+                                        return e->kind == SymbolKind::ScalarType &&
+                                               e->as<ScalarType>().scalarKind ==
+                                                   ScalarType::Bit;
+                                    };
+                                    // the hops and the generate ancestry as at
+                                    // the admission of the instance (ParamEmit)
+                                    auto hopOkC663 = [&](const ParameterSymbol& hp) {
+                                        if (!isOverriddenParam(hp) || !hp.getParentScope())
+                                            return false;
+                                        bool rd = false;
+                                        for (auto& mb : hp.getParentScope()->members())
+                                            if (mb.kind == SymbolKind::Parameter && &mb != &hp)
+                                                if (auto* mi =
+                                                        mb.as<ParameterSymbol>().getInitializer())
+                                                    mi->visit(makeVisitor(
+                                                        [&](auto& vv,
+                                                            const NamedValueExpression& nv) {
+                                                            if (&nv.symbol == &hp)
+                                                                rd = true;
+                                                            vv.visitDefault(nv);
+                                                        }));
+                                        return !rd;
+                                    };
+                                    bool inGenC663 = false;
+                                    {
+                                        const InstanceSymbol* in663 = body.parentInstance;
+                                        for (int g663 = 0; in663 && g663 < 64; ++g663) {
+                                            auto* sc663 = in663->getParentScope();
+                                            if (!sc663)
+                                                break;
+                                            const Symbol* syp663 = &sc663->asSymbol();
+                                            // § bitRangeChainArrAbst663v: the
+                                            // instance itself an array element
+                                            // abstains, a higher array is
+                                            // walked through (as at the
+                                            // admission, ParamEmit)
+                                            if (fixOn(663, "R11V663_CHAINARR_OFF"))
+                                                while (syp663->kind ==
+                                                       SymbolKind::InstanceArray) {
+                                                    if (g663 == 0) {
+                                                        inGenC663 = true;
+                                                        break;
+                                                    }
+                                                    auto* ap663 = syp663->getParentScope();
+                                                    if (!ap663)
+                                                        break;
+                                                    syp663 = &ap663->asSymbol();
+                                                }
+                                            if (inGenC663)
+                                                break;
+                                            auto& sy663 = *syp663;
+                                            if (sy663.kind == SymbolKind::GenerateBlock) {
+                                                inGenC663 = true;
+                                                break;
+                                            }
+                                            if (sy663.kind != SymbolKind::InstanceBody)
+                                                break;
+                                            in663 = sy663.as<InstanceBodySymbol>().parentInstance;
+                                        }
+                                    }
+                                    const ParameterSymbol* h663 = inGenC663 ? nullptr : rp663;
+                                    const Expression* last663 = nullptr;
+                                    for (int d663 = 0; d663 < 32 && h663 &&
+                                                       bitVecC663(h663->getType());
+                                         ++d663) {
+                                        if (!hopOkC663(*h663)) {
+                                            h663 = nullptr;
+                                            break;
+                                        }
+                                        auto* hi663 = h663->getInitializer();
+                                        auto* hs663 = hi663 ? &stripImplicitConv(*hi663) : nullptr;
+                                        last663 = hs663;
+                                        h663 = hs663 && hs663->kind == ExpressionKind::NamedValue &&
+                                                       hs663->as<NamedValueExpression>().symbol.kind ==
+                                                           SymbolKind::Parameter
+                                                   ? &hs663->as<NamedValueExpression>()
+                                                          .symbol.as<ParameterSymbol>()
+                                                   : nullptr;
+                                    }
+                                    // a package parameter named bare after
+                                    // an import at the chain's head abstains
+                                    // as at the admission (cases/C c19)
+                                    if (h663 && h663 != rp663 && last663 &&
+                                        !(h663->getParentScope() &&
+                                          h663->getParentScope()->asSymbol().kind ==
+                                              SymbolKind::Package &&
+                                          rawText(last663->sourceRange).find("::") ==
+                                              std::string::npos) &&
+                                        h663->getType().getCanonicalType().kind ==
+                                            SymbolKind::PackedStructType)
+                                        rp663 = h663;
+                                }
+                                if (auto* ri663 = rp663->getInitializer();
+                                    ri663 && stripImplicitConv(*ri663).kind ==
+                                                 ExpressionKind::StructuredAssignmentPattern)
+                                    loc663 = 0;
+                            }
+                        }
+                    }
+                    auto& v663 = p663->getValue();
+                    if (loc663 >= 0 && v663.isInteger() && !v663.integer().hasUnknown()) {
+                        ASTContext x663(comp.getRoot(), LookupLocation::max);
+                        ConstantValue k663 = tryEval557(
+                            x663, re663.as<ElementSelectExpression>().selector());
+                        int bit663 = -1;
+                        if (k663 && k663.isInteger() && !k663.integer().hasUnknown())
+                            bit663 = modParamBitAt520(ct663, v663.integer(),
+                                                      k663.integer().as<int64_t>());
+                        if (bit663 >= 0) {
+                            std::string b663 = std::to_string(bit663);
+                            auto* c663 = s.MakeConstant();
+                            c663->VpiDecompile("1'b" + b663);
+                            c663->VpiSize(1);
+                            c663->VpiValue("BIN:" + b663);
+                            c663->VpiConstType(vpiBinaryConst);
+                            c663->VpiParent(ca);
+                            if (loc663 == 1) {
+                                auto st663 = ds663->sourceRange().start();
+                                setLoc(c663, SourceRange(st663, st663 + 1));
+                            }
+                            lawTrace(663, "§ genCaParamBitSelFold663",
+                                     fullName + " " + std::string(p663->name) +
+                                         (loc663 ? " located" : " unlocated"));
+                            rhs = c663;
+                        }
+                    }
+                }
+            }
             // ==== § caStructParamGenScopeSubst69 (r11u69) =================
             // THE ELABORATED SHARE DECISION RUNS FOR cont_assigns INSIDE
             // GENERATE BLOCKS TOO.
