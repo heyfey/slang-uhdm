@@ -1883,8 +1883,8 @@ lrm_streaming_lhs,default,CMP_EQUAL,,,equal
 lrm_streaming_lhs,testflags,CMP_EQUAL,,,equal
 lrm_supply_nets,default,CMP_EQUAL,,,equal
 lrm_supply_nets,testflags,CMP_EQUAL,,,equal
-lrm_tristate_gates,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
-lrm_tristate_gates,testflags,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
+lrm_tristate_gates,default,CMP_EQUAL,,,equal
+lrm_tristate_gates,testflags,CMP_EQUAL,,,equal
 lrm_type_operator,default,CMP_EQUAL,,,equal
 lrm_type_operator,testflags,CMP_EQUAL,,,equal
 lrm_udp_combinational,default,CMP_EQUAL,,,equal
@@ -2989,8 +2989,8 @@ typaram_enum_port_two_statetypes,default,CMP_EQUAL,,,equal
 typaram_enum_port_two_statetypes,testflags,CMP_EQUAL,,,equal
 typaram_internal_struct_binding,default,CMP_EQUAL,,,equal
 typaram_internal_struct_binding,testflags,CMP_EQUAL,,,equal
-typaram_pav_dims,default,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
-typaram_pav_dims,testflags,STRICT_NOTEQUAL,differ:fullname(3),,differ:fullname(3)
+typaram_pav_dims,default,CMP_EQUAL,,,equal
+typaram_pav_dims,testflags,CMP_EQUAL,,,equal
 typaram_reimport_func_local,default,CMP_EQUAL,,,equal
 typaram_reimport_func_local,testflags,CMP_EQUAL,,,equal
 typaram_sig_header_localparam,default,CMP_EQUAL,,,equal
@@ -2999,8 +2999,8 @@ typaram_struct_array_elem_read,default,CMP_EQUAL,,,equal
 typaram_struct_array_elem_read,testflags,CMP_EQUAL,,,equal
 typaram_struct_array_pattern_write,default,CMP_EQUAL,,,equal
 typaram_struct_array_pattern_write,testflags,CMP_EQUAL,,,equal
-typaram_typedef_2d,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
-typaram_typedef_2d,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
+typaram_typedef_2d,default,CMP_EQUAL,,,equal
+typaram_typedef_2d,testflags,CMP_EQUAL,,,equal
 type_param_override_elem_sel,default,CMP_EQUAL,,,equal
 type_param_override_elem_sel,testflags,CMP_EQUAL,,,equal
 type_param_packed_dim,default,CMP_EQUAL,,,equal

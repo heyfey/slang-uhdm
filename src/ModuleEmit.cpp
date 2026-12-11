@@ -24911,8 +24911,47 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 if (tv2.kind == SymbolKind::TypeAlias &&
                     typedefTs.count(&tv2)) {
                     auto& tt2 = tv2.as<TypeAliasType>().targetType.getType();
-                    if (tt2.kind == SymbolKind::PackedArrayType &&
-                        tt2.as<PackedArrayType>().elementType.kind ==
+                    // § elabVarMultiDimTdShared679 (r11u679,
+                    // R11U679_ELABMULTIDIM_OFF) — a typedef written over a
+                    // named type with TWO OR MORE packed dims (`typedef
+                    // pair_t [1:0][1:0] entry_t`) is the same shared object
+                    // in the elaborated view as the one-dim form: golden's
+                    // elaborated variable binds the typedef
+                    // (tests/probe/r11u679repro/cases/TD d07, d17, d19),
+                    // where the clone arm below minted a bare named shell
+                    // (no range, no Elem).  One dim (d06) took this arm
+                    // already; a keyword leaf (`logic [1:0][7:0]`) never
+                    // reaches it.  A PACKAGE typedef is outside: golden's
+                    // elaborated variable binds an unlocated `p::e_t` there
+                    // (residue tools/probe/r11u679repro/cases/TD d23, against
+                    // the module form d25 and the $unit form d26).
+                    const Type* lf679 = &tt2;
+                    const Scope* sc679 = tv2.as<TypeAliasType>().getParentScope();
+                    if (lf679->kind == SymbolKind::PackedArrayType &&
+                        lf679->as<PackedArrayType>().elementType.kind ==
+                            SymbolKind::PackedArrayType &&
+                        !(sc679 && sc679->asSymbol().kind == SymbolKind::Package) &&
+                        // § elabMultiDimVarOnly679v (v11u679,
+                        // R11V679_ELABNET_OFF) — a VARIABLE only: this arm
+                        // writes a logic_var, and golden's elaborated `wire
+                        // b22_t s` stays a logic_net (pair
+                        // tests/probe/v11u679repro/cases/T t31_kw_2d_over_td
+                        // / tools/probe/v11u679repro/cases/T t32_2d_net: the
+                        // net lost golden's logic_net under the law).
+                        (it.sym->kind == SymbolKind::Variable ||
+                         !fixOn(679, "R11V679_ELABNET_OFF")) &&
+                        lawOn(679, "R11U679_ELABMULTIDIM_OFF")) {
+                        while (lf679->kind == SymbolKind::PackedArrayType &&
+                               lf679->as<PackedArrayType>().elementType.kind ==
+                                   SymbolKind::PackedArrayType)
+                            lf679 = &lf679->as<PackedArrayType>().elementType;
+                        if (lf679->as<PackedArrayType>().elementType.kind ==
+                            SymbolKind::TypeAlias)
+                            lawTrace(679, "§ elabVarMultiDimTdShared679",
+                                     std::string(tv2.name) + " " + std::string(name));
+                    }
+                    if (lf679->kind == SymbolKind::PackedArrayType &&
+                        lf679->as<PackedArrayType>().elementType.kind ==
                             SymbolKind::TypeAlias) {
                         // Enum-array typedefs (packed_array_typespec) get a
                         // BARE packed_array_var; vector aliases a logic_var.
@@ -49414,6 +49453,40 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
 noShare648:;
     if (auto dt2 = pn.sym->getDeclaredType()) {
         auto& t2 = dt2->getType();
+        // § modTdOwnTsNoClone679 (r11u679, uhdm2rtlil typaram_typedef_2d,
+        // typaram_pav_dims) — a definition signal written with the bare name
+        // of a MODULE typedef that owns its typespec binds that object, not
+        // a per-use alias clone.  Surelog's compileDatastructureTypespec
+        // (CompileType.cpp:912-918) breaks on the first TypeDef that holds a
+        // typespec and returns it; only a TypeDef without one reaches the
+        // SimpleType arm that clone_trees and hangs a Typedef_alias
+        // (:940-955).  A module typedef written over a NAMED element type
+        // (`typedef word_t [1:0] pair_t;`, word_t a type parameter or a
+        // typedef of one) is bound base-first with its own typespec, the
+        // named logic_typespec with an Elem (§ modTdNamedElemWraps510);
+        // one written over a keyword vector is not.  Golden grid
+        // tests/probe/r11u679repro/cases/TD: d01 (over a type parameter:
+        // the typedef itself) / d02 (over `logic [7:0]`: the clone), d06
+        // and d07 (a chain over such a typedef), d12 (two declarators).
+        // A signal with unpacked dimensions (d04) and one in a generate
+        // block (d15, d18) take other paths: abstentions (residues under
+        // tools/probe/r11u679repro/cases/TD).  Switch
+        // R11U679_MODTDOWNTS_OFF.
+        if (typedefClone.count(&t2) && t2.kind == SymbolKind::TypeAlias &&
+            t2.as<TypeAliasType>().getParentScope() &&
+            t2.as<TypeAliasType>().getParentScope()->asSymbol().kind ==
+                SymbolKind::InstanceBody &&
+            lawOn(679, "R11U679_MODTDOWNTS_OFF"))
+            if (auto tit679 = typedefTs.find(&t2);
+                tit679 != typedefTs.end() && tit679->second &&
+                tit679->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                ((UHDM::logic_typespec*)tit679->second)->Elem_typespec()) {
+                auto* own679 = tit679->second;
+                lawTrace(679, "§ modTdOwnTsNoClone679",
+                         std::string(t2.name) + " " + std::string(pn.sym->name));
+                pn.rt->Actual_typespec(own679);
+                return;
+            }
         if (typedefClone.count(&t2)) {
             // An INTERFACE-def net typed by a PACKAGE typedef binds the
             // SHARED pkg typespec directly, no per-use clone (Surelog,
@@ -49938,7 +50011,24 @@ noShare648:;
         // the typedef itself, no per-use clone (golden EB var_tds: one
         // wrapper, Elem -> the module's `p::t`; var_tdi, imported: the
         // named clone).
+        // § modTdOwnTsNoClone679, the element arm — the wrapper of a
+        // definition signal written `pair_t [1:0] e;` takes its Elem from
+        // the same compileDatastructureTypespec lookup, so a module typedef
+        // that owns its typespec is the Elem itself (golden
+        // tests/probe/r11u679repro/cases/TD d13; a keyword-vector typedef,
+        // without an Elem, keeps the clone).
+        bool ownElem679 = false;
         if (vectorTypedefArray && vtaElem && vtaBase &&
+            vtaBase->UhdmType() == UHDM::uhdmlogic_typespec &&
+            ((UHDM::logic_typespec*)vtaBase)->Elem_typespec() &&
+            vtaElem->getParentScope() &&
+            vtaElem->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+            lawOn(679, "R11U679_MODTDOWNTS_OFF")) {
+            ownElem679 = true;
+            lawTrace(679, "§ modTdOwnTsNoClone679",
+                     "elem " + std::string(vtaElem->name) + " " + std::string(pn.sym->name));
+        }
+        if (vectorTypedefArray && vtaElem && vtaBase && !ownElem679 &&
             wrapEnd648 == SourceLocation::NoLocation &&
             ts->UhdmType() == UHDM::uhdmlogic_typespec) {
             if (auto* et = ((UHDM::logic_typespec*)ts)->Elem_typespec()) {
@@ -54050,6 +54140,148 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     if (sr402.start() != SourceLocation::NoLocation) {
                         setLoc(e, sr402);
                         lawTrace(402, "gateInBitSelIndexSpan402", gateFull);
+                    }
+                }
+                // § gateTermLateBindDef679 (r11u679, uhdm2rtlil
+                // lrm_tristate_gates) — WHICH net a reference inside an
+                // EXPRESSION terminal of an elaborated gate or switch names,
+                // in the view without -elabuhdm.  Surelog compiles every
+                // terminal that is not a bare identifier in
+                // NetlistElaboration (NetlistElaboration.cpp:1413,
+                // `compileExpression(parent_comp, ..., Reduce::Yes, nullptr,
+                // parent)`): a reference compiled with no parent expression
+                // resolves in the instance's netlist
+                // (CompileExpression.cpp:3988 `bindVariable(component,
+                // instance, name)`), every other one is queued for the
+                // definition's late binding and names the DEFINITION's net
+                // (UhdmWriter::lateBinding).  The binary arm compiles the left
+                // operand with the caller's parent (:2821), a ternary's
+                // condition is that left operand, a cast compiles its operand
+                // with none: so the leaves reached through left operands,
+                // ternary conditions, the index of a select on a plain name
+                // and a cast's operand bind the instance (§
+                // ndaLeftmostLeafElab139's chain, § castOperandLeafElab193's
+                // cast) and every other reference under an operation, a
+                // select index or a system call binds the definition's net.
+                // Golden grid tests/probe/r11u679repro/cases/GT: g01/g03
+                // (`en` / `~en`), g17/g02 (left / right operand), g06
+                // (ternary), g13 (select index), g08/g23 (cast), g07/g24
+                // (concatenation, unary); -elabuhdm rebinds every one to the
+                // instance (all cells equal on the base there).  Abstains in
+                // a generate block (golden leaves the outer names unbound
+                // there) and leaves a system call's end column to its own
+                // cause: residues tools/probe/r11u679repro/cases/GT g16, g09.
+                // Switch R11U679_GATETERMDEF_OFF.
+                if (!elabUhdmView121 &&
+                    body.asSymbol().kind == SymbolKind::InstanceBody &&
+                    lawOn(679, "R11U679_GATETERMDEF_OFF")) {
+                    auto dit679 = defMap.find(
+                        &body.asSymbol().as<InstanceBodySymbol>().getDefinition());
+                    if (dit679 != defMap.end() && !dit679->second.nets.empty() &&
+                        &dit679->second.nets != &netMap) {
+                        NetMap dv679 = defView139(netMap, dit679->second.nets);
+                        std::map<const UHDM::any*, UHDM::any*> e2d679;
+                        for (auto& [s679, o679] : netMap) {
+                            if (!s679 || !o679 ||
+                                (s679->kind != SymbolKind::Net &&
+                                 s679->kind != SymbolKind::Variable))
+                                continue;
+                            if (auto d679 = dv679.find(s679);
+                                d679 != dv679.end() && d679->second &&
+                                d679->second != o679)
+                                e2d679.emplace(o679, d679->second);
+                        }
+                        // The instance leaves, by their start in the source.
+                        std::set<std::pair<uint32_t, uint32_t>> leaves679;
+                        auto chain679 = [&](const Expression& x0) {
+                            const Expression* x = &stripImplicitConv(x0);
+                            for (int g679 = 0; g679 < 256; ++g679) {
+                                if (x->kind == ExpressionKind::BinaryOp)
+                                    x = &stripImplicitConv(
+                                        x->as<BinaryExpression>().left());
+                                else if (x->kind == ExpressionKind::ConditionalOp) {
+                                    auto& co = x->as<ConditionalExpression>();
+                                    if (co.conditions.size() != 1 ||
+                                        co.conditions[0].pattern)
+                                        return;
+                                    x = &stripImplicitConv(*co.conditions[0].expr);
+                                }
+                                else if (x->kind == ExpressionKind::ElementSelect &&
+                                         stripImplicitConv(
+                                             x->as<ElementSelectExpression>().value())
+                                                 .kind == ExpressionKind::NamedValue)
+                                    x = &stripImplicitConv(
+                                        x->as<ElementSelectExpression>().selector());
+                                else if (x->kind == ExpressionKind::Conversion &&
+                                         !x->as<ConversionExpression>().isImplicit())
+                                    x = &stripImplicitConv(
+                                        x->as<ConversionExpression>().operand());
+                                else
+                                    break;
+                            }
+                            if (x->kind == ExpressionKind::NamedValue) {
+                                uint32_t l = 0, c = 0;
+                                locLineCol(x->sourceRange.start(), l, c);
+                                leaves679.insert({l, c});
+                            }
+                        };
+                        chain679(se);
+                        se.visit(makeVisitor([&](auto& v, const ConversionExpression& ce) {
+                            if (!ce.isImplicit())
+                                chain679(ce.operand());
+                            v.visitDefault(ce);
+                        }));
+                        std::function<void(UHDM::any*)> w679 = [&](UHDM::any* n) {
+                            if (!n)
+                                return;
+                            switch (n->UhdmType()) {
+                            case UHDM::uhdmoperation:
+                                if (auto* os = ((UHDM::operation*)n)->Operands())
+                                    for (auto* o : *os)
+                                        w679(o);
+                                return;
+                            // § gateTermIpselBase679v (v11u679,
+                            // R11V679_IPSEL_OFF) — the base of an indexed
+                            // part select binds the definition's net
+                            // wherever the select stands, at the chain's
+                            // left too (golden pair
+                            // tests/probe/v11u679repro/cases/V v45_sel_eq
+                            // `d[i] == i` / v16_ipsel_eq `d[i +: 2] == i`).
+                            case UHDM::uhdmindexed_part_select:
+                                if (fixOn(679, "R11V679_IPSEL_OFF")) {
+                                    w679((UHDM::any*)((UHDM::indexed_part_select*)n)->Base_expr());
+                                    w679((UHDM::any*)((UHDM::indexed_part_select*)n)->Width_expr());
+                                }
+                                return;
+                            case UHDM::uhdmbit_select:
+                                w679((UHDM::any*)((UHDM::bit_select*)n)->VpiIndex());
+                                return;
+                            case UHDM::uhdmsys_func_call:
+                                if (auto* as = ((UHDM::sys_func_call*)n)->Tf_call_args())
+                                    for (auto* a : *as)
+                                        w679(a);
+                                return;
+                            case UHDM::uhdmref_obj: {
+                                auto* r = (UHDM::ref_obj*)n;
+                                if (leaves679.count({(uint32_t)r->VpiLineNo(),
+                                                     (uint32_t)r->VpiColumnNo()}))
+                                    return;
+                                if (auto it = e2d679.find(r->Actual_group());
+                                    it != e2d679.end()) {
+                                    r->Actual_group(it->second);
+                                    lawTrace(679, "§ gateTermLateBindDef679",
+                                             gateFull + " " + std::string(r->VpiName()));
+                                }
+                                return;
+                            }
+                            default:
+                                return;
+                            }
+                        };
+                        // A bare reference or a select on one is the
+                        // identifier path (bind_net_), not this compile.
+                        if (e->UhdmType() != UHDM::uhdmref_obj)
+                            w679(e);
                     }
                 }
                 t->Expr((UHDM::expr*)e);
