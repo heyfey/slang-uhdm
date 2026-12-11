@@ -1287,8 +1287,8 @@ ParamScope,default,CMP_EQUAL,,,equal
 ParamScope,testflags,CMP_EQUAL,,,equal
 ParamSubstituteComplex,default,CMP_NOTEQUAL,decompile:,,
 ParamSubstituteComplex,testflags,CMP_NOTEQUAL,decompile:,,
-ParamTypespec,default,CMP_NOTEQUAL,decompile:,,
-ParamTypespec,testflags,CMP_NOTEQUAL,decompile:,,
+ParamTypespec,default,CMP_EQUAL,,,equal
+ParamTypespec,testflags,CMP_EQUAL,,,equal
 ParamTypespec2,default,CMP_EQUAL,,,equal
 ParamTypespec2,testflags,CMP_EQUAL,,,equal
 ParamUnpacked2DDefault,default,CMP_NOTEQUAL,decompile:,,
@@ -1367,8 +1367,8 @@ PortPackage,default,CMP_EQUAL,,,equal
 PortPackage,testflags,CMP_EQUAL,,,equal
 PortRanges,default,CMP_EQUAL,,,equal
 PortRanges,testflags,CMP_EQUAL,,,equal
-PortRepeatedEmpty,default,CMP_NOTEQUAL,decompile:,,
-PortRepeatedEmpty,testflags,CMP_NOTEQUAL,decompile:,,
+PortRepeatedEmpty,default,CMP_EQUAL,,,equal
+PortRepeatedEmpty,testflags,CMP_EQUAL,,,equal
 PortWildcard,default,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
 PortWildcard,testflags,SLANG_REJECT,third_party/Surelog/tests/PortWildcard/dut.sv:16:1: error: can't use port declaration in module with ANSI style port list,,
 PositionalConcatPort,default,CMP_EQUAL,,,equal
@@ -1867,8 +1867,8 @@ WideConstBitops,default,CMP_EQUAL,,,equal
 WideConstBitops,testflags,CMP_EQUAL,,,equal
 WildcardCastFold,default,CMP_EQUAL,,,equal
 WildcardCastFold,testflags,CMP_EQUAL,,,equal
-WildcardConcatExtend,default,CMP_NOTEQUAL,decompile:,,
-WildcardConcatExtend,testflags,CMP_NOTEQUAL,decompile:,,
+WildcardConcatExtend,default,CMP_EQUAL,,,equal
+WildcardConcatExtend,testflags,CMP_EQUAL,,,equal
 WildConn,default,CMP_EQUAL,,,equal
 WildConn,testflags,CMP_EQUAL,,,equal
 WireLogicSize,default,CMP_EQUAL,,,equal

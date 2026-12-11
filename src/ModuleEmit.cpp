@@ -15712,6 +15712,13 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
         auto& mpOwn9 = mpOwnK9;
         std::set<const Symbol*> mpDone9;
         for (auto conn : ordConns) {
+            // § repeatedPortSecond677 -- a child connected BY NAME lists a
+            // name its header repeats once (golden P/q14 against P/q05).
+            if (!ordered && repeatedPort677(child.body, conn->port) &&
+                lawOn(677, "R11U677_REPEATPORT_OFF")) {
+                lawTrace(677, "§ repeatedPortSecond677", prefix + " refmod named " + std::string(conn->port.name));
+                continue;
+            }
             if (auto mo9 = mpOwn9.find(&conn->port); mo9 != mpOwn9.end()) {
                 const Symbol* mps9 = mo9->second;
                 if (!mpDone9.insert(mps9).second)
@@ -29709,6 +29716,33 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 continue;
             auto& ps = portBase->as<PortSymbol>();
             auto* internal = ps.internalSymbol;
+            // § nullPortSlot677 -- a child's empty slot, written when the
+            // instance connects by POSITION (P/e08, golden writes it with no
+            // HighConn); a child connected BY NAME lists no such port (P/e09).
+            // § childPortsRebuiltByName677v -- the child lists the slot
+            // exactly when golden does not rebuild its list by name: a
+            // complete ordered list, empty elements included (v11u677 A/a03,
+            // A/a21 `u( , , )`), or a udp-shaped one (A/a15); a shorter
+            // module-shaped list loses it (A/a01, A/e8).
+            const bool slotListed677 =
+                fixOn(677, "R11V677_REBUILTBYNAME_OFF")
+                    ? (inst.getSyntax() &&
+                       inst.getSyntax()->kind == syntax::SyntaxKind::HierarchicalInstance &&
+                       !childPortsRebuiltByName677v(inst, body))
+                    : hasOrderedConns(inst);
+            if (!internal && emptyPortSlot677(ps) &&
+                m->UhdmType() == UHDM::uhdmmodule_inst && slotListed677 &&
+                lawOn(677, "R11U677_NULLPORT_OFF")) {
+                if (int d677 = carriedPortDir677(body, ps)) {
+                    auto* np = s.MakePort();
+                    np->VpiParent(m);
+                    setLoc(np, slang::SourceRange(ps.location, ps.location));
+                    np->VpiDirection(d677);
+                    lawTrace(677, "§ nullPortSlot677", prefix + " child");
+                    ports->push_back(np);
+                }
+                continue;
+            }
             if (!internal)
                 continue;
 
@@ -29729,6 +29763,36 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 default:
                     noteUnsupported("port direction");
                     break;
+            }
+            // § repeatedPortSecond677 -- the child's repeated listing: the
+            // carried direction, the connections below, no typedef.
+            const bool rep677 = repeatedPort677(body, ps) &&
+                                m->UhdmType() == UHDM::uhdmmodule_inst &&
+                                carriedPortDir677(body, ps) &&
+                                lawOn(677, "R11U677_REPEATPORT_OFF");
+            // ...and a child connected BY NAME lists the FIRST listing's port
+            // object again in its place (golden P/q14: the one `(a)` twice).
+            // § childPortsRebuiltByName677v -- and so does a positional list
+            // golden rebuilds by name (v11u677 R/r1, R/r5 against R/r3, R/r4).
+            if (rep677 && (!hasOrderedConns(inst) ||
+                           (childPortsRebuiltByName677v(inst, body) &&
+                            fixOn(677, "R11V677_REBUILTBYNAME_OFF")))) {
+                UHDM::port* first677 = nullptr;
+                for (auto* q677 : *ports)
+                    if (q677 && q677->UhdmType() == UHDM::uhdmport &&
+                        q677->VpiName() == ps.name) {
+                        first677 = (UHDM::port*)q677;
+                        break;
+                    }
+                if (first677) {
+                    lawTrace(677, "§ repeatedPortSecond677", prefix + " child named " + std::string(ps.name));
+                    ports->push_back(first677);
+                    continue;
+                }
+            }
+            if (rep677) {
+                p->VpiDirection(carriedPortDir677(body, ps));
+                lawTrace(677, "§ repeatedPortSecond677", prefix + " child " + std::string(ps.name));
             }
 
             // Multi-instance statements share the first instance's connection
@@ -33216,7 +33280,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // § portExprTsBareFirst558 — an elaborated child port carries
             // the declaration's typespec only when it is the first BARE
             // explicit port of that name (or not an explicit port at all).
-            if (explicitPortTyped558(body, ps) != 0) {
+            if (explicitPortTyped558(body, ps) != 0 && !rep677) {
             UHDM::typespec* pts = nullptr;
             // A `parameter type T`-typed port's vpiTypedef shares the ONE
             // def-view type-param DEFAULT typespec object (Surelog).
@@ -50348,6 +50412,20 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             continue;
         auto& ps = portBase->as<PortSymbol>();
         auto* internal = ps.internalSymbol;
+        // § nullPortSlot677 -- the top's empty slot (the definition's rule).
+        if (!internal && emptyPortSlot677(ps) && tp.m &&
+            tp.m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(677, "R11U677_NULLPORT_OFF")) {
+            if (int d677 = carriedPortDir677(body, ps)) {
+                auto* np = s.MakePort();
+                np->VpiParent(tp.m);
+                setLoc(np, slang::SourceRange(ps.location, ps.location));
+                np->VpiDirection(d677);
+                lawTrace(677, "§ nullPortSlot677", tp.prefix + " top");
+                ports->push_back(np);
+            }
+            continue;
+        }
         if (!internal)
             continue;
 
@@ -50392,6 +50470,17 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         if (auto it = tp.nets.find(internal); it != tp.nets.end())
             lc->Actual_group(arrStructConnElem610(it->second));  // § arrStructConnElem610
         p->Low_conn(lc);
+        }
+        // § repeatedPortSecond677 -- the top's repeated listing: the
+        // carried direction, the LowConn above, no typedef.
+        if (repeatedPort677(body, ps) && tp.m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(677, "R11U677_REPEATPORT_OFF")) {
+            if (int d677 = carriedPortDir677(body, ps)) {
+                p->VpiDirection(d677);
+                lawTrace(677, "§ repeatedPortSecond677", tp.prefix + " top " + std::string(ps.name));
+                ports->push_back(p);
+                continue;
+            }
         }
         // Only the FIRST explicit port naming a symbol is typed (Surelog).
         // § portExprTsBareFirst558 — the first BARE one.
@@ -52574,6 +52663,27 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             continue;
         auto& ps = portBase->as<PortSymbol>();
         auto* internal = ps.internalSymbol;
+        // § nullPortSlot677 (r11u677, R11U677_NULLPORT_OFF) -- an EMPTY
+        // slot of a non-ANSI header (`m(a, , b)`) is a port of its own in
+        // every view of a MODULE: no name, located at the slot (zero width,
+        // the token that ends it), the direction the list carries to it
+        // (carriedPortDir677), no LowConn, no typedef.  Golden P/e01 (input
+        // before it) against P/e06 (inout before it), P/e03 (first slot:
+        // inout).  An INTERFACE lists no such port (P/e08 against P/e12): its
+        // ports follow its port declarations (§ caIfacePortDeclNetMint93).
+        if (!internal && emptyPortSlot677(ps) && m &&
+            m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(677, "R11U677_NULLPORT_OFF")) {
+            if (int d677 = carriedPortDir677(body, ps)) {
+                auto* np = s.MakePort();
+                np->VpiParent(m);
+                setLoc(np, slang::SourceRange(ps.location, ps.location));
+                np->VpiDirection(d677);
+                lawTrace(677, "§ nullPortSlot677", prefix + " def");
+                ports->push_back(np);
+            }
+            continue;
+        }
         if (!internal)
             continue;
 
@@ -52596,6 +52706,23 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 break;
         }
 
+        // § repeatedPortSecond677 (r11u677, R11U677_REPEATPORT_OFF) -- a
+        // name listed AGAIN in a module's non-ANSI header (`m(a, b, a)`) is
+        // a port of its own whose declaration the first listing took: the
+        // definition writes its name and the carried direction only (no
+        // LowConn, no typedef), the elaborated views a LowConn to the one
+        // net and no typedef.  Golden P/q03 (output before it) against
+        // P/q11 (inout before it); P/q01 the whole two-port list.
+        if (repeatedPort677(body, ps) && m &&
+            m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(677, "R11U677_REPEATPORT_OFF")) {
+            if (int d677 = carriedPortDir677(body, ps)) {
+                p->VpiDirection(d677);
+                lawTrace(677, "§ repeatedPortSecond677", prefix + " def " + std::string(ps.name));
+                ports->push_back(p);
+                continue;
+            }
+        }
         // § portExprSelectLowConn558 — a select keeps it, parented to the port.
         UHDM::expr* sel558 = nullptr;
         if (auto* pr558 = explicitPortRef558(ps))

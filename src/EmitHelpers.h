@@ -5318,6 +5318,90 @@ inline bool isExplicitNonAnsiPort(const PortSymbol& ps) {
            syn->parent->kind == syntax::SyntaxKind::ExplicitNonAnsiPort;
 }
 
+// § nullPortSlot677 / § repeatedPortSecond677 (r11u677) -- the two port-list
+// shapes of a non-ANSI header that name no new port declaration.  Surelog
+// (CompileHelper::compilePortDeclaration, CompileHelper.cpp:1979-1987) files
+// an EMPTY slot (`m(a, , b)`) as a signal of no name and no direction, and a
+// name listed AGAIN (`m(a, a)`) finds its port declaration already taken;
+// the writer gives both the direction of the port written before them in the
+// list (inout when nothing precedes).  Golden on tools/probe/r11u677repro/
+// cases/P (README there).
+inline bool emptyPortSlot677(const Symbol& pb) {
+    if (pb.kind != SymbolKind::Port)
+        return false;
+    auto& ps = pb.as<PortSymbol>();
+    auto* syn = ps.getSyntax();
+    return ps.isNullPort && !ps.isAnsiPort && syn &&
+           syn->kind == syntax::SyntaxKind::EmptyNonAnsiPort;
+}
+// § childPortsRebuiltByName677v (v11u677, R11V677_REBUILTBYNAME_OFF) -- a
+// child instance whose port list golden rebuilds BY NAME: a module
+// instantiation (not the udp_instantiation parse, udpShapedInstanceSyntax)
+// that names its connections, or orders FEWER connection elements than the
+// definition has ports (Surelog NetlistElaboration::high_conn_, "Add
+// missing ports": every port is found again by its name).  The rebuilt list
+// loses an empty slot (no name to find) and lists a repeated name's FIRST
+// port object again.  Golden v11u677repro cases/A (a01 `u(i)`, a02 `u(i, )`,
+// e8 `u(i & j, i)`, s4 `#(.P(2))`, s5 `u(1'b0, i)`: dropped; a04 / a15 / d8 /
+// s1-s3 / s6, udp-shaped: listed; a03 / a17-a19, complete: listed) and
+// cases/R (r1, r2, r5: the first `a` again; r3, r4, udp-shaped: its own).
+inline bool childPortsRebuiltByName677v(const InstanceSymbol& inst,
+                                        const InstanceBodySymbol& body) {
+    auto syn = inst.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance)
+        return false;
+    auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
+    // An empty element (`u(i, , o)`) is an ordered element of its own.
+    for (auto conn : hi.connections)
+        if (conn->kind != syntax::SyntaxKind::OrderedPortConnection &&
+            conn->kind != syntax::SyntaxKind::EmptyPortConnection)
+            return true;
+    if (udpShapedInstanceSyntax(syn))
+        return false;
+    return hi.connections.size() < body.getPortList().size();
+}
+// A bare non-ANSI port reference whose symbol an EARLIER bare reference of
+// the same list already names (`m(a, b, a)`: the second `a`).
+inline bool repeatedPort677(const InstanceBodySymbol& body, const Symbol& pb) {
+    if (pb.kind != SymbolKind::Port)
+        return false;
+    auto& ps = pb.as<PortSymbol>();
+    if (ps.isAnsiPort || !ps.internalSymbol || isExplicitNonAnsiPort(ps))
+        return false;
+    for (auto* q : body.getPortList()) {
+        if (q == &pb)
+            return false;
+        if (q->kind != SymbolKind::Port)
+            continue;
+        auto& qs = q->as<PortSymbol>();
+        if (!qs.isAnsiPort && qs.internalSymbol == ps.internalSymbol &&
+            !isExplicitNonAnsiPort(qs))
+            return true;
+    }
+    return false;
+}
+// The direction the list carries to `pb` (vpiInput / vpiOutput / vpiInout),
+// 0 when it cannot be read: a port before it that is not a plain port
+// (interface port, concatenation) or a `ref` direction (not on the grid).
+inline int carriedPortDir677(const InstanceBodySymbol& body, const Symbol& pb) {
+    int dir = vpiInout;
+    for (auto* q : body.getPortList()) {
+        if (q == &pb)
+            return dir;
+        if (q->kind != SymbolKind::Port)
+            return 0;
+        if (emptyPortSlot677(*q) || repeatedPort677(body, *q))
+            continue;
+        switch (q->as<PortSymbol>().direction) {
+            case ArgumentDirection::In: dir = vpiInput; break;
+            case ArgumentDirection::Out: dir = vpiOutput; break;
+            case ArgumentDirection::InOut: dir = vpiInout; break;
+            default: return 0;
+        }
+    }
+    return 0;
+}
+
 // ...and the same port written over a CONCATENATION rather than one symbol
 // (`module top(.op({\op[79] ,\op[78] }))`, `module c(.a({b, c}))`), which
 // slang gives back as a MultiPortSymbol over one sub-PortSymbol per operand.
@@ -5912,6 +5996,10 @@ inline std::vector<NetOrderItem> collectNetOrder(
             continue;
         auto& ps = pb->as<PortSymbol>();
         if (!ps.internalSymbol)
+            continue;
+        // § repeatedPortSecond677 -- a name listed again adds no signal:
+        // golden keeps the one net, anchored at the FIRST listing (q01).
+        if (repeatedPort677(body, ps) && lawOn(677, "R11U677_REPEATPORT_OFF"))
             continue;
         // An EXPLICIT port keeps its own net in the port group; the
         // expression's symbol falls through to the member loop and sorts by

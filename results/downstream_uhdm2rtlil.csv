@@ -1139,7 +1139,7 @@ param_name_collision_typeparam,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_nested_struct_field_width,IDENTICAL,OK,OK,70,70,,
 param_no_default,IDENTICAL,OK,OK,52,52,,
 param_override_no_parens_ports,SLANG_REJECT,,,,,,
-param_packed_2d_elem_select_int_typespec,DIVERGENT,OK,OK,32,19,nohier il synth,----------------------------------------------
+param_packed_2d_elem_select_int_typespec,IDENTICAL,OK,OK,32,32,,
 param_packed_3d_elem_override,EQUIVALENT,OK,OK,8,8,nohier il,✅ Formal equivalence check PASSED for <work>/param_packed_3d_elem_override/equiv/param_packed_3d_elem_override
 param_packed_array_subst,IDENTICAL,OK,OK,1,1,,
 param_port_bare_type,IDENTICAL,OK,OK,32,32,,

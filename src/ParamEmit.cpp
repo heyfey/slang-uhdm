@@ -871,6 +871,10 @@ static bool callReturnsPattern573(const slang::ast::Expression& init) {
 static bool unkBinCastImage526(const slang::ast::Expression& init,
                                const std::function<std::string(slang::SourceRange)>& raw,
                                std::string& img);
+// § wildConcatOvImage677 (defined beside unkBinCastImage526)
+static bool wildConcatImage677(const slang::ast::Expression& e0,
+                               const std::function<std::string(slang::SourceRange)>& raw,
+                               int64_t w, std::string& img);
 // § callArgCopyEvalCtxAbstain246v (v11u246, ExprEmit)
 const slang::ast::ParameterSymbol*& curMdimParam246v();
 // § cloneHpIdxNamesByChain220 (r11u220) — defined in ExprEmit.cpp.
@@ -16417,9 +16421,22 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 auto* ri7 = sy7.as<ParameterSymbol>().getInitializer();
                 if (!ri7)
                     return false;
+                // § pkgRefCastReferentTyped677 (r11u677,
+                // R11U677_PKGREFCASTTS_OFF) -- on Surelog v1.96 the size-cast
+                // exception above is gone: a module parameter read bare off a
+                // package parameter whose initializer is a size cast
+                // (`3'(1)`, `3'({3'h1})`) carries the declaration's
+                // int_typespec like every other referent (golden
+                // tools/probe/r11u677repro/cases/T t12 against t17, the
+                // same referent built by a concatenation; t11, t16).
                 if (auto* isyn7 = stripImplicitConv(*ri7).syntax;
-                    isyn7 && isyn7->kind == syntax::SyntaxKind::CastExpression)
+                    isyn7 && isyn7->kind == syntax::SyntaxKind::CastExpression) {
+                    if (lawOn(677, "R11U677_PKGREFCASTTS_OFF")) {
+                        lawTrace(677, "§ pkgRefCastReferentTyped677", std::string(ps.name));
+                        return true;
+                    }
                     return false;
+                }
                 return true;
             }();
             if (!unbasedInit && (literalInit || pkgElabComputed ||
@@ -22520,6 +22537,42 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         c->VpiSize((int32_t)iv.getBitWidth());
                         lawTrace(629, "§ uniqOvGenPlacedUnsized629v", std::string(ps.name));
                     }
+                // § wildConcatOvImage677 — an OVERRIDE actual that is a
+                // concatenation carrying x / z / ? digits folds to its BINARY
+                // image, zero-padded to the parameter's width, decompiled
+                // `<len>'b<image>`
+                // (golden tools/probe/r11u677repro/cases/W w12 `{4'b1???}`
+                // into `[7:0]` BIN:00001??? against w20 `{4'b1010}`, kept
+                // 4'b1010; w18 `x??` keeps each digit as written; w13 hex;
+                // w23 a replication; w21 untyped, its own 4 bits).  slang
+                // carries the unknown bits and the plain arms render them as
+                // the decimal "z" / UINT:0.
+                if (overridden && !cliOv && !strRefOv8 && boundInit &&
+                    iv.hasUnknown() && ps.getType().isIntegral()) {
+                    std::string img677;
+                    const int64_t w677 = (int64_t)ps.getType().getBitWidth();
+                    if (wildConcatImage677(
+                            *boundInit,
+                            [&](SourceRange r) { return std::string(rawText(r)); },
+                            w677, img677) &&
+                        lawOn(677, "R11U677_WILDCONCATOV_OFF")) {
+                        // The size is the parameter's width, or the image's
+                        // significant digits (from its first non-zero one)
+                        // when those are more (golden W w26 `{12'b????}`
+                        // into `[7:0]` size 12 against w24 `{12'b1???}`
+                        // size 8); the decompile is the whole image's.
+                        auto nz677 = img677.find_first_not_of('0');
+                        int64_t sz677 = w677;
+                        if (nz677 != std::string::npos &&
+                            (int64_t)(img677.size() - nz677) > sz677)
+                            sz677 = (int64_t)(img677.size() - nz677);
+                        c->VpiValue("BIN:" + img677);
+                        c->VpiConstType(vpiBinaryConst);
+                        c->VpiSize((int32_t)sz677);
+                        c->VpiDecompile(std::to_string(img677.size()) + "'b" + img677);
+                        lawTrace(677, "§ wildConcatOvImage677", std::string(ps.name) + " " + img677);
+                    }
+                }
                 c->VpiParent(pa);
                 if (defaultInit)
                     setLoc(c, stripImplicitConv(*defaultInit).sourceRange);
@@ -35999,6 +36052,40 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             ((UHDM::constant*)paRhs9)->Typespec(rtC9);
             rhsRt = rtC9;
         }
+        // § pkgRefUntypedElabInt677 (r11u677, R11U677_PKGREFELABSZ_OFF) --
+        // that constant, when its value is DECIMAL (no based image), is
+        // sized by the int_typespec in the ELABORATED view: 32, whatever the
+        // referent's width (golden tools/probe/r11u677repro/cases/T t14
+        // `logic [7:0] A = 1` size 32 against t13 `= 3'h1`, kept; t19 a
+        // 40-bit referent, t12 a size-cast one).  The definition listing
+        // keeps the referent's width (t14), and so does a referent written
+        // as a SIZED decimal literal (t25 `logic [2:0] A = 3'd5` size 3 with
+        // no reader; a reading assignment resizes it, t21 / t31).  An
+        // operation (t34) or a size cast (t32, t33) folds to 32 as well.
+        bool sizedDecRef677 = false;
+        if (auto* bi677 = ps.getInitializer()) {
+            auto& nv677 = stripImplicitConv(*bi677);
+            if (nv677.kind == ExpressionKind::NamedValue &&
+                nv677.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                if (auto* ri677 = nv677.as<NamedValueExpression>()
+                                      .symbol.as<ParameterSymbol>()
+                                      .getInitializer()) {
+                    auto& rl677 = stripImplicitConv(*ri677);
+                    sizedDecRef677 = rl677.kind == ExpressionKind::IntegerLiteral &&
+                                     rawTextLit(rl677).find('\'') != std::string::npos;
+                }
+        }
+        if (topView && modPkgRefIntTsRhs9 && !inPackage && !isImported && !overridden &&
+            !sizedDecRef677 && paRhs9 && paRhs9->UhdmType() == UHDM::uhdmconstant) {
+            auto* c677 = (UHDM::constant*)paRhs9;
+            std::string_view v677 = c677->VpiValue();
+            if ((v677.rfind("UINT:", 0) == 0 || v677.rfind("INT:", 0) == 0) &&
+                c677->VpiSize() != 32 && lawOn(677, "R11U677_PKGREFELABSZ_OFF")) {
+                lawTrace(677, "§ pkgRefUntypedElabInt677",
+                         std::string(ps.name) + " " + std::to_string(c677->VpiSize()));
+                c677->VpiSize(32);
+            }
+        }
         // § impFoldRhsMirrorsLhsTs201 — A MATERIALIZED IMPORT COPY'S FOLDED
         // Rhs CONSTANT MIRRORS ITS OWN `param_assign` Lhs PARAMETER: when the
         // Lhs carries the declaration's typespec, the constant carries a ref
@@ -46191,9 +46278,15 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     auto& imp = tsyn->as<syntax::ImplicitTypeSyntax>();
                     if (imp.signing.valid())
                         tr = imp.signing.range();
-                    else if (!imp.dimensions.empty())
+                    else if (!imp.dimensions.empty()) {
                         tr = SourceRange(imp.dimensions[0]->sourceRange().start(),
                                          imp.dimensions.back()->sourceRange().end());
+                        // § untypedMultiDimRanges677 -- spanning the FIRST
+                        // dimension only (golden W/w01 6:13-6:18 of `[1:0][3:0]`).
+                        if (imp.dimensions.size() > 1 &&
+                            lawOn(677, "R11U677_MULTIDIMRANGES_OFF"))
+                            tr = imp.dimensions[0]->sourceRange();
+                    }
                 }
             }
         }
@@ -47354,8 +47447,24 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     auto& imp = tsyn->as<syntax::ImplicitTypeSyntax>();
                     if (!imp.dimensions.empty() &&
                         ps.getType().getCanonicalType().isPackedArray()) {
-                        auto* dim = imp.dimensions[0];
-                        auto crange = ps.getType().getCanonicalType().getFixedRange();
+                        // § untypedMultiDimRanges677 (r11u677, R11U677_MULTIDIMRANGES_OFF) --
+                        // an untyped parameter with two or more packed dimensions
+                        // (`parameter [N-1:0][W-1:0] P`) carries ONE range per
+                        // dimension, each built as the first one is (its own span and
+                        // bounds); the earlier rule wrote the first alone (golden
+                        // tools/probe/r11u677repro/cases/W w01 against w02, one dimension;
+                        // w03 three).  The typespec's span is the first dimension's (below).
+                        const bool md677 = imp.dimensions.size() > 1 &&
+                                           ps.getType().getCanonicalType().kind == SymbolKind::PackedArrayType &&
+                                           lawOn(677, "R11U677_MULTIDIMRANGES_OFF");
+                        if (md677)
+                            lawTrace(677, "§ untypedMultiDimRanges677", std::string(ps.name));
+                        const size_t nDim677 = md677 ? imp.dimensions.size() : 1;
+                        const Type* ct677 = &ps.getType().getCanonicalType();
+                        auto* rv = s.MakeRangeVec();
+                        for (size_t k677 = 0; k677 < nDim677; k677++) {
+                        auto* dim = imp.dimensions[k677];
+                        auto crange = ct677->getFixedRange();
                         const syntax::ExpressionSyntax* lsyn = nullptr;
                         const syntax::ExpressionSyntax* rsyn = nullptr;
                         if (dim->specifier &&
@@ -47551,8 +47660,14 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                         };
                         r->Left_expr(mkB(crange.left, lsyn));
                         r->Right_expr(mkB(crange.right, rsyn));
-                        auto* rv = s.MakeRangeVec();
-                        rv->push_back(r);
+                            rv->push_back(r);
+                            if (k677 + 1 < nDim677) {
+                                auto& el677 = ct677->as<PackedArrayType>().elementType.getCanonicalType();
+                                if (!el677.isPackedArray() || el677.kind != SymbolKind::PackedArrayType)
+                                    break;
+                                ct677 = &el677;
+                            }
+                        }
                         intTs->Ranges(rv);
                         explicitRange = true;
                     }
@@ -47642,6 +47757,48 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     litW9 = (int64_t)img659.size();
                     wildRange659 = true;
                     lawTrace(659, "wildCastTsImpliedRange659", std::string(ps.name));
+                }
+            }
+            // § pkgRefUntypedBasedRange677 (r11u677,
+            // R11U677_PKGREFRANGE_OFF) -- an untyped MODULE parameter read
+            // bare (or qualified) off a PACKAGE parameter takes that
+            // parameter's value, and when that value is written as a sized
+            // binary / octal / hex literal (golden BIN / HEX on the constant)
+            // its int_typespec carries the implied [w-1:0] as a based-literal
+            // default does, w the parameter's width (golden
+            // tools/probe/r11u677repro/cases/T t09 `3'h1` [2:0] against t14
+            // `1` none; t23 `logic [7:0] A = 3'h1` [7:0], the type's width
+            // not the literal's; t25 `3'd5` none: a decimal base is no based
+            // image).  A concatenation referent abstains (golden ranges it
+            // too, t17, but its package constant differs for another cause,
+            // t24).
+            else if (litW9 < 0 && lit.kind == ExpressionKind::NamedValue &&
+                     lit.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                     ps.getParentScope() &&
+                     ps.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) {
+                auto& rp677 = lit.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                auto* rs677 = rp677.getParentScope();
+                const Expression* ri677 = rp677.getInitializer();
+                bool based677 = false;
+                if (ri677 && rs677 && rs677->asSymbol().kind == SymbolKind::Package) {
+                    auto& rl677 = stripImplicitConv(*ri677);
+                    if (rl677.kind == ExpressionKind::IntegerLiteral) {
+                        std::string rw677 = rawTextLit(rl677);
+                        auto tk677 = rw677.find('\'');
+                        if (tk677 != std::string::npos && tk677 > 0) {
+                            size_t bp677 = tk677 + 1;
+                            if (bp677 < rw677.size() && (rw677[bp677] == 's' || rw677[bp677] == 'S'))
+                                bp677++;
+                            char bc677 = bp677 < rw677.size() ? (char)tolower((unsigned char)rw677[bp677]) : 'd';
+                            based677 = bc677 == 'b' || bc677 == 'o' || bc677 == 'h';
+                        }
+                    }
+                }
+                if (based677 && ps.getType().getBitWidth() > 0 &&
+                    lawOn(677, "R11U677_PKGREFRANGE_OFF")) {
+                    litW9 = (int64_t)ps.getType().getBitWidth();
+                    lawTrace(677, "§ pkgRefUntypedBasedRange677",
+                             std::string(ps.name) + " " + std::to_string(litW9));
                 }
             }
         }
@@ -47942,6 +48099,122 @@ bool unkBinCastImage659(const Expression& init,
                         const std::function<std::string(SourceRange)>& raw,
                         std::string& img) {
     return unkBinCastImage526(init, raw, img);
+}
+
+// § wildConcatOvImage677 (r11u677, R11U677_WILDCONCATOV_OFF) — the binary
+// image of a concatenation (or replication) of sized literals that carries
+// x / z / ? digits: each literal's digits as law 526 expands them (binary
+// as written, hex four bits a digit with its leading zeros stripped),
+// fitted to the literal's own size (padded with the most significant digit
+// when that is x / z / ?, else 0), concatenated, then zero-padded to `w`
+// when shorter (never trimmed: golden W w24 `{12'b1???}` into `[7:0]`
+// keeps 000000001???).  A literal with no unknown digit and a decimal base
+// takes its value's bits.  Anything else abstains.
+static bool wildConcatImage677(const Expression& e0,
+                               const std::function<std::string(SourceRange)>& raw,
+                               int64_t w, std::string& img) {
+    std::function<bool(const Expression&, std::string&)> one =
+        [&](const Expression& x0, std::string& out) -> bool {
+        auto& x = stripImplicitConv(x0);
+        if (x.kind == ExpressionKind::Concatenation) {
+            for (auto* op : x.as<ConcatenationExpression>().operands()) {
+                std::string b;
+                if (!op || !one(*op, b))
+                    return false;
+                out += b;
+            }
+            return true;
+        }
+        if (x.kind == ExpressionKind::Replication) {
+            auto& rp = x.as<ReplicationExpression>();
+            auto* cv = rp.count().getConstant();
+            if (!cv || !cv->isInteger() || cv->integer().hasUnknown())
+                return false;
+            auto n = cv->integer().as<int64_t>();
+            if (!n || *n < 0 || *n > 4096)
+                return false;
+            std::string b;
+            if (!one(rp.concat(), b))
+                return false;
+            for (int64_t i = 0; i < *n; i++)
+                out += b;
+            return true;
+        }
+        if (x.kind != ExpressionKind::IntegerLiteral || !x.type)
+            return false;
+        const int64_t ls = (int64_t)x.type->getBitWidth();
+        if (ls <= 0 || ls > 4096)
+            return false;
+        std::string r = raw(x.sourceRange), rr;
+        for (char ch : r)
+            if (ch != '_' && ch != ' ' && ch != '\t')
+                rr += ch;
+        auto tk = rr.find('\'');
+        if (tk == std::string::npos || tk == 0)
+            return false;
+        size_t bp = tk + 1;
+        if (bp < rr.size() && (rr[bp] == 's' || rr[bp] == 'S'))
+            bp++;
+        if (bp >= rr.size())
+            return false;
+        const char bc = (char)tolower((unsigned char)rr[bp]);
+        std::string dg = rr.substr(bp + 1), bits;
+        if (bc == 'b') {
+            if (dg.empty() || dg.find_first_not_of("01xXzZ?") != std::string::npos)
+                return false;
+            bits = dg;
+        }
+        else if (bc == 'h') {
+            for (char ch : dg) {
+                if (ch == '?' || ch == 'x' || ch == 'X' || ch == 'z' || ch == 'Z')
+                    bits += std::string(4, ch);
+                else if (isxdigit((unsigned char)ch)) {
+                    int v = isdigit((unsigned char)ch) ? ch - '0'
+                                                       : 10 + tolower((unsigned char)ch) - 'a';
+                    for (int j = 3; j >= 0; j--)
+                        bits += ((v >> j) & 1) ? '1' : '0';
+                }
+                else
+                    return false;
+            }
+            auto nz = bits.find_first_not_of('0');
+            bits = nz == std::string::npos ? std::string("0") : bits.substr(nz);
+        }
+        else {
+            slang::SVInt iv = x.as<IntegerLiteral>().getValue();
+            if (iv.hasUnknown())
+                return false;
+            for (int64_t i = ls - 1; i >= 0; i--)
+                bits += iv[(int32_t)i] == slang::logic_t(1) ? '1' : '0';
+        }
+        for (char& ch : bits) {
+            if (ch == 'X')
+                ch = 'x';
+            else if (ch == 'Z')
+                ch = 'z';
+        }
+        if ((int64_t)bits.size() < ls) {
+            char msb = bits[0];
+            char pad = (msb == 'x' || msb == 'z' || msb == '?') ? msb : '0';
+            bits.insert(0, (size_t)(ls - (int64_t)bits.size()), pad);
+        }
+        else if ((int64_t)bits.size() > ls)
+            bits.erase(0, bits.size() - (size_t)ls);
+        out += bits;
+        return true;
+    };
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::Concatenation && e.kind != ExpressionKind::Replication)
+        return false;
+    if (w <= 0 || w > 4096)
+        return false;
+    std::string bits;
+    if (!one(e, bits) || bits.find_first_of("xz?") == std::string::npos)
+        return false;
+    if ((int64_t)bits.size() < w)
+        bits.insert(0, (size_t)(w - (int64_t)bits.size()), '0');
+    img = bits;
+    return true;
 }
 
 bool UhdmExporter::unknownBasedCastFold(const Expression& init, uint64_t& out) {
