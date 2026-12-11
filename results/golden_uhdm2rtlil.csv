@@ -1205,8 +1205,8 @@ genscope_blocklocal_mem_initial_dup,default,CMP_EQUAL,,,equal
 genscope_blocklocal_mem_initial_dup,testflags,CMP_EQUAL,,,equal
 genscope_cells,default,CMP_EQUAL,,,equal
 genscope_cells,testflags,CMP_EQUAL,,,equal
-genscope_comb_arrays,default,CMP_NOTEQUAL,decompile:,,
-genscope_comb_arrays,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_comb_arrays,default,CMP_EQUAL,,,equal
+genscope_comb_arrays,testflags,CMP_EQUAL,,,equal
 genscope_comb_automatic_local,default,CMP_EQUAL,,,equal
 genscope_comb_automatic_local,testflags,CMP_EQUAL,,,equal
 genscope_comb_local_thread,default,CMP_EQUAL,,,equal
@@ -3075,8 +3075,8 @@ typeparam_cast_port_actual,default,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,testflags,CMP_EQUAL,,,equal
 typeparam_default_twin_inst,default,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
 typeparam_default_twin_inst,testflags,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
-typeparam_genscope_struct,default,CMP_NOTEQUAL,decompile:,,
-typeparam_genscope_struct,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_genscope_struct,default,CMP_EQUAL,,,equal
+typeparam_genscope_struct,testflags,CMP_EQUAL,,,equal
 typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
 typeparam_nested_member_port_actual,testflags,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,default,CMP_EQUAL,,,equal

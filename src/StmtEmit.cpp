@@ -825,6 +825,7 @@ bool UhdmExporter::beginSelTrack() {
     selLocalSelVars122.clear();
     selBlockDecls122.clear();
     earlyBoundRefs609().clear();
+    genProcNetRefs676().clear();  // § genProcNetRefTakesBlockSel676
     return true;
 }
 
@@ -1046,6 +1047,34 @@ void UhdmExporter::endSelTrack() {
                 break;
             }
         }
+    // § genProcNetRefTakesBlockSel676 — an elaborated generate-scope process's
+    // whole reference to a module net or port, unbound there, takes the first
+    // DIRECT select lvalue of that name in the innermost block of its chain
+    // that has one (UhdmWriter::lateBinding's begin arm, the registry
+    // § nonblockingSelLhsBindsWholeRef151 fills for a logic_net, blocking or
+    // not, and § localBlockStmtSelBinds122 for a variable); no such lvalue
+    // leaves it unbound (grid r11u676repro GS g03 g13 g25 g28 against g17
+    // g18).
+    for (auto& wr676 : genProcNetRefs676()) {
+        if (wr676.ref->Actual_group())
+            continue;
+        auto* sym676 = (const slang::ast::Symbol*)wr676.sym;
+        for (int sc : wr676.chain) {
+            UHDM::expr* sel676 = nullptr;
+            if (auto it = selNetLhs151().find({sc, sym676}); it != selNetLhs151().end())
+                sel676 = it->second;
+            else if (auto it2 = selLocalSel122.find({sc, sym676});
+                     it2 != selLocalSel122.end())
+                sel676 = it2->second;
+            if (!sel676)
+                continue;
+            wr676.ref->Actual_group(sel676);
+            lawTrace(676, "§ genProcNetRefTakesBlockSel676",
+                     std::string(wr676.ref->VpiName()));
+            break;
+        }
+    }
+    genProcNetRefs676().clear();
     selNetLhs151().clear();
     selNetNbVars151().clear();
     earlyBoundRefs609().clear();

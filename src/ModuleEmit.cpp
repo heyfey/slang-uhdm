@@ -41294,14 +41294,85 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                        .targetType.getType()
                                        .kind == SymbolKind::TypeAlias;
                     };
-                    aliasTyped9 = isReTypedef(dtG);
-                    if (!aliasTyped9)
-                        for (auto& fmG :
-                             dtG.getCanonicalType().as<Scope>().members())
-                            if (fmG.kind == SymbolKind::Field &&
-                                fmG.getDeclaredType() &&
-                                isReTypedef(fmG.getDeclaredType()->getType()))
+                    // § genStructAliasScopeSeen676 (R11U676_GENSTRUCTALIAS_OFF;
+                    // grid tools/probe/r11u676repro/cases/TS) — the alias the
+                    // gen-scope scan sees unresolved is one DECLARED IN A
+                    // GENERATE BLOCK (t16 t19 t21, TypeDefGenScope): a
+                    // re-typedef declared in the module (t17 t22 member, t18
+                    // the signal's own type) or a package, and a member typed
+                    // by a type parameter (t04 t07 t10 t12 t13), leave the
+                    // signal a struct_net.  The signal's OWN type written as a
+                    // type parameter makes it a struct_var whatever the
+                    // parameter's value (t09 t24 a typedef, t23 an inline
+                    // struct).
+                    const bool on676 = lawOn(676, "R11U676_GENSTRUCTALIAS_OFF");
+                    auto tpAlias676 = [](const Type& t) {
+                        return t.kind == SymbolKind::TypeAlias && t.getSyntax() &&
+                               t.getSyntax()->kind == syntax::SyntaxKind::TypeAssignment;
+                    };
+                    auto inGenBlk676 = [](const Type& t) {
+                        for (auto* sc = t.getParentScope(); sc;
+                             sc = sc->asSymbol().getParentScope()) {
+                            auto k = sc->asSymbol().kind;
+                            if (k == SymbolKind::GenerateBlock)
+                                return true;
+                            if (k == SymbolKind::InstanceBody || k == SymbolKind::Package ||
+                                k == SymbolKind::CompilationUnit)
+                                return false;
+                        }
+                        return false;
+                    };
+                    // § genStructTpMemberInGen676v (R11V676_GENSTRUCTTP_OFF;
+                    // grid tools/probe/v11u676repro/cases/S) — a member typed
+                    // by a type parameter makes the signal a struct_var when
+                    // the STRUCT is declared in a generate block (anonymous
+                    // there s04, a typedef there s01, in an enclosing one s18,
+                    // whatever the parameter's value s06 s07 s21), against a
+                    // net for the module-scope struct (s02 s08) and for a
+                    // plain typedef member (s03); a module typedef OF a type
+                    // parameter as a member leaves a net (s11 against the
+                    // generate-block one s12, s13).
+                    const bool fix676v = on676 && fixOn(676, "R11V676_GENSTRUCTTP_OFF");
+                    const bool sInGen676v = fix676v && inGenBlk676(dtG.getCanonicalType());
+                    // abstains: an ANONYMOUS struct (the signal's own type is
+                    // the struct, no typedef) keeps the base's answer: golden
+                    // makes it a struct_var (s04, t01 `k`), but the base's
+                    // struct_var path loses the elaborated view's second
+                    // gen_scope there (b01, a `bit` member, base var: golden
+                    // 2 gen_scope, base 1), so the var is further from golden
+                    const bool anon676v = fix676v && dtG.kind != SymbolKind::TypeAlias;
+                    auto counts676 = [&](const Type& t, bool own) {
+                        if (!on676 || anon676v)
+                            return isReTypedef(t);
+                        if (own && tpAlias676(t))
+                            return true;
+                        if (!own && sInGen676v && tpAlias676(t))
+                            return true;
+                        // abstains: a typedef OF a type parameter keeps the
+                        // base's answer (golden reads the parameter's default
+                        // type there, t25: a logic_var); as a member it is
+                        // golden's rule below under the fix (s11 s13)
+                        if (isReTypedef(t) &&
+                            tpAlias676(t.as<TypeAliasType>().targetType.getType()) &&
+                            (own || !fix676v))
+                            return true;
+                        return isReTypedef(t) && inGenBlk676(t);
+                    };
+                    aliasTyped9 = counts676(dtG, true);
+                    bool base676 = isReTypedef(dtG);
+                    for (auto& fmG :
+                         dtG.getCanonicalType().as<Scope>().members())
+                        if (fmG.kind == SymbolKind::Field &&
+                            fmG.getDeclaredType()) {
+                            auto& ft676 = fmG.getDeclaredType()->getType();
+                            if (counts676(ft676, false))
                                 aliasTyped9 = true;
+                            if (isReTypedef(ft676))
+                                base676 = true;
+                        }
+                    if (on676 && aliasTyped9 != base676)
+                        lawTrace(676, "§ genStructAliasScopeSeen676",
+                                 std::string(gm.name) + (aliasTyped9 ? " var" : " net"));
                 }
                 if (aliasTyped9 || !structTsIsNetLike(sts)) {
                     auto* sv9 = s.MakeStruct_var();
@@ -59047,7 +59118,100 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A CHILD-instance PART-SELECT-of-parameter RHS folds fresh in the
         // elab view (loc-less BIN) — it must not share the def CA.
         bool paramPartSelRhs = false;
-        if (prefix.find('.') != std::string::npos) {
+        // § topParamSelFoldsAsChild676 (R11U676_TOPPARAMSEL_OFF; grid
+        // tools/probe/r11u676repro/cases/PS) — the TOP module instance's
+        // elaborated continuous assignment whose whole right side is a
+        // constant part select or indexed part select of a parameter folds as
+        // a child instance's does (the arm below): writeCont_assign's trailing
+        // reduceExpr (UhdmWriter.cpp:2251-2283) reduces it through the
+        // declared range (UHDM aabffcd, Surelog 816fe535c2) for every
+        // instance, the top one included, and the constant result clones the
+        // assignment: an unlocated BIN of the select's width with a bit-string
+        // decompile (golden p01 `-:`, p03 `+:`, p05 a port parameter, p06 an
+        // ascending range, p07 a range not based at 0, p08 a package
+        // parameter, p09 a package parameter's part select, p11 / p21 a value
+        // written as an expression, p14 a parameter as the base, p15 an
+        // untyped parameter, p17 an `int`, p18 a wider Lhs, p20 an unsized
+        // literal; the select as an operand keeps it, p12).  The part selects
+        // § modParamSelFold520 already folds keep that law's object.
+        // Abstains: a value with an x or z bit (p16, golden folds it with the
+        // digit), a generate-scope assignment (p13, another site), a packed
+        // struct or union parameter valued by an assignment pattern or a cast
+        // (PS2, below).
+        const bool top676 = [&] {
+            if (!topView || prefix.find('.') != std::string::npos || !m ||
+                m->UhdmType() != UHDM::uhdmmodule_inst || modParamSel520)
+                return false;
+            auto& rc676 = stripImplicitConv(ae.right());
+            if (rc676.kind != ExpressionKind::RangeSelect)
+                return false;
+            auto& b676 = stripImplicitConv(rc676.as<RangeSelectExpression>().value());
+            if (b676.kind != ExpressionKind::NamedValue ||
+                b676.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                return false;
+            // abstains: a packed struct or union parameter valued by an
+            // assignment pattern or a cast keeps that operation as its value
+            // in golden, and the select stays (PS2 q01 q04 q05 q09 q11, probe
+            // v11u215 IP p02, against q02 a literal and q03 / q15 a vector's
+            // pattern and cast, which fold)
+            {
+                auto& ps676 = b676.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                auto ck676 = ps676.getType().getCanonicalType().kind;
+                const syntax::ExpressionSyntax* is676 =
+                    ps676.getDeclaredType() ? ps676.getDeclaredType()->getInitializerSyntax()
+                                            : nullptr;
+                while (is676 && is676->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    is676 = is676->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                const bool su676 = ck676 == SymbolKind::PackedStructType ||
+                                   ck676 == SymbolKind::PackedUnionType;
+                // § topParamSelStructValueKept676v (R11V676_TOPSELSTRUCTVAL_OFF;
+                // grid tools/probe/v11u676repro/cases/W) — golden keeps the
+                // select of a struct or union parameter valued by an
+                // assignment pattern (w_s1), a cast TO a struct or union type
+                // (w_s2) or an expression holding a user function call (w_s4,
+                // w_s9), and folds a size cast (w_s3), a `signed'` cast (w_s6),
+                // a cast to a vector type (w_s7), a system call (w_s8) and a
+                // literal (w_s5); a vector parameter folds every one of them
+                // (w_v1 to w_v9).
+                if (su676 && fixOn(676, "R11V676_TOPSELSTRUCTVAL_OFF")) {
+                    if (is676 &&
+                        is676->kind == syntax::SyntaxKind::AssignmentPatternExpression)
+                        return false;
+                    if (auto* ie676 = ps676.getDeclaredType()
+                                          ? ps676.getDeclaredType()->getInitializer()
+                                          : nullptr) {
+                        if (ie676->kind == ExpressionKind::Conversion &&
+                            !ie676->as<ConversionExpression>().isImplicit()) {
+                            auto tk676 = ie676->type->getCanonicalType().kind;
+                            if (tk676 == SymbolKind::PackedStructType ||
+                                tk676 == SymbolKind::PackedUnionType)
+                                return false;
+                        }
+                        bool call676 = false;
+                        ie676->visit(makeVisitor([&](auto& v676, const CallExpression& c676) {
+                            if (!c676.isSystemCall())
+                                call676 = true;
+                            v676.visitDefault(c676);
+                        }));
+                        if (call676)
+                            return false;
+                    }
+                }
+                else if (su676 && is676 &&
+                         (is676->kind == syntax::SyntaxKind::AssignmentPatternExpression ||
+                          is676->kind == syntax::SyntaxKind::CastExpression ||
+                          is676->kind == syntax::SyntaxKind::SignedCastExpression))
+                    return false;
+            }
+            ASTContext ctx676(comp.getRoot(), LookupLocation::max);
+            auto cv676 = tryEval557(ctx676, rc676);
+            if (!cv676 || !cv676.isInteger() || cv676.integer().hasUnknown())
+                return false;
+            return lawOn(676, "R11U676_TOPPARAMSEL_OFF");
+        }();
+        if (top676)
+            lawTrace(676, "§ topParamSelFoldsAsChild676", prefix);
+        if (prefix.find('.') != std::string::npos || top676) {
             auto& rc0p = stripImplicitConv(ae.right());
             if (rc0p.kind == ExpressionKind::RangeSelect) {
                 auto& b0p = stripImplicitConv(
@@ -61857,7 +62021,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // A CHILD-instance CA whose RHS is a PART-SELECT of a parameter
         // folds to a LOC-LESS BIN constant at the select width (bit-string
         // decompile) — Surelog.
-        if (!rhs && topView && prefix.find('.') != std::string::npos) {
+        if (!rhs && topView && (prefix.find('.') != std::string::npos || top676)) {
             auto& rps9 = stripImplicitConv(ae.right());
             if (rps9.kind == ExpressionKind::RangeSelect) {
                 auto& base9 = stripImplicitConv(

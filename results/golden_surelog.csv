@@ -1301,8 +1301,8 @@ PartSelect3,default,CMP_EQUAL,,,equal
 PartSelect3,testflags,CMP_EQUAL,,,equal
 PartSelect4,default,CMP_EQUAL,,,equal
 PartSelect4,testflags,CMP_EQUAL,,,equal
-PartSelectDeclRange,default,CMP_NOTEQUAL,decompile:,,
-PartSelectDeclRange,testflags,CMP_NOTEQUAL,decompile:,,
+PartSelectDeclRange,default,CMP_EQUAL,,,equal
+PartSelectDeclRange,testflags,CMP_EQUAL,,,equal
 PartSelectElab,default,CMP_EQUAL,,,equal
 PartSelectElab,testflags,CMP_EQUAL,,,equal
 PartSelectHier,default,CMP_EQUAL,,,equal

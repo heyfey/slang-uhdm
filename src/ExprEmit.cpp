@@ -42912,6 +42912,55 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 ref->Actual_group(it0->second);
                         }
                     }
+                    // § genProcWholeRefTakesBlockSel676 (R11U676_GENPROCSEL_OFF;
+                    // grid tools/probe/r11u676repro/cases/GS) — an elaborated
+                    // generate-scope process is written by
+                    // UhdmWriter::writeElabGenScope and its references are bound
+                    // by lateBinding(s, mod, gen_scope) (UhdmWriter.cpp:4977),
+                    // whose `uhdmbegin` / `uhdmnamed_begin` arms
+                    // (UhdmWriter.cpp:3630-3735) answer a whole reference with the
+                    // block's Variables(), then the first DIRECT assignment whose
+                    // Lhs names it and is not a ref_obj / ref_var (a bit, part or
+                    // indexed part select).  The two arms above bind a reference
+                    // to the scope's own variable or a block local without that
+                    // question; registering it lets § localBlockStmtSelBinds122's
+                    // walk ask it (golden: a gen-scope logic_var g02, array_var
+                    // a01 / GA, int_var g20, a named block g04, a select in an
+                    // outer block g06, a for-generate g07, a part select g08, an
+                    // indexed part select g09, a nonblocking select g10, a read in
+                    // an if condition g12, a whole write in a nested block; the
+                    // select in an inner block g05 or under an `if` g11 is not
+                    // seen, and no select g22 keeps the variable).
+                    // § genProcNetRefTakesBlockSel676 (R11U676_GENPROCNETSEL_OFF)
+                    // — the same arm answers a name the scope does not declare
+                    // (a module net g03, an output port g13), which nothing else
+                    // binds there (g17, g18 stay unbound), and a variable of
+                    // the module or of an enclosing generate scope (g03 the
+                    // module's elaborated logic_var, g25 an outer scope's
+                    // variable, g28 a module array): a logic_net or a variable
+                    // name is queued for endSelTrack.  A struct or array net
+                    // abstains.
+                    if (!defGenProcessEmit && inGenScopeProc && selTrackActive &&
+                        !currentSubSym && lawOn(676, "R11U676_GENPROCSEL_OFF")) {
+                        const UHDM::any* a676 = ref->Actual_group();
+                        auto* ps676 = nv.symbol.getParentScope();
+                        auto pk676 = ps676 ? ps676->asSymbol().kind : SymbolKind::Unknown;
+                        if (a676 && localVarDecl122(a676) &&
+                            (pk676 == SymbolKind::GenerateBlock ||
+                             pk676 == SymbolKind::StatementBlock)) {
+                            selWholeRefs.push_back({ref, &nv.symbol, selScopeChain()});
+                            lawTrace(676, "§ genProcWholeRefTakesBlockSel676",
+                                     std::string(nv.symbol.name));
+                        }
+                        else if (!a676 && lawOn(676, "R11U676_GENPROCNETSEL_OFF")) {
+                            if (auto itn676 = netMap.find(&nv.symbol);
+                                itn676 != netMap.end() && itn676->second &&
+                                (itn676->second->UhdmType() == UHDM::uhdmlogic_net ||
+                                 localVarDecl122(itn676->second)))
+                                genProcNetRefs676().push_back(
+                                    {ref, &nv.symbol, selScopeChain()});
+                        }
+                    }
                     // Gen-scope process ref: net/var refs stay unbound
                     // (Surelog), but an enum-const ref still binds — SL mints
                     // a FRESH loc-less enum_const per ref (parented to the

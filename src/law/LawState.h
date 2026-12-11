@@ -2461,4 +2461,21 @@ inline const void*& multiDimWrapSym672() {
     return v;
 }
 
+// ===== r11u676 =====
+// § genProcNetRefTakesBlockSel676 (ExprEmit.cpp, StmtEmit.cpp endSelTrack):
+// the whole references of an elaborated generate-scope process to a name the
+// scope does not declare (a module net, a port) that the base leaves unbound:
+// the reference, its symbol (as an opaque key) and its enclosing block chain,
+// innermost first.  endSelTrack binds each to the first direct select lvalue
+// of that name in its chain and clears the list.
+struct GenProcNetRef676 {
+    UHDM::ref_obj* ref;
+    const void* sym;
+    std::vector<int> chain;
+};
+inline std::vector<GenProcNetRef676>& genProcNetRefs676() {
+    static std::vector<GenProcNetRef676> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
