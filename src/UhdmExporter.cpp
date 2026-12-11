@@ -27961,6 +27961,150 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (auto* ps = csym->getParentScope();
                 cdef && ps && ps->asSymbol().kind == SymbolKind::CompilationUnit)
                 unitCls235.insert(cdef);
+        // § modAliasStructNetBindsBase678 (r11u678) — AN ELABORATED STRUCT
+        // NET DECLARED WITH A MODULE TYPEDEF THAT ALIASES A STRUCT TYPEDEF
+        // BINDS THE ALIASED STRUCT, NOT THE ALIAS.  Golden r11u678repro T:
+        // `typedef pkg::struct_t a_t; a_t c;` (t01) and the module-local
+        // `typedef struct_t a_t;` (t04, t08, t09, t17, t21) list the alias
+        // `a_t` under the definition's `logic_net c` but the elaborated
+        // `struct_net c` binds `struct_t` (the end of an alias chain: t18
+        // `b_t` -> `a_t` -> `struct_t` binds `struct_t`).  A struct_var keeps
+        // the alias (t30_m1_int, all-`int` members, against t30_m2_logicvec,
+        // all-`logic`: Surelog elaborates the second as a net); an alias
+        // declared in a package keeps it (t05 against t01), and so does a
+        // union alias (t23 against t04); an interface's own alias binds the
+        // struct too (t24), and so does a program's (t31).  Since writeCont_assign unparents
+        // the typespec the left side's net binds (§ contAssignLhsTsUnparented134,
+        // run right below), the aliased struct, not the alias, is then the
+        // unparented object (golden t04: `struct_t` without a parent, `a_t`
+        // under the module).  Switch R11U678_ALIASNETBASE_OFF.
+        if (lawOn(678, "R11U678_ALIASNETBASE_OFF") && d->TopModules()) {
+            // alias typespec -> (aliased struct, the alias's definition name)
+            std::map<const UHDM::typespec*, std::pair<UHDM::typespec*, std::string>> base678;
+            for (auto& [sym678, ts678] : typedefTs) {
+                if (!sym678 || !ts678 || sym678->kind != SymbolKind::TypeAlias ||
+                    ts678->UhdmType() != UHDM::uhdmstruct_typespec)
+                    continue;
+                auto* ps678 = sym678->getParentScope();
+                if (!ps678 || ps678->asSymbol().kind != SymbolKind::InstanceBody)
+                    continue;
+                auto& ta678 = sym678->as<TypeAliasType>();
+                if (ta678.targetType.getType().kind != SymbolKind::TypeAlias)
+                    continue;
+                const TypeAliasType* end678 =
+                    &ta678.targetType.getType().as<TypeAliasType>();
+                // The walk stops at the first hop declared outside the
+                // alias's own scope: a package alias in the chain is bound
+                // itself, not its target (v11u484repro VM vm07 `typedef
+                // p::op2_t op3_t;` binds `p::op2_t`, not `p::op_t`).
+                for (int k678 = 0;
+                     k678 < 16 && end678->getParentScope() == ps678 &&
+                     end678->targetType.getType().kind == SymbolKind::TypeAlias;
+                     ++k678)
+                    end678 = &end678->targetType.getType().as<TypeAliasType>();
+                // An alias reached through an interface port (`typedef
+                // t.hdr_t hdr_t;`, a hop declared in another instance body)
+                // keeps the alias in golden (v11u633repro OR or01, or05,
+                // or07, or09, or10): abstain.
+                bool foreign678 = false;
+                for (const TypeAliasType* h678 = &ta678;;) {
+                    auto* hs678 = h678->getParentScope();
+                    if (hs678 && hs678 != ps678 &&
+                        hs678->asSymbol().kind == SymbolKind::InstanceBody)
+                        foreign678 = true;
+                    if (h678 == end678)
+                        break;
+                    h678 = &h678->targetType.getType().as<TypeAliasType>();
+                }
+                if (foreign678)
+                    continue;
+                // The chain left the scope at a package ALIAS (vm07 `typedef
+                // p::op2_t op3_t;`): golden binds a clone of that alias,
+                // unparented, not modelled here: abstain.
+                if (end678->targetType.getType().kind == SymbolKind::TypeAlias)
+                    continue;
+                auto bi678 = typedefTs.find((const Symbol*)end678);
+                if (bi678 == typedefTs.end() || !bi678->second ||
+                    bi678->second->UhdmType() != UHDM::uhdmstruct_typespec ||
+                    bi678->second == ts678)
+                    continue;
+                base678[ts678] = {bi678->second,
+                                  std::string(ps678->asSymbol()
+                                                  .as<InstanceBodySymbol>()
+                                                  .getDefinition()
+                                                  .name)};
+            }
+            // Only a net of an instance of the alias's own definition: a
+            // module that reaches an interface's alias through its port
+            // (`typedef t.hdr_t hdr_t;`, v11u633repro OR or01) keeps the
+            // alias in golden.
+            auto rebind678 = [&](const UHDM::VectorOfnet* nv, const std::string& def678) {
+                if (!nv)
+                    return;
+                for (auto* n678 : *nv) {
+                    if (!n678 || n678->UhdmType() != UHDM::uhdmstruct_net)
+                        continue;
+                    auto* rt678 = (UHDM::ref_typespec*)n678->Typespec();
+                    if (!rt678)
+                        continue;
+                    auto bt678 = base678.find(rt678->Actual_typespec());
+                    if (bt678 == base678.end() || bt678->second.second != def678)
+                        continue;
+                    rt678->Actual_typespec(bt678->second.first);
+                    lawTrace(678, "§ modAliasStructNetBindsBase678",
+                             std::string(n678->VpiFullName()));
+                }
+            };
+            auto defOf678 = [](const UHDM::any* o) {
+                std::string dn(((const UHDM::instance*)o)->VpiDefName());
+                auto at = dn.rfind('@');
+                return at == std::string::npos ? dn : dn.substr(at + 1);
+            };
+            std::function<void(const UHDM::any*, const std::string&)> walk678 =
+                [&](const UHDM::any* o, const std::string& def) {
+                if (!o)
+                    return;
+                auto kids678 = [&](const UHDM::VectorOfmodule_inst* v) {
+                    if (v)
+                        for (auto* c : *v)
+                            walk678(c, defOf678(c));
+                };
+                auto progs678 = [&](const UHDM::VectorOfprogram* v) {
+                    if (v)
+                        for (auto* c : *v)
+                            walk678(c, defOf678(c));
+                };
+                auto gens678 = [&](const UHDM::VectorOfgen_scope_array* v) {
+                    if (v)
+                        for (auto* ga : *v)
+                            if (auto* gs = ga->Gen_scopes())
+                                for (auto* g : *gs)
+                                    walk678(g, def);
+                };
+                if (o->UhdmType() == UHDM::uhdmmodule_inst) {
+                    auto* m678 = (const UHDM::module_inst*)o;
+                    rebind678(m678->Nets(), def);
+                    kids678(m678->Modules());
+                    if (auto* v = m678->Interfaces())
+                        for (auto* c : *v)
+                            walk678(c, defOf678(c));
+                    progs678(m678->Programs());
+                    gens678(m678->Gen_scope_arrays());
+                } else if (o->UhdmType() == UHDM::uhdminterface_inst ||
+                           o->UhdmType() == UHDM::uhdmprogram) {
+                    rebind678(((const UHDM::instance*)o)->Nets(), def);
+                } else if (o->UhdmType() == UHDM::uhdmgen_scope) {
+                    auto* g678 = (const UHDM::gen_scope*)o;
+                    rebind678(g678->Nets(), def);
+                    kids678(g678->Modules());
+                    progs678(g678->Programs());
+                    gens678(g678->Gen_scope_arrays());
+                }
+            };
+            if (!base678.empty())
+                for (auto* t678 : *d->TopModules())
+                    walk678(t678, defOf678(t678));
+        }
         typedefParentModel134(d, s, keep182, unitCls235);
     }
     // § typeParamStructLastNetParent273 (law and decode at the function).

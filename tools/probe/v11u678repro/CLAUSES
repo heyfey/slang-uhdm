@@ -1,0 +1,6 @@
+# Clause table of the verifier's fix and added clauses of pass 678 (fix-one-test §5).
+# The implementer's laws keep their lines in tools/probe/r11u678repro/CLAUSES.
+pvNestedViewParamAbstain678v | B | the nested interface declares no parameter (built) against one that declares a parameter (abstained, base bytes) | tests/probe/v11u678repro/cases/N/n11_tnoparam | tools/probe/v11u678repro/cases/N/n10_tparam
+pvNestedViewParamAbstain678v | A | a parameterized nested interface: golden builds the view, ours would keep the view's own parameter copy (with ref_typespec and int_typespec) in the file by a parent chain; abstained, base bytes | tools/probe/v11u678repro/cases/N/n10_tparam | tools/probe/r11u678repro/cases/D/d07_T_param
+genIfLevelKept678 | A | a variable of the kept arm that a continuous assignment drives: golden parents its logic_typespec under the variable, ours leaves it unparented (the base does the same in every generate scope, g40) | tools/probe/v11u678repro/cases/G/g41_iface_then_alone | tools/probe/v11u678repro/cases/G/g40_iface_simple_arm
+modAliasStructNetBindsBase678 | B | the net is in the alias's own definition (interface net binds the struct) against a module reaching the interface's alias through its port (keeps the alias) | tests/probe/v11u678repro/cases/T/t51_net_in_iface | tests/probe/v11u678repro/cases/T/t52_net_in_child_via_port

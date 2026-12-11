@@ -1581,8 +1581,8 @@ iface_port_typedef_alias_chain,default,CMP_EQUAL,,,equal
 iface_port_typedef_alias_chain,testflags,CMP_EQUAL,,,equal
 iface_port_typedef_func_local_member,default,CMP_EQUAL,,,equal
 iface_port_typedef_func_local_member,testflags,CMP_EQUAL,,,equal
-iface_port_void_method_member_write,default,CMP_NOTEQUAL,decompile:,,
-iface_port_void_method_member_write,testflags,CMP_NOTEQUAL,decompile:,,
+iface_port_void_method_member_write,default,CMP_EQUAL,,,equal
+iface_port_void_method_member_write,testflags,CMP_EQUAL,,,equal
 iface_samename_port,default,CMP_EQUAL,,,equal
 iface_samename_port,testflags,CMP_EQUAL,,,equal
 iface_scalar_localparam,default,CMP_EQUAL,,,equal
@@ -1733,8 +1733,8 @@ jeras_gpr,default,CMP_EQUAL,,,equal
 jeras_gpr,testflags,CMP_EQUAL,,,equal
 jeras_reverse,default,CMP_EQUAL,,,equal
 jeras_reverse,testflags,CMP_EQUAL,,,equal
-jeras_tcb_gpio,default,CMP_NOTEQUAL,decompile:,,
-jeras_tcb_gpio,testflags,CMP_NOTEQUAL,decompile:,,
+jeras_tcb_gpio,default,CMP_EQUAL,,,equal
+jeras_tcb_gpio,testflags,CMP_EQUAL,,,equal
 jeras_union,default,CMP_EQUAL,,,equal
 jeras_union,testflags,CMP_EQUAL,,,equal
 LargeModuleParameter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/LargeModuleParameter/dut.sv:19:1: error: unknown module 'PRIMITIVE',,
@@ -3035,8 +3035,8 @@ typedef_unpacked_array_var_dims,default,CMP_EQUAL,,,equal
 typedef_unpacked_array_var_dims,testflags,CMP_EQUAL,,,equal
 typedef_unpacked_input,default,CMP_EQUAL,,,equal
 typedef_unpacked_input,testflags,CMP_EQUAL,,,equal
-TypedefAlias,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
-TypedefAlias,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
+TypedefAlias,default,CMP_EQUAL,,,equal
+TypedefAlias,testflags,CMP_EQUAL,,,equal
 TypedefAliasInPackage,default,CMP_EQUAL,,,equal
 TypedefAliasInPackage,testflags,CMP_EQUAL,,,equal
 TypedefedFunctionArgument,default,CMP_EQUAL,,,equal

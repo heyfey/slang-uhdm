@@ -28821,16 +28821,26 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 };
                 const bool savedGen574 = genericPortNoMp574();
                 genericPortNoMp574() = (isUnboundGenericIfacePort(ip) && !genericPortBoundByConn596(ip)) && connMp9.empty();
+                // § pvIfacePortNestedView678 — the sink of the view's nested
+                // views (the law is in emitInterfaceInstance's port loop).
+                std::vector<UHDM::interface_inst*> nested678;
+                auto* savedSink678 = pvNestedSink678();
+                pvNestedSink678() =
+                    lawOn(678, "R11U678_PVIFACEPORT_OFF") ? &nested678 : nullptr;
                 auto* ii = emitInterfaceInstance(
                     conn.first->as<InstanceSymbol>(),
                     prefix + "." + std::string(portBase->name), m, &topNets, &instRefs,
                     /*portView=*/&inst, /*connModport=*/connMp9,
                     /*forceTailDup=*/false, /*nestedIfaceView=*/false,
                     /*connModportFromConn=*/connMpFromConn9);
+                pvNestedSink678() = savedSink678;
                 genericPortNoMp574() = savedGen574;
                 // A port view is named by the PORT, not the connected instance.
                 ii->VpiName(std::string(portBase->name));
                 portIfaces->push_back(ii);
+                for (auto* nv678 : nested678)
+                    if (nv678)
+                        portIfaces->push_back(nv678);
                 ifacePortViewMap[portBase] = ii;
                 // A GENERIC port lists its view ONCE and keeps the LowConn
                 // ref's port parent (measured: work@TOP.obs / work@TOP.g2
@@ -48099,7 +48109,27 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // FENCED OUT, stated not implemented (0 Earlgrey_0_1 cells, README
         // R1): when the first item has NO taken block (a2 u4/u5) or its taken
         // block is EMPTY (a2 u9), golden emits NOTHING AT ALL for the arm.
-        if (auto* surv48 = elseArmSurvivor48(blk)) {
+        // § genIfLevelKept678 (r11u678, R11U678_GENLEVELKEPT_OFF) -- the
+        // pinned Surelog (v1.96) no longer replaces a taken plain-else arm by
+        // its first item's block when that block is the item's THEN branch:
+        // golden keeps the arm's level, its span at its own `begin`, and
+        // every sibling item (tools/probe/r11u678repro grid G: g10 named else
+        // arm `t_e1.t_e1_c`, g19 both children of `t_e2` with their
+        // cont_assigns, g01 jeras_tcb_gpio's `gen_dly.gen_rsp`).  When the
+        // item's taken block is its ELSE branch the arm is still replaced
+        // (g22 `v2_e` at the module, g21 `t_e7_e`), so that half of
+        // § elseArmFirstItemReplaces48 stands.  An unnamed arm is spliced by
+        // the hoist below, as for any unnamed block (g12, g14).
+        auto* survRaw48 = elseArmSurvivor48(blk);
+        if (survRaw48 && survRaw48->getSyntax() &&
+            survRaw48->getSyntax()->parent &&
+            survRaw48->getSyntax()->parent->kind ==
+                syntax::SyntaxKind::IfGenerate &&
+            lawOn(678, "R11U678_GENLEVELKEPT_OFF")) {
+            lawTrace(678, "§ genIfLevelKept678", parentFull + "." + name);
+            survRaw48 = nullptr;
+        }
+        if (auto* surv48 = survRaw48) {
             if (auto* ssyn48 = surv48->getSyntax();
                 ssyn48 && ssyn48->parent &&
                 ssyn48->parent->kind == syntax::SyntaxKind::IfGenerate)
@@ -48319,7 +48349,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             const GenerateBlockSymbol* blkP = &blk0;
             if (m->UhdmType() == UHDM::uhdminterface_inst &&
                 !blk0.isUninstantiated) {
-                blkP = collapseIfLeaf9(&blk0);
+                // § genIfLevelKept678: an interface keeps every if-generate
+                // level as a module does (grid G: g13 `u.t_then.t_then_c`,
+                // g02 `u.gen_dly.gen_rsp`).
+                if (!lawOn(678, "R11U678_GENLEVELKEPT_OFF"))
+                    blkP = collapseIfLeaf9(&blk0);
                 if (blkP != &blk0)
                     collapsedGenLeaf9.insert(blkP);
             }
@@ -74249,6 +74283,28 @@ static UHDM::typespec* tpNamedStructDefault641(
     return d->second;
 }
 
+// § pvNestedViewParamAbstain678v (v11u678, R11V678_NESTPARAM_OFF) — THE
+// VERIFIER'S ABSTENTION: § pvIfacePortNestedView678 does not build the nested
+// view when the nested interface declares a parameter (value or type, in its
+// port list or body).  The view's param_assign Lhs is shared with an earlier
+// port view's (§ modportPortViewParamDef164's pvShared164), and the view's
+// own copy of the parameter, with its ref_typespec and int_typespec, stays in
+// the file kept by a parent chain (the int_typespec the Rhs constant reaches
+// hangs under the copy's ref_typespec): `parameter 'W' ^interface_inst 't'`
+// golden does not hold (master's held-out lc678 n02: 4 against golden 0 and
+// base 2; v11u678repro N n10 against n11, the same file without the
+// parameter; Tnoc's growth).  Golden builds the view there too, so the cells
+// stay at the base's bytes, a named residue (N n10, n12, n13, n14).
+static bool nestedViewHasParam678v(const InstanceSymbol& ni) {
+    if (!fixOn(678, "R11V678_NESTPARAM_OFF"))
+        return false;
+    for (auto& m : ni.body.members())
+        if (m.kind == SymbolKind::Parameter ||
+            m.kind == SymbolKind::TypeParameter)
+            return true;
+    return false;
+}
+
 UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& inst,
                                                           const std::string& path,
                                                           UHDM::instance* parentM,
@@ -79436,6 +79492,62 @@ ifaceProcsDone283:
         if (auto nip9 = nestedIfacePorts9.find(portBase);
             nip9 != nestedIfacePorts9.end()) {
             ports->push_back(nip9->second);
+            continue;
+        }
+        // § pvIfacePortNestedView678 (r11u678) — A PORT VIEW OF AN INTERFACE
+        // THAT HAS AN INTERFACE-TYPED PORT LISTS THAT PORT, AND THE RECEIVING
+        // MODULE LISTS A VIEW OF THE PORT'S INTERFACE.  Surelog builds a port
+        // view with elab_interface_ (NetlistElaboration.cpp), whose
+        // elab_ports_nets_ ports pass walks the interface's own ports with the
+        // RECEIVING module as `instance`: an interface-typed port
+        // (`sig->getInterfaceDef()`) becomes a port (no HighConn) whose
+        // LowConn is an unnamed, unparented ref_obj named
+        // <receiving module>.<port> and bound to a fresh interface_inst of
+        // the port's interface, named by the port, that elab_interface_
+        // pushes on the RECEIVING module's interface list right after the
+        // view itself (the view's own nested ports follow it); its typedef a
+        // fresh interface_typespec.  Golden r11u678repro D: d01 against d02
+        // (no interface port: nothing), the target
+        // iface_port_void_method_member_write (`packet_if.master pkt` over
+        // `packet_if (types t)`).  Switch R11U678_PVIFACEPORT_OFF.
+        if (portView && pvNestedSink678() &&
+            portBase->kind == SymbolKind::InterfacePort) {
+            auto& ip678 = portBase->as<InterfacePortSymbol>();
+            auto c678 = ip678.getConnection();
+            if (!isGenericIfacePort(ip678) && ip678.modport.empty() &&
+                c678.first && c678.first->kind == SymbolKind::Instance &&
+                !c678.second && parentM &&
+                !nestedViewHasParam678v(c678.first->as<InstanceSymbol>())) {
+                auto* sink678 = pvNestedSink678();
+                size_t slot678 = sink678->size();
+                sink678->push_back(nullptr);
+                const std::string npath678 =
+                    parentPrefix + "." + std::string(ip678.name);
+                auto* nv678 = emitInterfaceInstance(
+                    c678.first->as<InstanceSymbol>(), npath678, parentM,
+                    parentNets, parentRefs, /*portView=*/&inst,
+                    /*connModport=*/"", /*forceTailDup=*/false,
+                    /*nestedIfaceView=*/true);
+                nv678->VpiName(std::string(ip678.name));
+                (*sink678)[slot678] = nv678;
+                auto* p678 = s.MakePort();
+                p678->VpiName(ip678.name);
+                p678->VpiParent(iface);
+                setLocNamed(p678, ip678);
+                p678->VpiDirection(interfacePortDirection(ip678));
+                auto* lc678 = s.MakeRef_obj();
+                lc678->VpiFullName(npath678);
+                setLocNamed(lc678, ip678);
+                lc678->Actual_group(nv678);
+                p678->Low_conn(lc678);
+                auto* rt678 = s.MakeRef_typespec();
+                rt678->VpiFullName(prefix + "." + std::string(ip678.name));
+                rt678->VpiParent(p678);
+                rt678->Actual_typespec(makeIfacePortTs(ip678));
+                p678->Typespec(rt678);
+                ports->push_back(p678);
+                lawTrace(678, "§ pvIfacePortNestedView678", npath678);
+            }
             continue;
         }
         if (portBase->kind != SymbolKind::Port)

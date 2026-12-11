@@ -2478,4 +2478,15 @@ inline std::vector<GenProcNetRef676>& genProcNetRefs676() {
     return v;
 }
 
+// ---- pass 678 ----
+// § pvIfacePortNestedView678 (r11u678, R11U678_PVIFACEPORT_OFF) — the sink
+// the module port loop (ModuleEmit.cpp) hands emitInterfaceInstance while it
+// builds a PORT VIEW: the nested views of the interface's own interface-typed
+// ports are collected here, in Surelog's listing order, and the module lists
+// them right after the port view.  Null outside such a call.
+inline std::vector<UHDM::interface_inst*>*& pvNestedSink678() {
+    static std::vector<UHDM::interface_inst*>* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm
