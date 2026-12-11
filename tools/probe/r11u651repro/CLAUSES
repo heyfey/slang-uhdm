@@ -1,0 +1,12 @@
+# Clause table of pass 651 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+caCopyCallValueTs651 | B | the parameter's whole initializer is a user-function call: the copy carries a clone of the function's return typespec; a literal initializer keeps the parameter's declared typespec | tests/probe/r11u651repro/cases/F/b13_pkg_retexpr | tests/probe/r11u651repro/cases/F/c09_lit_retexpr
+caCopyCallValueTs651 | B | the parameter is typed (an untyped one is paramFoldRetTs515's ground, equal on the base) | tests/probe/r11u651repro/cases/F/b13_pkg_retexpr | tests/probe/r11u651repro/cases/F/c11_untyped_retexpr
+caCopyCallValueTs651 | B | the copy is a clone (UINT value); a negative INT value is the shared param_assign Rhs itself, which the law does not touch | tests/probe/r11u651repro/cases/F/c08_int_pos | tools/probe/r11u651repro/cases/F/c07_int_neg
+caCopyCallValueTs651 | B | the read is the whole right side; a call under an operator keeps the operation in golden (no copy) | tests/probe/r11u651repro/cases/F/b13_pkg_retexpr | tools/probe/r11u651repro/cases/F/c10_callop_retexpr
+caCopyCallValueTs651 | A | a typedef'd return type abstains (golden clones the bare-named typedef; our Rhs names the package listing) | tools/probe/r11u651repro/cases/F/b10_pkg_tdret
+caCopyCallValueTs651 | A | an enum return type abstains (golden shares the INT Rhs; ours writes a UINT copy on the base) | tools/probe/r11u651repro/cases/F/c03_enumret
+caCopyCallValueTs651 | A | a packed-array typed parameter keeps the drain's bare-vector arm (golden equal on the base at the copy) | tools/probe/r11u651repro/cases/F/b12_pkg_vecparam
+caCopyCallValueTs651 | A | an assignment in a generate block abstains (golden clones the return type there too) | tools/probe/r11u651repro/cases/F/c02_genblk
+caCopyCallValueTs651 | A | an assignment in an interface abstains (the elaborated assignment is not written on the base) | tools/probe/r11u651repro/cases/F/c01_iface

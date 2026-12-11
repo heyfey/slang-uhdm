@@ -50423,6 +50423,22 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 continue;
             }
         }
+        // § caCopyCallValueTs651 (r11u651, R11U651_CACALLTS_OFF) — law
+        // text at its second half (UhdmExporter.cpp, after the evaluation
+        // replay): the copy of a parameter whose whole initializer is a
+        // user-function call is recorded here with the typespec this drain
+        // gives it.
+        bool call651 = false;
+        if (pc.ps->getInitializer() && lawOn(651, "R11U651_CACALLTS_OFF")) {
+            auto& r651 = stripImplicitConv(*pc.ps->getInitializer());
+            auto* c651 = pc.rt->VpiParent();
+            auto* ca651 = c651 ? c651->VpiParent() : nullptr;
+            call651 = r651.kind == ExpressionKind::Call &&
+                      !r651.as<CallExpression>().isSystemCall() && c651 &&
+                      c651->UhdmType() == UHDM::uhdmconstant && ca651 &&
+                      ca651->UhdmType() == UHDM::uhdmcont_assign &&
+                      ((UHDM::cont_assign*)ca651)->Rhs() == c651;
+        }
         bool tp2 = false;
         if (auto d0 = pc.ps->getDeclaredType())
             if (auto t0 = d0->getTypeSyntax())
@@ -50434,6 +50450,8 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         }
         its->VpiParent(pc.rt);
         pc.rt->Actual_typespec(its);
+        if (call651)
+            caCallTs651().push_back({pc.rt, its, std::string(pc.ps->name)});
     }
     pendingParamCloneTs.clear();
 

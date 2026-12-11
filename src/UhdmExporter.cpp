@@ -17633,6 +17633,104 @@ static void specArgPairsImportedFormal468(UHDM::Serializer& s) {
     clsPropSpecTpFullName468(s, all);
 }
 
+// § caCallTsEraseOwned651v (v11u651, R11V651_ERASEOWN_OFF) — the typespec
+// § caCopyCallValueTs651 replaces is erased with every object that hangs
+// from it, or not replaced at all.  The drain's typespec is not always a
+// leaf: a parameter typed by an imported typedef carries a Typedef_alias
+// reference (modImpTdParamTsClone409), a vector parameter a range with its
+// bounds; erasing the typespec alone left those objects in the serializer
+// with a parent that no longer exists, and the save died of a segmentation
+// fault (tools/probe/v11u651repro/cases/X: x01 an imported typedef, x02 the
+// same in two instances, x03 an imported package vector parameter, x04 a
+// vector parameter overridden by a package call).  Collects the tree owned
+// by `o` (objects whose parent is the tree), false on a form it does not
+// model (the law then abstains and the base's bytes stay).
+static bool ownedTree651v(const UHDM::any* o, const UHDM::any* par,
+                          std::vector<const UHDM::any*>& out) {
+    if (!o || o->VpiParent() != par)
+        return true;  // absent, or shared: it stays and hangs elsewhere
+    auto rangesOwned = [&](const UHDM::VectorOfrange* rs) {
+        if (rs)
+            for (auto* r : *rs)
+                if (!ownedTree651v(r, o, out))
+                    return false;
+        return true;
+    };
+    auto aliasOwned = [&](const UHDM::typespec* t) {
+        return ownedTree651v(t->Typedef_alias(), o, out);
+    };
+    switch (o->UhdmType()) {
+        case UHDM::uhdmint_typespec: {
+            auto* t = (const UHDM::int_typespec*)o;
+            if (t->Cast_to_expr() || !rangesOwned(t->Ranges()) || !aliasOwned(t))
+                return false;
+            break;
+        }
+        case UHDM::uhdminteger_typespec: {
+            auto* t = (const UHDM::integer_typespec*)o;
+            if (t->Expr() || !aliasOwned(t))
+                return false;
+            break;
+        }
+        case UHDM::uhdmlogic_typespec: {
+            auto* t = (const UHDM::logic_typespec*)o;
+            if (t->Elem_typespec() || t->Index_typespec() || t->Left_expr() ||
+                t->Right_expr() || t->Resolution_func() || !rangesOwned(t->Ranges()) ||
+                !aliasOwned(t))
+                return false;
+            break;
+        }
+        case UHDM::uhdmbit_typespec: {
+            auto* t = (const UHDM::bit_typespec*)o;
+            if (t->Bit_typespec() || t->Typespec() || t->Left_expr() || t->Right_expr() ||
+                t->Resolution_func() || !rangesOwned(t->Ranges()) || !aliasOwned(t))
+                return false;
+            break;
+        }
+        case UHDM::uhdmbyte_typespec:
+        case UHDM::uhdmshort_int_typespec:
+        case UHDM::uhdmlong_int_typespec:
+            if (!aliasOwned((const UHDM::typespec*)o))
+                return false;
+            break;
+        case UHDM::uhdmreal_typespec:
+            if (((const UHDM::real_typespec*)o)->Resolution_func() ||
+                !aliasOwned((const UHDM::typespec*)o))
+                return false;
+            break;
+        case UHDM::uhdmref_typespec:
+            if (!ownedTree651v(((const UHDM::ref_typespec*)o)->Actual_typespec(), o, out))
+                return false;
+            break;
+        case UHDM::uhdmrange: {
+            auto* r = (const UHDM::range*)o;
+            if (!ownedTree651v(r->Left_expr(), o, out) ||
+                !ownedTree651v(r->Right_expr(), o, out))
+                return false;
+            break;
+        }
+        case UHDM::uhdmconstant:
+        case UHDM::uhdmref_obj:
+            if (!ownedTree651v(((const UHDM::expr*)o)->Typespec(), o, out))
+                return false;
+            break;
+        case UHDM::uhdmoperation: {
+            auto* op = (const UHDM::operation*)o;
+            if (op->Operands())
+                for (auto* x : *op->Operands())
+                    if (!ownedTree651v(x, o, out))
+                        return false;
+            if (!ownedTree651v(op->Typespec(), o, out))
+                return false;
+            break;
+        }
+        default:
+            return false;
+    }
+    out.push_back(o);
+    return true;
+}
+
 UHDM::design* UhdmExporter::exportDesign() {
     // § rootBufferRankOrder608 (LawState.h): rank the buffers in the syntax
     // trees' order before anything compares an include-expanded key.
@@ -23763,6 +23861,111 @@ UHDM::design* UhdmExporter::exportDesign() {
     // § evalFuncLocalLitTs497 — the v1.88 ExprEval typespec on the literal
     // a call evaluation stores as a subroutine local's value.
     stampEvalFuncLocals497(d);
+    // § caCopyCallValueTs651 (r11u651, R11U651_CACALLTS_OFF) — a typed
+    // parameter whose whole initializer is a user-function CALL, read as the
+    // whole right side of an elaborated continuous assignment: the copy
+    // writeCont_assign reduces to is adjustSize's clone of the parameter's
+    // elaborated param_assign Rhs (UhdmWriter.cpp:2101 writeCont_assign,
+    // :2285; CompileHelper.cpp:4518 adjustSize; the rule § caFoldTsFollowsPa487 reads
+    // for an untyped one), so its typespec is a clone of the typespec that
+    // Rhs carries, the function's RETURN typespec (a package function's
+    // clone keeps the package as its instance), not the parameter's declared
+    // one.  Golden pairs (cases F under tests/probe/r11u651repro and
+    // tools/probe/r11u651repro, clause table in the latter's CLAUSES): b13
+    // (call) / c09 (literal), b13 / c11 (untyped); b06 (module function),
+    // b14 (port parameter), b15 (two instances), b11 (narrower left side).  The
+    // Rhs is typed only now (the replay above).  A packed-array parameter
+    // keeps the drain's bare-vector arm (golden b12 equal on the base); an
+    // untyped one is § paramFoldRetTs515's ground.  The drain's typespec is
+    // replaced and erased.
+    // § caCallTsEraseOwned651v: per firing, the owned tree of the typespec to
+    // erase (empty: abstain); then one pass over every object: a firing whose
+    // tree an object outside it still holds (as its parent, or as the actual
+    // of another reference) abstains too.
+    const bool own651v = fixOn(651, "R11V651_ERASEOWN_OFF");
+    std::vector<std::vector<const UHDM::any*>> tree651v(caCallTs651().size());
+    if (own651v) {
+        std::map<const UHDM::any*, size_t> in651v;
+        for (size_t i = 0; i < caCallTs651().size(); i++) {
+            auto& e = caCallTs651()[i];
+            if (!e.rt || !e.made || e.made->VpiParent() != e.rt ||
+                e.rt->Actual_typespec() != e.made ||
+                !ownedTree651v(e.made, e.rt, tree651v[i])) {
+                tree651v[i].clear();
+                lawTrace(651, "§ caCallTsEraseOwned651v abstain", e.name);
+                continue;
+            }
+            for (auto* o : tree651v[i])
+                in651v[o] = i;
+        }
+        if (!in651v.empty()) {
+            std::set<size_t> held651v;
+            for (auto& kv : s.AllObjects()) {
+                auto* o = (const UHDM::any*)kv.first;
+                if (!o || in651v.count(o))
+                    continue;
+                if (auto it = in651v.find(o->VpiParent()); it != in651v.end())
+                    held651v.insert(it->second);
+                if (o->UhdmType() == UHDM::uhdmref_typespec)
+                    if (auto it = in651v.find(
+                            ((const UHDM::ref_typespec*)o)->Actual_typespec());
+                        it != in651v.end() && o != caCallTs651()[it->second].rt)
+                        held651v.insert(it->second);
+            }
+            for (auto i : held651v) {
+                tree651v[i].clear();
+                lawTrace(651, "§ caCallTsEraseOwned651v held", caCallTs651()[i].name);
+            }
+        }
+    }
+    for (size_t i651 = 0; i651 < caCallTs651().size(); i651++) {
+        auto& e651 = caCallTs651()[i651];
+        if (own651v && tree651v[i651].empty())
+            continue;
+        auto* c651 = e651.rt ? e651.rt->VpiParent() : nullptr;
+        auto* ca651 = c651 ? c651->VpiParent() : nullptr;
+        auto* mi651 = ca651 ? ca651->VpiParent() : nullptr;
+        // an assignment in a generate block (golden c02 clones the return
+        // type too) or in an interface (c01, not written on the base)
+        // abstains: only one directly under a module instance
+        if (!c651 || !ca651 || !mi651 || e651.rt->Actual_typespec() != e651.made ||
+            mi651->UhdmType() != UHDM::uhdmmodule_inst ||
+            !((UHDM::instance*)mi651)->Param_assigns())
+            continue;
+        int n651 = 0;
+        const UHDM::param_assign* pa651 = nullptr;
+        for (auto* p : *((UHDM::instance*)mi651)->Param_assigns())
+            if (p && p->Lhs() && p->Lhs()->VpiName() == e651.name) {
+                pa651 = p;
+                n651++;
+            }
+        if (n651 != 1 || !pa651->Rhs() || pa651->Rhs() == c651 ||
+            pa651->Rhs()->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* prt651 = ((const UHDM::constant*)pa651->Rhs())->Typespec();
+        auto* src651 = prt651 ? prt651->Actual_typespec() : nullptr;
+        // A typedef'd return type abstains: golden's clone of a logic
+        // typedef is named by the bare typedef name where our Rhs names the
+        // package's listing (b10), and an enum's copy is the param_assign's
+        // INT Rhs itself, shared, where ours writes a UINT copy (c03).
+        if (!src651 || src651 == e651.made || !src651->VpiName().empty())
+            continue;
+        UHDM::ElaboratorContext ctx651(&s, false, /*muteErrors=*/true);
+        auto* cl651 = (UHDM::typespec*)UHDM::clone_tree(src651, &ctx651);
+        if (!cl651 || cl651 == src651)
+            continue;
+        cl651->VpiParent(e651.rt);
+        e651.rt->Actual_typespec(cl651);
+        if (own651v)
+            // the tree is collected children first, so each object is
+            // erased after everything that hangs from it
+            for (auto* o : tree651v[i651])
+                s.Erase((const UHDM::BaseClass*)o);
+        else
+            s.Erase(e651.made);
+        lawTrace(651, "§ caCopyCallValueTs651", e651.name);
+    }
+    caCallTs651().clear();
     // § initCallFoldRetTs550 (r11u550, the law at ModuleEmit's port
     // initializer): stamp each folded user-call initializer constant with the
     // function's return typespec, found on the owning instance's task_funcs.

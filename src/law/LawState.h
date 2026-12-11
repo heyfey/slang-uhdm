@@ -2295,4 +2295,20 @@ inline std::set<const UHDM::constant*>& intFoldKnown660() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 651
+// § caCopyCallValueTs651 (r11u651, R11U651_CACALLTS_OFF) — the reference of
+// an elaborated continuous assignment's copy of a call-valued typed
+// parameter, with the typespec the drain gave it (ModuleEmit.cpp); after the
+// evaluation replay the reference is re-pointed at a clone of the typespec
+// the parameter's param_assign Rhs carries (UhdmExporter.cpp).
+struct CaCallTs651 {
+    UHDM::ref_typespec* rt = nullptr;
+    UHDM::typespec* made = nullptr;
+    std::string name;
+};
+inline std::vector<CaCallTs651>& caCallTs651() {
+    static std::vector<CaCallTs651> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

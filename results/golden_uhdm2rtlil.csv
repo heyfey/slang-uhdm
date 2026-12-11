@@ -923,8 +923,8 @@ func_decl_section_parameter,default,CMP_EQUAL,,,equal
 func_decl_section_parameter,testflags,CMP_EQUAL,,,equal
 func_default_arg_outer_scope,default,SLANG_REJECT,third_party/uhdm2rtlil/test/func_default_arg_outer_scope/dut.sv:8:52: error: reference to non-constant variable 'x' is not allowed in a cons,,
 func_default_arg_outer_scope,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/func_default_arg_outer_scope/dut.sv:8:52: error: reference to non-constant variable 'x' is not allowed in a cons,,
-func_default_args,default,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
-func_default_args,testflags,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
+func_default_args,default,CMP_EQUAL,,,equal
+func_default_args,testflags,CMP_EQUAL,,,equal
 func_downward_loop,default,CMP_EQUAL,,,equal
 func_downward_loop,testflags,CMP_EQUAL,,,equal
 func_dyn_select_local_write,default,CMP_EQUAL,,,equal
