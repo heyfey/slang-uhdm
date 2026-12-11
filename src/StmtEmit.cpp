@@ -2874,6 +2874,108 @@ static bool vifTdClsScopedName479v(const slang::ast::Symbol& v) {
     return true;
 }
 
+// § labelNamesAtomicStmt666 — a LABELLED statement's own span.  slang's range
+// of `lbl: while (c) ...` starts at the label, and the arms that span a
+// keyword (`while`, `repeat`, `forever`, `break`, `continue`, `return`, `for`)
+// measure the keyword from that start.  Surelog computes the statement's span
+// as if it were unlabelled and only then moves its start to the label, so the
+// statement is emitted with its range starting at the first token after the
+// label (the label's statement syntax: the label, the attributes, then its
+// own children), and the range is put back afterwards.
+class LblSpan666 {
+public:
+    LblSpan666(const Statement* st, const syntax::SyntaxNode* sx, const char* what)
+        : what_(what) {
+        if (!sx || !syntax::StatementSyntax::isKind(sx->kind))
+            return;
+        auto& ss = sx->as<syntax::StatementSyntax>();
+        if (!ss.label || !ss.attributes.empty())
+            return;
+        // the first token after the label's colon (the statement keyword)
+        const SourceLocation colon = ss.label->colon.location();
+        for (size_t i = 0; i < sx->getChildCount(); i++) {
+            parsing::Token t;
+            if (auto* n = sx->childNode(i))
+                t = n->getFirstToken();
+            else
+                t = sx->childToken(i);
+            if (!t || !t.location().valid() || t.location().buffer() != colon.buffer() ||
+                !(colon < t.location()))
+                continue;
+            if (!kw_.valid() || t.location() < kw_)
+                kw_ = t.location();
+        }
+        if (st)
+            arm(st);
+    }
+    void arm(const Statement* st) {
+        if (st_ || !st || !kw_.valid() || !lawOn(666, "R11U666_LABELSTMT_OFF"))
+            return;
+        auto r = st->sourceRange;
+        if (!r.start().valid() || r.start().buffer() != kw_.buffer() || !(r.start() < kw_))
+            return;
+        st_ = const_cast<Statement*>(st);
+        old_ = r;
+        st_->sourceRange = SourceRange(kw_, r.end());
+        lawTrace(666, "§ labelNamesAtomicStmt666", std::string("span ") + what_);
+    }
+    void restore() {
+        if (st_)
+            st_->sourceRange = old_;
+        st_ = nullptr;
+    }
+    ~LblSpan666() { restore(); }
+
+private:
+    const char* what_;
+    SourceLocation kw_;
+    Statement* st_ = nullptr;
+    SourceRange old_;
+};
+
+// § varImplicitTypeLocal666 (r11u666, R11U666_VARIMPLICIT_OFF; grid
+// tools/probe/r11u666repro/cases/V, uhdm2rtlil var_decl_in_block) — a
+// PROCEDURAL `var` declaration with an IMPLICIT type (`var x;`, `var [7:0]
+// y;`, `var signed [8:0] z;`, a block or a subroutine-body local) takes
+// CompileStmt.cpp's `Implicit_type` arm (Surelog CompileStmt.cpp:1261-1345):
+// a logic_var whose ref_typespec is located at the Data_type_or_implicit
+// node (`populateCoreMembers(Implicit_type, Implicit_type, rt)`: the signing
+// and packed dimensions, `signed [8:0]` 12:9-12:21; with neither, a
+// zero-width span at the name, 10:9-10:9) and that carries vpiSigned when
+// the typespec is signed.  An explicit type (`var logic [7:0] x;`, V v04,
+// v15) goes through compileVariable and keeps an unlocated reference; a
+// module-scope `var [7:0] x;` is another road (v05, v10: residues).  True
+// when `v` is such a declaration: `span` is the reference's span and `sgn`
+// the written `signed`.  Abstains on an unpacked dimension (an array_var).
+bool varImplicitTs666(const ValueSymbol& v, SourceRange& span, bool& sgn) {
+    auto* dsx = v.getSyntax();
+    if (!dsx || dsx->kind != syntax::SyntaxKind::Declarator || !dsx->parent ||
+        dsx->parent->kind != syntax::SyntaxKind::DataDeclaration)
+        return false;
+    auto& decl = dsx->as<syntax::DeclaratorSyntax>();
+    if (!decl.dimensions.empty())
+        return false;
+    auto& dd = dsx->parent->as<syntax::DataDeclarationSyntax>();
+    bool var = false;
+    for (auto t : dd.modifiers)
+        if (t.kind == parsing::TokenKind::VarKeyword)
+            var = true;
+    if (!var || dd.type->kind != syntax::SyntaxKind::ImplicitType)
+        return false;
+    auto& it = dd.type->as<syntax::ImplicitTypeSyntax>();
+    sgn = it.signing.kind == parsing::TokenKind::SignedKeyword;
+    if (!it.signing && it.dimensions.empty()) {
+        span = SourceRange(decl.name.location(), decl.name.location());
+        return true;
+    }
+    SourceLocation st = it.signing ? it.signing.location()
+                                   : it.dimensions[0]->sourceRange().start();
+    SourceLocation en = !it.dimensions.empty() ? it.dimensions.back()->sourceRange().end()
+                                               : it.signing.range().end();
+    span = SourceRange(st, en);
+    return true;
+}
+
 UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -3285,6 +3387,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                  bs.syntax->kind == syntax::SyntaxKind::ForeachLoopStatement)) {
                 UHDM::any* result = nullptr;
                 auto& fbody = bs.body;
+                // § labelNamesAtomicStmt666 — the loop half: a for_stmt and a
+                // foreach_stmt are scopes, not atomic statements, so a label
+                // in front of them is dropped and the loop keeps the span of
+                // its own keyword (golden L l10 / l27 / l28 `for_stmt`
+                // 6:10-6:13 at `for`, where ours started at the label).
+                LblSpan666 lspan666(fbody.kind == StatementKind::List ? nullptr : &fbody,
+                                    bs.syntax, "loop");
+                if (fbody.kind == StatementKind::List)
+                    for (auto st666 : fbody.as<StatementList>().list)
+                        if (st666->syntax == bs.syntax)
+                            lspan666.arm(st666);
                 if (fbody.kind == StatementKind::List) {
                     for (auto st : fbody.as<StatementList>().list) {
                         if (st->kind == StatementKind::VariableDeclaration)
@@ -3389,6 +3502,115 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             cc->VpiName(blkSym158->name);
                     }
                     return ua;
+                }
+                // § labelNamesAtomicStmt666 (r11u666, R11U666_LABELSTMT_OFF;
+                // grid tools/probe/r11u666repro/cases/L, uhdm2rtlil
+                // yosys_issue_538_labeled_statements) — a LABEL in front of a
+                // statement that is not a block (`lbl: if (a) z = b; else
+                // ...`) makes no named_begin in Surelog: CompileStmt.cpp's
+                // slStringConst arm (Surelog CompileStmt.cpp:1009-1025)
+                // compiles the statement and, when the result is an
+                // atomic_stmt, writes the label as ITS vpiName and moves its
+                // START to the label (`populateCoreMembers(the_stmt,
+                // InvalidNodeId, stm)`: the end stays the statement's own).
+                // The references inside are named through the label as
+                // before (golden `work@dut.lbl.b`), except an if / case
+                // CONDITION, which is parented at the enclosing scope and
+                // named there (`work@dut.a`; l01, l06).  Golden on the grid:
+                // if, if-else, unique if, else-if chains, case / casez /
+                // case inside, while, do-while, repeat, forever, a delay and
+                // an event control, wait, return, break, `->` (the event's
+                // name is replaced by the label, l30), a procedural assign,
+                // blocking / non-blocking / operator assignments, nested
+                // labels, in a module process, a function, a task, a case
+                // arm, a generate-for and two instances.  A statement that
+                // is not an atomic_stmt (`lbl: i++;`, an operation, l25)
+                // keeps neither the label nor the label's prefix.  Abstains
+                // (the base's named_begin stays): attributes on the labelled
+                // statement, a disable, a pattern case, randcase and every
+                // statement kind the grid did not read.
+                {
+                    int lk666 = 0;  // 1 atomic, 2 label dropped
+                    switch (inner->kind) {
+                        case StatementKind::Conditional:
+                        case StatementKind::Case:
+                        case StatementKind::WhileLoop:
+                        case StatementKind::DoWhileLoop:
+                        case StatementKind::RepeatLoop:
+                        case StatementKind::ForeverLoop:
+                        case StatementKind::Timed:
+                        case StatementKind::Wait:
+                        case StatementKind::Return:
+                        case StatementKind::Break:
+                        case StatementKind::Continue:
+                        case StatementKind::EventTrigger:
+                        case StatementKind::ProceduralAssign:
+                            lk666 = 1;
+                            break;
+                        // § labelNamesDeassign666v (v11u666,
+                        // R11V666_LABELDEASSIGN_OFF; cells tools/probe/
+                        // v11u666repro/cases/L la03 la12 against la01) — a
+                        // labelled `release` / `deassign` is an atomic
+                        // statement too: golden names it (`release: (r1)`,
+                        // 5:5-5:18) where ours kept the named_begin.
+                        case StatementKind::ProceduralDeassign:
+                            if (fixOn(666, "R11V666_LABELDEASSIGN_OFF"))
+                                lk666 = 1;
+                            break;
+                        case StatementKind::ExpressionStatement: {
+                            auto& e666 = inner->as<ExpressionStatement>().expr;
+                            if (e666.kind == ExpressionKind::Assignment)
+                                lk666 = 1;
+                            else if (e666.kind == ExpressionKind::UnaryOp) {
+                                auto op666 = e666.as<UnaryExpression>().op;
+                                if (op666 == UnaryOperator::Postincrement ||
+                                    op666 == UnaryOperator::Postdecrement ||
+                                    op666 == UnaryOperator::Preincrement ||
+                                    op666 == UnaryOperator::Predecrement)
+                                    lk666 = 2;
+                            }
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+                    const syntax::SyntaxNode* lsx666 = inner->syntax;
+                    if (lk666 && lsx666 && syntax::StatementSyntax::isKind(lsx666->kind) &&
+                        lsx666->as<syntax::StatementSyntax>().label &&
+                        lsx666->as<syntax::StatementSyntax>().attributes.empty() &&
+                        lsx666->as<syntax::StatementSyntax>().label->name.valueText() ==
+                            blkSym158->name &&
+                        lawOn(666, "R11U666_LABELSTMT_OFF")) {
+                        if (lk666 == 2) {
+                            lawTrace(666, "§ labelNamesAtomicStmt666",
+                                     "dropped " + std::string(blkSym158->name));
+                            return emitStmt(*inner, parent, prefix, netMap);
+                        }
+                        LblSpan666 lspan666(inner, lsx666, "atomic");
+                        std::string innerPfx666 = joinRef(prefix, blkSym158->name);
+                        if (inner->kind == StatementKind::Conditional ||
+                            inner->kind == StatementKind::Case) {
+                            lblCondStmt666() = inner;
+                            lblCondPfx666() = prefix;
+                        }
+                        auto* u666 = emitStmt(*inner, parent, innerPfx666, netMap);
+                        if (lblCondStmt666() == inner)
+                            lblCondStmt666() = nullptr;
+                        lspan666.restore();
+                        if (auto* as666 = u666 ? any_cast<UHDM::atomic_stmt*>(u666) : nullptr) {
+                            as666->VpiName(blkSym158->name);
+                            // the start moves to the label, the end stays
+                            const int el666 = as666->VpiEndLineNo();
+                            const int ec666 = as666->VpiEndColumnNo();
+                            setLoc(as666, SourceRange(blkSym158->location,
+                                                      blkSym158->location));
+                            as666->VpiEndLineNo(el666);
+                            as666->VpiEndColumnNo(ec666);
+                            lawTrace(666, "§ labelNamesAtomicStmt666",
+                                     "named " + std::string(blkSym158->name));
+                        }
+                        return u666;
+                    }
                 }
             }
             // § parBlockJoinTailAfterFirstItem131 — Surelog's par_block arm
@@ -4216,6 +4438,19 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             ts->VpiParent(b);
                     }
                     v->Typespec(rt);
+                    // § varImplicitTypeLocal666, SITE 1 of 2 — the BLOCK local.
+                    {
+                        SourceRange sp666;
+                        bool sg666 = false;
+                        if (v->UhdmType() == UHDM::uhdmlogic_var &&
+                            varImplicitTs666(bm.as<ValueSymbol>(), sp666, sg666) &&
+                            lawOn(666, "R11U666_VARIMPLICIT_OFF")) {
+                            setLoc(rt, sp666);
+                            if (sg666)
+                                v->VpiSigned(true);
+                            lawTrace(666, "§ varImplicitTypeLocal666", "block " + bfull);
+                        }
+                    }
                     // § blockDeclAutomaticIsWrittenKw80, SITE 4 of 4 — the
                     // SCALAR / vector / string / class-handle / enum / struct
                     // declaration, which is the whole corpus population (arm c1
@@ -8722,6 +8957,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
         }
         case StatementKind::Conditional: {
             auto& cs = stmt.as<ConditionalStatement>();
+            // § labelNamesAtomicStmt666 — a labelled if's condition is named
+            // under the enclosing scope (parented there, outside the label).
+            std::string condPfx666 = prefix;
+            if (lblCondStmt666() == &stmt) {
+                condPfx666 = lblCondPfx666();
+                lblCondStmt666() = nullptr;
+            }
             // § matchesOpPattern403 (r11u403, R11U403_MATCHOP_OFF) — `if (e
             // matches p)` is an if whose condition is the vpiMatchOp
             // operation [e, p] spanning e through the pattern, parented at
@@ -8769,7 +9011,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     return buildCondPred511(
                         s, cs.conditions, (UHDM::any*)cpar, false,
                         [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
-                            return emitExpr(e511, p511, prefix, netMap);
+                            return emitExpr(e511, p511, condPfx666, netMap);
                         },
                         [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); },
                         [&](SourceLocation l511) {
@@ -8777,12 +9019,12 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         });
                 }
                 if (!match403)
-                    return emitExpr(*cs.conditions[0].expr, cpar, prefix, netMap);
+                    return emitExpr(*cs.conditions[0].expr, cpar, condPfx666, netMap);
                 lawTrace(403, "matchesOpPattern403", "if");
                 return buildMatchOp403(
                     s, *cs.conditions[0].expr, *cs.conditions[0].pattern, (UHDM::any*)cpar,
                     [&](const Expression& e403, UHDM::any* p403) -> UHDM::any* {
-                        return emitExpr(e403, p403, prefix, netMap);
+                        return emitExpr(e403, p403, condPfx666, netMap);
                     },
                     [&](UHDM::BaseClass* o403, SourceRange r403) { setLoc(o403, r403); },
                     [&](SourceLocation l403) { return std::string(sm->getSourceLine(l403)); });
@@ -9515,6 +9757,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
         }
         case StatementKind::Case: {
             auto& cs = stmt.as<CaseStatement>();
+            // § labelNamesAtomicStmt666 — a labelled case's condition is
+            // named under the enclosing scope, like an if's.
+            std::string condPfx666 = prefix;
+            if (lblCondStmt666() == &stmt) {
+                condPfx666 = lblCondPfx666();
+                lblCondStmt666() = nullptr;
+            }
             auto* uc = s.MakeCase_stmt();
             uc->VpiParent(parent);
             setLoc(uc, stmt.sourceRange);
@@ -9575,7 +9824,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // comment carries the reasoning).
                 MethodWindow161 mw164(classMethodNoBind,
                                       condMethodWindowDepth164);
-                c7 = emitExpr(cs.expr, parent, prefix, netMap);
+                c7 = emitExpr(cs.expr, parent, condPfx666, netMap);
             }
             if (c7) {
                 if (c7->UhdmType() == UHDM::uhdmconstant)

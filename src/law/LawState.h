@@ -2378,4 +2378,52 @@ inline std::vector<UHDM::any*>& streamSliceRefs665v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 666
+// § labelNamesAtomicStmt666 (r11u666, R11U666_LABELSTMT_OFF) — the labelled
+// `if` / `case` statement whose CONDITION is written under the enclosing
+// scope's prefix (the condition is parented at the enclosing scope, outside
+// the label), and that prefix; read and cleared by the Conditional and Case
+// arms of StmtEmit.cpp for that statement only.
+inline const void*& lblCondStmt666() {
+    static const void* v = nullptr;
+    return v;
+}
+inline std::string& lblCondPfx666() {
+    static std::string v;
+    return v;
+}
+// § memberLeakFormalIsActual666 (r11u666, R11U666_LEAKACTUAL_OFF) — a leaked
+// struct-member write whose right side is a bare formal of the subroutine
+// (StmtEmit/ExprEmit's leak site records it), and the actual objects the
+// definition-view continuous assignments pass to that subroutine (keyed by
+// subroutine and formal; the last one written wins).  The post pass in
+// UhdmExporter.cpp points each recorded member at its actual.
+struct MemberLeak666 {
+    UHDM::typespec_member* m = nullptr;
+    const void* sub = nullptr;
+    const void* formal = nullptr;
+};
+inline std::vector<MemberLeak666>& memberLeak666() {
+    static std::vector<MemberLeak666> v;
+    return v;
+}
+inline std::map<std::pair<const void*, const void*>, UHDM::expr*>& leakActual666() {
+    static std::map<std::pair<const void*, const void*>, UHDM::expr*> v;
+    return v;
+}
+// the same for the ELABORATED generate-scope continuous assignments, which
+// the evaluator reduces after every definition-view one (these win)
+inline std::map<std::pair<const void*, const void*>, UHDM::expr*>& leakActualGen666() {
+    static std::map<std::pair<const void*, const void*>, UHDM::expr*> v;
+    return v;
+}
+// § leakOneDefinition666v (v11u666, R11V666_LEAKONEDEF_OFF) — per entry of the
+// two maps above, the module definition (VpiDefName) its calls stand in; "\x01"
+// once calls from two definitions (or an unknown one) wrote it: the post pass
+// leaves such a member at the base's object.
+inline std::map<std::pair<const void*, const void*>, std::string>& leakDef666v() {
+    static std::map<std::pair<const void*, const void*>, std::string> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

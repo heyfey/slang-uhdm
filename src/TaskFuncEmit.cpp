@@ -23,6 +23,8 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § varImplicitTypeLocal666 (StmtEmit.cpp)
+bool varImplicitTs666(const slang::ast::ValueSymbol& v, slang::SourceRange& span, bool& sgn);
 
 // § ifaceScopedTdResolves595 (r11u595, R11U595_IFACESCOPEDTD_OFF; cases
 // tests/probe/r11u595repro/cases/S) — Surelog v1.94 registers a package's or
@@ -9983,6 +9985,20 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 vrt->VpiFullName(vfull);
                 vrt->VpiParent(v);
                 v->Typespec(vrt);
+                // § varImplicitTypeLocal666, SITE 2 of 2 — the SUBROUTINE-BODY
+                // local in the block-item form (StmtEmit.cpp carries the law).
+                {
+                    SourceRange sp666;
+                    bool sg666 = false;
+                    if (blockItems9 && v->UhdmType() == UHDM::uhdmlogic_var &&
+                        varImplicitTs666(fmv.as<ValueSymbol>(), sp666, sg666) &&
+                        lawOn(666, "R11U666_VARIMPLICIT_OFF")) {
+                        setLoc(vrt, sp666);
+                        if (sg666)
+                            v->VpiSigned(true);
+                        lawTrace(666, "§ varImplicitTypeLocal666", "subroutine " + vfull);
+                    }
+                }
                 // § classScopedTdDeclTsUnsupported11, SITE 1 of 5 — the
                 // SUBROUTINE-BODY local.  `Owner::td` never reaches a class
                 // through Surelog's compileTypespec, so the declaration keeps

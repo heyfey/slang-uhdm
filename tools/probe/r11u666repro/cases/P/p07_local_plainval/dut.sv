@@ -1,0 +1,10 @@
+package pkg;
+  parameter logic [1:0] P = 2'b10;
+endpackage
+module top (output logic a);
+  localparam logic [1:0] L = 2'b10;
+  function automatic logic get_first(logic [1:0] x);
+    return x[1];
+  endfunction
+  assign a = get_first(L);
+endmodule

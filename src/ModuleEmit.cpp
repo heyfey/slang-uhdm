@@ -62843,7 +62843,48 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                     if (fargs144[k144] != bsym)
                                         continue;
                                     auto& act144 = stripImplicitConv(*cargs144[k144]);
-                                    if (act144.kind == ExpressionKind::IntegerLiteral) {
+                                    // § pkgParamBitSelFoldLoc666 (r11u666,
+                                    // R11U666_PKGPARAMBITSEL_OFF; grid
+                                    // tools/probe/r11u666repro/cases/P, row
+                                    // PkgParamAsFunctionArg) — at the
+                                    // pinned Surelog the actual that is a
+                                    // QUALIFIED package parameter
+                                    // (`pkg::P`) reduces to a constant that
+                                    // carries the actual's place, so
+                                    // reduceBitSelect's fold (UHDM
+                                    // templates/ExprEval.cpp:2383, the
+                                    // location copied from `op` at :2474-2479)
+                                    // reads like the literal's: the actual's
+                                    // start and a one-column end, whatever the
+                                    // parameter's initializer (golden p01
+                                    // concatenation, p05 sized, p08
+                                    // unsized, p09 bit 0, p10 a spaced
+                                    // argument, p13 two instances) against
+                                    // the literal p03.  The concatenation
+                                    // arm below (0:0-0:1) was measured at an
+                                    // earlier pin.
+                                    const bool pkq666 =
+                                        act144.kind == ExpressionKind::NamedValue &&
+                                        act144.as<NamedValueExpression>().symbol.kind ==
+                                            SymbolKind::Parameter &&
+                                        act144.as<NamedValueExpression>()
+                                                .symbol.getParentScope() &&
+                                        act144.as<NamedValueExpression>()
+                                                .symbol.getParentScope()
+                                                ->asSymbol()
+                                                .kind == SymbolKind::Package &&
+                                        act144.syntax &&
+                                        act144.syntax->kind == syntax::SyntaxKind::ScopedName &&
+                                        lawOn(666, "R11U666_PKGPARAMBITSEL_OFF");
+                                    if (pkq666) {
+                                        setLoc(c, act144.sourceRange);
+                                        c->VpiEndLineNo(c->VpiLineNo());
+                                        c->VpiEndColumnNo(c->VpiColumnNo() + 1);
+                                        lawTrace(666, "§ pkgParamBitSelFoldLoc666",
+                                                 std::string(act144.as<NamedValueExpression>()
+                                                                 .symbol.name));
+                                    }
+                                    else if (act144.kind == ExpressionKind::IntegerLiteral) {
                                         setLoc(c, act144.sourceRange);
                                         c->VpiEndLineNo(c->VpiLineNo());
                                         c->VpiEndColumnNo(c->VpiColumnNo() + 1);
@@ -83140,6 +83181,33 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                              .identifier.valueText());
                             fc9->VpiParent(p);
                             setLoc(fc9, npc.expr->sourceRange());
+                            // § defGenPortCallPkgLastResort666 (r11u666,
+                            // R11U666_DEFGENPORTCALL_OFF; grid
+                            // tools/probe/r11u666repro/cases/G, row
+                            // ImportedFunctionCallAsInstantiatedModulePortValueInsideGenFor)
+                            // — § defGenCallPkgLastResort514's rule on the
+                            // port-actual road: the definition view of a
+                            // generate block compiles before the module's
+                            // own functions exist, so getTaskFunc's last
+                            // resort (Surelog src/DesignCompile/
+                            // CompileExpression.cpp:408 CompileHelper::
+                            // getTaskFunc) binds the first PACKAGE function of the
+                            // call's name (golden g01 g02 g06 g08 g09
+                            // imported, g04 a module function of the same
+                            // name, unimported package: still the
+                            // package's), and a name no package declares
+                            // stays unbound (g03, equal on the base).
+                            if (lawOn(666, "R11U666_DEFGENPORTCALL_OFF"))
+                                if (auto* lr666 = pkgSubLastResort514(fc9->VpiName());
+                                    lr666 && lr666->as<SubroutineSymbol>().subroutineKind ==
+                                                 SubroutineKind::Function)
+                                    if (auto f666 = subMap.find(lr666);
+                                        f666 != subMap.end() && f666->second.tf &&
+                                        f666->second.tf->UhdmType() == UHDM::uhdmfunction) {
+                                        fc9->Function((UHDM::function*)f666->second.tf);
+                                        lawTrace(666, "§ defGenPortCallPkgLastResort666",
+                                                 std::string(fc9->VpiName()));
+                                    }
                             if (inv9.arguments &&
                                 !inv9.arguments->parameters.empty()) {
                                 auto* args9 = s.MakeAnyVec();

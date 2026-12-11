@@ -29920,6 +29920,55 @@ UHDM::constant* UhdmExporter::typeOpEqConst564(bool value, SourceRange range,
     return c;
 }
 
+// § leakKeyIsDeclaration666v (v11u666, R11V666_LEAKKEY_OFF; cells
+// tools/probe/v11u666repro/cases/M ma15 against m27) — the key of
+// § memberLeakFormalIsActual666's entries.  Every instance body of a module
+// holds its own SubroutineSymbol (and formals) for one declared function,
+// so a key of symbols matched the member against ONE instance's elaborated
+// generate-scope call only: golden's member holds the LAST instance's actual
+// (ma15: `work@dut.l1.g[1].h.x`, ours held `l0`'s).  The key is the
+// function's declaration (its syntax) and the formal's position, so every
+// instance's call writes the same entry and the last one written stays.
+static std::pair<const void*, const void*> leakKey666v(const SubroutineSymbol& sub, size_t idx,
+                                                       const Symbol* formal) {
+    if (!fixOn(666, "R11V666_LEAKKEY_OFF"))
+        return {(const void*)&sub, (const void*)formal};
+    const void* d = sub.getSyntax() ? (const void*)sub.getSyntax() : (const void*)&sub;
+    return {d, (const void*)(uintptr_t)(idx + 1)};
+}
+
+// § leakOneDefinition666v (v11u666, R11V666_LEAKONEDEF_OFF; cells
+// tools/probe/v11u666repro/cases/M ma06 ma06b ma06d against ma06c and m01) —
+// with calls of one function in continuous assignments of TWO module
+// definitions, golden's member holds the call met last in the instance tree
+// walked depth first from the top (ma06 / ma06b: the child `ch` over the top
+// `dut` whatever the file order; ma06d: `ca`, instantiated after `cb`); ours
+// emits definitions in another order (by name: `dut` over `ch`, `cb` over
+// `ca`).  The law does not model the tree order: such a formal is marked and
+// the post pass leaves its member at the base's object.  `from` is the call's
+// parent; the definition is that of the nearest enclosing instance.
+static void leakNoteDef666v(std::pair<const void*, const void*> key, const UHDM::any* from) {
+    if (!fixOn(666, "R11V666_LEAKONEDEF_OFF"))
+        return;
+    std::string d;
+    for (const UHDM::any* p = from; p; p = p->VpiParent())
+        if (p->UhdmType() == UHDM::uhdmmodule_inst || p->UhdmType() == UHDM::uhdminterface_inst ||
+            p->UhdmType() == UHDM::uhdmprogram) {
+            d = std::string(((const UHDM::instance*)p)->VpiDefName());
+            break;
+        }
+    if (d.empty())
+        d = "\x01";
+    auto& dm = leakDef666v();
+    auto it = dm.find(key);
+    if (it == dm.end())
+        dm[key] = d;
+    else if (it->second != d && it->second != "\x01") {
+        it->second = "\x01";
+        lawTrace(666, "§ leakOneDefinition666v", d);
+    }
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -32897,10 +32946,95 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 at0->UhdmType() == UHDM::uhdmstruct_typespec) {
                                 auto* mv0 =
                                     ((UHDM::struct_typespec*)at0)->Members();
-                                if (mv0)
+                                // § leakPkgTopListingOnly666 (r11u666,
+                                // R11U666_LEAKPKGDEF_OFF; grid
+                                // tools/probe/r11u666repro/cases/M m07 m11
+                                // m16-m22 against m01) — a PACKAGE
+                                // function's leak lands on the elaborated
+                                // package listing's member only: the
+                                // evaluator runs over the body the
+                                // elaborated package holds, and golden's
+                                // definition listing (allPackages) keeps its
+                                // members bare; a module function's leak is
+                                // unchanged (m01).
+                                const bool pkgDef666 =
+                                    pkgDefViewBody9 && currentSubSym->getParentScope() &&
+                                    currentSubSym->getParentScope()->asSymbol().kind ==
+                                        SymbolKind::Package &&
+                                    lawOn(666, "R11U666_LEAKPKGDEF_OFF");
+                                if (pkgDef666)
+                                    lawTrace(666, "§ leakPkgTopListingOnly666",
+                                             std::string(currentSubSym->name));
+                                // § memberLeakFormalIsActual666 (r11u666,
+                                // R11U666_LEAKACTUAL_OFF) — a right side that
+                                // is a bare FORMAL is bound, when evalFunc
+                                // runs, to the reduced ACTUAL of the
+                                // continuous assignment's call
+                                // (ExprEval::evalFunc binds every formal to
+                                // reduceExpr(actual), UHDM templates/
+                                // ExprEval.cpp:8412-8470; reduceExpr of the
+                                // formal reference hands that object back),
+                                // and that object is what the member keeps:
+                                // golden M m01 m02 m09 (the last call) m10
+                                // (a literal actual) m12 m13.  Recorded here,
+                                // pointed at the actual by the post pass
+                                // (UhdmExporter.cpp) once the call's
+                                // arguments exist; with no recorded actual
+                                // the body's reference stays (the base).
+                                const Expression& r666 = stripImplicitConv(ae.right());
+                                const Symbol* f666 =
+                                    r666.kind == ExpressionKind::NamedValue
+                                        ? &r666.as<NamedValueExpression>().symbol
+                                        : nullptr;
+                                if (f666 && (f666->kind != SymbolKind::FormalArgument ||
+                                             !f666->getParentScope() ||
+                                             &f666->getParentScope()->asSymbol() !=
+                                                 (const Symbol*)currentSubSym))
+                                    f666 = nullptr;
+                                // § leakKeyIsDeclaration666v: the formal's
+                                // position keys the entry with the declaration
+                                size_t fi666 = 0;
+                                if (f666) {
+                                    auto fa666 = currentSubSym->getArguments();
+                                    while (fi666 < fa666.size() &&
+                                           (const Symbol*)fa666[fi666] != f666)
+                                        fi666++;
+                                }
+                                if (mv0 && !pkgDef666)
                                     for (auto* m0 : *mv0)
-                                        if (m0->VpiName() == ma0.member.name)
+                                        if (m0->VpiName() == ma0.member.name) {
                                             m0->Actual_value((UHDM::expr*)rhs);
+                                            // § leakLastWriteWins666v (v11u666,
+                                            // R11V666_LEAKLASTWRITE_OFF; cells
+                                            // tools/probe/v11u666repro/cases/M
+                                            // ma17 ma18 against ma07) — the
+                                            // member holds the body's LAST write
+                                            // (golden ma17 `r.a = p; ...; r.a =
+                                            // 3'd1;`: the literal; ma18 the
+                                            // operation), so a later write that
+                                            // is not a bare formal drops the
+                                            // member's earlier records: the post
+                                            // pass no longer puts the earlier
+                                            // formal's actual back over it.
+                                            if (!f666 && lawOn(666, "R11U666_LEAKACTUAL_OFF") &&
+                                                fixOn(666, "R11V666_LEAKLASTWRITE_OFF")) {
+                                                auto& ml666 = memberLeak666();
+                                                const size_t n666 = ml666.size();
+                                                ml666.erase(std::remove_if(ml666.begin(),
+                                                                           ml666.end(),
+                                                                           [&](const MemberLeak666& e) {
+                                                                               return e.m == m0;
+                                                                           }),
+                                                            ml666.end());
+                                                if (ml666.size() != n666)
+                                                    lawTrace(666, "§ leakLastWriteWins666v",
+                                                             std::string(m0->VpiName()));
+                                            }
+                                            if (f666 && lawOn(666, "R11U666_LEAKACTUAL_OFF")) {
+                                                auto k666 = leakKey666v(*currentSubSym, fi666, f666);
+                                                memberLeak666().push_back({m0, k666.first, k666.second});
+                                            }
+                                        }
                             }
                         }
                     }
@@ -54913,6 +55047,31 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 UHDM::uhdmcont_assign &&
                             lawOn(546, "R11U546_NESTARG2_OFF") &&
                             !nestArg2Aborted546v(expr, comp);
+                        // § evalBodyFormalArgBare666 (r11u666,
+                        // R11U666_EVALFORMALARG_OFF; grid
+                        // tools/probe/r11u666repro/cases/M m16 against
+                        // m32, row func_struct_local_return_comb) — in
+                        // the body evalFunc executes (the elaborated
+                        // package listing), a call's actual that is a
+                        // bare FORMAL of that body is reduced to the
+                        // formal's bound value, and the "set args" loop
+                        // stamps that object (ExprEval.cpp:8412-8470): the
+                        // body's own reference stays bare (golden m16
+                        // `nbytes(c)`), where an operation over the
+                        // formal is the source object and is stamped
+                        // (m32 `nbytes(c ^ 8'h01)`).
+                        bool formalArg666 = false;
+                        if (currentSubSym && currentTf && pkgTopEmit &&
+                            a->UhdmType() == UHDM::uhdmref_obj) {
+                            auto& fa666 = stripImplicitConv(*arg);
+                            if (fa666.kind == ExpressionKind::NamedValue) {
+                                auto& fs666 = fa666.as<NamedValueExpression>().symbol;
+                                formalArg666 = fs666.kind == SymbolKind::FormalArgument &&
+                                               fs666.getParentScope() &&
+                                               &fs666.getParentScope()->asSymbol() ==
+                                                   (const Symbol*)currentSubSym;
+                            }
+                        }
                         bool argCtxOk =
                             !ndaOpCallArg9 && !precUnreduced9 &&
                             (currentTf ? ((pkgTopEmit && !structFormal9 &&
@@ -55402,6 +55561,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                          prefix);
                             }
                         }
+                        if (formalArg666 && argCtxOk && pkgBodyEvald9 &&
+                            lawOn(666, "R11U666_EVALFORMALARG_OFF")) {
+                            argCtxOk = false;
+                            lawTrace(666, "§ evalBodyFormalArgBare666", std::string(sub.name));
+                        }
                         const bool subLocalGate48 =
                             r11u48OffE ? false
                                        : (subLocalRefArg48 && !pkgRetTopExpr8 &&
@@ -55774,6 +55938,87 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 retStampTgt8v[std::string(
                                     fargs8v[argIdx]->name)] =
                                     shadowTgt8v ? shadowTgt8v : (UHDM::expr*)a;
+                        }
+                        // § memberLeakFormalIsActual666 — the actual a
+                        // continuous assignment passes as its whole right
+                        // side's call (a definition-view one, or an
+                        // elaborated generate-scope one: golden M m25 m26
+                        // m30 the last iteration's): a net or variable
+                        // reference, a literal, or an operation that does
+                        // not fold, which reduceExpr hands back as itself
+                        // (m01 m10 m23; a parameter actual, m24, and any
+                        // other: the base).
+                        const bool caDef666 =
+                            contAssignView == 1 && caRhs516() &&
+                            (const void*)&stripImplicitConv(*caRhs516()) == (const void*)&expr;
+                        const bool caGen666 = !caDef666 && inGenScopeCaRhs && parent &&
+                                              parent->UhdmType() == UHDM::uhdmcont_assign;
+                        if ((caDef666 || caGen666) &&
+                            (a->UhdmType() == UHDM::uhdmref_obj ||
+                             a->UhdmType() == UHDM::uhdmconstant ||
+                             a->UhdmType() == UHDM::uhdmoperation)) {
+                            auto& ak666 = stripImplicitConv(*arg);
+                            bool ok666 =
+                                ak666.kind == ExpressionKind::IntegerLiteral ||
+                                ak666.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral;
+                            if (!ok666 && a->UhdmType() != UHDM::uhdmconstant) {
+                                if (ak666.kind == ExpressionKind::NamedValue)
+                                    ok666 = ak666.as<NamedValueExpression>().symbol.kind ==
+                                                SymbolKind::Net ||
+                                            ak666.as<NamedValueExpression>().symbol.kind ==
+                                                SymbolKind::Variable;
+                                else if (ak666.kind == ExpressionKind::BinaryOp ||
+                                         ak666.kind == ExpressionKind::UnaryOp) {
+                                    ASTContext x666(comp.getRoot(), LookupLocation::max);
+                                    ok666 = a->UhdmType() == UHDM::uhdmoperation &&
+                                            !tryEval557(x666, ak666);
+                                }
+                            }
+                            auto fargs666 = sub.getArguments();
+                            if (argIdx < fargs666.size() && lawOn(666, "R11U666_LEAKACTUAL_OFF")) {
+                                auto k666 = leakKey666v(sub, argIdx, fargs666[argIdx]);
+                                if (ok666) {
+                                    (caGen666 ? leakActualGen666() : leakActual666())[k666] =
+                                        (UHDM::expr*)a;
+                                    leakNoteDef666v(k666, parent);
+                                } else if (fixOn(666, "R11V666_LEAKLASTCALL_OFF")) {
+                                    // § leakLastCallAbstains666v: an actual of
+                                    // a form the law does not model (a
+                                    // parameter, a select, a cast, a call)
+                                    // is the last call's all the same
+                                    (caGen666 ? leakActualGen666() : leakActual666())[k666] =
+                                        nullptr;
+                                    leakNoteDef666v(k666, parent);
+                                    lawTrace(666, "§ leakLastCallAbstains666v", "form");
+                                }
+                            }
+                        }
+                        // § leakLastCallAbstains666v (v11u666,
+                        // R11V666_LEAKLASTCALL_OFF; cells tools/probe/
+                        // v11u666repro/cases/M ma01 ma03 against m09) — the
+                        // member keeps the actual of the LAST call the
+                        // evaluator reduces: an actual of a form the law does
+                        // not model is such a call too (ma01: the last call
+                        // passes a parameter, golden's member is that
+                        // parameter; ours held the earlier call's `x`), and so
+                        // is a call NESTED in a continuous assignment's right
+                        // side (`f(y, x) ^ 6'h1`, golden ma03 default: the
+                        // nested call's `y`).  Such a call writes a null entry:
+                        // the member keeps the base's reference rather than an
+                        // EARLIER call's actual (ma03 elaborated: golden is
+                        // the base's, ours was not).
+                        else if ((contAssignView == 1 && caRhs516()) || inGenScopeCaRhs) {
+                            auto fargs666 = sub.getArguments();
+                            if (argIdx < fargs666.size() &&
+                                lawOn(666, "R11U666_LEAKACTUAL_OFF") &&
+                                fixOn(666, "R11V666_LEAKLASTCALL_OFF")) {
+                                const bool gen666 =
+                                    !(contAssignView == 1 && caRhs516()) && inGenScopeCaRhs;
+                                auto k666 = leakKey666v(sub, argIdx, fargs666[argIdx]);
+                                (gen666 ? leakActualGen666() : leakActual666())[k666] = nullptr;
+                                leakNoteDef666v(k666, parent);
+                                lawTrace(666, "§ leakLastCallAbstains666v", "nested");
+                            }
                         }
                         args->push_back(a);
                     }

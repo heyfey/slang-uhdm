@@ -23966,6 +23966,34 @@ UHDM::design* UhdmExporter::exportDesign() {
         lawTrace(651, "§ caCopyCallValueTs651", e651.name);
     }
     caCallTs651().clear();
+    // § memberLeakFormalIsActual666 (r11u666, R11U666_LEAKACTUAL_OFF; the law
+    // at ExprEmit.cpp's member-leak site) — a leaked member whose write reads
+    // a bare formal keeps the actual the last definition-view continuous
+    // assignment passed for that formal.
+    for (auto& e666 : memberLeak666()) {
+        // § leakOneDefinition666v (v11u666, R11V666_LEAKONEDEF_OFF; the note
+        // at ExprEmit.cpp) — calls from two module definitions: the base's
+        if (auto dt = leakDef666v().find({e666.sub, e666.formal});
+            dt != leakDef666v().end() && dt->second == "\x01" &&
+            fixOn(666, "R11V666_LEAKONEDEF_OFF")) {
+            lawTrace(666, "§ leakOneDefinition666v", std::string(e666.m->VpiName()));
+            continue;
+        }
+        auto it = leakActualGen666().find({e666.sub, e666.formal});
+        if (it == leakActualGen666().end()) {
+            it = leakActual666().find({e666.sub, e666.formal});
+            if (it == leakActual666().end())
+                continue;
+        }
+        if (!it->second)
+            continue;
+        e666.m->Actual_value(it->second);
+        lawTrace(666, "§ memberLeakFormalIsActual666", std::string(e666.m->VpiName()));
+    }
+    memberLeak666().clear();
+    leakActual666().clear();
+    leakActualGen666().clear();
+    leakDef666v().clear();
     // § initCallFoldRetTs550 (r11u550, the law at ModuleEmit's port
     // initializer): stamp each folded user-call initializer constant with the
     // function's return typespec, found on the owning instance's task_funcs.
