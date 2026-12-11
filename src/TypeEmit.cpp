@@ -9443,8 +9443,46 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                                 syntax::SyntaxKind::ParenthesizedExpression)
                                 in520 = in520->as<syntax::ParenthesizedExpressionSyntax>()
                                             .expression;
+                            // § unitBoundRefNameFromChain671 (r11u671,
+                            // R11U671_UNITREFCHAIN_OFF; grid tools/probe/
+                            // r11u671repro/cases/uq and up) — the clone's
+                            // ref_typespec stores NO name: Surelog leaves it
+                            // to UHDM's getter, which names a reference by its
+                            // parent chain (BaseClass::ComputeFullName).  The
+                            // typespec a variable owns reads `work@dut.v`
+                            // (uq/q01, q07, q08, the base's bytes), the
+                            // ownerless typespec of a port or of a declaration
+                            // that a continuous assignment turns into a net
+                            // reads nameless (up/k01..k06, uq/q06, q09, q10;
+                            // the base wrote the declaration's name there).
+                            // § unitRefChainTypedefAbstains671v (verifier fix,
+                            // R11V671_UNITREFTD_OFF; cases tools/probe/
+                            // v11u671repro/cases/UR) — the bound written in a
+                            // TYPEDEF and declared by a module net or variable
+                            // that is no port (`typedef logic [k:0] pk_t; wire
+                            // pk_t w;`): golden names the ref `pk_t` from its
+                            // unparented alias copy; ours hangs that copy on
+                            // the net, so the chain reads `work@test.w.pk_t`,
+                            // neither golden's name nor the base's stored
+                            // `work@test.w` (probe r11u426repro UR/ur22).  The
+                            // law abstains there; the copy's parent is the
+                            // open cause (named residue).  A port of the type
+                            // reads golden's name (v11u581repro X/x02).
+                            bool td671v = false;
+                            if (!declSymbol.as<ValueSymbol>().getFirstPortBackref())
+                            for (const syntax::SyntaxNode* q =
+                                     in520 ? in520->parent.get() : nullptr;
+                                 q; q = q->parent)
+                                if (q->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                                    td671v = true;
+                                    break;
+                                }
+                            const bool chain671 =
+                                lawOn(671, "R11U671_UNITREFCHAIN_OFF") &&
+                                !(td671v && fixOn(671, "R11V671_UNITREFTD_OFF"));
                             if (auto* cl520 = unitParamBoundClone520(
                                     in520, *declSymbol.getParentScope(), r,
+                                    chain671 ? std::string() :
                                     "work@" +
                                         std::string(declSymbol.getParentScope()
                                                         ->asSymbol()
@@ -9452,6 +9490,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                                         .getDefinition()
                                                         .name) +
                                         "." + std::string(declSymbol.name))) {
+                                if (chain671)
+                                    lawTrace(671, "§ unitBoundRefNameFromChain671",
+                                             std::string(declSymbol.name));
                                 lawTrace(520, "unitParamBoundKeepsTs520",
                                          std::string(declSymbol.name) + " packed");
                                 return cl520;

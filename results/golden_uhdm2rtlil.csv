@@ -2279,8 +2279,8 @@ param_no_default,default,CMP_EQUAL,,,equal
 param_no_default,testflags,CMP_EQUAL,,,equal
 param_override_no_parens_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_override_no_parens_ports/dut.sv:17:8: error: missing '(' in parameter list,,
 param_override_no_parens_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_override_no_parens_ports/dut.sv:17:8: error: missing '(' in parameter list,,
-param_packed_2d_elem_select_int_typespec,default,CMP_NOTEQUAL,decompile:,,
-param_packed_2d_elem_select_int_typespec,testflags,CMP_NOTEQUAL,decompile:,,
+param_packed_2d_elem_select_int_typespec,default,CMP_EQUAL,,,equal
+param_packed_2d_elem_select_int_typespec,testflags,CMP_EQUAL,,,equal
 param_packed_3d_elem_override,default,CMP_NOTEQUAL,decompile:,,
 param_packed_3d_elem_override,testflags,CMP_NOTEQUAL,decompile:,,
 param_packed_array_subst,default,CMP_EQUAL,,,equal
@@ -3155,8 +3155,8 @@ unit_enum_const_child_ref,default,CMP_EQUAL,,,equal
 unit_enum_const_child_ref,testflags,CMP_EQUAL,,,equal
 unit_param_unpacked_port_dim,default,CMP_EQUAL,,,equal
 unit_param_unpacked_port_dim,testflags,CMP_EQUAL,,,equal
-unit_scope_param_slice,default,CMP_NOTEQUAL,decompile:,,
-unit_scope_param_slice,testflags,CMP_NOTEQUAL,decompile:,,
+unit_scope_param_slice,default,CMP_EQUAL,,,equal
+unit_scope_param_slice,testflags,CMP_EQUAL,,,equal
 unit_scope_var_procedural,default,CMP_EQUAL,,,equal
 unit_scope_var_procedural,testflags,CMP_EQUAL,,,equal
 unit_struct_member_pkg_type,default,CMP_NOTEQUAL,decompile:,,

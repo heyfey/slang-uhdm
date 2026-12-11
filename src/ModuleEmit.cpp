@@ -40,6 +40,100 @@ const slang::syntax::DataTypeSyntax* typeOpInnerDataType564(const slang::syntax:
 bool typeOpEqFold564(slang::ast::Compilation& comp, const slang::syntax::SyntaxNode& cond,
                      const slang::ast::Scope* scope, bool& value,
                      slang::SourceRange& range);
+// § unitParamBoundKeepsRef671 (ExprEmit.cpp): the right-hand side of the
+// elaborated generate-scope continuous assignment being emitted.
+const slang::ast::Expression*& caRhs671();
+// § genCaSelLiteralHoldsCopy671v (ExprEmit.cpp): the left side is a bare name
+// declared in the instance body.
+bool& caLhsOuterName671v();
+// § unitBoundBlockLhsAbstains671v (ExprEmit.cpp): the left side is a bare name
+// declared in a generate block.
+bool& caLhsBlockName671v();
+// § genNdaBindsBlockOnly671: whether a syntax tree holds a system name
+// (`$size(x)`, `$bits(x)`): the law abstains on such an initializer.
+static bool hasSystemName671(const slang::syntax::SyntaxNode* n) {
+    if (!n)
+        return false;
+    if (n->kind == slang::syntax::SyntaxKind::SystemName)
+        return true;
+    for (size_t i = 0; i < n->getChildCount(); ++i)
+        if (hasSystemName671(n->childNode(i)))
+            return true;
+    return false;
+}
+// § ndaWholeSysCallAbstains671v: the initializer, parentheses stripped, is a
+// system function call (`$size(bm)`, `($left(bm))`).
+static bool wholeSysCall671v(const slang::syntax::ExpressionSyntax* e) {
+    while (e && e->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+        e = e->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+    if (!e)
+        return false;
+    if (e->kind == slang::syntax::SyntaxKind::SystemName)
+        return true;
+    return e->kind == slang::syntax::SyntaxKind::InvocationExpression &&
+           e->as<slang::syntax::InvocationExpressionSyntax>().left->kind ==
+               slang::syntax::SyntaxKind::SystemName;
+}
+// § genNdaFirstOperandOnly671v (verifier fix, R11V671_NDAFIRST_OFF; grid
+// tools/probe/v11u671repro/cases/NX, NF) — golden binds a block net in the
+// block's net-declaration initializer only at the FIRST operand: the bare
+// initializer, or the left operand of a binary operator, recursively
+// (`gl ^ 8'h1`, `(gl ^ a) ^ a`, `gl + 8'h1`, `gl == a`, `gl << 1`, `(gl)`:
+// bound); everywhere else it stays unbound (`8'h1 ^ gl`, `a ^ gl`, the second
+// `gl` of `gl ^ gl`, `~gl`, `-(gl)`, `{gl}`, `{gl, a}`, `a[0] ? gl : a`,
+// `f(gl)`: unbound in golden, bound by § genNdaBindsBlockOnly671 alone, which
+// lost the base's STRICT_EQUAL in every such cell).  The walk unbinds the
+// block-net references the law filed, except the first operand.
+static void genNdaUnbindNotFirst671v(UHDM::any* n, const UHDM::any* keep,
+                                     const std::set<const UHDM::any*>& nets) {
+    if (!n)
+        return;
+    switch (n->UhdmType()) {
+    case UHDM::uhdmref_obj: {
+        auto* r = (UHDM::ref_obj*)n;
+        if (n != keep && r->Actual_group() && nets.count(r->Actual_group()))
+            r->Actual_group(nullptr);
+        return;
+    }
+    case UHDM::uhdmoperation:
+        if (auto* ops = ((UHDM::operation*)n)->Operands())
+            for (auto* o : *ops)
+                genNdaUnbindNotFirst671v(o, keep, nets);
+        return;
+    case UHDM::uhdmfunc_call:
+    case UHDM::uhdmsys_func_call:
+        if (auto* as = ((UHDM::tf_call*)n)->Tf_call_args())
+            for (auto* o : *as)
+                genNdaUnbindNotFirst671v(o, keep, nets);
+        return;
+    case UHDM::uhdmbit_select:
+        genNdaUnbindNotFirst671v((UHDM::any*)((UHDM::bit_select*)n)->VpiIndex(), keep, nets);
+        return;
+    case UHDM::uhdmpart_select:
+        genNdaUnbindNotFirst671v((UHDM::any*)((UHDM::part_select*)n)->Left_range(), keep, nets);
+        genNdaUnbindNotFirst671v((UHDM::any*)((UHDM::part_select*)n)->Right_range(), keep, nets);
+        return;
+    case UHDM::uhdmindexed_part_select:
+        genNdaUnbindNotFirst671v((UHDM::any*)((UHDM::indexed_part_select*)n)->Base_expr(), keep, nets);
+        genNdaUnbindNotFirst671v((UHDM::any*)((UHDM::indexed_part_select*)n)->Width_expr(), keep, nets);
+        return;
+    default:
+        return;
+    }
+}
+static void genNdaFirstOperandOnly671v(UHDM::any* rhs,
+                                       const std::set<const UHDM::any*>& nets) {
+    const UHDM::any* keep = rhs;
+    while (keep && keep->UhdmType() == UHDM::uhdmoperation) {
+        auto* op = (const UHDM::operation*)keep;
+        auto* ops = op->Operands();
+        const int t = op->VpiOpType();
+        if (!ops || ops->size() != 2 || t == vpiConcatOp || t == vpiMultiConcatOp)
+            break;
+        keep = (*ops)[0];
+    }
+    genNdaUnbindNotFirst671v(rhs, keep, nets);
+}
 // § ifaceArrSliceConnPartSel526 (r11u526, R11U526_IFSLICEPS_OFF; cases
 // tools/probe/r11u526repro/cases/IS) — an interface-array SLICE as a port
 // actual (`.rx(b[0:1])`, `rx` a `bus_if.rx rx[2]` port) is a part_select in
@@ -41638,19 +41732,91 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             netMap[sy546] = n546;
                             genRegNdaAdded546v.push_back(sy546);
                         }
+                // § genNdaBindsBlockOnly671 (r11u671, R11U671_GENNDABIND_OFF;
+                // grid tools/probe/r11u671repro/cases/nb, cases
+                // tests/probe/r11u671repro/cases/nb) — A GENERATE BLOCK'S
+                // NET-DECLARATION INITIALIZER BINDS ONLY THE BLOCK'S OWN
+                // NETS.  Surelog compiles the cell against the generate
+                // scope's netlist: golden's ref_obj to a module port, a
+                // module net or a module variable read there carries no
+                // vpiActual (nb b01 b02 b03 b07 b08 b13, a loop b05, two
+                // instances b16; uhdm2rtlil
+                // param_packed_2d_elem_select_int_typespec `addr`), a net
+                // declared in the same block is bound (b04, b14, a loop
+                // b15), and a net of an ENCLOSING generate block is not
+                // (b09).  A separate `assign` in the block binds the module
+                // net (nd n03) and the module's own cell binds it (b06):
+                // this cell alone.  The module-level nets and variables
+                // leave the cell's map, the block's logic and struct nets
+                // (filed in genScopeNets only) join it.  A variable of the
+                // block that is no net (b11, golden binds its logic_var) is
+                // not added: named abstention.  The -elabuhdm view rebinds
+                // every reference and reads equal on both sides (default
+                // view only).
+                NetMap nda671;
+                NetMap* ndaMap671 = &netMap;
+                std::set<const UHDM::any*> ndaNets671v;  // § genNdaFirstOperandOnly671v
+                // Abstains when the initializer calls a system function:
+                // golden keeps the module object an argument names there
+                // (`$size(bp)` of a module bit vector or a port, cases
+                // tests/probe/r11u228repro/cases/PS/p04, r11u233verify B b05
+                // and S s19, v11u223repro S s04, v11u228repro FB b04, FS s05;
+                // pass 228's laws read the full map).
+                // § ndaWholeSysCallAbstains671v (verifier fix,
+                // R11V671_NDASYSCALL_OFF; grid tools/probe/v11u671repro/
+                // cases/SQ, SK) — that abstention is wider than golden: golden
+                // leaves a port or module object unbound inside a call as
+                // beside it (`$size(bm) + 8'h1`, `8'h1 + $size(bm)`,
+                // `$size(bm) ^ gl`, `a ^ $size(m)`, `gl ^ $bits(a)`: unbound,
+                // the query kept as a call), and folds the query only when
+                // it IS the initializer (`$size(bm)`, `($size(bm))`,
+                // `$size(bm, 2)`, `$left(bm)`: a constant; the six cells
+                // above).  Our fold of that whole query reads the map, so the
+                // law abstains only where the initializer, parentheses
+                // stripped, is a system call (residues: `$signed(a)`,
+                // `$dimensions(bm)`, `$clog2($size(bm))` keep the base's
+                // binding).
+                const bool sysFix671v = fixOn(671, "R11V671_NDASYSCALL_OFF");
+                if (!elabUhdmView121 &&
+                    (sysFix671v
+                         ? !wholeSysCall671v(dt->getInitializerSyntax())
+                         : !hasSystemName671(dt->getInitializerSyntax())) &&
+                    lawOn(671, "R11U671_GENNDABIND_OFF")) {
+                    for (auto& [sy671, ob671] : netMap) {
+                        if (sy671 &&
+                            (sy671->kind == SymbolKind::Net ||
+                             sy671->kind == SymbolKind::Variable) &&
+                            sy671->getParentScope() != &blk)
+                            continue;
+                        nda671.emplace(sy671, ob671);
+                    }
+                    for (auto& bm671 : blk.members()) {
+                        auto gi671 = genScopeNets.find(&bm671);
+                        if (gi671 != genScopeNets.end() && gi671->second &&
+                            (gi671->second->UhdmType() == UHDM::uhdmlogic_net ||
+                             gi671->second->UhdmType() == UHDM::uhdmstruct_net)) {
+                            nda671.emplace(&bm671, gi671->second);
+                            ndaNets671v.insert(gi671->second);
+                        }
+                    }
+                    ndaMap671 = &nda671;
+                    lawTrace(671, "§ genNdaBindsBlockOnly671", nfull);
+                }
                 // § ndaRangeQueryFold216 / § ndaSizeQueryFold216 — the
                 // generate scope's cell (grid NQ n09).  The same switches.
                 if (gm.kind == SymbolKind::Net && dt->getType().isIntegral())
                     rhs104g = ndaQueryFold216(
                         s, *dt->getInitializer(), ca,
-                        (int32_t)dt->getType().getBitWidth(), netMap,
+                        (int32_t)dt->getType().getBitWidth(), *ndaMap671,
                         [&](const syntax::SyntaxNode& n, UHDM::BaseClass* par) {
                             return emitSyntaxExpr(n, par);
                         },
                         [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); },
                         fullName + "." + std::string(gm.name));
                 if (!rhs104g)
-                    rhs104g = emitExpr(*dt->getInitializer(), ca, fullName, netMap);
+                    rhs104g = emitExpr(*dt->getInitializer(), ca, fullName, *ndaMap671);
+                if (!ndaNets671v.empty() && fixOn(671, "R11V671_NDAFIRST_OFF"))
+                    genNdaFirstOperandOnly671v(rhs104g, ndaNets671v);
                 if (!genRegNdaAdded546v.empty()) {
                     std::set<const UHDM::any*> nets546;
                     for (auto* sy546 : genRegNdaAdded546v)
@@ -45711,11 +45877,32 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 ->VpiSize(genTernBoundResize626);
                     }
                 }
-                if (!rhs)
+                if (!rhs) {
+                caRhs671() = &ae.right();  // § unitParamBoundKeepsRef671
+                {
+                    // § genCaSelLiteralHoldsCopy671v
+                    const Expression* l671v = &ae.left();
+                    while (l671v->kind == ExpressionKind::Conversion &&
+                           l671v->as<ConversionExpression>().isImplicit())
+                        l671v = &l671v->as<ConversionExpression>().operand();
+                    const Scope* ls671v =
+                        l671v->kind == ExpressionKind::NamedValue
+                            ? l671v->as<NamedValueExpression>().symbol.getParentScope()
+                            : nullptr;
+                    caLhsOuterName671v() =
+                        ls671v && ls671v->asSymbol().kind == SymbolKind::InstanceBody;
+                    caLhsBlockName671v() =
+                        ls671v && ls671v->asSymbol().kind == SymbolKind::GenerateBlock &&
+                        l671v->as<NamedValueExpression>().symbol.kind == SymbolKind::Variable;
+                }
                 rhs = emitExpr(genTernArm22   ? *genTernArm22
                                : genTernArm23 ? *genTernArm23
                                               : ae.right(),
                                ca, fullName, netMap);
+                caRhs671() = nullptr;
+                caLhsOuterName671v() = false;
+                caLhsBlockName671v() = false;
+                }
                 if (genTernLitParent626 && rhs)
                     ((UHDM::expr*)rhs)->VpiParent(ca);
                 // § genCaUnboundTernFold23 (r11u23) — the UNBOUND install,

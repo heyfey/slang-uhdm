@@ -1,0 +1,8 @@
+parameter int unsigned ZB = 6;
+parameter int unsigned RB = 22;
+parameter bit [31:ZB] RV = 26'h0123456;
+module dut(input logic a, input logic [31:0] w, output logic [31:0] y);
+  if (1) begin : g
+    assign y = w + ZB;
+  end
+endmodule

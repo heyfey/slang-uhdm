@@ -1,0 +1,6 @@
+module dut #(parameter [2:0][7:0] P = 24'h010203) (input logic [7:0] a, output logic [2:0] m);
+  for (genvar i = 0; i < 3; i++) begin : g
+    wire [7:0] w = a;
+    assign m[i] = w[0];
+  end
+endmodule

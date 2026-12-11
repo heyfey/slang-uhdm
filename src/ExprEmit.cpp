@@ -4052,6 +4052,49 @@ static bool caSelIsWholeRhs192v(const UHDM::any* sel) {
 // tools/probe/r11u199verify/cases/W (w3, s3, s4, s5 convert; w1, w2, s6
 // closer; s1, s10, w4, w5, w6, s8 controls).  Switch R11V199_GFCALLROOT_OFF
 // (R11V199_OFF drops it).
+// § unitParamBoundKeepsRef671: set by ModuleEmit around the emission of an
+// elaborated generate-scope continuous assignment's right-hand side.
+const Expression*& caRhs671() {
+    static const Expression* p = nullptr;
+    return p;
+}
+// § unitParamBoundKeepsRef671: true when `e` stands in a bound of a
+// part-select that is the whole right-hand side (conversions stripped).
+static bool unitBoundWholeRhs671(const Expression& e) {
+    const Expression* r = caRhs671();
+    if (!r)
+        return false;
+    while (r->kind == ExpressionKind::Conversion &&
+           r->as<ConversionExpression>().isImplicit())
+        r = &r->as<ConversionExpression>().operand();
+    if (r->kind != ExpressionKind::RangeSelect)
+        return false;
+    auto& rs = r->as<RangeSelectExpression>();
+    auto lo = rs.left().sourceRange.start(), hi = rs.right().sourceRange.end();
+    return lo.buffer() == e.sourceRange.start().buffer() &&
+           e.sourceRange.start() >= lo && e.sourceRange.end() <= hi;
+}
+// § genCaSelLiteralHoldsCopy671v: set by ModuleEmit beside caRhs671() when
+// the continuous assignment's left side is a bare name declared in the
+// instance body (not a select, a concatenation or a generate-scope local).
+bool& caLhsOuterName671v() {
+    static bool b = false;
+    return b;
+}
+// § unitBoundBlockLhsAbstains671v: set beside it when the left side is a bare
+// variable declared in a generate block.
+bool& caLhsBlockName671v() {
+    static bool b = false;
+    return b;
+}
+// § genCaSelLiteralHoldsCopy671v: the bound `e` of a select of the right side
+// is a literal whose parent golden keeps: the elaborated view, an outer bare
+// name on the left, the select an operand rather than the whole right side.
+static bool selLitHolds671v(const Expression& e, bool elab) {
+    return elab && caRhs671() && caLhsOuterName671v() &&
+           stripImplicitConv(e).kind == ExpressionKind::IntegerLiteral &&
+           !unitBoundWholeRhs671(e) && lawFixOn(671, "R11V671_SELLITHOLD_OFF");
+}
 static bool caRhsRootIsCall199v(const Expression& e) {
     static const bool on = !envSet("R11V199_GFCALLROOT_OFF") &&
                            !envSet("R11V199_OFF") &&
@@ -40307,7 +40350,52 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (auto* c58 =
                             genLpOneHopBoundOpFold58(expr, parent, prefix))
                         return c58;
-                if (genCaLhsParamFold && inPsBound &&
+                // § unitParamBoundKeepsRef671 (r11u671, R11U671_UNITBOUND_OFF;
+                // grid tools/probe/r11u671repro/cases/ug, cases
+                // tests/probe/r11u671repro/cases/ug) — A `$unit` PARAMETER
+                // READ IN A PART-SELECT BOUND OF AN ELABORATED NON-LOOP
+                // GENERATE SCOPE'S CONTINUOUS ASSIGNMENT STAYS A REFERENCE.
+                // Surelog's elaborated gen-scope clone resolves a select
+                // bound against the instance's parameters (the arm below);
+                // a parameter declared in the compilation unit is not one of
+                // them, so golden keeps the definition's unbound ref_obj
+                // (named by the scope, or by the select base inside a
+                // part-select: `work@dut.g.w.ZB`), as the definition view
+                // does: golden u01 / u06 / u09 (`{a, RV[ZB +: RB]}`,
+                // `{a, w[ZB-1:0]}`, `{a, w[ZB +: RB]}`) against their
+                // module-parameter twins m01 / m06 / m09, which fold.  The
+                // loop scope (u04) and the plain operand (u07, u02's index)
+                // already keep the reference.  This arm alone folded it.
+                // Abstains when the part-select is the WHOLE right-hand
+                // side: golden binds the reference to the parameter there
+                // (u11 `w[ZB +: RB]`, u12 `w[ZB-1:0]`) or folds the whole
+                // select of a parameter (u08 `RV[ZB +: RB]`), against the
+                // operand cells u14 `w ^ w[ZB +: RB]` / u13 that keep it
+                // unbound (residues u08, u11, u12).
+                const bool unitBound671 =
+                    inPsBound && nv.symbol.kind == SymbolKind::Parameter &&
+                    nv.symbol.getParentScope() &&
+                    nv.symbol.getParentScope()->asSymbol().kind ==
+                        SymbolKind::CompilationUnit &&
+                    genCaLhsParamFold && !unitBoundWholeRhs671(expr) &&
+                    // § unitBoundBlockLhsAbstains671v (v11u671,
+                    // R11V671_BLOCKLHS_OFF) — in the --elabuhdm view, when
+                    // the left side is a bare VARIABLE the generate block
+                    // declares, golden keeps its second copy of the block
+                    // through that variable (golden v11u671repro HW/hw21:
+                    // tail gen_scope, logic_var; a block net, hw28: no copy;
+                    // hw01, the module's name on
+                    // the left: the copy held by the select's literal
+                    // width, § genCaSelLiteralHoldsCopy671v), a holder ours
+                    // does not write; the base's folded bound held it, so
+                    // the law abstains there.
+                    !(elabUhdmView121 && caLhsBlockName671v() &&
+                      fixOn(671, "R11V671_BLOCKLHS_OFF")) &&
+                    lawOn(671, "R11U671_UNITBOUND_OFF");
+                if (unitBound671)
+                    lawTrace(671, "§ unitParamBoundKeepsRef671",
+                             std::string(nv.symbol.name));
+                if (genCaLhsParamFold && inPsBound && !unitBound671 &&
                     nv.symbol.kind == SymbolKind::Parameter &&
                     // § genCaParamFoldOneHopPool95 — SITE 1 of 2 (select
                     // bounds).  A REFUSAL ONLY: it can never fold where the
@@ -65273,6 +65361,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ips->Base_expr((UHDM::expr*)b);
                 }
                 suppressConstParent = isLiteralExpr(rs.right());
+                // § genCaSelLiteralHoldsCopy671v (v11u671,
+                // R11V671_SELLITHOLD_OFF) — in the --elabuhdm view a literal
+                // WIDTH of an indexed part select that is an operand of the
+                // right side of an elaborated generate-scope continuous
+                // assignment whose left side is a bare instance-body name is
+                // parented at the select.  The elaborator's clone shares the
+                // literal, so its parent is the pre-elaboration select and
+                // that keeps golden's second copy of the generate scope in
+                // the file.  Pairs (golden, tools/probe/v11u671repro HW):
+                // hw01 `{a, w[UT +: 4]}` copy kept / hw02 `w[UT +: RB]` none;
+                // hw01 / hw13 whole right side none; hw01 / hw16, hw24 a
+                // select on the left none, hw20 a concatenation none, hw21 a
+                // block-local name none.  The base held the copy through its
+                // folded base constant, which § unitParamBoundKeepsRef671
+                // replaces by a reference.
+                const bool savedF671v = forceConstParent;
+                if (!inLhs && selLitHolds671v(rs.right(), elabUhdmView121)) {
+                    forceConstParent = true;
+                    lawTrace(671, "§ genCaSelLiteralHoldsCopy671v", "width");
+                }
                 if (auto* wf47 = genLpUseFoldBound47(rs.right(), prefix))
                     ips->Width_expr(wf47);
                 else if (auto* w = emitExpr(rs.right(), ips, boundPfx(rs.right()), netMap)) {
@@ -65281,6 +65389,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         w = v622;
                     ips->Width_expr((UHDM::expr*)w);
                 }
+                forceConstParent = savedF671v;
                 inPsBound = savedPsB9;
                 suppressConstParent = savedSup;
                 selectBasePrefix = savedSel;
@@ -65466,6 +65575,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     stripImplicitConv(e).kind != ExpressionKind::NamedValue)
                     noteMisevalSplice290(o, 2);
             };
+            // § genCaSelLiteralHoldsCopy671v — the same parent for a
+            // literal bound of a simple part select (golden hw06 `w[HI:2]`,
+            // hw22 `w[4:1]`: the copy is kept through the select).
+            const bool savedF671v = forceConstParent;
+            const bool lHold671v = !inLhs && selLitHolds671v(rs.left(), elabUhdmView121);
+            const bool rHold671v = !inLhs && selLitHolds671v(rs.right(), elabUhdmView121);
+            if (lHold671v) {
+                forceConstParent = true;
+                lawTrace(671, "§ genCaSelLiteralHoldsCopy671v", "left");
+            }
             if (auto* lf47 = genLpUseFoldBound47(rs.left(), prefix))
                 psel->Left_range(lf47);
             else if (auto* l = emitExpr(rs.left(), psel, boundPfx(rs.left()), netMap)) {
@@ -65473,6 +65592,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 connChain290(rs.left(), l);
                 psel->Left_range((UHDM::expr*)l);
             }
+            forceConstParent = rHold671v ? true : savedF671v;
+            if (rHold671v)
+                lawTrace(671, "§ genCaSelLiteralHoldsCopy671v", "right");
             if (auto* rf47 = genLpUseFoldBound47(rs.right(), prefix))
                 psel->Right_range(rf47);
             else if (auto* r = emitExpr(rs.right(), psel, boundPfx(rs.right()), netMap)) {
@@ -65480,6 +65602,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 connChain290(rs.right(), r);
                 psel->Right_range((UHDM::expr*)r);
             }
+            forceConstParent = savedF671v;
             inPsRangeBound = savedPsR;
             inPsBound = false;
             suppressConstParent = savedSup2;
