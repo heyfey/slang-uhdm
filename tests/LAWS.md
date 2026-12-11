@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4393. Cases in the gate: 50898, tied to one law 49637, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3697;
+Laws with a commit on this branch: 3701;
 laws with cases in the gate: 3273.
 
 ## 1. Laws
@@ -4513,7 +4513,7 @@ laws with cases in the gate: 3273.
 - cases in the evidence (tools/probe/): r11u28repro/a10/dut.sv r11u28repro/a11/dut.sv r11u28repro/a14/dut.sv r11u28repro/a15/dut.sv r11u28repro/a17/dut.sv r11u28repro/a3/dut.sv
 
 ### `catReplFoldUnparented675`
-- commits: none on this branch
+- commits: 700965050
 - pass: r11u675repro (verified by v11u675repro)
 - switches: R11U675_CATREPLUNPARENT_OFF R11U675_OFF R11U675_OOBCALLPARENT_OFF R11U675_STRCONTEND_OFF R11V675_CRLFLEN_OFF R11V675_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -31446,7 +31446,7 @@ laws with cases in the gate: 3273.
 - cases in the evidence (tools/probe/): r10uvm157repro/g157_a_scope.sv r10uvm157repro/g157_b_form.sv r10uvm157repro/g157_c_count.sv r10uvm157repro/g157_d_sub.sv r10uvm157repro/g157_e_edge.sv r10v157repro/arms/v157_a_home.sv r10v157repro/arms/v157_b_shape.sv r10v157repro/arms/v157_c_face.sv r10v157repro/arms/v157_d_carve.sv r10v157repro/arms/v157_e_count.sv r10v157repro/arms/v157_p1_null.sv r10v157repro/arms/v157_p2_let.sv r10v157repro/arms/v157_p4_rt.sv r10v157repro/arms/v157_p5_unit.sv
 
 ### `strContCrNotCounted675v`
-- commits: none on this branch
+- commits: 700965050
 - pass: - (verified by v11u675repro)
 - switches: R11U675_CATREPLUNPARENT_OFF R11U675_OFF R11U675_OOBCALLPARENT_OFF R11U675_STRCONTEND_OFF R11V675_CRLFLEN_OFF R11V675_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -31454,7 +31454,7 @@ laws with cases in the gate: 3273.
 - cases in the evidence (tools/probe/): v11u675repro/cases/LC/o03_calls_in_generate_and_class_method/dut.sv? v11u675repro/cases/LC/o04_package_and_module_classes_control/dut.sv? v11u675repro/cases/LC/o05_interface_program_and_default_argument/dut.sv? v11u675repro/cases/LC/r01_replication_positions_in_a_concatenation/dut.sv? v11u675repro/cases/LC/r02_other_parents_of_the_replication/dut.sv? v11u675repro/cases/LC/s02_continued_string_three_lines_and_not_last/dut.sv? v11u675repro/cases/LC/s03_one_line_controls/dut.sv? v11u675repro/cases/VO/v01_ifc_name_before/dut.sv? v11u675repro/cases/VO/v02_ifc_name_after/dut.sv? v11u675repro/cases/VO/v03_ifc_only/dut.sv? v11u675repro/cases/VO/v04_prog_only/dut.sv? v11u675repro/cases/VO/v05_prog_name_before/dut.sv? v11u675repro/cases/VO/v06_prog_name_after/dut.sv? v11u675repro/cases/VO/v09_assign_after_final/dut.sv? v11u675repro/cases/VO/v15_pkg_func/dut.sv? v11u675repro/cases/VO/v16_ifc_after_only_def/dut.sv? v11u675repro/cases/VO/v17_assign_direct/dut.sv? v11u675repro/cases/VO/v18_final_then_assign/dut.sv? v11u675repro/cases/VO/v19_assign_then_final/dut.sv? v11u675repro/cases/VO/v20_genif_then_initial/dut.sv? v11u675repro/cases/VO/v21_initial_then_genif/dut.sv? v11u675repro/cases/VO/v22_class_then_module/dut.sv? v11u675repro/cases/VO/v23_module_then_class/dut.sv? v11u675repro/cases/VO/v24_gen_child_then_zz/dut.sv? v11u675repro/cases/VO/v27_method_calls_method/dut.sv? v11u675repro/cases/VS/w04_return/dut.sv? v11u675repro/cases/VS/w06_inst_attr/dut.sv? v11u675repro/cases/VS/w07_genfor_attr/dut.sv? v11u675repro/cases/VS/w09_pkg_param/dut.sv? v11u675repro/cases/VS/w10_ifc_attr/dut.sv? v11u675repro/cases/VS/w11_cont_assign_attr/dut.sv? v11u675repro/landing/o01_function_and_task_many_callers/dut.sv? v11u675repro/landing/o02_module_name_order_against_hierarchy/dut.sv? v11u675repro/landing/o03_calls_in_generate_and_class_method/dut.sv? v11u675repro/landing/o04_package_and_module_classes_control/dut.sv? v11u675repro/landing/o05_interface_program_and_default_argument/dut.sv? v11u675repro/landing/r01_replication_positions_in_a_concatenation/dut.sv? v11u675repro/landing/r02_other_parents_of_the_replication/dut.sv? v11u675repro/landing/r03_generate_instance_array_and_child_twice/dut.sv? v11u675repro/landing/s01_continued_string_places/dut.sv? v11u675repro/landing/s02_continued_string_three_lines_and_not_last/dut.sv? v11u675repro/landing/s03_one_line_controls/dut.sv?
 
 ### `strContTokenEnd675`
-- commits: none on this branch
+- commits: 700965050
 - pass: r11u675repro (verified by v11u675repro)
 - switches: R11U675_CATREPLUNPARENT_OFF R11U675_OFF R11U675_OOBCALLPARENT_OFF R11U675_STRCONTEND_OFF R11V675_CRLFLEN_OFF R11V675_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -36112,7 +36112,7 @@ laws with cases in the gate: 3273.
 - also mentioned by: r11u410repro r11u432repro r11u560repro v11u560repro
 
 ### `unitOobLastCallParent675`
-- commits: none on this branch
+- commits: 700965050
 - pass: r11u675repro (verified by v11u675repro)
 - switches: R11U675_CATREPLUNPARENT_OFF R11U675_OFF R11U675_OOBCALLPARENT_OFF R11U675_STRCONTEND_OFF R11V675_CRLFLEN_OFF R11V675_OFF
 - source: src/ParamEmit.cpp(2) src/TypeEmit.cpp(3)
