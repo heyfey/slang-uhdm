@@ -2311,4 +2311,23 @@ inline std::vector<CaCallTs651>& caCallTs651() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 662
+// § arrayElemWrittenConnWhole662 (r11u662, R11U662_ARRCONNWHOLE_OFF) — the
+// file and span (line, column, end line, end column) of every written actual
+// the law emitted; after the --elabuhdm elaborator, what lies in such a span
+// and nothing reaches leaves the file (ModuleEmit.cpp arrConnWholeSweep662).
+inline std::set<std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>>&
+arrConnWholeSpans662() {
+    static std::set<std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>> v;
+    return v;
+}
+// § ifaceElemRefLeftoverErase662v (v11u662, R11V662_IFELEMREF_OFF) — the
+// replaced ref_objs of interface-array element actuals in a ref_module the
+// pass-662 law lists; ModuleEmit.cpp arrConnWholeSweep662 erases them before
+// the save under § arrConnWholeSweepRefProof662v.
+inline std::set<const UHDM::any*>& ifElemRefLeftover662v() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

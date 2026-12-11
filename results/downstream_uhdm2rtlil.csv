@@ -30,7 +30,7 @@ AnonStructs,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 AnonymousEnum,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 AnonymousUnion,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 ansi_grouped_port_dims,IDENTICAL,OK,OK,59,59,,
-ansi_grouped_typedef_port_dims,EQUIVALENT,OK,OK,22,22,nohier il synth,✅ Formal equivalence check PASSED for <work>/ansi_grouped_typedef_port_dims/equiv/ansi_grouped_typedef_port_dims
+ansi_grouped_typedef_port_dims,IDENTICAL,OK,OK,22,22,,
 ansi_port_no_direction,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 anyconst_attr,IDENTICAL,OK,OK,32,32,,
 anyseq_attr,IDENTICAL,OK,OK,32,32,,
@@ -844,7 +844,7 @@ inst_name_module_prefix_boundary,IDENTICAL,OK,OK,1,1,,
 inst_out_elem_array,IDENTICAL,OK,OK,15,15,,
 inst_port_func_call_actual,IDENTICAL,OK,OK,61,61,,
 inst_written_array_net_dead_dyn_read,IDENTICAL,OK,OK,117,117,,
-instance_array_port_slice,EQUIVALENT,OK,OK,4,1,nohier il synth,✅ Formal equivalence check PASSED for <work>/instance_array_port_slice/equiv/instance_array_port_slice
+instance_array_port_slice,EQUIVALENT,OK,OK,4,4,nohier,✅ Formal equivalence check PASSED for <work>/instance_array_port_slice/equiv/instance_array_port_slice
 instance_array_port_split,IDENTICAL,OK,OK,4,4,,
 int_param_logical_imply,IDENTICAL,OK,OK,127,127,,
 int_port_signed,IDENTICAL,NO_GATES,NO_GATES,0,0,,

@@ -14295,9 +14295,27 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
     // `arraycells`: `aoi12 p [31:0] (a, b, c, y);` — def view has none, elab
     // view does). Everything else — no connections, one connection, any named
     // connection, any `#(...)` — is a module_instantiation and DOES get one.
+    // § modArrUdpShapedNoDefListing662 (r11u662, R11U662_MODARRUDP_OFF) —
+    // the parser's udp_instantiation alternative is the one
+    // udpShapedInstantiation decodes (EmitHelpers.h): a `#(...)` that still
+    // reads as a delay2 (one or two ordered values) keeps the statement
+    // udp-shaped, and a first terminal that is not a net_lvalue (an
+    // operation) makes it a module_instantiation.  Pairs
+    // tests/probe/r11u662repro/cases/IA: ia13 `m1 #(1) u[1:0] (a[1:0],
+    // y[1:0])` (no definition module_array) / ia17 `#(.W(1))` (listed);
+    // ia06 `m1 u[1:0] (~a[1:0], y)` (listed) / ia01 `(a[1:0], y[1:0])`
+    // (none).
     if (!modElems && !useInterfacePath(*rep) &&
-        udpFormInstantiation(arr.getSyntax()))
+        (lawOn(662, "R11U662_MODARRUDP_OFF")
+             ? udpShapedInstanceSyntax(arr.getSyntax())
+             : udpFormInstantiation(arr.getSyntax()))) {
+        if (!udpFormInstantiation(arr.getSyntax()))
+            lawTrace(662, "§ modArrUdpShapedNoDefListing662", std::string(arr.name));
         return nullptr;
+    }
+    if (!modElems && !useInterfacePath(*rep) && udpFormInstantiation(arr.getSyntax()) &&
+        lawOn(662, "R11U662_MODARRUDP_OFF"))
+        lawTrace(662, "§ modArrUdpShapedNoDefListing662", "listed " + std::string(arr.name));
     auto& adef = rep->getDefinition();
     auto* ma = s.MakeModule_array();
     ma->VpiName(arr.name);
@@ -14820,7 +14838,43 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             (cs420->kind == syntax::SyntaxKind::ConcatenationExpression ||
              cs420->kind == syntax::SyntaxKind::MultipleConcatenationExpression) &&
             lawOn(420, "R11U420_ARRCONCAT_OFF");
-        if (!rsym && !concat420)
+        // § modArrListWrittenActual662 (r11u662, R11U662_MODARRLIST_OFF) —
+        // the broadcast HighConn is compiled from the WRITTEN actual (above),
+        // whatever the list's form and the actual's: (1) an ORDERED list's
+        // actual at the port's position keeps its written select (golden
+        // tests/probe/r11u662repro/cases/IA ia17 `m1 #(.W(1)) u[1:0] (a[1:0],
+        // y[1:0])`: part_select `a` named through the array alone, the port
+        // nameless, against the named twin's select through the formal); (2)
+        // an OPERATION actual, unary or binary, named or ordered, is the
+        // written operation (ia11 `.a(~a[1:0])`, ia06 `(~a[1:0], y)`, ia15
+        // `a[1:0] & b[1:0]`; ours dropped the port, its actual naming no
+        // symbol).  Module arrays only.
+        const syntax::SyntaxNode* wa662 = nullptr;
+        if (!ifaceArr && lawOn(662, "R11U662_MODARRLIST_OFF")) {
+            if (npcA)
+                wa662 = connActualSyntax(npcA->expr);
+            else if (orderedA)
+                if (auto* isy662 = rep->getSyntax();
+                    isy662 && isy662->kind == syntax::SyntaxKind::HierarchicalInstance) {
+                    auto pcs662 = rep->getPortConnections();
+                    size_t k662 = 0;
+                    while (k662 < pcs662.size() && pcs662[k662] != conn)
+                        k662++;
+                    auto& cl662 = isy662->as<syntax::HierarchicalInstanceSyntax>().connections;
+                    if (k662 < cl662.size() &&
+                        cl662[k662]->kind == syntax::SyntaxKind::OrderedPortConnection)
+                        wa662 = connActualSyntax(
+                            cl662[k662]->as<syntax::OrderedPortConnectionSyntax>().expr);
+                }
+        }
+        const bool listOp662 =
+            wa662 && (syntax::PrefixUnaryExpressionSyntax::isKind(wa662->kind) ||
+                      syntax::BinaryExpressionSyntax::isKind(wa662->kind));
+        const bool listOrdSel662 =
+            wa662 && !npcA && orderedA &&
+            (wa662->kind == syntax::SyntaxKind::ElementSelectExpression ||
+             wa662->kind == syntax::SyntaxKind::IdentifierSelectName);
+        if (!rsym && !concat420 && !listOp662)
             continue;
         auto* p = s.MakePort();
         // § arrayBcastPortPositionalNoFormal12: nameless for a POSITIONAL
@@ -14884,14 +14938,24 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             lawTrace(422, "arrayBcastConcatOneBit422",
                      prefix + "." + std::string(arr.name) + "." +
                          std::string(conn->port.name));
+        // § modArrListWrittenActual662: the written actual of an ordered
+        // list, or an operation, is listed as written.
+        if (!csA && (listOrdSel662 || listOp662) && ax->kind != ExpressionKind::NamedValue)
+            csA = wa662;
+        const bool list662 = csA && csA == wa662 && (listOrdSel662 || listOp662) &&
+                             ax->kind != ExpressionKind::NamedValue;
+        if (list662)
+            lawTrace(662, "§ modArrListWrittenActual662",
+                     prefix + "." + std::string(arr.name) + "." + std::string(conn->port.name) +
+                         (listOp662 ? " op" : " sel"));
         if (!ifaceArr && csA &&
             (ax->kind != ExpressionKind::NamedValue || oneBit422) &&
             (csA->kind == syntax::SyntaxKind::ElementSelectExpression ||
              csA->kind == syntax::SyntaxKind::IdentifierSelectName || dotA37 ||
-             concat420)) {
+             concat420 || list662)) {
             std::string spA = syntaxRefPrefix;
-            syntaxRefPrefix = prefix + "." + std::string(arr.name) + "." +
-                              std::string(conn->port.name);
+            syntaxRefPrefix = prefix + "." + std::string(arr.name) +
+                              (orderedA ? std::string() : "." + std::string(conn->port.name));
             hcA = emitSyntaxExpr(*csA, p);
             syntaxRefPrefix = spA;
             // § arrayBcastConcatBound422 (r11u422) — THE BROADCAST
@@ -15312,6 +15376,9 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                      prefix + "." + std::string(child.name));
             continue;
         }
+        // § ifaceElemRefLeftoverErase662v: set where
+        // § ifaceOrderedConnKeepsRefModule662 lists this child's ref_module.
+        bool ifRefMod662v = false;
         // A MODULE child with an OPERATION among its positional conns
         // (uut(clk, a && b, ...)) emits NO def ref_module at all
         // (interfaces keep theirs — Surelog).
@@ -15389,6 +15456,25 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                                  prefix + "." + std::string(child.name));
                     }
                 }
+            // § ifaceOrderedConnKeepsRefModule662 (r11u662,
+            // R11U662_IFREFMOD_OFF) — the "positional interface connection
+            // mixed with regular ones omits the ref_module" rule below was
+            // read off `h1(hintf, su, ...)`, which is udp-shaped: the
+            // udp-shape exit above already covers it, and every ordered list
+            // that reaches here parses as a module_instantiation
+            // (CompileModule's paModule_instantiation, never
+            // compileUdpInstantiation), whose ref_module golden lists with
+            // its ports whatever the terminals' kinds.  Pairs
+            // tests/probe/r11u662repro/cases/RM: rm02 `#(.K(2)) u (t, r, o)`
+            // (listed) / rm06 `#(2) u (t, r, o)` (a delay2: udp-shaped,
+            // none); rm08 `#(2, 3, 4)` (listed) / rm06; rm09 `u (t, , o)`
+            // (an empty terminal: listed) / rm01 `u (t, r, o)` (none).
+            if (hasIfaceConn && lawOn(662, "R11U662_IFREFMOD_OFF")) {
+                lawTrace(662, "§ ifaceOrderedConnKeepsRefModule662",
+                         prefix + "." + std::string(child.name));
+                hasIfaceConn = false;
+                ifRefMod662v = true;
+            }
             // A positional IFACE conn also omits the ref_module (Surelog).
             if (hasOpConn || hasIfaceConn)
                 continue;
@@ -15947,6 +16033,25 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             }
                         }
                     }
+                    // § ifaceElemRefLeftoverErase662v (v11u662,
+                    // R11V662_IFELEMREF_OFF) — the ref_obj emitted for an
+                    // interface-array ELEMENT actual is replaced below by the
+                    // bit_select (or part_select) Surelog writes, and stays in
+                    // the file with the port as parent and nothing pointing at
+                    // it (the base leaves it so in the NAMED form `.i(ta[1])`,
+                    // unreached).  Where § ifaceOrderedConnKeepsRefModule662
+                    // lists the ref_module of an ORDERED list, the replaced
+                    // ref_obj leaves the file: it was made here by emitExpr,
+                    // has no child (a ref_obj holds a name and an actual); it
+                    // is recorded here and erased before the save by
+                    // arrConnWholeSweep662 when it is still unreached and the
+                    // sweep's proof (§ arrConnWholeSweepRefProof662v) shows
+                    // nothing that stays refers to it.  Cases
+                    // tests/probe/v11u662repro/cases/RV: ifarr_elem (`ch
+                    // #(.K(2)) u (ta[1], r, o[0])`, one new unreached ref_obj
+                    // without the fix).
+                    UHDM::any* hRef662v =
+                        (ifRefMod662v && h->UhdmType() == UHDM::uhdmref_obj) ? h : nullptr;
                     if (conn->port.kind == SymbolKind::InterfacePort &&
                         h->UhdmType() == UHDM::uhdmref_obj) {
                         std::string rn(defRange518 ? defRaw518
@@ -15999,6 +16104,12 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             h = bs;
                             }
                         }
+                    }
+                    if (hRef662v && h != hRef662v &&
+                        fixOn(662, "R11V662_IFELEMREF_OFF")) {
+                        lawTrace(662, "§ ifaceElemRefLeftoverErase662v",
+                                 prefix + "." + std::string(child.name));
+                        ifElemRefLeftover662v().insert(hRef662v);
                     }
                     if (conn->port.kind == SymbolKind::InterfacePort &&
                         h->UhdmType() == UHDM::uhdmref_obj) {
@@ -25338,6 +25449,47 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                      .direction.valid();
                     }
                 }
+                // § bareAnsiTdDimsKeptUnscoped662 (EmitHelpers.h): the drop
+                // holds only for a scoped type name (or its continuation).
+                // § bareAnsiTdDimsProgram662v (v11u662,
+                // R11V662_BAREDIMSPROG_OFF) — in a PROGRAM's port list golden
+                // writes no signal at all for such a port (the program
+                // instance lists the port only); the base's struct_net is
+                // one object beyond golden, the law's packed_array_var tree
+                // five, so the law abstains in a program (pair
+                // tests/probe/v11u662repro/cases/AW b_base, module: kept,
+                // equal / tools/probe/v11u662repro/cases/AW b_prog, program:
+                // golden none).
+                // § bareAnsiTdDimsArrayAlias662v (v11u662,
+                // R11V662_BAREDIMSARR_OFF) — written packed dimensions over a
+                // type name that is itself a PACKED ARRAY typedef (`SA [2:0]
+                // b`, `typedef S [1:0] SA`): golden's packed_array_var takes
+                // the typedef's typespec with no range and no element (the
+                // written dimension is gone); the law's var carried both
+                // ranges and an element, six objects beyond the base's.  The
+                // law abstains there (pair tests/probe/v11u662repro/cases/AW
+                // b_sa `SA b`, kept / tools/probe/v11u662repro/cases/AW b_sad
+                // `SA [2:0] b`, residue).
+                auto arrAliasDims662v = [&]() {
+                    if (!ValueSymbol::isKind(it.sym->kind))
+                        return false;
+                    const Type* t = &it.sym->as<ValueSymbol>().getType();
+                    if (t->isAlias())
+                        return false;
+                    while (t->kind == SymbolKind::PackedArrayType)
+                        t = &t->as<PackedArrayType>().elementType;
+                    return t->isAlias() &&
+                           t->getCanonicalType().kind == SymbolKind::PackedArrayType;
+                };
+                if (bareAnsiPort9 && !ansiBareDimDropHolds662(*it.sym) &&
+                    packedStructArrayElemTs(*it.sym) &&
+                    lawOn(662, "R11U662_BAREDIMS_OFF") &&
+                    !(def.definitionKind == slang::ast::DefinitionKind::Program &&
+                      fixOn(662, "R11V662_BAREDIMSPROG_OFF")) &&
+                    !(arrAliasDims662v() && fixOn(662, "R11V662_BAREDIMSARR_OFF"))) {
+                    lawTrace(662, "§ bareAnsiTdDimsKeptUnscoped662", fullName);
+                    bareAnsiPort9 = false;
+                }
                 if (bareAnsiPort9)
                     if (auto* est9 = packedStructArrayElemTs(*it.sym)) {
                         auto* sn9 = s.MakeStruct_net();
@@ -27577,9 +27729,31 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 else if (auto npc = findConnSyntax(inst, ip.name))
                     setLoc(lc, ESC_NAME_SPAN295(npc->name.location(), ip.name,
                                                 "lowconn_iface"));
+                // § ifaceOrderedLowConnAtActual662 (r11u662,
+                // R11U662_IFLOWACT_OFF) — the rule above ("a MULTI-port
+                // instance falls back to the declaration") is the udp-shape
+                // rule of the ordinary port (above, udpShapedInstantiation):
+                // Surelog's parser reads an ordered list of two or more
+                // terminals, the first a net_lvalue, with no override or a
+                // delay2-shaped one, as a udp_instantiation; compileHighConn
+                // never runs on it, and writeNets builds the LowConn from the
+                // definition's port.  Any other ordered list is a
+                // module_instantiation whose LowConn takes the actual's span,
+                // however many ports.  Golden pairs (cases RM): rm02 `rt
+                // #(.K(2)) u (t, r, o)` at the actual 7:18 against rm01 `rt u
+                // (t, r, o)` at the declaration; rm07 `(~r, t, o)` (first
+                // terminal not an lvalue) and rm09 `(t, , o)` (an empty
+                // terminal) at the actual against rm01.  ORDERED lists only:
+                // a wildcard `.*` keeps the declaration (rm16 `rt #(.K(2)) u
+                // (.*)` against rm02; Surelog's Tnoc `u_fabric (.*)`).
                 else if (iconn && connectionExpr(*iconn) &&
-                         inst.getPortConnections().size() < 2)
+                         (inst.getPortConnections().size() < 2 ||
+                          (hasOrderedConns(inst) && !udpShapedInstantiation(inst) &&
+                           lawOn(662, "R11U662_IFLOWACT_OFF")))) {
+                    if (inst.getPortConnections().size() >= 2)
+                        lawTrace(662, "§ ifaceOrderedLowConnAtActual662", std::string(lc->VpiFullName()));
                     setLoc(lc, connectionExpr(*iconn)->sourceRange);
+                }
                 else
                     setLocNamed(lc, ip);
                 if (ip.interfaceDef && !ip.modport.empty())
@@ -30429,6 +30603,86 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         h = emitExpr(abe9, p, hcPrefix,
                                                      *parentNets);
                                 }
+                    }
+                    // § arrayElemWrittenConnWhole662 (r11u662,
+                    // R11U662_ARRCONNWHOLE_OFF) — the rule above is a rule of
+                    // the module_instantiation branch of Surelog's netlist
+                    // elaboration, which compiles an array element's
+                    // connection from the WRITTEN actual for every element,
+                    // whatever the list's form (NetlistElaboration.cpp, the
+                    // port-connection loop: no bit-blast since v1.88, see
+                    // § arrayElemUdpFormConnWhole526).  Two boundaries of the
+                    // rule above, measured on golden: (1) an ORDERED list
+                    // (the actual at the port's position) — with or without a
+                    // `#(...)` override — carries the written select whole on
+                    // every element (cases IA ia01 `u[1:0] (a[1:0], y[1:0])`,
+                    // ia13 `#(1)`, ia17 `#(.W(1))`, ia18 a generate-for of
+                    // three, ia19 an ascending array of three: part_select
+                    // a[1:0] on each element; ours wrote none, slang's
+                    // per-element slice of a select does not emit); (2) an
+                    // OPERATION actual, unary or binary, named or ordered, is
+                    // the written operation on every element (ia11
+                    // `.a(~a[1:0])`, ia12 `(~a[1:0], ...)`, ia15/ia16 `a[1:0]
+                    // & b[1:0]`).  Only where slang sliced the actual per
+                    // element (the element's connection is a select of the
+                    // written expression): a broadcast actual already emits
+                    // as written.
+                    if (!h && !inst.arrayPath.empty() && inst.getParentScope() &&
+                        lawOn(662, "R11U662_ARRCONNWHOLE_OFF")) {
+                        auto& sl662 = stripImplicitConv(*expr);
+                        const bool sliced662 =
+                            sl662.kind == ExpressionKind::ElementSelect ||
+                            sl662.kind == ExpressionKind::RangeSelect;
+                        const syntax::ExpressionSyntax* cs662 = nullptr;
+                        bool ordered662 = false;
+                        if (auto* npc662 = findConnSyntax(inst, ps.name))
+                            cs662 = connActualSyntax(npc662->expr);
+                        else if (auto* isy662 = inst.getSyntax();
+                                 isy662 && isy662->kind ==
+                                               syntax::SyntaxKind::HierarchicalInstance) {
+                            auto pcs662 = connInst.getPortConnections();
+                            size_t k662 = 0;
+                            while (k662 < pcs662.size() && pcs662[k662] != conn)
+                                k662++;
+                            auto& cl662 =
+                                isy662->as<syntax::HierarchicalInstanceSyntax>().connections;
+                            if (k662 < cl662.size() &&
+                                cl662[k662]->kind ==
+                                    syntax::SyntaxKind::OrderedPortConnection) {
+                                cs662 = connActualSyntax(
+                                    cl662[k662]->as<syntax::OrderedPortConnectionSyntax>().expr);
+                                ordered662 = true;
+                            }
+                        }
+                        const bool sel662 =
+                            cs662 && ordered662 &&
+                            (cs662->kind == syntax::SyntaxKind::ElementSelectExpression ||
+                             cs662->kind == syntax::SyntaxKind::IdentifierSelectName);
+                        const bool op662 =
+                            cs662 && (syntax::PrefixUnaryExpressionSyntax::isKind(cs662->kind) ||
+                                      syntax::BinaryExpressionSyntax::isKind(cs662->kind));
+                        if (sliced662 && (sel662 || op662)) {
+                            ASTContext actx662(*inst.getParentScope(), LookupLocation::max);
+                            auto& abe662 = Expression::bind(*cs662, actx662);
+                            if (!abe662.bad()) {
+                                lawTrace(662, "§ arrayElemWrittenConnWhole662",
+                                         prefix + "." + std::string(ps.name) +
+                                             (op662 ? " op" : " sel"));
+                                h = emitExpr(abe662, p, hcPrefix, *parentNets);
+                                // An operation's operands are named through
+                                // the element and the formal, as the
+                                // concatenation's (§ arrayElemConcatConnWhole422
+                                // naming; golden ia06 `work@top.u[0].a.a`,
+                                // ours read the element's empty name).
+                                if (h && op662)
+                                    elemConcat422 = prefix + "." + std::string(ps.name);
+                                if (h)
+                                    arrConnWholeSpans662().insert(
+                                        {std::string(h->VpiFile()), h->VpiLineNo(),
+                                         h->VpiColumnNo(), h->VpiEndLineNo(),
+                                         h->VpiEndColumnNo()});
+                            }
+                        }
                     }
                     // An ENUM-CONSTANT port actual (`.op_i(CIPH_INV)`) FOLDS
                     // in the ELABORATED view to a constant carrying the
@@ -87377,6 +87631,186 @@ void lawLeftoverSweep648v(UHDM::Serializer& s, UHDM::design* d) {
     }
     for (auto* o : drop) {
         lawTrace(648, "§ lawLeftoverDrop648v", UHDM::UhdmName(o->UhdmType()));
+        s.Erase(o);
+    }
+}
+
+// § arrayElemWrittenConnWhole662, its leftovers (r11u662,
+// R11U662_ARRCONNWHOLE_OFF) — Surelog saves with its garbage collection on,
+// so golden's file holds nothing its walk misses.  The written actual the law
+// emits on an array element is cloned by the --elabuhdm elaborator into the
+// port copies it builds and drops (the base leaves those ports, unreached,
+// in both twins: cases tests/probe/r11u662repro/cases/IA ia01 elaborated,
+// part_select `a` 2 reached, 4 more under the dropped ports), and binding a
+// select whose bound is an operation over a parameter leaves the operand
+// reference the fold replaced (ia04 `(a[N-1:0], ...)`: `ref_obj N ^operation`
+// unreached, as the base's named rule leaves in the named twin ia10).  After
+// everything, before the save: an object nothing reaches, written in the
+// span of an actual the law emitted, whose parent is reached, absent, or a
+// port nothing reaches that holds it as its HighConn, leaves the file with
+// the unreached objects below it; that port's HighConn is cleared.  Nothing
+// reached is touched; the sweep abstains whole when another kept object
+// would name a dropped one.
+//
+// § arrConnWholeSweepRefProof662v (v11u662, R11V662_SWEEPREF_OFF) — the
+// check above read five fields (a port's HighConn, the parent, a
+// ref_typespec's and a ref_obj's actual, an operation's operands); a range's
+// bounds, a select's index or base, a hier_path's elements, a call's
+// arguments and every other field went unread, and the save follows them
+// (pass 657's crash: a range bound erased under a range that stayed).  The
+// proof is the listener's: with the HighConn of the unreached ports that
+// hold a dropped object cleared, a UhdmListener walk from every unreached
+// object that stays (it follows every field and the parent) reaches no
+// dropped object; reached objects reach only reached ones, and a dropped
+// object is unreached.  When the walk meets a dropped object, or a reached
+// port holds one, the sweep abstains whole and the HighConns are restored.
+// It also takes the ref_objs § ifaceElemRefLeftoverErase662v recorded, when
+// they are still unreached (the same proof guards them).
+void arrConnWholeSweep662(UHDM::Serializer& s, UHDM::design* d) {
+    auto& spans = arrConnWholeSpans662();
+    auto& refs662v = ifElemRefLeftover662v();
+    if ((spans.empty() && refs662v.empty()) || !d) {
+        spans.clear();
+        refs662v.clear();
+        return;
+    }
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::unordered_set<const UHDM::any*> live;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            live.insert((const UHDM::any*)kv.first);
+    auto un = [&](const UHDM::any* o) { return o && live.count(o) && !vis.count(o); };
+    auto inSpan = [&](const UHDM::any* o) {
+        const std::string f(o->VpiFile());
+        auto b = std::make_pair(o->VpiLineNo(), (uint32_t)o->VpiColumnNo());
+        auto e = std::make_pair(o->VpiEndLineNo(), (uint32_t)o->VpiEndColumnNo());
+        if (b.first == 0)
+            return false;
+        for (auto it = spans.lower_bound({f, 0, 0, 0, 0}); it != spans.end() && std::get<0>(*it) == f; ++it) {
+            auto sb = std::make_pair(std::get<1>(*it), std::get<2>(*it));
+            auto se = std::make_pair(std::get<3>(*it), std::get<4>(*it));
+            if (sb <= b && e <= se)
+                return true;
+        }
+        return false;
+    };
+    std::unordered_set<const UHDM::any*> cand;
+    for (auto* o : live)
+        if (un(o) && inSpan(o))
+            cand.insert(o);
+    spans.clear();
+    std::vector<const UHDM::any*> roots;
+    for (auto* o : cand) {
+        auto* par = o->VpiParent();
+        if (par && cand.count(par))
+            continue;
+        if (!par || !un(par) ||
+            (par->UhdmType() == UHDM::uhdmport && ((const UHDM::port*)par)->High_conn() == o))
+            roots.push_back(o);
+    }
+    // § ifaceElemRefLeftoverErase662v: the recorded ref_objs, still unreached
+    for (auto* r : refs662v)
+        if (un(r) && !cand.count(r))
+            roots.push_back(r);
+    refs662v.clear();
+    if (roots.empty())
+        return;
+    std::unordered_map<const UHDM::any*, std::vector<const UHDM::any*>> kids;
+    for (auto* o : live)
+        if (un(o) && o->VpiParent())
+            kids[o->VpiParent()].push_back(o);
+    std::unordered_set<const UHDM::any*> drop;
+    std::vector<const UHDM::any*> st(roots.begin(), roots.end());
+    for (auto* r : roots)
+        drop.insert(r);
+    while (!st.empty()) {
+        auto* o = st.back();
+        st.pop_back();
+        std::vector<const UHDM::any*> nx;
+        if (auto it = kids.find(o); it != kids.end())
+            nx = it->second;
+        if (o->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                for (auto* x : *ops)
+                    if (un(x))
+                        nx.push_back(x);
+        for (auto* x : nx)
+            if (drop.insert(x).second)
+                st.push_back(x);
+    }
+    if (fixOn(662, "R11V662_SWEEPREF_OFF")) {
+        // § arrConnWholeSweepRefProof662v
+        std::vector<std::pair<UHDM::port*, const UHDM::any*>> held;
+        for (auto* o : live) {
+            if (drop.count(o) || o->UhdmType() != UHDM::uhdmport)
+                continue;
+            auto* hc = ((const UHDM::port*)o)->High_conn();
+            if (!hc || !drop.count(hc))
+                continue;
+            if (!un(o)) {
+                lawTrace(662, "§ arrConnWholeSweepRefProof662v", "abstains: a reached port holds a dropped HighConn");
+                return;
+            }
+            held.push_back({(UHDM::port*)o, hc});
+        }
+        for (auto& [p, hc] : held)
+            p->High_conn(nullptr);
+        UHDM::UhdmListener lo;
+        for (auto* o : live)
+            if (!drop.count(o) && !vis.count(o))
+                lo.listenAny(o);
+        for (auto* o : lo.getVisited())
+            if (drop.count(o)) {
+                for (auto& [p, hc] : held)
+                    p->High_conn((UHDM::any*)hc);
+                lawTrace(662, "§ arrConnWholeSweepRefProof662v",
+                         std::string("abstains: a kept object reaches a dropped ") +
+                             UHDM::UhdmName(o->UhdmType()));
+                return;
+            }
+        for (auto* o : drop) {
+            lawTrace(662, "§ arrayElemWrittenConnWhole662",
+                     std::string("leftover ") + UHDM::UhdmName(o->UhdmType()));
+            s.Erase(o);
+        }
+        return;
+    }
+    std::vector<UHDM::port*> clear;
+    for (auto* o : live) {
+        if (drop.count(o))
+            continue;
+        bool names = false;
+        if (o->UhdmType() == UHDM::uhdmport && drop.count(((const UHDM::port*)o)->High_conn())) {
+            if (!un(o)) {
+                names = true;
+            } else
+                clear.push_back((UHDM::port*)o);
+        }
+        if (o->VpiParent() && drop.count(o->VpiParent()))
+            names = true;
+        if (o->UhdmType() == UHDM::uhdmref_typespec)
+            if (auto* t = ((const UHDM::ref_typespec*)o)->Actual_typespec(); t && drop.count(t))
+                names = true;
+        if (o->UhdmType() == UHDM::uhdmref_obj)
+            if (auto* t = ((const UHDM::ref_obj*)o)->Actual_group(); t && drop.count(t))
+                names = true;
+        if (o->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                for (auto* x : *ops)
+                    if (x && drop.count(x))
+                        names = true;
+        if (names) {
+            lawTrace(662, "§ arrayElemWrittenConnWhole662", "leftover sweep abstains");
+            return;
+        }
+    }
+    for (auto* p : clear)
+        p->High_conn(nullptr);
+    for (auto* o : drop) {
+        lawTrace(662, "§ arrayElemWrittenConnWhole662",
+                 std::string("leftover ") + UHDM::UhdmName(o->UhdmType()));
         s.Erase(o);
     }
 }

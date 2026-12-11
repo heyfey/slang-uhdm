@@ -1,0 +1,35 @@
+# Clause table of pass 662 (tools/probe/r11u662repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+ansiNamedTypeHeadLast662 | B | the header has no direction keyword: an undirected `S5 b` goes after the directed ports, a directed `input S5 b` keeps its place | tests/probe/r11u662repro/cases/AN/an02 | tests/probe/r11u662repro/cases/AN/an01
+ansiNamedTypeHeadLast662 | B | the net goes after the body declarations too (`logic w;` in the body) | tests/probe/r11u662repro/cases/AN/an09 | tests/probe/r11u662repro/cases/AN/an33
+ansiNamedTypeHeadLast662 | B | the header's own type is a type name; a continuation (`S5 [1:0] b, c`: c has an empty header) keeps its place, a second written header (`S5 [1:0] c`) goes last | tests/probe/r11u662repro/cases/AN/an27 | tests/probe/r11u662repro/cases/AN/an17
+ansiNamedTypeHeadLast662 | B | the type is a NAME; a keyword type (`logic [4:0] b`) keeps its place | tests/probe/r11u662repro/cases/AN/an02 | tests/probe/r11u662repro/cases/AN/an26
+ansiNamedTypeHeadLast662 | A | the header of an interface's port list (an25): the order holds, the signal's kind still differs from golden (not this law) | tools/probe/r11u662repro/cases/AN/an25
+ansiNamedTypeHeadLast662 | A | a vector typedef (`typedef logic [4:0] V; V b`): golden makes it a logic_var / packed_array_var, the kind is not modelled | tools/probe/r11u662repro/cases/AN/an11
+bareAnsiTdDimsKeptUnscoped662 | B | an unscoped type name keeps its packed dimension (packed_array_var); a scoped one (`P::S5 [1:0] b`) loses it (struct_net) | tests/probe/r11u662repro/cases/AN/an03 | tests/probe/r11u662repro/cases/AN/an14
+bareAnsiTdDimsKeptUnscoped662 | B | a continuation keeps or loses with the header it continues | tests/probe/r11u662repro/cases/AN/an17 | tests/probe/r11u662repro/cases/AN/an28
+bareAnsiTdDimsKeptUnscoped662 | B | the continuation of a DIRECTED scoped header keeps the dimension (directed path) | tests/probe/r11u662repro/cases/AN/an29 | tests/probe/r11u662repro/cases/AN/an28
+bareAnsiTdDimsKeptUnscoped662 | A | a vector typedef with a dimension (`V [1:0] b`): golden's kind is not modelled | tools/probe/r11u662repro/cases/AN/an10
+bareAnsiTdDimsKeptUnscoped662 | A | the port of an instance in a generate-for of three and a generate-if: the signals agree with golden, the cells differ first at the gen_scope (pass 661's ground) | tools/probe/r11u662repro/cases/AN/an31
+bareAnsiTdDimsKeptUnscoped662 | A | generate-if twin of the line above | tools/probe/r11u662repro/cases/AN/an32
+arrayElemWrittenConnWhole662 | B | an ORDERED list's select actual is the written select on every element; a whole actual (`(a, y)`) stays a broadcast | tests/probe/r11u662repro/cases/IA/ia01 | tests/probe/r11u662repro/cases/IA/ia02
+arrayElemWrittenConnWhole662 | B | an OPERATION actual (unary, named) is the written operation, operands named through the element and the formal | tests/probe/r11u662repro/cases/IA/ia11 | tests/probe/r11u662repro/cases/IA/ia05
+arrayElemWrittenConnWhole662 | B | an ordered operation actual, unary and binary | tests/probe/r11u662repro/cases/IA/ia16 | tests/probe/r11u662repro/cases/IA/ia14
+arrayElemWrittenConnWhole662 | B | whatever the override (`#(1)`, `#(.W(1))`, none), the array's range (three ascending), the bounds' literal forms (sized, unsized) or a generate-for of three | tests/probe/r11u662repro/cases/IA/ia19 | tests/probe/r11u662repro/cases/IA/ia14
+arrayElemWrittenConnWhole662 | A | an array in a generate block whose select bound reads a module parameter (`a[N-1:0]` in `if (N > 1)`): golden keeps the bound's reference unbound and gives the child's definition an implicit net of the parameter's name (instance_array_port_slice) | tools/probe/r11u662repro/cases/IA/ia07
+arrayElemWrittenConnWhole662 | A | the named twin of the line above (the base's named rule, same residue) | tools/probe/r11u662repro/cases/IA/ia08
+arrayElemWrittenConnWhole662 | A | the operation twin of the line above | tools/probe/r11u662repro/cases/IA/ia25
+modArrUdpShapedNoDefListing662 | B | a `#(...)` read as a delay2 keeps the statement udp-shaped (no definition module_array); a named override lists it | tests/probe/r11u662repro/cases/IA/ia17 | tests/probe/r11u662repro/cases/IA/ia13
+modArrUdpShapedNoDefListing662 | B | a first terminal that is not a net_lvalue (an operation) makes it a module_instantiation (listed) | tests/probe/r11u662repro/cases/IA/ia06 | tests/probe/r11u662repro/cases/IA/ia01
+modArrListWrittenActual662 | B | an ordered list's select actual is listed as written, named through the array alone; the named twin through the formal | tests/probe/r11u662repro/cases/IA/ia17 | tests/probe/r11u662repro/cases/IA/ia05
+modArrListWrittenActual662 | B | an operation actual is listed (named, ordered); a plain select is the base's rule | tests/probe/r11u662repro/cases/IA/ia11 | tests/probe/r11u662repro/cases/IA/ia05
+modArrListWrittenActual662 | B | ordered operation | tests/probe/r11u662repro/cases/IA/ia12 | tests/probe/r11u662repro/cases/IA/ia05
+ifaceOrderedConnKeepsRefModule662 | B | an ordered list with an interface terminal that parses as a module_instantiation (`#(.K(2))`) lists its ref_module; a delay2 `#(2)` (udp-shaped) does not | tests/probe/r11u662repro/cases/RM/rm02 | tests/probe/r11u662repro/cases/RM/rm06
+ifaceOrderedConnKeepsRefModule662 | B | three ordered override values are not a delay2 | tests/probe/r11u662repro/cases/RM/rm08 | tests/probe/r11u662repro/cases/RM/rm06
+ifaceOrderedConnKeepsRefModule662 | B | an empty terminal makes the list a module_instantiation | tests/probe/r11u662repro/cases/RM/rm09 | tests/probe/r11u662repro/cases/RM/rm01
+ifaceOrderedConnKeepsRefModule662 | A | an interface actual that is an interface instance with an interface port of its own: its ports are not written (cause D, iface_actual_named_like_child_port) | tools/probe/r11u662repro/cases/RM/rm04
+ifaceOrderedLowConnAtActual662 | B | a module_instantiation's ordered interface LowConn takes the actual's span; the udp-shaped list takes the declaration | tests/probe/r11u662repro/cases/RM/rm02 | tests/probe/r11u662repro/cases/RM/rm01
+ifaceOrderedLowConnAtActual662 | B | a first terminal that is not an lvalue | tests/probe/r11u662repro/cases/RM/rm07 | tests/probe/r11u662repro/cases/RM/rm01
+ifaceOrderedLowConnAtActual662 | B | one terminal on a three-port child (not udp-shaped), against a two-value delay2 `#(2, 3)` | tests/probe/r11u662repro/cases/RM/rm14 | tests/probe/r11u662repro/cases/RM/rm15
+ifaceOrderedLowConnAtActual662 | B | in a generate-for of three and a generate-if | tests/probe/r11u662repro/cases/RM/rm11 | tests/probe/r11u662repro/cases/RM/rm01
+ifaceOrderedLowConnAtActual662 | B | an ORDERED list; a wildcard `.*` keeps the declaration (Surelog's Tnoc `u_fabric (.*)`; rm16 differs from golden elsewhere: the base's HighConn of a wildcard interface actual) | tests/probe/r11u662repro/cases/RM/rm02 | tools/probe/r11u662repro/cases/RM/rm16

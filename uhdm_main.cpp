@@ -50,6 +50,7 @@ void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxS
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
 void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
 void lawLeftoverSweep648v(UHDM::Serializer&, UHDM::design*);  // § lawLeftoverDrop648v (ModuleEmit.cpp, v11u648)
+void arrConnWholeSweep662(UHDM::Serializer&, UHDM::design*);  // § arrayElemWrittenConnWhole662 (ModuleEmit.cpp, r11u662)
 void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
 }
 
@@ -2716,6 +2717,10 @@ static int realMain(int argc, char** argv) {
     // § lawLeftoverDrop648v (src/ModuleEmit.cpp): what the pass-648 laws
     // leave unreached leaves the file.
     slang_uhdm::lawLeftoverSweep648v(serializer, design);
+    // § arrayElemWrittenConnWhole662 (src/ModuleEmit.cpp): what the law
+    // wrote at an array element's written actual that nothing reaches
+    // leaves the file.
+    slang_uhdm::arrConnWholeSweep662(serializer, design);
     // § paramTsCloneTakesStretchedEnd650 (src/UhdmExporter.cpp): a parameter's
     // typespec copy of a stretched module typedef takes the stretched end.
     slang_uhdm::paramTsStretchDrain650(serializer);

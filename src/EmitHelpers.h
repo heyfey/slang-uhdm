@@ -2259,6 +2259,128 @@ inline bool ansiTypedVarPortHead(const Symbol& internal) {
     return !ansiHeaderIsInherited(h) && ansiHeaderIsDirectionlessVar(h);
 }
 
+// § ansiNamedTypeHeadLast662 (r11u662, R11U662_NAMEDHEADLAST_OFF) — an ANSI
+// port header with NO direction keyword (and no `var`) whose data type is a
+// TYPE NAME (`S5 [1:0] b`, `P::S5 b`) is, to Surelog's parser, an interface
+// port header: compileAnsiPortDeclaration's last branch
+// (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2316-2343) pushes
+// a PORT and no signal, and the signal is made when the name binds at
+// elaboration, after every body declaration — so its net goes where the
+// directionless-variable heads go (the group above), in both views.  A
+// continuation (`S5 [1:0] b, c`: `c`'s header is empty) keeps its place (it
+// reuses the last port's type in the branch below, with a signal).  Pairs
+// tests/probe/r11u662repro/cases/AN: an02 `input logic x, S5 b, output ...`
+// (b last) / an01 `input S5 b` (in place); an09 (after the body's `w`) /
+// an33 `input S5 [1:0] b`; an27 `S5 [1:0] b, S5 [1:0] c` (both last) / an17
+// `S5 [1:0] b, c` (c in place); an02 / an26 `logic [4:0] b` (a keyword:
+// § ansiGroupedVecPortDirected514, in place).  Scoped (an14), unpacked
+// (an15) and first in the list (an20) alike (an interface's list, an25 under
+// tools/probe/r11u662repro, orders the same; its kind differs).
+inline bool ansiNamedTypeHeadLast662(const Symbol& internal) {
+    auto* ap = ansiPortSyntaxOf(internal);
+    if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
+        return false;
+    auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (h.direction.valid() || h.varKeyword.valid() || !h.dataType ||
+        h.dataType->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    if (!lawOn(662, "R11U662_NAMEDHEADLAST_OFF"))
+        return false;
+    // § namedHeadLastVecAliasBare662v (v11u662, R11V662_VECALIASBARE_OFF) —
+    // an UNSCOPED type name whose type is an integral vector (`typedef logic
+    // [3:0] t_t; module top(t_t a, t_t [1:0] b, ...)`, not a packed struct,
+    // union or enum): golden's signal is a logic_var / packed_array_var, ours
+    // the base's logic_net; moved last, the net stands in golden's order with
+    // the wrong kind and the dump reads further (lc662 a01 113->125, a08,
+    // a10).  The law abstains there; the scoped name (`P::V b`, ours a
+    // logic_var as golden's) keeps it.  Pair tests/probe/v11u662repro/cases/
+    // AV kq_vec (scoped, moved, equal) / tools/probe/v11u662repro/cases/AV
+    // vab_first (bare, base order).
+    if (h.dataType->as<syntax::NamedTypeSyntax>().name->kind !=
+            syntax::SyntaxKind::ScopedName &&
+        ValueSymbol::isKind(internal.kind)) {
+        const Type* t = &internal.as<ValueSymbol>().getType();
+        while (!t->isAlias() && t->kind == SymbolKind::PackedArrayType)
+            t = &t->as<PackedArrayType>().elementType;
+        // the typedef's element, every packed dimension stripped: a scalar
+        // bit or a predefined integer (a packed array of a struct, `typedef S
+        // [1:0] SA`, is golden's packed_array_var in ours too and keeps the
+        // law: AV k_sa, AW b_sa read nearer with it).
+        const Type* et = &t->getCanonicalType();
+        while (et->kind == SymbolKind::PackedArrayType)
+            et = &et->as<PackedArrayType>().elementType.getCanonicalType();
+        // a typedef only: a type parameter (`parameter type T = logic [3:0]`,
+        // lc662 a06) is an alias too and converts with the law.
+        if (t->isAlias() && t->getSyntax() &&
+            t->getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration &&
+            (et->isScalar() || et->isPredefinedInteger()) &&
+            fixOn(662, "R11V662_VECALIASBARE_OFF")) {
+            lawTrace(662, "§ namedHeadLastVecAliasBare662v", std::string(internal.name));
+            return false;
+        }
+    }
+    return true;
+}
+
+// § bareAnsiTdDimsKeptUnscoped662 (r11u662, R11U662_BAREDIMS_OFF) — the
+// packed dimensions of a port written with no direction keyword are dropped
+// from its elaborated signal (ModuleEmit's bareAnsiPort9, read off
+// `dm::hartinfo_t [N-1:0] p`) only where Surelog's interface-branch Signal
+// loses them: the branch keeps a Packed_dimension that is the type name's
+// own sibling (CompileHelper.cpp:2331-2340, Surelog #4211), which a SCOPED
+// name (`P::S5 [1:0]`: class_scope, StringConst, then the dimension) never
+// has; a continuation (`b, c`) reuses the port before it (:2349-2356), so it
+// keeps or loses with that header, and the continuation of a DIRECTED header
+// took the directed path's packed dimension.  True when the drop holds:
+// the effective header is an undirected `var`-less VariablePortHeader whose
+// type name is scoped, or the effective header is not a VariablePortHeader
+// with a named type at all (a net header, an implicit type: not measured,
+// the drop stays).  Pairs tests/probe/r11u662repro/cases/AN: an03 `S5 [1:0]
+// b` (packed_array_var) / an14 `P::S5 [1:0] b` (struct_net); an17 `S5 [1:0]
+// b, c` / an28 `P::S5 [1:0] b, c` (c's kind); an29 `input P::S5 [1:0] b, c`
+// (c a packed_array_net) / an28.
+inline bool ansiBareDimDropHolds662(const Symbol& internal) {
+    auto* ap = ansiPortSyntaxOf(internal);
+    if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
+        return true;
+    const syntax::VariablePortHeaderSyntax* eh =
+        &ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (ansiHeaderIsInherited(*eh)) {
+        const syntax::SyntaxNode* list = ap->parent;
+        if (!list)
+            return true;
+        const syntax::VariablePortHeaderSyntax* owner = nullptr;
+        for (size_t ci = 0; ci < list->getChildCount(); ci++) {
+            const syntax::SyntaxNode* cn = list->childNode(ci);
+            if (!cn)
+                continue;
+            if (cn == (const syntax::SyntaxNode*)ap)
+                break;
+            if (cn->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                continue;
+            auto& cp = cn->as<syntax::ImplicitAnsiPortSyntax>();
+            if (cp.header->kind != syntax::SyntaxKind::VariablePortHeader) {
+                owner = nullptr;
+                continue;
+            }
+            auto& vh = cp.header->as<syntax::VariablePortHeaderSyntax>();
+            if (!ansiHeaderIsInherited(vh))
+                owner = &vh;
+        }
+        if (!owner)
+            return true;
+        eh = owner;
+    }
+    if (!eh->dataType || eh->dataType->kind != syntax::SyntaxKind::NamedType)
+        return true;
+    if (eh->direction.valid())
+        return false;
+    if (eh->varKeyword.valid())
+        return true;
+    return eh->dataType->as<syntax::NamedTypeSyntax>().name->kind ==
+           syntax::SyntaxKind::ScopedName;
+}
+
 // This port's EFFECTIVE header (its own, or the one it continues) is a
 // directionless variable header.  `grouped514` (out) is set when that header
 // is § ansiGroupedVecPortDirected514's shape; the answer is then false while
@@ -4955,8 +5077,13 @@ inline bool isNetLvalueSyntax(const syntax::ExpressionSyntax& e) {
 // of one or two values, so `sub #(1) i(x,y)`, `sub #(1,2) i(x,y)` and
 // `Example #("FOO") e2(a,b,c,d)` are all UDPs.  Three or more values, or any
 // NAMED override, exceed delay2 and leave a module_instantiation (measured).
+inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn);
 inline bool udpShapedInstantiation(const InstanceSymbol& inst) {
-    auto syn = inst.getSyntax();
+    return udpShapedInstanceSyntax(inst.getSyntax());
+}
+// The same test on the instance's syntax (an instance array's
+// HierarchicalInstance: § modArrUdpShapedNoDefListing662).
+inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn) {
     if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance)
         return false;
     auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
@@ -5808,7 +5935,8 @@ inline std::vector<NetOrderItem> collectNetOrder(
                     ps.internalSymbol->name.data());
         // The port that CARRIES a directionless variable data type is
         // appended after every body declaration (see ansiTypedVarPortHead).
-        if (!it.bodyDecl && ansiTypedVarPortHead(*ps.internalSymbol))
+        if (!it.bodyDecl && (ansiTypedVarPortHead(*ps.internalSymbol) ||
+                             ansiNamedTypeHeadLast662(*ps.internalSymbol)))  // § ansiNamedTypeHeadLast662
             typedVarPorts.push_back(it);
         else if (it.bodyDecl || hasExplicitDeclLoc(*ps.internalSymbol))
             sorted.push_back(it);
