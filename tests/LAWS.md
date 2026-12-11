@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4429. Cases in the gate: 51772, tied to one law 50511, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3732;
+Laws with a commit on this branch: 3737;
 laws with cases in the gate: 3305.
 
 ## 1. Laws
@@ -21590,7 +21590,7 @@ laws with cases in the gate: 3305.
 - cases in the evidence (tools/probe/): r11u89repro/grid/w3_chain87.sv r11u89repro/grid/w4_chnn89.sv r11u89repro/grid/w5_ovr87.sv r11u89repro/grid/w6_dfp89.sv r11u89repro/grid/w9_wide89.sv r11v89repro/grid/x1_ifgen89.sv? r11v89repro/grid/x2_wide89.sv? r11v89repro/grid/x3_ovred89.sv? r11v89repro/grid/x4_chned89.sv? r11v89repro/grid/x5_pkgchn89.sv? r11v89repro/grid/x6_widecast89.sv? r11v89repro/grid/x7_outkind89.sv?
 
 ### `modParamArrElemBoundAsWritten680`
-- commits: none on this branch
+- commits: 5a29741c1
 - pass: r11u680repro (verified by v11u680repro)
 - switches: R11U680_ELEMBOUNDWRITTEN_OFF R11U680_UNPCAPATTAGS_OFF R11V680_NESTEDPARENT_OFF R11V680_OVPATRHS_OFF
 - source: src/ParamEmit.cpp(1)
@@ -22938,7 +22938,7 @@ laws with cases in the gate: 3305.
 - cases in the evidence (tools/probe/): v11u405repro/cases/VR/vr01/dut.sv
 
 ### `nestedValueParents680v`
-- commits: none on this branch
+- commits: 5a29741c1
 - pass: - (verified by v11u680repro)
 - switches: R11V680_NESTEDPARENT_OFF R11V680_OVPATRHS_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -23830,7 +23830,7 @@ laws with cases in the gate: 3305.
 - also mentioned by: r11u170verify
 
 ### `ovPatRhsBoundAbstain680v`
-- commits: none on this branch
+- commits: 5a29741c1
 - pass: - (verified by v11u680repro)
 - switches: R11V680_NESTEDPARENT_OFF R11V680_OVPATRHS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24194,7 +24194,7 @@ laws with cases in the gate: 3305.
 - cases in the evidence (tools/probe/): r11v60repro/v1.sv? r11v60repro/v3.sv? r11v60repro/v4.sv? r11v60repro/v5.sv? r11v60repro/v6.sv? r11v60repro/v7.sv? r11v60repro/v8.sv?
 
 ### `packedVarKeyedPatInit680`
-- commits: none on this branch
+- commits: 5a29741c1
 - pass: r11u680repro (verified by v11u680repro)
 - switches: R11U680_ELEMBOUNDWRITTEN_OFF R11U680_PKVARKEYPAT_OFF R11U680_UNPCAPATTAGS_OFF R11V680_NESTEDPARENT_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -37053,7 +37053,7 @@ laws with cases in the gate: 3305.
 - also mentioned by: r11u249repro r11u251repro v11u249repro
 
 ### `unpackedCaPatternKeepsTags680`
-- commits: none on this branch
+- commits: 5a29741c1
 - pass: r11u680repro (verified by v11u680repro)
 - switches: R11U680_ELEMBOUNDWRITTEN_OFF R11U680_PKVARKEYPAT_OFF R11U680_UNPCAPATTAGS_OFF R11V680_NESTEDPARENT_OFF
 - source: src/ModuleEmit.cpp(1)
