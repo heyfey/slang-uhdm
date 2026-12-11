@@ -21,8 +21,8 @@ AnonEnumRanged,default,CMP_EQUAL,,,equal
 AnonEnumRanged,testflags,CMP_EQUAL,,,equal
 AnsiPortAttributes,default,CMP_EQUAL,,,equal
 AnsiPortAttributes,testflags,CMP_EQUAL,,,equal
-AnsiPortNoDirection,default,CMP_NOTEQUAL,decompile:,,
-AnsiPortNoDirection,testflags,CMP_NOTEQUAL,decompile:,,
+AnsiPortNoDirection,default,CMP_EQUAL,,,equal
+AnsiPortNoDirection,testflags,CMP_EQUAL,,,equal
 ApbSlave,default,CMP_EQUAL,,,equal
 ApbSlave,testflags,CMP_EQUAL,,,equal
 Ariane,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -1353,10 +1353,10 @@ PortDefaultValue,default,CMP_EQUAL,,,equal
 PortDefaultValue,testflags,CMP_EQUAL,,,equal
 PortExpr,default,CMP_EQUAL,,,equal
 PortExpr,testflags,CMP_EQUAL,,,equal
-PortInitVal,default,CMP_NOTEQUAL,decompile:,,
-PortInitVal,testflags,CMP_NOTEQUAL,decompile:,,
-PortInitVal2,default,CMP_NOTEQUAL,decompile:,,
-PortInitVal2,testflags,CMP_NOTEQUAL,decompile:,,
+PortInitVal,default,CMP_EQUAL,,,equal
+PortInitVal,testflags,CMP_EQUAL,,,equal
+PortInitVal2,default,CMP_EQUAL,,,equal
+PortInitVal2,testflags,CMP_EQUAL,,,equal
 PortInterface,default,CMP_EQUAL,,,equal
 PortInterface,testflags,CMP_EQUAL,,,equal
 PortMultiDim,default,CMP_EQUAL,,,equal
@@ -1655,8 +1655,8 @@ TfItemUnpackedLocal,default,CMP_EQUAL,,,equal
 TfItemUnpackedLocal,testflags,CMP_EQUAL,,,equal
 TfMixedNamedArgs,default,CMP_EQUAL,,,equal
 TfMixedNamedArgs,testflags,CMP_EQUAL,,,equal
-TfPortSignedImplicit,default,CMP_NOTEQUAL,decompile:,,
-TfPortSignedImplicit,testflags,CMP_NOTEQUAL,decompile:,,
+TfPortSignedImplicit,default,CMP_EQUAL,,,equal
+TfPortSignedImplicit,testflags,CMP_EQUAL,,,equal
 ThisHier,default,SLANG_REJECT,third_party/Surelog/tests/ThisHier/dut.sv:4:29: error: use of undeclared identifier 'uvm_phase',,
 ThisHier,testflags,SLANG_REJECT,third_party/Surelog/tests/ThisHier/dut.sv:4:29: error: use of undeclared identifier 'uvm_phase',,
 ThisMemberBinding,default,CMP_EQUAL,,,equal

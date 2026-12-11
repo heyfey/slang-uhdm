@@ -32688,7 +32688,31 @@ UHDM::design* UhdmExporter::exportDesign() {
         // hdlconvertor_std2017_p488.sv, its uhdm-cmp head at work@m.bus;
         // cases AP/ap01, ap02 the inherited port, ap05 a read of the port;
         // ap03, ap04 controls).  Modules only.  Switch R11U420_ANSINODIR_OFF.
-        if (d420 && lawOn(420, "R11U420_ANSINODIR_OFF")) {
+        // § ansiNoDirNetPortTyped664 (r11u664, R11U664_ANSINODIRTYPED_OFF)
+        // RETIRES this law for Surelog v1.96: a direction-less ANSI port
+        // written with a net type keeps its type, as a directed one does —
+        // golden lists the port's vpiTypedef (a logic_typespec at the net
+        // keyword and its dimensions), the net's typespec and its vpiNetType,
+        // in the definition and in every elaborated instance, whether the
+        // port leads the list (`module m(wire [31:0] bus, logic clk)`,
+        // `module m(wire y)`), follows a direction-less port (`[5:0] x,
+        // wire y`) or a directed one (`input var integer x, wire y`), is a
+        // bare follower (`wire [7:0] a, b`), `tri`, signed, or the port of
+        // a child instantiated twice, in a generate-for or a generate-if
+        // (pairs tools/probe/r11u664repro CLAUSES, cases A; Surelog
+        // AnsiPortNoDirection).
+        // § ansiNoDirNetKindTyped664v (v11u664, R11V664_NETKIND_OFF) — the
+        // retirement holds for the net keywords Surelog v1.96's ANSI port
+        // compile takes as a typed direction-less header (`wire`, `tri`,
+        // `wand`, `wor`, `uwire`; CompileHelper.cpp:2188-2194) and for
+        // their bare followers; `tri0`, `tri1`, `triand`, `trior`,
+        // `trireg`, `supply0`, `supply1` still lose their type, so law 420
+        // keeps those headers and their followers (pairs
+        // tests/probe/v11u664repro/cases/K: k_wire / k_tri1 and the rest of
+        // the keyword row; k2_wiretri1, k2_tri1f the follower).
+        const bool on664 = lawOn(664, "R11U664_ANSINODIRTYPED_OFF");
+        const bool kind664v = on664 && fixOn(664, "R11V664_NETKIND_OFF");
+        if (d420 && lawOn(420, "R11U420_ANSINODIR_OFF") && (!on664 || kind664v)) {
             std::map<std::string, std::set<std::string>> nodir420;
             for (auto* dsym : comp.getDefinitions()) {
                 if (!dsym || dsym->kind != SymbolKind::Definition)
@@ -32709,9 +32733,44 @@ UHDM::design* UhdmExporter::exportDesign() {
                     }
                     auto& ip = pm->as<syntax::ImplicitAnsiPortSyntax>();
                     bool hit = false;
+                    const bool unpacked664v = kind664v && !ip.declarator->dimensions.empty() &&
+                                              fixOn(664, "R11V664_UNPACKED_OFF");
                     if (ip.header->kind == syntax::SyntaxKind::NetPortHeader) {
                         auto& nh = ip.header->as<syntax::NetPortHeaderSyntax>();
                         hit = !nh.direction && nh.netType;
+                        if (hit && kind664v) {
+                            auto nk = nh.netType.kind;
+                            if (nk == parsing::TokenKind::WireKeyword ||
+                                nk == parsing::TokenKind::TriKeyword ||
+                                nk == parsing::TokenKind::WAndKeyword ||
+                                nk == parsing::TokenKind::WOrKeyword ||
+                                nk == parsing::TokenKind::UWireKeyword) {
+                                hit = false;
+                                // § ansiNoDirUnpackedAbstains664v (v11u664,
+                                // R11V664_UNPACKED_OFF) — a port with an
+                                // UNPACKED dimension (`wire y [2]`) keeps
+                                // law 420: typed, its array_typespec stands
+                                // at the declarator where golden's is at the
+                                // keyword, and under --elabuhdm one more
+                                // ref_typespec per port is reached than
+                                // golden holds, as for the directed
+                                // `inout wire y [2]` (residues
+                                // tools/probe/v11u664repro/cases/K n05,
+                                // n07; control k3_inwarr2), and its bare
+                                // followers with it (`wire a [2], b`: golden
+                                // makes `b` an array too, at the keyword,
+                                // U u1); a bare follower written with one
+                                // after a plain leader (`wire a, b [2]`)
+                                // equals golden (u2, u3)
+                                if (unpacked664v) {
+                                    hit = true;
+                                    lawTrace(664, "§ ansiNoDirUnpackedAbstains664v",
+                                             std::string(ip.declarator->name.valueText()));
+                                }
+                                lawTrace(664, "§ ansiNoDirNetKindTyped664v",
+                                         std::string(ip.declarator->name.valueText()));
+                            }
+                        }
                     } else if (ip.header->kind == syntax::SyntaxKind::VariablePortHeader) {
                         auto& vh = ip.header->as<syntax::VariablePortHeaderSyntax>();
                         bool bare = !vh.constKeyword && !vh.direction && !vh.varKeyword &&

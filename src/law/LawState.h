@@ -2330,4 +2330,15 @@ inline std::set<const UHDM::any*>& ifElemRefLeftover662v() {
     return v;
 }
 
+// ===== r11u664 =====
+// § tfSigningOnlyFormalTyped664 (TaskFuncEmit.cpp): the logic_typespec minted
+// for a signing-only formal declaration, keyed by its type syntax and the
+// io_decl list being written (one per emitted subroutine), so every
+// declarator of one declaration (`input signed b, c;`) shares it.
+inline std::map<std::pair<const void*, const void*>, UHDM::logic_typespec*>&
+tfSigningTs664() {
+    static std::map<std::pair<const void*, const void*>, UHDM::logic_typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -1041,8 +1041,8 @@ func_param_table_wrapper_override,default,CMP_NOTEQUAL,decompile:,,
 func_param_table_wrapper_override,testflags,CMP_NOTEQUAL,decompile:,,
 func_plane_bitsel,default,CMP_EQUAL,,,equal
 func_plane_bitsel,testflags,CMP_EQUAL,,,equal
-func_port_implied_dir,default,CMP_NOTEQUAL,decompile:,,
-func_port_implied_dir,testflags,CMP_NOTEQUAL,decompile:,,
+func_port_implied_dir,default,CMP_EQUAL,,,equal
+func_port_implied_dir,testflags,CMP_EQUAL,,,equal
 func_pow_64bit_eval,default,CMP_EQUAL,,,equal
 func_pow_64bit_eval,testflags,CMP_EQUAL,,,equal
 func_replication_const_eval,default,CMP_EQUAL,,,equal
@@ -2619,8 +2619,8 @@ rp32_soc_vfriendly,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lit
 rp32_soc_vfriendly,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
 rsp_gen_minimal,default,CMP_EQUAL,,,equal
 rsp_gen_minimal,testflags,CMP_EQUAL,,,equal
-sat_asserts_seq,default,CMP_NOTEQUAL,decompile:,,
-sat_asserts_seq,testflags,CMP_NOTEQUAL,decompile:,,
+sat_asserts_seq,default,CMP_EQUAL,,,equal
+sat_asserts_seq,testflags,CMP_EQUAL,,,equal
 scope_func,default,CMP_EQUAL,,,equal
 scope_func,testflags,CMP_EQUAL,,,equal
 scope_task,default,CMP_EQUAL,,,equal

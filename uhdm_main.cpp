@@ -51,6 +51,7 @@ void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc64
 void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
 void lawLeftoverSweep648v(UHDM::Serializer&, UHDM::design*);  // § lawLeftoverDrop648v (ModuleEmit.cpp, v11u648)
 void arrConnWholeSweep662(UHDM::Serializer&, UHDM::design*);  // § arrayElemWrittenConnWhole662 (ModuleEmit.cpp, r11u662)
+void tfSigningLeftoverSweep664v(UHDM::Serializer&, UHDM::design*);  // § tfSigningUnreachedCopyRefErased664v (TaskFuncEmit.cpp, v11u664)
 void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
 }
 
@@ -2724,6 +2725,10 @@ static int realMain(int argc, char** argv) {
     // § paramTsCloneTakesStretchedEnd650 (src/UhdmExporter.cpp): a parameter's
     // typespec copy of a stretched module typedef takes the stretched end.
     slang_uhdm::paramTsStretchDrain650(serializer);
+    // § tfSigningUnreachedCopyRefErased664v (src/TaskFuncEmit.cpp): the
+    // references § tfSigningOnlyFormalTyped664 wrote on io_decl copies that
+    // nothing reaches leave the file.
+    slang_uhdm::tfSigningLeftoverSweep664v(serializer, design);
     // § pkgAliasBitsAdjLeftoverGc657v (src/TypeEmit.cpp): what the elaborator
     // and the adjuster left of the bounds § pkgAliasBitsKeeps657 kept, that
     // nothing reaches and nothing kept refers to, leaves the file.

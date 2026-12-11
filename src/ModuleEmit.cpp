@@ -33585,6 +33585,27 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 else
                     setLoc(lrL, nameSpan(ps9.location, ps9.name));
                 asL->Lhs(lrL);
+                // § portInitAssignRhsLiteral664 (r11u664,
+                // R11U664_INITRHSLIT_OFF) — the synthesized assignment's
+                // right side is the LITERAL as Surelog compiles it anywhere,
+                // unparented: a sized literal keeps its width, base and
+                // spelling (`4'h5` HEX:5 vpiSize 4, `4'd5` DEC:5, `8'sd3`
+                // with its signed int_typespec); an unsized one reads as
+                // before (64-bit UINT).  The base folded every literal to a
+                // 64-bit UINT (pairs tools/probe/r11u664repro CLAUSES, cases
+                // P: top, child, generate-for and generate-if instances).
+                if (lawOn(664, "R11U664_INITRHSLIT_OFF")) {
+                    if (auto* e664 = emitExpr(*init9, asL, prefix, topNets);
+                        e664 && e664->UhdmType() == UHDM::uhdmconstant) {
+                        lawTrace(664, "§ portInitAssignRhsLiteral664",
+                                 std::string(ps9.name));
+                        e664->VpiParent(nullptr);
+                        asL->Rhs((UHDM::expr*)e664);
+                        iniL->Stmt(asL);
+                        procs->push_back(iniL);
+                        continue;
+                    }
+                }
                 auto ivL = ic9.as<IntegerLiteral>().getValue();
                 auto* rcL = s.MakeConstant();
                 std::string dgL = ivL.toString(LiteralBase::Decimal, false);
@@ -49903,7 +49924,26 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
 
         // A top-module port with an INITIALIZER carries a FOLDED-value
         // HighConn (64-bit; a call-fold encodes signed INT, a literal UINT).
-        if (auto* pinit = ps.getInitializer()) {
+        // § topPortInitNoHighConn664 (r11u664, R11U664_TOPINITHC_OFF) —
+        // Surelog v1.96 writes NO vpiHighConn on a TOP module's port for its
+        // initializer, in either view, ANSI (`module dut(output reg b = 0)`)
+        // or not (`module dut(b); output reg b = 0;`), a literal, a sized
+        // literal or a call (`output integer w = bar(4)`) alike; the
+        // definition's port keeps its HighConn and a child instance's port
+        // its connection (pairs tools/probe/r11u664repro CLAUSES, cases P;
+        // Surelog PortInitVal, PortInitVal2, uhdm2rtlil func_port_implied_dir).
+        // § topInputDefaultKeepsHc664v (v11u664, R11V664_INPUTDEF_OFF) — an
+        // INPUT's default value (`input logic p = 1'b1`) is not an
+        // initializer: golden keeps the top port's vpiHighConn for it, so
+        // the law holds for the other directions only (pair
+        // tests/probe/v11u664repro/cases/Q: q02 output / q01 input).
+        const bool noHc664 = ps.getInitializer() &&
+                             lawOn(664, "R11U664_TOPINITHC_OFF") &&
+                             !(ps.direction == ArgumentDirection::In &&
+                               fixOn(664, "R11V664_INPUTDEF_OFF"));
+        if (noHc664)
+            lawTrace(664, "§ topPortInitNoHighConn664", std::string(ps.name));
+        if (auto* pinit = noHc664 ? nullptr : ps.getInitializer()) {
             ASTContext hctx(comp.getRoot(), LookupLocation::max);
             ConstantValue hcv = tryEval557(hctx, *pinit);
             if (hcv && hcv.isInteger() && !hcv.integer().hasUnknown()) {

@@ -7075,6 +7075,66 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         break;
                     }
             if (noDataType9 && !bareFormalTsReached(sub)) {
+                // § tfSigningOnlyFormalTyped664 (r11u664,
+                // R11U664_TFSIGNING_OFF) — Surelog v1.96's definition compile
+                // types a formal written with a signing keyword and no data
+                // type (`input signed b;` in the body, `f(input signed b)`
+                // in the header, `input unsigned b;`): the io_decl's
+                // vpiTypedef is an unparented logic_typespec located at the
+                // keyword, vpiSigned for `signed`, whether or not anything
+                // calls the subroutine (procedural call, no call, a task, a
+                // module's function, a generate-for's process).  A bare
+                // formal (`input b;`) stays untyped, and a formal the
+                // evaluator reaches keeps the base's road (pairs
+                // tools/probe/r11u664repro CLAUSES, cases F; Surelog
+                // TfPortSignedImplicit).
+                // § tfSigningNoDirHeaderAbstains664v (v11u664,
+                // R11V664_NODIRFORMAL_OFF) — a HEADER formal whose own
+                // signing keyword stands without a direction keyword
+                // (`f(input logic a0, signed b)`, `f(signed b)`) is not typed
+                // at the keyword: golden gives it the previous formal's
+                // typespec (or none when the previous one has none, or it is
+                // first), so the law abstains there (pairs
+                // tests/probe/v11u664repro/cases/F: h33 `input signed b` /
+                // h19 `signed b`; h39 / h31 first in the list; residues
+                // under tools/probe/v11u664repro/cases/F).  A follower with
+                // no syntax of its own (`input signed b, c`) shares the
+                // leader's type syntax and keeps the law; a follower of a
+                // direction-less leader (`input logic a0, signed b, c`)
+                // abstains with it (h37).
+                bool noDirOwn664v = false;
+                if (fixOn(664, "R11V664_NODIRFORMAL_OFF"))
+                    if (argTsyn && argTsyn->parent &&
+                        argTsyn->parent->kind == syntax::SyntaxKind::FunctionPort) {
+                        auto& fp664 = argTsyn->parent->as<syntax::FunctionPortSyntax>();
+                        noDirOwn664v = !fp664.direction.valid();
+                        if (noDirOwn664v && argTsyn->kind == syntax::SyntaxKind::ImplicitType &&
+                            argTsyn->as<syntax::ImplicitTypeSyntax>().signing.valid())
+                            lawTrace(664, "§ tfSigningNoDirHeaderAbstains664v",
+                                     fullName + sep + std::string(arg->name));
+                    }
+                if (argTsyn && argTsyn->kind == syntax::SyntaxKind::ImplicitType &&
+                    argTsyn->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                    !noDirOwn664v && lawOn(664, "R11U664_TFSIGNING_OFF")) {
+                    auto sg664 = argTsyn->as<syntax::ImplicitTypeSyntax>().signing;
+                    lawTrace(664, "§ tfSigningOnlyFormalTyped664",
+                             fullName + sep + std::string(arg->name));
+                    // one object per declaration: `input signed b, c;`
+                    // lists one logic_typespec for both (cases F f10)
+                    auto*& lt664 =
+                        tfSigningTs664()[{(const void*)argTsyn, (const void*)ios}];
+                    if (!lt664) {
+                        lt664 = s.MakeLogic_typespec();
+                        setLoc(lt664, sg664.range());
+                        if (sg664.kind == parsing::TokenKind::SignedKeyword)
+                            lt664->VpiSigned(true);
+                    }
+                    auto* rt664 = s.MakeRef_typespec();
+                    rt664->VpiFullName(fullName + sep + std::string(arg->name));
+                    rt664->VpiParent(io);
+                    rt664->Actual_typespec(lt664);
+                    io->Typespec(rt664);
+                }
                 ios->push_back(io);
                 if (!classScope)
                     funcMap[arg] = io;
@@ -15123,6 +15183,106 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     lawTrace(497, "§ evalFuncLocalLitTs497", "keys " + std::to_string(keys.size()) +
                                                  " stamped " + std::to_string(n497) +
                                                  " folds " + std::to_string(nf497));
+}
+
+// § tfSigningUnreachedCopyRefErased664v (v11u664, R11V664_UNREACHTS_OFF) —
+// under --elabuhdm the elaborator copies a subroutine's io_decls (per
+// instance of a module's function in a generate-for of three, per call of a
+// class task, per import of a package function), and the base already leaves
+// those copies unreached; the reference § tfSigningOnlyFormalTyped664 writes
+// on a formal goes with each copy, so the file held unreached references
+// neither golden nor the base holds (tools/probe/v11u664repro/cases/F h25:
+// unreached 138 -> 150, twelve `ref_typespec ^io_decl`; F h28 5 -> 6; the
+// master's x06 34 -> 36).  Surelog saves with its garbage collection on:
+// golden's file holds nothing its walk misses.  After everything, before
+// the save: a ref_typespec no walk from the designs reaches, parented by an
+// io_decl whose typespec it is, whose actual is a logic_typespec the law
+// minted, leaves the file and the io_decl's typespec field; a minted
+// logic_typespec no walk reaches, without a parent, that no surviving
+// reference names leaves too.  Nothing reached is touched; the step
+// abstains whole when a kept object names an erased one or a walk from the
+// kept unreached objects meets one.  Default mode: the law's references are
+// all reached (nothing fires).
+void tfSigningLeftoverSweep664v(UHDM::Serializer& s, UHDM::design* d) {
+    auto& minted = tfSigningTs664();
+    if (!d || minted.empty() || !lawOn(664, "R11U664_TFSIGNING_OFF") ||
+        !fixOn(664, "R11V664_UNREACHTS_OFF")) {
+        minted.clear();
+        return;
+    }
+    std::unordered_set<const UHDM::any*> lts;
+    for (auto& kv : minted)
+        if (kv.second)
+            lts.insert(kv.second);
+    minted.clear();
+    UHDM::UhdmListener l;
+    l.listenDesign(d);
+    const auto& vis = l.getVisited();
+    std::unordered_set<const UHDM::any*> live;
+    for (auto& kv : s.AllObjects())
+        if (kv.first)
+            live.insert((const UHDM::any*)kv.first);
+    auto un = [&](const UHDM::any* o) { return o && live.count(o) && !vis.count(o); };
+    std::vector<std::pair<UHDM::io_decl*, UHDM::ref_typespec*>> refs;
+    for (auto* o : live) {
+        if (!un(o) || o->UhdmType() != UHDM::uhdmref_typespec)
+            continue;
+        auto* rt = (UHDM::ref_typespec*)o;
+        if (!rt->Actual_typespec() || !lts.count(rt->Actual_typespec()))
+            continue;
+        auto* par = (UHDM::any*)rt->VpiParent();
+        if (!par || par->UhdmType() != UHDM::uhdmio_decl ||
+            ((UHDM::io_decl*)par)->Typespec() != rt)
+            continue;
+        refs.push_back({(UHDM::io_decl*)par, rt});
+    }
+    if (refs.empty())
+        return;
+    std::unordered_set<const UHDM::any*> drop;
+    for (auto& pr : refs)
+        drop.insert(pr.second);
+    // the minted typespecs no walk reaches and no kept reference names
+    std::unordered_set<const UHDM::any*> named;
+    for (auto* o : live)
+        if (o->UhdmType() == UHDM::uhdmref_typespec && !drop.count(o))
+            if (auto* t = ((const UHDM::ref_typespec*)o)->Actual_typespec())
+                named.insert(t);
+    for (auto* t : lts)
+        if (un(t) && !named.count(t) && !t->VpiParent())
+            drop.insert(t);
+    // a kept object that names an erased one (parent, actual) keeps all
+    for (auto* o : live) {
+        if (drop.count(o))
+            continue;
+        bool bad = o->VpiParent() && drop.count(o->VpiParent());
+        if (o->UhdmType() == UHDM::uhdmref_typespec)
+            bad = bad || drop.count(((const UHDM::ref_typespec*)o)->Actual_typespec());
+        if (bad) {
+            lawTrace(664, "§ tfSigningUnreachedCopyRefErased664v",
+                     "abstain: a kept object names an erased one");
+            return;
+        }
+    }
+    for (auto& pr : refs)
+        pr.first->Typespec(nullptr);
+    UHDM::UhdmListener l2;
+    for (auto* o : live)
+        if (un(o) && !drop.count(o) && !l2.getVisited().count(o))
+            l2.listenAny(o);
+    for (auto* x : drop)
+        if (l2.getVisited().count(x)) {
+            for (auto& pr : refs)
+                pr.first->Typespec(pr.second);
+            lawTrace(664, "§ tfSigningUnreachedCopyRefErased664v",
+                     "abstain: a kept unreached object reaches an erased one");
+            return;
+        }
+    for (auto* o : drop) {
+        lawTrace(664, "§ tfSigningUnreachedCopyRefErased664v",
+                 std::string(UHDM::UhdmName(o->UhdmType())) + " " +
+                     std::string(o->VpiParent() ? o->VpiParent()->VpiName() : std::string_view()));
+        s.Erase(o);
+    }
 }
 
 } // namespace slang_uhdm

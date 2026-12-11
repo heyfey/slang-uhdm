@@ -1,0 +1,31 @@
+# Pass 664: clauses of each law (law | B pair or A abstention | clause | cases)
+topPortInitNoHighConn664 | B | a TOP module's port with an initializer has no vpiHighConn; a child instance's port with the same initializer keeps its connection as vpiHighConn | tests/probe/r11u664repro/cases/P/p01 | tests/probe/r11u664repro/cases/P/p07
+topPortInitNoHighConn664 | B | non-ANSI as ANSI | tests/probe/r11u664repro/cases/P/p01 | tests/probe/r11u664repro/cases/P/p02
+topPortInitNoHighConn664 | B | a literal as a user call (`output integer w = bar(4)`: the folded call's return typespec goes with it) | tests/probe/r11u664repro/cases/P/p01 | tests/probe/r11u664repro/cases/P/p05
+topPortInitNoHighConn664 | B | one declaration of several integer ports (`output integer x = 4, y = 42`) as ANSI ports of three kinds | tests/probe/r11u664repro/cases/P/p11 | tests/probe/r11u664repro/cases/P/p21
+topPortInitNoHighConn664 | B | a child in a generate-for of three as in a generate-if keeps its connection | tests/probe/r11u664repro/cases/P/p08 | tests/probe/r11u664repro/cases/P/p09
+topPortInitNoHighConn664 | B | an unconnected child port has none, as a connected one has its connection (both equal on the base) | tests/probe/r11u664repro/cases/P/p10 | tests/probe/r11u664repro/cases/P/p07
+topPortInitNoHighConn664 | A | a top port initialized and then read by a continuous assignment: golden also folds the read to the initial value (another rule; the HighConn half is the law's) | tools/probe/r11u664repro/cases/P/p06
+portInitAssignRhsLiteral664 | B | the synthesized initial's right side is the literal as written: a sized literal keeps width and base; an unsized one reads a 64-bit UINT as on the base | tests/probe/r11u664repro/cases/P/p03 | tests/probe/r11u664repro/cases/P/p01
+portInitAssignRhsLiteral664 | B | a decimal as a hex sized literal | tests/probe/r11u664repro/cases/P/p14 | tests/probe/r11u664repro/cases/P/p03
+portInitAssignRhsLiteral664 | B | a signed sized literal (its signed int_typespec) as a binary one | tests/probe/r11u664repro/cases/P/p15 | tests/probe/r11u664repro/cases/P/p16
+portInitAssignRhsLiteral664 | B | ANSI as non-ANSI | tests/probe/r11u664repro/cases/P/p04 | tests/probe/r11u664repro/cases/P/p03
+portInitAssignRhsLiteral664 | B | a one-bit logic port as two ports of one declaration (sized and unsized) | tests/probe/r11u664repro/cases/P/p13 | tests/probe/r11u664repro/cases/P/p20
+portInitAssignRhsLiteral664 | B | a child instance as the top | tests/probe/r11u664repro/cases/P/p17 | tests/probe/r11u664repro/cases/P/p03
+portInitAssignRhsLiteral664 | B | a child in a generate-for of three as in a generate-if | tests/probe/r11u664repro/cases/P/p18 | tests/probe/r11u664repro/cases/P/p19
+tfSigningOnlyFormalTyped664 | B | a formal written with only a signing keyword is typed at the keyword; a bare formal stays untyped | tests/probe/r11u664repro/cases/F/f02 | tests/probe/r11u664repro/cases/F/f03
+tfSigningOnlyFormalTyped664 | B | `signed` gives vpiSigned, `unsigned` none | tests/probe/r11u664repro/cases/F/f02 | tests/probe/r11u664repro/cases/F/f04
+tfSigningOnlyFormalTyped664 | B | (verifier) the evaluator's reach is NOT a boundary of golden: an unreached and a reached signing-only formal are typed alike at the keyword; the law writes the unreached side, where the base dropped the type, the base's evaluator road already writes the reached side (v11u664 README) | tests/probe/r11u664repro/cases/F/f05 | tests/probe/r11u664repro/cases/F/f06
+tfSigningOnlyFormalTyped664 | B | an ANSI header formal as a body declaration | tests/probe/r11u664repro/cases/F/f01 | tests/probe/r11u664repro/cases/F/f02
+tfSigningOnlyFormalTyped664 | B | a task as a module's function | tests/probe/r11u664repro/cases/F/f07 | tests/probe/r11u664repro/cases/F/f08
+tfSigningOnlyFormalTyped664 | B | called from a generate-for of three as from the module | tests/probe/r11u664repro/cases/F/f11 | tests/probe/r11u664repro/cases/F/f08
+tfSigningOnlyFormalTyped664 | B | two declarators of one declaration share one typespec; a formal with a range beside it keeps its own | tests/probe/r11u664repro/cases/F/f10 | tests/probe/r11u664repro/cases/F/f09
+tfSigningOnlyFormalTyped664 | B | a module's non-ANSI `input signed b;` port is not a formal (untouched, equal on the base) | tests/probe/r11u664repro/cases/F/f12 | tests/probe/r11u664repro/cases/F/f02
+ansiNoDirNetPortTyped664 | B | a direction-less ANSI net port is typed like a directed one | tests/probe/r11u664repro/cases/A/a06 | tests/probe/r11u664repro/cases/A/a14
+ansiNoDirNetPortTyped664 | B | leading the list as with a direction (the directed control) | tests/probe/r11u664repro/cases/A/a01 | tests/probe/r11u664repro/cases/A/a13
+ansiNoDirNetPortTyped664 | B | after a direction-less port as after a directed one | tests/probe/r11u664repro/cases/A/a02 | tests/probe/r11u664repro/cases/A/a03
+ansiNoDirNetPortTyped664 | B | a bare follower, leading and after a directed port | tests/probe/r11u664repro/cases/A/a04 | tests/probe/r11u664repro/cases/A/a05
+ansiNoDirNetPortTyped664 | B | `tri` as `wire` | tests/probe/r11u664repro/cases/A/a08 | tests/probe/r11u664repro/cases/A/a06
+ansiNoDirNetPortTyped664 | B | signed, leading as after a directed signed port | tests/probe/r11u664repro/cases/A/a09 | tests/probe/r11u664repro/cases/A/a12
+ansiNoDirNetPortTyped664 | B | a child instantiated twice and in a generate-for of three, as a child in a generate-if | tests/probe/r11u664repro/cases/A/a07 | tests/probe/r11u664repro/cases/A/a11
+ansiNoDirNetPortTyped664 | A | `wire logic [3:0] y` with no direction: golden elaborates a logic_var (another rule); the typing half moves toward golden | tools/probe/r11u664repro/cases/A/a10
