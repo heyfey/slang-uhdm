@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4424. Cases in the gate: 51645, tied to one law 50384, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3728;
+Laws with a commit on this branch: 3732;
 laws with cases in the gate: 3301.
 
 ## 1. Laws
@@ -14225,7 +14225,7 @@ laws with cases in the gate: 3301.
 - cases in the evidence (tools/probe/): r11u115repro/grid/c3/b07_typedef_ius/dut.sv? r11u115repro/grid/c3/c03_mod_ref/dut.sv? r11u115repro/grid/c3/c06_genif_ternary/dut.sv? r11u115repro/grid/c3/c13_genif_comb/dut.sv? r11u115repro/grid/c3/c16_mod_comb/dut.sv? r11u115repro/grid/c3/c18_genif_inop/dut.sv? r11u115repro/grid/c3/c25_genfor_ternary_gvcast/dut.sv? r11u115repro/grid/c3/c27_genfor_ternary_plain/dut.sv? r11u115repro/grid/c3/t04_paren/dut.sv? r11u115repro/grid/c3/t09_outer_gen_lptype/dut.sv? r11u115repro/grid/i/e15_elem_mpexpr_named/dut.sv? r11u115repro/grid/i/s06_anc_A/dut.sv? r11u115repro/grid/i/s10_recv_D/dut.sv? r11u115repro/grid/i/s16_recv_A_str/dut.sv? r11u115repro/grid/i/w04_arr_pl_named/dut.sv? r11u115repro/grid/i/w05_arr_pl_pos/dut.sv? r11u115repro/grid/r/f/p11_ufcall/dut.sv? r11u115repro/grid/r/i/p11_ufcall/dut.sv? r11u115repro/grid/r/k/k03_untyped_p01_ibex/dut.sv? r11u115repro/grid/r/k/k03_untyped_p02_replcat/dut.sv? r11u115repro/grid/r/k/k03_untyped_p09_add/dut.sv? r11u115repro/grid/r/k/k05_qual_p01_ibex/dut.sv? r11u115repro/grid/r/k/k05_qual_p02_replcat/dut.sv? r11u115repro/grid/r/k/k05_qual_p09_add/dut.sv? r11u115repro/grid/r/m/p11_ufcall/dut.sv? r11u115repro/grid/r/mk/k03_untyped_p02_replcat/dut.sv? r11u115repro/grid/r/mk/k03_untyped_p09_add/dut.sv? r11u115repro/grid/r/v/v05_comb_ctl/dut.sv? r11u115repro/grid/r/v/v06_genfor_untyped/dut.sv? r11u115repro/grid/r/v/v07_genfor_qual/dut.sv? r11u115repro/grid/r/v/v13_genfor_lhs_ctl/dut.sv? r11u115repro/grid/r/v/v14_mod_lhs/dut.sv? v11u115repro/grid/f1/a02_gf_unsigned/dut.sv? v11u115repro/grid/f1/a03_gf_bits/dut.sv? v11u115repro/grid/f1/a05_gf_clog2x/dut.sv? v11u115repro/grid/f1/a08_gf_qual_sys/dut.sv? v11u115repro/grid/f1/a14_gf_nda/dut.sv? v11u115repro/grid/f1/a19_gf_signed_S/dut.sv? v11u115repro/grid/f1/a22_gf_bits_L/dut.sv? v11u115repro/grid/f1/a23_gf_size_q/dut.sv? v11u115repro/grid/f1/a24_gf_delay/dut.sv? v11u115repro/grid/f1/a25_gf_strength/dut.sv? v11u115repro/grid/f1/a27_iface_genfor/dut.sv? v11u115repro/grid/f1/a28_two_params/dut.sv? v11u115repro/grid/f1/a29_genfor_lhs_op_idx/dut.sv? v11u115repro/grid/f1/v01_gf_vs_lhs/dut.sv? v11u115repro/grid/f1/v02_ms_vs_lhs/dut.sv? v11u115repro/grid/f2/p01_sizedlit/dut.sv? v11u115repro/grid/f2/p02_recv_wide/dut.sv? v11u115repro/grid/f2/p03_clog_recvB/dut.sv? v11u115repro/grid/f2/p09_multi_pl_recvA/dut.sv? v11u115repro/grid/f2/p11_recv_D_lit/dut.sv? v11u115repro/grid/f2/p12_recv_unsigned/dut.sv? v11u115repro/grid/f2/p14_untyped_recv_lit/dut.sv? v11u115repro/grid/f2/p15_recv_hex8/dut.sv? v11u115repro/grid/f2/p16_recv_hex_unsized/dut.sv? v11u115repro/grid/f2/p17_recv_B_hex_single/dut.sv? v11u115repro/grid/f2/p18_recv_wide101/dut.sv? v11u115repro/grid/f2/p19_recv_wide300_b8/dut.sv? v11u115repro/grid/f2/p21_recv_ov_hex/dut.sv? v11u115repro/grid/f2b/q05_multi_oos/dut.sv? v11u115repro/grid/f3/c06_genif_sys_underop/dut.sv? v11u115repro/grid/f3/o01_outer_for_lptype/dut.sv? v11u115repro/grid/f3/o02_outer_if_inner_for/dut.sv? v11u115repro/grid/f3/o03_three_level/dut.sv? v11u115repro/grid/f3/o04_same_block_ctl/dut.sv? v11u115repro/grid/f3/o05_outer_typedef/dut.sv? v11u115repro/grid/f3/o06_outer_lptype_underop/dut.sv?
 
 ### `genIfLevelKept678`
-- commits: none on this branch
+- commits: a7983cbf7
 - pass: r11u678repro (verified by v11u678repro)
 - switches: R11U678_GENLEVELKEPT_OFF R11V678_NESTPARAM_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -21103,7 +21103,7 @@ laws with cases in the gate: 3301.
 - cases in the evidence (tools/probe/): v11u484repro/cases/VL/vl11/dut.sv
 
 ### `modAliasStructNetBindsBase678`
-- commits: none on this branch
+- commits: a7983cbf7
 - pass: r11u678repro (verified by v11u678repro)
 - switches: R11U678_ALIASNETBASE_OFF R11V678_NESTPARAM_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -29114,7 +29114,7 @@ laws with cases in the gate: 3301.
 - cases in the evidence (tools/probe/): r11u600repro/cases/GM/gm05_name_matches_def/dut.sv? r11u600repro/cases/GM/gm06_program/dut.sv? r11u600repro/cases/MS/ms13_struct_hdr/dut.sv? r11u600repro/cases/MS/ms17_program_owner/dut.sv? r11u600repro/cases/PV/pv18_typed_two_ov_gen/dut.sv? r11u600repro/cases/PV/pv19_typed_one_ov_gen/dut.sv? r11u600repro/cases/PV/pv20_typed_two_ov_struct_param/dut.sv? r11u600repro/cases/PV/pv21_typed_two_ov_tdthrough/dut.sv? v11u600repro/cases/L1/h01_output/dut.sv? v11u600repro/cases/L1/h03_ref/dut.sv? v11u600repro/cases/L1/h06_bit/dut.sv? v11u600repro/cases/L1/h07_int/dut.sv? v11u600repro/cases/L1/h08_enum/dut.sv? v11u600repro/cases/L1/h09_unpacked/dut.sv? v11u600repro/cases/L1/h10_struct_local/dut.sv? v11u600repro/cases/L1/h22_star_conn/dut.sv? v11u600repro/cases/L1/h28_hdr_default_val/dut.sv? v11u600repro/cases/L1/h30_iface_owner/dut.sv? v11u600repro/cases/L2/q05_derived_lp_bits/dut.sv? v11u600repro/cases/L2/q07_type_param/dut.sv? v11u600repro/cases/L2/q08_no_default/dut.sv? v11u600repro/cases/L2/q11_mp_implicit_named/dut.sv? v11u600repro/cases/L2/q17_two_params_by_pos/dut.sv? v11u600repro/cases/L2/q18_iface_hdr_port_param/dut.sv? v11u600repro/cases/L2/q21_unpacked_single/dut.sv? v11u600repro/cases/L2/q22_hdr_param_single/dut.sv? v11u600repro/cases/L2/q23_derived_single/dut.sv? v11u600repro/cases/L3/k05_pass_mp_plain/dut.sv? v11u600repro/cases/L3/k06_gen_inst/dut.sv? v11u600repro/cases/L3/k07_arr_elem/dut.sv? v11u600repro/cases/L3/k08_iface_owner/dut.sv? v11u600repro/cases/L3/k09_name_uninst_iface/dut.sv? v11u600repro/cases/L3/k10_name_module/dut.sv? v11u600repro/cases/L3/k12_name_uninst_iface_plain/dut.sv? v11u600repro/cases/L3/k18_iface_owner_plain/dut.sv? v11u600repro/cases/landing/x01_three_laws/dut.sv? v11u600repro/cases/landing/x02_typed_two_ov_hdr/dut.sv? v11u600repro/cases/landing/x03_modports_one_statement/dut.sv? v11u600repro/cases/landing/x04_two_hdr_net_var/dut.sv? v11u600repro/cases/landing/x05_two_ports_two_insts/dut.sv? v11u600repro/cases/landing/x06_instance_array_owner/dut.sv? v11u600repro/cases/landing/x07_genfor_override/dut.sv? v11u600repro/cases/landing/x08_always_reads_hdr/dut.sv? v11u600repro/cases/landing/x09_param_through_port/dut.sv? v11u600repro/cases/landing/x10_vec_hdr_three_mp/dut.sv? v11u600repro/cases/landing/x11_generic_mp_twice/dut.sv? v11u600repro/cases/landing/x12_generic_plain_two_ov/dut.sv? v11u600repro/cases/landing/x13_named_mp_conn_two_ov/dut.sv? v11u600repro/cases/landing/x14_positional_two_ov/dut.sv? v11u600repro/cases/landing/x15_two_iface_types/dut.sv? v11u600repro/cases/landing/x16_one_mp_names_hdr/dut.sv? v11u600repro/cases/landing/x17_inout_wire_two_ov/dut.sv? v11u600repro/cases/landing/x18_hdr_once_body_twice/dut.sv? v11u600repro/cases/landing/x19_pass_through_one_ov/dut.sv? v11u600repro/cases/landing/x20_pass_through_two_ov/dut.sv? v11u600repro/cases/landing/x21_defparam_and_direct/dut.sv? v11u600repro/cases/landing/x22_derived_localparam/dut.sv? v11u600repro/cases/landing/x23_clocking_block/dut.sv? v11u600repro/cases/landing/x24_import_function/dut.sv?
 
 ### `pvIfacePortNestedView678`
-- commits: none on this branch
+- commits: a7983cbf7
 - pass: r11u678repro (verified by v11u678repro)
 - switches: R11U678_PVIFACEPORT_OFF R11V678_NESTPARAM_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -29140,7 +29140,7 @@ laws with cases in the gate: 3301.
 - cases in the evidence (tools/probe/): none
 
 ### `pvNestedViewParamAbstain678v`
-- commits: none on this branch
+- commits: a7983cbf7
 - pass: - (verified by v11u678repro)
 - switches: R11V678_NESTPARAM_OFF
 - source: src/ModuleEmit.cpp(1)
