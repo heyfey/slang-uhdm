@@ -25637,6 +25637,17 @@ r11u666repro/cases/V/v14_twice,EQUAL,,equal
 r11u666repro/cases/V/v15_blk_var_logic_signed_dims,EQUAL,,equal
 r11u666repro/cases/V/v16_blk_var_two_dims,EQUAL,,equal
 r11u666repro/cases/V/v17_blk_var_dims_init,EQUAL,,equal
+r11u669repro/cases/gc/c01,EQUAL,,equal
+r11u669repro/cases/gc/c02,EQUAL,,equal
+r11u669repro/cases/gc/c03,EQUAL,,equal
+r11u669repro/cases/gc/c04,EQUAL,,equal
+r11u669repro/cases/gc/c05,EQUAL,,equal
+r11u669repro/cases/gc/c06,EQUAL,,equal
+r11u669repro/cases/gc/c07,EQUAL,,equal
+r11u669repro/cases/gc/c08,EQUAL,,equal
+r11u669repro/cases/gc/c09,EQUAL,,equal
+r11u669repro/cases/gc/c10,EQUAL,,equal
+r11u669repro/cases/gc/c11,EQUAL,,equal
 r11u69repro/grid/g10_lhsbind,EQUAL,,equal
 r11u69repro/grid/g11_iface,EQUAL,,equal
 r11u69repro/grid/g1_genkind,EQUAL,,equal

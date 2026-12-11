@@ -319,6 +319,16 @@ static int realMain(int argc, char** argv) {
                        "Deprecated no-op: builtins are emitted by default; use --nobuiltin "
                        "to suppress them");
 
+    // Surelog's -nogc / -gc (§ saveCollectsUnreached669 at the save).
+    std::optional<bool> noGc;
+    std::optional<bool> gcAlias;
+    driver.cmdLine.add("--nogc", noGc,
+                       "Keep the objects no walk from the designs reaches, as Surelog -nogc "
+                       "does (default is to collect them, as Surelog does)");
+    driver.cmdLine.add("--gc", gcAlias,
+                       "Collect the objects no walk from the designs reaches (the default, "
+                       "as Surelog -gc)");
+
     // Surelog's blackboxing flags, repeatable exactly as Surelog's are
     // (`-bb_mod a -bb_mod b`). slang's registry requires a `--` prefix for a
     // multi-character name, but its PARSER strips leading dashes before the
@@ -1433,12 +1443,23 @@ static int realMain(int argc, char** argv) {
         return 3;
 
     UHDM::Serializer serializer;
-    // Kept off so stale compile artifacts (e.g. abandoned pattern
-    // first-compiles) survive into the database, as they do in the reference
-    // shape. Surelog's own default is GC ON (CommandLineParser m_gc(true)), but
-    // GC makes no measurable difference to its output and no corpus test passes
-    // -gc/-nogc, so this is a difference in reason rather than in result.
-    serializer.SetGCEnabled(false);
+    // § saveCollectsUnreached669 — Surelog saves through UHDM's
+    // Serializer::Save with the garbage collection on (CommandLineParser
+    // m_gc(true); UhdmWriter passes it to SetGCEnabled; only -nogc turns it
+    // off, and no corpus test passes it): before the write, every object a
+    // UhdmListener walk from the designs does not reach is erased. So golden
+    // holds no such object, folded or elaborated, while the elaborator and
+    // the compile leave some behind in both tools (Surelog with -nogc on the
+    // case gc/c01: 190 of 419 objects elaborated, 49 of 203 folded). The same
+    // collection runs here. The walk visits the parent of every object it
+    // reaches, so nothing kept refers to an erased object. Neither comparator
+    // reads an unreached object, so no verdict moves: measured on 228 cells
+    // in both modes (tools/probe/r11u669repro/README.md) and by the full
+    // gate. Before this law the collection was off (a choice of the
+    // first passes) and each pass removed its own leftovers by hand.
+    // `--nogc` turns the collection off as Surelog's -nogc does (`--gc`, the
+    // default, is accepted for Surelog's other spelling and changes nothing).
+    serializer.SetGCEnabled(slang_uhdm::lawOn(669, "R11U669_SAVEGC_OFF") && noGc != true);
     slang_uhdm::UhdmExporter exporter(*compilation, serializer);
     if (emitBuiltins)
         exporter.enableBuiltins(builtinPath);

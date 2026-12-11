@@ -246,6 +246,19 @@ as not equal: an open row, counted in every report. A release has none
 judge any commit from a fresh clone, on any machine, with nothing but the
 repository; a matrix in convergence is a `dev/` branch and says so.
 
+### 2.11 Equal is judged with the garbage collection on
+
+Surelog saves through UHDM's serializer with its garbage collection on
+(the default; `-nogc` turns it off): every object that a listener walk
+from the designs does not reach is erased before the write. slang-uhdm
+does the same since pass 669 (`--nogc` opts out). A test is equal when
+golden and ours are equal as both tools write them by default. What a
+file holds only with the collection off is not part of the target and
+is not measured: the two tools leave different leftovers behind (their
+compilers differ), and no consumer walks to them. Decided by the user
+on 2026-12-11, after five passes had been sent back for unreached
+objects that only existed because our save did not collect them.
+
 ## 3. Status
 
 ### 3.1 Landed

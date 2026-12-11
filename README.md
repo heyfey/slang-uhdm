@@ -54,8 +54,8 @@ Compatibility matrix below.
 | uhdm2rtlil | 1699 | 1591 | 1480 | 93.0% |
 | sv-tests | 2346 | 1959 | 1789 | 91.3% |
 | uhdm2rtlil downstream synthesis | 1699 | 1595 | 1574 | 98.7% |
-| probe cases, `uhdm-cmp` | 49865 | 49865 | 49231 | 98.7% |
-| probe cases, strict | 49865 | 49865 | 46917 | 94.1% |
+| probe cases, `uhdm-cmp` | 49876 | 49876 | 49242 | 98.7% |
+| probe cases, strict | 49876 | 49876 | 46928 | 94.1% |
 
 Counts of the default mode, measured at the commit that recorded the
 baselines of this pin set. The strict comparator compares the object every
@@ -85,7 +85,9 @@ Not claimed:
     build/slang-uhdm -f design.f -o design.uhdm
 
 Database options beyond slang's: `--elabuhdm` (Surelog's `-elabuhdm`),
-`--nobuiltin`, `--sverilog`, `--single-unit`.
+`--nobuiltin`, `--sverilog`, `--single-unit`, `--nogc` (Surelog's `-nogc`:
+keep the objects nothing reaches; by default they are collected before the
+save, as Surelog does).
 
 To reproduce the verification: `make -C third_party/Surelog release`,
 `(cd third_party/uhdm2rtlil && make)` (both take `CPU_CORES=<N>`),
