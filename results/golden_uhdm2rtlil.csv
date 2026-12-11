@@ -203,8 +203,8 @@ BindModuleWithInputPortsInGenScope,default,CMP_EQUAL,,,equal
 BindModuleWithInputPortsInGenScope,testflags,CMP_EQUAL,,,equal
 BindModuleWithOutputPorts,default,CMP_EQUAL,,,equal
 BindModuleWithOutputPorts,testflags,CMP_EQUAL,,,equal
-bit_typed_memory_genscope,default,CMP_NOTEQUAL,decompile:,,
-bit_typed_memory_genscope,testflags,CMP_NOTEQUAL,decompile:,,
+bit_typed_memory_genscope,default,CMP_EQUAL,,,equal
+bit_typed_memory_genscope,testflags,CMP_EQUAL,,,equal
 bits_anon_struct,default,CMP_EQUAL,,,equal
 bits_anon_struct,testflags,CMP_EQUAL,,,equal
 bits_cfg_struct,default,CMP_EQUAL,,,equal
@@ -1137,8 +1137,8 @@ gate_terminal_vector_lsb,default,CMP_EQUAL,,,equal
 gate_terminal_vector_lsb,testflags,CMP_EQUAL,,,equal
 gen_enum_const_parent_shadow,default,CMP_EQUAL,,,equal
 gen_enum_const_parent_shadow,testflags,CMP_EQUAL,,,equal
-gen_region_bare_always,default,CMP_NOTEQUAL,decompile:,,
-gen_region_bare_always,testflags,CMP_NOTEQUAL,decompile:,,
+gen_region_bare_always,default,CMP_EQUAL,,,equal
+gen_region_bare_always,testflags,CMP_EQUAL,,,equal
 gen_scope_iface_member_clk_actual,default,CMP_EQUAL,,,equal
 gen_scope_iface_member_clk_actual,testflags,CMP_EQUAL,,,equal
 gen_scope_numports,default,CMP_EQUAL,,,equal
@@ -1277,8 +1277,8 @@ genscope_two_procs_same_reg,default,CMP_EQUAL,,,equal
 genscope_two_procs_same_reg,testflags,CMP_EQUAL,,,equal
 genscope_unpacked_array_dyn_write,default,CMP_EQUAL,,,equal
 genscope_unpacked_array_dyn_write,testflags,CMP_EQUAL,,,equal
-genscope_unpacked_array_inst_driven_dynread,default,CMP_NOTEQUAL,decompile:,,
-genscope_unpacked_array_inst_driven_dynread,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_unpacked_array_inst_driven_dynread,default,CMP_EQUAL,,,equal
+genscope_unpacked_array_inst_driven_dynread,testflags,CMP_EQUAL,,,equal
 genscope_unpacked_array_per_elem_ff,default,CMP_EQUAL,,,equal
 genscope_unpacked_array_per_elem_ff,testflags,CMP_EQUAL,,,equal
 genscope_whole_array_nba,default,CMP_EQUAL,,,equal
@@ -1305,8 +1305,8 @@ genvar_param_slice_by_struct_array_member,default,CMP_NOTEQUAL,decompile:,,
 genvar_param_slice_by_struct_array_member,testflags,CMP_NOTEQUAL,decompile:,,
 genvar_pow_index,default,CMP_EQUAL,,,equal
 genvar_pow_index,testflags,CMP_EQUAL,,,equal
-genvar_shadows_child_port,default,CMP_NOTEQUAL,decompile:,,
-genvar_shadows_child_port,testflags,CMP_NOTEQUAL,decompile:,,
+genvar_shadows_child_port,default,CMP_EQUAL,,,equal
+genvar_shadows_child_port,testflags,CMP_EQUAL,,,equal
 GetC,default,CMP_EQUAL,,,equal
 GetC,testflags,CMP_EQUAL,,,equal
 gpr_genscope_repro,default,CMP_EQUAL,,,equal

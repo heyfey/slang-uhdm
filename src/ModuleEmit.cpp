@@ -13442,6 +13442,54 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                 break;
             }
         if (inGenRegion) {
+            // § regionItemBlockNotLifted668 (r11u668, R11U668_REGIONBLOCK_OFF;
+            // grid tools/probe/r11u668repro/cases/R, cases
+            // tests/probe/r11u668repro/cases/R) — a process written directly
+            // in a `generate ... endgenerate` region is appended to the
+            // definition's process list only when its item holds NO
+            // `begin ... end` and NO `fork ... join` block anywhere inside.
+            // DesignElaboration::elaborateInstance_ walks the region's
+            // generate items (DesignElaboration.cpp:1028-1061): an item where
+            // sl_collect_all finds one of its `types` (paSeq_block,
+            // paPar_block, a generate construct, an instantiation) is pushed
+            // as a sub-instance, and only an item with none is compiled into
+            // the definition (setGenBlockId + FunctorCompileModule).  The
+            // process then stays only under gen_region -> begin.  Golden
+            // pairs: r03/r04 (begin vs single statement), r05/r06 (fork vs
+            // single), r07/r08 (a begin nested in an if arm), r13/r12 (in a
+            // case arm), r15/r16 (a for body), r09 (named begin), r01/r02
+            // (beside a generate-for), r10/r11 (instantiated twice), r14
+            // (instantiated in a generate-for of three).
+            // § regionBlockProgramAbstains668v (v11u668,
+            // R11V668_REGIONPROGRAM_OFF; grid tools/probe/v11u668repro/cases/R)
+            // — a PROGRAM's generate region keeps its block-holding process
+            // in the definition: golden ra11 (a program, `initial begin`)
+            // against ra11m (the same text in a module, not listed); the
+            // law listed nothing there and lost the process.
+            bool prog668v = inst.getDefinition().definitionKind ==
+                                slang::ast::DefinitionKind::Program &&
+                            fixOn(668, "R11V668_REGIONPROGRAM_OFF");
+            if (!prog668v && lawOn(668, "R11U668_REGIONBLOCK_OFF")) {
+                bool blk668 = false;
+                std::function<void(const syntax::SyntaxNode*)> scan668 =
+                    [&](const syntax::SyntaxNode* n) {
+                        if (!n || blk668)
+                            return;
+                        if (n->kind == syntax::SyntaxKind::SequentialBlockStatement ||
+                            n->kind == syntax::SyntaxKind::ParallelBlockStatement) {
+                            blk668 = true;
+                            return;
+                        }
+                        for (size_t i = 0; i < n->getChildCount(); i++)
+                            scan668(n->childNode(i));
+                    };
+                scan668(pb.getSyntax());
+                if (blk668) {
+                    lawTrace(668, "§ regionItemBlockNotLifted668",
+                             prefix + " " + std::to_string(pb.location.offset()));
+                    continue;
+                }
+            }
             regionPbs.push_back(&pb);
             continue;
         }
@@ -29778,6 +29826,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         ~ElabConnGuard21() { f = saved; }
                     } elabConnGuard21(elabConnEmit21);
+                    // § connSelConstParentAbstains668v — the same window's
+                    // whole actual, for the select fold's parent test.
+                    struct ConnRootGuard668v {
+                        const Expression* saved;
+                        explicit ConnRootGuard668v(const Expression* e)
+                            : saved(connRoot668v()) {
+                            connRoot668v() = e;
+                        }
+                        ~ConnRootGuard668v() { connRoot668v() = saved; }
+                    } connRootGuard668v(expr);
                     // § connBindInstKeepsRef84v — the SAME guard's
                     // bind half.  `InstanceFlags::FromBind` is set on the
                     // instance created by a `bind` directive and on no other;
@@ -80978,7 +81036,64 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         // ELEMENT logic_typespec first — Surelog compiles the
                         // element type before the array wrapper, and the
                         // weakly-referenced tail keeps arena order.
-                        auto* lts3 = s.MakeLogic_typespec();
+                        // § defGenArrElemKeywordKind668 (r11u668,
+                        // R11U668_DEFGENELEMKIND_OFF; grid
+                        // tools/probe/r11u668repro/cases/M) — the element
+                        // typespec and the vpiReg variable of this
+                        // statement follow the element's built-in KEYWORD,
+                        // not `logic` always: `bit` writes bit_typespec
+                        // (with the packed ranges, as logic) and bit_var;
+                        // byte / shortint / int / longint / integer write
+                        // their own typespec and var kind (golden m01-m02,
+                        // m06, m07-m11, m13, m17-m20).  The typespec carries
+                        // vpiSigned when the element is signed (an integer
+                        // keyword without `unsigned`, or a `signed`
+                        // keyword: m07-m11 against m12, m13/m14 against
+                        // m21/m22); the var carries vpiSigned only for an
+                        // integer keyword without `unsigned` (m07-m11
+                        // against m12, m13).  Abstains: `time` (m15, golden
+                        // also differs in the elaborated scope there).
+                        // Surelog compiles the element type through
+                        // CompileHelper::compileTypespec on the declaration's
+                        // data type, which keys on the keyword.
+                        int ek668 = 0;  // 0: logic (the base's arm)
+                        bool sgnTs668 = false, sgnVar668 = false;
+                        if (lawOn(668, "R11U668_DEFGENELEMKIND_OFF")) {
+                            switch (dd.type->kind) {
+                            case syntax::SyntaxKind::BitType: ek668 = 1; break;
+                            case syntax::SyntaxKind::ByteType: ek668 = 2; break;
+                            case syntax::SyntaxKind::ShortIntType: ek668 = 3; break;
+                            case syntax::SyntaxKind::IntType: ek668 = 4; break;
+                            case syntax::SyntaxKind::LongIntType: ek668 = 5; break;
+                            case syntax::SyntaxKind::IntegerType: ek668 = 6; break;
+                            default: break;
+                            }
+                            if (auto* its668 =
+                                    dd.type->as_if<syntax::IntegerTypeSyntax>()) {
+                                auto sk668 = its668->signing.kind;
+                                if (ek668 >= 2) {
+                                    sgnVar668 = sk668 !=
+                                                slang::parsing::TokenKind::UnsignedKeyword;
+                                    sgnTs668 = sgnVar668;
+                                } else if (sk668 ==
+                                           slang::parsing::TokenKind::SignedKeyword) {
+                                    sgnTs668 = true;
+                                }
+                            }
+                            lawTrace(668, "§ defGenArrElemKeywordKind668",
+                                     vname + " " + std::to_string(ek668) +
+                                         (sgnTs668 ? " s" : ""));
+                        }
+                        UHDM::typespec* lts3 = nullptr;
+                        switch (ek668) {
+                        case 1: lts3 = s.MakeBit_typespec(); break;
+                        case 2: lts3 = s.MakeByte_typespec(); break;
+                        case 3: lts3 = s.MakeShort_int_typespec(); break;
+                        case 4: lts3 = s.MakeInt_typespec(); break;
+                        case 5: lts3 = s.MakeLong_int_typespec(); break;
+                        case 6: lts3 = s.MakeInteger_typespec(); break;
+                        default: lts3 = s.MakeLogic_typespec(); break;
+                        }
                         setLoc(lts3, dd.type->sourceRange());
                         // `reg` is a RegType, not a LogicType — same
                         // IntegerTypeSyntax, same logic_typespec, and its
@@ -80986,7 +81101,8 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         // type (BasicOh oh_memory_dp `reg [N-1:0] ram
                         // [0:DEPTH-1]`, whose element ts came out rangeless).
                         if (dd.type->kind == syntax::SyntaxKind::LogicType ||
-                            dd.type->kind == syntax::SyntaxKind::RegType) {
+                            dd.type->kind == syntax::SyntaxKind::RegType ||
+                            ek668 == 1) {
                             auto& its4 = dd.type->as<syntax::IntegerTypeSyntax>();
                             auto* prv3 = s.MakeRangeVec();
                             for (auto* dim : its4.dimensions) {
@@ -81013,8 +81129,23 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                     r5->Right_expr((UHDM::expr*)re);
                                 prv3->push_back(r5);
                             }
-                            if (!prv3->empty())
-                                lts3->Ranges(prv3);
+                            if (!prv3->empty()) {
+                                if (ek668 == 1)
+                                    ((UHDM::bit_typespec*)lts3)->Ranges(prv3);
+                                else
+                                    ((UHDM::logic_typespec*)lts3)->Ranges(prv3);
+                            }
+                        }
+                        if (sgnTs668) {
+                            switch (ek668) {
+                            case 1: ((UHDM::bit_typespec*)lts3)->VpiSigned(true); break;
+                            case 2: ((UHDM::byte_typespec*)lts3)->VpiSigned(true); break;
+                            case 3: ((UHDM::short_int_typespec*)lts3)->VpiSigned(true); break;
+                            case 4: ((UHDM::int_typespec*)lts3)->VpiSigned(true); break;
+                            case 5: ((UHDM::long_int_typespec*)lts3)->VpiSigned(true); break;
+                            case 6: ((UHDM::integer_typespec*)lts3)->VpiSigned(true); break;
+                            default: ((UHDM::logic_typespec*)lts3)->VpiSigned(true); break;
+                            }
                         }
                         auto* ats3 = s.MakeArray_typespec();
                         // § genSyntaxSizeDim — a SIZE-form unpacked dim `[N]`
@@ -81117,7 +81248,18 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         rta3->VpiParent(av3);
                         rta3->Actual_typespec(ats3);
                         av3->Typespec(rta3);
-                        auto* lv3 = s.MakeLogic_var();
+                        UHDM::variables* lv3 = nullptr;
+                        switch (ek668) {  // § defGenArrElemKeywordKind668
+                        case 1: lv3 = s.MakeBit_var(); break;
+                        case 2: lv3 = s.MakeByte_var(); break;
+                        case 3: lv3 = s.MakeShort_int_var(); break;
+                        case 4: lv3 = s.MakeInt_var(); break;
+                        case 5: lv3 = s.MakeLong_int_var(); break;
+                        case 6: lv3 = s.MakeInteger_var(); break;
+                        default: lv3 = s.MakeLogic_var(); break;
+                        }
+                        if (sgnVar668)
+                            lv3->VpiSigned(true);
                         lv3->VpiFullName(branchPrefix + "." + vname);
                         lv3->VpiParent(av3);
                         setLoc(lv3, nameSpan(dcl->name.location(), vname));

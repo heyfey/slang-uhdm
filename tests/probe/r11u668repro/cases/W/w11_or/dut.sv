@@ -1,0 +1,8 @@
+module sub #(parameter int N = 2) (input logic [N-1:0] a, output logic y);
+  assign y = ^a;
+endmodule
+module top (input logic [7:0] a, output logic [2:0] y);
+  for (genvar i = 1; i < 3; i++) begin : g
+    sub #(.N(i | 1)) u (.a(a[i +: (i | 1)]), .y(y[i]));
+  end
+endmodule

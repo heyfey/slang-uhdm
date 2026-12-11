@@ -2426,4 +2426,14 @@ inline std::map<std::pair<const void*, const void*>, std::string>& leakDef666v()
     return v;
 }
 
+// ---------------------------------------------------------------- pass 668
+// § connSelConstParentAbstains668v (v11u668, R11V668_CONNSELPARENT_OFF) —
+// the whole actual of the ELABORATED child port connection being emitted
+// (ModuleEmit.cpp, set with § elabConnEmit21; null outside one).
+// § connParamSelFoldBin668 finds the select's parent expression in it.
+inline const slang::ast::Expression*& connRoot668v() {
+    static const slang::ast::Expression* e = nullptr;
+    return e;
+}
+
 }  // namespace slang_uhdm

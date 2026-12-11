@@ -1,0 +1,66 @@
+# Clause table of pass 668 (tools/probe/r11u668repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+regionItemBlockNotLifted668 | B | a process item of a generate region holding a begin block is not appended to the definition's process list; a single statement is | tests/probe/r11u668repro/cases/R/r03_begin_noloop | tests/probe/r11u668repro/cases/R/r04_nobegin_noloop
+regionItemBlockNotLifted668 | B | a fork block counts as a begin block | tests/probe/r11u668repro/cases/R/r05_initial_fork | tests/probe/r11u668repro/cases/R/r06_initial_nofork
+regionItemBlockNotLifted668 | B | the block is found anywhere inside the item (a begin in an if arm) | tests/probe/r11u668repro/cases/R/r07_nested_begin_if | tests/probe/r11u668repro/cases/R/r08_if_nobegin
+regionItemBlockNotLifted668 | B | a begin in a case arm | tests/probe/r11u668repro/cases/R/r13_case_begin | tests/probe/r11u668repro/cases/R/r12_case_nobegin
+regionItemBlockNotLifted668 | B | a begin as a procedural for body | tests/probe/r11u668repro/cases/R/r15_for_body_begin | tests/probe/r11u668repro/cases/R/r16_for_body_nobegin
+regionItemBlockNotLifted668 | B | beside a generate-for in the same region | tests/probe/r11u668repro/cases/R/r01_begin_loop | tests/probe/r11u668repro/cases/R/r02_nobegin_loop
+regionItemBlockNotLifted668 | B | the module instantiated twice | tests/probe/r11u668repro/cases/R/r10_twice_begin | tests/probe/r11u668repro/cases/R/r11_twice_nobegin
+regionItemBlockNotLifted668 | B | a named begin; instantiated in a generate-for of three, in an instance array, at the end of a chain of three (each against its single-statement twin r04) | tests/probe/r11u668repro/cases/R/r09_named_begin | tests/probe/r11u668repro/cases/R/r04_nobegin_noloop
+regionItemBlockNotLifted668 | B | instantiated in a generate-for of three, an instance array, a chain of three | tests/probe/r11u668repro/cases/R/r14_genfor3_inst_begin | tests/probe/r11u668repro/cases/R/r04_nobegin_noloop
+regionItemBlockNotLifted668 | B | an instance array and a chain of three | tests/probe/r11u668repro/cases/R/r17_instarray_begin | tests/probe/r11u668repro/cases/R/r18_chain3_begin
+defGenArrElemKeywordKind668 | B | the element keyword decides the typespec and variable kind: bit writes bit_typespec with its packed range and bit_var, logic stays | tests/probe/r11u668repro/cases/M/m01_if_bit_mem | tests/probe/r11u668repro/cases/M/m02_if_logic_mem
+defGenArrElemKeywordKind668 | B | only an unpacked array statement of the generate block: a bit vector without unpacked dimension is equal on the base | tests/probe/r11u668repro/cases/M/m01_if_bit_mem | tests/probe/r11u668repro/cases/M/m03_if_bit_vec
+defGenArrElemKeywordKind668 | B | byte against logic [7:0] | tests/probe/r11u668repro/cases/M/m08_if_byte_mem | tests/probe/r11u668repro/cases/M/m21_if_logic_unsigned_mem
+defGenArrElemKeywordKind668 | B | an integer keyword is signed on typespec and variable; int unsigned on neither | tests/probe/r11u668repro/cases/M/m25_if_int_mem2 | tests/probe/r11u668repro/cases/M/m12_if_int_unsigned_mem
+defGenArrElemKeywordKind668 | B | shortint, longint, integer, int (each its own kind) | tests/probe/r11u668repro/cases/M/m11_if_shortint_mem | tests/probe/r11u668repro/cases/M/m10_if_longint_mem
+defGenArrElemKeywordKind668 | B | integer and int | tests/probe/r11u668repro/cases/M/m09_if_integer_mem | tests/probe/r11u668repro/cases/M/m07_if_int_mem
+defGenArrElemKeywordKind668 | B | bit unsigned is bit unsigned; reg is the logic arm | tests/probe/r11u668repro/cases/M/m22_if_bit_unsigned_mem | tests/probe/r11u668repro/cases/M/m16_if_reg_mem
+defGenArrElemKeywordKind668 | B | literal bounds, a scalar bit, a generate-for, a case arm, a two-dimensional array, a size dimension | tests/probe/r11u668repro/cases/M/m04_if_bit_mem_lit | tests/probe/r11u668repro/cases/M/m06_if_bit_scalar_mem
+defGenArrElemKeywordKind668 | B | generate-for, case generate, 2-D | tests/probe/r11u668repro/cases/M/m05_for_bit_mem | tests/probe/r11u668repro/cases/M/m19_case_bit_mem
+defGenArrElemKeywordKind668 | B | size dimension and 2-D | tests/probe/r11u668repro/cases/M/m17_if_bit_mem_size | tests/probe/r11u668repro/cases/M/m18_if_bit_2d_mem
+defGenArrElemKeywordKind668 | B | instantiated twice, an instance array, a chain of three | tests/probe/r11u668repro/cases/M/m20_if_bit_mem_twice | tests/probe/r11u668repro/cases/M/m23_instarray_bit_mem
+defGenArrElemKeywordKind668 | B | a chain of three against the single instance | tests/probe/r11u668repro/cases/M/m24_chain3_bit_mem | tests/probe/r11u668repro/cases/M/m01_if_bit_mem
+defGenArrElemKeywordKind668 | A | a signed keyword vector (bit signed, logic signed): the definition statement now agrees, the elaborated scope's element typespec misses vpiSigned (another site) | tools/probe/r11u668repro/cases/M/m13_if_bit_signed_mem
+defGenArrElemKeywordKind668 | A | logic signed, the same elaborated residue | tools/probe/r11u668repro/cases/M/m14_if_logic_signed_mem
+defGenArrElemKeywordKind668 | A | time: golden differs in the elaborated scope too; not modelled | tools/probe/r11u668repro/cases/M/m15_if_time_mem
+connParamSelFoldBin668 | B | a part-select of a genvar in an elaborated port actual is a BIN constant of the bits; the bare genvar is the earlier fold | tests/probe/r11u668repro/cases/G/g01_port_ps_op | tests/probe/r11u668repro/cases/G/g04_port_noselect_op
+connParamSelFoldBin668 | B | only a port actual: the same select in a continuous assignment keeps the part_select | tests/probe/r11u668repro/cases/G/g01_port_ps_op | tests/probe/r11u668repro/cases/G/g05_ca_ps_op
+connParamSelFoldBin668 | B | a bit-select of a genvar is the bit, Decompile 1'b<bit> | tests/probe/r11u668repro/cases/G/g03_port_bs_op | tests/probe/r11u668repro/cases/G/g04_port_noselect_op
+connParamSelFoldBin668 | B | the whole actual, an operand of &, an index, a generate-for of three | tests/probe/r11u668repro/cases/G/g02_port_ps_whole | tests/probe/r11u668repro/cases/G/g08_port_ps_op_and
+connParamSelFoldBin668 | B | an index operand and a generate-for of three | tests/probe/r11u668repro/cases/G/g10_port_ps_op_idx | tests/probe/r11u668repro/cases/G/g06_port_ps_op_gen3
+connParamSelFoldBin668 | B | a module parameter at the top, in a generate-if, an int parameter's part-select | tests/probe/r11u668repro/cases/G/g07_port_ps_param | tests/probe/r11u668repro/cases/G/g09_port_ps_genif
+connParamSelFoldBin668 | B | an int parameter's part-select; an unsized parameter | tests/probe/r11u668repro/cases/G/g21_int_param_ps_whole | tests/probe/r11u668repro/cases/G/g16_unsized_param
+connParamSelFoldBin668 | B | instantiated twice, in an instance array, a chain of three, the definition view | tests/probe/r11u668repro/cases/G/g11_twice_param | tests/probe/r11u668repro/cases/G/g12_instarray_param
+connParamSelFoldBin668 | B | a chain of three; the definition view (default mode) | tests/probe/r11u668repro/cases/G/g13_chain3_param | tests/probe/r11u668repro/cases/G/g19_def_view_only
+connParamSelFoldBin668 | A | a bit-select of a parameter that is not a genvar: golden locates the bit at the parameter's value (the location rule of passes 663 and 666) | tools/probe/r11u668repro/cases/G/g17_int_param_bs
+connParamSelFoldBin668 | A | the same, as an operand | tools/probe/r11u668repro/cases/G/g22_int_param_bs_op
+connParamSelFoldBin668 | A | the same, on a vector parameter | tools/probe/r11u668repro/cases/G/g23_vec_param_bs_whole
+connParamSelFoldBin668 | A | an operand of a concatenation: golden folds the whole concatenation | tools/probe/r11u668repro/cases/G/g20_concat
+connParamSelFoldBin668 | A | a package parameter, qualified | tools/probe/r11u668repro/cases/G/g14_pkg_qual
+connParamSelFoldBin668 | A | a package parameter, imported | tools/probe/r11u668repro/cases/G/g15_pkg_import_bare
+connParamSelFoldBin668 | A | an indexed part-select of a genvar (another law's arm) | tools/probe/r11u668repro/cases/G/g18_genvar_ips
+connIpsWidthReduceEnc668 | B | a computed width of an indexed part-select in a generate scope's port actual takes the reduceExpr encoding at 64 bits at the first operand; a literal width is unchanged | tests/probe/r11u668repro/cases/W/w01_sub | tests/probe/r11u668repro/cases/W/w02_lit
+connIpsWidthReduceEnc668 | B | + is UINT, - is INT; parentheses read through | tests/probe/r11u668repro/cases/W/w03_add | tests/probe/r11u668repro/cases/W/w05_paren_add
+connIpsWidthReduceEnc668 | B | shifts and bitwise or are UINT | tests/probe/r11u668repro/cases/W/w06_shift | tests/probe/r11u668repro/cases/W/w10_shr
+connIpsWidthReduceEnc668 | B | bitwise or; a parameter operand | tests/probe/r11u668repro/cases/W/w11_or | tests/probe/r11u668repro/cases/W/w08_param_minus
+connIpsWidthReduceEnc668 | B | a generate-for of three; instantiated twice | tests/probe/r11u668repro/cases/W/w07_sub_gen3 | tests/probe/r11u668repro/cases/W/w12_twice
+connIpsWidthReduceEnc668 | B | a chain of three; a sized literal operand | tests/probe/r11u668repro/cases/W/w13_chain3 | tests/probe/r11u668repro/cases/W/w15_unsized
+connIpsWidthReduceEnc668 | A | *: golden keeps the operation | tools/probe/r11u668repro/cases/W/w04_mul
+connIpsWidthReduceEnc668 | A | outside a generate scope (not this arm; the cell differs on the base in a span) | tools/probe/r11u668repro/cases/W/w09_nogen_sub
+connIpsWidthReduceEnc668 | A | a package parameter operand: golden keeps the operation with the parameter folded (the cell moves nearer, stays open) | tools/probe/r11u668repro/cases/W/w14_pkg_qual
+genCaParenParamCastFolds668 | B | a parenthesized parameter width in a generate block's continuous assignment is a fresh integer_typespec valued by the parameter, parented at its ref; a bare width keeps the named int_typespec | tests/probe/r11u668repro/cases/C/c05_top_genif_cast | tests/probe/r11u668repro/cases/C/c11_top_genif_bare_cast
+genCaParenParamCastFolds668 | B | in a child, with an override and a default instance | tests/probe/r11u668repro/cases/C/c04_child_genif_cast | tests/probe/r11u668repro/cases/C/c07_child_lit_cast
+genCaParenParamCastFolds668 | B | a generate-for of three; an imported package parameter is not a module parameter (equal on the base) | tests/probe/r11u668repro/cases/C/c10_top_genfor3_cast | tests/probe/r11u668repro/cases/C/c18_pkg_import
+genCaParenParamCastFolds668 | B | an unsized operand, an untyped parameter | tests/probe/r11u668repro/cases/C/c12_top_genif_cast_unsized | tests/probe/r11u668repro/cases/C/c14_top_genif_cast_uint
+genCaParenParamCastFolds668 | B | an override and a default instance; a chain of three; an instance array | tests/probe/r11u668repro/cases/C/c13_top_genif_cast_ov | tests/probe/r11u668repro/cases/C/c15_chain3
+genCaParenParamCastFolds668 | B | an instance array | tests/probe/r11u668repro/cases/C/c16_instarray | tests/probe/r11u668repro/cases/C/c11_top_genif_bare_cast
+genCaParenParamCastFolds668 | A | the module body (not a generate block): golden reuses the declaration typespec, ours differs on the base in another field | tools/probe/r11u668repro/cases/C/c01_top_cast
+genCaParenParamCastFolds668 | A | the module body of a child, default, override, twice, in a generate-for | tools/probe/r11u668repro/cases/C/c02_child_cast
+genCaParenParamCastFolds668 | A | the same with an override | tools/probe/r11u668repro/cases/C/c03_child_cast_ov
+genCaParenParamCastFolds668 | A | the same twice | tools/probe/r11u668repro/cases/C/c06_child_twice_cast
+genCaParenParamCastFolds668 | A | the same in a generate-for of instances | tools/probe/r11u668repro/cases/C/c08_child_genfor_cast
+genCaParenParamCastFolds668 | A | a procedural block in a generate block: golden's typespec is unparented there | tools/probe/r11u668repro/cases/C/c09_top_genif_comb_cast
+genCaParenParamCastFolds668 | A | a qualified package parameter | tools/probe/r11u668repro/cases/C/c17_pkg_qual
+genCaParenParamCastFolds668 | A | a localparam of the generate block: golden treats it as the module body treats its own | tools/probe/r11u668repro/cases/C/c19_genfor3_local_param

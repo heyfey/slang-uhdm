@@ -709,8 +709,8 @@ GenModHierPath,default,SLANG_REJECT,third_party/Surelog/tests/GenModHierPath/dut
 GenModHierPath,testflags,SLANG_REJECT,third_party/Surelog/tests/GenModHierPath/dut.sv:17:5: error: too few arguments for '$readmemh'; expected 2 but 1 were provided,,
 GenNet,default,CMP_EQUAL,,,equal
 GenNet,testflags,CMP_EQUAL,,,equal
-GenRegionMultiItem,default,CMP_NOTEQUAL,decompile:,,
-GenRegionMultiItem,testflags,CMP_NOTEQUAL,decompile:,,
+GenRegionMultiItem,default,CMP_EQUAL,,,equal
+GenRegionMultiItem,testflags,CMP_EQUAL,,,equal
 GenScopeFullName,default,CMP_EQUAL,,,equal
 GenScopeFullName,testflags,CMP_EQUAL,,,equal
 GenScopeFunc,default,SLANG_REJECT,third_party/Surelog/tests/GenScopeFunc/dut.sv:11:38: error: use of undeclared identifier 'counter',,

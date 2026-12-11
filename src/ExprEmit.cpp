@@ -20098,6 +20098,118 @@ struct PatValGuard112 {
 // `$clog2`; operators: the ones above) and abstains on every other form.
 // `enc` says the (uns, size) pair is known — only vpiAddOp and vpiMinusOp
 // read it from their operands.
+// § connParamSelFoldBin668 (r11u668, R11U668_CONNPARAMSEL_OFF; grid
+// tools/probe/r11u668repro/cases/G, cases tests/probe/r11u668repro/cases/G)
+// — in an ELABORATED child port's high-conn actual, a bit-select or a simple
+// part-select of a parameter (a genvar's iteration value or the instance's
+// own parameter) by constant bounds is the selected BITS: a BIN constant of
+// the select's width, located over the whole select, parented where the
+// select would be.  NetlistElaboration::high_conn_ recompiles the actual
+// with Reduce::Yes (NetlistElaboration.cpp:1332-1337), and the select of a
+// name holding a stored Value reduces to the bits.  Decompile: the bits for
+// a part-select (`00`, golden G g01 g02 g06 g08 g10), `1'b<bit>` for a
+// bit-select (g03).  Pairs: g01/g04 (a select of the genvar against the bare
+// genvar, which an earlier fold already writes), g01/g05 (the same select
+// in a continuous assignment: golden keeps the part_select), g07 (a module
+// parameter at the top, no generate), g09 (in a generate-if), g11-g13 (twice,
+// an instance array, a chain of three), g21 (an `int` parameter).  Abstains:
+// a bit-select of a parameter that is not a genvar (g17 g22 g23: golden
+// locates the bit at the parameter's value), an operand of a concatenation
+// (g20), an indexed part-select (g18), a
+// package parameter (g14, g15), a value with x/z, a bind instance, an actual
+// inside a call argument.
+static bool connParamSelBits668(const Expression& e, std::string& bits,
+                                bool& bitSel, bool chkParent,
+                                const UHDM::any* uparent) {
+    const Expression* val = nullptr;
+    if (e.kind == ExpressionKind::ElementSelect) {
+        val = &e.as<ElementSelectExpression>().value();
+        bitSel = true;
+    } else if (e.kind == ExpressionKind::RangeSelect &&
+               e.as<RangeSelectExpression>().getSelectionKind() ==
+                   RangeSelectionKind::Simple) {
+        val = &e.as<RangeSelectExpression>().value();
+        bitSel = false;
+    } else
+        return false;
+    auto& v = stripImplicitConv(*val);
+    if (v.kind != ExpressionKind::NamedValue ||
+        v.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter ||
+        !v.type || !v.type->isIntegral())
+        return false;
+    auto& ps = v.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+    // a bit-select of a parameter that is not a genvar abstains: golden
+    // locates that folded bit at the parameter's value (G g17 g22 g23, the
+    // ground of the folded bit-select's location, passes 663 and 666)
+    if (!ps.isFromGenvar() && bitSel)
+        return false;
+    auto* sc = ps.getParentScope();
+    if (!sc || (sc->asSymbol().kind != SymbolKind::InstanceBody &&
+                sc->asSymbol().kind != SymbolKind::GenerateBlock))
+        return false;
+    if (!e.type || !e.type->isIntegral())
+        return false;
+    ASTContext cx(*sc, LookupLocation::max);
+    auto cv = tryEval557(cx, e);
+    if (!cv || !cv.isInteger())
+        return false;
+    auto& iv = cv.integer();
+    if (iv.hasUnknown())
+        return false;
+    uint32_t w = iv.getBitWidth();
+    if (w == 0 || w > 64 || w != e.type->getBitWidth())
+        return false;
+    // § connSelConstParentAbstains668v (v11u668, R11V668_CONNSELPARENT_OFF;
+    // grid tools/probe/v11u668repro/cases/G) — golden folds the select only
+    // where its parent expression stays: when the parent (implicit
+    // conversions read through) is itself constant, Surelog's Reduce::Yes
+    // folds the PARENT into one constant and the select is gone (ga01
+    // `i[3:0] + 'h1`, ga05 `~i[3:0]`, ga06 `s ^ ~i[3:0]` at the inner
+    // operation, ga08 a cast, ga14, ga26, ga33, ga34, ga04 a constant
+    // concatenation, ga11 a module parameter at the top), and when the
+    // select is a conditional's CONDITION golden keeps the chosen branch
+    // (ga28).  Pairs: ga01/ga02 (`i[3:0] + 'h1` against `s + i[3:0]`),
+    // ga28/ga36 (the condition against a branch), ga08/ga12 (an explicit
+    // cast `4'(i[1:0])` is a parent; implicit conversions are read
+    // through), ga21/ga37 (an instance array: the element actual is not
+    // the recorded expression; there an operand of an operation abstains,
+    // the whole select folds).  The concatenation abstention stays: in
+    // `{s[1:0], i[1:0]}` golden folds the select but leaves the constant
+    // WITHOUT a parent (ga03, residue).
+    if (chkParent) {
+        const Expression* root = connRoot668v();
+        PathFind195 pf;
+        pf.target = &e;
+        if (root)
+            root->visit(pf);
+        // not found in the recorded actual (an instance array's element
+        // actual is emitted from another expression, G ga21 ga37 g12): the
+        // select folds only where it is not an operand of an operation.
+        if (!pf.found && uparent &&
+            uparent->UhdmType() == UHDM::uhdmoperation)
+            return false;
+        const Expression* child = &e;
+        for (size_t k = pf.found ? pf.path.size() : 0; k-- > 0;) {
+            const Expression* p = pf.path[k];
+            if (p->kind == ExpressionKind::Conversion &&
+                p->as<ConversionExpression>().isImplicit()) {
+                child = p;
+                continue;
+            }
+            if (p->kind == ExpressionKind::ConditionalOp)
+                for (auto& c : p->as<ConditionalExpression>().conditions)
+                    if (c.expr == child)
+                        return false;
+            if (tryEval557(cx, *p))
+                return false;
+            break;
+        }
+    }
+    bits.clear();
+    for (int32_t k = (int32_t)w - 1; k >= 0; k--)
+        bits.push_back(iv[k].value ? '1' : '0');
+    return true;
+}
 struct Red623 {
     int64_t v = 0;
     bool uns = true;
@@ -46034,6 +46146,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 return (UHDM::any*)sc0;
             };
             UHDM::typespec* cts = nullptr;
+            bool gpcPar668 = false; // § genCaParenParamCastFolds668: the fresh typespec is parented at its ref
             // § genScopeTypeParamCastTs121 — set when the cast target is the
             // enclosing instance's type-parameter typespec (a SHARED object):
             // the wrap below must not re-parent it at this cast's ref.
@@ -48255,7 +48368,65 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             if (gk == SymbolKind::InstanceBody)
                                 break;
                         }
-                    if (!cts && !inGenBlockFn &&
+                    // § genCaParenParamCastFolds668 (r11u668,
+                    // R11U668_GENPARENCAST_OFF; grid
+                    // tools/probe/r11u668repro/cases/C, cases
+                    // tests/probe/r11u668repro/cases/C) — a PARENTHESIZED
+                    // parameter width `(N)'(x)` in an elaborated GENERATE
+                    // block's continuous assignment is a fresh
+                    // integer_typespec at the name, valued UINT by the
+                    // parameter, exactly as in a generate block's function
+                    // two arms down: the block is a concrete instance and
+                    // the width folds (golden C c04 c05 c12 c13 c14, where
+                    // this arm reused the declaration typespec and hung a
+                    // reference on it; c15 c16 a chain of three and an
+                    // instance array).  Pairs: c05/c11 (parenthesized
+                    // against bare: the bare width keeps its named
+                    // int_typespec, equal on the base), c05/c01 (in a
+                    // generate block against the module body, where golden
+                    // reuses the declaration typespec), c10/c19 (a
+                    // parameter of the module against a localparam of the
+                    // generate block, which golden treats as the module
+                    // body treats its own), c05/c17 (a package parameter
+                    // abstains).  Abstains: a
+                    // procedural block in a generate block (golden's
+                    // typespec is unparented there, c09: residue).
+                    bool gpc668 = false;
+                    // § genParenCastNestedAbstains668v (v11u668,
+                    // R11V668_GENPARENCASTNEST_OFF; grid
+                    // tools/probe/v11u668repro/cases/C) — only a generate
+                    // block directly in the module folds: in a block NESTED
+                    // in another generate block (a generate-if in a
+                    // generate-if or a generate-for, a named begin in a
+                    // generate-if) golden reuses the declaration typespec as
+                    // the module body does.  Pairs: c05 (r11u668) against
+                    // cb2 (the same assignment one generate-if deeper); cb1,
+                    // cb4, cb6, ca07.
+                    bool nest668v = genNestedScopeEmit24 &&
+                                    fixOn(668, "R11V668_GENPARENCASTNEST_OFF");
+                    if (!cts && !inGenBlockFn && inGenScopeCaRhs &&
+                        !inGenScopeProc && !nest668v &&
+                        cesyn.left->kind ==
+                            syntax::SyntaxKind::ParenthesizedExpression &&
+                        seCore.kind == ExpressionKind::NamedValue &&
+                        seCore.as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter &&
+                        lawOn(668, "R11U668_GENPARENCAST_OFF")) {
+                        auto& pv668 = seCore.as<NamedValueExpression>()
+                                          .symbol.as<ParameterSymbol>()
+                                          .getValue();
+                        auto* psc668 = seCore.as<NamedValueExpression>()
+                                           .symbol.getParentScope();
+                        gpc668 = pv668.isInteger() &&
+                                 !pv668.integer().hasUnknown() && psc668 &&
+                                 psc668->asSymbol().kind ==
+                                     SymbolKind::InstanceBody;
+                        gpcPar668 = gpc668;
+                        if (gpc668)
+                            lawTrace(668, "§ genCaParenParamCastFolds668",
+                                     std::string(rawText(lr)));
+                    }
+                    if (!cts && !inGenBlockFn && !gpc668 &&
                         seCore.kind == ExpressionKind::NamedValue &&
                         seCore.as<NamedValueExpression>().symbol.kind ==
                             SymbolKind::Parameter) {
@@ -48295,7 +48466,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // width folds to a SIZED integer_typespec (direct UINT
                     // VpiValue), not a vpiExpr constant — the gen block is a
                     // concrete instance so the width is known.
-                    if (!cts && inGenBlockFn &&
+                    if (!cts && (inGenBlockFn || gpc668) &&
                         seCore.kind == ExpressionKind::NamedValue &&
                         seCore.as<NamedValueExpression>().symbol.kind ==
                             SymbolKind::Parameter) {
@@ -48305,6 +48476,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         if (pv.isInteger() && !pv.integer().hasUnknown()) {
                             auto* its = s.MakeInteger_typespec();
                             setLoc(its, lr);
+                            // § genParenCastLocOuterParen668v (v11u668,
+                            // R11V668_GENPARENCASTLOC_OFF) — golden locates
+                            // the folded typespec over what the OUTER
+                            // parentheses hold: `((N))'(a)` at `(N)` (C
+                            // ca05), the name itself for `(N)'(a)` (c05).
+                            if (gpc668 && fixOn(668, "R11V668_GENPARENCASTLOC_OFF"))
+                                setLoc(its, cesyn.left
+                                                ->as<syntax::ParenthesizedExpressionSyntax>()
+                                                .expression->sourceRange());
                             its->VpiValue(
                                 "UINT:" +
                                 pv.integer().toString(LiteralBase::Decimal, false));
@@ -49001,7 +49181,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             for (auto& [ct9, cu9] : castUnionClone)
                 if (cu9 == cts)
                     castUnion9 = true;
-            if (!tpShared121 && (reemitting || castUnion9 ||
+            if (!tpShared121 && (reemitting || castUnion9 || gpcPar668 ||
                 (importedInitPkgInst &&
                  cts->UhdmType() == UHDM::uhdminteger_typespec)))
                 cts->VpiParent(rt);
@@ -59424,6 +59604,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
         }
         case ExpressionKind::ElementSelect: {
             auto& es = expr.as<ElementSelectExpression>();
+            // § connParamSelFoldBin668 (helper above Red623).
+            if (elabConnEmit21 && !connFromBind84 &&
+                callArgDepth - sysCallArgDepth22 == 0 &&
+                lawOn(668, "R11U668_CONNPARAMSEL_OFF")) {
+                std::string b668;
+                bool bs668 = false;
+                // an operand of a concatenation abstains: golden folds the
+                // whole concatenation (G g20)
+                bool cat668 = false;
+                // § connSelConstParentAbstains668v: the parent's constancy
+                // is tested in the helper; the concatenation abstention
+                // stays (golden's folded operand of a concatenation with a
+                // port operand has NO parent, ga03: residue).
+                bool par668v = fixOn(668, "R11V668_CONNSELPARENT_OFF");
+                for (const UHDM::any* q668 = parent;
+                     q668 && q668->UhdmType() == UHDM::uhdmoperation;
+                     q668 = q668->VpiParent()) {
+                    int ot668 = ((const UHDM::operation*)q668)->VpiOpType();
+                    if (ot668 == vpiConcatOp || ot668 == vpiMultiConcatOp)
+                        cat668 = true;
+                }
+                if (!cat668 && connParamSelBits668(expr, b668, bs668, par668v, parent)) {
+                    lawTrace(668, "§ connParamSelFoldBin668",
+                             prefix + " " + std::string(rawText(expr.sourceRange)));
+                    auto* c668 = s.MakeConstant();
+                    c668->VpiDecompile(bs668 ? "1'b" + b668 : b668);
+                    c668->VpiSize((int)b668.size());
+                    c668->VpiValue("BIN:" + b668);
+                    c668->VpiConstType(vpiBinaryConst);
+                    c668->VpiParent(parent);
+                    setLoc(c668, expr.sourceRange);
+                    return c668;
+                }
+            }
             // § concatSelectNameless512 — the BIT-select face
             // (compileSelectOnExpression's bit_select arm,
             // CompileExpression.cpp:5184-5195): `{b, c}[9]` is a nameless
@@ -61067,6 +61281,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             auto& rs = expr.as<RangeSelectExpression>();
             // § lvStreamBaseKeepsActual258 (StreamRead258, above).
             StreamRead258 sr258(inLhs, parent);
+            // § connParamSelFoldBin668 (helper above Red623).
+            if (elabConnEmit21 && !connFromBind84 &&
+                callArgDepth - sysCallArgDepth22 == 0 &&
+                lawOn(668, "R11U668_CONNPARAMSEL_OFF")) {
+                std::string b668;
+                bool bs668 = false;
+                // an operand of a concatenation abstains: golden folds the
+                // whole concatenation (G g20)
+                bool cat668 = false;
+                // § connSelConstParentAbstains668v: the parent's constancy
+                // is tested in the helper; the concatenation abstention
+                // stays (golden's folded operand of a concatenation with a
+                // port operand has NO parent, ga03: residue).
+                bool par668v = fixOn(668, "R11V668_CONNSELPARENT_OFF");
+                for (const UHDM::any* q668 = parent;
+                     q668 && q668->UhdmType() == UHDM::uhdmoperation;
+                     q668 = q668->VpiParent()) {
+                    int ot668 = ((const UHDM::operation*)q668)->VpiOpType();
+                    if (ot668 == vpiConcatOp || ot668 == vpiMultiConcatOp)
+                        cat668 = true;
+                }
+                if (!cat668 && connParamSelBits668(expr, b668, bs668, par668v, parent)) {
+                    lawTrace(668, "§ connParamSelFoldBin668",
+                             prefix + " " + std::string(rawText(expr.sourceRange)));
+                    auto* c668 = s.MakeConstant();
+                    c668->VpiDecompile(bs668 ? "1'b" + b668 : b668);
+                    c668->VpiSize((int)b668.size());
+                    c668->VpiValue("BIN:" + b668);
+                    c668->VpiConstType(vpiBinaryConst);
+                    c668->VpiParent(parent);
+                    setLoc(c668, expr.sourceRange);
+                    return c668;
+                }
+            }
             // § thisDeepStepMockupConst84 — SITE 3 of 4, the RANGE-select
             // spelling of SITE 2 (`this.h.arr[3:0]`).
             if (auto* mk84 = thisDeepMemberMockup84(expr, parent))
@@ -64155,6 +64403,60 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         c9->VpiValue("UINT:" + d9);
                         c9->VpiConstType(vpiUIntConst);
                         setLoc(c9, rs.right().sourceRange);
+                        // § connIpsWidthReduceEnc668 (r11u668,
+                        // R11U668_CONNIPSWIDTH_OFF; grid
+                        // tools/probe/r11u668repro/cases/W, cases
+                        // tests/probe/r11u668repro/cases/W) — the WIDTH of
+                        // an indexed part-select in a generate scope's port
+                        // connection goes through the same `reduceExpr` fold
+                        // as its base (§ connIpsBaseReduceEnc623; Surelog
+                        // compiles the indexed arm's Width_expr with the
+                        // caller's Reduce::Yes, CompileExpression.cpp
+                        // :4258-4290): a computed width takes red623's
+                        // encoding at 64 bits (`-` INT: W w01 w07 w08; `+`
+                        // UINT: w03 w05; `<<` `>>` `|` UINT: w06 w10 w11),
+                        // located at the first operand of the outermost
+                        // operation, parentheses read through (redSpan623),
+                        // where this arm wrote UINT at the expression's type
+                        // width over the whole expression.  Pair: w01/w02
+                        // (a computed width against a bare literal width,
+                        // equal on the base).  Abstains: `*` (golden keeps
+                        // the operation, w04: residue), any other operator
+                        // or leaf form red623 does not compute.
+                        if (lawOn(668, "R11U668_CONNIPSWIDTH_OFF")) {
+                            const Expression& wx668 = stripImplicitConv(rs.right());
+                            bool op668 = false;
+                            if (wx668.kind == ExpressionKind::BinaryOp) {
+                                switch (wx668.as<BinaryExpression>().op) {
+                                case BinaryOperator::Subtract:
+                                case BinaryOperator::Add:
+                                case BinaryOperator::LogicalShiftLeft:
+                                case BinaryOperator::LogicalShiftRight:
+                                case BinaryOperator::BinaryOr:
+                                    op668 = true;
+                                    break;
+                                default:
+                                    break;
+                                }
+                            }
+                            Red623 r668;
+                            SourceRange sp668;
+                            if (op668 && red623(rs.right(), gcx9, r668) &&
+                                redSpan623(rs.right(), sp668)) {
+                                std::string dv668 =
+                                    r668.uns ? std::to_string((uint64_t)r668.v)
+                                             : std::to_string(r668.v);
+                                if (dv668 == d9) {
+                                    lawTrace(668, "§ connIpsWidthReduceEnc668",
+                                             std::string(rawText(rs.right().sourceRange)));
+                                    c9->VpiValue((r668.uns ? "UINT:" : "INT:") + d9);
+                                    c9->VpiConstType(r668.uns ? vpiUIntConst
+                                                              : vpiIntConst);
+                                    c9->VpiSize(r668.size);
+                                    setLoc(c9, sp668);
+                                }
+                            }
+                        }
                         // § connIpsWidthNonOvParamSignedTs90 — THE HEAD's own
                         // site (rv_timer.sv:82).  The TYPESPEC-PRESENCE half
                         // only: the value, size and encoding above are
