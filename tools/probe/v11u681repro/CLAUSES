@@ -1,0 +1,13 @@
+# Clause table of the verifier of pass 681 (fix-one-test, section 5): the verifier's three
+# fixes and the pairs the held-out grid adds to the implementer's laws (their own lines stay in
+# tools/probe/r11u681repro/CLAUSES).
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | clause | residue case [| case]
+twinLhsResetsTpStruct681 | B | the left side is the signal itself, not a concatenation holding it (`assign {b} = f` keeps the struct at the type parameter) | tests/probe/v11u681repro/cases/L/l00 | tools/probe/v11u681repro/cases/L/l03
+twinLhsResetsTpStruct681 | A | a module with a cast `bundle_t'(f)` to the type: golden's cast keeps a second struct with a member subtree of its own; ours's cast copy shares the definition's member typespecs (base and verified alike) | tools/probe/v11u681repro/cases/L/l02 | tools/probe/v11u681repro/cases/M/t01
+twinSigBindsTpStruct681v | B | the reset reaches the twin's struct: the signals bind the parameter's struct and the twin is not saved (a twin no whole continuous assignment reaches keeps its copy) | tests/probe/v11u681repro/cases/L/l00 | tools/probe/v11u681repro/cases/L/l03
+twinSigBindsTpStruct681v | A | a twin the reset does not reach (procedural write, member write, initializer, no write) keeps its copy; golden binds the one struct there too | tools/probe/r11u681repro/cases/C/c07 | tools/probe/r11u681repro/cases/C/c08
+arrayFormalRange681v | B | the actual's unpacked range is the formal's (an actual `[2:0]` into a formal `[0:2]`: golden reads a[0] as the actual's element [0]) | tools/probe/v11u681repro/cases/A/a01s | tools/probe/v11u681repro/cases/A/a01
+arrayFormalRange681v | A | an actual whose range differs from the formal's is not bound (golden's index-by-actual reading is not replayed) | tools/probe/v11u681repro/cases/A/a01t
+arrayFormalScope681v | B | the run is a module's parameter, declared range or generate header (a package's parameter: golden writes the arm's literal as the value and stamps no body literal) | tools/probe/v11u681repro/cases/A/a10m | tools/probe/v11u681repro/cases/A/a10
+arrayFormalScope681v | A | a package function's call in a continuous assignment is not bound | tools/probe/v11u681repro/cases/A/a21p

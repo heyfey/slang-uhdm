@@ -33,8 +33,8 @@ ArianeElab,default,SLANG_REJECT,third_party/Surelog/tests/ArianeElab/dut.sv:1976
 ArianeElab,testflags,SLANG_REJECT,third_party/Surelog/tests/ArianeElab/dut.sv:1976:16: error: use of undeclared identifier 'is_boxed',,
 ArianeElab2,default,SLANG_REJECT,third_party/Surelog/tests/ArianeElab2/dut.sv:1987:25: error: use of undeclared identifier 'in_valid_i',,
 ArianeElab2,testflags,SLANG_REJECT,third_party/Surelog/tests/ArianeElab2/dut.sv:1987:25: error: use of undeclared identifier 'in_valid_i',,
-ArrayExprFuncArg,default,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
-ArrayExprFuncArg,testflags,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
+ArrayExprFuncArg,default,CMP_EQUAL,,,equal
+ArrayExprFuncArg,testflags,CMP_EQUAL,,,equal
 ArrayInst,default,CMP_EQUAL,,,equal
 ArrayInst,testflags,CMP_EQUAL,,,equal
 ArrayMethodIterator,default,CMP_EQUAL,,,equal

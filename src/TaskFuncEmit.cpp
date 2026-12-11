@@ -13139,6 +13139,73 @@ struct Emu497 {
                             vals[i]->convertToInt((bitwidth_t)ft.getBitWidth(), ft.isSigned(),
                                                   ft.isFourState()));
         }
+        // § arrayFormalHoldsActual681 (r11u681, R11U681_ARRAYFORMAL_OFF) — AN
+        // UNPACKED-ARRAY FORMAL HOLDS ITS ACTUAL'S VALUE IN THE REPLAY.
+        // evalFunc's "set args" loop binds every actual it can reduce to its
+        // formal, an unpacked array's included (third_party/Surelog/
+        // third_party/UHDM/templates/ExprEval.cpp:8427-8470), so an `if` whose
+        // condition reads an element of the formal (`if (SRC[i] > M)`) takes
+        // its arm and the run goes on: golden tests/probe/r11u681repro/cases/E
+        // e10 (the fold binds the function's own `int unsigned`, the owner of
+        // § typedParamFoldTs519), tools/probe/r11u681repro/cases/E e13 / e14
+        // (the literal of the arm the
+        // element's value selects is the one stamped); Surelog
+        // ArrayExprFuncArg.  The replay bound only integral actuals, so the
+        // condition read an unset formal and the run stopped.  A top-level
+        // call of the replay only (a nested call's array actual, a pattern
+        // actual (§ evalFuncPatElemTs537's ground) and an element type that is
+        // not integral abstain).
+        if (!outer && lawOn(681, "R11U681_ARRAYFORMAL_OFF"))
+            for (size_t i = 0; i < formals.size() && i < args.size(); i++) {
+                if (vals[i])
+                    continue;
+                auto& ft = formals[i]->getType().getCanonicalType();
+                if (ft.kind != SymbolKind::FixedSizeUnpackedArrayType ||
+                    !ft.as<slang::ast::FixedSizeUnpackedArrayType>()
+                         .elementType.isIntegral())
+                    continue;
+                if (stripImplicitConv(*args[i]).kind ==
+                    ExpressionKind::SimpleAssignmentPattern)
+                    continue;
+                if (inBody497(sub) && !paramRoot521)
+                    continue;
+                // § arrayFormalScope681v (v11u681, R11V681_ARRAYPKG_OFF) — a
+                // run that is not a module's parameter, declared range or
+                // generate header (a package's parameter) abstains: golden
+                // writes the arm's literal as the package parameter's value
+                // and leaves the body's literal unstamped (pair
+                // tools/probe/v11u681repro/cases/A a10m / a10)
+                if (!paramRoot521 && fixOn(681, "R11V681_ARRAYPKG_OFF"))
+                    continue;
+                // § arrayFormalRange681v (v11u681, R11V681_ARRAYRANGE_OFF) —
+                // golden reads the formal's element i as the ACTUAL's element
+                // of index i (an actual `[2:0]` into a formal `[0:2]`: a[0] is
+                // the actual's [0]); the replay binds by position, so an
+                // actual whose range is not the formal's abstains (pairs
+                // tools/probe/v11u681repro/cases/A a01s / a01, a01r / a01t)
+                if (fixOn(681, "R11V681_ARRAYRANGE_OFF")) {
+                    auto& at = stripImplicitConv(*args[i]).type->getCanonicalType();
+                    auto& fr = ft.as<slang::ast::FixedSizeUnpackedArrayType>().range;
+                    if (at.kind != SymbolKind::FixedSizeUnpackedArrayType ||
+                        at.as<slang::ast::FixedSizeUnpackedArrayType>().range != fr)
+                        continue;
+                }
+                slang::ast::ASTContext cx(sub.getCompilation().getRoot(),
+                                          slang::ast::LookupLocation::max);
+                slang::ConstantValue cv = tryEval557(cx, *args[i]);
+                if (!cv || !cv.isUnpacked())
+                    continue;
+                bool ok = true;
+                for (auto& el : cv.elements())
+                    if (!el.isInteger() || el.integer().hasUnknown())
+                        ok = false;
+                if (!ok || cv.elements().size() !=
+                               ft.as<slang::ast::FixedSizeUnpackedArrayType>().range.width())
+                    continue;
+                f.own[formals[i]] = formals[i];
+                ctx.createLocal(formals[i], cv);
+                lawTrace(681, "§ arrayFormalHoldsActual681", std::string(formals[i]->name));
+            }
         // § evalFuncPatElemTs537: a pattern actual is the formal's value
         if (patElemOn537())
             for (size_t i = 0; i < formals.size() && i < args.size(); i++) {

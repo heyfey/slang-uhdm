@@ -2779,8 +2779,8 @@ struct_array_member_partsel,default,CMP_EQUAL,,,equal
 struct_array_member_partsel,testflags,CMP_EQUAL,,,equal
 struct_array_param_pattern,default,CMP_NOTEQUAL,decompile:,,
 struct_array_param_pattern,testflags,CMP_NOTEQUAL,decompile:,,
-struct_arrayfield_nested_read,default,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
-struct_arrayfield_nested_read,testflags,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
+struct_arrayfield_nested_read,default,CMP_EQUAL,,,equal
+struct_arrayfield_nested_read,testflags,CMP_EQUAL,,,equal
 struct_dynamic_range,default,CMP_EQUAL,,,equal
 struct_dynamic_range,testflags,CMP_EQUAL,,,equal
 struct_elem_field_write_range,default,CMP_EQUAL,,,equal

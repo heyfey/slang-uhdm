@@ -3229,6 +3229,11 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
     // struct, another object): which signal and which assignment golden's one
     // object meets is not visible here, so the law stands aside.
     std::set<const UHDM::BaseClass*> twin;
+    // § twinLhsResetsTpStruct681: the twins a whole assignment's left side met
+    std::set<const UHDM::BaseClass*> twinReset681;
+    // § twinSigBindsTpStruct681v: per type parameter's struct, the signals'
+    // references to its twin copy
+    std::map<const UHDM::BaseClass*, std::vector<UHDM::ref_typespec*>> twinRef681v;
     auto actualOf = [](const UHDM::BaseClass* x) -> UHDM::BaseClass* {
         auto* e = dynamic_cast<const UHDM::expr*>(x);
         if (!e || !e->Typespec())
@@ -3362,8 +3367,15 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                         for (auto* u : tp)
                             if (u->VpiLineNo() == t->VpiLineNo() &&
                                 u->VpiColumnNo() == t->VpiColumnNo() &&
-                                u->VpiFile() == t->VpiFile())
+                                u->VpiFile() == t->VpiFile()) {
                                 twin.insert(u);
+                                // § twinSigBindsTpStruct681v: the signal's
+                                // reference to the twin
+                                if (auto* e = dynamic_cast<const UHDM::expr*>(el))
+                                    if (e->Typespec())
+                                        twinRef681v[u].push_back(
+                                            (UHDM::ref_typespec*)e->Typespec());
+                            }
                     if (!t || !tp.count(t))
                         continue;
                     // § tpVarSigKeepsTpParent273v (v11u273) — only the net
@@ -3451,6 +3463,26 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                                     }
                                     break;
                                 }
+                        // § twinLhsResetsTpStruct681 (r11u681,
+                        // R11U681_TWINRESET_OFF) — the left side's signal
+                        // holds ours's TWIN copy of the parameter's struct
+                        // (the same written struct, another object): in
+                        // golden it is the parameter's one object, so the
+                        // assignment's reset reaches it (golden
+                        // tests/probe/r11u681repro/cases/C c01 `assign b = f;`:
+                        // the struct unparented, its member array's element
+                        // ref `arr`; c07 `always_comb b = f;` keeps it at the
+                        // type parameter).  Uhdm2rtlil
+                        // struct_arrayfield_nested_read.
+                        if (tps && !tp.count(tps) && anonAgg(tps) &&
+                            lawOn(681, "R11U681_TWINRESET_OFF"))
+                            for (auto* u : tp)
+                                if (u->VpiLineNo() == tps->VpiLineNo() &&
+                                    u->VpiColumnNo() == tps->VpiColumnNo() &&
+                                    u->VpiFile() == tps->VpiFile()) {
+                                    twinReset681.insert(u);
+                                    break;
+                                }
                         if (tps && tp.count(tps))
                             reset.insert(tps);
                     }
@@ -3469,7 +3501,34 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
             walk(t, TpSet());
     (void)order;
     for (auto* t : tpOrder) {
-        if (twin.count(t)) {
+        if (twin.count(t) && twinReset681.count(t)) {
+            // § twinLhsResetsTpStruct681: golden's one object met the reset
+            lawTrace(681, "§ twinLhsResetsTpStruct681", std::to_string(t->VpiLineNo()) + ":" +
+                                                       std::to_string(t->VpiColumnNo()));
+            reset.insert(t);
+            // § twinSigBindsTpStruct681v (v11u681, R11V681_TWINBIND_OFF) —
+            // golden writes ONE struct for the type parameter: the
+            // definition's type_parameter, its nets and every instance's
+            // signals bind it, also where an instance overrides the element
+            // type parameter (lc681 t01 / t02 by object identity; probe
+            // tests/probe/v11u681repro).  Ours wrote each instance's signals
+            // a twin copy, a second parentless struct once the reset above
+            // unparents the parameter's one.  Where the reset reaches the
+            // twin's struct, the signals bind the parameter's struct; the
+            // twin, then referenced by nothing, is not saved.
+            if (fixOn(681, "R11V681_TWINBIND_OFF")) {
+                auto it = twinRef681v.find(t);
+                if (it != twinRef681v.end())
+                    for (auto* r : it->second)
+                        if (r->Actual_typespec() != t) {
+                            lawTrace(681, "§ twinSigBindsTpStruct681v",
+                                     std::string(r->VpiParent() ? r->VpiParent()->VpiName()
+                                                                : std::string_view()));
+                            r->Actual_typespec((UHDM::typespec*)t);
+                        }
+            }
+        }
+        else if (twin.count(t)) {
             lawTrace(273, "TPSTRUCTNET_TWIN", std::to_string(t->VpiLineNo()) + ":" +
                                           std::to_string(t->VpiColumnNo()));
             continue;
