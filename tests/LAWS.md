@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4346. Cases in the gate: 49876, tied to one law 48615, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3653;
+Laws with a commit on this branch: 3654;
 laws with cases in the gate: 3227.
 
 ## 1. Laws
@@ -29984,7 +29984,7 @@ laws with cases in the gate: 3227.
 - cases in the evidence (tools/probe/): r10rgg5repro/a1_25/top_a1_25.sv r10rgg5repro/a2_25x2/top_a2_25x2.sv r10rgg5repro/a3_25_2/top_a3_25_2.sv r10rgg5repro/a4_2_25/top_a4_2_25.sv r10rgg5repro/a5_20_25/top_a5_20_25.sv r10rgg5repro/a6_25_20/top_a6_25_20.sv r10rgg5repro/a7_20x2/top_a7_20x2.sv r10rgg5repro/a8_full/top_a8_full.sv r10rgg5repro/a9_2_20/top_a9_2_20.sv r10rgg5repro/b1_2x2/top_b1_2x2.sv r10rgg5repro/b2_4x2/top_b2_4x2.sv r10rgg5repro/b3_5x2/top_b3_5x2.sv r10rgg5repro/b4_6x2/top_b4_6x2.sv r10rgg5repro/b5_9x2/top_b5_9x2.sv r10rgg5repro/b6_13x2/top_b6_13x2.sv r10rgg5repro/b7_16x2/top_b7_16x2.sv r10rgg5repro/b8_21x2/top_b8_21x2.sv r10rgg5repro/b9_33x2/top_b9_33x2.sv r10rgg5repro/c1_2_2_25/top_c1_2_2_25.sv r10rgg5repro/c2_25_2_2/top_c2_25_2_2.sv r10rgg5repro/c3_5_25/top_c3_5_25.sv r10rgg5repro/c4_25_5/top_c4_25_5.sv r10rgg5repro/c5_9_25/top_c5_9_25.sv r10rgg5repro/c6_33_25/top_c6_33_25.sv r10rgg5repro/c7_25_33/top_c7_25_33.sv r10rgg5repro/d1_25_w8/top_d1_25_w8.sv r10rgg5repro/e1_2_4/top_e1_2_4.sv r10rgg5repro/e2_4_2/top_e2_4_2.sv r10rgg5repro/e3_5_9/top_e3_5_9.sv r10rgg5repro/e4_9_5/top_e4_9_5.sv r10rgg5repro/e5_4_25/top_e5_4_25.sv r10rgg5repro/e6_25_4/top_e6_25_4.sv r10vrgg5repro/v5_retlist.sv r10vrgg5repro/v6_revamb.sv r10vrgg5repro/v7_post.sv r10vrgg5repro/w1_wrap.sv r10vrgg5repro/w2_wrap2.sv r10vrgg5repro/w3_genloop.sv r10vrgg5repro/x1_argshapes.sv
 
 ### `saveCollectsUnreached669`
-- commits: none on this branch
+- commits: 88d35cc01
 - pass: - (verified by v11u669repro)
 - switches: R11U669_SAVEGC_OFF
 - source: uhdm_main.cpp(2)
