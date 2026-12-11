@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4420. Cases in the gate: 51558, tied to one law 50297, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3723;
+Laws with a commit on this branch: 3728;
 laws with cases in the gate: 3298.
 
 ## 1. Laws
@@ -10401,7 +10401,7 @@ laws with cases in the gate: 3298.
 - cases in the evidence (tools/probe/): r11u402repro/cases/GP/gp11_nmos_arr/dut.sv
 
 ### `elabMultiDimVarOnly679v`
-- commits: none on this branch
+- commits: f7f61bf56
 - pass: - (verified by v11u679repro)
 - switches: R11V679_ELABNET_OFF R11V679_IPSEL_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -10847,7 +10847,7 @@ laws with cases in the gate: 3298.
 - also mentioned by: r11u503repro
 
 ### `elabVarMultiDimTdShared679`
-- commits: none on this branch
+- commits: f7f61bf56
 - pass: r11u679repro (verified by v11u679repro)
 - switches: R11U679_ELABMULTIDIM_OFF R11U679_GATETERMDEF_OFF R11U679_MODTDOWNTS_OFF R11V679_ELABNET_OFF R11V679_IPSEL_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13041,7 +13041,7 @@ laws with cases in the gate: 3298.
 - cases in the evidence (tools/probe/): r11u574repro/cases/gs/gs12_else_if_net_named_else_empty_then/dut.sv? r11u574repro/cases/gt/gt04_op_ctl/dut.sv? r11u574repro/cases/gt/gt07_param/dut.sv? r11u574repro/cases/hb/hb13_gen_bsel/dut.sv? r11u574repro/cases/ik/ik02_union/dut.sv? r11u574repro/cases/pk/pk09_ansi_unpacked_ctl/dut.sv? r11u574repro/cases/pk/pk11_ansi_wire/dut.sv? r11u574repro/cases/ta/ta02_hdr_localparam/dut.sv? r11u574repro/cases/ta/ta03_body_localparam/dut.sv? r11u574repro/cases/ta/ta10_interface/dut.sv? v11u574repro/cases/bs/b12_sysfunc_arg/dut.sv? v11u574repro/cases/bs/b15_unary/dut.sv? v11u574repro/cases/cf/c01_shift/dut.sv? v11u574repro/cases/gs/s01_named_outer_else/dut.sv? v11u574repro/cases/gs/s08_else_has_two/dut.sv? v11u574repro/cases/gs/s10_in_for_named_else/dut.sv? v11u574repro/cases/gs/s13_else_if_then_lp/dut.sv? v11u574repro/cases/gs/s15_else_two_ifs/dut.sv? v11u574repro/cases/gt/g04_strength_delay/dut.sv? v11u574repro/cases/gt/g08_param_term/dut.sv? v11u574repro/cases/gt/g09_const_expr/dut.sv? v11u574repro/cases/gt/g12_const_out_first/dut.sv? v11u574repro/cases/hb/h06_three_comp/dut.sv? v11u574repro/cases/hb/h11_pkg_param/dut.sv? v11u574repro/cases/ic/i04_array_inst/dut.sv? v11u574repro/cases/ic/i08_two_insts/dut.sv? v11u574repro/cases/ic/i09_generic_port/dut.sv? v11u574repro/cases/icx/m01_mod_named/dut.sv? v11u574repro/cases/icx/m02_mod_pos/dut.sv? v11u574repro/cases/icx/m03_mod_three/dut.sv? v11u574repro/cases/icx/m04_mod_none/dut.sv? v11u574repro/cases/ik/k01_union/dut.sv? v11u574repro/cases/lt/l02_default/dut.sv? v11u574repro/cases/lt/l03_gen/dut.sv? v11u574repro/cases/lt/l08_in_call/dut.sv? v11u574repro/cases/lt/l14_two_inst/dut.sv? v11u574repro/cases/pk/k02_typedef_arr_port/dut.sv? v11u574repro/cases/pk/k03_shared_type/dut.sv? v11u574repro/cases/pk/k04_unpacked_too/dut.sv? v11u574repro/cases/pk/k06_iface_port/dut.sv? v11u574repro/cases/pk/k07_net_kw/dut.sv? v11u574repro/cases/ta/t02_iface_param/dut.sv? v11u574repro/cases/ta/t04_qualified_formal/dut.sv?
 
 ### `gateTermIpselBase679v`
-- commits: none on this branch
+- commits: f7f61bf56
 - pass: - (verified by v11u679repro)
 - switches: R11V679_ELABNET_OFF R11V679_IPSEL_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -13049,7 +13049,7 @@ laws with cases in the gate: 3298.
 - cases in the evidence (tools/probe/): v11u679repro/cases/T/t02_kw_1d/dut.sv? v11u679repro/cases/T/t03_kw_2step/dut.sv? v11u679repro/cases/T/t07_tp_alias/dut.sv? v11u679repro/cases/T/t09k_kw_usedims/dut.sv? v11u679repro/cases/T/t10_tp_unpacked/dut.sv? v11u679repro/cases/T/t11_tp_net/dut.sv? v11u679repro/cases/T/t11k_kw_net/dut.sv? v11u679repro/cases/T/t13_union_1d/dut.sv? v11u679repro/cases/T/t14_kw_pdims/dut.sv? v11u679repro/cases/T/t15_tp_pdims/dut.sv? v11u679repro/cases/T/t16_member/dut.sv? v11u679repro/cases/T/t17_func/dut.sv? v11u679repro/cases/T/t18_cast/dut.sv? v11u679repro/cases/T/t19_bits/dut.sv? v11u679repro/cases/T/t20_genfor_use/dut.sv? v11u679repro/cases/T/t21_genfor_td/dut.sv? v11u679repro/cases/T/t21i_genif_td/dut.sv? v11u679repro/cases/T/t22_pkg_imp/dut.sv? v11u679repro/cases/T/t23_unit_2d/dut.sv? v11u679repro/cases/T/t24_init/dut.sv? v11u679repro/cases/T/t29_enum_2d/dut.sv? v11u679repro/cases/T/t31_kw_2d_over_td/dut.sv? v11u679repro/cases/T/t32_2d_net/dut.sv? v11u679repro/cases/T/t33_2d_unpacked/dut.sv? v11u679repro/cases/T/t34_2d_func_local/dut.sv? v11u679repro/cases/T/t35_2d_genfor/dut.sv? v11u679repro/cases/T/u02_iface_twice/dut.sv? v11u679repro/cases/T/u03_nonansi_port/dut.sv? v11u679repro/cases/T/u04_child_twice_2d/dut.sv? v11u679repro/cases/V/v01_paren/dut.sv? v11u679repro/cases/V/v21_sys1/dut.sv? v11u679repro/cases/V/v23_cast_insys/dut.sv? v11u679repro/cases/V/v24_twoterms/dut.sv? v11u679repro/cases/V/v26_out_selK/dut.sv? v11u679repro/cases/V/v27_out_sel1/dut.sv? v11u679repro/cases/V/v28_delayP/dut.sv? v11u679repro/cases/V/v29_delayexpr/dut.sv? v11u679repro/cases/V/v30_strength/dut.sv? v11u679repro/cases/V/v31_inst_arr/dut.sv? v11u679repro/cases/V/v38_sel_param/dut.sv? v11u679repro/cases/V/v39_notif1_neg/dut.sv? v11u679repro/cases/V/v40_nand_cat/dut.sv? v11u679repro/cases/V/v43_parbin/dut.sv? v11u679repro/cases/V/v47_ipsel_bare/dut.sv? v11u679repro/cases/V/w00_base/dut.sv? v11u679repro/cases/V/w01_mab/dut.sv? v11u679repro/cases/V/w02_ma/dut.sv? v11u679repro/cases/V/w03_member/dut.sv? v11u679repro/cases/V/w04_member_r/dut.sv? v11u679repro/cases/V/w05_hier/dut.sv? v11u679repro/cases/V/w06_hier_r/dut.sv? v11u679repro/cases/V/w07_mab_r/dut.sv? v11u679repro/cases/V/w08_mab_l/dut.sv? v11u679repro/cases/V/x02_child_delay/dut.sv? v11u679repro/cases/V/x04_udp_expr/dut.sv? v11u679repro/cases/V/z00_top/dut.sv? v11u679repro/cases/V/z01_genfor/dut.sv? v11u679repro/cases/V/z02_genif/dut.sv? v11u679repro/cases/V/z03_genfor_nogv/dut.sv? v11u679repro/landing/h01_gate_terminal_expression_forms/dut.sv? v11u679repro/landing/h02_child_twice_gate_arrays_delays_and_switches/dut.sv? v11u679repro/landing/h03_generate_interface_struct_and_udp/dut.sv? v11u679repro/landing/h04_selects_on_outputs_and_names_twice/dut.sv? v11u679repro/landing/h05_module_typedef_chains_and_dims/dut.sv? v11u679repro/landing/h06_interface_child_twice_package_unit_and_members/dut.sv? v11u679repro/landing/h07_generate_struct_union_and_other_uses/dut.sv?
 
 ### `gateTermLateBindDef679`
-- commits: none on this branch
+- commits: f7f61bf56
 - pass: r11u679repro (verified by v11u679repro)
 - switches: R11U679_GATETERMDEF_OFF R11V679_ELABNET_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -21853,7 +21853,7 @@ laws with cases in the gate: 3298.
 - also mentioned by: r11u525repro
 
 ### `modTdOwnTsNoClone679`
-- commits: none on this branch
+- commits: f7f61bf56
 - pass: r11u679repro (verified by v11u679repro)
 - switches: R11U679_ELABMULTIDIM_OFF R11U679_GATETERMDEF_OFF R11U679_MODTDOWNTS_OFF R11V679_ELABNET_OFF R11V679_IPSEL_OFF
 - source: src/ModuleEmit.cpp(4)
