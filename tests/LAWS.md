@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4384. Cases in the gate: 50738, tied to one law 49477, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3682;
+Laws with a commit on this branch: 3692;
 laws with cases in the gate: 3264.
 
 ## 1. Laws
@@ -12783,7 +12783,7 @@ laws with cases in the gate: 3264.
 - also mentioned by: r11u196repro r11u204verify r11u614repro
 
 ### `formalPkdElemTopTwin673`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: r11u673repro (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/TypeEmit.cpp(2)
@@ -30051,7 +30051,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): v11u430repro/cases/VR/vr06/dut.sv v11u430repro/cases/VR/vr16/dut.sv
 
 ### `rootArgBare673`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: r11u673repro (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -34418,7 +34418,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): r11u564repro/cases/A/a03_typedefvar/dut.sv r11u564repro/cases/A/a10_paramval/dut.sv r11u564repro/cases/A/a11_exprop/dut.sv r11u564repro/cases/A/a12_typedefname/dut.sv r11u564repro/cases/A/a13_cast/dut.sv r11u564repro/cases/A/a14_alwaysvar/dut.sv r11u564repro/cases/A/a16_case/dut.sv r11u564repro/cases/A/a20_intexpr/dut.sv r11u564repro/cases/A/a21_shadowgen/dut.sv r11u564repro/cases/A/a22_procif/dut.sv r11u564repro/cases/A/a25_assigncmp/dut.sv r11u564repro/cases/A/a33_ovr_named_samename/dut.sv r11u564repro/cases/A/a35_paramwidth/dut.sv r11u564repro/cases/A/a37_elseif/dut.sv r11u564repro/cases/A/a38_region/dut.sv v11u564repro/cases/V/f04_rangeexpr/dut.sv v11u564repro/cases/V/f05_bitbyte/dut.sv v11u564repro/cases/V/f10_declafter/dut.sv v11u564repro/cases/V/f16_wireport_signed/dut.sv v11u564repro/cases/V/f18_paren/dut.sv v11u564repro/cases/V/f23_unpacked/dut.sv v11u564repro/cases/V/f24_signedwire/dut.sv v11u564repro/cases/V/f29_nodefault/dut.sv v11u564repro/cases/V/m01_wiresigned_vs_unsigned/dut.sv v11u564repro/cases/V/m02_wirelogicsigned/dut.sv v11u564repro/cases/V/m03_trisigned/dut.sv v11u564repro/cases/V/m07_varsigned_noty/dut.sv v11u564repro/cases/V/m08_bit3d/dut.sv v11u564repro/cases/V/m09_logic2d_inner/dut.sv v11u564repro/cases/V/m10_wire2d/dut.sv v11u564repro/cases/V/m11_typedef2d/dut.sv v11u564repro/cases/V/m12_dt2d/dut.sv v11u564repro/cases/V/m14_nonansi_wiresigned/dut.sv v11u564repro/cases/V/m15_typeparam_ovr/dut.sv v11u564repro/cases/V/m19_nonansi_split/dut.sv v11u564repro/cases/V/m20_typedef_of_vec_arr/dut.sv
 
 ### `typeOpEqualityFolds673`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: r11u673repro (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(4)
@@ -34426,7 +34426,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): r11u673repro/cases/T/t16/dut.sv? r11u673repro/cases/T/t23/dut.sv? r11u673repro/cases/T/t24/dut.sv? r11u673repro/cases/T/t27/dut.sv? r11u673repro/cases/T/t29/dut.sv? r11u673repro/cases/T/t37/dut.sv? r11u673repro/cases/T/t39/dut.sv? r11u673repro/cases/T/t42/dut.sv? r11u673repro/cases/T/t43/dut.sv? r11u673repro/cases/T/t45/dut.sv? r11u673repro/cases/T/t51/dut.sv? r11u673repro/cases/V/v06/dut.sv? r11u673repro/cases/V/v07/dut.sv? r11u673repro/cases/V/v13/dut.sv? r11u673repro/cases/V/v14/dut.sv? r11u673repro/cases/V/v15/dut.sv? r11u673repro/cases/V/v16/dut.sv? r11u673repro/cases/V/v22/dut.sv? r11u673repro/cases/V/v24/dut.sv? r11u673repro/cases/V/v26/dut.sv? v11u673repro/cases/F/f06/dut.sv v11u673repro/cases/F/f07/dut.sv? v11u673repro/cases/F/f08/dut.sv v11u673repro/cases/F/f13/dut.sv? v11u673repro/cases/F/f14/dut.sv? v11u673repro/cases/F/f16/dut.sv? v11u673repro/cases/F/f19/dut.sv? v11u673repro/cases/F/f24/dut.sv? v11u673repro/cases/F/g01/dut.sv? v11u673repro/cases/F/g02/dut.sv? v11u673repro/cases/F/g03/dut.sv v11u673repro/cases/F/g04/dut.sv? v11u673repro/cases/F/g05/dut.sv v11u673repro/cases/F/g06/dut.sv? v11u673repro/cases/F/g07/dut.sv? v11u673repro/cases/F/g08/dut.sv? v11u673repro/cases/F/g09/dut.sv? v11u673repro/cases/F/g10/dut.sv? v11u673repro/cases/F/g11/dut.sv? v11u673repro/cases/F/g12/dut.sv v11u673repro/cases/F/g13/dut.sv v11u673repro/cases/F/g14/dut.sv? v11u673repro/cases/F/g15/dut.sv v11u673repro/cases/H/h02/dut.sv? v11u673repro/cases/H/h07/dut.sv? v11u673repro/cases/H/h12/dut.sv? v11u673repro/cases/H/h14/dut.sv? v11u673repro/cases/H/h17/dut.sv? v11u673repro/cases/L/l04/dut.sv? v11u673repro/cases/M/t03_type_of_expressions/dut.sv? v11u673repro/cases/M/t04_type_operator_in_declarations/dut.sv? v11u673repro/cases/M/v01_three_packages_and_directions/dut.sv? v11u673repro/cases/M/v03_module_class_union_vector_typedef/dut.sv? v11u673repro/cases/O/o02/dut.sv? v11u673repro/cases/O/o03/dut.sv? v11u673repro/cases/O/o12/dut.sv? v11u673repro/cases/P/p01/dut.sv? v11u673repro/cases/P/p08/dut.sv? v11u673repro/cases/P/p10/dut.sv? v11u673repro/cases/P/p12/dut.sv? v11u673repro/cases/W/w05/dut.sv? v11u673repro/cases/W/w07/dut.sv? v11u673repro/landing/n01_unit_task_calls_in_control_bodies/dut.sv? v11u673repro/landing/n02_system_task_method_and_void_cast_statements/dut.sv? v11u673repro/landing/n03_argument_expression_kinds/dut.sv? v11u673repro/landing/n04_package_class_module_controls/dut.sv? v11u673repro/landing/r01_root_argument_places/dut.sv? v11u673repro/landing/t01_equalities_of_many_types/dut.sv? v11u673repro/landing/t02_type_operator_places/dut.sv? v11u673repro/landing/t03_type_of_expressions/dut.sv? v11u673repro/landing/t04_type_operator_in_declarations/dut.sv? v11u673repro/landing/t05_type_parameters_and_two_instances/dut.sv? v11u673repro/landing/v01_three_packages_and_directions/dut.sv? v11u673repro/landing/v02_no_scalar_formal_and_reversed_order/dut.sv? v11u673repro/landing/v03_module_class_union_vector_typedef/dut.sv?
 
 ### `typeOpFoldSized673v`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: - (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(3)
@@ -34434,7 +34434,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): v11u673repro/cases/F/f06/dut.sv v11u673repro/cases/F/f07/dut.sv? v11u673repro/cases/F/f08/dut.sv v11u673repro/cases/F/f13/dut.sv? v11u673repro/cases/F/f14/dut.sv? v11u673repro/cases/F/f16/dut.sv? v11u673repro/cases/F/f19/dut.sv? v11u673repro/cases/F/f24/dut.sv? v11u673repro/cases/F/g01/dut.sv? v11u673repro/cases/F/g02/dut.sv? v11u673repro/cases/F/g03/dut.sv v11u673repro/cases/F/g04/dut.sv? v11u673repro/cases/F/g05/dut.sv v11u673repro/cases/F/g06/dut.sv? v11u673repro/cases/F/g07/dut.sv? v11u673repro/cases/F/g08/dut.sv? v11u673repro/cases/F/g09/dut.sv? v11u673repro/cases/F/g10/dut.sv? v11u673repro/cases/F/g11/dut.sv? v11u673repro/cases/F/g12/dut.sv v11u673repro/cases/F/g13/dut.sv v11u673repro/cases/F/g14/dut.sv? v11u673repro/cases/F/g15/dut.sv v11u673repro/cases/H/h02/dut.sv? v11u673repro/cases/H/h07/dut.sv? v11u673repro/cases/H/h12/dut.sv? v11u673repro/cases/H/h14/dut.sv? v11u673repro/cases/H/h17/dut.sv? v11u673repro/cases/L/l04/dut.sv? v11u673repro/cases/M/t03_type_of_expressions/dut.sv? v11u673repro/cases/M/t04_type_operator_in_declarations/dut.sv? v11u673repro/cases/M/v01_three_packages_and_directions/dut.sv? v11u673repro/cases/M/v03_module_class_union_vector_typedef/dut.sv? v11u673repro/cases/O/o02/dut.sv? v11u673repro/cases/O/o03/dut.sv? v11u673repro/cases/O/o12/dut.sv? v11u673repro/cases/P/p01/dut.sv? v11u673repro/cases/P/p08/dut.sv? v11u673repro/cases/P/p10/dut.sv? v11u673repro/cases/P/p12/dut.sv? v11u673repro/cases/W/w05/dut.sv? v11u673repro/cases/W/w07/dut.sv? v11u673repro/landing/n01_unit_task_calls_in_control_bodies/dut.sv? v11u673repro/landing/n02_system_task_method_and_void_cast_statements/dut.sv? v11u673repro/landing/n03_argument_expression_kinds/dut.sv? v11u673repro/landing/n04_package_class_module_controls/dut.sv? v11u673repro/landing/r01_root_argument_places/dut.sv? v11u673repro/landing/t01_equalities_of_many_types/dut.sv? v11u673repro/landing/t02_type_operator_places/dut.sv? v11u673repro/landing/t03_type_of_expressions/dut.sv? v11u673repro/landing/t04_type_operator_in_declarations/dut.sv? v11u673repro/landing/t05_type_parameters_and_two_instances/dut.sv? v11u673repro/landing/v01_three_packages_and_directions/dut.sv? v11u673repro/landing/v02_no_scalar_formal_and_reversed_order/dut.sv? v11u673repro/landing/v03_module_class_union_vector_typedef/dut.sv?
 
 ### `typeOpGenModTypedef673v`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: - (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(3)
@@ -34450,7 +34450,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): v11u564repro/cases/V/n01_declafter/dut.sv v11u564repro/cases/V/n05_unpacked/dut.sv v11u564repro/cases/V/n08_wiretype/dut.sv v11u564repro/cases/V/n10_funcret/dut.sv v11u564repro/cases/V/n11_localparam_typed/dut.sv v11u564repro/cases/V/n17_iface/dut.sv v11u564repro/cases/V/n18_genblock/dut.sv v11u564repro/cases/V/n19_shadowgen/dut.sv v11u564repro/cases/V/n21_bitsel/dut.sv v11u564repro/cases/V/n25_nonansi_split/dut.sv
 
 ### `typeOpNamedTypedef673v`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: - (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(1)
@@ -34458,7 +34458,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): v11u673repro/cases/F/f07/dut.sv? v11u673repro/cases/F/f13/dut.sv? v11u673repro/cases/F/f14/dut.sv? v11u673repro/cases/F/f16/dut.sv? v11u673repro/cases/F/f19/dut.sv? v11u673repro/cases/F/f24/dut.sv? v11u673repro/cases/F/g01/dut.sv? v11u673repro/cases/F/g02/dut.sv? v11u673repro/cases/F/g04/dut.sv? v11u673repro/cases/F/g06/dut.sv? v11u673repro/cases/F/g07/dut.sv? v11u673repro/cases/F/g08/dut.sv? v11u673repro/cases/F/g09/dut.sv? v11u673repro/cases/F/g10/dut.sv? v11u673repro/cases/F/g11/dut.sv? v11u673repro/cases/F/g14/dut.sv? v11u673repro/cases/H/h02/dut.sv? v11u673repro/cases/H/h07/dut.sv? v11u673repro/cases/H/h12/dut.sv? v11u673repro/cases/H/h14/dut.sv? v11u673repro/cases/H/h17/dut.sv? v11u673repro/cases/L/l04/dut.sv? v11u673repro/cases/M/t03_type_of_expressions/dut.sv? v11u673repro/cases/M/t04_type_operator_in_declarations/dut.sv? v11u673repro/cases/M/v01_three_packages_and_directions/dut.sv? v11u673repro/cases/M/v03_module_class_union_vector_typedef/dut.sv? v11u673repro/cases/O/o02/dut.sv? v11u673repro/cases/O/o03/dut.sv? v11u673repro/cases/O/o12/dut.sv? v11u673repro/cases/P/p01/dut.sv? v11u673repro/cases/P/p08/dut.sv? v11u673repro/cases/P/p10/dut.sv? v11u673repro/cases/P/p12/dut.sv? v11u673repro/cases/W/w05/dut.sv? v11u673repro/cases/W/w07/dut.sv? v11u673repro/landing/n01_unit_task_calls_in_control_bodies/dut.sv? v11u673repro/landing/n02_system_task_method_and_void_cast_statements/dut.sv? v11u673repro/landing/n03_argument_expression_kinds/dut.sv? v11u673repro/landing/n04_package_class_module_controls/dut.sv? v11u673repro/landing/r01_root_argument_places/dut.sv? v11u673repro/landing/t01_equalities_of_many_types/dut.sv? v11u673repro/landing/t02_type_operator_places/dut.sv? v11u673repro/landing/t03_type_of_expressions/dut.sv? v11u673repro/landing/t04_type_operator_in_declarations/dut.sv? v11u673repro/landing/t05_type_parameters_and_two_instances/dut.sv? v11u673repro/landing/v01_three_packages_and_directions/dut.sv? v11u673repro/landing/v02_no_scalar_formal_and_reversed_order/dut.sv? v11u673repro/landing/v03_module_class_union_vector_typedef/dut.sv?
 
 ### `typeOpOperation673`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: r11u673repro (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: include/UhdmExporter.h(1) src/ExprEmit.cpp(4) src/StmtEmit.cpp(1)
@@ -34474,7 +34474,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): none
 
 ### `typeOpVectorLit673v`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: - (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -35534,7 +35534,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): r11u410repro/cases/AQ/aq11/dut.sv v11u410repro/cases/VU/vu02/dut.sv
 
 ### `unitCallUnderDelayBare673v`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: - (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(1)
@@ -36332,7 +36332,7 @@ laws with cases in the gate: 3264.
 - cases in the evidence (tools/probe/): none
 
 ### `unitStmtCallArgBinds673`
-- commits: none on this branch
+- commits: b5434efdb
 - pass: r11u673repro (verified by v11u673repro)
 - switches: R11U673_FORMALELEMTOP_OFF R11U673_ROOTARGBARE_OFF R11U673_TYPEOPFOLD_OFF R11U673_TYPEOP_OFF R11U673_UNITCALLARG_OFF R11V673_DELAYBODY_OFF R11V673_FOLDSIZE_OFF R11V673_GENTYPEDEF_OFF R11V673_TYPEDEFNAME_OFF R11V673_VECLIT_OFF
 - source: src/ExprEmit.cpp(2)
