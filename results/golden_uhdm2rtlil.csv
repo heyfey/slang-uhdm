@@ -1829,8 +1829,8 @@ loopvar_postloop_sibling,default,CMP_EQUAL,,,equal
 loopvar_postloop_sibling,testflags,CMP_EQUAL,,,equal
 lrm_array_map,default,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_array_map/dut.sv:4:19: error: language feature is not supported in version 1800-2017; use the --std option t,,
 lrm_array_map,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/lrm_array_map/dut.sv:4:19: error: language feature is not supported in version 1800-2017; use the --std option t,,
-lrm_array_reduction_with,default,CMP_NOTEQUAL,decompile:,,
-lrm_array_reduction_with,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_array_reduction_with,default,CMP_EQUAL,,,equal
+lrm_array_reduction_with,testflags,CMP_EQUAL,,,equal
 lrm_assign_pattern_lhs,default,CMP_EQUAL,,,equal
 lrm_assign_pattern_lhs,testflags,CMP_EQUAL,,,equal
 lrm_config_block,default,CMP_EQUAL,,,equal

@@ -30307,9 +30307,102 @@ static void leakNoteDef666v(std::pair<const void*, const void*> key, const UHDM:
     }
 }
 
+// § methSelIsMemberSelect672 (r11u672, R11U672_METHSEL_OFF) — a SELECT on a
+// PARENS-LESS built-in method of a plain name (`item.index[0]`,
+// `q.size[0]`, `e.name[0]`, `item.index[1:0]`, `item.index[i]`,
+// `item.index[0 +: 2]`) is no method call to Surelog: the grammar reads
+// `<name>.<name><select>` as a dotted name with a select
+// (compileSelectExpression, CompileExpression.cpp:1495-1537), exactly as
+// it reads a struct member select `s.f[0]`.  Golden v1.96 writes the same
+// hier_path in both (tools/probe/r11u672repro/cases/ix: a01 / a08 bit, a03
+// / a09 part select): [ref_obj <name>, bit_select / part_select named for
+// the method].  slang binds the method (a system CallExpression whose first
+// argument is the receiver) and ours wrote NOTHING for the select (the
+// element-select arm has no Call base).  The law hands the select to the
+// member-select builder over a synthetic member named for the method, so
+// every select form takes the struct member's path.  The written parentheses
+// are the boundary (`item.index()[0]`, `q.size()[0]`: Surelog rejects the
+// source, no golden).  The receiver is a plain name or a member chain over
+// one (`s.q.size[0]`: golden [ref_obj s, ref_obj q, bit_select size], cell
+// c12); a receiver through an element select (`a[0].size[0]`) abstains (no
+// pair).
+static const Expression* methSelAsMember672(Compilation& comp,
+                                            const slang::SourceManager* sm,
+                                            const Expression& expr) {
+    const Expression* val = nullptr;
+    if (expr.kind == ExpressionKind::ElementSelect)
+        val = &expr.as<ElementSelectExpression>().value();
+    else if (expr.kind == ExpressionKind::RangeSelect)
+        val = &expr.as<RangeSelectExpression>().value();
+    else
+        return nullptr;
+    if (val->kind != ExpressionKind::Call)
+        return nullptr;
+    auto& call = val->as<CallExpression>();
+    // Parentheses-less: the receiver is the only argument (checked on the
+    // written text below).
+    if (!call.isSystemCall() || call.arguments().size() != 1)
+        return nullptr;
+    const Expression* recv = call.arguments()[0];
+    if (!recv || !sm)
+        return nullptr;
+    // A plain name, or a member chain over one (`s.q.size[0]`, cell c12).
+    const Expression* rb672 = recv;
+    while (rb672->kind == ExpressionKind::MemberAccess)
+        rb672 = &rb672->as<MemberAccessExpression>().value();
+    if (rb672->kind != ExpressionKind::NamedValue)
+        return nullptr;
+    std::string_view nm = call.getSubroutineName();
+    if (nm.empty())
+        return nullptr;
+    SourceLocation rEnd = recv->sourceRange.end();
+    if (!rEnd.valid() || rEnd.buffer() != expr.sourceRange.end().buffer())
+        return nullptr;
+    SourceLocation nStart = methNameLoc244(sm, rEnd + 1, nm);
+    auto text = sm->getSourceText(nStart.buffer());
+    size_t off = nStart.offset();
+    if (off + nm.size() > text.size() || text.substr(off, nm.size()) != nm)
+        return nullptr;
+    // The written select follows the name: the parentheses-less spelling.
+    size_t k = off + nm.size();
+    while (k < text.size() && (text[k] == ' ' || text[k] == '\t' || text[k] == '\r' ||
+                               text[k] == '\n'))
+        ++k;
+    if (k >= text.size() || text[k] != '[')
+        return nullptr;
+    if (!lawOn(672, "R11U672_METHSEL_OFF"))
+        return nullptr;
+    auto* fld = comp.emplace<slang::ast::FieldSymbol>(nm, nStart, 0u, 0u);
+    fld->setType(*call.type);
+    SourceRange mRange(recv->sourceRange.start(), nStart + nm.size());
+    auto* ma = comp.emplace<MemberAccessExpression>(
+        *call.type, const_cast<Expression&>(*recv), *fld, mRange);
+    ma->syntax = call.syntax;
+    Expression* out = nullptr;
+    if (expr.kind == ExpressionKind::ElementSelect) {
+        auto& es = expr.as<ElementSelectExpression>();
+        out = comp.emplace<ElementSelectExpression>(*expr.type, *ma, es.selector(),
+                                                    expr.sourceRange);
+    }
+    else {
+        auto& rs = expr.as<RangeSelectExpression>();
+        out = comp.emplace<RangeSelectExpression>(rs.getSelectionKind(), *expr.type, *ma,
+                                                  rs.left(), rs.right(), expr.sourceRange);
+    }
+    out->syntax = expr.syntax;
+    lawTrace(672, "§ methSelIsMemberSelect672",
+             std::string(nm));
+    return out;
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
+    // § methSelIsMemberSelect672 — the select over a parens-less method is
+    // the member select's (law at methSelAsMember672).
+    if (expr.kind == ExpressionKind::ElementSelect || expr.kind == ExpressionKind::RangeSelect)
+        if (const Expression* ms672 = methSelAsMember672(comp, sm, expr))
+            return emitExpr(*ms672, parent, prefix, netMap);
     // § lateBinderOnlyRepointsUnbound609, verifier fix R11V609_LATEPARENT_OFF —
     // Surelog compiles a plain concatenation's operands BEFORE it parents the
     // concat operation (CompileExpression.cpp:4176-4193), and a typed

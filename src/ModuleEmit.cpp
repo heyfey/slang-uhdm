@@ -48773,6 +48773,7 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     // net's typespec is bound (end of this function), and the typedef keeps
     // its own span.
     SourceLocation wrapEnd648 = SourceLocation::NoLocation;
+    bool wrapMulti672 = false;  // § pkgTdMultiDimWrapped672
     if (auto dt290 = pn.sym->getDeclaredType();
         dt290 && pn.rt->VpiParent() &&
         pn.rt->VpiParent()->UhdmType() != UHDM::uhdmport &&
@@ -48889,6 +48890,44 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                                 wrap648 = b648.size() == 1 &&
                                           boundFormOk648v(b648[0].first, sc648, true) &&
                                           boundFormOk648v(b648[0].second, sc648, true);
+                            }
+                            // § pkgTdMultiDimWrapped672 (r11u672,
+                            // R11U672_MULTIDIMWRAP_OFF) — TWO OR MORE outer
+                            // packed dims (`p::t [1:0][7:0] x`) are wrapped
+                            // as one dim is (CompileType.cpp:1803-1830: one
+                            // fresh logic_typespec carries EVERY outer range,
+                            // its Elem the typedef itself), with the same
+                            // end-only location: no start, the end (and
+                            // file) of the first packed dimension (golden
+                            // v1.96 pair tests/probe/r11u672repro/cases/L
+                            // l01 two dims / l02 one dim; l03 three dims).
+                            // We bound the shared typedef (the wrapper
+                            // abstention of pass 648's verifier).  The
+                            // wrapper is makeTypespec's 576 form, whose
+                            // package-net abstention stands down for this
+                            // declaration.  The other clauses are the
+                            // pass-648 law's (a logic typedef, no
+                            // interface / subroutine / net declaration,
+                            // every bound a form boundFormOk648v admits).
+                            if (!wrap648 &&
+                                sh290->UhdmType() == UHDM::uhdmlogic_typespec &&
+                                sels648.size() >= 2 &&
+                                !scopedDimsAbstainCtx648v(tsyn290) &&
+                                lawOn(672, "R11U672_MULTIDIMWRAP_OFF")) {
+                                auto b672 = namedTypeDimBounds(tsyn290);
+                                const Scope* sc672 = pn.sym->getParentScope();
+                                bool ok672 = b672.size() == sels648.size();
+                                for (auto& bb672 : b672)
+                                    ok672 = ok672 &&
+                                            boundFormOk648v(bb672.first, sc672, true) &&
+                                            boundFormOk648v(bb672.second, sc672, true);
+                                if (ok672) {
+                                    lawTrace(672, "§ pkgTdMultiDimWrapped672",
+                                             std::string(pn.sym->name));
+                                    wrapMulti672 = true;
+                                    wrapEnd648 = e290;
+                                    goto noShare648;
+                                }
                             }
                         }
                         if (wrap648) {
@@ -49387,12 +49426,20 @@ noShare648:;
         }
         if (vectorTypedefArray)
             tfContext = false;
+        // § pkgTdMultiDimWrapped672 — the multi-dim wrapper is makeTypespec's
+        // 576 form (Elem -> the typedef itself, every outer range), built
+        // outside the write phase's tf context (no per-use alias clone).
+        if (wrapMulti672) {
+            tfContext = false;
+            multiDimWrapSym672() = pn.sym;
+        }
         // § mergedPortDefRangeSymbolic — passing pn.port turns on makeTypespec's
         // mergedPort branch, so the typespec is built from the PORT declaration
         // (span 113:8-113:16, bound `dw-1`) instead of the body re-declaration's
         // `[31:0]`.  pn.port is null for every pre-existing pending net, so this
         // is a no-op outside the law's gate.
         ts = makeTypespec(*pn.sym, nullptr, pn.port);
+        multiDimWrapSym672() = nullptr;
         tfContext = savedTf0;
         // § modTdElemDefClone517 (v11u517, R11U517_TDELEMDEF_OFF; cases
         // tools/probe/v11u517repro/cases/tdel) — the DEFINITION net of an

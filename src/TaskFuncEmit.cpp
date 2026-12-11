@@ -23,6 +23,44 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § importedPkgTwinKeepsBinding672v — true when an import item names the
+// package `pkg` (`import pkg::*;`, `import pkg::<any member>;`) inside a
+// module or an interface, or at compilation-unit scope; an import inside a
+// package or a program does not count (golden pairs in
+// tools/probe/v11u672repro/cases/F: v25 module / v27 program, v24 the
+// compilation unit, v22 an interface, v26 an explicit import of another
+// member).
+static bool pkgImportedByInstance672v(const slang::ast::Compilation& comp,
+                                      std::string_view pkg) {
+    using namespace slang::syntax;
+    std::function<bool(const SyntaxNode&)> walk = [&](const SyntaxNode& n) -> bool {
+        if (n.kind == SyntaxKind::PackageImportItem &&
+            n.as<PackageImportItemSyntax>().package.valueText() == pkg) {
+            for (const SyntaxNode* up = n.parent; up; up = up->parent) {
+                switch (up->kind) {
+                case SyntaxKind::ModuleDeclaration:
+                case SyntaxKind::InterfaceDeclaration:
+                    return true;
+                case SyntaxKind::PackageDeclaration:
+                case SyntaxKind::ProgramDeclaration:
+                    return false;
+                default:
+                    break;
+                }
+            }
+            return true;  // compilation-unit scope
+        }
+        for (size_t i = 0, c = n.getChildCount(); i < c; i++)
+            if (auto* ch = n.childNode(i); ch && walk(*ch))
+                return true;
+        return false;
+    };
+    for (auto& tree : comp.getSyntaxTrees())
+        if (tree && walk(tree->root()))
+            return true;
+    return false;
+}
+
 // § varImplicitTypeLocal666 (StmtEmit.cpp)
 bool varImplicitTs666(const slang::ast::ValueSymbol& v, slang::SourceRange& span, bool& sgn);
 
@@ -10466,6 +10504,75 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         auto* r2 = (UHDM::ref_obj*)n0;
                         if (r2->Actual_group())
                             return;
+                        // § bodyFormalLocalTypeUnbound672 (r11u672,
+                        // R11U672_BODYFORMALBITS_OFF) — the formal a local's
+                        // type reads must be declared in the HEADER
+                        // (`function f(input logic [3:0] a)`) for the
+                        // definition view to bind it: one declared in the
+                        // BODY (`input logic [3:0] a;` after the header)
+                        // leaves golden v1.96's ref_obj unbound in a
+                        // package subroutine without -elabuhdm (pair
+                        // tests/probe/r11u672repro/cases/pf f07 body / f14
+                        // header; f11 a task; f12 another bound form; f21 a
+                        // class method; f26 a `$unit` function), while the
+                        // -elabuhdm view binds it (f07, mode pair).  A
+                        // module subroutine is not this law's (golden binds
+                        // an implicit module net there in both views,
+                        // residue f09).
+                        const Scope* ps672 = sub.getParentScope();
+                        const bool home672 =
+                            ps672 && (ps672->asSymbol().kind == SymbolKind::Package ||
+                                      ps672->asSymbol().kind == SymbolKind::ClassType ||
+                                      ps672->asSymbol().kind == SymbolKind::CompilationUnit);
+                        if (home672 && !elabUhdmView121 &&
+                            lawOn(672, "R11U672_BODYFORMALBITS_OFF")) {
+                            bool body672 = false;
+                            for (auto* fa672 : sub.getArguments())
+                                if (fa672->name == r2->VpiName()) {
+                                    // The declarator's owner: a PortDeclaration
+                                    // in the body, a FunctionPort in the header.
+                                    for (auto* sy672 = fa672->getSyntax(); sy672;
+                                         sy672 = sy672->parent) {
+                                        if (sy672->kind == syntax::SyntaxKind::FunctionPort)
+                                            break;
+                                        if (sy672->kind ==
+                                            syntax::SyntaxKind::PortDeclaration) {
+                                            body672 = true;
+                                            break;
+                                        }
+                                    }
+                                    break;
+                                }
+                            // § importedPkgTwinKeepsBinding672v (v11u672,
+                            // R11V672_IMPORTEDTWIN_OFF) — the DEFINITION-view
+                            // object of a PACKAGE subroutine (the first of the
+                            // two package views, pkgTopEmit false) is not this
+                            // law's when a module, an interface or the
+                            // compilation unit imports the package: golden
+                            // binds that object's ref to an implicit net of
+                            // the importer named for the formal (work@top.a),
+                            // as for a module's own subroutine (f09); the
+                            // top-view object stays unbound.  Pairs tools/probe/v11u672repro/cases/F
+                            // v28 (a scoped reference `aa::K`, no import) /
+                            // v26 (`import aa::K;`), v25 (module) / v27
+                            // (program).  The abstention leaves the base's
+                            // io_decl in that twin (residue: the importer's
+                            // implicit net is not modelled).
+                            if (body672 && !pkgTopEmit && ps672 &&
+                                ps672->asSymbol().kind == SymbolKind::Package &&
+                                fixOn(672, "R11V672_IMPORTEDTWIN_OFF") &&
+                                pkgImportedByInstance672v(comp,
+                                                          ps672->asSymbol().name)) {
+                                lawTrace(672, "§ importedPkgTwinKeepsBinding672v",
+                                         std::string(r2->VpiName()));
+                                body672 = false;
+                            }
+                            if (body672) {
+                                lawTrace(672, "§ bodyFormalLocalTypeUnbound672",
+                                         std::string(r2->VpiName()));
+                                return;
+                            }
+                        }
                         for (auto* io0 : *ios)
                             if (io0->VpiName() == r2->VpiName()) {
                                 r2->Actual_group(io0);

@@ -914,7 +914,7 @@ loopvar_param_struct_elem_guard,STATUS_DIFF,OK,NO_GATES,8,0,,
 loopvar_partsel_after_bitsel,IDENTICAL,OK,OK,54,54,,
 loopvar_postloop_sibling,IDENTICAL,OK,OK,64,64,,
 lrm_array_map,SLANG_REJECT,,,,,,
-lrm_array_reduction_with,EQUIVALENT,OK,OK,81,77,nohier il synth,✅ Formal equivalence check PASSED for <work>/lrm_array_reduction_with/equiv/lrm_array_reduction_with
+lrm_array_reduction_with,IDENTICAL,OK,OK,81,81,,
 lrm_assign_pattern_lhs,IDENTICAL,OK,OK,11,11,,
 lrm_config_block,IDENTICAL,OK,OK,42,42,,
 lrm_const_cast,IDENTICAL,OK,OK,37,37,,

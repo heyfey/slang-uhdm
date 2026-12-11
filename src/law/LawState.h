@@ -2451,4 +2451,14 @@ inline std::unordered_set<const UHDM::any*>& unitOobEagerRefs670() {
     return v;
 }
 
+// ---- pass 672 ----
+// § pkgTdMultiDimWrapped672 (r11u672, R11U672_MULTIDIMWRAP_OFF) — the
+// declaration whose multi-dim wrapper the definition net binds (set around
+// its makeTypespec call in ModuleEmit.cpp): the 576v package-net abstention
+// in makeTypespec stands down for it.
+inline const void*& multiDimWrapSym672() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

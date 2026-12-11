@@ -989,8 +989,8 @@ LogicSize,default,CMP_EQUAL,,,equal
 LogicSize,testflags,CMP_EQUAL,,,equal
 LogicTypedef,default,CMP_EQUAL,,,equal
 LogicTypedef,testflags,CMP_EQUAL,,,equal
-LogicTypespec,default,CMP_NOTEQUAL,decompile:,,
-LogicTypespec,testflags,CMP_NOTEQUAL,decompile:,,
+LogicTypespec,default,CMP_EQUAL,,,equal
+LogicTypespec,testflags,CMP_EQUAL,,,equal
 LongHex,default,CMP_EQUAL,,,equal
 LongHex,testflags,CMP_EQUAL,,,equal
 LongIdentifier,default,CMP_EQUAL,,,equal
@@ -1199,7 +1199,7 @@ PackedUnpackedIo,default,CMP_EQUAL,,,equal
 PackedUnpackedIo,testflags,CMP_EQUAL,,,equal
 PackEnumVal,default,SLANG_REJECT,third_party/Surelog/tests/PackEnumVal/dut.sv:17:38: error: no implicit conversion from 'logic' to 'lc_tx_t'; explicit conversion exists; are,,
 PackEnumVal,testflags,SLANG_REJECT,third_party/Surelog/tests/PackEnumVal/dut.sv:17:38: error: no implicit conversion from 'logic' to 'lc_tx_t'; explicit conversion exists; are,,
-PackFunc,default,CMP_NOTEQUAL,decompile:,,
+PackFunc,default,CMP_EQUAL,,,equal
 PackFunc,testflags,CMP_EQUAL,,,equal
 PackFuncParent,default,CMP_EQUAL,,,equal
 PackFuncParent,testflags,CMP_EQUAL,,,equal

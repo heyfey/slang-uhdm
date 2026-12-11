@@ -7222,6 +7222,8 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 declSymbol.getParentScope() &&
                 declSymbol.getParentScope()->asSymbol().kind ==
                     SymbolKind::InstanceBody &&
+                // § pkgTdMultiDimWrapped672: the net now binds this object.
+                multiDimWrapSym672() != (const void*)&declSymbol &&
                 fixOn(576, "R11V576_TDPKGNET_OFF")) {
                 abst576v = true;
                 lawTrace(576, "§ tdElemMultiDimAbstain576v",
