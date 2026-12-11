@@ -6282,6 +6282,93 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             return nullptr;
                         return rt443;
                     };
+                    // § foreachRegNetArrDefTs665 (r11u665,
+                    // R11U665_FEREGNET_OFF; cases
+                    // tests/probe/r11u665repro/cases/FN) — THE ITERATED
+                    // REFERENCE OF A FOREACH OVER A MODULE'S UNPACKED ARRAY
+                    // DECLARED WITH `reg` OR AS A NET (`wire`) BINDS THE
+                    // TYPESPEC OF THE DEFINITION'S NET OF THAT NAME.  Surelog
+                    // models such a declaration as a net (logic_net, vpiNetType
+                    // reg / wire; elaborated as an array_net), so
+                    // compileVariable finds no variable and its late typedef
+                    // binding (UhdmWriter.cpp:2847-2907, the module_inst arm:
+                    // Variables, Parameters, Ports, then Nets) reaches the
+                    // definition's logic_net through the statement's parent
+                    // chain and binds that net's typespec (the declaration's
+                    // logic_typespec spanning to the first unpacked
+                    // dimension).  A `logic`, `bit`, `int` or `var` array is a
+                    // variable and keeps the array_typespec (golden FN fn04
+                    // `reg` against fn05 `logic`, fn09 `wire`; fn07 a scalar
+                    // `reg` element, fn10 always_comb, fn11 two instances,
+                    // fn13 a module function, fn15 a parameter dimension).
+                    // Ours minted a bare array_typespec in the deferred drain.
+                    // Abstains in a generate block (fn12, fn16: golden binds
+                    // an unsupported_typespec there), for a packed array (the
+                    // § foreachPackedRefDeclTs443 cell, fn18), a hierarchical
+                    // name, and a declaration outside a module's own body.
+                    auto foreachRegNetDefTs665 = [&]() -> UHDM::ref_typespec* {
+                        if (!arrSym || inGenScopeProc ||
+                            arrRef134->kind == ExpressionKind::HierarchicalValue)
+                            return nullptr;
+                        bool regNet665 = arrSym->kind == SymbolKind::Net;
+                        if (arrSym->kind == SymbolKind::Variable)
+                            if (auto* dt665 = arrSym->getDeclaredType())
+                                if (auto* ts665 = dt665->getTypeSyntax())
+                                    regNet665 = ts665->kind == syntax::SyntaxKind::RegType;
+                        if (!regNet665)
+                            return nullptr;
+                        // § foreachRegNetVarKw665v (v11u665,
+                        // R11V665_FEVARREG_OFF; cases
+                        // tests/probe/v11u665repro/cases/FN) — a `var reg`
+                        // declaration is a VARIABLE: golden keeps its
+                        // array_typespec (v11u665 FN f03_reg_only against
+                        // f02_varreg_only); and a foreach in a generate
+                        // block's DEFINITION-view process binds golden's
+                        // unsupported_typespec, the module's array as well
+                        // as the block's (f10): neither is this law's.
+                        if ((hasVarKeywordDecl(*arrSym) || defGenProcessEmit) &&
+                            fixOn(665, "R11V665_FEVARREG_OFF"))
+                            return nullptr;
+                        auto* dt665 = arrSym->getDeclaredType();
+                        if (!dt665 || dt665->getType().getCanonicalType().kind !=
+                                          SymbolKind::FixedSizeUnpackedArrayType)
+                            return nullptr;
+                        const Scope* hs665 = arrSym->getParentScope();
+                        if (!hs665 ||
+                            hs665->asSymbol().kind != SymbolKind::InstanceBody)
+                            return nullptr;
+                        auto& def665 = hs665->asSymbol()
+                                           .as<slang::ast::InstanceBodySymbol>()
+                                           .getDefinition();
+                        if (def665.definitionKind != slang::ast::DefinitionKind::Module)
+                            return nullptr;
+                        // the definition's net: the one of this symbol, else
+                        // the same-named signal of another body of the same
+                        // definition (a second instance)
+                        UHDM::any* dn665 = nullptr;
+                        if (auto d665 = defSigNet.find(arrSym); d665 != defSigNet.end())
+                            dn665 = d665->second;
+                        else
+                            for (auto& [ds665, dv665] : defSigNet) {
+                                if (ds665->name != arrSym->name)
+                                    continue;
+                                auto* dp665 = ds665->getParentScope();
+                                if (dp665 &&
+                                    dp665->asSymbol().kind == SymbolKind::InstanceBody &&
+                                    &dp665->asSymbol()
+                                            .as<slang::ast::InstanceBodySymbol>()
+                                            .getDefinition() == &def665) {
+                                    dn665 = dv665;
+                                    break;
+                                }
+                            }
+                        auto* n665 = dn665 ? any_cast<UHDM::net*>(dn665) : nullptr;
+                        if (!n665 || !n665->Typespec())
+                            return nullptr;
+                        if (!lawOn(665, "R11U665_FEREGNET_OFF"))
+                            return nullptr;
+                        return n665->Typespec();
+                    };
                     UHDM::typespec* flat238 = nullptr;
                     if (!ioRt9 && tfLocalArr20 && !pkgWins238 &&
                         lawOn(238, "R11U238_FLATLOCALREFTS_OFF"))
@@ -6351,6 +6438,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             art->Actual_typespec(cgrt437->Actual_typespec());
                         else
                             pendingLoopVarTs9.push_back({art, cgrt437});
+                    }
+                    else if (auto* rn665 = foreachRegNetDefTs665()) {
+                        lawTrace(665, "§ foreachRegNetArrDefTs665",
+                                 std::string(arrSym->name));
+                        if (rn665->Actual_typespec())
+                            art->Actual_typespec(rn665->Actual_typespec());
+                        else
+                            pendingLoopVarTs9.push_back({art, rn665});
                     }
                     else if (auto* pk443 = !feElabDecl587(arrSym)
                                                ? foreachPackedDeclRt443(arrSym, netMap)

@@ -1,0 +1,4 @@
+module dut (input logic [23:0] a, output logic [23:0] o);
+  localparam int W = 6;
+  assign o = {<<W{a}};
+endmodule

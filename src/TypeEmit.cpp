@@ -16210,7 +16210,13 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
             ev412[&ev] = r;
         }
     }
+    // § enumConstModParamRef665: the value the next IMPLICIT member counts
+    // from when the member before it was valued by the law (the definition's
+    // default, not this body's parameter value)
+    std::optional<uint64_t> next665;
     for (auto& ev : et.values()) {
+        if (ev.getInitializer())
+            next665.reset();
         Ev412* r412 = nullptr;
         if (on412)
             if (auto it412 = ev412.find(&ev); it412 != ev412.end())
@@ -17041,6 +17047,181 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
             // implicit/computed values decompile to the folded digits.
             std::string digits = cv.integer().toString(LiteralBase::Decimal, false);
             auto* evInit = ev.getInitializer();
+            // an implicit member after a law-valued one counts from the
+            // law's value (golden EP ep13: `C = P, D` reads D = 6 from the
+            // default P = 5 in an instance overriding P to 3)
+            if (!evInit && next665) {
+                lawTrace(665, "§ enumConstModParamRef665",
+                         std::string(ev.name) + " next " + std::to_string(*next665));
+                digits = std::to_string(*next665);
+                next665 = *next665 + 1;
+            }
+            // § enumConstModParamRef665 (r11u665, R11U665_ENUMMODPARAM_OFF;
+            // cases tests/probe/r11u665repro/cases/EP) — an enum declared in
+            // a MODULE or INTERFACE body whose member initializer reads that
+            // body's own PARAMETERS (`C = S`, `A = S + 1`) is valued from the
+            // REDUCED constant of the initializer, each parameter read as its
+            // own written default (Surelog CompileHelper.cpp:900-952, the
+            // definition compile: the parameter is the default's constant,
+            // the enum is shared by every instance): golden UINT:<v> at size
+            // 64 for a bare reference to a parameter whose default is an
+            // UNSIZED DECIMAL literal (EP ep01 `S = 2` against ep07 `S = 4'd2`,
+            // INT:2 at 4 on both sides), for a `+` tree over such references
+            // and decimal literals (ep04), INT:<v> at 64 when the tree holds a
+            // `-`, `*` or `/` (ep12, ep19); the decompile stays the written
+            // expression as ExprEval::prettyPrint renders it (`S + 1`).  The
+            // enum base plays no part (ep11 no base), an `int`-typed
+            // parameter reads the same (ep05), an overridden parameter its
+            // default (ep13).  Ours followed the enum base (INT:2 at 4, a
+            // computed BIN at the base width).  Abstains for a parameter whose
+            // default is not an unsized decimal literal (ep08 `'h2`), a typed
+            // parameter other than `int`, an imported or package parameter
+            // (ep20), a package or `$unit` enum (ep09) and an enum in a
+            // generate block (ep15), a shift, and a negative result.
+            if (evInit && !unitEnum9 && !importCloneEmit && !pkgTopEmit &&
+                lawOn(665, "R11U665_ENUMMODPARAM_OFF")) {
+                const Scope* ds665 = et.getParentScope();
+                bool home665 = false;
+                if (ds665 && ds665->asSymbol().kind == SymbolKind::InstanceBody) {
+                    auto dk665 = ds665->asSymbol()
+                                     .as<slang::ast::InstanceBodySymbol>()
+                                     .getDefinition()
+                                     .definitionKind;
+                    home665 = dk665 == slang::ast::DefinitionKind::Module ||
+                              dk665 == slang::ast::DefinitionKind::Interface;
+                }
+                struct E665 {
+                    bool ok = false;
+                    bool anyRef = false;
+                    bool subMulDiv = false;
+                    bool leaf = false;
+                    std::string text;
+                    uint64_t v = 0;
+                };
+                auto decDigits665 = [](const std::string& t, uint64_t& v) -> bool {
+                    std::string d;
+                    for (char c : t) {
+                        if (c == '_')
+                            continue;
+                        if (c < '0' || c > '9')
+                            return false;
+                        d += c;
+                    }
+                    if (d.empty() || d.size() > 18)
+                        return false;
+                    v = std::stoull(d);
+                    return true;
+                };
+                std::function<E665(const Expression&, int)> ev665 =
+                    [&](const Expression& e0, int dp) -> E665 {
+                    E665 r;
+                    if (dp > 16)
+                        return r;
+                    auto& e = stripImplicitConv(e0);
+                    if (e.kind == ExpressionKind::IntegerLiteral) {
+                        std::string t = std::string(rawText(e.sourceRange));
+                        if (!decDigits665(t, r.v))
+                            return r;
+                        r.text = stripSep(t);
+                        r.leaf = true;
+                        r.ok = true;
+                        return r;
+                    }
+                    if (e.kind == ExpressionKind::NamedValue) {
+                        auto& sy = e.as<NamedValueExpression>().symbol;
+                        if (sy.kind != SymbolKind::Parameter ||
+                            sy.getParentScope() != ds665)
+                            return r;
+                        auto& ps = sy.as<ParameterSymbol>();
+                        // § enumModParamAnyType665v (v11u665,
+                        // R11V665_ENUMPTYPE_OFF; cases
+                        // tests/probe/v11u665repro/cases/EP) — the
+                        // parameter's declared type plays no part: golden
+                        // values the member from the written default for
+                        // `integer`, `byte`, `shortint`, `longint`, `bit`,
+                        // `logic`, `logic [7:0]`, `logic signed [31:0]`, `int
+                        // unsigned` alike (v11u665 EP v01_type_*: UINT:2 at 64,
+                        // even `bit S = 2` whose value is 0); any integral
+                        // type reads as an untyped one.
+                        const bool anyType665v =
+                            fixOn(665, "R11V665_ENUMPTYPE_OFF") &&
+                            ps.getType().isIntegral();
+                        if (!anyType665v)
+                            if (auto dt = ps.getDeclaredType())
+                                if (auto* tsn = dt->getTypeSyntax())
+                                    if (tsn->kind != syntax::SyntaxKind::ImplicitType &&
+                                        tsn->kind != syntax::SyntaxKind::IntType)
+                                        return r;
+                        auto* ds = ps.getSyntax();
+                        if (!ds || ds->kind != syntax::SyntaxKind::Declarator)
+                            return r;
+                        auto& dcl = ds->as<syntax::DeclaratorSyntax>();
+                        if (!dcl.initializer || !dcl.initializer->expr)
+                            return r;
+                        if (!decDigits665(std::string(rawText(
+                                              dcl.initializer->expr->sourceRange())),
+                                          r.v))
+                            return r;
+                        r.text = std::string(sy.name);
+                        r.anyRef = true;
+                        r.leaf = true;
+                        r.ok = true;
+                        return r;
+                    }
+                    if (e.kind != ExpressionKind::BinaryOp)
+                        return r;
+                    auto& be = e.as<BinaryExpression>();
+                    const char* tk = nullptr;
+                    switch (be.op) {
+                        case BinaryOperator::Add: tk = "+"; break;
+                        case BinaryOperator::Subtract: tk = "-"; break;
+                        case BinaryOperator::Multiply: tk = "*"; break;
+                        case BinaryOperator::Divide: tk = "/"; break;
+                        default: return r;
+                    }
+                    E665 L = ev665(be.left(), dp + 1);
+                    E665 R = ev665(be.right(), dp + 1);
+                    if (!L.ok || !R.ok)
+                        return r;
+                    switch (be.op) {
+                        case BinaryOperator::Add: r.v = L.v + R.v; break;
+                        case BinaryOperator::Subtract:
+                            if (R.v > L.v)
+                                return r;
+                            r.v = L.v - R.v;
+                            break;
+                        case BinaryOperator::Multiply: r.v = L.v * R.v; break;
+                        default:
+                            if (!R.v)
+                                return r;
+                            r.v = L.v / R.v;
+                            break;
+                    }
+                    r.text = L.text + " " + tk + " " + R.text;
+                    r.anyRef = L.anyRef || R.anyRef;
+                    r.subMulDiv = L.subMulDiv || R.subMulDiv ||
+                                  be.op != BinaryOperator::Add;
+                    r.ok = true;
+                    return r;
+                };
+                E665 r665;
+                if (home665)
+                    r665 = ev665(*evInit, 0);
+                if (r665.ok && r665.anyRef) {
+                    const std::string v665 = std::to_string(r665.v);
+                    ec->VpiDecompile(r665.text);
+                    ec->VpiSize(64);
+                    ec->VpiValue((r665.subMulDiv ? "INT:" : "UINT:") + v665);
+                    lawTrace(665, "§ enumConstModParamRef665",
+                             std::string(ev.name) + " " + r665.text + " " + v665);
+                    next665 = r665.v + 1;
+                    enumModParam665().insert(ec);
+                    consts->push_back(ec);
+                    if (!enumConstMap.count(&ev))
+                        enumConstMap[&ev] = ec;
+                    continue;
+                }
+            }
             // § enumConstLitArithRender188 (the decode sits above `buildEnumTs`)
             // — an ARITHMETIC initialiser over INTEGER LITERALS is rendered by
             // Surelog's own `ExprEval::prettyPrint` and sized by its own
@@ -37134,6 +37315,21 @@ bool UhdmExporter::srlgBoundCallDim(const syntax::ExpressionSyntax* es,
                         SymbolKind::FixedSizeUnpackedArrayType) {
                         sawBoundCall = true;
                         v = (int64_t)at.getBitstreamWidth();
+                        // § boundCallReadsRange665 — the value is the first
+                        // unpacked dimension's bound (law at the elaborated
+                        // range site, buildUnpackedRanges)
+                        if (lawOn(665, "R11U665_BOUNDCALLRANGE_OFF")) {
+                            auto& rg665 = at.getCanonicalType()
+                                              .as<FixedSizeUnpackedArrayType>()
+                                              .range;
+                            int64_t l665 = rg665.left, r665 = rg665.right;
+                            v = nm == "$left"    ? l665
+                                : nm == "$right" ? r665
+                                : nm == "$high"  ? (l665 > r665 ? l665 : r665)
+                                                 : (l665 > r665 ? r665 : l665);
+                            lawTrace(665, "§ boundCallReadsRange665",
+                                     std::string(nm) + " " + std::to_string(v));
+                        }
                         return true;
                     }
                 }
@@ -40593,8 +40789,191 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                 srlgBoundCallDim(rightSyn, sr9)) {
                 // Surelog's own bound values win over slang's LRM range.
             }
-            r->Left_expr(mkBound((int32_t)sl9, leftSyn));
-            r->Right_expr(mkBound((int32_t)sr9, rightSyn));
+            // § boundCallReadsRange665 (r11u665, R11U665_BOUNDCALLRANGE_OFF;
+            // cases tests/probe/r11u665repro/cases/SC) — `$left`, `$right`,
+            // `$high` or `$low` of a module's unpacked array variable, written
+            // in a dimension bound of another one, is the array's first
+            // unpacked range bound OBJECT (Surelog v1.96 CompileExpression.cpp
+            // compileBound: the operand's typespec ranges->at(0), its
+            // Left_expr / Right_expr reduced — a constant is itself — `$high`
+            // the left one when left > right, else the right one, `$low` the
+            // other).  So the elaborated array_var's bound IS that constant,
+            // reparented at the new range (golden SC sc02 `[$high(a):0]`,
+            // sc05 `[$left(a):$right(a)]`), and a binary operation whose
+            // operands are such calls and unsized decimal literals is built
+            // with the shared constants as operands (reparented at it) before
+            // it reduces, the operation left parentless (sc01
+            // `$high(a)-$low(a)+1`: the `-`; sc04 `$low(a)+1`: the `+` with
+            // its fresh literal); an operation over another operation leaves
+            // nothing (Surelog's collector drops it).  The value is the
+            // bound's (sc01 size 3; the old $bits reading gave 2), every
+            // view.  Abstains: an array not written as an array_var before
+            // the bound (a port, a later declaration), a packed operand
+            // (sc06, its own residue), an operand that is neither a call nor
+            // an unsized decimal literal.
+            auto boundCall665 = [&](const syntax::ExpressionSyntax* es,
+                                    UHDM::range* rr) -> UHDM::expr* {
+                if (!es || !currentScope || !parent ||
+                    parent->UhdmType() != UHDM::uhdmarray_var ||
+                    !lawOn(665, "R11U665_BOUNDCALLRANGE_OFF"))
+                    return nullptr;
+                ASTContext bctx(*currentScope, LookupLocation::max);
+                auto& be = Expression::bind(
+                    *const_cast<syntax::ExpressionSyntax*>(es), bctx);
+                if (be.bad())
+                    return nullptr;
+                auto callObj = [&](const Expression& e0) -> UHDM::expr* {
+                    auto& e = stripImplicitConv(e0);
+                    if (e.kind != ExpressionKind::Call)
+                        return nullptr;
+                    auto& ce = e.as<CallExpression>();
+                    if (!ce.isSystemCall() || ce.arguments().size() != 1)
+                        return nullptr;
+                    auto nm = ce.getSubroutineName();
+                    auto& a = stripImplicitConv(*ce.arguments()[0]);
+                    if (a.kind != ExpressionKind::NamedValue || !a.type ||
+                        a.type->getCanonicalType().kind !=
+                            SymbolKind::FixedSizeUnpackedArrayType)
+                        return nullptr;
+                    // the array of that name in the bound's own scope, else
+                    // in an enclosing one up to the instance (a generate
+                    // block reads the module's array, sc10)
+                    const std::string an(a.as<NamedValueExpression>().symbol.name);
+                    auto it = arrVarRanges665().end();
+                    for (const UHDM::BaseClass* up = parent->VpiParent(); up;
+                         up = up->VpiParent()) {
+                        it = arrVarRanges665().find({up, an});
+                        if (it != arrVarRanges665().end() ||
+                            up->UhdmType() == UHDM::uhdmmodule_inst ||
+                            up->UhdmType() == UHDM::uhdminterface_inst)
+                            break;
+                    }
+                    if (it == arrVarRanges665().end() || !it->second)
+                        return nullptr;
+                    auto* rv = (UHDM::VectorOfrange*)it->second;
+                    if (rv->empty() || !(*rv)[0])
+                        return nullptr;
+                    auto& rg = a.type->getCanonicalType()
+                                   .as<FixedSizeUnpackedArrayType>()
+                                   .range;
+                    bool lGt = rg.left > rg.right;
+                    UHDM::expr* o = nullptr;
+                    if (nm == "$left")
+                        o = (*rv)[0]->Left_expr();
+                    else if (nm == "$right")
+                        o = (*rv)[0]->Right_expr();
+                    else if (nm == "$high")
+                        o = lGt ? (*rv)[0]->Left_expr() : (*rv)[0]->Right_expr();
+                    else if (nm == "$low")
+                        o = lGt ? (*rv)[0]->Right_expr() : (*rv)[0]->Left_expr();
+                    if (!o || o->UhdmType() != UHDM::uhdmconstant)
+                        return nullptr;
+                    return o;
+                };
+                // § boundCallSharedTakesCallSpan665v (v11u665,
+                // R11V665_BOUNDLOC_OFF; cases
+                // tests/probe/v11u665repro/cases/SC) — a shared bound
+                // constant that has no location (a `[4]` dimension's minted
+                // 0) takes the span of the first call that reads it, in the
+                // array's own range too (golden v11u665 SC b02
+                // `[$left(a):$left(a)]`: one constant at 3:12-3:20 for both
+                // bounds and a's left; b12 `$low(a)` of `a [0:3]`); a located
+                // one keeps its own (sc02 `a[1:0]`).  Only where the law
+                // uses the object: golden relocates it wherever the call is
+                // compiled, but where the law abstains (b09: `$high` of a
+                // `[4]` array reads an operation bound) golden also
+                // reparents it at an operation the law does not build, so
+                // a relocation alone would write a key neither golden nor
+                // the base holds.
+                auto callSpan665v = [&](UHDM::expr* o, const Expression& e0) {
+                    if (!o->VpiLineNo() && fixOn(665, "R11V665_BOUNDLOC_OFF"))
+                        setLoc(o, stripImplicitConv(e0).sourceRange);
+                };
+                if (auto* o = callObj(be)) {
+                    callSpan665v(o, be);
+                    o->VpiParent(rr);
+                    lawTrace(665, "§ boundCallReadsRange665", "shared bound");
+                    return o;
+                }
+                std::function<void(const Expression&)> walk =
+                    [&](const Expression& e0) {
+                        auto& e = stripImplicitConv(e0);
+                        if (e.kind != ExpressionKind::BinaryOp)
+                            return;
+                        auto& bo = e.as<BinaryExpression>();
+                        walk(bo.left());
+                        walk(bo.right());
+                        int opT = 0;
+                        switch (bo.op) {
+                            case BinaryOperator::Add: opT = vpiAddOp; break;
+                            case BinaryOperator::Subtract: opT = vpiSubOp; break;
+                            case BinaryOperator::Multiply: opT = vpiMultOp; break;
+                            case BinaryOperator::Divide: opT = vpiDivOp; break;
+                            default: return;
+                        }
+                        const Expression* sides[2] = {&bo.left(), &bo.right()};
+                        UHDM::expr* objs[2] = {callObj(bo.left()), callObj(bo.right())};
+                        if (!objs[0] && !objs[1])
+                            return;
+                        for (int k = 0; k < 2; k++) {
+                            if (objs[k])
+                                continue;
+                            auto& le = stripImplicitConv(*sides[k]);
+                            if (le.kind != ExpressionKind::IntegerLiteral)
+                                return;
+                            std::string tx(rawText(le.sourceRange));
+                            if (tx.empty())
+                                return;
+                            if (tx.find_first_not_of("0123456789") == std::string::npos)
+                                continue;
+                            // a sized decimal literal (`4'd1`, sc11)
+                            auto q = tx.find("'d");
+                            if (q == std::string::npos || q == 0 ||
+                                tx.find_first_not_of("0123456789") != q ||
+                                tx.size() == q + 2 ||
+                                tx.find_first_not_of("0123456789", q + 2) !=
+                                    std::string::npos)
+                                return;
+                        }
+                        auto* op = s.MakeOperation();
+                        op->VpiOpType(opT);
+                        setLoc(op, e.sourceRange);
+                        auto* ops = s.MakeAnyVec();
+                        for (int k = 0; k < 2; k++) {
+                            if (objs[k]) {
+                                callSpan665v(objs[k], *sides[k]);
+                                objs[k]->VpiParent(op);
+                                ops->push_back(objs[k]);
+                                continue;
+                            }
+                            auto& le = stripImplicitConv(*sides[k]);
+                            std::string tx(rawText(le.sourceRange));
+                            auto* c = s.MakeConstant();
+                            c->VpiDecompile(tx);
+                            if (auto q = tx.find("'d"); q != std::string::npos) {
+                                c->VpiSize(std::stoi(tx.substr(0, q)));
+                                c->VpiValue("DEC:" + tx.substr(q + 2));
+                                c->VpiConstType(vpiDecConst);
+                            }
+                            else {
+                                c->VpiSize(64);
+                                c->VpiValue("UINT:" + tx);
+                                c->VpiConstType(vpiUIntConst);
+                            }
+                            c->VpiParent(op);
+                            setLoc(c, le.sourceRange);
+                            ops->push_back(c);
+                        }
+                        op->Operands(ops);
+                        lawTrace(665, "§ boundCallReadsRange665", "operation");
+                    };
+                walk(be);
+                return nullptr;
+            };
+            auto* shL665 = boundCall665(leftSyn, r);
+            auto* shR665 = boundCall665(rightSyn, r);
+            r->Left_expr(shL665 ? shL665 : mkBound((int32_t)sl9, leftSyn));
+            r->Right_expr(shR665 ? shR665 : mkBound((int32_t)sr9, rightSyn));
             ranges->push_back(r);
             dt = &ua.elementType;
         }
@@ -40989,6 +41368,9 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     UHDM::VectorOfrange* avRanges = buildUnpackedRanges(sym, av);
     if (avRanges)
         av->Ranges(avRanges);
+    // § boundCallReadsRange665 — the ranges a later bound call shares
+    if (avRanges)
+        arrVarRanges665()[{av->VpiParent(), std::string(sym.name)}] = avRanges;
     // § sizeFormFoldedDim495 — the folded `[N]` multiplies back in.
     if (avRanges && lawOn(495, "R11U495_SIZEFOLD_OFF"))
         av->VpiSize(sizeFormFold495(sym, avRanges, av->VpiSize(), false));

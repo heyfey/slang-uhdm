@@ -567,8 +567,8 @@ ForeachForeach,default,SLANG_REJECT,third_party/Surelog/tests/ForeachForeach/dut
 ForeachForeach,testflags,SLANG_REJECT,third_party/Surelog/tests/ForeachForeach/dut.sv:8:17: error: out-of-block definition of 'get_adjacent_predecessor_nodes' does not match any ,,
 ForeachFunction,default,CMP_EQUAL,,,equal
 ForeachFunction,testflags,CMP_EQUAL,,,equal
-ForeachNettypeNone,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-ForeachNettypeNone,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+ForeachNettypeNone,default,CMP_EQUAL,,,equal
+ForeachNettypeNone,testflags,CMP_EQUAL,,,equal
 ForeachRealIndex,default,CMP_EQUAL,,,equal
 ForeachRealIndex,testflags,CMP_EQUAL,,,equal
 ForeachSquare,default,CMP_EQUAL,,,equal
@@ -1539,8 +1539,8 @@ StaticTypeIdCall,default,CMP_EQUAL,,,equal
 StaticTypeIdCall,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 StreamingOp,default,SLANG_REJECT,third_party/Surelog/tests/StreamingOp/dut.sv:2:22: error: use of undeclared identifier 'x',,
 StreamingOp,testflags,SLANG_REJECT,third_party/Surelog/tests/StreamingOp/dut.sv:2:22: error: use of undeclared identifier 'x',,
-StreamSliceParam,default,CMP_NOTEQUAL,decompile:,,
-StreamSliceParam,testflags,CMP_NOTEQUAL,decompile:,,
+StreamSliceParam,default,CMP_EQUAL,,,equal
+StreamSliceParam,testflags,CMP_EQUAL,,,equal
 StringConcat,default,CMP_EQUAL,,,equal
 StringConcat,testflags,CMP_EQUAL,,,equal
 StringMethod,default,CMP_EQUAL,,,equal
@@ -1603,8 +1603,8 @@ SynthForeach,default,CMP_EQUAL,,,equal
 SynthForeach,testflags,CMP_EQUAL,,,equal
 SystemCall,default,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
 SystemCall,testflags,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
-SystemCallSize,default,CMP_NOTEQUAL,decompile:,,
-SystemCallSize,testflags,CMP_NOTEQUAL,decompile:,,
+SystemCallSize,default,CMP_EQUAL,,,equal
+SystemCallSize,testflags,CMP_EQUAL,,,equal
 TaggedParam,default,SLANG_REJECT,third_party/Surelog/tests/TaggedParam/dut.sv:12:71: error: no member named 'RV64D_Xsflt' in package 'fpnew_pkg',,
 TaggedParam,testflags,SLANG_REJECT,third_party/Surelog/tests/TaggedParam/dut.sv:12:71: error: no member named 'RV64D_Xsflt' in package 'fpnew_pkg',,
 TaggedPattern,default,CMP_EQUAL,,,equal

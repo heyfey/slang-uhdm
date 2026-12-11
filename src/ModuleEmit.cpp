@@ -61049,6 +61049,12 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 else if (v.rfind("UINT:", 0) == 0 && anonEnumLits653().count(src) &&
                          lawOn(653, "R11U653_ANONENUMLIT_OFF"))
                     c->VpiDecompile(v.substr(5));
+                // § enumConstModParamRef665 — the fold of a member valued
+                // from a module parameter's default decompiles the Value's
+                // digits too (golden EP ep01 `C = S`: `2`, ep04 `S + 1`: `3`).
+                else if (v.rfind("UINT:", 0) == 0 && enumModParam665().count(src) &&
+                         lawOn(665, "R11U665_ENUMMODPARAM_OFF"))
+                    c->VpiDecompile(v.substr(5));
                 // § anonEnumScalarLit653v (v11u653, R11V653_SCALARLIT_OFF) —
                 // the fold of a scalar member (`1'b1`, `'b0`) decompiles its
                 // digit too (golden v11u653 L l36, l40: `1`, `0`).
@@ -77727,6 +77733,12 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                     c->VpiSize(src->VpiSize());
                     std::string_view v = src->VpiValue();
                     c->VpiValue(std::string(v));
+                    // § enumConstModParamRef665 — the generate scope's fold
+                    // of a member valued from a module parameter's default
+                    // decompiles the Value's digits (golden EP ep14 `2`).
+                    if (v.rfind("UINT:", 0) == 0 && enumModParam665().count(src) &&
+                        lawOn(665, "R11U665_ENUMMODPARAM_OFF"))
+                        c->VpiDecompile(std::string(v.substr(5)));
                     // § enumSubstIntConst30 — SECOND CALL SITE of the one law
                     // stated in full at ExprEmit ~5169: a constant minted by
                     // COPYING an enum_const's value takes its vpiConstType from

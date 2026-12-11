@@ -15243,6 +15243,100 @@ static void stampCloneTreeInstance(UHDM::typespec* ts, UHDM::instance* inst,
     }
 }
 
+// The pairing of § unionCastCloneKeepsInst665 (law at its call): walk the
+// clone `dst` and the typedef's own tree `src` in step (struct / union
+// members by position, a vector's typedef alias) and check that they pair;
+// only when the whole tree pairs is each clone object given its original's
+// vpiInstance.  Returns false (nothing written) when the trees do not pair.
+static bool cloneInstPairs665(const UHDM::typespec* dst, const UHDM::typespec* src,
+                              int depth) {
+    if (!dst || !src || depth > 8 || dst->UhdmType() != src->UhdmType())
+        return false;
+    if (dst->UhdmType() == UHDM::uhdmlogic_typespec) {
+        auto* da = ((const UHDM::logic_typespec*)dst)->Typedef_alias();
+        auto* sa = ((const UHDM::logic_typespec*)src)->Typedef_alias();
+        if (!da != !sa)
+            return false;
+        if (da && da->Actual_typespec() != sa->Actual_typespec())
+            return cloneInstPairs665(da->Actual_typespec(), sa->Actual_typespec(),
+                                     depth + 1);
+        return true;
+    }
+    const UHDM::VectorOftypespec_member* dm = nullptr;
+    const UHDM::VectorOftypespec_member* sm = nullptr;
+    if (dst->UhdmType() == UHDM::uhdmstruct_typespec) {
+        dm = ((const UHDM::struct_typespec*)dst)->Members();
+        sm = ((const UHDM::struct_typespec*)src)->Members();
+    }
+    else if (dst->UhdmType() == UHDM::uhdmunion_typespec) {
+        dm = ((const UHDM::union_typespec*)dst)->Members();
+        sm = ((const UHDM::union_typespec*)src)->Members();
+    }
+    else
+        return true;
+    if (!dm != !sm)
+        return false;
+    if (!dm)
+        return true;
+    if (dm->size() != sm->size())
+        return false;
+    for (size_t i = 0; i < dm->size(); i++) {
+        auto* d = (*dm)[i];
+        auto* s = (*sm)[i];
+        if (!d || !s || !d->Typespec() != !s->Typespec())
+            return false;
+        if (!d->Typespec())
+            continue;
+        auto* da = d->Typespec()->Actual_typespec();
+        auto* sa = s->Typespec()->Actual_typespec();
+        if (!da != !sa)
+            return false;
+        if (da && da != sa && !cloneInstPairs665(da, sa, depth + 1))
+            return false;
+    }
+    return true;
+}
+static void cloneInstCopy665(UHDM::typespec* dst, const UHDM::typespec* src,
+                             int depth) {
+    if (!dst || !src || depth > 8)
+        return;
+    if (dst != src)
+        dst->Instance((UHDM::instance*)src->Instance());
+    if (dst->UhdmType() == UHDM::uhdmlogic_typespec) {
+        auto* da = ((UHDM::logic_typespec*)dst)->Typedef_alias();
+        auto* sa = ((const UHDM::logic_typespec*)src)->Typedef_alias();
+        if (da && sa && da->Actual_typespec() != sa->Actual_typespec())
+            cloneInstCopy665(da->Actual_typespec(), sa->Actual_typespec(), depth + 1);
+        return;
+    }
+    UHDM::VectorOftypespec_member* dm = nullptr;
+    const UHDM::VectorOftypespec_member* sm = nullptr;
+    if (dst->UhdmType() == UHDM::uhdmstruct_typespec) {
+        dm = ((UHDM::struct_typespec*)dst)->Members();
+        sm = ((const UHDM::struct_typespec*)src)->Members();
+    }
+    else if (dst->UhdmType() == UHDM::uhdmunion_typespec) {
+        dm = ((UHDM::union_typespec*)dst)->Members();
+        sm = ((const UHDM::union_typespec*)src)->Members();
+    }
+    if (!dm || !sm)
+        return;
+    for (size_t i = 0; i < dm->size() && i < sm->size(); i++)
+        if ((*dm)[i] && (*sm)[i] && (*dm)[i]->Typespec() && (*sm)[i]->Typespec()) {
+            auto* da = (*dm)[i]->Typespec()->Actual_typespec();
+            auto* sa = (*sm)[i]->Typespec()->Actual_typespec();
+            if (da && sa && da != sa)
+                cloneInstCopy665(da, sa, depth + 1);
+        }
+}
+static bool cloneKeepsInst665(UHDM::typespec* dst, const UHDM::typespec* src,
+                              int depth) {
+    if (!cloneInstPairs665(dst, src, depth))
+        return false;
+    cloneInstCopy665(dst, src, depth);
+    return true;
+}
+
 // § hpMidSelIdxDecompiled79 / § hpTrailSelIdxDecompiled89 — THE CLOSED DISPATCH.
 // Surelog's `CompileHelper::decompileHelper` (CompileHelper.cpp:2544) renders an
 // index object by switching on its UHDM type, with NO `else` and NO default arm:
@@ -39124,6 +39218,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 }
                                 c->VpiDecompile(d411);
                             }
+                            // § enumConstModParamRef665 — a member valued
+                            // from a module parameter's default substitutes
+                            // the Value's digits (golden EP ep14, the
+                            // generate-block fold of `C = S`: `2`).
+                            if (v.rfind("UINT:", 0) == 0 &&
+                                enumModParam665().count(src) &&
+                                lawOn(665, "R11U665_ENUMMODPARAM_OFF")) {
+                                lawTrace(665, "§ enumConstModParamRef665", "subst");
+                                c->VpiDecompile(std::string(v.substr(5)));
+                            }
                             // § enumSubstIntConst30 — THE vpiConstType OF A
                             // SUBSTITUTED ENUM LITERAL IS DERIVED FROM THE
                             // enum_const'S OWN VALUE-ENCODING PREFIX, and an
@@ -46856,9 +46960,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // ELABORATED package family, not the def object
                             // it was cloned from (jeras_union op32_t'(ins)).
                             auto* hi9 = homePkgInstOf(ta2);
+                            // § unionCastCloneKeepsInst665 (r11u665,
+                            // R11U665_UNIONCASTINST_OFF; cases
+                            // tests/probe/r11u665repro/cases/UC) — a union
+                            // declared OUTSIDE a package (a module, a generate
+                            // block, an interface, `$unit`): Surelog's cast
+                            // target is UHDM's DeepClone of the union typedef
+                            // (ref_typespec::DeepCopy under uniquifyTypespec),
+                            // and a clone keeps each original's vpiInstance
+                            // (`*clone = *this`): the union and a TYPEDEF'd
+                            // member type keep the declaring module, an
+                            // anonymous member type (`logic [7:0] value`) keeps
+                            // none.  Golden UC uc01 (module, a vector member)
+                            // against uc02 (package: the elaborated package on
+                            // the whole tree, the stamp below); uc05 a typedef'd
+                            // struct member keeps the module.  Ours stamped the
+                            // declaring module on every member type.  The
+                            // instances are copied pairwise from the typedef's
+                            // own tree; a tree that does not pair keeps the
+                            // stamp.
+                            bool kept665 = false;
+                            if (!hi9 && lawOn(665, "R11U665_UNIONCASTINST_OFF"))
+                                kept665 = cloneKeepsInst665(ucl, cts, 0);
+                            if (kept665)
+                                lawTrace(665, "§ unionCastCloneKeepsInst665", unm);
                             if (!hi9)
                                 hi9 = (UHDM::instance*)cts->Instance();
-                            stampCloneTreeInstance(ucl, hi9);
+                            if (!kept665)
+                                stampCloneTreeInstance(ucl, hi9);
                             castUnionClone[expr.type] = ucl;
                             cts = ucl;
                         }
@@ -69023,6 +69152,50 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     int sliceBits = kStreamSliceNotType;
                     if (q > st2 && wholeSlice)
                         sliceBits = streamSliceTypeBits(raw.substr(st2, q - st2));
+                    // § streamSliceValueRef665 (law at its arm below): the
+                    // identifier looked up from the innermost scope this emit
+                    // knows (the subroutine, the generate block, the body).
+                    const Symbol* streamSliceSym665 = nullptr;
+                    bool sliceVal665 = false;
+                    if (sliceBits == 0 && lawOn(665, "R11U665_STREAMSLICEVAL_OFF")) {
+                        const std::string tk665 = raw.substr(st2, q - st2);
+                        if (tk665.find(':') == std::string::npos) {
+                            const Scope* sc665[4] = {
+                                currentSubSym ? (const Scope*)currentSubSym : nullptr,
+                                castSiteScope57, currentGenBlkScope, currentScope};
+                            for (auto* sc : sc665) {
+                                if (!sc || streamSliceSym665)
+                                    continue;
+                                streamSliceSym665 = Lookup::unqualified(*sc, tk665);
+                            }
+                            if (streamSliceSym665)
+                                lawTrace(665, "streamSliceValueRef665 lookup",
+                                         tk665 + " kind " +
+                                             std::to_string((int)streamSliceSym665->kind));
+                            if (streamSliceSym665)
+                                switch (streamSliceSym665->kind) {
+                                    case SymbolKind::Parameter:
+                                    case SymbolKind::TypeParameter:
+                                    case SymbolKind::Genvar:
+                                    case SymbolKind::EnumValue:
+                                        sliceVal665 = true;
+                                        break;
+                                    case SymbolKind::TypeAlias:
+                                        // a type parameter is found as its
+                                        // alias: the scope's member of that
+                                        // name is the TypeParameter
+                                        if (auto* ps665 =
+                                                streamSliceSym665->getParentScope())
+                                            if (auto* m665 = ps665->find(tk665);
+                                                m665 &&
+                                                m665->kind == SymbolKind::TypeParameter)
+                                                sliceVal665 = true;
+                                        break;
+                                    default:
+                                        break;
+                                }
+                        }
+                    }
                     if (sliceBits == kStreamSliceBits) {
                         // time/realtime/real/shortreal: compileBits' `Bits()`
                         // comes back invalid and it falls through to a bare
@@ -69047,6 +69220,41 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // before, and the walker no longer dereferences null.
                         sf->Tf_call_args(s.MakeAnyVec());
                         outer->push_back(sf);
+                    }
+                    else if (sliceBits == 0 && sliceVal665) {
+                        // § streamSliceValueRef665 (r11u665,
+                        // R11U665_STREAMSLICEVAL_OFF; cases
+                        // tests/probe/r11u665repro/cases/SS) — a bare identifier
+                        // slice size that names a PARAMETER (a value or a type
+                        // parameter), a GENVAR or an ENUM CONSTANT is compiled
+                        // as the expression it is (Surelog v1.96
+                        // CompileExpression.cpp:4083-4120, the isValueParam arm:
+                        // the module's parameter map, then getValue): golden
+                        // writes a ref_obj named by the identifier at its own
+                        // span, parented at the stream operation, its full name
+                        // the enclosing scope's (`work@dut.f.W` in a function),
+                        // an enum constant bound to its enum_const (UHDM's
+                        // elaborator binds a parameter under -elabuhdm).  A
+                        // TYPEDEF keeps compileBits' minted width constant
+                        // (golden SS ss01 localparam against ss02 typedef;
+                        // ss04 a type parameter, ss09 a genvar, ss13 an enum
+                        // constant).  A package-qualified name (`p::W`, ss12)
+                        // and a name this lookup does not find abstain.
+                        const std::string tok665 = raw.substr(st2, q - st2);
+                        auto* ro665 = s.MakeRef_obj();
+                        ro665->VpiName(tok665);
+                        ro665->VpiFullName(joinRef(prefix, tok665));
+                        ro665->VpiParent(op);
+                        setLoc(ro665, SourceRange(expr.sourceRange.start() + st2,
+                                                  expr.sourceRange.start() + q));
+                        if (streamSliceSym665 &&
+                            streamSliceSym665->kind == SymbolKind::EnumValue)
+                            if (auto ei665 = enumConstMap.find(streamSliceSym665);
+                                ei665 != enumConstMap.end() && ei665->second)
+                                ro665->Actual_group(ei665->second);
+                        lawTrace(665, "§ streamSliceValueRef665", tok665);
+                        outer->push_back(ro665);
+                        streamSliceRefs665v().push_back(ro665);  // § streamSliceRefGc665v
                     }
                     else if (sliceBits >= 0) {
                         // A simple_type slice size: the MINTED width constant

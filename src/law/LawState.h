@@ -2353,4 +2353,29 @@ inline std::set<const slang::ast::ParameterSymbol*>& bitRangeOp663() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 665
+// § enumConstModParamRef665 (r11u665, R11U665_ENUMMODPARAM_OFF) — the
+// enum_consts the law valued from a module parameter's default: the
+// elaborated continuous-assignment fold of one decompiles the Value's digits
+// (ModuleEmit.cpp, the enum right-side fold).
+inline std::set<const void*>& enumModParam665() {
+    static std::set<const void*> v;
+    return v;
+}
+// § boundCallReadsRange665 (r11u665, R11U665_BOUNDCALLRANGE_OFF) — the
+// elaborated array_var ranges of each array, by its instance object and
+// name (TypeEmit's array_var
+// maker writes, buildUnpackedRanges' bound calls read).
+inline std::map<std::pair<const void*, std::string>, void*>& arrVarRanges665() {
+    static std::map<std::pair<const void*, std::string>, void*> v;
+    return v;
+}
+// § streamSliceRefGc665v (v11u665, R11V665_STREAMGC_OFF) — the slice
+// references § streamSliceValueRef665 wrote (ExprEmit.cpp); the --elabuhdm
+// run drops those the elaborator's clone left unreached (uhdm_main.cpp).
+inline std::vector<UHDM::any*>& streamSliceRefs665v() {
+    static std::vector<UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

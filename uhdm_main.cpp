@@ -16,6 +16,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 #include <uhdm/ElaboratorListener.h>
 #include <uhdm/SynthSubset.h>
@@ -1637,6 +1638,27 @@ static int realMain(int argc, char** argv) {
                     if (kv.first)
                         slang_uhdm::aliasBitsPre657v().insert((const UHDM::any*)kv.first);
             }
+            // § streamSliceRefGc665v (after the adjuster): the objects before
+            // the elaborator, when the law bound a slice to an enum constant.
+            // (a law reference named as an enum constant: the elaborator binds
+            // it, the emitter may not have)
+            std::unordered_set<const UHDM::any*> pre665v;
+            if (!slang_uhdm::streamSliceRefs665v().empty() &&
+                slang_uhdm::lawOn(665, "R11U665_STREAMSLICEVAL_OFF") &&
+                slang_uhdm::fixOn(665, "R11V665_STREAMGC_OFF")) {
+                std::set<std::string> ecNames665v;
+                serializer.ForEachObject(UHDM::uhdmenum_const, [&](UHDM::BaseClass* k) {
+                    ecNames665v.insert(std::string(((UHDM::any*)k)->VpiName()));
+                });
+                bool enumRef665v = false;
+                for (auto* o : slang_uhdm::streamSliceRefs665v())
+                    if (o && ecNames665v.count(std::string(o->VpiName())))
+                        enumRef665v = true;
+                if (enumRef665v)
+                    for (auto& kv : serializer.AllObjects())
+                        if (kv.first)
+                            pre665v.insert((const UHDM::any*)kv.first);
+            }
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
@@ -2222,6 +2244,140 @@ static int realMain(int argc, char** argv) {
             // § genScopeAnonEnumVar661's variables leave the serializer.
             // Switch R11V661_ENUMGC_OFF.
             slang_uhdm::anonEnumLeftovers661v(serializer, design);
+            // § streamSliceRefGc665v (v11u665, R11V665_STREAMGC_OFF; cases
+            // tests/probe/v11u665repro/cases/SS) -- the elaborator clones an
+            // instance's cells and leaves the emitter's originals attached
+            // nowhere; it shares a constant, so the base's slice constant
+            // was reached through the clone, but the reference
+            // § streamSliceValueRef665 writes is cloned and its original
+            // stays below the original stream operation, unreached: an
+            // object neither golden (Surelog saves with its garbage
+            // collection on) nor the base held (the landing check's s01,
+            // s04, s05, s07; v11u665 SS s01 s02 s04 s06 s07 s08).  After
+            // the elaborator and the adjuster (last in this branch) a law
+            // reference that nothing reaches, or an unreached copy of one
+            // (same name and span: the adjuster's copy of a generate
+            // scope's cell over a genvar slice, v11u665 SS s06), leaves its
+            // unreached operation's operands and the serializer.  Where the
+            // law bound a slice to an enum constant, the adjuster's reduce
+            // leaves one parentless constant (the member's value) nothing
+            // reaches (v11u665 SS s11: the base reached its minted slice
+            // constant): the parentless constants the elaborator or the
+            // adjuster created that nothing reaches and nothing holds leave
+            // too.  Nothing
+            // reached and nothing the law did not write is touched.
+            if (!slang_uhdm::streamSliceRefs665v().empty() &&
+                slang_uhdm::lawOn(665, "R11U665_STREAMSLICEVAL_OFF") &&
+                slang_uhdm::fixOn(665, "R11V665_STREAMGC_OFF")) {
+                struct Reach665v final : public UHDM::UhdmListener {};
+                Reach665v reach665v;
+                reach665v.listenDesign(design);
+                const auto& seen665v = reach665v.getVisited();
+                std::unordered_set<const UHDM::any*> live665v, cand665v;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        live665v.insert((const UHDM::any*)kv.first);
+                // the law's references and their unreached copies
+                std::set<std::tuple<std::string, int, int>> keys665v;
+                for (auto* o : slang_uhdm::streamSliceRefs665v())
+                    if (o && live665v.count(o))
+                        keys665v.insert({std::string(o->VpiName()), o->VpiLineNo(),
+                                         o->VpiColumnNo()});
+                std::vector<UHDM::any*> refs665v(slang_uhdm::streamSliceRefs665v());
+                serializer.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* k) {
+                    auto* o = (UHDM::any*)k;
+                    if (!seen665v.count(o) &&
+                        keys665v.count({std::string(o->VpiName()), o->VpiLineNo(),
+                                        o->VpiColumnNo()}))
+                        refs665v.push_back(o);
+                });
+                std::vector<UHDM::any*> orphans665v;
+                if (!pre665v.empty())
+                    serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                        auto* o = (UHDM::any*)k;
+                        if (!pre665v.count(o) && !seen665v.count(o) && !o->VpiParent())
+                            orphans665v.push_back(o);
+                    });
+                std::vector<std::pair<UHDM::operation*, UHDM::any*>> drop665v;
+                if (slang_uhdm::lawTraceOn(665))
+                    for (auto* o : slang_uhdm::streamSliceRefs665v()) {
+                        const bool lv = o && live665v.count(o);
+                        const UHDM::any* h = lv ? o->VpiParent() : nullptr;
+                        slang_uhdm::lawTrace(
+                            665, "§ streamSliceRefGc665v rec",
+                            std::string(lv ? "live " : "dead ") +
+                                (lv ? std::string(o->VpiName()) + " " +
+                                          std::to_string(o->VpiLineNo()) + ":" +
+                                          std::to_string(o->VpiColumnNo()) +
+                                          (seen665v.count(o) ? " seen" : " unseen") +
+                                          (h ? std::string(" ^") + UHDM::UhdmName(h->UhdmType()) +
+                                                   (seen665v.count(h) ? " seen" : " unseen")
+                                             : std::string(" ^-"))
+                                    : std::string()));
+                    }
+                for (auto* o : refs665v) {
+                    if (!o || !live665v.count(o) || seen665v.count(o) || cand665v.count(o) ||
+                        o->UhdmType() != UHDM::uhdmref_obj)
+                        continue;
+                    auto* h = (UHDM::any*)o->VpiParent();
+                    if (!h || seen665v.count(h) || h->UhdmType() != UHDM::uhdmoperation)
+                        continue;
+                    auto* ops = ((UHDM::operation*)h)->Operands();
+                    if (!ops || std::find(ops->begin(), ops->end(), o) == ops->end())
+                        continue;
+                    cand665v.insert(o);
+                    drop665v.push_back({(UHDM::operation*)h, o});
+                }
+                // a constant some object still holds (an operand, a right
+                // side) stays
+                if (!orphans665v.empty()) {
+                    std::unordered_set<const UHDM::any*> held665v;
+                    serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                        if (auto* ops = ((UHDM::operation*)k)->Operands())
+                            for (auto* x : *ops)
+                                held665v.insert(x);
+                    });
+                    serializer.ForEachObject(UHDM::uhdmcont_assign, [&](UHDM::BaseClass* k) {
+                        held665v.insert(((UHDM::cont_assign*)k)->Rhs());
+                    });
+                    serializer.ForEachObject(UHDM::uhdmassignment, [&](UHDM::BaseClass* k) {
+                        held665v.insert(((UHDM::assignment*)k)->Rhs());
+                    });
+                    orphans665v.erase(std::remove_if(orphans665v.begin(), orphans665v.end(),
+                                                     [&](UHDM::any* o) { return held665v.count(o) > 0; }),
+                                      orphans665v.end());
+                }
+                for (auto* o : orphans665v)
+                    cand665v.insert(o);
+                // nothing left behind may name a dropped object as its
+                // parent
+                bool safe665v = !cand665v.empty();
+                for (auto* o : live665v)
+                    if (o->VpiParent() && cand665v.count(o->VpiParent())) {
+                        safe665v = false;
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v",
+                                             std::string("abstain: child ") +
+                                                 UHDM::UhdmName(o->UhdmType()));
+                        break;
+                    }
+                slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v",
+                                     "refs " + std::to_string(refs665v.size()) + " drop " +
+                                         std::to_string(drop665v.size()) + " orphans " +
+                                         std::to_string(orphans665v.size()) + " pre " +
+                                         std::to_string(pre665v.size()));
+                if (safe665v) {
+                    for (auto& [h, o] : drop665v) {
+                        auto* ops = h->Operands();
+                        ops->erase(std::find(ops->begin(), ops->end(), o));
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v", "ref_obj");
+                        serializer.Erase(o);
+                    }
+                    for (auto* o : orphans665v) {
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v", "constant");
+                        serializer.Erase(o);
+                    }
+                }
+            }
         }
 
         if (synthSubset) {
