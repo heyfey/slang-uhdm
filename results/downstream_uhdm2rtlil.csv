@@ -1688,7 +1688,7 @@ yosys_issue_5533_import_in_package,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issue_5878_foreach_always_ff_multidim,IDENTICAL,OK,OK,83,83,,
 yosys_issue_5878_nd_unpacked_port_read,IDENTICAL,OK,OK,142,142,,
 yosys_issue_5947_wildcard_import_typedef,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-yosys_issue_6120_default_assignment_pattern,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/yosys_issue_6120_default_assignment_pattern/equiv/yosys_issue_6120_default_ass
+yosys_issue_6120_default_assignment_pattern,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issue_6165_init_var_driven_by_instance,IDENTICAL,OK,OK,2,2,,
 yosys_issue_6183_labelled_assert_in_generate,IDENTICAL,OK,OK,4,4,,
 yosys_issue_6305_wide_unsized_literal,IDENTICAL,NO_GATES,NO_GATES,0,0,,

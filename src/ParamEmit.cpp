@@ -67,6 +67,14 @@ static std::set<const UHDM::any*>& dpReval487() {
     return v;
 }
 
+// § ovPatRhsBoundAbstain680v: set while the elaborated Rhs operation of an
+// unpacked-array parameter OVERRIDDEN by a pattern (§ ovUnpackedArrActualTree529)
+// mints its own array_typespec.
+static bool& ovPatRhs680v() {
+    static bool v = false;
+    return v;
+}
+
 // The elaborated constants § dpDepBitNegUint489 rewrote as Surelog's
 // masked UINT bitwise not; a continuous assignment's clone that ModuleEmit
 // wrote as an INT is turned into the UINT masked to its width.
@@ -33120,9 +33128,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         def151 = it151->second;
                                         lawTrace(151, "G2");
                                     }
+                            bool savedOvPat680v = ovPatRhs680v();
+                            ovPatRhs680v() = ovArrAct529;
                             rt->Actual_typespec(def151 ? def151
                                                        : makeUnpackedArrayParamTs(
                                 ps, tsPrefix, rt, nullptr, true, tsPrefix));
+                            ovPatRhs680v() = savedOvPat680v;
                             rhsOpArrayTsSubFold102 = savedRhsFold102;
                             importedParamElemClone16 = savedIpc96;
                         }
@@ -43651,6 +43662,79 @@ UHDM::array_typespec* UhdmExporter::makeUnpackedArrayParamTs(
                                     lawTrace(431, "modParamArrElemDefRangeSym431",
                                              std::string(ps.name));
                                     return e431;
+                                }
+                            }
+                        }
+                        // § modParamArrElemBoundAsWritten680 (r11u680,
+                        // R11U680_ELEMBOUNDWRITTEN_OFF) — the boundary of the
+                        // law above, measured on golden: an unpacked-array
+                        // parameter declared in a module or an interface keeps
+                        // its element's packed bound AS WRITTEN in EVERY
+                        // listing (the definition, the elaborated parameter and
+                        // the elaborated Rhs pattern's own array_typespec),
+                        // whatever the bound reads: `8-1`, `2*4-1`, `(8-1)`,
+                        // `$clog2(256)-1`, `3'd7`, a `$unit` parameter, as well
+                        // as a module parameter (Surelog compiles a module's
+                        // parameter declaration with Reduce::No, and the
+                        // elaborated copies are clones of it).  The law above
+                        // covered the module-parameter read outside the Rhs
+                        // listing only; the Rhs listing (importedParamElemClone16
+                        // is set there for every unpacked pattern) and every
+                        // other bound fell to the folded mkc9 constant.
+                        // Pairs (tools/probe/r11u680repro/CLAUSES): UB b02
+                        // (`8-1`, kept) against b06 (`7`, a constant either
+                        // way); UH h01 (module) against h09 (package: only the
+                        // package's own definition listing keeps it, the
+                        // package law's ground).  Abstains on a bound that
+                        // reads a PACKAGE parameter (golden substitutes the
+                        // parameter's value constant typed by its typespec:
+                        // UB b12, b13) and on a `$bits` operand (golden folds
+                        // the call inside the kept operation: UB b17).
+                        // § ovPatRhsBoundAbstain680v (v11u680,
+                        // R11V680_OVPATRHS_OFF) — the Rhs listing of a
+                        // parameter OVERRIDDEN by a pattern over a
+                        // descending dimension is a listing golden does not
+                        // write for a packed-vector element (golden X1
+                        // wm1_desc_b_ovrpat, desc_lit_one: no typespec on the
+                        // override's Rhs; desc_int_one, an int element:
+                        // typed, no bound to keep); the base mints it, and
+                        // the law would grow it from a constant to the
+                        // bound's operation.  Abstain there.
+                        if (es9 && pHome9 &&
+                            pHome9->asSymbol().kind == SymbolKind::InstanceBody &&
+                            !(elabClone && ovPatRhs680v() &&
+                              fixOn(680, "R11V680_OVPATRHS_OFF")) &&
+                            lawOn(680, "R11U680_ELEMBOUNDWRITTEN_OFF")) {
+                            ASTContext mc680(*pHome9, LookupLocation::max);
+                            auto& me680 = Expression::bind(*es9, mc680);
+                            bool skip680 = me680.bad();
+                            if (!skip680)
+                                me680.visit(makeVisitor(
+                                    [&](auto& v680, const NamedValueExpression& nv680) {
+                                        auto* h680 = nv680.symbol.getParentScope();
+                                        if (h680 &&
+                                            h680->asSymbol().kind == SymbolKind::Package)
+                                            skip680 = true;
+                                        v680.visitDefault(nv680);
+                                    },
+                                    [&](auto& v680, const CallExpression& ce680) {
+                                        if (ce680.isSystemCall() &&
+                                            ce680.getSubroutineName() == "$bits")
+                                            skip680 = true;
+                                        v680.visitDefault(ce680);
+                                    }));
+                            if (!skip680) {
+                                std::string savedPfx680 = syntaxRefPrefix;
+                                if (elabClone)
+                                    syntaxRefPrefix = elemFull;
+                                else
+                                    syntaxRefPrefix.clear();
+                                auto* e680 = (UHDM::expr*)emitSyntaxExpr(*es9, rng9);
+                                syntaxRefPrefix = savedPfx680;
+                                if (e680) {
+                                    lawTrace(680, "modParamArrElemBoundAsWritten680",
+                                             std::string(ps.name));
+                                    return e680;
                                 }
                             }
                         }

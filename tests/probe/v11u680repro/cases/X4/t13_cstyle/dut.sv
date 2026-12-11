@@ -1,0 +1,5 @@
+module top(output logic [7:0] o);
+  logic [7:0] m [4];
+  assign m = '{default: 8'h23};
+  assign o = m[0];
+endmodule

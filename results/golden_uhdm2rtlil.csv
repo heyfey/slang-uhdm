@@ -1037,8 +1037,8 @@ func_packed_enum_array_reverse,default,CMP_EQUAL,,,equal
 func_packed_enum_array_reverse,testflags,CMP_EQUAL,,,equal
 func_packed_typedef_array_result,default,CMP_EQUAL,,,equal
 func_packed_typedef_array_result,testflags,CMP_EQUAL,,,equal
-func_param_table_wrapper_override,default,CMP_NOTEQUAL,decompile:,,
-func_param_table_wrapper_override,testflags,CMP_NOTEQUAL,decompile:,,
+func_param_table_wrapper_override,default,CMP_EQUAL,,,equal
+func_param_table_wrapper_override,testflags,CMP_EQUAL,,,equal
 func_plane_bitsel,default,CMP_EQUAL,,,equal
 func_plane_bitsel,testflags,CMP_EQUAL,,,equal
 func_port_implied_dir,default,CMP_EQUAL,,,equal
@@ -3377,8 +3377,8 @@ yosys_issue_5878_nd_unpacked_port_read,default,CMP_EQUAL,,,equal
 yosys_issue_5878_nd_unpacked_port_read,testflags,CMP_EQUAL,,,equal
 yosys_issue_5947_wildcard_import_typedef,default,CMP_EQUAL,,,equal
 yosys_issue_5947_wildcard_import_typedef,testflags,CMP_EQUAL,,,equal
-yosys_issue_6120_default_assignment_pattern,default,CMP_NOTEQUAL,decompile:,,
-yosys_issue_6120_default_assignment_pattern,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issue_6120_default_assignment_pattern,default,CMP_EQUAL,,,equal
+yosys_issue_6120_default_assignment_pattern,testflags,CMP_EQUAL,,,equal
 yosys_issue_6165_init_var_driven_by_instance,default,CMP_EQUAL,,,equal
 yosys_issue_6165_init_var_driven_by_instance,testflags,CMP_EQUAL,,,equal
 yosys_issue_6183_labelled_assert_in_generate,default,CMP_EQUAL,,,equal

@@ -26487,6 +26487,71 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             bareC9(e);
                         }
                     }
+                    // § packedVarKeyedPatInit680 (r11u680,
+                    // R11U680_PKVARKEYPAT_OFF) — the same holds for a KEYED
+                    // pattern (`'{default: X}`, `'{0: X, default: Y}`) on a
+                    // packed-array variable: golden's elaborated var keeps the
+                    // op75 with its tagged_patterns (keys and their typespecs
+                    // as the definition writes them) as vpiExpr, every pattern
+                    // constant unparented; we wrote no vpiExpr.  Pairs: DI v01
+                    // (`'{default: 8'hA5}`, kept) against v02 (positional, the
+                    // arm above), v03 (a one-dimension vector), v05 (an index
+                    // key), v06 (a child instance).  A struct variable is the
+                    // arm above that (v07, another cause).  Every value must
+                    // be a written literal: a parameter value is folded to a
+                    // constant by golden (v15 against v01), which this law
+                    // does not do; it abstains.
+                    else if (ic.kind == ExpressionKind::StructuredAssignmentPattern &&
+                             dt->getType().getCanonicalType().isPackedArray() &&
+                             [&] {
+                                 auto& sp680 =
+                                     ic.as<StructuredAssignmentPatternExpression>();
+                                 auto lit680 = [](const Expression* x680) {
+                                     if (!x680)
+                                         return true;
+                                     auto k680 = stripImplicitConv(*x680).kind;
+                                     return k680 == ExpressionKind::IntegerLiteral ||
+                                            k680 == ExpressionKind::
+                                                        UnbasedUnsizedIntegerLiteral;
+                                 };
+                                 if (!sp680.memberSetters.empty() ||
+                                     !sp680.typeSetters.empty() ||
+                                     !lit680(sp680.defaultSetter))
+                                     return false;
+                                 for (auto& is680 : sp680.indexSetters)
+                                     if (!lit680(is680.expr))
+                                         return false;
+                                 return true;
+                             }() &&
+                             lawOn(680, "R11U680_PKVARKEYPAT_OFF")) {
+                        if (auto* e = emitExpr(ic, v, fullName, topNets)) {
+                            v->Expr((UHDM::expr*)e);
+                            std::function<void(UHDM::any*)> bare680 =
+                                [&](UHDM::any* n680) {
+                                    if (!n680)
+                                        return;
+                                    if (n680->UhdmType() == UHDM::uhdmconstant) {
+                                        n680->VpiParent(nullptr);
+                                        return;
+                                    }
+                                    if (n680->UhdmType() == UHDM::uhdmtagged_pattern) {
+                                        bare680((UHDM::any*)((UHDM::tagged_pattern*)n680)
+                                                    ->Pattern());
+                                        return;
+                                    }
+                                    if (n680->UhdmType() != UHDM::uhdmoperation)
+                                        return;
+                                    if (auto* os680 = ((UHDM::operation*)n680)->Operands())
+                                        for (auto* o680 : *os680)
+                                            bare680(o680);
+                                };
+                            if (((UHDM::any*)e)->UhdmType() == UHDM::uhdmoperation)
+                                if (auto* os680 = ((UHDM::operation*)e)->Operands())
+                                    for (auto* o680 : *os680)
+                                        bare680(o680);
+                            lawTrace(680, "packedVarKeyedPatInit680", fullName);
+                        }
+                    }
                     else if (ic.kind == ExpressionKind::UnaryOp &&
                              ic.as<UnaryExpression>().op == UnaryOperator::Minus &&
                              stripImplicitConv(ic.as<UnaryExpression>().operand())
@@ -66369,8 +66434,208 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             // reemit collector, the def-view net map, the parenting rules) so
             // the installed object is byte-for-byte the one this cont_assign
             // would have carried inside the ternary.
+            // § unpackedCaPatternKeepsTags680 (r11u680,
+            // R11U680_UNPCAPATTAGS_OFF) — the ELABORATED module-scope
+            // cont_assign of an assignment pattern onto an UNPACKED-array
+            // target keeps the pattern's tagged_patterns (`default:`, index
+            // keys) exactly as the definition holds them; the re-emit
+            // stripped them to their values.  Surelog's writer flattens a
+            // pattern against a packed target (golden DQ q04, q05: no tag)
+            // but `flattenPatternAssignments` leaves an unpacked target's
+            // pattern operands as written (golden q01, q03, q07, q10 to
+            // q13: the tag kept).  Pairs: DQ q01 (unpacked, tag kept) against
+            // q04 (packed 2-D, tag folded).  The generate-scope cont_assign
+            // is another site (q08, q15: golden drops the tag there).
+            // The target is the elaborated array VARIABLE: an array NET's
+            // (`wire [31:0] m [4]`, an unpacked output port) elaborated cell
+            // is the definition's own, shared (golden q14, q18), another
+            // site this law does not reach.
+            bool keepTags680 = false;
+            bool lhsArrVar680 = false;
+            if (topView && !ternArm92) {
+                auto& lc680 = stripImplicitConv(ae.left());
+                if (lc680.kind == ExpressionKind::NamedValue)
+                    if (auto lit680 = netMap.find(
+                            &lc680.as<NamedValueExpression>().symbol);
+                        lit680 != netMap.end() && lit680->second &&
+                        ((UHDM::any*)lit680->second)->UhdmType() ==
+                            UHDM::uhdmarray_var)
+                        lhsArrVar680 = true;
+            }
+            // A STRUCT element (packed or not) shares the definition's cell
+            // as well (golden q06, q31 against q01, q35 enum, q36 packed
+            // array): abstain.
+            bool structElem680 = false;
+            if (ae.left().type) {
+                const Type* le680 = &ae.left().type->getCanonicalType();
+                while (le680->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                    le680 = &le680->as<FixedSizeUnpackedArrayType>()
+                                 .elementType.getCanonicalType();
+                structElem680 = le680->kind == SymbolKind::PackedStructType ||
+                                le680->kind == SymbolKind::PackedUnionType ||
+                                le680->kind == SymbolKind::UnpackedStructType ||
+                                le680->kind == SymbolKind::UnpackedUnionType;
+            }
+            // An ENUM constant as a value is folded to a constant inside the
+            // kept tag by golden (q35 against q12, where a parameter value
+            // stays a reference): the law does not fold, it abstains.
+            bool enumVal680 = false;
+            if (auto& rr680 = stripImplicitConv(ae.right());
+                rr680.kind == ExpressionKind::StructuredAssignmentPattern) {
+                auto& sp680 = rr680.as<StructuredAssignmentPatternExpression>();
+                auto isEnum680 = [](const Expression* x680) {
+                    if (!x680)
+                        return false;
+                    auto& s680 = stripImplicitConv(*x680);
+                    return s680.kind == ExpressionKind::NamedValue &&
+                           s680.as<NamedValueExpression>().symbol.kind ==
+                               SymbolKind::EnumValue;
+                };
+                enumVal680 = isEnum680(sp680.defaultSetter);
+                for (auto& is680 : sp680.indexSetters)
+                    enumVal680 = enumVal680 || isEnum680(is680.expr);
+            }
+            if (topView && !ternArm92 && lhsArrVar680 && !structElem680 &&
+                !enumVal680 &&
+                stripImplicitConv(ae.right()).kind ==
+                    ExpressionKind::StructuredAssignmentPattern &&
+                ae.left().type &&
+                ae.left().type->getCanonicalType().kind ==
+                    SymbolKind::FixedSizeUnpackedArrayType &&
+                lawOn(680, "R11U680_UNPCAPATTAGS_OFF")) {
+                keepTags680 = true;
+                castPatKeepTags639() = true;
+                lawTrace(680, "unpackedCaPatternKeepsTags680", prefix);
+            }
             rhs = emitExpr(ternArm92 ? *ternArm92 : ae.right(), ca, prefix,
                            rhsMap);
+            if (keepTags680) {
+                castPatKeepTags639() = false;
+                // The writer's copy is a clone_tree: each kept tag's value is
+                // parented at its tagged_pattern and the key's typespec at the
+                // ref_typespec holding it (golden q01, q03, q12).
+                // The writer's defaultPatternAssignment then resizes a
+                // constant `default:` value standing FIRST in the pattern to
+                // 32 bits whatever the element width (CompileHelper.cpp
+                // 3553-3725 with no element typespec in reach, ncsize 32):
+                // an unsized value takes size 32 and `'1` becomes the 32-bit
+                // mask (golden q25, q29, q30, q33, c04), a value wider than 32
+                // is cut to 32 (q11, q26, q32, c03), a narrower sized one is
+                // kept (q34, q10); a default standing after an index key is
+                // left as written (q27 against q28).
+                if (rhs && rhs->UhdmType() == UHDM::uhdmoperation)
+                    if (auto* os680 = ((UHDM::operation*)rhs)->Operands();
+                        os680 && !os680->empty() &&
+                        (*os680)[0]->UhdmType() == UHDM::uhdmtagged_pattern) {
+                        auto* tp0680 = (UHDM::tagged_pattern*)(*os680)[0];
+                        auto* rt0680 = tp0680->Typespec();
+                        auto* at0680 = rt0680 ? rt0680->Actual_typespec() : nullptr;
+                        auto* pc680 = tp0680->Pattern();
+                        if (at0680 && at0680->VpiName() == "default" && pc680 &&
+                            pc680->UhdmType() == UHDM::uhdmconstant) {
+                            auto* c680 = (UHDM::constant*)pc680;
+                            if (c680->VpiSize() == -1) {
+                                if (c680->VpiValue() == "BIN:1") {
+                                    c680->VpiValue("UINT:4294967295");
+                                    c680->VpiDecompile("4294967295");
+                                    c680->VpiConstType(vpiUIntConst);
+                                }
+                                c680->VpiSize(32);
+                            }
+                            else if (c680->VpiSize() > 32)
+                                c680->VpiSize(32);
+                        }
+                    }
+                if (rhs && rhs->UhdmType() == UHDM::uhdmoperation)
+                    if (auto* os680 = ((UHDM::operation*)rhs)->Operands())
+                        for (auto* o680 : *os680) {
+                            if (!o680 || o680->UhdmType() != UHDM::uhdmtagged_pattern)
+                                continue;
+                            auto* tp680 = (UHDM::tagged_pattern*)o680;
+                            if (auto* pv680 = (UHDM::any*)tp680->Pattern()) {
+                                pv680->VpiParent(tp680);
+                                // § nestedValueParents680v (v11u680,
+                                // R11V680_NESTEDPARENT_OFF) — the clone_tree
+                                // parents EVERY node of the value at its own
+                                // container, not only the value itself: a
+                                // constant inside a unary, binary, ternary or
+                                // concatenation operation, or inside a nested
+                                // pattern, is parented at that operation (golden
+                                // X3 f09 `-1`, f12 `a + 8'h1`, f08 nested, f25,
+                                // f26); the re-emit left it unparented, a key
+                                // golden has once only (the definition's).
+                                if (fixOn(680, "R11V680_NESTEDPARENT_OFF")) {
+                                    std::function<void(UHDM::any*)> par680v =
+                                        [&](UHDM::any* n680v) {
+                                            if (!n680v)
+                                                return;
+                                            if (n680v->UhdmType() ==
+                                                UHDM::uhdmtagged_pattern) {
+                                                if (auto* q680v = (UHDM::any*)
+                                                        ((UHDM::tagged_pattern*)n680v)
+                                                            ->Pattern()) {
+                                                    if (!q680v->VpiParent())
+                                                        q680v->VpiParent(n680v);
+                                                    par680v(q680v);
+                                                }
+                                                return;
+                                            }
+                                            auto kid680v = [&](UHDM::any* k680v) {
+                                                if (!k680v)
+                                                    return;
+                                                if (!k680v->VpiParent())
+                                                    k680v->VpiParent(n680v);
+                                                par680v(k680v);
+                                            };
+                                            switch (n680v->UhdmType()) {
+                                                case UHDM::uhdmbit_select:
+                                                    kid680v((UHDM::any*)((UHDM::bit_select*)n680v)
+                                                                ->VpiIndex());
+                                                    return;
+                                                case UHDM::uhdmpart_select:
+                                                    kid680v((UHDM::any*)((UHDM::part_select*)n680v)
+                                                                ->Left_range());
+                                                    kid680v((UHDM::any*)((UHDM::part_select*)n680v)
+                                                                ->Right_range());
+                                                    return;
+                                                case UHDM::uhdmindexed_part_select:
+                                                    kid680v((UHDM::any*)((UHDM::indexed_part_select*)
+                                                                             n680v)
+                                                                ->Base_expr());
+                                                    kid680v((UHDM::any*)((UHDM::indexed_part_select*)
+                                                                             n680v)
+                                                                ->Width_expr());
+                                                    return;
+                                                case UHDM::uhdmfunc_call:
+                                                case UHDM::uhdmsys_func_call:
+                                                    if (auto* as680v = ((UHDM::tf_call*)n680v)
+                                                                           ->Tf_call_args())
+                                                        for (auto* a680v : *as680v)
+                                                            kid680v((UHDM::any*)a680v);
+                                                    return;
+                                                default:
+                                                    break;
+                                            }
+                                            if (n680v->UhdmType() != UHDM::uhdmoperation)
+                                                return;
+                                            if (auto* qs680v =
+                                                    ((UHDM::operation*)n680v)->Operands())
+                                                for (auto* q680v : *qs680v) {
+                                                    if (!q680v)
+                                                        continue;
+                                                    if (!q680v->VpiParent())
+                                                        q680v->VpiParent(n680v);
+                                                    par680v(q680v);
+                                                }
+                                        };
+                                    par680v(pv680);
+                                }
+                            }
+                            if (auto* rt680 = tp680->Typespec())
+                                if (auto* at680 = (UHDM::typespec*)rt680->Actual_typespec())
+                                    at680->VpiParent((UHDM::any*)rt680);
+                        }
+            }
             // § letElabCloneActualParent574 (r11u574, Surelog LetFormalSubst
             // default mode) — in the ELABORATED view, UhdmWriter::
             // writeCont_assign clone_tree's a continuous assignment whose
