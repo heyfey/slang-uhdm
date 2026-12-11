@@ -259,6 +259,143 @@ static std::string chainFullName290(const UHDM::BaseClass* o) {
     }
     return full;
 }
+// § unitOobLastCallParent675 (r11u675, R11U675_OOBCALLPARENT_OFF; grid
+// tools/probe/r11u675repro/cases/OB, cases tests/probe/r11u675repro/cases/OB)
+// — A COMPILATION-UNIT CLASS'S OUT-OF-BODY METHOD (listed on the design as
+// `cls::m`, § unitOobFuncOnDesign402) IS PARENTED TO THE LAST CALL THAT
+// COMPILES IT, AND ITS FULL NAME AND ITS MEMBERS' FULL NAMES ARE READ THROUGH
+// THAT CALL.  CompileExpression's `cls::m(...)` arm finds the subroutine by
+// its `cls::m` name on the design (getTaskFunc) and sets `tf->VpiParent(call)`
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:7408-7422) at
+// every call it compiles, so the last call compiled is the parent, and UHDM
+// computes every full name nobody stored from the parent chain
+// (BaseClass::ComputeFullName, read through a func_call by its skip): golden
+// `work@top.R::f`, the formals' typespec references `work@top.R::f.a`
+// (Surelog TfClassTypedDefault).  Compile order, measured: module
+// definitions in name order (OB o05/o20: `m2` before `top`, `top` before
+// `zz`; o13 declaration order does not count), inside one module the
+// subroutines before every other item (o25 against o29) and the other items
+// in source order (o07, o26, o27, o28).  Abstains (residues OB o15 o19 o21
+// o22 o24): any call of the method in a generate scope (elaborated later:
+// golden `work@top.g[1].R::f`), in a class or a package, or outside a
+// module definition; and a method no module calls (o03: golden keeps the
+// design).  Design-final, after every full name is stored.
+void unitOobLastCallParent675(UHDM::design* d, UHDM::Serializer& s) {
+    static const bool on = lawOn(675, "R11U675_OOBCALLPARENT_OFF");
+    if (!on || !d || !d->Task_funcs())
+        return;
+    std::set<const UHDM::any*> cands;
+    for (auto* tf : *d->Task_funcs())
+        if (tf->VpiParent() == d && tf->VpiName().find("::") != std::string_view::npos)
+            cands.insert(tf);
+    if (cands.empty())
+        return;
+    std::set<const UHDM::any*> defMods;
+    if (d->AllModules())
+        for (auto* m : *d->AllModules())
+            defMods.insert(m);
+    struct Best {
+        UHDM::tf_call* call = nullptr;
+        std::tuple<std::string, int, int, int> key;
+        bool abstain = false;
+    };
+    std::map<const UHDM::any*, Best> best;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (UHDM::BaseClass*)kv.first;
+        const UHDM::any* tf = nullptr;
+        if (o->UhdmType() == UHDM::uhdmfunc_call)
+            tf = ((UHDM::func_call*)o)->Function();
+        else if (o->UhdmType() == UHDM::uhdmtask_call)
+            tf = ((UHDM::task_call*)o)->Task();
+        if (!tf || !cands.count(tf))
+            continue;
+        auto& b = best[tf];
+        bool inSub = false, bad = true;
+        const UHDM::any* mod = nullptr;
+        for (const UHDM::any* p = o->VpiParent(); p; p = p->VpiParent()) {
+            auto t = p->UhdmType();
+            if (t == UHDM::uhdmfunction || t == UHDM::uhdmtask) {
+                inSub = true;
+                continue;
+            }
+            if (t == UHDM::uhdmmodule_inst) {
+                mod = p;
+                bad = false;
+                break;
+            }
+            if (t == UHDM::uhdmgen_scope || t == UHDM::uhdmgen_scope_array ||
+                t == UHDM::uhdmclass_defn || t == UHDM::uhdmpackage ||
+                t == UHDM::uhdminterface_inst || t == UHDM::uhdmprogram ||
+                t == UHDM::uhdmdesign)
+                break;
+        }
+        if (bad) {
+            b.abstain = true;
+            continue;
+        }
+        if (!defMods.count(mod))
+            continue;  // an elaborated instance's copy of a definition's call
+        auto key = std::make_tuple(std::string(mod->VpiDefName()), inSub ? 0 : 1,
+                                   o->VpiLineNo(), o->VpiColumnNo());
+        if (!b.call || key > b.key) {
+            b.call = (UHDM::tf_call*)o;
+            b.key = key;
+        }
+    }
+    for (auto& [tfc, b] : best) {
+        auto* tf = (UHDM::task_func*)tfc;
+        if (b.abstain || !b.call) {
+            lawTrace(675, "§ unitOobLastCallParent675", "abstain " + std::string(tf->VpiName()));
+            continue;
+        }
+        const std::string old(tf->VpiName());
+        tf->VpiParent(b.call);
+        const std::string nu = chainFullName290(tf);
+        if (nu.empty())
+            continue;
+        tf->VpiFullName(nu);
+        // the members' stored names, read through the old chain
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::BaseClass*)kv.first;
+            if (o == tf)
+                continue;
+            bool under = false;
+            int n = 0;
+            for (const UHDM::any* p = o->VpiParent(); p && n < 256; p = p->VpiParent(), ++n)
+                if (p == tf) {
+                    under = true;
+                    break;
+                }
+            if (!under)
+                continue;
+            auto ren = [&](auto* x) {
+                const std::string f(x->VpiFullName());
+                if (f.size() >= old.size() && f.compare(0, old.size(), old) == 0 &&
+                    (f.size() == old.size() || f[old.size()] == '.'))
+                    x->VpiFullName(nu + f.substr(old.size()));
+            };
+            if (auto* x = dynamic_cast<UHDM::ref_typespec*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::ref_obj*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::variables*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::nets*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::hier_path*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::scope*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::parameter*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::type_parameter*>(o))
+                ren(x);
+            else if (auto* x = dynamic_cast<UHDM::named_event*>(o))
+                ren(x);
+        }
+        lawTrace(675, "§ unitOobLastCallParent675", nu);
+    }
+}
 void drainMisevalSpliceChain290() {
     auto& v = misevalSplice290();
     // § spliceChainSwitchOwnOnly290v (v11u290) — R11U290_SPLICECHAIN_OFF drops

@@ -477,8 +477,8 @@ comb_uncond_after_cond,default,CMP_EQUAL,,,equal
 comb_uncond_after_cond,testflags,CMP_EQUAL,,,equal
 compound_assignments,default,CMP_EQUAL,,,equal
 compound_assignments,testflags,CMP_EQUAL,,,equal
-concat_folded_replication_port_actual,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
-concat_folded_replication_port_actual,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+concat_folded_replication_port_actual,default,CMP_EQUAL,,,equal
+concat_folded_replication_port_actual,testflags,CMP_EQUAL,,,equal
 concat_lhs_signext,default,CMP_EQUAL,,,equal
 concat_lhs_signext,testflags,CMP_EQUAL,,,equal
 concat_zero_replication,default,CMP_EQUAL,,,equal
@@ -3361,8 +3361,8 @@ yosys_issue_4318_package_param_cross_ref,default,CMP_NOTEQUAL,decompile:,,
 yosys_issue_4318_package_param_cross_ref,testflags,CMP_NOTEQUAL,decompile:,,
 yosys_issue_4798_signed_genvar_modulo,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
 yosys_issue_4798_signed_genvar_modulo,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
-yosys_issue_4871_multiline_string,default,STRICT_NOTEQUAL,differ:endline(2),,differ:endline(2)
-yosys_issue_4871_multiline_string,testflags,STRICT_NOTEQUAL,differ:endline(2),,differ:endline(2)
+yosys_issue_4871_multiline_string,default,CMP_EQUAL,,,equal
+yosys_issue_4871_multiline_string,testflags,CMP_EQUAL,,,equal
 yosys_issue_50_param_dead_else_async_reset,default,CMP_EQUAL,,,equal
 yosys_issue_50_param_dead_else_async_reset,testflags,CMP_EQUAL,,,equal
 yosys_issue_5157_task_inout_argument,default,CMP_EQUAL,,,equal

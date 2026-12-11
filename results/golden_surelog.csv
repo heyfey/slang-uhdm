@@ -1649,8 +1649,8 @@ TestSepCompNoHash,default,SURELOG_FAIL,[   NOTE] : 0,,
 TestSepCompNoHash,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 TfCalls,default,CMP_EQUAL,,,equal
 TfCalls,testflags,CMP_EQUAL,,,equal
-TfClassTypedDefault,default,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
-TfClassTypedDefault,testflags,STRICT_NOTEQUAL,differ:fullname(4),,differ:fullname(4)
+TfClassTypedDefault,default,CMP_EQUAL,,,equal
+TfClassTypedDefault,testflags,CMP_EQUAL,,,equal
 TfItemUnpackedLocal,default,CMP_EQUAL,,,equal
 TfItemUnpackedLocal,testflags,CMP_EQUAL,,,equal
 TfMixedNamedArgs,default,CMP_EQUAL,,,equal

@@ -8635,6 +8635,80 @@ void UhdmExporter::locLineCol(SourceLocation lc, uint32_t& L, uint32_t& C) {
 
 
 
+// § strContTokenEnd675 (r11u675, R11U675_STRCONTEND_OFF; grid
+// tools/probe/r11u675repro/cases/ML, cases tests/probe/r11u675repro/cases/ML)
+// — AN OBJECT WHOSE LAST TOKEN IS A STRING LITERAL CONTINUED OVER LINES (a
+// backslash before the newline) ENDS ON THE LITERAL'S START LINE, AT THE
+// LITERAL'S START COLUMN PLUS THE LENGTH OF ITS RAW TEXT.  Surelog spans an
+// object from its first token's start to its last token's end, and a token's
+// end is its own line and its start column plus its text length
+// (third_party/Surelog/src/Utils/ParseUtils.cpp:42-48 getEndLineColumn: the
+// continuation backslash and newline counted).  § strLitContLineSpan220 and
+// § strLitContOwnerEnd224 move the constant and the objects that end where a
+// constant ends; an object that ends at the literal with no constant of its
+// own kept the literal's source end: golden `(* desc = "a very \<nl>long
+// attribute" *)` attribute 6:6-6:38, ours 6:6-7:16 (uhdm2rtlil
+// yosys_issue_4871_multiline_string; grid ML m01 m09, one-line pair m02).
+// The literal is the text between the range's last `"` and the unescaped `"`
+// before it; a macro expansion is not read (§ strLitContLineSpan220 leaves a
+// macro-quoted literal too).
+static bool strContEnd675(const slang::SourceManager& sm, SourceRange range, uint32_t& l,
+                          uint32_t& c,
+                          const std::function<void(SourceLocation, uint32_t&, uint32_t&)>& lc) {
+    static const bool on = lawOn(675, "R11U675_STRCONTEND_OFF");
+    if (!on || range.start() == SourceLocation::NoLocation ||
+        range.end() == SourceLocation::NoLocation ||
+        range.start().buffer() != range.end().buffer() || sm.isMacroLoc(range.end()) ||
+        sm.isMacroLoc(range.start()))
+        return false;
+    auto txt = sm.getSourceText(range.end().buffer());
+    const size_t e = range.end().offset(), b0 = range.start().offset();
+    if (e < 2 || e > txt.size() || b0 >= e || txt[e - 1] != '"')
+        return false;
+    bool nl = false;
+    for (size_t i = e - 1; i-- > b0;) {
+        const char ch = txt[i];
+        if (ch == '\n') {
+            // only a continued line belongs to a literal
+            if (!(i > 0 && (txt[i - 1] == '\\' ||
+                            (txt[i - 1] == '\r' && i > 1 && txt[i - 2] == '\\'))))
+                return false;
+            nl = true;
+            continue;
+        }
+        if (ch != '"')
+            continue;
+        size_t k = i, bs = 0;
+        while (k > 0 && txt[k - 1] == '\\') {
+            --k;
+            ++bs;
+        }
+        if (bs % 2)
+            continue;  // an escaped quote inside the literal
+        if (!nl)
+            return false;
+        uint32_t l0 = 0, c0 = 0;
+        lc(SourceLocation(range.end().buffer(), i), l0, c0);
+        if (!l0)
+            return false;
+        l = l0;
+        c = c0 + (uint32_t)(e - i);
+        // § strContCrNotCounted675v (v11u675, R11V675_CRLFLEN_OFF; cases
+        // tools/probe/v11u675repro/cases/VS w02_crlf against
+        // tests/probe/r11u675repro/cases/ML/m01_attr_var) — a carriage return
+        // is not part of the token's text: the same source with CRLF line
+        // ends ends at golden 2:38 as with LF ends (ours 2:39 counted the CR
+        // of the continuation).
+        if (fixOn(675, "R11V675_CRLFLEN_OFF"))
+            for (size_t k2 = i; k2 < e; ++k2)
+                if (txt[k2] == '\r')
+                    --c;
+        lawTrace(675, "§ strContTokenEnd675", std::to_string(l) + ":" + std::to_string(c));
+        return true;
+    }
+    return false;
+}
+
 void UhdmExporter::setLoc(UHDM::BaseClass* obj, SourceRange range) {
     if (range.start() == SourceLocation::NoLocation)
         return;
@@ -8651,6 +8725,16 @@ void UhdmExporter::setLoc(UHDM::BaseClass* obj, SourceRange range) {
     if (obj->VpiFile().empty())
         obj->VpiFile(fullFilePath(range.start()));
     if (range.end() != SourceLocation::NoLocation) {
+        // § strContTokenEnd675 — the object's end is a continued string's
+        if (strContEnd675(*sm, range, l, c, [this](SourceLocation x, uint32_t& a, uint32_t& b) {
+                locStartQuery416 = true;
+                locLineCol(x, a, b);
+                locStartQuery416 = false;
+            })) {
+            obj->VpiEndLineNo(l);
+            obj->VpiEndColumnNo(c);
+            return;
+        }
         // § escIdNewlineEndSameLine604 — the start line, the width added
         if (!escNlEnd604().empty())
             if (auto e604 = escNlEnd604().find(
@@ -8693,6 +8777,17 @@ void UhdmExporter::locKey497(SourceRange range, std::string& file, uint32_t (&k)
     k[0] = l;
     k[1] = c;
     file = fullFilePath(range.start());
+    // § strContTokenEnd675 — the key reads the span setLoc writes
+    if (range.end() != SourceLocation::NoLocation &&
+        strContEnd675(*sm, range, l, c, [this](SourceLocation x, uint32_t& a, uint32_t& b) {
+            locStartQuery416 = true;
+            locLineCol(x, a, b);
+            locStartQuery416 = false;
+        })) {
+        k[2] = l;
+        k[3] = c;
+        return;
+    }
     // § escIdNewlineEndSameLine604 — the key reads the span setLoc writes
     if (range.end() != SourceLocation::NoLocation && !escNlEnd604().empty())
         if (auto e604 = escNlEnd604().find(

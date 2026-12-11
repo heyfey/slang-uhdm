@@ -40991,6 +40991,8 @@ bool& cloneIdxSelElabView252();  // § cloneHpIdxSelectByChain252 (ExprEmit)
 // in ExprEmit.cpp.
 void strLitContOwnerDrain224(UHDM::Serializer& s);
 void strLitPpLineShiftDrain224(UHDM::Serializer& s);
+// § unitOobLastCallParent675 (r11u675) — defined in TypeEmit.cpp.
+void unitOobLastCallParent675(UHDM::design* d, UHDM::Serializer& s);
 // § macroStrBodyLen268 (r11u268) — defined in ExprEmit.cpp.
 void macroStrBodyLenDrain268(
     UHDM::Serializer& s,
@@ -41882,6 +41884,7 @@ void UhdmExporter::drainPaNameCopySrc38() {
     strLitContEndDrain220(s);  // § strLitContLineSpan220 (r11u220)
     strLitContOwnerDrain224(s);    // § strLitContOwnerEnd224 (r11u224)
     strLitPpLineShiftDrain224(s);  // § strLitPpEscIdShift224 (r11u224)
+    unitOobLastCallParent675(d, s);  // § unitOobLastCallParent675 (r11u675)
     macroStrBodyLenDrain268(s, [this](SourceLocation l, uint32_t& line, uint32_t& col) {
         fileLineCol(l, line, col);
     });  // § macroStrBodyLen268 (r11u268)

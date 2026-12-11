@@ -22270,6 +22270,30 @@ void UhdmExporter::foldConnReplNested54(UHDM::any* h, const Expression& conn,
                 auto it = reps.find(k);
                 if (it != reps.end() && !ambig.count(k))
                     if (auto* c = replBinConst54(*it->second, opn, tsFullName)) {
+                        // § catReplFoldUnparented675 (r11u675,
+                        // R11U675_CATREPLUNPARENT_OFF; grid
+                        // tools/probe/r11u675repro/cases/RP, cases
+                        // tests/probe/r11u675repro/cases/RP) — A
+                        // REPLICATION FOLDED AS THE DIRECT OPERAND OF A
+                        // CONCATENATION has no parent, and its typespec
+                        // reference stores no full name (read through the
+                        // chain, empty): golden r13 `{i, {Pad{1'b1}}}`
+                        // against r14 `i | {Pad{1'b1}}` (parent the
+                        // operation, `work@dut.u_c.data_i`); a literal count
+                        // r02, a package-parameter count r07, two in one
+                        // concatenation r15, a concatenation under a binary
+                        // operation r17, two instances r08, a generate-for
+                        // r09.  A ternary arm inside a concatenation (r16)
+                        // keeps the ternary as its parent (§ connReplFoldNested54).
+                        // uhdm2rtlil concat_folded_replication_port_actual.
+                        if (opn->VpiOpType() == vpiConcatOp &&
+                            lawOn(675, "R11U675_CATREPLUNPARENT_OFF")) {
+                            c->VpiParent(nullptr);
+                            if (auto* rt675 = (UHDM::ref_typespec*)c->Typespec())
+                                rt675->VpiFullName("");
+                            lawTrace(675, "§ catReplFoldUnparented675",
+                                     std::to_string(c->VpiLineNo()));
+                        }
                         (*ops)[i] = c;
                         continue;  // the whole op34 subtree is gone
                     }
