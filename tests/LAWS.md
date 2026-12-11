@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4374. Cases in the gate: 50528, tied to one law 49267, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3678;
+Laws with a commit on this branch: 3682;
 laws with cases in the gate: 3254.
 
 ## 1. Laws
@@ -1815,7 +1815,7 @@ laws with cases in the gate: 3254.
 - also mentioned by: r11u187repro v11u187repro
 
 ### `bodyFormalLocalTypeUnbound672`
-- commits: none on this branch
+- commits: f9dc025ac
 - pass: r11u672repro (verified by v11u672repro)
 - switches: R11U672_BODYFORMALBITS_OFF R11U672_MULTIDIMWRAP_OFF R11U672_OFF R11V672_IMPORTEDTWIN_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -18495,7 +18495,7 @@ laws with cases in the gate: 3254.
 - also mentioned by: r11u20repro
 
 ### `importedPkgTwinKeepsBinding672v`
-- commits: none on this branch
+- commits: f9dc025ac
 - pass: - (verified by v11u672repro)
 - switches: R11V672_IMPORTEDTWIN_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -20807,7 +20807,7 @@ laws with cases in the gate: 3254.
 - cases in the evidence (tools/probe/): none
 
 ### `methSelIsMemberSelect672`
-- commits: none on this branch
+- commits: f9dc025ac
 - pass: r11u672repro (verified by v11u672repro)
 - switches: R11U672_METHSEL_OFF R11U672_OFF R11V672_IMPORTEDTWIN_OFF
 - source: src/ExprEmit.cpp(3)
@@ -27605,7 +27605,7 @@ laws with cases in the gate: 3254.
 - cases in the evidence (tools/probe/): r11u460repro/cases/SQ/sq01/dut.sv v11u460repro/cases/VS/vs01/dut.sv v11u460repro/cases/VS/vs04/dut.sv v11u460repro/cases/VS/vs05/dut.sv v11u460repro/cases/VS/vs07/dut.sv v11u460repro/cases/VS/vs08/dut.sv v11u460repro/cases/VS/vs09/dut.sv v11u460repro/cases/VS/vs11/dut.sv v11u460repro/cases/VS/vs12/dut.sv
 
 ### `pkgTdMultiDimWrapped672`
-- commits: none on this branch
+- commits: f9dc025ac
 - pass: r11u672repro (verified by v11u672repro)
 - switches: R11U672_BODYFORMALBITS_OFF R11U672_MULTIDIMWRAP_OFF R11U672_OFF R11V672_IMPORTEDTWIN_OFF
 - source: src/ModuleEmit.cpp(4) src/TypeEmit.cpp(1)
