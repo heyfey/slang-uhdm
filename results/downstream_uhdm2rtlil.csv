@@ -1541,7 +1541,7 @@ typeparam_genscope_struct,IDENTICAL,OK,OK,2,2,,
 typeparam_nested_member_port_actual,IDENTICAL,OK,OK,138,138,,
 typeparam_packed_array_outer_dims,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_port_bits_localparam,IDENTICAL,OK,OK,5,5,,
-typeparam_relay_member_range,EQUIVALENT,OK,OK,2,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/typeparam_relay_member_range/equiv/typeparam_relay_member_range
+typeparam_relay_member_range,IDENTICAL,OK,OK,2,2,,
 typeparam_relay_name_capture,IDENTICAL,OK,OK,66,66,,
 typeparam_struct_member_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_struct_sibling_member_offset,IDENTICAL,NO_GATES,NO_GATES,0,0,,

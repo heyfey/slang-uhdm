@@ -2007,6 +2007,31 @@ static int realMain(int argc, char** argv) {
                         if (kv.first)
                             pre665v.insert((const UHDM::any*)kv.first);
             }
+            // § clsFormalTpNoStoredFullName698 (r11u698,
+            // R11U698_CLSTPFULLNAME_OFF) — a class_defn's own formal type
+            // parameter carries no STORED full name in Surelog's database: its
+            // name is computed from the parent chain when first read
+            // (type_parameter::VpiFullName -> BaseClass::ComputeFullName).  The
+            // difference shows only where the elaborator clones it: a
+            // class_typespec specialization's param_assign names the formal
+            // as its Lhs, and param_assign::DeepCopy clones that Lhs under the
+            // param_assign (`*clone = *this` keeps a stored name), so golden's
+            // clone reads `work@types::sh_t::T` (computed under its new
+            // parent) where ours kept `work@shared::T` (uhdm2rtlil
+            // ClassScopedTypedefMember, -elabuhdm).  In the default mode the
+            // computed name equals the stored one, so only this mode clears
+            // it.  Pair tests/probe/r11u698repro/cases/SA a04 (a
+            // specialization: golden's Lhs clone named under sh_t) against
+            // a11 (no specialization: no param_assign, nothing cloned).
+            if (slang_uhdm::lawOn(698, "R11U698_CLSTPFULLNAME_OFF"))
+                serializer.ForEachObject(UHDM::uhdmclass_defn, [&](UHDM::BaseClass* k) {
+                    auto* cd698 = (UHDM::class_defn*)k;
+                    if (auto* ps698 = cd698->Parameters())
+                        for (auto* p698 : *ps698)
+                            if (p698 && p698->UhdmType() == UHDM::uhdmtype_parameter &&
+                                p698->VpiParent() == cd698)
+                                ((UHDM::type_parameter*)p698)->VpiFullName("");
+                });
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);

@@ -3073,8 +3073,8 @@ typeparam_cast_in_genblock,default,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_in_genblock,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_port_actual,default,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,testflags,CMP_EQUAL,,,equal
-typeparam_default_twin_inst,default,STRICT_NOTEQUAL,differ:fullname(6),,differ:fullname(6)
-typeparam_default_twin_inst,testflags,STRICT_NOTEQUAL,differ:fullname(6),,differ:fullname(6)
+typeparam_default_twin_inst,default,CMP_EQUAL,,,equal
+typeparam_default_twin_inst,testflags,CMP_EQUAL,,,equal
 typeparam_genscope_struct,default,CMP_EQUAL,,,equal
 typeparam_genscope_struct,testflags,CMP_EQUAL,,,equal
 typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal
@@ -3083,8 +3083,8 @@ typeparam_packed_array_outer_dims,default,CMP_EQUAL,,,equal
 typeparam_packed_array_outer_dims,testflags,CMP_EQUAL,,,equal
 typeparam_port_bits_localparam,default,CMP_EQUAL,,,equal
 typeparam_port_bits_localparam,testflags,CMP_EQUAL,,,equal
-typeparam_relay_member_range,default,STRICT_NOTEQUAL,differ:fullname(27),,differ:fullname(27)
-typeparam_relay_member_range,testflags,STRICT_NOTEQUAL,differ:fullname(27),,differ:fullname(27)
+typeparam_relay_member_range,default,CMP_EQUAL,,,equal
+typeparam_relay_member_range,testflags,CMP_EQUAL,,,equal
 typeparam_relay_name_capture,default,CMP_EQUAL,,,equal
 typeparam_relay_name_capture,testflags,CMP_EQUAL,,,equal
 typeparam_struct_member_width,default,CMP_EQUAL,,,equal

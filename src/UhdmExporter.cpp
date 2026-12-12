@@ -1951,6 +1951,9 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                 defPass(p);
     }
     std::set<std::string> keys;
+    // § tpCloneKeepsParentOnOuterCa698 — the type_parameters whose own
+    // instance writes a signal of the parameter's type whole.
+    std::set<const UHDM::any*> holderWritten698;
     if (caUnparent) {
         // `scope` is the module instance whose lists CompileHelper::
         // bindVariable(component, scope, name) searches (Variables, then
@@ -2003,8 +2006,12 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                                     ((const UHDM::type_parameter*)pa)->Typespec())
                                 if (rt->Actual_typespec() == tps ||
                                     (named(rt->Actual_typespec()) && named(tps) &&
-                                     key(rt->Actual_typespec()) == key(tps)))
+                                     key(rt->Actual_typespec()) == key(tps))) {
                                     tps = nullptr;
+                                    // § tpCloneKeepsParentOnOuterCa698: this
+                                    // instance's own assignment writes it.
+                                    holderWritten698.insert(pa);
+                                }
             if (named(tps))
                 keys.insert(key(tps));
         };
@@ -2177,10 +2184,36 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                              std::string(o->VpiName()) + " -> " +
                                  std::string(mem->VpiName()));
                 }
+    // § tpCloneKeepsParentOnOuterCa698 (r11u698, R11U698_TPCLONEOUTERCA_OFF)
+    // — A TYPE PARAMETER'S CLONE OF A TYPEDEF KEEPS ITS TYPE_PARAMETER WHEN
+    // ONLY ANOTHER SCOPE'S ASSIGNMENT WRITES THE TYPEDEF.  Surelog's
+    // elabTypeParameter_ (ElaborationStep.cpp:1813-1880) clones the override
+    // (`leaf #(.T(s_t)) u`) and parents the clone at u's type_parameter
+    // during elaboration; UhdmWriter::writeCont_assign later unparents the
+    // typespec bound to each whole-written left side, which for the
+    // declaring module's own `s_t r; assign r = ..;` is the typedef's object,
+    // not u's clone.  The key above (kind, name, location) reached the clone
+    // too: golden CU/c01 `struct_typespec s_t ^type_parameter 'T'` where ours
+    // read `^-` (uhdm2rtlil typeparam_relay_member_range: every reference
+    // under the clone named through `work@dut.t.u.resp_t`).  The clone is
+    // still unparented when u's own instance writes a signal of the
+    // parameter's type whole (golden CU/c17: an assignment in the holder and
+    // in the declaring module).  Pair tests/probe/r11u698repro/cases/CU c01
+    // (an assignment in the declaring module) against
+    // tools/probe/r11u698repro/cases/CU c17 (one in the holder as well).
+    static const bool outerCa698 = lawOn(698, "R11U698_TPCLONEOUTERCA_OFF");
+    auto outerOnly698 = [&](const UHDM::BaseClass* o) {
+        auto* p = o->VpiParent();
+        if (!outerCa698 || !p || p->UhdmType() != UHDM::uhdmtype_parameter ||
+            holderWritten698.count(p))
+            return false;
+        lawTrace(698, "§ tpCloneKeepsParentOnOuterCa698", std::string(o->VpiName()));
+        return true;
+    };
     if (!keys.empty())
         for (auto* o : all)
             if (named(o) && keys.count(key(o)) && !inUnelabPkg(o) &&
-                !keep182.count(o) &&
+                !keep182.count(o) && !outerOnly698(o) &&
                 // § castSiteCopyKeepsRef685v: a per-cast copy of
                 // § modTdCastSiteTs685 is no left side's typespec (golden
                 // lc685 q05 keeps it at the cast's ref_typespec)
@@ -15229,6 +15262,177 @@ void markNamedSpec468v(const UHDM::class_typespec* cts, const slang::syntax::Syn
 }
 
 // The specialization carried by a class_typespec (see the header note).
+// § clsSpecTdArgCopy698 (r11u698, R11U698_CLSSPECTDCOPY_OFF) — A CLASS
+// SPECIALIZATION'S TYPE ARGUMENT WRITTEN AS THE NAME OF A TYPEDEF THAT IS
+// NOT A STRUCT, UNION OR ENUM IS A COPY OF THE TYPEDEF'S OBJECT.  Golden
+// (`class types; typedef int x_t[$]; typedef shared#(x_t) sh_t;`, cases
+// tests/probe/r11u698repro/cases/SA): the type_parameter `T` of the
+// specialization reaches an object of its own named `x_t`, parented at the
+// type_parameter, with a vpiTypedefAlias onto the typedef's listing object
+// and every reference under it unnamed (the reader names them through the
+// type_parameter: `work@types::sh_t::T::x_t`); a struct (a04) or an enum
+// (a08) argument reaches the listing object itself.  Surelog's
+// compileDatastructureTypespec (CompileType.cpp:943-955) clones a simple
+// typedef's typespec and points the clone's Typedef_alias at the original;
+// a struct, union or enum returns its own object.  Ours handed the listing
+// object to the type_parameter (and re-parented it there until the listing
+// took it back): uhdm-cmp read a missing vpiTypedefAlias (Surelog
+// ClassScopedTypedefMember, `types::table_q_t`'s `T`).  Pair
+// tests/probe/r11u698repro/cases/SA a02 (`typedef int x_t;`) against a04
+// (a struct typedef).
+// § clsSpecTdArgNamedTarget698v (v11u698, R11V698_SPECTDNAMED_OFF) — the copy
+// is golden's only where the typedef's own type names no other typedef: with
+// `typedef int e_t;` golden's specialization of `typedef e_t x_t[$];` (and
+// `[]`, `[4]`) reaches the typedef's listing object, and of `typedef e_t x_t;`
+// or `typedef e_t [3:0] x_t;` an unsupported_typespec at the argument (the
+// alias chain stops at e_t's typespec, CompileType.cpp:913-918, before the
+// SimpleType arm that clones).  The law abstains: no copy, the base's output.
+// Pairs tests/probe/v11u698repro/cases/SA s04b (`typedef int x_t[$];`, golden
+// copies) against tools/probe/v11u698repro/cases/SA s04 (`typedef e_t
+// x_t[$];`), s07b against s07 (`typedef e_t x_t;`), s08b against s08
+// (`typedef e_t [3:0] x_t;`).
+static bool tdTargetNamesTypedef698v(const Type& argT) {
+    const Type* t = &argT.as<TypeAliasType>().targetType.getType();
+    for (int n = 0; t && n < 32; ++n) {
+        if (t->kind == SymbolKind::TypeAlias)
+            return true;
+        if (!t->isArray() && t->kind != SymbolKind::QueueType &&
+            t->kind != SymbolKind::DynamicArrayType &&
+            t->kind != SymbolKind::AssociativeArrayType)
+            return false;
+        t = t->getArrayElementType();
+    }
+    return false;
+}
+
+// § clsSpecTdArgFirstSibling698v (v11u698, R11V698_SPECSIBLING_OFF) — every
+// typedef of a specialization of ONE generic class in one class scope takes
+// the content of the typedef whose NAME sorts first (golden: `typedef
+// shared#(x_t) shx_t; typedef shared#(int) shi_t;` writes both T's as shi_t's
+// `int` at shi_t's location and no copy of x_t; renamed `shz_t` it writes
+// shx_t's copies for both).  The law abstains when that first typedef does not
+// write this argument typedef's name: golden has no copy of it there (the base
+// writes the first-walked one's argument, the merge itself is not this law's).
+// The scope read is the one that declares the argument typedef: across two
+// classes golden keeps the copies (s17, `shi_t` in another class: five, as
+// s19).  Pair tests/probe/v11u698repro/cases/SA s19 (`shz_t`: golden five
+// copies) against tools/probe/v11u698repro/cases/SA s15 (`shi_t`: none).
+static bool firstSiblingSpecElsewhere698v(const Scope* sc, const ClassType* spec,
+                                          const Type& argT) {
+    if (!sc || !spec || !spec->genericClass)
+        return false;
+    const syntax::ClassNameSyntax* first = nullptr;
+    std::string_view firstName;
+    for (auto& m : sc->members()) {
+        if (m.kind != SymbolKind::TypeAlias)
+            continue;
+        auto& ct = m.as<TypeAliasType>().targetType.getType().getCanonicalType();
+        if (ct.kind != SymbolKind::ClassType ||
+            ct.as<ClassType>().genericClass != spec->genericClass)
+            continue;
+        auto* tsy = m.getSyntax();
+        auto* td = tsy ? tsy->as_if<syntax::TypedefDeclarationSyntax>() : nullptr;
+        auto* nt = td && td->type ? td->type->as_if<syntax::NamedTypeSyntax>() : nullptr;
+        auto* cn = nt && nt->name ? nt->name->as_if<syntax::ClassNameSyntax>() : nullptr;
+        if (!cn || !cn->parameters)
+            continue;
+        if (!first || m.name < firstName) {
+            first = cn;
+            firstName = m.name;
+        }
+    }
+    if (!first)
+        return false;
+    for (auto* pa : first->parameters->parameters) {
+        const syntax::ExpressionSyntax* e = nullptr;
+        if (pa && pa->kind == syntax::SyntaxKind::OrderedParamAssignment)
+            e = &*pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+        else if (pa && pa->kind == syntax::SyntaxKind::NamedParamAssignment)
+            e = pa->as<syntax::NamedParamAssignmentSyntax>().expr;
+        if (e && e->kind == syntax::SyntaxKind::IdentifierName &&
+            e->as<syntax::IdentifierNameSyntax>().identifier.valueText() == argT.name)
+            return false;
+    }
+    return true;
+}
+
+static UHDM::typespec* clsSpecTdArgCopy698(UHDM::Serializer& s, const Type& argT,
+                                           UHDM::typespec* listing, UHDM::any* tp,
+                                           const ClassType* spec = nullptr) {
+    if (!listing || !tp || argT.kind != SymbolKind::TypeAlias)
+        return nullptr;
+    // (§ clsSpecTdArgNamedTarget698v) also where the listing's element is
+    // bound to a NAMED typespec though written as a keyword (`typedef int
+    // e_t; typedef int x_t[4];`: the base binds e_t's object, golden's copy
+    // holds an unnamed int at 4:11): the copy would carry e_t's name.
+    auto namedElem698v = [&]() {
+        if (listing->UhdmType() != UHDM::uhdmarray_typespec)
+            return false;
+        auto* er = ((UHDM::array_typespec*)listing)->Elem_typespec();
+        auto* ea = er ? er->Actual_typespec() : nullptr;
+        return ea && !ea->VpiName().empty();
+    };
+    if ((tdTargetNamesTypedef698v(argT) || namedElem698v()) &&
+        fixOn(698, "R11V698_SPECTDNAMED_OFF")) {
+        lawTrace(698, "§ clsSpecTdArgNamedTarget698v", std::string(argT.name));
+        return nullptr;
+    }
+    if (firstSiblingSpecElsewhere698v(argT.getParentScope(), spec, argT) &&
+        fixOn(698, "R11V698_SPECSIBLING_OFF")) {
+        lawTrace(698, "§ clsSpecTdArgFirstSibling698v", std::string(argT.name));
+        return nullptr;
+    }
+    auto k = listing->UhdmType();
+    if (k == UHDM::uhdmstruct_typespec || k == UHDM::uhdmunion_typespec ||
+        k == UHDM::uhdmenum_typespec || k == UHDM::uhdmclass_typespec ||
+        k == UHDM::uhdminterface_typespec || k == UHDM::uhdmunsupported_typespec ||
+        k == UHDM::uhdmimport_typespec || listing->VpiName() != argT.name ||
+        !lawOn(698, "R11U698_CLSSPECTDCOPY_OFF"))
+        return nullptr;
+    auto& c = argT.getCanonicalType();
+    if (c.isStruct() || c.kind == SymbolKind::PackedUnionType ||
+        c.kind == SymbolKind::UnpackedUnionType || c.kind == SymbolKind::EnumType ||
+        c.kind == SymbolKind::ClassType)
+        return nullptr;
+    UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+    auto* cp = (UHDM::typespec*)UHDM::clone_tree(listing, &ctx);
+    if (!cp || cp == listing)
+        return nullptr;
+    cp->VpiParent(tp);
+    cp->VpiName(argT.name);
+    auto* al = cp->Typedef_alias();
+    if (!al) {
+        al = s.MakeRef_typespec();
+        al->VpiParent(cp);
+        cp->Typedef_alias(al);
+    }
+    al->Actual_typespec(listing);
+    struct W final : public UHDM::UhdmListener {
+        const UHDM::any* root = nullptr;
+        bool inside(const UHDM::any* o) const {
+            for (int n = 0; o && n < 512; ++n, o = o->VpiParent())
+                if (o == root)
+                    return true;
+            return false;
+        }
+        void enterAny(const UHDM::any* const o) override {
+            if (!inside(o)) {
+                visited.insert(o);
+                return;
+            }
+            if (o->UhdmType() == UHDM::uhdmref_typespec)
+                ((UHDM::ref_typespec*)o)->VpiFullName("");
+            else if (o->UhdmType() == UHDM::uhdmref_obj)
+                ((UHDM::ref_obj*)o)->VpiFullName("");
+        }
+    };
+    W w;
+    w.root = cp;
+    w.listenAny(cp);
+    lawTrace(698, "§ clsSpecTdArgCopy698", std::string(argT.name));
+    return cp;
+}
+
 void UhdmExporter::emitClassTsParams(UHDM::class_typespec* cts, const ClassType& cls,
                                      const std::string& prefix) {
     auto* params = s.MakeAnyVec();
@@ -15288,7 +15492,10 @@ void UhdmExporter::emitClassTsParams(UHDM::class_typespec* cts, const ClassType&
         }
         else {
             its = makeTypespec(mem, dsyn);
-            if (its)
+            // § clsSpecTdArgCopy698 — a simple typedef argument's copy.
+            if (auto* cp698 = clsSpecTdArgCopy698(s, tps.targetType.getType(), its, tp, &cls))
+                its = cp698;
+            else if (its)
                 its->VpiParent(tp);
         }
         rt->Actual_typespec(its);
@@ -16009,7 +16216,11 @@ bool UhdmExporter::emitClassTdSpecParams1(
         }
         else {
             its1 = makeTypespec(m1, tps1.targetType.getTypeSyntax());
-            if (its1)
+            // § clsSpecTdArgCopy698 — a simple typedef argument's copy.
+            if (auto* cp698 = clsSpecTdArgCopy698(s, tps1.targetType.getType(), its1, tp1,
+                                                    &target))
+                its1 = cp698;
+            else if (its1)
                 its1->VpiParent(tp1);
         }
         rt1->Actual_typespec(its1);
@@ -17328,8 +17539,129 @@ void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
         }
         else if (ct.kind == SymbolKind::QueueType ||
                  ct.kind == SymbolKind::DynamicArrayType ||
-                 ct.kind == SymbolKind::AssociativeArrayType)
+                 ct.kind == SymbolKind::AssociativeArrayType) {
             ts = buildDynContainerTypedefTs(ta, typeSyn);
+            // § clsDynTdElemRef698 (r11u698, R11U698_CLSDYNELEM_OFF) — A
+            // CLASS-SCOPE TYPEDEF OF A QUEUE, A DYNAMIC OR AN ASSOCIATIVE
+            // ARRAY CARRIES A vpiElemTypespec IN SURELOG v1.96: a reference
+            // named `<class key>::<typedef>` (`work@types::sv_q_t`,
+            // `pk::types::sv_q_t`) onto the element written in the typedef,
+            // built as the $unit and package listings build theirs (a keyword
+            // element a fresh unparented typespec at its token, `logic [7:0]`
+            // the written vector, a typedef'd element a named clone aliasing
+            // its listing).  The note at buildDynContainerTypedefTs ("no
+            // vpiElemTypespec") is v1.92's.  Pair (class against package
+            // scope, the package listing already equal):
+            // tests/probe/r11u698repro/cases/SP p05 (`class types; typedef
+            // int sv_q_t[$];`) against p06 (the same typedef in a package);
+            // the kinds p07 (dynamic), p08 (associative), p09 (a vector
+            // element), p10 (a typedef'd element), p11 (unused), p12 (a
+            // package class).  An element written as a TYPE PARAMETER of the
+            // class (`class types #(type T = int); typedef T sv_q_t[$];`)
+            // has no vpiElemTypespec in golden: the law abstains (residue
+            // tools/probe/r11u698repro/cases/SP p15; p19, `typedef int
+            // sv_q_t[$];` in such a class, writes the reference).
+            auto elemIsTp698 = [&]() {
+                auto* tsy = ta.getSyntax();
+                auto* td = tsy ? tsy->as_if<syntax::TypedefDeclarationSyntax>() : nullptr;
+                if (!td || !td->type || td->type->kind != syntax::SyntaxKind::NamedType)
+                    return false;
+                auto& nm = *td->type->as<syntax::NamedTypeSyntax>().name;
+                if (nm.kind != syntax::SyntaxKind::IdentifierName)
+                    return false;
+                auto* sy = cls.find(nm.as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                return sy && sy->kind == SymbolKind::TypeParameter;
+            };
+            // § clsDynTdElemForm698v (v11u698, R11V698_ELEMFORM_OFF) — the
+            // law abstains where the shared listing builder writes an element
+            // golden does not: (1) a keyword or vector element written with
+            // a NAME or a parameter in its dimensions (`logic [N-1:0]`:
+            // golden keeps `N-1` an operation with a ref_obj, the builder
+            // folds it to a constant), (2) a keyword or vector element when
+            // another typedef of the same type is in scope (the builder binds
+            // a clone named after that typedef, golden a fresh unnamed
+            // typespec at the element's token), (3) an element typedef that
+            // is itself a typedef of a typedef (golden's clone is named after
+            // the end of the chain).  Pairs tests/probe/v11u698repro/cases/SP
+            // e16b (`logic [7:0]`) against tools/probe/v11u698repro/cases/SP
+            // e16 (`logic [W-1:0]`); e01b (`typedef byte e_t;` beside)
+            // against e01 (`typedef int e_t;` beside `int q_t[$]`); p10 of
+            // r11u698 (`n_t q_t[$]`) against e05 (`typedef b_t e_t;`).
+            auto elemFormOff698v = [&](UHDM::ref_typespec* er) {
+                if (!fixOn(698, "R11V698_ELEMFORM_OFF"))
+                    return false;
+                auto* tsy = ta.getSyntax();
+                auto* td = tsy ? tsy->as_if<syntax::TypedefDeclarationSyntax>() : nullptr;
+                if (!td || !td->type)
+                    return false;
+                if (td->type->kind != syntax::SyntaxKind::NamedType) {
+                    std::function<bool(const syntax::SyntaxNode&)> hasId =
+                        [&](const syntax::SyntaxNode& n) {
+                            for (size_t i = 0, c = n.getChildCount(); i < c; ++i) {
+                                if (auto* ch = n.childNode(i)) {
+                                    if (hasId(*ch))
+                                        return true;
+                                }
+                                else if (auto tk = n.childToken(i);
+                                         tk && (tk.kind == parsing::TokenKind::Identifier ||
+                                                tk.kind == parsing::TokenKind::SystemIdentifier))
+                                    return true;
+                            }
+                            return false;
+                        };
+                    if (hasId(*td->type))
+                        return true;
+                    auto* ea = er ? er->Actual_typespec() : nullptr;
+                    return ea && !ea->VpiName().empty();
+                }
+                auto* el = ct.getArrayElementType();
+                return el && el->kind == SymbolKind::TypeAlias &&
+                       el->as<TypeAliasType>().targetType.getType().kind ==
+                           SymbolKind::TypeAlias;
+            };
+            if (ts && ts->UhdmType() == UHDM::uhdmarray_typespec &&
+                !((UHDM::array_typespec*)ts)->Elem_typespec() && !elemIsTp698() &&
+                lawOn(698, "R11U698_CLSDYNELEM_OFF"))
+                if (auto* el698 = buildUnpackedArrayTypedefTs(
+                        ta, surelogClassKey54(cls) + "::" + std::string(ta.name), false);
+                    el698 && el698->Elem_typespec() &&
+                    !elemFormOff698v((UHDM::ref_typespec*)el698->Elem_typespec())) {
+                    auto* er698 = (UHDM::ref_typespec*)el698->Elem_typespec();
+                    el698->Elem_typespec(nullptr);
+                    er698->VpiParent(ts);
+                    ((UHDM::array_typespec*)ts)->Elem_typespec(er698);
+                    lawTrace(698, "§ clsDynTdElemRef698", std::string(ta.name));
+                }
+            // § clsDynTdUnsizedAtBracket698 (r11u698,
+            // R11U698_CLSDYNLOC_OFF) — the marker constants of a class-scope
+            // DYNAMIC array dimension (`[]`: `UINT:0 .. STRING:unsized`) are
+            // located at the dimension's `[` (golden SP s07 2:21-2:22, the
+            // range 2:21-2:23); ours left them unlocated.  A queue's `$`
+            // constant and the associative marker keep theirs (p05, p08:
+            // golden as the base).  Pair tests/probe/r11u698repro/cases/SP
+            // p07 (`[]`) against p05 (`[$]`).
+            if (ts && ts->UhdmType() == UHDM::uhdmarray_typespec &&
+                lawOn(698, "R11U698_CLSDYNLOC_OFF"))
+                if (auto tsyn698 = ta.getSyntax();
+                    tsyn698 && tsyn698->kind == syntax::SyntaxKind::TypedefDeclaration)
+                    if (auto* rv698 = ((UHDM::array_typespec*)ts)->Ranges()) {
+                        auto& dd698 = tsyn698->as<syntax::TypedefDeclarationSyntax>().dimensions;
+                        for (size_t i = 0; i < rv698->size() && i < dd698.size(); ++i) {
+                            auto* r698 = (*rv698)[i];
+                            auto* rc698 = r698 ? r698->Right_expr() : nullptr;
+                            auto* lc698 = r698 ? r698->Left_expr() : nullptr;
+                            if (!rc698 || !lc698 || rc698->UhdmType() != UHDM::uhdmconstant ||
+                                std::string_view(((UHDM::constant*)rc698)->VpiValue()) !=
+                                    "STRING:unsized" ||
+                                rc698->VpiLineNo() || lc698->VpiLineNo())
+                                continue;
+                            auto br698 = dd698[i]->openBracket.range();
+                            setLoc((UHDM::any*)lc698, br698);
+                            setLoc((UHDM::any*)rc698, br698);
+                            lawTrace(698, "§ clsDynTdUnsizedAtBracket698", std::string(ta.name));
+                        }
+                    }
+        }
         if (!ts)
             continue;
         ts->VpiName(ta.name);

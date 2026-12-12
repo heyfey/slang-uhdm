@@ -8597,6 +8597,24 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     auto* ert = ((UHDM::array_typespec*)lts)->Elem_typespec();
                     if (!ert || !ert->Actual_typespec())
                         break;
+                    // § clsDynElemNoLoopVar698v (v11u698,
+                    // R11V698_ELEMLOOPVAR_OFF) — the element reference
+                    // § clsDynTdElemRef698 gives a CLASS-scope queue, dynamic
+                    // or associative typedef is not drilled for a loop
+                    // variable: golden types `foreach (m[k])` over such an
+                    // out-of-class method's formal as an unresolved ref_var
+                    // (UVM uvm_phase::get_predecessors_for_successors: an
+                    // array_var), the base an int_var, the drill a bit_var
+                    // of the element, which is no nearer.  The base's
+                    // reading stays.  Pair tests/probe/v11u698repro/cases/SP
+                    // e28 (a class member: golden int_var, unchanged)
+                    // against tools/probe/v11u698repro/cases/SP e26 (a
+                    // formal of an extern method: golden ref_var).
+                    if (lts->VpiParent() &&
+                        lts->VpiParent()->UhdmType() == UHDM::uhdmclass_defn &&
+                        ((UHDM::array_typespec*)lts)->VpiArrayType() != vpiStaticArray &&
+                        fixOn(698, "R11V698_ELEMLOOPVAR_OFF"))
+                        break;
                     lts = ert->Actual_typespec();
                 }
                 // § foreachAssocIndexVar19 — an ASSOCIATIVE array's loop

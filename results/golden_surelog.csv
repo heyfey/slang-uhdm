@@ -287,8 +287,8 @@ ClassScope,default,SLANG_REJECT,third_party/Surelog/tests/ClassScope/dut.sv:64:5
 ClassScope,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassScope/dut.sv:64:5: error: packed dimensions require a full range specification,,
 ClassScopedClassTypedef,default,CMP_EQUAL,,,equal
 ClassScopedClassTypedef,testflags,CMP_EQUAL,,,equal
-ClassScopedTypedefMember,default,CMP_NOTEQUAL,decompile:,,
-ClassScopedTypedefMember,testflags,CMP_NOTEQUAL,decompile:,,
+ClassScopedTypedefMember,default,CMP_EQUAL,,,equal
+ClassScopedTypedefMember,testflags,CMP_EQUAL,,,equal
 ClassStaticMethodCall,default,CMP_EQUAL,,,equal
 ClassStaticMethodCall,testflags,CMP_EQUAL,,,equal
 ClassTypeParam,default,CMP_EQUAL,,,equal
@@ -1536,7 +1536,7 @@ StandardNetVar,testflags,CMP_EQUAL,,,equal
 StaticTask,default,CMP_EQUAL,,,equal
 StaticTask,testflags,CMP_EQUAL,,,equal
 StaticTypeIdCall,default,CMP_EQUAL,,,equal
-StaticTypeIdCall,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+StaticTypeIdCall,testflags,CMP_EQUAL,,,equal
 StreamingOp,default,SLANG_REJECT,third_party/Surelog/tests/StreamingOp/dut.sv:2:22: error: use of undeclared identifier 'x',,
 StreamingOp,testflags,SLANG_REJECT,third_party/Surelog/tests/StreamingOp/dut.sv:2:22: error: use of undeclared identifier 'x',,
 StreamSliceParam,default,CMP_EQUAL,,,equal

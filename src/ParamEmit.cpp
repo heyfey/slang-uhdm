@@ -38276,6 +38276,27 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         !(tpOrderedOverride637(tps) && fixOn(691, "R11V691_RELAYORDERED_OFF")) &&
                         lawOn(691, "R11U691_RELAYCOPY_OFF")) {
                         static std::set<const UHDM::typespec*> relayed691;
+                        // § tpRelayFirstParent698 (r11u698,
+                        // R11U698_RELAYFIRSTPARENT_OFF) — the FIRST relaying
+                        // instance's object (the source's own, which it
+                        // shares) ends at that instance's type_parameter, as
+                        // every later instance's copy does
+                        // (elabTypeParameter_'s `spec->VpiParent(uparam)`,
+                        // ElaborationStep.cpp:1870): golden r11u698 RH/h13
+                        // `logic_typespec 7:54 ^type_parameter 'T'` where
+                        // ours read `^logic_var 'o'` (the port net of the
+                        // instance that last re-parented the shared object).
+                        // An object a continuous assignment unparented stays
+                        // unparented (relayCopyParent691).  Pair
+                        // tests/probe/r11u698repro/cases/RH h13 (the source's
+                        // default in force) against h14 (the source
+                        // overridden explicitly: this law silent,
+                        // § tpRelayOvrSrcCopy698 takes the cell).
+                        if (relayed691.count(e9->second) == 0 &&
+                            lawOn(698, "R11U698_RELAYFIRSTPARENT_OFF")) {
+                            relayCopies691().emplace_back(e9->second, tp);
+                            lawTrace(698, "§ tpRelayFirstParent698", joinPath(prefix, tps.name));
+                        }
                         if (!relayed691.insert(e9->second).second) {
                             std::set<const UHDM::any*> seen691;
                             if (aggCopyable637(e9->second, seen691))
@@ -38286,6 +38307,74 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 lawTrace(691, "§ tpRelayDefaultCopyPerInst691",
                                          joinPath(prefix, tps.name));
                             }
+                        }
+                    }
+                    // § tpRelayOvrSrcCopy698 (r11u698, R11U698_RELAYOVRSRC_OFF)
+                    // — a relay `.T(T)` whose SOURCE parameter is overridden
+                    // (`src #(.T(logic [7:0]))`, or itself the target of a
+                    // relay: the next hop) hands EVERY relaying instance its
+                    // own copy of the source's object, the first one
+                    // included: Surelog's elabTypeParameter_
+                    // (ElaborationStep.cpp:1813-1880) compiles the override
+                    // in the parent instance per instance and re-parents the
+                    // result at this instance's type_parameter.  Golden
+                    // r11u691 RC/c08 lists three 9:19 objects at a
+                    // type_parameter (m's, u0's, u1's) where ours shared m's
+                    // one, RC/c12 five 7:54 objects (the definition's, u0,
+                    // u1, u0.l, u1.l) where each leaf shared its mid's.  A
+                    // continuous assignment of the relaying instance writing a
+                    // signal of the type whole then unparents that instance's
+                    // copy, not its source's (uhdm2rtlil
+                    // typeparam_default_twin_inst: golden's u0 and u1 objects
+                    // keep their type_parameter, the two decs' are
+                    // unparented).  This takes over the cells of
+                    // tpRelayDefaultCopyPerInst691's clause "an overridden
+                    // source is shared" (c08: strictly equal, but golden's
+                    // object count is the copies').  A `bit` vector source
+                    // abstains as that law does
+                    // (tools/probe/r11u698repro/cases/RH/h09_bit_default_ca).  Pairs
+                    // tests/probe/r11u698repro/cases/RH h14 (an overridden
+                    // source: golden three 11:19 objects) against h13 (the
+                    // default in force: the source's object, the law silent).
+                    UHDM::typespec* cp698 = nullptr;
+                    // § relayOvrSrcNamedOnly698v (v11u698,
+                    // R11V698_OVRSRCORDERED_OFF) — a source that is itself a
+                    // POSITIONAL relay (`mid #(T) u0` holding `leaf #(.T(T))
+                    // l`) is no overridden source to golden: it applies no
+                    // positional relay of a type parameter
+                    // (§ relayCopyNamedOnly691v), so u0.l's T is mid's default
+                    // there and no copy of the relayed type exists.  A source
+                    // overridden positionally by a written type (`src #(8,
+                    // logic [7:0]) s`) is overridden to golden: the law's
+                    // copies stand (r12a, strictly equal).  Pair
+                    // tests/probe/r11u698repro/cases/RH/h07_two_mid_ca_srcovr
+                    // (`mid #(.T(T)) u0`) against
+                    // tools/probe/v11u698repro/cases/RH/r12b (`mid #(T) u0`:
+                    // golden three 12:19 objects, the law's copy for u0.l a
+                    // fourth).
+                    if (!own617 && tps.isOverridden() && srcTp9->isOverridden() &&
+                        e9->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        !tpOrderedOverride637(tps) &&
+                        !(tpOrderedOverride637(*srcTp9) &&
+                          srcTp9->targetType.getType().kind == SymbolKind::TypeAlias &&
+                          typeParamOfAlias(
+                              srcTp9->targetType.getType().as<TypeAliasType>()) &&
+                          fixOn(698, "R11V698_OVRSRCORDERED_OFF")) &&
+                        lawOn(698, "R11U698_RELAYOVRSRC_OFF")) {
+                        std::set<const UHDM::any*> seen698;
+                        if (aggCopyable637(e9->second, seen698))
+                            cp698 = aggCopy637(s, e9->second, tp);
+                        if (cp698) {
+                            // The source's own object, no longer shared,
+                            // ends at the source's type_parameter too
+                            // (golden h14 `logic_typespec 11:19
+                            // ^type_parameter 'T'`, three of them).
+                            if (auto h698 = tpHolder698().find(e9->second);
+                                h698 != tpHolder698().end())
+                                relayCopies691().emplace_back(e9->second, h698->second);
+                            relayCopies691().emplace_back(cp698, tp);
+                            own617 = cp698;
+                            lawTrace(698, "§ tpRelayOvrSrcCopy698", joinPath(prefix, tps.name));
                         }
                     }
                     rt->Actual_typespec(own617 ? own617 : e9->second);
@@ -38305,6 +38394,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         (tps.isOverridden() || !fixOn(577, "R11V577_TPRELAYINST_OFF")))
                         noteTpRelayRefs577(cp691 ? cp691 : e9->second,
                                            joinPath(prefix, tps.name),
+                                           tpCaWritesWhole577(body, tps));
+                    // § tpRelayOvrSrcCopy698: the copy is named through
+                    // its own type_parameter (or bare when the instance's
+                    // assignment unparents it), as the first hop's copy.
+                    if (cp698)
+                        noteTpRelayRefs577(cp698, joinPath(prefix, tps.name),
                                            tpCaWritesWhole577(body, tps));
                     currentScope = savedCS;
                     syntaxRefPrefix = savedPfx;
@@ -38795,8 +38890,13 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         tp->Typespec(rt);
         // Remember the elab-view resolved typespec so the port variable typed
         // by this type param can SHARE it (Surelog uses one object).
-        if (topView && its)
+        if (topView && its) {
             typeParamElabTs[&tps] = its;
+            // § tpRelayOvrSrcCopy698: the type_parameter that holds an
+            // explicitly overridden parameter's object.
+            if (tps.isOverridden())
+                tpHolder698()[its] = tp;
+        }
         // Remember the def-view DEFAULT typespec so every type-param-typed
         // port's vpiTypedef (all views) can SHARE this one object (Surelog).
         if (!topView && its && defTypeSyn &&

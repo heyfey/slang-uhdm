@@ -2676,4 +2676,13 @@ inline bool& ovDefaultTree694v() {
     return b;
 }
 
+// § tpRelayOvrSrcCopy698 (ParamEmit.cpp, emitParameters): the elab-view
+// type_parameter that holds each overridden type parameter's typespec, so a
+// relay that copies the source's object can put the source's own back at
+// its parameter.
+inline std::map<const void*, UHDM::any*>& tpHolder698() {
+    static std::map<const void*, UHDM::any*> m;
+    return m;
+}
+
 }  // namespace slang_uhdm
