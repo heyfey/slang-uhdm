@@ -17010,6 +17010,12 @@ void UhdmExporter::buildClassRep25() {
             // golden's adpcm_pkg listing has no `uvm_sequence_item` key at all.
             if (tpAliasClassTs25.count(t))
                 continue;
+            // § clsScopedAliasRenamesTarget692 — a class-scope alias that
+            // renamed its target's object, and that object's clones, never
+            // represent the class (golden CA a01, a06: the importing module
+            // lists nothing for them).
+            if (clsAliasOut692().count(t))
+                continue;
             if (auto* cd = ((UHDM::class_typespec*)t)->Class_defn())
                 classRep25.emplace(cd, (UHDM::typespec*)t);
         }
@@ -30313,6 +30319,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         ~ConnRootGuard668v() { connRoot668v() = saved; }
                     } connRootGuard668v(expr);
+                    // § elabConnHpPsBoundParamOperand692 — the scope
+                    // holding the instantiation whose actual this is.
+                    struct ConnHomeGuard692 {
+                        const void* saved;
+                        explicit ConnHomeGuard692(const void* h)
+                            : saved(connHome692()) {
+                            connHome692() = h;
+                        }
+                        ~ConnHomeGuard692() { connHome692() = saved; }
+                    } connHomeGuard692((const void*)connInst.getParentScope());
                     // § connBindInstKeepsRef84v — the SAME guard's
                     // bind half.  `InstanceFlags::FromBind` is set on the
                     // instance created by a `bind` directive and on no other;
@@ -33233,6 +33249,19 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             h, *expr, prefix + "." + std::string(ps.name),
                             parentNets,
                             findConnSyntax(connInst, ps.name) != nullptr);
+                        // § elabConnHpPsBoundParamOperand692 — the folded
+                        // operands' typespec references, named through the
+                        // connection's path and the select's member.
+                        for (auto& e692 : hpPsParamRefs692()) {
+                            std::string b692 =
+                                e692.hp->Typespec() &&
+                                        !e692.hp->Typespec()->VpiFullName().empty()
+                                    ? std::string(e692.hp->Typespec()->VpiFullName())
+                                    : prefix + "." + std::string(ps.name) + "." +
+                                          std::string(e692.hp->VpiName());
+                            e692.rt->VpiFullName(b692 + "." + e692.member);
+                        }
+                        hpPsParamRefs692().clear();
                         // § connReplFoldNested54 — a REPLICATION nested at any
                         // depth in this ELABORATED actual folds to a full-width
                         // BIN constant.  The ts fullname is

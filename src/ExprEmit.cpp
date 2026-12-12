@@ -31606,6 +31606,196 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                              "abstain " + std::string(ps431->name));
                 return nullptr;
     };
+    // § elabConnHpPsBoundParamOperand692 (r11u692, R11U692_HPPSPARAM_OFF;
+    // grid tools/probe/r11u692repro/cases/HP, tests/probe/r11u692repro/
+    // cases/HP) — in an ELABORATED port High_conn, a module parameter read
+    // as an OPERAND of an operation that is a bound of the simple
+    // part-select closing a member path (`r.id[IdxWidth-1:0]`) is
+    // Surelog's substituted value: a copy of the instance's elaborated
+    // param_assign Rhs located at the read, parented at the operation, its
+    // typespec a reference (named `<instance>.<port>.<path>.<member>`, set
+    // at the connection, ModuleEmit.cpp) to a copy of the parameter's
+    // declared typespec; the path's name and the select's full name print
+    // the value (`r.id[2 - 1:0]`).  Golden HP p01 (localparam int
+    // unsigned), p03 (parameter), p04 (untyped), p07 (both bounds), p09
+    // (logic [3:0]), p10 (two members), p13 (three instances), p14
+    // (overridden), p15 (two instances of the module holding it), p16 (a
+    // generate block's own localparam), p19 (an output port).  Boundaries:
+    // the parameter declared in the scope that holds the instantiation
+    // (p11 / p12: an instance in a generate block reading the module's
+    // parameter keeps the reference); a member path (p02, a plain name,
+    // keeps it); the elaborated connection (the definition listing keeps
+    // it; p17 a continuous assignment keeps it).  Not this law's: a direct
+    // bound (p05, the param_assign's own clone) and an indexed select (p08,
+    // reduced whole).  `path` is the path text; true when it was rewritten.
+    auto hpPsParamFold692 = [&](const RangeSelectExpression& rs692,
+                                UHDM::part_select* ps692, UHDM::hier_path* hp692,
+                                const std::string& member692,
+                                std::string& path692) -> bool {
+        if (!elabConnEmit21 || connFromBind84 ||
+            callArgDepth - sysCallArgDepth22 != 0 ||
+            !lawOn(692, "R11U692_HPPSPARAM_OFF"))
+            return false;
+        // the scope that holds the instantiation being connected
+        const Scope* home692 = (const Scope*)connHome692();
+        std::vector<std::pair<std::string, std::string>> fold692;
+        // § hpPsFoldAllOrNone692v (v11u692, R11V692_HPPSALL_OFF; cells
+        // tools/probe/v11u692repro/cases/Q q04, q06) — the path text prints
+        // the value for EVERY occurrence of the parameter in the select's
+        // brackets, so the fold applies only when it replaces every read of
+        // that parameter there: a read nested deeper in an operand
+        // (`(IdxWidth-2)*1`, golden a constant) or a bound that is the bare
+        // parameter (`[Off+1:Off]`, golden the param_assign's constant) stays
+        // a ref_obj in ours, which the rewritten text would name with a
+        // value (`...[0 + 1:0].id.Off`) neither golden nor the base writes.
+        // Then the law abstains whole (base bytes).
+        const bool allOrNone692v = fixOn(692, "R11V692_HPPSALL_OFF");
+        struct Cand692v {
+            std::vector<UHDM::any*>* ops;
+            size_t i;
+            UHDM::operation* op;
+            const UHDM::any* ref;
+            const Expression* ce;
+            std::string name;
+            const UHDM::constant* rhs;
+            const UHDM::ref_typespec* src;
+            const UHDM::ref_typespec* alt;
+        };
+        std::vector<Cand692v> cand692v;
+        auto opnd692 = [&](const Expression& bx, UHDM::any* bu) {
+            auto& cb = stripImplicitConv(bx);
+            if (!bu || bu->UhdmType() != UHDM::uhdmoperation ||
+                cb.kind != ExpressionKind::BinaryOp)
+                return;
+            auto* op = (UHDM::operation*)bu;
+            auto& be = cb.as<BinaryExpression>();
+            auto* ops = op->Operands();
+            if (!ops || ops->size() != 2)
+                return;
+            const Expression* se[2] = {&be.left(), &be.right()};
+            for (size_t i = 0; i < 2; i++) {
+                auto* u = (*ops)[i];
+                auto& ce = stripImplicitConv(*se[i]);
+            if (!u || u->UhdmType() != UHDM::uhdmref_obj ||
+                    ce.kind != ExpressionKind::NamedValue ||
+                    ce.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                    continue;
+                auto& p = ce.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                if (!home692 || p.getParentScope() != home692)
+                    continue;
+                auto pit = elabParamPa.find(&p);
+                if (pit == elabParamPa.end() || !pit->second || !pit->second->Rhs() ||
+                    pit->second->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    continue;
+                auto* rhs = (const UHDM::constant*)pit->second->Rhs();
+                std::string_view v = rhs->VpiValue();
+                if (!((v.rfind("UINT:", 0) == 0 || v.rfind("INT:", 0) == 0) &&
+                      v.find('-') == std::string_view::npos && rhs->VpiSize() > 0))
+                    continue;
+                // The Rhs reference is bound when the module's parameter
+                // typespecs drain (patchParamTypespecs), after this
+                // connection: the copy is made at the end of the export
+                // (UhdmExporter.cpp, beside the pending queues' clear).
+                const UHDM::ref_typespec* src692 = rhs->Typespec();
+                const UHDM::ref_typespec* alt692 = nullptr;
+                if (auto* lhs = pit->second->Lhs())
+                    if (lhs->UhdmType() == UHDM::uhdmparameter)
+                        alt692 = ((const UHDM::parameter*)lhs)->Typespec();
+                if (!src692 && !alt692)
+                    continue;
+                cand692v.push_back({ops, i, op, u, &ce, std::string(p.name), rhs, src692,
+                                    alt692});
+            }
+        };
+        opnd692(rs692.left(), (UHDM::any*)ps692->Left_range());
+        opnd692(rs692.right(), (UHDM::any*)ps692->Right_range());
+        // § hpPsFoldAllOrNone692v — every ref_obj of a folded parameter's
+        // name left in either bound (the candidates excepted) vetoes the fold.
+        if (allOrNone692v && !cand692v.empty()) {
+            if (path692.rfind('[') == std::string::npos)
+                return false;
+            std::set<std::string> names692v;
+            std::set<const UHDM::any*> taken692v;
+            for (auto& cd : cand692v) {
+                names692v.insert(cd.name);
+                taken692v.insert(cd.ref);
+            }
+            bool left692v = false;
+            std::function<void(const UHDM::any*)> walk692v = [&](const UHDM::any* n) {
+                if (!n || left692v)
+                    return;
+                if (n->UhdmType() == UHDM::uhdmref_obj) {
+                    if (!taken692v.count(n) &&
+                        names692v.count(std::string(((const UHDM::ref_obj*)n)->VpiName())))
+                        left692v = true;
+                    return;
+                }
+                if (n->UhdmType() == UHDM::uhdmoperation) {
+                    if (auto* os = ((const UHDM::operation*)n)->Operands())
+                        for (auto* o : *os)
+                            walk692v(o);
+                    return;
+                }
+                if (n->UhdmType() == UHDM::uhdmsys_func_call) {
+                    if (auto* as = ((const UHDM::sys_func_call*)n)->Tf_call_args())
+                        for (auto* a : *as)
+                            walk692v(a);
+                    return;
+                }
+            };
+            walk692v(ps692->Left_range());
+            walk692v(ps692->Right_range());
+            if (left692v) {
+                lawTrace(692, "§ hpPsFoldAllOrNone692v", "abstain " + path692);
+                return false;
+            }
+        }
+        for (auto& cd : cand692v) {
+            auto* c = s.MakeConstant();
+            c->VpiDecompile(std::string(cd.rhs->VpiDecompile()));
+            c->VpiSize(cd.rhs->VpiSize());
+            c->VpiValue(std::string(cd.rhs->VpiValue()));
+            c->VpiConstType(cd.rhs->VpiConstType());
+            c->VpiParent(cd.op);
+            setLoc(c, cd.ce->sourceRange);
+            auto* rt = s.MakeRef_typespec();
+            rt->VpiParent(c);
+            c->Typespec(rt);
+            hpPsParamBinds692().push_back({rt, cd.src, cd.alt});
+            hpPsParamRefs692().push_back({rt, hp692, member692});
+            (*cd.ops)[cd.i] = c;
+            fold692.push_back({cd.name, std::string(cd.rhs->VpiDecompile())});
+            lawTrace(692, "§ elabConnHpPsBoundParamOperand692",
+                     cd.name + " " + std::string(cd.rhs->VpiValue()));
+        }
+        if (fold692.empty())
+            return false;
+        // the last bracket group of the path text prints the value
+        // (decompileHelper over the folded objects)
+        size_t lb = path692.rfind('[');
+        if (lb == std::string::npos)
+            return false;
+        std::string head = path692.substr(0, lb);
+        std::string grp = path692.substr(lb);
+        auto isId = [](char ch) {
+            return isalnum((unsigned char)ch) || ch == '_' || ch == '$';
+        };
+        for (auto& [pn, dv] : fold692) {
+            std::string out;
+            for (size_t k = 0; k < grp.size();) {
+                if (grp.compare(k, pn.size(), pn) == 0 && (k == 0 || !isId(grp[k - 1])) &&
+                    (k + pn.size() >= grp.size() || !isId(grp[k + pn.size()]))) {
+                    out += dv;
+                    k += pn.size();
+                }
+                else
+                    out += grp[k++];
+            }
+            grp = out;
+        }
+        path692 = head + grp;
+        return true;
+    };
     // § connOpUnitParamFold433's and § connIdxUnitParamFold433's producer
     // (r11u433): a COMPILATION-UNIT
     // parameter read inside an ELABORATED port High_conn (an operation
@@ -63546,6 +63736,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             if (auto* r2 = emitExpr(rs.right(), ps, prefix, netMap))
                                 ps->Right_range((UHDM::expr*)r2);
                             suppressConstParent = sup;
+                            // § elabConnHpPsBoundParamOperand692
+                            if (hpPsParamFold692(rs, ps, hp, std::string(ma.member.name), dotted)) {
+                                hp->VpiName(dotted);
+                                hp->VpiFullName(dotted);
+                                ps->VpiFullName(dotted);
+                            }
                             // § hpPartSelBoundNamesBySelect154 — the bounds
                             // are named through the path and the select.
                             {
@@ -65090,6 +65286,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             suppressConstParent = isLiteralExpr(rs.right());
                             if (auto* r3 = emitExpr(rs.right(), ps2, prefix, netMap))
                                 ps2->Right_range((UHDM::expr*)r3);
+                            // § elabConnHpPsBoundParamOperand692 — the
+                            // dotted-path arm (the path text is selText).
+                            if (!split634 && std::string(ps2->VpiFullName()) == selText &&
+                                hpPsParamFold692(rs, ps2, hp, lastName, selText)) {
+                                hp->VpiName(selText);
+                                ps2->VpiFullName(selText);
+                            }
                             // § hpPartSelBoundNamesBySelect154 — the bounds
                             // are named through the path and the select.
                             {

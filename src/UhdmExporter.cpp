@@ -16358,7 +16358,10 @@ void UhdmExporter::emitClassTypedefs(const ClassType& cls, UHDM::class_defn* cd)
         auto itT = typedefTs.find((const Symbol*)&ta);
         if (itT == typedefTs.end())
             continue;
-        itT->second->VpiParent(cd);
+        // § clsScopedAliasRenamesTarget692 — the alias's class lists the
+        // renamed object; its parent stays the target's class.
+        if (!clsAliasNoReparent692().count((const void*)&ta))
+            itT->second->VpiParent(cd);
         ents.emplace_back(std::string(ta.name), itT->second);
     }
     for (auto& [root25, slot25] : grp25) {
@@ -16432,6 +16435,10 @@ void UhdmExporter::drainClassNestedTdGroups54() {
     for (size_t i = 0; i < classNestedTd54.size(); i++) {
         auto& e = classNestedTd54[i];
         if (!e.ts || !e.key)
+            continue;
+        // § clsScopedAliasRenamesTarget692 — the renamed target and its
+        // clones are no member of a class-handle group.
+        if (clsAliasOut692().count(e.ts))
             continue;
         // The PACKAGE anchor wins: that is pass-50 law 4, already applied at
         // build time, and this law is exactly its no-anchor complement.
@@ -16735,6 +16742,189 @@ void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
         const void* key;
         ~BctGuard() { set.erase(key); }
     } bctGuard{buildingClassTypedefs, (const void*)&cls};
+    // § clsScopedAliasRenamesTarget692 (r11u692, R11U692_CLSALIAS_OFF; grid
+    // tools/probe/r11u692repro/cases/CA, tests/probe/r11u692repro/cases/CA)
+    // — `typedef C::T A;` in a class, T a typedef of ANOTHER class C whose
+    // type is a class handle.  Surelog's bindTypedefs_ walks the class
+    // typedefs by (class key, typedef name) (ElaborationStep.cpp:148-154,
+    // the order § classNestedClassTdGroupNoAnchor54 transcribes).  When A is
+    // walked before T is bound, compileTypespec's class-scope arm
+    // (CompileType.cpp:1863-1915) compiles T's own definition in C and
+    // bindTypedefs_ names the result A (ElaborationStep.cpp:283): T and A
+    // are ONE object, spanned at T's written class name, parented at C,
+    // named A, listed by both classes, no alias, and not the target class's
+    // representative (golden a01: ty lists `a_t` 4:13; the module that
+    // imports the package lists nothing for it).  A later alias of T (a06
+    // b_t) is the bound-definition clone of that object with a
+    // vpiTypedefAlias to it.  Boundaries: A walked AFTER T (a02, a04: the
+    // drain's clone, untouched), a struct target (a09: the clone road), a
+    // package-scope target (clsScopedAliasTarget692 needs a class scope).
+    // Abstains (residue a17): a chain (T itself written `D::U`, or A the
+    // target of another class-scope alias).
+    auto clsTarget692 = [&](const TypeAliasType& a, bool strict) -> const TypeAliasType* {
+        auto* syn = a.getSyntax();
+        if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+            return nullptr;
+        auto* nt = syn->as<syntax::TypedefDeclarationSyntax>().type->as_if<syntax::NamedTypeSyntax>();
+        if (!nt)
+            return nullptr;
+        auto* sn = nt->name->as_if<syntax::ScopedNameSyntax>();
+        // `C#(..)::T` is a specialized scope (CompileType.cpp:1863): not here
+        if (!sn || sn->left->kind != syntax::SyntaxKind::IdentifierName ||
+            sn->right->kind != syntax::SyntaxKind::IdentifierName)
+            return nullptr;
+        auto& t = a.targetType.getType();
+        if (t.kind != SymbolKind::TypeAlias)
+            return nullptr;
+        auto& T = t.as<TypeAliasType>();
+        auto* ps = T.getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::ClassType ||
+            ps->asSymbol().as<ClassType>().genericClass)
+            return nullptr;
+        if (T.targetType.getType().getCanonicalType().kind != SymbolKind::ClassType)
+            return nullptr;
+        if (strict)
+            if (auto* ts = T.getSyntax(); ts && ts->kind == syntax::SyntaxKind::TypedefDeclaration)
+                if (auto* nt2 = ts->as<syntax::TypedefDeclarationSyntax>()
+                                    .type->as_if<syntax::NamedTypeSyntax>();
+                    nt2 && nt2->name->kind == syntax::SyntaxKind::ScopedName)
+                    return nullptr;
+        return &T;
+    };
+    using Pos692 = std::pair<std::string, std::string>;
+    static std::map<const TypeAliasType*, std::pair<Pos692, const TypeAliasType*>> idx692;
+    static std::set<const TypeAliasType*> targeted692;
+    static bool built692 = false;
+    auto pos692 = [&](const TypeAliasType& a) -> Pos692 {
+        auto& c = a.getParentScope()->asSymbol().as<ClassType>();
+        return {surelogClassKey54(c), std::string(a.name)};
+    };
+    auto buildIdx692 = [&]() {
+        if (built692)
+            return;
+        built692 = true;
+        auto scan = [&](const Symbol& m) {
+            if (m.kind != SymbolKind::ClassType || m.as<ClassType>().genericClass)
+                return;
+            for (auto& mm : m.as<ClassType>().members()) {
+                if (mm.kind != SymbolKind::TypeAlias)
+                    continue;
+                auto& a = mm.as<TypeAliasType>();
+                if (auto* T = clsTarget692(a, false)) {
+                    targeted692.insert(T);
+                    auto p = pos692(a);
+                    auto it = idx692.find(T);
+                    if (it == idx692.end() || p < it->second.first)
+                        idx692[T] = {p, &a};
+                }
+            }
+        };
+        for (auto* pk : comp.getPackages())
+            for (auto& m : pk->members())
+                scan(m);
+        for (auto* cu : comp.getRoot().compilationUnits)
+            for (auto& m : cu->members())
+                scan(m);
+    };
+    auto clsScopedAliasTarget692 = [&](const TypeAliasType& a,
+                                       bool strict) -> const TypeAliasType* {
+        auto* T = clsTarget692(a, strict);
+        if (!T)
+            return nullptr;
+        buildIdx692();
+        // A is itself the target of another class-scope alias: a chain
+        if (targeted692.count(&a))
+            return nullptr;
+        return T;
+    };
+    // § clsAliasPreemptedByUnitOrModuleTd692v (v11u692,
+    // R11V692_CLSALIASPRE_OFF; cells tools/probe/v11u692repro/cases/K k01
+    // against k02, k03) — Surelog's bindTypedefs_ walks the typedefs of the
+    // FILE scopes and of the MODULES (programs, interfaces) before any
+    // class's (ElaborationStep.cpp:118-155).  A `typedef C::T X;` there
+    // binds T first: golden names T's one object X (k02 `u_t`, k03 `m_t`,
+    // parented at C) and every class-scope alias gets the clone.  A
+    // PACKAGE-scope `typedef C::T X;` does not (k01: golden still renames
+    // T to the class alias `a_t`).  The law does not write the file- or
+    // module-scope rename: it abstains (base bytes) when such a typedef
+    // names C::T, matched by the two names written (`C::T`, or the last
+    // two of `p::C::T`).
+    static std::set<std::pair<std::string, std::string>> pre692v;
+    static bool preBuilt692v = false;
+    auto preempted692v = [&](const TypeAliasType& T) -> bool {
+        if (!fixOn(692, "R11V692_CLSALIASPRE_OFF"))
+            return false;
+        if (!preBuilt692v) {
+            preBuilt692v = true;
+            std::function<void(const syntax::SyntaxNode&)> walk =
+                [&](const syntax::SyntaxNode& n) {
+                    if (n.kind == syntax::SyntaxKind::ClassDeclaration ||
+                        n.kind == syntax::SyntaxKind::PackageDeclaration)
+                        return;
+                    if (n.kind == syntax::SyntaxKind::TypedefDeclaration) {
+                        auto* nt = n.as<syntax::TypedefDeclarationSyntax>()
+                                       .type->as_if<syntax::NamedTypeSyntax>();
+                        if (nt)
+                            if (auto* sn = nt->name->as_if<syntax::ScopedNameSyntax>();
+                                sn && sn->right->kind == syntax::SyntaxKind::IdentifierName) {
+                                const syntax::NameSyntax* l = sn->left;
+                                if (auto* ls = l->as_if<syntax::ScopedNameSyntax>())
+                                    l = ls->right;
+                                if (l->kind == syntax::SyntaxKind::IdentifierName)
+                                    pre692v.insert(
+                                        {std::string(l->as<syntax::IdentifierNameSyntax>()
+                                                         .identifier.valueText()),
+                                         std::string(sn->right->as<syntax::IdentifierNameSyntax>()
+                                                         .identifier.valueText())});
+                            }
+                        return;
+                    }
+                    for (size_t k = 0; k < n.getChildCount(); k++)
+                        if (auto* ch = n.childNode(k))
+                            walk(*ch);
+                };
+            for (auto& tree : comp.getSyntaxTrees())
+                if (tree)
+                    walk(tree->root());
+        }
+        auto& c = T.getParentScope()->asSymbol();
+        return pre692v.count({std::string(c.name), std::string(T.name)}) != 0;
+    };
+    // The alias walked first among those naming T, when it is walked before T.
+    auto clsAliasFirst692 = [&](const TypeAliasType& T) -> const TypeAliasType* {
+        buildIdx692();
+        if (preempted692v(T)) {
+            lawTrace(692, "§ clsAliasPreemptedByUnitOrModuleTd692v", std::string(T.name));
+            return nullptr;
+        }
+        auto it = idx692.find(&T);
+        if (it == idx692.end() || !(it->second.first < pos692(T)))
+            return nullptr;
+        return it->second.second;
+    };
+    std::function<bool(const TypeAliasType&)> clsAliasMerge692 =
+        [&](const TypeAliasType& A) -> bool {
+        if (auto it = typedefTs.find((const Symbol*)&A); it != typedefTs.end())
+            return it->second && clsAliasOut692().count(it->second);
+        auto* T = clsTarget692(A, true);
+        if (!T || targeted692.count(&A))
+            return false;
+        auto& c692 = T->getParentScope()->asSymbol().as<ClassType>();
+        if (!typedefTs.count((const Symbol*)T))
+            buildClassTypedefTs(c692, std::string(c692.name));
+        auto itT = typedefTs.find((const Symbol*)T);
+        if (itT == typedefTs.end() || !itT->second ||
+            itT->second->UhdmType() != UHDM::uhdmclass_typespec)
+            return false;
+        auto* m692 = itT->second;
+        m692->VpiName(A.name);
+        typedefTs[(const Symbol*)&A] = m692;
+        clsAliasOut692().insert(m692);
+        clsAliasNoReparent692().insert((const void*)&A);
+        lawTrace(692, "§ clsScopedAliasRenamesTarget692",
+                 "merge " + std::string(A.name) + " <- " + std::string(T->name));
+        return true;
+    };
     for (auto& member : cls.members()) {
         if (member.kind != SymbolKind::TypeAlias)
             continue;
@@ -16774,6 +16964,15 @@ void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
                 continue;
             }
         if (typedefTs.count((const Symbol*)&ta))
+            continue;
+        // § clsScopedAliasRenamesTarget692 — see clsAliasFirst692.  The FIRST
+        // walked alias binds the target's own object (renamed to the alias);
+        // a later alias of the same target is built below and cloned from it.
+        const TypeAliasType* first692 = nullptr;
+        if (ct.kind == SymbolKind::ClassType && lawOn(692, "R11U692_CLSALIAS_OFF"))
+            if (auto* tgt692 = clsScopedAliasTarget692(ta, /*strict=*/true))
+                first692 = clsAliasFirst692(*tgt692);
+        if (first692 == &ta && clsAliasMerge692(ta))
             continue;
         UHDM::typespec* ts = nullptr;
         if (ct.kind == SymbolKind::EnumType && builtins) {
@@ -17129,6 +17328,32 @@ void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
         ts->VpiName(ta.name);
         // Registering it lets a method's return type / a property share it.
         typedefTs[&ta] = ts;
+        // § clsScopedAliasRenamesTarget692 — a LATER alias of a target the
+        // first alias renamed is Surelog's bound-definition clone of that
+        // object (ElaborationStep.cpp:206-221): its span, its
+        // specialization, a vpiTypedefAlias to it; out of the groups.
+        if (first692 && first692 != &ta &&
+            ts->UhdmType() == UHDM::uhdmclass_typespec && clsAliasMerge692(*first692))
+            if (auto itm692 = typedefTs.find((const Symbol*)first692);
+                itm692 != typedefTs.end() && itm692->second &&
+                clsAliasOut692().count(itm692->second)) {
+                auto* b692 = (UHDM::class_typespec*)itm692->second;
+                auto* c692 = (UHDM::class_typespec*)ts;
+                c692->VpiFile(b692->VpiFile());
+                c692->VpiLineNo(b692->VpiLineNo());
+                c692->VpiColumnNo(b692->VpiColumnNo());
+                c692->VpiEndLineNo(b692->VpiEndLineNo());
+                c692->VpiEndColumnNo(b692->VpiEndColumnNo());
+                auto* ar692 = s.MakeRef_typespec();
+                ar692->VpiParent(c692);
+                ar692->VpiFullName(surelogClassKey54(cls) + "::" + std::string(ta.name));
+                ar692->Actual_typespec(b692);
+                c692->Typedef_alias(ar692);
+                copyClassTdSpecParams1(c692, b692, /*overwrite1=*/true);
+                clsAliasOut692().insert(c692);
+                lawTrace(692, "§ clsScopedAliasRenamesTarget692",
+                         "clone " + std::string(ta.name) + " -> " + std::string(b692->VpiName()));
+            }
         // § tpGroupOneSpan234 — the class's TYPEDEF LISTING holder of a
         // type-parameter group (`typedef RSP rsp_type;`, golden at the group's
         // one span where ours kept the `RSP` token).
@@ -23367,6 +23592,22 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (!pe.rt->Actual_typespec())
             drainElabPortTs(pe.def);
     pendingElabPortTs.clear();
+    // § elabConnHpPsBoundParamOperand692 — the folded operands' typespec
+    // copies (law at hpPsParamFold692, ExprEmit.cpp).
+    for (auto& b692 : hpPsParamBinds692()) {
+        const UHDM::typespec* d692 = b692.src ? b692.src->Actual_typespec() : nullptr;
+        if (!d692 && b692.alt)
+            d692 = b692.alt->Actual_typespec();
+        if (!d692)
+            continue;
+        UHDM::ElaboratorContext ctx692(&s, false, true);
+        auto* c692 = (UHDM::typespec*)UHDM::clone_tree(d692, &ctx692);
+        if (!c692)
+            continue;
+        c692->VpiParent(b692.rt);
+        b692.rt->Actual_typespec(c692);
+    }
+    hpPsParamBinds692().clear();
     topPendings.clear();
     pendingParamTs.clear();
     pendingParamTsRebind.clear(); // indices into the queue just cleared

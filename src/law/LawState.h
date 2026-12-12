@@ -2584,4 +2584,55 @@ inline bool& defGenLpCall690v() {
     return b;
 }
 
+// ===== r11u692 =====
+// § clsScopedAliasRenamesTarget692 (UhdmExporter.cpp, buildClassTypedefTs,
+// emitClassTypedefs, drainClassNestedTdGroups54; ModuleEmit.cpp,
+// buildClassRep25): the class typespecs the law owns (the target's object
+// it renamed, and the clones of it a later alias of the same target gets).
+// They leave § classNestedClassTdGroupNoAnchor54's groups and never
+// represent their class (§ classRepresentativeIsFirstBoundTypedef25).
+inline std::set<const UHDM::BaseClass*>& clsAliasOut692() {
+    static std::set<const UHDM::BaseClass*> s;
+    return s;
+}
+// ...and the aliases (TypeAliasType) whose class lists the renamed object
+// without becoming its parent (the target's class stays the parent).
+inline std::set<const void*>& clsAliasNoReparent692() {
+    static std::set<const void*> s;
+    return s;
+}
+// § elabConnHpPsBoundParamOperand692 (ExprEmit.cpp, the hier_path simple
+// part-select arm; ModuleEmit.cpp, after § connPathRootTs53 at the
+// elaborated port connection): the typespec references of the folded
+// parameter operands, named once the connection's path is known
+// (`<instance>.<port>.<path>.<member>`).
+struct HpPsParamRef692 {
+    UHDM::ref_typespec* rt;
+    UHDM::hier_path* hp;
+    std::string member;
+};
+inline std::vector<HpPsParamRef692>& hpPsParamRefs692() {
+    static std::vector<HpPsParamRef692> v;
+    return v;
+}
+// ...and the scope holding the instantiation whose ELABORATED connection
+// actual is being emitted (ModuleEmit.cpp, beside § connRoot668v; null
+// outside one).
+// ...and the typespec each folded operand's reference is bound to: a copy
+// of the parameter's Rhs typespec (or its declared one), made after every
+// module's parameter typespecs drained.
+struct HpPsParamBind692 {
+    UHDM::ref_typespec* rt;
+    const UHDM::ref_typespec* src;
+    const UHDM::ref_typespec* alt;
+};
+inline std::vector<HpPsParamBind692>& hpPsParamBinds692() {
+    static std::vector<HpPsParamBind692> v;
+    return v;
+}
+inline const void*& connHome692() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm
