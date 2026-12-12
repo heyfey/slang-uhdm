@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4474. Cases in the gate: 52229, tied to one law 50968, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3778;
+Laws with a commit on this branch: 3782;
 laws with cases in the gate: 3339.
 
 ## 1. Laws
@@ -7441,7 +7441,7 @@ laws with cases in the gate: 3339.
 - cases in the evidence (tools/probe/): r11u512repro/cases/EN/e06_xz_typedef/dut.sv? r11u512repro/cases/IFF/c03_param/dut.sv? r11u512repro/cases/IFF/c05_paramimply/dut.sv? r11u512repro/cases/IK/k04_param/dut.sv? r11u512repro/cases/IK/k07_struct/dut.sv? r11u512repro/cases/PR/p01_implicit_range/dut.sv? r11u512repro/cases/SS/s05_param/dut.sv? r11u512repro/cases/UX/u02_logic8_z1/dut.sv? r11u512repro/cases/UX/u06_localparam_read/dut.sv?
 
 ### `condNamedRead689v`
-- commits: none on this branch
+- commits: 243d6895f
 - pass: - (verified by v11u689repro)
 - switches: R11U689_GENCONDLEAF_OFF R11U689_OFF R11V689_CONDNAMED_OFF R11V689_OFF R11V689_OPS_OFF R11V689_STEP_OFF
 - source: src/TypeEmit.cpp(3)
@@ -14100,7 +14100,7 @@ laws with cases in the gate: 3339.
 - also mentioned by: r10earl_repro
 
 ### `genCondLogOp689v`
-- commits: none on this branch
+- commits: 243d6895f
 - pass: - (verified by v11u689repro)
 - switches: R11U689_GENCONDLEAF_OFF R11U689_OFF R11V689_CONDNAMED_OFF R11V689_OFF R11V689_OPS_OFF R11V689_STEP_OFF
 - source: src/TypeEmit.cpp(2)
@@ -15637,7 +15637,7 @@ laws with cases in the gate: 3339.
 - also mentioned by: r10earl112repro r10earl117repro r11u409repro v11u623repro
 
 ### `genvarExitStep689v`
-- commits: none on this branch
+- commits: 243d6895f
 - pass: - (verified by v11u689repro)
 - switches: R11U689_GENCONDLEAF_OFF R11U689_OFF R11V689_CONDNAMED_OFF R11V689_OFF R11V689_OPS_OFF R11V689_STEP_OFF
 - source: src/TypeEmit.cpp(2)
@@ -16811,7 +16811,7 @@ laws with cases in the gate: 3339.
 - cases in the evidence (tools/probe/): r11u595repro/cases/P/f01_int_ic/dut.sv? r11u595repro/cases/P/f01_int_vc/dut.sv? r11u595repro/cases/P/f02_logic_ic/dut.sv? r11u595repro/cases/P/f03_scoped_ic/dut.sv? r11u595repro/cases/P/f03_scoped_vc/dut.sv? r11u595repro/cases/P/f06_icscoped_in_vc/dut.sv? r11u595repro/cases/R/r02_virtual_ret/dut.sv? r11u595repro/cases/S/s04_unit_vc/dut.sv? v11u595repro/cases/I/c05_extends_impl_base_after/dut.sv? v11u595repro/cases/I/c10_mod_param_impl/dut.sv? v11u595repro/cases/L/a07_attr/dut.sv? v11u595repro/cases/L/a11_scoped_only/dut.sv? v11u595repro/cases/M/b05_typedef_param/dut.sv? v11u595repro/cases/M/b06_classret/dut.sv? v11u595repro/cases/Q/j04_iface_one_spec/dut.sv? v11u595repro/cases/Q/j09_iface_param_member/dut.sv? v11u595repro/cases/R/e04_ret_typedef_of_typedef/dut.sv? v11u595repro/cases/S/h03_pkg_full_scope/dut.sv? v11u595repro/cases/S/h04_pkg_tdtd/dut.sv? v11u595repro/cases/S/h05_pkg_var_cast/dut.sv? v11u595repro/cases/S/h06_pkg_param_ic/dut.sv? v11u595repro/cases/S/k02_tdtd/dut.sv? v11u595repro/cases/S/k03_tdtd_inclass/dut.sv? v11u595repro/cases/S/k04_enum/dut.sv? v11u595repro/cases/S/k06_tdtd_logic/dut.sv? v11u595repro/cases/S/k08_typeref/dut.sv? v11u595repro/cases/T/m02_param_iface_in_mod_noimpl/dut.sv? v11u595repro/cases/T/m05_attr_virtual/dut.sv? v11u595repro/cases/T/m06_scoped_only_virtual/dut.sv? v11u595repro/cases/T/m07_classret_virtual/dut.sv? v11u595repro/cases/T/m08_typedef_param_virtual/dut.sv? v11u595repro/cases/T/m10_ret_tdtd_virtual/dut.sv? v11u595repro/cases/T/m12_iface_one_spec_nomember/dut.sv? v11u595repro/cases/T/m15_c05_no_implements/dut.sv? v11u595repro/cases/T/m16_mod_param_member/dut.sv? v11u595repro/cases/T/m17_iface_plain_class_W/dut.sv? v11u595repro/cases/T/m18_iface_param_member_noover/dut.sv? v11u595repro/cases/U/u01_tdtd_iface/dut.sv? v11u595repro/cases/U/u02_tdtd_virtual/dut.sv? v11u595repro/cases/U/u03_enum_iface/dut.sv? v11u595repro/cases/U/u04_enum_virtual/dut.sv? v11u595repro/cases/landing/i01_three_implements/dut.sv? v11u595repro/cases/landing/i02_extends_and_implements/dut.sv? v11u595repro/cases/landing/i03_base_implements_only/dut.sv? v11u595repro/cases/landing/i04_virtual_partial/dut.sv? v11u595repro/cases/landing/i05_param_iface_class/dut.sv? v11u595repro/cases/landing/i06_iface_extends_chain/dut.sv? v11u595repro/cases/landing/i07_diamond/dut.sv? v11u595repro/cases/landing/i08_unit_scope/dut.sv? v11u595repro/cases/landing/i09_module_scope/dut.sv? v11u595repro/cases/landing/i10_two_packages_scoped/dut.sv? v11u595repro/cases/landing/i11_two_packages_import/dut.sv? v11u595repro/cases/landing/i12_handle_and_call/dut.sv? v11u595repro/cases/landing/i13_iface_typedef_param/dut.sv? v11u595repro/cases/landing/i14_methods_forms/dut.sv? v11u595repro/cases/landing/i15_never_referenced/dut.sv? v11u595repro/cases/landing/i16_end_labels/dut.sv? v11u595repro/cases/landing/i17_forward_typedef/dut.sv? v11u595repro/cases/landing/i18_nested_in_class/dut.sv? v11u595repro/cases/landing/i19_extends_three_bases/dut.sv? v11u595repro/cases/landing/i20_param_class_implements/dut.sv? v11u595repro/cases/landing/i21_program_and_interface_home/dut.sv? v11u595repro/cases/landing/i22_iface_class_var_types/dut.sv? v11u595repro/cases/landing/i23_scoped_typedef_reads/dut.sv? v11u595repro/cases/landing/i24_class_in_interface_body/dut.sv?
 
 ### `ifaceBoundLeafGenCond689`
-- commits: none on this branch
+- commits: 243d6895f
 - pass: r11u689repro (verified by v11u689repro)
 - switches: R11U689_GENCONDLEAF_OFF R11U689_OFF R11V689_CONDNAMED_OFF R11V689_OPS_OFF R11V689_STEP_OFF
 - source: src/TypeEmit.cpp(5)
