@@ -2685,4 +2685,48 @@ inline std::map<const void*, UHDM::any*>& tpHolder698() {
     return m;
 }
 
+// ---- pass 699 ----
+// § anonMemberArrayListingShape699 (TypeEmit.cpp buildStructTs and
+// buildUnionTs push and pop, their unpacked-array member arms read): the
+// struct and union typespecs being built, outermost first, each with the
+// alias name it is built under (empty for an anonymous struct or union)
+// and whether a clone build was in progress.
+struct AggBuild699 {
+    UHDM::typespec* ts;
+    std::string alias;
+    bool clone;  // built inside a clone build (cast, parameter or op clone)
+};
+inline std::vector<AggBuild699>& aggBuild699() {
+    static std::vector<AggBuild699> v;
+    return v;
+}
+// § paramCopyCloneShape699v (ParamEmit.cpp patchParamTypespecs sets it for
+// its whole run; TypeEmit.cpp anonMemberArrayListing699 reads it): an
+// elaborated parameter's typespec copy is being built.
+inline bool& paramPatchCtx699v() {
+    static bool b = false;
+    return b;
+}
+// § paramCopyCloneShape699v (ParamEmit.cpp makeParamTs sets it for its run):
+// a parameter's typespec is being built.
+inline bool& paramTsCtx699v() {
+    static bool b = false;
+    return b;
+}
+// § anonElemMemberRefChain699 (TypeEmit.cpp) and § pkgNestedElemInst699
+// (ParamEmit.cpp): the element typespec of an unpacked-array member written
+// in the listing shape (§ anonMemberArrayListingShape699, § anonStructElemMemberTs699):
+// an unnamed, parent-free array_typespec whose Elem ref reaches an unnamed
+// typespec parented at the member `m` itself.  Null for any other shape.
+inline UHDM::typespec* listingArrayElem699(UHDM::typespec* a, const UHDM::BaseClass* m) {
+    if (!a || !m || a->UhdmType() != UHDM::uhdmarray_typespec || !a->VpiName().empty() ||
+        a->VpiParent())
+        return nullptr;
+    auto* er = ((UHDM::array_typespec*)a)->Elem_typespec();
+    auto* el = er ? (UHDM::typespec*)er->Actual_typespec() : nullptr;
+    if (!el || !el->VpiName().empty() || el->VpiParent() != m)
+        return nullptr;
+    return el;
+}
+
 }  // namespace slang_uhdm

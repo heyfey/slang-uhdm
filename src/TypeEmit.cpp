@@ -24963,10 +24963,32 @@ static void anonChainCloneRefs569v(UHDM::logic_typespec* cl, const std::string& 
 // declarator's names (golden's copy per declarator names it both ways; the
 // comparator excuses a name golden gives the object more than one way).
 // Grid tools/probe/r11u134repro/grid/an.  Switch: R11U134_ANONMEMBER_OFF.
+// § anonElemMemberRefChain699 (r11u699, R11U699_ANONELEMREFS_OFF) — the
+// chain runs through an unpacked-array member too: the anonymous struct or
+// union ELEMENT of `struct {..} m[2]` is parented at the member like a plain
+// member's type (§ anonStructElemMemberTs699, CompileType.cpp:2073), so its
+// member refs and those of the anonymous types nested in it are named
+// through the member (golden `work@dut.field_combo_t.regs.mtimecmp.low.next`
+// where ours wrote `low.next`; cases tests/probe/r11u699repro/cases/SA sa30,
+// sa31 against sa07).  The array_typespec is unnamed and parent-free; its Elem
+// ref's actual must be the member's own unnamed struct / union.
+static UHDM::typespec* anonArrayElem699(UHDM::typespec* a, const UHDM::BaseClass* m) {
+    auto* el = listingArrayElem699(a, m);
+    if (!el || (el->UhdmType() != UHDM::uhdmstruct_typespec &&
+                el->UhdmType() != UHDM::uhdmunion_typespec))
+        return nullptr;
+    if (!lawOn(699, "R11U699_ANONELEMREFS_OFF"))
+        return nullptr;
+    lawTrace(699, "§ anonElemMemberRefChain699", std::string(m->VpiName()));
+    return el;
+}
 static void anonMemberRefPrefix134(UHDM::typespec* fts, UHDM::typespec_member* tm,
                                    const std::string& pfx) {
     static const bool on = lawOn(134, "R11U134_ANONMEMBER_OFF");
     static std::set<const UHDM::BaseClass*> done;
+    if (on && fts && !pfx.empty())
+        if (auto* el699 = anonArrayElem699(fts, tm))
+            fts = el699;
     if (!on || !fts || pfx.empty() || !fts->VpiName().empty() ||
         fts->VpiParent() != tm || done.count(fts))
         return;
@@ -24993,6 +25015,26 @@ static void anonMemberRefPrefix134(UHDM::typespec* fts, UHDM::typespec_member* t
                 std::string cur(r->VpiFullName());
                 if (cur.empty())
                     continue;
+                // § anonChainPkgSep699 (r11u699, R11U699_ANONCHAINSEP_OFF) —
+                // the chain an inner call already named (`m.x`, joined with
+                // "." because its own prefix held no package) is re-joined
+                // with "::" when the outer prefix is a package's: Surelog's
+                // ComputeFullName joins the WHOLE chain with "::" once a
+                // package is on it (golden `p::p::t_t::r::m::x`, ours
+                // `p::p::t_t::r::m.x`: tests/probe/r11u699repro/cases/SA/sa34
+                // against the module home tools/probe/r11u699repro/cases/SA/sa40).
+                if (sep == "::" && cur.find('.') != std::string::npos &&
+                    lawOn(699, "R11U699_ANONCHAINSEP_OFF")) {
+                    std::string j699;
+                    for (char c699 : cur) {
+                        if (c699 == '.')
+                            j699 += "::";
+                        else
+                            j699 += c699;
+                    }
+                    lawTrace(699, "§ anonChainPkgSep699", cur + " -> " + j699);
+                    cur = j699;
+                }
                 r->VpiFullName(pfx + sep + cur);
                 auto* a = r->Actual_typespec();
                 // § anonChainCloneRefs569v (helper above).
@@ -25000,6 +25042,8 @@ static void anonMemberRefPrefix134(UHDM::typespec* fts, UHDM::typespec_member* t
                     modTdMemberClones569().count(a) &&
                     fixOn(569, "R11V569_ANONCHAIN_OFF"))
                     anonChainCloneRefs569v((UHDM::logic_typespec*)a, pfx, sep);
+                if (auto* el699 = anonArrayElem699(a, m))
+                    a = el699;
                 if (!a || !a->VpiName().empty() || a->VpiParent() != m)
                     continue;
                 if (a->UhdmType() == UHDM::uhdmstruct_typespec &&
@@ -25509,10 +25553,90 @@ static void unlocate635(UHDM::BaseClass* o) {
     o->VpiEndColumnNo(0);
 }
 
+// § anonMemberArrayListingShape699 (r11u699, R11U699_ANONMEMBERARRAYMAIN_OFF)
+// — THE UNPACKED-ARRAY MEMBER OF A STRUCT OR UNION NESTED IN A LISTING TAKES
+// THE LISTING SHAPE.  Surelog's struct / union member loop
+// (CompileType.cpp:2033-2103) builds every member the same way at every
+// depth: the member's type compiled and parented at the typespec_member
+// (:2073), then for an unpacked dimension an array_typespec with no parent,
+// its ranges from compileRanges(..., pstmt, ...) (:2080-2083), and an Elem
+// ref_typespec with no parent and no name (:2084-2100).  `pstmt` is the
+// typespec the CONTAINING struct was compiled for: the member loop compiles
+// a member's own type with `result` as pstmt (:2036-2037), so the ranges of
+// a member of a nested anonymous struct parent at the struct one level up,
+// and those of a member of the outermost struct parent at nothing.  The
+// pristine member arm (`main9`) wrote that shape only for a struct whose
+// alias name is dotted (a module, package or class listing) and the BARE
+// clone-tree shape (array_typespec at the member's ref, range at the array,
+// a named and parented Elem ref) for every other one, so an unpacked-array
+// member of an anonymous struct nested in a module or package typedef, or of
+// an anonymous struct variable, read the clone shape.  Golden pairs:
+// tests/probe/r11u699repro/cases/SA/sa23 (nested) against
+// tools/probe/r11u699repro/cases/SA/sa02 (outermost), sa29 (two levels
+// down), tools/probe/r11u699repro/cases/SA/sa27 (an anonymous struct
+// variable).  Abstains
+// inside a clone build (castAggCloneCtx, structCloneMemberRefParent,
+// paramOpCloneCtx, at this struct or at any struct around it: cell sa39) and
+// below any struct built under a bare alias name (a `$unit` typedef, a
+// typedef clone): residue tools/probe/r11u699repro/cases/SA/sa26.
+// Returns whether the member arm of `self` takes the listing shape and, in
+// `rp699`, the parent of its ranges.
+static bool anonMemberArrayListing699(const UHDM::typespec* self, bool cloneCtx,
+                                      UHDM::typespec*& rp699) {
+    rp699 = nullptr;
+    auto& st = aggBuild699();
+    if (cloneCtx || st.empty() || st.back().ts != self)
+        return false;
+    for (auto& f699 : st)
+        if (f699.clone)
+            return false;
+    size_t k = st.size();
+    while (k > 0 && st[k - 1].alias.empty())
+        k--;
+    // § paramCopyCloneShape699v (v11u699, R11V699_PARAMCOPY_OFF) — a
+    // PARAMETER's struct typespec copies keep the clone shape (array at the
+    // member's ref, range at the array, element at the Elem ref): golden
+    // writes the listing shape for a typedef's own listing and, for a
+    // parameter of an ANONYMOUS struct type, for the declaration's own
+    // typespec (parented at the parameter), and the clone shape for every
+    // copy a parameter makes of a TYPEDEF (sa39: the module listing listing-
+    // shaped, the three parameter copies clone-shaped) and for an anonymous
+    // type's elaborated copies (patchParamTypespecs).  The clauses "below a
+    // dotted alias" and "no named struct on the stack" took them all.  Pairs
+    // tools/probe/v11u699repro/cases/VP/vp03_mod_nested_param_logic (a
+    // parameter of a module typedef) against tests/probe/v11u699repro/cases/
+    // VP/vp06_mod_nested_noparam_logic (the typedef, no parameter),
+    // tools/probe/v11u699repro/cases/VP/vp01_anon_lparam_logic (a parameter
+    // of an anonymous struct type) against VP/vp02_anon_var_logic (a
+    // variable of it).
+    if (paramTsCtx699v() && (k > 0 || paramPatchCtx699v()) &&
+        fixOn(699, "R11V699_PARAMCOPY_OFF")) {
+        lawTrace(699, "§ paramCopyCloneShape699v", k > 0 ? "typedef copy" : "elab copy");
+        return false;
+    }
+    if (k > 0 && st[k - 1].alias.find('.') == std::string::npos &&
+        st[k - 1].alias.find(':') == std::string::npos)
+        return false;
+    if (st.size() >= 2)
+        rp699 = st[st.size() - 2].ts;
+    return true;
+}
+namespace {
+struct AggBuildGuard699 {
+    AggBuildGuard699(UHDM::typespec* ts, const std::string& alias, bool clone) {
+        aggBuild699().push_back({ts, alias, clone});
+    }
+    ~AggBuildGuard699() { aggBuild699().pop_back(); }
+};
+}  // namespace
+
 UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, bool packed,
                                                    const std::string& aliasName,
                                                    const std::string& memberSep) {
     auto* sts = s.MakeStruct_typespec();
+    AggBuildGuard699 guard699(sts, aliasName,
+                              castAggCloneCtx || structCloneMemberRefParent ||
+                                  paramOpCloneCtx);
     if (packed)
         sts->VpiPacked(true);
     // § packedStructSigned512 (r11u512, R11U512_STRUCTSIGNED_OFF) — Surelog
@@ -25990,6 +26114,16 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     home520->asSymbol().kind == SymbolKind::CompilationUnit)
                     main9 = true;
             }
+            bool nested699 = false;
+            UHDM::typespec* rp699 = nullptr;
+            if (!main9 &&
+                anonMemberArrayListing699(sts, castAggCloneCtx || structCloneMemberRefParent,
+                                          rp699) &&
+                lawOn(699, "R11U699_ANONMEMBERARRAYMAIN_OFF")) {
+                main9 = true;
+                nested699 = true;
+                lawTrace(699, "§ anonMemberArrayListingShape699", std::string(fm.name));
+            }
             ats9MainFree = main9;
             ats9CloneRefParent = !main9;
             auto& ua9 = fm.getDeclaredType()
@@ -26051,11 +26185,68 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                 }
             }
             bool freshElem9 = false;
+            // § anonUnionElemTs699v (v11u699, R11V699_UNIONELEM_OFF) — the
+            // ANONYMOUS UNION element of an unpacked-array member (`union
+            // {..} m[2]`, packed or unpacked) is the union_typespec a plain
+            // `union {..} m;` member gets, located at the `union` keyword
+            // (golden 3:5-3:10 for both forms) and parented at the member,
+            // its members below it: § anonStructElemMemberTs699's element
+            // for a union.  makeTypespec's union arm reads the DECLARED
+            // type (the array), so the struct arm's call never built it:
+            // the unpacked form stayed bare, the packed one took
+            // anonAggregateElemTs's logic_typespec.  Golden pairs
+            // tests/probe/v11u699repro/cases/VU/vu01_union_elem (unpacked
+            // union element), VU/vu09_packed_union_elem (packed) against
+            // tests/probe/r11u699repro/cases/SA/sa01 (struct element).
+            if (!ets9 && !ua9.elementType.isAlias() &&
+                ua9.elementType.getCanonicalType().isUnion() && memberTypeSyn &&
+                memberTypeSyn->kind == syntax::SyntaxKind::UnionType &&
+                lawOn(699, "R11U699_ANONSTRUCTELEM_OFF") &&
+                fixOn(699, "R11V699_UNIONELEM_OFF")) {
+                auto& uc699 = ua9.elementType.getCanonicalType();
+                bool pk699 = uc699.kind == SymbolKind::PackedUnionType;
+                auto* u699 = pk699 ? buildUnionTs(uc699.as<PackedUnionType>(), true, "")
+                                   : buildUnionTs(uc699.as<UnpackedUnionType>(), false, "");
+                setLoc(u699,
+                       memberTypeSyn->as<syntax::StructUnionTypeSyntax>().keyword.range());
+                ets9 = u699;
+                freshElem9 = true;
+                lawTrace(699, "§ anonUnionElemTs699v", aliasName + " " + std::string(fm.name));
+            }
             if (!ets9) {
                 ets9 = anonAggregateElemTs(ua9.elementType, memberTypeSyn);
                 if (ets9) {
                     ets9->Instance(sts->Instance());
                     freshElem9 = true;
+                }
+            }
+            // § anonStructElemMemberTs699 (r11u699, R11U699_ANONSTRUCTELEM_OFF)
+            // — a struct member that is an unpacked array of an ANONYMOUS
+            // struct or union (`struct {..} m[2];`, packed or unpacked)
+            // carries, like a
+            // vector element (anonAggregateElemTs above), the ranged
+            // array_typespec whose Elem ref points at a fresh struct_typespec
+            // built from the member's own type syntax: Surelog compiles the
+            // member's Data_type first (CompileType.cpp:2034-2047, parented at
+            // the member, :2073), then wraps an unpacked dimension in an
+            // array_typespec whose Elem ref reaches that same typespec
+            // (:2075-2101) whatever its kind, so the element is the
+            // struct_typespec a plain `struct {..} m;` member gets.
+            // Golden pairs: tests/probe/r11u699repro/cases/SA/sa01 (anonymous
+            // struct element) against tools/probe/r11u699repro/cases/SA/sa02
+            // (a logic element) and sa03 (a named struct element); the
+            // pristine binary left the array_typespec bare.
+            if (!ets9 && !ua9.elementType.isAlias() &&
+                (ua9.elementType.getCanonicalType().isStruct() ||
+                 ua9.elementType.getCanonicalType().isUnion()) &&
+                lawOn(699, "R11U699_ANONSTRUCTELEM_OFF")) {
+                auto* e699 = makeTypespec(fm, memberTypeSyn);
+                if (e699 && (e699->UhdmType() == UHDM::uhdmstruct_typespec ||
+                             e699->UhdmType() == UHDM::uhdmunion_typespec)) {
+                    ets9 = e699;
+                    freshElem9 = true;
+                    lawTrace(699, "§ anonStructElemMemberTs699",
+                             aliasName + " " + std::string(fm.name));
                 }
             }
             if (ets9) {
@@ -26088,6 +26279,8 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                 auto* r9 = s.MakeRange();
                 if (!main9)
                     r9->VpiParent(ats9);
+                else if (nested699 && rp699)
+                    r9->VpiParent(rp699);
                 if (sz9)
                     setLoc(r9, sz9->sourceRange());
                 else if (unfoldedTypedefDims && hi9 && lo9 && dim9)
@@ -26237,7 +26430,7 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                 // The MODULE-scoped (main) member's elem ref is NAMELESS;
                 // a BARE-scoped clone tree names it alias.member (Surelog).
                 if (aliasName.find('.') == std::string::npos &&
-                    aliasName.find(':') == std::string::npos && !memDim520)
+                    aliasName.find(':') == std::string::npos && !memDim520 && !nested699)
                     ert9->VpiFullName(
                         (aliasName.empty() ? std::string()
                                            : aliasName + memberSep) +
@@ -27333,6 +27526,9 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                                  const std::string& aliasName,
                                                  const std::string& memberSep) {
     auto* uts = s.MakeUnion_typespec();
+    AggBuildGuard699 guard699(uts, aliasName,
+                              castAggCloneCtx || structCloneMemberRefParent ||
+                                  paramOpCloneCtx);
     if (packed)
         uts->VpiPacked(true);
     // § unionTaggedTs511 (r11u511, R11U511_TAGGEDTS_OFF) — a `union tagged`
@@ -27536,6 +27732,16 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
             auto* ats9 = s.MakeArray_typespec();
             bool main9 = aliasName.find('.') != std::string::npos ||
                          aliasName.find(':') != std::string::npos;
+            bool nested699 = false;
+            UHDM::typespec* rp699 = nullptr;
+            if (!main9 &&
+                anonMemberArrayListing699(uts, castAggCloneCtx || structCloneMemberRefParent,
+                                          rp699) &&
+                lawOn(699, "R11U699_ANONMEMBERARRAYMAIN_OFF")) {
+                main9 = true;
+                nested699 = true;
+                lawTrace(699, "§ anonMemberArrayListingShape699", std::string(fm.name));
+            }
             ats9MainFree = main9;
             ats9CloneRefParent = !main9;
             auto& ua9 = fm.getDeclaredType()
@@ -27597,11 +27803,42 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                 }
             }
             bool freshElem9 = false;
+            // § anonUnionElemTs699v — the union member arm (see buildStructTs).
+            if (!ets9 && !ua9.elementType.isAlias() &&
+                ua9.elementType.getCanonicalType().isUnion() && memberTypeSyn &&
+                memberTypeSyn->kind == syntax::SyntaxKind::UnionType &&
+                lawOn(699, "R11U699_ANONSTRUCTELEM_OFF") &&
+                fixOn(699, "R11V699_UNIONELEM_OFF")) {
+                auto& uc699 = ua9.elementType.getCanonicalType();
+                bool pk699 = uc699.kind == SymbolKind::PackedUnionType;
+                auto* u699 = pk699 ? buildUnionTs(uc699.as<PackedUnionType>(), true, "")
+                                   : buildUnionTs(uc699.as<UnpackedUnionType>(), false, "");
+                setLoc(u699,
+                       memberTypeSyn->as<syntax::StructUnionTypeSyntax>().keyword.range());
+                ets9 = u699;
+                freshElem9 = true;
+                lawTrace(699, "§ anonUnionElemTs699v", aliasName + " " + std::string(fm.name));
+            }
             if (!ets9) {
                 ets9 = anonAggregateElemTs(ua9.elementType, memberTypeSyn);
                 if (ets9) {
                     ets9->Instance(uts->Instance());
                     freshElem9 = true;
+                }
+            }
+            // § anonStructElemMemberTs699 — the union member arm (the member
+            // loop is the struct's: CompileType.cpp:2033-2103).
+            if (!ets9 && !ua9.elementType.isAlias() &&
+                (ua9.elementType.getCanonicalType().isStruct() ||
+                 ua9.elementType.getCanonicalType().isUnion()) &&
+                lawOn(699, "R11U699_ANONSTRUCTELEM_OFF")) {
+                auto* e699 = makeTypespec(fm, memberTypeSyn);
+                if (e699 && (e699->UhdmType() == UHDM::uhdmstruct_typespec ||
+                             e699->UhdmType() == UHDM::uhdmunion_typespec)) {
+                    ets9 = e699;
+                    freshElem9 = true;
+                    lawTrace(699, "§ anonStructElemMemberTs699",
+                             aliasName + " " + std::string(fm.name));
                 }
             }
             if (ets9) {
@@ -27634,6 +27871,8 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                 auto* r9 = s.MakeRange();
                 if (!main9)
                     r9->VpiParent(ats9);
+                else if (nested699 && rp699)
+                    r9->VpiParent(rp699);
                 if (sz9)
                     setLoc(r9, sz9->sourceRange());
                 else if (unfoldedTypedefDims && hi9 && lo9 && dim9)
@@ -27749,7 +27988,7 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                 // The MODULE-scoped (main) member's elem ref is NAMELESS;
                 // a BARE-scoped clone tree names it alias.member (Surelog).
                 if (aliasName.find('.') == std::string::npos &&
-                    aliasName.find(':') == std::string::npos)
+                    aliasName.find(':') == std::string::npos && !nested699)
                     ert9->VpiFullName(
                         (aliasName.empty() ? std::string()
                                            : aliasName + memberSep) +

@@ -2855,8 +2855,8 @@ struct_typedef_packed_array,default,CMP_EQUAL,,,equal
 struct_typedef_packed_array,testflags,CMP_EQUAL,,,equal
 struct_unpacked_array_member,default,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_unpacked_array_member/dut.sv:9:19: error: packed members must be of integral type (not 'bit[7:0]$[4]'),,
 struct_unpacked_array_member,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_unpacked_array_member/dut.sv:9:19: error: packed members must be of integral type (not 'bit[7:0]$[4]'),,
-struct_unpacked_array_member_genvar,default,CMP_NOTEQUAL,decompile:,,
-struct_unpacked_array_member_genvar,testflags,CMP_NOTEQUAL,decompile:,,
+struct_unpacked_array_member_genvar,default,CMP_EQUAL,,,equal
+struct_unpacked_array_member_genvar,testflags,CMP_EQUAL,,,equal
 struct_unpacked_member_two_index,default,CMP_EQUAL,,,equal
 struct_unpacked_member_two_index,testflags,CMP_EQUAL,,,equal
 StructArrayParameterInitializedByPatternPassedAsPort,default,CMP_EQUAL,,,equal

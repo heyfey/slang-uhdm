@@ -46843,6 +46843,13 @@ static bool f3ParamCopyDeep284(UHDM::Serializer& s, UHDM::logic_typespec* cp) {
 
 UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedParam,
                                           bool parentBounds) {
+    // § paramCopyCloneShape699v (TypeEmit.cpp anonMemberArrayListing699):
+    // every typespec built from here on is a parameter's copy.
+    struct ParamTsCtx699v {
+        bool saved = paramTsCtx699v();
+        ParamTsCtx699v() { paramTsCtx699v() = true; }
+        ~ParamTsCtx699v() { paramTsCtx699v() = saved; }
+    } paramTsCtx699v_;
     SourceRange tr(ps.location, ps.location + ps.name.size());
     // § f3ParamCopyDeep284: the elaborated copy of a FACE 3 listing object
     // keeps L's missing span.
@@ -48920,6 +48927,27 @@ static int stampNestedAnonAgg461(UHDM::typespec* agg, UHDM::instance* inst,
         auto* at = tm->Typespec()->Actual_typespec();
         if (!at)
             continue;
+        // § pkgNestedElemInst699 (r11u699, R11U699_PKGELEMINST_OFF) — an
+        // unpacked-array member of the nested anonymous aggregate, written in
+        // the listing shape (§ anonMemberArrayListingShape699): Surelog's
+        // member loop (CompileType.cpp:2033-2103) compiles the member's type
+        // in the package scope, so the ELEMENT typespec it parents at the
+        // member is listed by the package and carries its vpiInstance, with
+        // the anonymous aggregate's members below it; the array_typespec it
+        // mints around the element is not compiled there and carries none
+        // (golden tests/probe/r11u699repro/cases/SA sa33, sa32 against the
+        // module home sa23, sa07).
+        if (auto* el699 = listingArrayElem699(at, tm);
+            el699 && lawOn(699, "R11U699_PKGELEMINST_OFF")) {
+            lawTrace(699, "§ pkgNestedElemInst699", std::string(tm->VpiName()));
+            if (!el699->Instance()) {
+                el699->Instance(inst);
+                n++;
+            }
+            if (aggMembersOf(el699))
+                n += stampNestedAnonAgg461(el699, inst, seen);
+            continue;
+        }
         if (!at->Instance()) {
             at->Instance(inst);
             n++;
@@ -49610,6 +49638,13 @@ void UhdmExporter::drainNoDefOvRhs() {
 void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                                        const InstanceBodySymbol* ownBody,
                                        bool descendants) {
+    // § paramCopyCloneShape699v (TypeEmit.cpp anonMemberArrayListing699):
+    // every typespec built from here on is an elaborated parameter's copy.
+    struct PatchCtx699v {
+        bool saved = paramPatchCtx699v();
+        PatchCtx699v() { paramPatchCtx699v() = true; }
+        ~PatchCtx699v() { paramPatchCtx699v() = saved; }
+    } patchCtx699v;
     // § caFoldTsFollowsPa487 / § caFoldValueFollowsPa487 (law text above)
     {
     static const bool tsOn = lawOn(487, "R11U487_CAFOLDTS_OFF");
@@ -58012,7 +58047,22 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                             (UHDM::struct_typespec*)tmN->Typespec()
                                 ->Actual_typespec();
                         if (ists->Members())
-                            for (auto* itm : *ists->Members())
+                            for (auto* itm : *ists->Members()) {
+                                // § pkgNestedElemInst699: a listing-shape
+                                // array member hands the stamp to its
+                                // element (see stampNestedAnonAgg461).
+                                if (auto* el699 = itm->Typespec()
+                                                      ? listingArrayElem699(
+                                                            itm->Typespec()->Actual_typespec(),
+                                                            itm)
+                                                      : nullptr;
+                                    el699 && lawOn(699, "R11U699_PKGELEMINST_OFF")) {
+                                    if (!el699->Instance())
+                                        el699->Instance((UHDM::instance*)up);
+                                    lawTrace(699, "§ pkgNestedElemInst699",
+                                             "first level " + std::string(itm->VpiName()));
+                                    continue;
+                                }
                                 if (itm->Typespec() &&
                                     itm->Typespec()->Actual_typespec() &&
                                     !itm->Typespec()
@@ -58021,6 +58071,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                                     itm->Typespec()
                                         ->Actual_typespec()
                                         ->Instance((UHDM::instance*)up);
+                            }
                     }
             // § pkgNestedAnonAggMemberInst461 — the same holds for an
             // ANONYMOUS UNION member, which the loop above never entered, and
@@ -58030,7 +58081,21 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             // cases UN/un17, un21, un26).  Switch R11U461_NESTEDAGG_OFF.
             if (sts->Members() && lawOn(461, "R11U461_NESTEDAGG_OFF"))
                 for (auto* tmN : *sts->Members())
-                    if (tmN->Typespec() && tmN->Typespec()->Actual_typespec() &&
+                    // § pkgNestedElemInst699: the anonymous aggregate ELEMENT
+                    // of an unpacked-array member (listing shape) of the
+                    // package aggregate itself.
+                    if (auto* el699 = tmN->Typespec()
+                                          ? listingArrayElem699(
+                                                tmN->Typespec()->Actual_typespec(), tmN)
+                                          : nullptr;
+                        el699 && aggMembersOf(el699) &&
+                        lawOn(699, "R11U699_PKGELEMINST_OFF")) {
+                        std::set<UHDM::typespec*> seen699;
+                        int n699 = stampNestedAnonAgg461(el699, (UHDM::instance*)up, seen699);
+                        lawTrace(699, "§ pkgNestedElemInst699",
+                                 std::to_string(n699) + " " + std::string(tmN->VpiName()));
+                    }
+                    else if (tmN->Typespec() && tmN->Typespec()->Actual_typespec() &&
                         aggMembersOf(tmN->Typespec()->Actual_typespec()) &&
                         tmN->Typespec()->Actual_typespec()->VpiName().empty()) {
                         std::set<UHDM::typespec*> seenN461;
@@ -58103,6 +58168,36 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                         taA->VpiParent(dm);
                     if (!da->VpiName().length())
                         da->VpiParent(tmM);
+                    // § pkgViewSwapElemFollows699v (v11u699,
+                    // R11V699_SWAPELEM_OFF) — an unpacked-array member's
+                    // anonymous struct / union ELEMENT (§ anonStructElemMemberTs699)
+                    // travels with its array: it parents at the member of the
+                    // listing that now holds the array, so the last-writer
+                    // names (typedefParentModel134) follow the listing that
+                    // reaches it (golden: package listing `p::p::t_t::top::g`,
+                    // an importer's copy `work@top.p::t_t.top.g`; ours crossed
+                    // the two).  Cells tests/probe/v11u699repro/cases/VU/
+                    // vu05_import_elem_names (wildcard import) against
+                    // VU/vu06_scoped_elem_names (`p::t_t`, no importer copy).
+                    if (lawOn(699, "R11U699_ANONSTRUCTELEM_OFF") &&
+                        fixOn(699, "R11V699_SWAPELEM_OFF")) {
+                        auto follow699v = [](UHDM::typespec* a, UHDM::BaseClass* from,
+                                             UHDM::BaseClass* to) {
+                            if (a->UhdmType() != UHDM::uhdmarray_typespec)
+                                return;
+                            auto* er = ((UHDM::array_typespec*)a)->Elem_typespec();
+                            auto* el = er ? (UHDM::typespec*)er->Actual_typespec() : nullptr;
+                            if (!el || !el->VpiName().empty() || el->VpiParent() != from ||
+                                (el->UhdmType() != UHDM::uhdmstruct_typespec &&
+                                 el->UhdmType() != UHDM::uhdmunion_typespec))
+                                return;
+                            el->VpiParent(to);
+                            lawTrace(699, "§ pkgViewSwapElemFollows699v",
+                                     std::string(((UHDM::typespec_member*)to)->VpiName()));
+                        };
+                        follow699v(taA, tmM, dm);
+                        follow699v(da, dm, tmM);
+                    }
                     // An ENUM member's BASE typespec travels with it: the
                     // view a swapped enum lands in owns its base too, so the
                     // base takes the same instance (rp32 op32_op62_et's
@@ -58386,7 +58481,21 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             // un18).  Switch R11U461_NESTEDAGG_OFF.
             if (uts->Members() && lawOn(461, "R11U461_NESTEDAGG_OFF"))
                 for (auto* tm : *uts->Members())
-                    if (tm->Typespec() && tm->Typespec()->Actual_typespec() &&
+                    // § pkgNestedElemInst699: the anonymous aggregate ELEMENT
+                    // of an unpacked-array member (listing shape) of the
+                    // package aggregate itself.
+                    if (auto* el699 = tm->Typespec()
+                                          ? listingArrayElem699(
+                                                tm->Typespec()->Actual_typespec(), tm)
+                                          : nullptr;
+                        el699 && aggMembersOf(el699) &&
+                        lawOn(699, "R11U699_PKGELEMINST_OFF")) {
+                        std::set<UHDM::typespec*> seen699;
+                        int n699 = stampNestedAnonAgg461(el699, (UHDM::instance*)up, seen699);
+                        lawTrace(699, "§ pkgNestedElemInst699",
+                                 std::to_string(n699) + " " + std::string(tm->VpiName()));
+                    }
+                    else if (tm->Typespec() && tm->Typespec()->Actual_typespec() &&
                         tm->Typespec()->Actual_typespec()->VpiName().empty() &&
                         aggMembersOf(tm->Typespec()->Actual_typespec())) {
                         std::set<UHDM::typespec*> seenU461;
@@ -58437,6 +58546,27 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                         taA->VpiParent(dm);
                     if (!da->VpiName().length())
                         da->VpiParent(tmM);
+                    // § pkgViewSwapElemFollows699v — the union listing's arm
+                    // (see the struct listing's above).
+                    if (lawOn(699, "R11U699_ANONSTRUCTELEM_OFF") &&
+                        fixOn(699, "R11V699_SWAPELEM_OFF")) {
+                        auto follow699v = [](UHDM::typespec* a, UHDM::BaseClass* from,
+                                             UHDM::BaseClass* to) {
+                            if (a->UhdmType() != UHDM::uhdmarray_typespec)
+                                return;
+                            auto* er = ((UHDM::array_typespec*)a)->Elem_typespec();
+                            auto* el = er ? (UHDM::typespec*)er->Actual_typespec() : nullptr;
+                            if (!el || !el->VpiName().empty() || el->VpiParent() != from ||
+                                (el->UhdmType() != UHDM::uhdmstruct_typespec &&
+                                 el->UhdmType() != UHDM::uhdmunion_typespec))
+                                return;
+                            el->VpiParent(to);
+                            lawTrace(699, "§ pkgViewSwapElemFollows699v",
+                                     std::string(((UHDM::typespec_member*)to)->VpiName()));
+                        };
+                        follow699v(taA, tmM, dm);
+                        follow699v(da, dm, tmM);
+                    }
                     // An ENUM member's BASE typespec travels with it: the
                     // view a swapped enum lands in owns its base too, so the
                     // base takes the same instance (rp32 op32_op62_et's
