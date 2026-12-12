@@ -99,8 +99,8 @@ array_elem_union_member_read,default,CMP_EQUAL,,,equal
 array_elem_union_member_read,testflags,CMP_EQUAL,,,equal
 array_init_2d,default,CMP_EQUAL,,,equal
 array_init_2d,testflags,CMP_EQUAL,,,equal
-array_var_elem_copy_field_write,default,CMP_NOTEQUAL,decompile:,,
-array_var_elem_copy_field_write,testflags,CMP_NOTEQUAL,decompile:,,
+array_var_elem_copy_field_write,default,CMP_EQUAL,,,equal
+array_var_elem_copy_field_write,testflags,CMP_EQUAL,,,equal
 array_whole_and_elem_write_ff,default,CMP_EQUAL,,,equal
 array_whole_and_elem_write_ff,testflags,CMP_EQUAL,,,equal
 arraycells,default,CMP_EQUAL,,,equal
@@ -629,8 +629,8 @@ dyn_write_1bit_unpacked_array,default,CMP_EQUAL,,,equal
 dyn_write_1bit_unpacked_array,testflags,CMP_EQUAL,,,equal
 dynslice,default,CMP_EQUAL,,,equal
 dynslice,testflags,CMP_EQUAL,,,equal
-elem_copy_field_write_alias,default,CMP_NOTEQUAL,decompile:,,
-elem_copy_field_write_alias,testflags,CMP_NOTEQUAL,decompile:,,
+elem_copy_field_write_alias,default,CMP_EQUAL,,,equal
+elem_copy_field_write_alias,testflags,CMP_EQUAL,,,equal
 elem_field_idx_write,default,CMP_EQUAL,,,equal
 elem_field_idx_write,testflags,CMP_EQUAL,,,equal
 elem_write_cast_shift_ctx,default,CMP_EQUAL,,,equal
@@ -2245,8 +2245,8 @@ packed_typedef_array_child_dyn_read,default,CMP_EQUAL,,,equal
 packed_typedef_array_child_dyn_read,testflags,CMP_EQUAL,,,equal
 packed_typedef_elem_leaf_width,default,CMP_EQUAL,,,equal
 packed_typedef_elem_leaf_width,testflags,CMP_EQUAL,,,equal
-packed_typedef_elem_select,default,STRICT_NOTEQUAL,differ:name(6),,differ:name(6)
-packed_typedef_elem_select,testflags,STRICT_NOTEQUAL,differ:name(6),,differ:name(6)
+packed_typedef_elem_select,default,CMP_EQUAL,,,equal
+packed_typedef_elem_select,testflags,CMP_EQUAL,,,equal
 packed_typeparam_elem_three_levels,default,CMP_EQUAL,,,equal
 packed_typeparam_elem_three_levels,testflags,CMP_EQUAL,,,equal
 PackedArray,default,CMP_EQUAL,,,equal

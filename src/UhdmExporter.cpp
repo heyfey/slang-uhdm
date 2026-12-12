@@ -2186,6 +2186,13 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                 // lc685 q05 keeps it at the cast's ref_typespec)
                 !(castSiteCopy685v().count(o) &&
                   fixOn(685, "R11V685_CASTSITECOPY_OFF")) &&
+                // § patParamAggCopyClone695: a pattern copy's aggregate clone
+                // is no left side's typespec (a continuous assignment whose
+                // left side has the struct's typedef, the verifier's pair
+                // tests/probe/v11u695repro/cases/sp v27_cont_assign_lhs /
+                // v27b_proc_lhs; R11U695_AGGUNPARENT_OFF drops the exemption
+                // alone)
+                !(patAggClone695().count(o) && lawOn(695, "R11U695_AGGUNPARENT_OFF")) &&
                 // § ifacePortTdSharesIfaceTs633: the interface's own alias
                 // clone of a shared object (`typedef hdr_fields_t hdr_t;`,
                 // renamed into the same key) is no left side's typespec

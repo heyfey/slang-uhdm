@@ -49850,6 +49850,16 @@ noShare648:;
                 return;
             }
         if (typedefClone.count(&t2)) {
+            // § pkgNamedDimsTdNoLawSCopy695 — the DEFINITION net of a FACE 3
+            // package typedef (`typedef ele_t [d] T`, L of
+            // law pkgTdOfNamedDimsListing111) binds L itself, as the elaborated
+            // variable does (the decode at the law, ParamEmit.cpp).
+            if (auto f695 = typedefTs.find(&t2);
+                f695 != typedefTs.end() && namedDimsL695().count(f695->second)) {
+                lawTrace(695, "§ pkgNamedDimsTdNoLawSCopy695 net", std::string(pn.sym->name));
+                pn.rt->Actual_typespec(f695->second);
+                return;
+            }
             // An INTERFACE-def net typed by a PACKAGE typedef binds the
             // SHARED pkg typespec directly, no per-use clone (Surelog,
             // resolve_types).

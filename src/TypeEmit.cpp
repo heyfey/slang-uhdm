@@ -23892,6 +23892,14 @@ void UhdmExporter::bareScalarTypedefVarTs() {
             return;
         if (sym->kind != SymbolKind::TypeAlias || aliasOfAlias.count(ts))
             return;
+        // § pkgNamedDimsTdNoLawSCopy695 — a package typedef of a named
+        // typedef with a packed dimension (law pkgTdOfNamedDimsListing111's L)
+        // takes no LAW-S copy either: golden binds L at every use (the decode
+        // at the law, ParamEmit.cpp).
+        if (namedDimsL695().count(ts)) {
+            lawTrace(695, "§ pkgNamedDimsTdNoLawSCopy695", std::string(ts->VpiName()));
+            return;
+        }
         if (sym->as<TypeAliasType>().targetType.getType().kind ==
             SymbolKind::TypeAlias)
             return;

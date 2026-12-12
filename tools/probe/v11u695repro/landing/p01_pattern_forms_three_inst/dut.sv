@@ -1,0 +1,31 @@
+module leaf #(parameter int K = 0) (input logic clk, output logic [3:0] o [6]);
+  typedef enum logic { OFF, ON } sw_e;
+  typedef struct packed { logic a; logic [1:0] b; sw_e s; } ctrl_t;
+  typedef struct packed { ctrl_t in; logic v; } outer_t;
+  localparam ctrl_t D = '{a: 1'b1, b: 2'd2, s: ON};
+  localparam ctrl_t D1 = '0;
+  localparam outer_t DO = '{in: D, v: 1'b1};
+  ctrl_t m0 [2];
+  ctrl_t m1 [2];
+  ctrl_t m2 [2];
+  ctrl_t m3 [2];
+  ctrl_t m4 [4];
+  outer_t n0 [2];
+  assign m0 = '{default: D};
+  always_comb m1 = '{default: D};
+  always_ff @(posedge clk) m2 <= '{default: D1};
+  always_comb m3 = '{0: D, 1: D1};
+  always_comb m4 = '{D, D1, D, D1};
+  always_comb n0 = '{default: DO};
+  assign o[0] = m0[K];
+  assign o[1] = m1[1];
+  assign o[2] = m2[0];
+  assign o[3] = m3[1];
+  assign o[4] = m4[3];
+  assign o[5] = n0[1].in;
+endmodule
+module top (input logic clk, output logic [3:0] a [6], output logic [3:0] b [6], output logic [3:0] c [6]);
+  leaf u0 (clk, a);
+  leaf #(.K(1)) u1 (clk, b);
+  leaf #(.K(0)) u2 (clk, c);
+endmodule

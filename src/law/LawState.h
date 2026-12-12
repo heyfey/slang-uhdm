@@ -2646,4 +2646,24 @@ inline std::vector<std::pair<UHDM::typespec*, const UHDM::typespec*>>& castEnumC
     return v;
 }
 
+
+// ---- pass 695 ----
+// § pkgNamedDimsTdNoLawSCopy695 (ParamEmit.cpp fills, TypeEmit.cpp
+// bareScalarTypedefVarTs and ModuleEmit.cpp materializeDefNetTs read): the
+// FACE 3 listing objects L of law pkgTdOfNamedDimsListing111 (a package
+// `typedef ele_t [d] T`).  No per-use copy is made of them: golden binds L
+// itself at every use.
+inline std::set<const UHDM::typespec*>& namedDimsL695() {
+    static std::set<const UHDM::typespec*> s;
+    return s;
+}
+// § patParamAggCopyClone695 (ExprEmit.cpp ownPatParamSubst545 fills,
+// UhdmExporter.cpp's left-side unparenting reads): the aggregate clones a
+// tagged pattern's parameter copy binds; golden keeps them at the copy's
+// ref_typespec.
+inline std::set<const UHDM::BaseClass*>& patAggClone695() {
+    static std::set<const UHDM::BaseClass*> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

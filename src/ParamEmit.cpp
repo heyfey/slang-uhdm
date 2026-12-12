@@ -57247,7 +57247,42 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 }
                 continue;
             }
-            if (auto* u111 = tdOfNamedDims111(ta)) { const UHDM::typespec* uDef111 = nullptr; if (auto uIt111 = typedefTs.find(u111); uIt111 != typedefTs.end()) uDef111 = uIt111->second; auto& isn111 = ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->as<syntax::NamedTypeSyntax>().name->as<syntax::IdentifierSelectNameSyntax>(); auto& rs111 = isn111.selectors[0]->selector->as<syntax::RangeSelectSyntax>(); auto cr111 = ta.targetType.getType().as<PackedArrayType>().range; auto lead111 = [](const syntax::ExpressionSyntax* e) { while (syntax::BinaryExpressionSyntax::isKind(e->kind)) e = e->as<syntax::BinaryExpressionSyntax>().left; return e->sourceRange(); }; auto b111 = buildTdOfNamedDims111(s, (UHDM::instance*)up, up, prefix + std::string(ta.name), prefix + prefix + std::string(ta.name), std::string(u111->name), uDef111, cr111.left, cr111.right, boundIsIntOp111(rs111.left), boundIsIntOp111(rs111.right), [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }, ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->sourceRange(), isn111.selectors[0]->sourceRange(), lead111(rs111.left), lead111(rs111.right)); pendingAliasChainTgt.emplace_back(b111.u1Alias, (const Symbol*)u111); if (lawOn(284, "R11U284_F3ELEMCHAIN_OFF")) namedDimsListings284().push_back(b111.L); if (lawOn(284, "R11U284_F3PARAMCOPY_OFF")) namedDimsSet284().insert(b111.L); typedefTs[&ta] = b111.L; typedefClone[&ta] = nullptr; continue; }  auto& tgt9 = ta.targetType.getType().as<TypeAliasType>();
+            if (auto* u111 = tdOfNamedDims111(ta)) { const UHDM::typespec* uDef111 = nullptr; if (auto uIt111 = typedefTs.find(u111); uIt111 != typedefTs.end()) uDef111 = uIt111->second; auto& isn111 = ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->as<syntax::NamedTypeSyntax>().name->as<syntax::IdentifierSelectNameSyntax>(); auto& rs111 = isn111.selectors[0]->selector->as<syntax::RangeSelectSyntax>(); auto cr111 = ta.targetType.getType().as<PackedArrayType>().range; auto lead111 = [](const syntax::ExpressionSyntax* e) { while (syntax::BinaryExpressionSyntax::isKind(e->kind)) e = e->as<syntax::BinaryExpressionSyntax>().left; return e->sourceRange(); }; auto b111 = buildTdOfNamedDims111(s, (UHDM::instance*)up, up, prefix + std::string(ta.name), prefix + prefix + std::string(ta.name), std::string(u111->name), uDef111, cr111.left, cr111.right, boundIsIntOp111(rs111.left), boundIsIntOp111(rs111.right), [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }, ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->sourceRange(), isn111.selectors[0]->sourceRange(), lead111(rs111.left), lead111(rs111.right)); pendingAliasChainTgt.emplace_back(b111.u1Alias, (const Symbol*)u111); if (lawOn(284, "R11U284_F3ELEMCHAIN_OFF")) namedDimsListings284().push_back(b111.L); if (lawOn(284, "R11U284_F3PARAMCOPY_OFF")) namedDimsSet284().insert(b111.L);
+                // § pkgNamedDimsTdNoLawSCopy695 (R11U695_F3NOLAWS_OFF) — L is
+                // the one object golden binds at a module's use of `pkg::T`
+                // (variable and its definition net, port, procedural write,
+                // two and three instances, both modes); LAW S (TypeEmit
+                // bareScalarTypedefVarTs) and the definition net's typedef
+                // copy (ModuleEmit materializeDefNetTs) must not replace it.
+                // Pairs tests/probe/r11u695repro/cases/nd q01_var / a02_vec_var
+                // and q02_port / q12_vec_port (a vector typedef
+                // `logic [1:0][31:0]` keeps the bare copy).  Residues
+                // tools/probe/r11u695repro/cases/nd: a struct member (q04), a
+                // block local (q10), a function (q03), a generate scope (q06,
+                // q11), the package's own uses (q05), another package (q09), a
+                // wildcard import (a03).
+                if (lawOn(695, "R11U695_F3NOLAWS_OFF")) namedDimsL695().insert(b111.L);
+                // § pkgNamedDimsRangePhantom695 (R11U695_F3RANGEPHANTOM_OFF) —
+                // golden parents L's range at an unreached, unparented
+                // packed_array_typespec spanning the typedef's type that lists
+                // the same range (Surelog compiles `ele_t [d]` as a
+                // packed_array_typespec whose compileRanges parents the range,
+                // CompileHelper.cpp:710-719, and the logic_typespec it
+                // returns shares that range), the shape the
+                // $unit form already writes (UhdmExporter.cpp, "A typedef
+                // aliasing a NAMED vector typedef with ADDED packed dims").
+                // Pair tests/probe/r11u695repro/cases/nd q07_three_inst /
+                // pt a02_vec_var (no L, no phantom); measured by key distance
+                // (range ^packed_array_typespec), which strictcmp does not read.
+                if (lawOn(695, "R11U695_F3RANGEPHANTOM_OFF") && b111.L->Ranges() && !b111.L->Ranges()->empty()) {
+                    auto* ph695 = s.MakePacked_array_typespec();
+                    setLoc(ph695, ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->sourceRange());
+                    auto* rv695 = s.MakeRangeVec();
+                    for (auto* r695 : *b111.L->Ranges()) { rv695->push_back(r695); r695->VpiParent(ph695); }
+                    ph695->Ranges(rv695);
+                    lawTrace(695, "§ pkgNamedDimsRangePhantom695", std::string(ta.name));
+                }
+                typedefTs[&ta] = b111.L; typedefClone[&ta] = nullptr; continue; }  auto& tgt9 = ta.targetType.getType().as<TypeAliasType>();
             const syntax::SyntaxNode* tgtTypeSyn9 = nullptr;
             if (auto asyn9 = tgt9.getSyntax();
                 asyn9 && asyn9->kind == syntax::SyntaxKind::TypedefDeclaration)

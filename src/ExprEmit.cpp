@@ -30468,9 +30468,137 @@ UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
         nrt->VpiParent(cc);
         nrt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
         cc->Typespec(nrt);
+        // § patParamAggCopyClone695 (r11u695, R11U695_PATAGGCLONE_OFF; cases
+        // tests/probe/r11u695repro/cases/sp, residues
+        // tools/probe/r11u695repro/cases/sp) — the copy getValue hands the
+        // tagged pattern is `clone_tree(param->Rhs())`
+        // (CompileExpression.cpp:1144-1150), and clone_tree under the
+        // elaborator's uniquifyTypespec deep-clones the Rhs's typespec too
+        // (UHDM ref_typespec::DeepCopy).  For a parameter typed by a PACKED
+        // STRUCT or UNION typedef of the parameter's own module golden's copy
+        // binds a fresh clone of the aggregate: named by the typedef, at the
+        // aggregate's own span (`struct packed {..}`), parented at the copy's
+        // ref, no Instance, its members' references named
+        // `<ref name>.<typedef>.<member>`, their typespecs parented at those
+        // references, a member of a module enum typedef with its own enum
+        // copy (s02_default against s05_whole_assign: the parameter assigned
+        // whole keeps the typedef; s06 a sized literal, s20 an unsized one,
+        // s10 a union, s13 a keyed member, s14 one clone per pattern, s17 an
+        // enum member).  Abstains for a package typedef (s09), a vector or
+        // enum typedef (s12, s11: golden's copy has another shape), an
+        // anonymous aggregate (s16), an unpacked struct (s15, a
+        // pattern-valued parameter 545 abstains on).  Residues outside the
+        // law: a continuous assignment (s03) and the second and third
+        // instance's definition struct_net (s07, s19).
+        UHDM::typespec* agg695 = nullptr;
+        // A pattern written inside a generate block is left alone: there
+        // golden keeps the parameter's reference in the definition listing
+        // (s08 against s02), a shape 545 does not reach yet.
+        bool inGen695 = false;
+        for (const syntax::SyntaxNode* sn695 = v.syntax; sn695; sn695 = sn695->parent)
+            if (sn695->kind == syntax::SyntaxKind::GenerateBlock ||
+                sn695->kind == syntax::SyntaxKind::LoopGenerate ||
+                sn695->kind == syntax::SyntaxKind::IfGenerate ||
+                sn695->kind == syntax::SyntaxKind::CaseGenerate ||
+                sn695->kind == syntax::SyntaxKind::GenerateRegion) {
+                inGen695 = true;
+                break;
+            }
+        if (!inGen695 && lawOn(695, "R11U695_PATAGGCLONE_OFF")) {
+            auto& pt695 = sym.as<ParameterSymbol>().getType();
+            auto& ct695 = pt695.getCanonicalType();
+            // § aggCloneAliasOfAlias695v (v11u695, R11V695_ALIASOFALIAS_OFF)
+            // — a parameter typed by an alias of the struct's typedef
+            // (`typedef ctrl_t c2_t; localparam c2_t D`): golden's clone is
+            // named by the struct's own typedef (`ctrl_t`) and the copy's
+            // ref binds an unsupported_typespec `c2_t` (case
+            // tools/probe/v11u695repro/cases/sp/v02_alias_of_alias; the law
+            // wrote a `c2_t` clone, a name golden does not write).  The law
+            // abstains there (pair tests/probe/v11u695repro/cases/sp/
+            // v01b_no_header, the struct's own typedef).
+            bool aliasOfAlias695v =
+                pt695.kind == SymbolKind::TypeAlias &&
+                pt695.as<TypeAliasType>().targetType.getType().kind == SymbolKind::TypeAlias &&
+                fixOn(695, "R11V695_ALIASOFALIAS_OFF");
+            if (pt695.kind == SymbolKind::TypeAlias && !aliasOfAlias695v &&
+                pt695.as<TypeAliasType>().getParentScope() == sc &&
+                (ct695.kind == SymbolKind::PackedStructType ||
+                 ct695.kind == SymbolKind::PackedUnionType)) {
+                std::string al695(pt695.as<TypeAliasType>().name);
+                std::string ms695 = std::string(srt->VpiFullName()) + "." + al695;
+                agg695 = ct695.kind == SymbolKind::PackedStructType
+                             ? (UHDM::typespec*)buildStructTs(ct695.as<PackedStructType>(),
+                                                              true, ms695, ".")
+                             : (UHDM::typespec*)buildUnionTs(ct695.as<PackedUnionType>(),
+                                                             true, ms695, ".");
+                if (agg695) {
+                    patAggClone695().insert(agg695);
+                    agg695->VpiName(al695);
+                    if (auto* csyn695 = ct695.getSyntax())
+                        setLoc(agg695, csyn695->sourceRange());
+                    agg695->VpiParent(nrt);
+                    nrt->Actual_typespec(agg695);
+                    // The clone is deep: its member typespecs are its own,
+                    // parented at the member's reference (golden s02 keys),
+                    // and a member written with an ENUM typedef gets a fresh
+                    // copy of the enum too (no Instance, parented at the
+                    // member's reference: s17 against s02), where the
+                    // elaborated parameter's own clone keeps the typedef.
+                    auto* mems695 = ct695.kind == SymbolKind::PackedStructType
+                                        ? ((UHDM::struct_typespec*)agg695)->Members()
+                                        : ((UHDM::union_typespec*)agg695)->Members();
+                    std::vector<const FieldSymbol*> fs695;
+                    for (auto& f695 : (ct695.kind == SymbolKind::PackedStructType
+                                           ? (const Scope&)ct695.as<PackedStructType>()
+                                           : (const Scope&)ct695.as<PackedUnionType>())
+                                          .membersOfType<FieldSymbol>())
+                        fs695.push_back(&f695);
+                    if (mems695)
+                        for (size_t i695 = 0; i695 < mems695->size(); ++i695) {
+                            auto* tm695 = (*mems695)[i695];
+                            auto* mr695 = tm695->Typespec();
+                            if (!mr695)
+                                continue;
+                            auto* ma695 = mr695->Actual_typespec();
+                            if (ma695 && ma695->VpiParent() == tm695)
+                                ((UHDM::typespec*)ma695)->VpiParent(mr695);
+                            else if (ma695 && ma695->UhdmType() == UHDM::uhdmenum_typespec &&
+                                     i695 < fs695.size() &&
+                                     fs695[i695]->getType().kind == SymbolKind::TypeAlias &&
+                                     fs695[i695]->getType().as<TypeAliasType>().getParentScope() == sc) {
+                                auto& ea695 = fs695[i695]->getType().as<TypeAliasType>();
+                                const syntax::SyntaxNode* es695 = nullptr;
+                                if (auto* eas695 = ea695.getSyntax();
+                                    eas695 && eas695->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                    es695 = eas695->as<syntax::TypedefDeclarationSyntax>().type;
+                                // the shape law localEnumMemberClone624 builds
+                                // for a struct copy's enum member: bare name,
+                                // the typedef's span, base ref named
+                                // `<member ref>.<enum>`, base parented at it
+                                std::string en695(ea695.name);
+                                auto* ec695 = buildEnumTs(
+                                    ea695.getCanonicalType().as<EnumType>(), es695,
+                                    ms695 + "." + std::string(tm695->VpiName()) + "." + en695);
+                                if (ec695) {
+                                    ec695->VpiName(en695);
+                                    if (auto* eas695 = ea695.getSyntax())
+                                        setLoc(ec695, eas695->sourceRange());
+                                    ec695->Instance(nullptr);
+                                    if (ec695->Base_typespec() && ec695->Base_typespec()->Actual_typespec())
+                                        ec695->Base_typespec()->Actual_typespec()->VpiParent(
+                                            ec695->Base_typespec());
+                                    ec695->VpiParent(mr695);
+                                    mr695->Actual_typespec(ec695);
+                                }
+                            }
+                        }
+                    lawTrace(695, "§ patParamAggCopyClone695", std::string(sym.name));
+                }
+            }
+        }
         // a struct parameter's typespec is bound by the deferred pass (d1,
         // d4, d5): the write-time drain copies it then
-        if (!srt->Actual_typespec())
+        if (!srt->Actual_typespec() && !agg695)
             noSubstRefTs.emplace_back(nrt, srt);
     }
     lawTrace(545, "§ ownPatParamSubst545", std::string(sym.name));
