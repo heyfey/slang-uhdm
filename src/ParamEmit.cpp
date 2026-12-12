@@ -52912,6 +52912,45 @@ void UhdmExporter::drainShareDefParamTs() {
                             lawTrace(302, "elabImpSelFlatKeepsParent302_ABSTAIN", "off");
                         }
                     }
+                    // § pvImpPatCopyRefNamed701 (r11u701,
+                    // R11U701_PVIMPPATREF_OFF; grid
+                    // tools/probe/r11u701repro/cases/P, CLAUSES) — an
+                    // interface PORT view's copy of an imported package
+                    // pattern parameter is not the elaborator's flattened
+                    // copy: Surelog clones the view's param_assigns
+                    // (NetlistElaboration propagateIfaceParams_ / the
+                    // definition road of elab_interface_), and the clone's
+                    // reference is parented at the copy's operation and
+                    // named by the view (golden P/p01 p02 p03 p05 p06
+                    // `work@top.d.p`, `work@top.e.p`; the home view `i` and
+                    // the module listings keep the unnamed one).  A port view
+                    // is the interface listing without parameters
+                    // (ModuleEmit drops a port view's Parameters(); § above
+                    // ifPortViewPas419).
+                    if (o->UhdmType() == UHDM::uhdminterface_inst &&
+                        (!((const UHDM::interface_inst*)o)->Parameters() ||
+                         ((const UHDM::interface_inst*)o)->Parameters()->empty()) &&
+                        lawOn(701, "R11U701_PVIMPPATREF_OFF") &&
+                        // § pvPlainChainAbstain701v (ModuleEmit.cpp): a view
+                        // reached through a port declared without a modport.
+                        !(pvPlainChain701v().count((const void*)o) &&
+                          fixOn(701, "R11V701_PVPLAINCHAIN_OFF"))) {
+                        // The copy's own reference (parented at its
+                        // operation) is named in place; a shared one is
+                        // replaced by a fresh one, as law 302 does.
+                        auto* prt701 = rt;
+                        if (rt->VpiParent() != r) {
+                            prt701 = s.MakeRef_typespec();
+                            prt701->VpiParent(r);
+                            prt701->Actual_typespec(at);
+                            ((UHDM::operation*)r)->Typespec(prt701);
+                        }
+                        prt701->VpiFullName(((const UHDM::interface_inst*)o)->VpiFullName());
+                        lawTrace(701, "§ pvImpPatCopyRefNamed701",
+                                 std::string(((const UHDM::interface_inst*)o)->VpiFullName()) +
+                                     " " + std::string(l->VpiName()));
+                        continue;
+                    }
                     auto* nrt = s.MakeRef_typespec();
                     nrt->Actual_typespec(at);
                     ((UHDM::operation*)r)->Typespec(nrt);

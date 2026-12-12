@@ -29186,6 +29186,54 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     /*connModportFromConn=*/connMpFromConn9);
                 pvNestedSink678() = savedSink678;
                 genericPortNoMp574() = savedGen574;
+                // § pvPlainChainAbstain701v (v11u701, R11V701_PVPLAINCHAIN_OFF;
+                // grid tools/probe/v11u701repro/cases/Q) — golden names the
+                // import copy's reference of EVERY package pattern parameter
+                // only in a view reached through modport-typed ports alone
+                // (q01 `ifc.m p` with `.p(i.m)`, q03 with `.p(i)`, q07 a
+                // modport port passed on as a modport port, q14 `interface.m
+                // p`).  When the port, or an interface port of an enclosing
+                // module that the connection passes through, is declared
+                // without a modport (q02 `ifc p`, q10 `ifc p` with `.p(i.m)`,
+                // q13 `interface p`, q09 / q12 a modport port fed from a
+                // wrapper's `ifc p`), golden names only some copies (the
+                // parameter the interface's own text refers to: q02 DEF
+                // named, ALT not; q04 both, the body reads ALT) and leaves
+                // the rest unnamed and unparented.  § pvImpPatCopyRefNamed701
+                // abstains on such a view (record here, ParamEmit reads it).
+                if (fixOn(701, "R11V701_PVPLAINCHAIN_OFF")) {
+                    const InterfacePortSymbol* p701 = &ip;
+                    bool plain701 = false;
+                    for (int d701 = 0; p701 && d701 < 32 && !plain701; ++d701) {
+                        if (p701->modport.empty()) {
+                            plain701 = true;
+                            break;
+                        }
+                        const InterfacePortSymbol* up701 = nullptr;
+                        if (auto* sc701 = p701->getParentScope();
+                            sc701 && sc701->asSymbol().kind == SymbolKind::InstanceBody &&
+                            sc701->asSymbol().as<InstanceBodySymbol>().parentInstance) {
+                            auto* e701 = p701->getConnectionAndExpr().second;
+                            if (e701 && e701->kind == ExpressionKind::ArbitrarySymbol) {
+                                auto& a701 = e701->as<ArbitrarySymbolExpression>();
+                                if (a701.symbol->kind == SymbolKind::InterfacePort)
+                                    up701 = &a701.symbol->as<InterfacePortSymbol>();
+                                else
+                                    for (auto& el701 : a701.hierRef.path)
+                                        if (el701.symbol->kind == SymbolKind::InterfacePort) {
+                                            up701 = &el701.symbol->as<InterfacePortSymbol>();
+                                            break;
+                                        }
+                            }
+                        }
+                        p701 = up701;
+                    }
+                    if (plain701) {
+                        pvPlainChain701v().insert((const void*)ii);
+                        lawTrace(701, "§ pvPlainChainAbstain701v",
+                                 prefix + "." + std::string(portBase->name));
+                    }
+                }
                 // A port view is named by the PORT, not the connected instance.
                 ii->VpiName(std::string(portBase->name));
                 portIfaces->push_back(ii);
@@ -51048,6 +51096,177 @@ noShare648:;
                     ts->VpiColumnNo(c517);
                     lawTrace(517, "§ modTdElemDefClone517",
                              std::string(el517->name) + " " + std::string(pn.sym->name));
+                }
+            }
+        // § pkgTdElemDefCloneOwnRange701 (r11u701, R11U701_TDELEMDEFRANGE_OFF;
+        // grid tools/probe/r11u701repro/cases/E, L, CLAUSES) — the
+        // definition net of a variable declared over a PACKAGE or `$unit`
+        // `logic` vector typedef (scalar, fixed or dynamic unpacked array,
+        // initialized or not) binds, as § modTdElemDefClone517's module
+        // typedef does, the named alias clone compileTypespec makes for a
+        // SimpleType typedef (CompileType.cpp, the SimpleType clone), and that
+        // clone's packed range is its OWN copy of the typedef's range
+        // (parented at the clone, its bounds the listing's constants: golden
+        // e01, e07, e22, e28 `pk::T` > range); ours shared the range object
+        // of the declaration's clone.  writeNets' end-only populate moves the
+        // clone's END to the first unpacked dimension when the declarator has
+        // one (golden e01 1:21-4:10, e22 4:10 the dimension's and not the
+        // initializer's end, e28 4:9).  The declaration's clone is shared
+        // with its elaborated element unless § tdElemElabCopyOtherScope701
+        // fired for it (elabDetached701): a shared clone is copied for the
+        // net, an unshared one changes in place; LAW S's net half
+        // (TypeEmit.cpp) moves the ranges to its re-qualified copy.
+        // Abstains: a package-qualified spelling (golden binds the package's
+        // shared listing object, e02), a `reg` typedef (e23) and an explicit
+        // net (`wire T t [2]`, e26), whose elaborated sides ours does not
+        // model.
+        if (ts && tdVecClone42.count(ts) && moduleDefEmit &&
+            ts->UhdmType() == UHDM::uhdmlogic_typespec &&
+            lawOn(701, "R11U701_TDELEMDEFRANGE_OFF"))
+            if (auto* dt701 = pn.sym->getDeclaredType()) {
+                const Type* el701 = &dt701->getType();
+                // § tdElemDefQueueAssoc701v (v11u701,
+                // R11V701_QADEFNET_OFF; grid
+                // tools/probe/v11u701repro/cases/E f08 queue, f28
+                // associative against f07 dynamic) — golden's definition net
+                // of a queue or an associative array binds the same clone
+                // as a dynamic one (own range, end at the dimension: 5:12,
+                // 5:14); without it the declaration's clone, no longer shared
+                // with the elaborated element, was left unparented beside
+                // LAW S's re-qualified copy.
+                const bool qa701v = fixOn(701, "R11V701_QADEFNET_OFF");
+                while (el701->kind == SymbolKind::FixedSizeUnpackedArrayType ||
+                       el701->kind == SymbolKind::DynamicArrayType ||
+                       (qa701v && (el701->kind == SymbolKind::QueueType ||
+                                   el701->kind == SymbolKind::AssociativeArrayType)))
+                    el701 = el701->kind == SymbolKind::DynamicArrayType
+                                ? &el701->as<DynamicArrayType>().elementType
+                            : el701->kind == SymbolKind::QueueType
+                                ? &el701->as<QueueType>().elementType
+                            : el701->kind == SymbolKind::AssociativeArrayType
+                                ? &el701->as<AssociativeArrayType>().elementType
+                                : &el701->as<FixedSizeUnpackedArrayType>().elementType;
+                const Scope* sc701 = nullptr;
+                const syntax::SyntaxNode* tg701 = nullptr;
+                if (el701->kind == SymbolKind::TypeAlias) {
+                    sc701 = el701->as<TypeAliasType>().getParentScope();
+                    if (auto as701 = el701->getSyntax())
+                        if (as701->kind == syntax::SyntaxKind::TypedefDeclaration)
+                            tg701 = as701->as<syntax::TypedefDeclarationSyntax>().type;
+                }
+                const syntax::DeclaratorSyntax* dd701 = nullptr;
+                if (auto ds701 = pn.sym->getSyntax();
+                    ds701 && ds701->kind == syntax::SyntaxKind::Declarator)
+                    dd701 = &ds701->as<syntax::DeclaratorSyntax>();
+                auto* rv701 = ((UHDM::logic_typespec*)ts)->Ranges();
+                bool ok701 =
+                    sc701 &&
+                    (sc701->asSymbol().kind == SymbolKind::Package ||
+                     sc701->asSymbol().kind == SymbolKind::CompilationUnit) &&
+                    tg701 && tg701->kind == syntax::SyntaxKind::LogicType &&
+                    pn.sym->kind == SymbolKind::Variable &&
+                    dd701 && rv701 &&
+                    rv701->size() == tg701->as<syntax::IntegerTypeSyntax>().dimensions.size();
+                // The END moves to the first unpacked dimension whenever the
+                // declarator has one: fixed (e01 4:10), initialized (e22 4:10,
+                // the dimension's end, not the initializer's) and dynamic
+                // (e28 4:9); a scalar declaration keeps the typedef's (e07).
+                const bool stretch701 = dd701 && !dd701->dimensions.empty();
+                // A PACKAGE-QUALIFIED spelling (`pk::T t [2]`) abstains:
+                // golden's definition net binds the package's shared listing
+                // object there, no clone (grid E e02, L i03; residue).
+                if (ok701)
+                    if (auto* tsy701 = dt701->getTypeSyntax();
+                        tsy701 && tsy701->kind == syntax::SyntaxKind::NamedType &&
+                        tsy701->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::ScopedName)
+                        ok701 = false;
+                if (ok701)
+                    for (auto* r701 : *rv701)
+                        for (auto* b701 : {r701->Left_expr(), r701->Right_expr()})
+                            if (!b701 || b701->UhdmType() != UHDM::uhdmconstant)
+                                ok701 = false;
+                if (ok701) {
+                    // The declaration's clone is shared with its elaborated
+                    // element (tdVecNamedClone42 caches per declaration)
+                    // unless § tdElemElabCopyOtherScope701 gave the element
+                    // its own clone; a shared one is copied for the
+                    // definition net (unparented, as golden's), an unshared
+                    // one takes the range and the end in place, so every
+                    // definition-side reference to it sees them.
+                    if (!elabDetached701().count((const void*)pn.sym)) {
+                    auto* src701 = (UHDM::logic_typespec*)ts;
+                    auto* cl701 = s.MakeLogic_typespec();
+                    cl701->VpiName(src701->VpiName());
+                    cl701->VpiParent(nullptr);
+                    cl701->Instance(src701->Instance());
+                    cl701->VpiVector(src701->VpiVector());
+                    cl701->VpiSigned(src701->VpiSigned());
+                    cl701->Elem_typespec(src701->Elem_typespec());
+                    cl701->VpiFile(src701->VpiFile());
+                    cl701->VpiLineNo(src701->VpiLineNo());
+                    cl701->VpiColumnNo(src701->VpiColumnNo());
+                    cl701->VpiEndLineNo(src701->VpiEndLineNo());
+                    cl701->VpiEndColumnNo(src701->VpiEndColumnNo());
+                    if (auto* al701 = src701->Typedef_alias()) {
+                        auto* nal701 = s.MakeRef_typespec();
+                        nal701->VpiParent(cl701);
+                        nal701->VpiName(al701->VpiName());
+                        nal701->VpiFullName(al701->VpiFullName());
+                        nal701->Actual_typespec(al701->Actual_typespec());
+                        cl701->Typedef_alias(nal701);
+                    }
+                    tdVecClone42.insert(cl701);
+                    ts = cl701;
+                    }
+                    auto* nv701 = s.MakeRangeVec();
+                    for (auto* r701 : *rv701) {
+                        auto* nr701 = s.MakeRange();
+                        nr701->VpiParent(ts);
+                        nr701->VpiFile(r701->VpiFile());
+                        nr701->VpiLineNo(r701->VpiLineNo());
+                        nr701->VpiColumnNo(r701->VpiColumnNo());
+                        nr701->VpiEndLineNo(r701->VpiEndLineNo());
+                        nr701->VpiEndColumnNo(r701->VpiEndColumnNo());
+                        for (int side = 0; side < 2; ++side) {
+                            auto* sc = (const UHDM::constant*)(side ? r701->Right_expr()
+                                                                    : r701->Left_expr());
+                            auto* c = s.MakeConstant();
+                            c->VpiValue(sc->VpiValue());
+                            c->VpiDecompile(sc->VpiDecompile());
+                            c->VpiSize(sc->VpiSize());
+                            c->VpiConstType(sc->VpiConstType());
+                            c->VpiFile(sc->VpiFile());
+                            c->VpiLineNo(sc->VpiLineNo());
+                            c->VpiColumnNo(sc->VpiColumnNo());
+                            c->VpiEndLineNo(sc->VpiEndLineNo());
+                            c->VpiEndColumnNo(sc->VpiEndColumnNo());
+                            c->VpiParent(nr701);
+                            if (auto* crt = sc->Typespec()) {
+                                auto* nrt = s.MakeRef_typespec();
+                                nrt->VpiParent(c);
+                                nrt->VpiName(crt->VpiName());
+                                nrt->VpiFullName(crt->VpiFullName());
+                                nrt->Actual_typespec((UHDM::typespec*)crt->Actual_typespec());
+                                c->Typespec(nrt);
+                            }
+                            if (side)
+                                nr701->Right_expr(c);
+                            else
+                                nr701->Left_expr(c);
+                        }
+                        nv701->push_back(nr701);
+                    }
+                    ((UHDM::logic_typespec*)ts)->Ranges(nv701);
+                    defRangeTs701().insert(ts);
+                    if (stretch701) {
+                        const uint32_t l701 = ts->VpiLineNo(), c701 = ts->VpiColumnNo();
+                        setLoc(ts, dd701->dimensions[0]->sourceRange());
+                        ts->VpiLineNo(l701);
+                        ts->VpiColumnNo(c701);
+                    }
+                    lawTrace(701, "§ pkgTdElemDefCloneOwnRange701",
+                             std::string(el701->name) + " " + std::string(pn.sym->name));
                 }
             }
         // The anonymous logic ts's Elem ref binds the BARE shared typedef;
@@ -77881,7 +78100,12 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             // typespec) under vpiVariables — Surelog. (Struct-element port
             // views fall through to makeVar.)
             if (!(elemNamed && canon->isStruct())) {
+                // § tdElemElabCopyOtherScope701 (TypeEmit.cpp makeTypespec):
+                // the element of an elaborated interface array variable.
+                const bool sv701 = ifaceElabElem701();
+                ifaceElabElem701() = true;
                 auto* elemTs = makeTypespec(*it.sym);
+                ifaceElabElem701() = sv701;
                 if (auto* av =
                         emitArrayVar(*it.sym, name, fullName, iface, elemTs)) {
                     netMap[it.sym] = av;

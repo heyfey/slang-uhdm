@@ -5024,6 +5024,159 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             }
                         }
                     }
+                    // § tdElemElabCopyOtherScope701 (r11u701,
+                    // R11U701_TDELEMSCOPE_OFF; grid
+                    // tools/probe/r11u701repro/cases/E, CLAUSES) — the
+                    // elaborated element clone of § modTdElemElabCopy517 is
+                    // not a property of a MODULE typedef: elabSignal hands
+                    // every SimpleType element to elabTypespec
+                    // (ElaborationStep.cpp:2087, CompileType.cpp:2580-2660),
+                    // which clones the typedef's own logic_typespec when it
+                    // has ranges, whatever scope declares the typedef.  So a
+                    // vector typedef of a PACKAGE (wildcard, explicit,
+                    // header import or qualified name) or of `$unit`, used
+                    // as the element of a fixed unpacked array declared in a
+                    // module body or a generate block of one, and an
+                    // INTERFACE's own or package typedef used by an
+                    // interface array variable in the elaborated home and
+                    // port views, bind a clone per elaborated variable with
+                    // no Typedef_alias and no parent, whose Instance is the
+                    // package for a package typedef and none otherwise
+                    // (golden e01/e02/e04/e05/e06/e08/e11/e12, L/l1 l3 l4
+                    // l5); ours bound the declaration's named alias clone
+                    // parented at the element variable.  A typedef without
+                    // a packed range (e10) has nothing to clone and keeps
+                    // its road.  The module typedef in its own module stays
+                    // law 517's.  Abstains (residues, CLAUSES A lines): a
+                    // `bit` typedef (e09, golden clones too; ours takes
+                    // another road), a `reg` typedef (e23), a `var`
+                    // declaration (e24, golden keeps the alias clone), a
+                    // package-qualified spelling outside a generate block
+                    // (e02) and a dynamic array (e28, not reached here).
+                    if (!moduleDefEmit && el9->kind == SymbolKind::TypeAlias &&
+                        base9 && base9->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        declSymbol.kind == SymbolKind::Variable &&
+                        lawOn(701, "R11U701_TDELEMSCOPE_OFF")) {
+                        auto& ta701 = el9->as<TypeAliasType>();
+                        const Scope* sc701 = ta701.getParentScope();
+                        const Scope* ds701 = declSymbol.getParentScope();
+                        while (ds701 &&
+                               (ds701->asSymbol().kind == SymbolKind::GenerateBlock ||
+                                ds701->asSymbol().kind == SymbolKind::GenerateBlockArray))
+                            ds701 = ds701->asSymbol().getParentScope();
+                        const bool body701 =
+                            ds701 && ds701->asSymbol().kind == SymbolKind::InstanceBody;
+                        const auto dk701 =
+                            body701 ? ds701->asSymbol().as<InstanceBodySymbol>()
+                                          .getDefinition().definitionKind
+                                    : DefinitionKind::Module;
+                        const bool pkg701 =
+                            sc701 && sc701->asSymbol().kind == SymbolKind::Package;
+                        const bool unit701 =
+                            sc701 && sc701->asSymbol().kind == SymbolKind::CompilationUnit;
+                        bool fire701 = false;
+                        if (body701 && dk701 == DefinitionKind::Module && !ifaceElabElem701())
+                            fire701 = pkg701 || unit701;
+                        else if (body701 && dk701 == DefinitionKind::Interface &&
+                                 ifaceElabElem701())
+                            fire701 = pkg701 || unit701 || sc701 == ds701;
+                        const syntax::SyntaxNode* tg701 = nullptr;
+                        if (auto as701 = ta701.getSyntax())
+                            if (as701->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                tg701 = as701->as<syntax::TypedefDeclarationSyntax>().type;
+                        // A `reg` typedef abstains: golden's elaborated
+                        // signal is an array_net there (e23, residue).  A
+                        // declaration written with `var` abstains: golden
+                        // keeps the alias clone parented at the element
+                        // variable (e24).
+                        if (fire701 && hasVarKeywordDecl(declSymbol))
+                            fire701 = false;
+                        // § tdElemPortAbstain701v (v11u701,
+                        // R11V701_PORTELEM_OFF; grid
+                        // tools/probe/v11u701repro/cases/E f14, f19, f20
+                        // against f01) — the internal variable of an
+                        // unpacked-array PORT (`output w_t v [2]`, ANSI or
+                        // not) is golden's port net: it binds the package's
+                        // re-qualified `pq::w_t` copy, not the element clone
+                        // (master cell m01, `output nib_t q [N]`); the law
+                        // abstains there and the base's binding stays.
+                        if (fire701 && fixOn(701, "R11V701_PORTELEM_OFF")) {
+                            bool port701v = false;
+                            for (auto* p = declSymbol.getSyntax(); p; p = p->parent)
+                                if (p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                    p->kind == syntax::SyntaxKind::PortDeclaration) {
+                                    port701v = true;
+                                    break;
+                                }
+                            if (!port701v && body701)
+                                for (auto* pb : ds701->asSymbol()
+                                                    .as<InstanceBodySymbol>()
+                                                    .getPortList())
+                                    if (pb->kind == SymbolKind::Port &&
+                                        pb->as<PortSymbol>().internalSymbol == &declSymbol) {
+                                        port701v = true;
+                                        break;
+                                    }
+                            if (port701v) {
+                                fire701 = false;
+                                lawTrace(701, "§ tdElemPortAbstain701v",
+                                         std::string(declSymbol.name));
+                            }
+                        }
+                        // A PACKAGE-QUALIFIED spelling (`pk::T t [2]`)
+                        // abstains: golden's definition net binds the
+                        // package's shared listing object there (e02, L
+                        // i03), which ours does not model; the declaration's
+                        // clone stays shared with the definition net.  A
+                        // generate block's declaration has no definition net
+                        // and fires (e18).
+                        if (fire701 && declSymbol.getParentScope() == ds701)
+                            if (auto* dty701 = declSymbol.getDeclaredType())
+                                if (auto* tsy701 = dty701->getTypeSyntax();
+                                    tsy701 && tsy701->kind == syntax::SyntaxKind::NamedType &&
+                                    tsy701->as<syntax::NamedTypeSyntax>().name->kind ==
+                                        syntax::SyntaxKind::ScopedName)
+                                    fire701 = false;
+                        if (fire701 &&
+                            (!tg701 || tg701->kind != syntax::SyntaxKind::LogicType ||
+                             tg701->as<syntax::IntegerTypeSyntax>().dimensions.empty() ||
+                             ta701.targetType.getType().kind == SymbolKind::TypeAlias))
+                            fire701 = false;
+                        if (fire701) {
+                            UHDM::typespec* cp701 = nullptr;
+                            {
+                                const bool by701 = bypassTypedefShare;
+                                const bool tf701 = tfContext;
+                                const bool nb701 = tdCloneRefNoBind18;
+                                bypassTypedefShare = true;
+                                if (pkg701) {
+                                    tfContext = pkgTdOwnDefView(ta701);
+                                    tdCloneRefNoBind18 = true;
+                                }
+                                cp701 = makeTypespec(ta701, tg701);
+                                bypassTypedefShare = by701;
+                                tfContext = tf701;
+                                tdCloneRefNoBind18 = nb701;
+                            }
+                            if (cp701 && cp701->UhdmType() == UHDM::uhdmlogic_typespec &&
+                                ((UHDM::logic_typespec*)cp701)->Ranges()) {
+                                cp701->VpiName(ta701.name);
+                                cp701->VpiParent(nullptr);
+                                cp701->Typedef_alias(nullptr);
+                                UHDM::BaseClass* in701 = nullptr;
+                                if (pkg701 && base9->Instance() &&
+                                    base9->Instance()->UhdmType() == UHDM::uhdmpackage)
+                                    in701 = base9->Instance();
+                                cp701->Instance((UHDM::instance*)in701);
+                                tdElemElabCopies517().insert(cp701);
+                                elabDetached701().insert((const void*)&declSymbol);
+                                lawTrace(701, "§ tdElemElabCopyOtherScope701",
+                                         std::string(ta701.name) + " " +
+                                             std::string(declSymbol.name));
+                                return cp701;
+                            }
+                        }
+                    }
                     if (auto* cl42 =
                             tdVecNamedClone42(*el9, (const void*)&declSymbol,
                                               base9, /*posKey=*/0))
@@ -24509,6 +24662,20 @@ void UhdmExporter::bareScalarTypedefVarTs() {
                         tgt = d9->second;
                 cal->Actual_typespec(tgt);
             }
+            // § pkgTdElemDefCloneOwnRange701 (ModuleEmit.cpp
+            // materializeDefNetTs) — the range that law gave the definition
+            // net's clone is parented at the clone; the re-qualified copy
+            // shares the range vector and replaces the clone, so the ranges
+            // follow it (golden: range parent = the `p::T` the net binds).
+            if (lawOn(701, "R11U701_TDELEMDEFRANGE_OFF") &&
+                defRangeTs701().count(at) &&
+                cp->UhdmType() == UHDM::uhdmlogic_typespec &&
+                at->UhdmType() == UHDM::uhdmlogic_typespec)
+                if (auto* rv701 = ((UHDM::logic_typespec*)cp)->Ranges();
+                    rv701 && rv701 == ((UHDM::logic_typespec*)at)->Ranges())
+                    for (auto* r701 : *rv701)
+                        if (r701->VpiParent() == at)
+                            r701->VpiParent(cp);
             // Drop it from the BARE memo — it is no longer bare.
             bareScalarTdCopy.erase(at);
             qualScalarTdCopy[at] = cp;
@@ -43351,8 +43518,22 @@ UHDM::array_var* UhdmExporter::emitDynArrayVar(const Symbol& sym,
                 rrt->VpiParent(reg);
                 rrt->Actual_typespec(elemTs);
                 reg->Typespec(rrt);
+                // § tdElemDynNoParent701v (v11u701,
+                // R11V701_DYNELEMPARENT_OFF; grid
+                // tools/probe/v11u701repro/cases/E f07, f08, f28) — the
+                // element clone § tdElemElabCopyOtherScope701 hands a
+                // dynamic, queue or associative array has no parent in
+                // golden, as for a fixed array (emitArrayVar); the line
+                // below parented it at the element variable.
+                const bool noPar701v =
+                    tdElemElabCopies517().count(elemTs) &&
+                    elabDetached701().count((const void*)&sym) &&
+                    fixOn(701, "R11V701_DYNELEMPARENT_OFF");
+                if (noPar701v)
+                    lawTrace(701, "§ tdElemDynNoParent701v", fullName);
                 if (!(clsTd442 && elemTs->UhdmType() == UHDM::uhdmclass_typespec &&
-                      typedefTs.count(leaf) && typedefTs[leaf] == elemTs))
+                      typedefTs.count(leaf) && typedefTs[leaf] == elemTs) &&
+                    !noPar701v)
                     elemTs->VpiParent(reg);
             }
             auto* rvars = s.MakeVariablesVec();

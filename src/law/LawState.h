@@ -2647,6 +2647,40 @@ inline std::vector<std::pair<UHDM::typespec*, const UHDM::typespec*>>& castEnumC
 }
 
 
+// ---- pass 701 ----
+// § tdElemElabCopyOtherScope701 (ModuleEmit.cpp emitInterfaceInstance sets
+// it around the element typespec of an interface array variable, in the
+// home and the port views; TypeEmit.cpp makeTypespec reads it): the
+// declaration is an interface variable of an ELABORATED view.
+inline bool& ifaceElabElem701() {
+    static bool b = false;
+    return b;
+}
+// § pkgTdElemDefCloneOwnRange701 (ModuleEmit.cpp materializeDefNetTs writes
+// it; TypeEmit.cpp LAW S's net half reads it): the definition-net clones that
+// law gave their own range.
+inline std::set<const void*>& defRangeTs701() {
+    static std::set<const void*> s;
+    return s;
+}
+// § tdElemElabCopyOtherScope701 (TypeEmit.cpp makeTypespec writes it;
+// ModuleEmit.cpp § pkgTdElemDefCloneOwnRange701 reads it): the declarations
+// whose elaborated element took the law's clone, so the declaration's own
+// clone is the definition side's alone.
+inline std::set<const void*>& elabDetached701() {
+    static std::set<const void*> s;
+    return s;
+}
+// § pvPlainChainAbstain701v (v11u701; ModuleEmit.cpp writes it where a
+// module's interface port view is built, ParamEmit.cpp
+// § pvImpPatCopyRefNamed701 reads it): the port views whose port, or an
+// interface port of an enclosing module it is connected through, is declared
+// without a modport.
+inline std::set<const void*>& pvPlainChain701v() {
+    static std::set<const void*> s;
+    return s;
+}
+
 // ---- pass 695 ----
 // § pkgNamedDimsTdNoLawSCopy695 (ParamEmit.cpp fills, TypeEmit.cpp
 // bareScalarTypedefVarTs and ModuleEmit.cpp materializeDefNetTs read): the
