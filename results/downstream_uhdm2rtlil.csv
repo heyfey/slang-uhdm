@@ -1616,7 +1616,7 @@ unsigned_cast_arg_self_determined,IDENTICAL,OK,OK,42,42,,
 unsized_fill_compare_context,IDENTICAL,OK,OK,50,50,,
 unsized_literal_concat_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 unsized_literal_relational_width,IDENTICAL,OK,OK,262,262,,
-unsized_literal_wide_xz,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,❌ Constant value mismatch — circuits are NOT equivalent for <work>/unsized_literal_wide_xz/equiv/unsized_literal_wide_xz
+unsized_literal_wide_xz,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 UnsizedConst,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 UnsizedConstant,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 UnsizedConstantParameter,IDENTICAL,NO_GATES,NO_GATES,0,0,,

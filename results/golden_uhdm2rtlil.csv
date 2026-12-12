@@ -3201,8 +3201,8 @@ unpacked_elem_indexed_slice_lhs,default,CMP_EQUAL,,,equal
 unpacked_elem_indexed_slice_lhs,testflags,CMP_EQUAL,,,equal
 unpacked_elem_packed_row_range_write,default,CMP_EQUAL,,,equal
 unpacked_elem_packed_row_range_write,testflags,CMP_EQUAL,,,equal
-unpacked_elem_packed_row_select,default,CMP_NOTEQUAL,decompile:,,
-unpacked_elem_packed_row_select,testflags,CMP_NOTEQUAL,decompile:,,
+unpacked_elem_packed_row_select,default,CMP_EQUAL,,,equal
+unpacked_elem_packed_row_select,testflags,CMP_EQUAL,,,equal
 unpacked_elem_partsel_comb,default,CMP_EQUAL,,,equal
 unpacked_elem_partsel_comb,testflags,CMP_EQUAL,,,equal
 unpacked_elem_write_flat,default,CMP_EQUAL,,,equal
@@ -3233,8 +3233,8 @@ unsized_literal_concat_width,default,CMP_EQUAL,,,equal
 unsized_literal_concat_width,testflags,CMP_EQUAL,,,equal
 unsized_literal_relational_width,default,CMP_EQUAL,,,equal
 unsized_literal_relational_width,testflags,CMP_EQUAL,,,equal
-unsized_literal_wide_xz,default,CMP_NOTEQUAL,decompile:,,
-unsized_literal_wide_xz,testflags,CMP_NOTEQUAL,decompile:,,
+unsized_literal_wide_xz,default,CMP_EQUAL,,,equal
+unsized_literal_wide_xz,testflags,CMP_EQUAL,,,equal
 UnsizedConst,default,CMP_EQUAL,,,equal
 UnsizedConst,testflags,CMP_EQUAL,,,equal
 UnsizedConstant,default,CMP_EQUAL,,,equal

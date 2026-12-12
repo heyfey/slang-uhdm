@@ -3565,6 +3565,63 @@ bool rhsHasUnsized438(const UHDM::any* x, int depth = 0) {
     }
 }
 } // namespace
+// § caOpDelayElabFolds682v (v11u682, R11V682_OPDELAY_OFF; also read by
+// ExprEmit.cpp) — the continuous assignment that holds `n` carries ONE delay
+// value that is a binary operation (`#(D + 1)`, `#(D * 2)`, `#(1 + 1)`,
+// parentheses stripped).  Golden's elaborated listing (--elabuhdm) folds the
+// right side of such a cell to a constant; a reference (`#D`, `#L`), a
+// literal, a min:typ:max value and a list of two or three values do not
+// (grid tools/probe/v11u682repro/cases DL op/ref/lit/two/tworef, DX litop/
+// mul/lp/mtm/opfirst).
+bool caReducedOpDelay682v(const slang::syntax::SyntaxNode* n) {
+    namespace sx = slang::syntax;
+    for (; n; n = n->parent) {
+        if (n->kind != sx::SyntaxKind::ContinuousAssign)
+            continue;
+        auto* d = n->as<sx::ContinuousAssignSyntax>().delay;
+        if (!d)
+            return false;
+        const sx::ExpressionSyntax* e = nullptr;
+        if (d->kind == sx::SyntaxKind::Delay3) {
+            auto& d3 = d->as<sx::Delay3Syntax>();
+            if (d3.delay2 || d3.delay3)
+                return false;
+            e = d3.delay1;
+        }
+        else if (d->kind == sx::SyntaxKind::DelayControl)
+            e = d->as<sx::DelaySyntax>().delayValue;
+        while (e && e->kind == sx::SyntaxKind::ParenthesizedExpression)
+            e = e->as<sx::ParenthesizedExpressionSyntax>().expression;
+        return e && sx::BinaryExpressionSyntax::isKind(e->kind);
+    }
+    return false;
+}
+// § caParenRefDelayIsRef682v (v11u682, R11V682_PARENREF_OFF) — the
+// continuous assignment that holds `n` carries ONE parenthesized delay value
+// that is a bare name (`#(D)`).  Golden writes it as the reference it is
+// (`ref_obj`, as for `#D`): the definition's call carries no typespec, the
+// elaborated cell is a clone with the call kept and no typespec copy (grid
+// DX paren_s/paren_u against DL ref_s/ref_u); ours writes an operation
+// there (an older cause), so the three 682 delay tests read the syntax.
+bool caParenRefDelay682v(const slang::syntax::SyntaxNode* n) {
+    namespace sx = slang::syntax;
+    for (; n; n = n->parent) {
+        if (n->kind != sx::SyntaxKind::ContinuousAssign)
+            continue;
+        auto* d = n->as<sx::ContinuousAssignSyntax>().delay;
+        if (!d || d->kind != sx::SyntaxKind::Delay3)
+            return false;
+        auto& d3 = d->as<sx::Delay3Syntax>();
+        if (d3.delay2 || d3.delay3 || !d3.closeParen)
+            return false;
+        const sx::ExpressionSyntax* e = d3.delay1;
+        while (e && e->kind == sx::SyntaxKind::ParenthesizedExpression)
+            e = e->as<sx::ParenthesizedExpressionSyntax>().expression;
+        return e && e->kind == sx::SyntaxKind::IdentifierName &&
+               fixOn(682, "R11V682_PARENREF_OFF");
+    }
+    return false;
+}
 bool v11u193Law(const char* sw); // the v11u193 refinements (UhdmExporter.cpp)
 // The r11u199 refinements (tools/probe/r11u199verify/README.md, the second
 // verification of passes 192 and 193): each reads its own R11V199_<NAME>_OFF
@@ -57700,6 +57757,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         g428NdaSysTs.insert(rt);
                     pendingSysFuncTs.push_back({rt, defInfo->mod, it.sym, qry212});
                     lawTrace(212, "ndaSysCallNetTs212", std::string(it.sym->name) + " " + nm212);
+                    // § bitsLitUnsizedCloneTsCopy682v — the net-declaration
+                    // half (golden NW u/f _top _i1 _i2 _delay, BL k34: the
+                    // call's reference binds a copy parented at it).
+                    if (sys212 && nm212 == "$bits" && rhsHasUnsized193(rhs) &&
+                        fixOn(682, "R11V682_UNSZTSCOPY_OFF")) {
+                        unszTsCopy682v().insert(rt);
+                        lawTrace(682, "§ bitsLitUnsizedCloneTsCopy682v",
+                                 "nda " + std::string(it.sym->name));
+                    }
                 }
             }
         }
@@ -60862,8 +60928,36 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 b1.as<NamedValueExpression>()
                         .symbol.getType()
                         .getCanonicalType()
-                        .kind == SymbolKind::FixedSizeUnpackedArrayType)
-                callIdxLhs = true;
+                        .kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                // § bitsLitIdxLhsShares682v (v11u682, R11V682_IDXSHARE_OFF)
+                // — an index that is a `$bits(<literal>)` call the definition
+                // keeps (§ bitsLiteralArgKeeps682): golden lists the
+                // definition's cell in the elaborated listing (one call,
+                // grid tools/probe/v11u682repro/cases SY arr_bits_s/u/str);
+                // the fresh cell kept a second copy of the call.  Golden
+                // shares for a literal and a `$clog2` index too (SY arr_lit,
+                // arr_clog2): the base's fresh cell there is an older cause,
+                // named, not this law's.
+                bool bitsIdx682 = false;
+                auto& ix682 = stripImplicitConv(l1.as<ElementSelectExpression>().selector());
+                if (ix682.kind == ExpressionKind::Call &&
+                    ix682.as<CallExpression>().isSystemCall() &&
+                    ix682.as<CallExpression>().getSubroutineName() == "$bits" &&
+                    ix682.as<CallExpression>().arguments().size() == 1 &&
+                    ix682.as<CallExpression>().arguments()[0]) {
+                    auto ak682 = stripImplicitConv(*ix682.as<CallExpression>().arguments()[0]).kind;
+                    bitsIdx682 = (ak682 == ExpressionKind::IntegerLiteral ||
+                                  ak682 == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+                                  ak682 == ExpressionKind::RealLiteral ||
+                                  ak682 == ExpressionKind::StringLiteral) &&
+                                 lawOn(682, "R11U682_BITSLIT_OFF") &&
+                                 fixOn(682, "R11V682_IDXSHARE_OFF");
+                }
+                if (bitsIdx682)
+                    lawTrace(682, "§ bitsLitIdxLhsShares682v", prefix);
+                else
+                    callIdxLhs = true;
+            }
         }
         // A ref to a TYPED param with a DEGENERATE unbased init ('0/'x/'z) does
         // NOT share the def CA (which keeps a plain ref_obj); the elab view
@@ -61559,6 +61653,57 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
             }
         }
+        // § caBitsLiteralShares682 (r11u682, R11U682_BITSLITSHARE_OFF) — the
+        // elaborated half of § bitsLiteralArgKeeps682 (ExprEmit.cpp): a whole
+        // right side `$bits(<literal>)` that the definition keeps as a call
+        // stays the definition's cell in the elaborated listing unless the
+        // literal is UNSIZED.  UhdmWriter::writeCont_assign
+        // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2254-2295)
+        // reduces such a call to nothing (the elaborated cell keeps the
+        // call), so it clones the cell only through DetectUnsizedConstant
+        // (:2089-2099, :2296), i.e. when a constant of the right side has
+        // vpiSize -1.  Golden shares for 8'h1, 40'h1, 'b1 (no vpiSize), 5,
+        // a string and a real (grid BL k08-k10, k12, k20, k21, and k26 for a
+        // child instantiated twice, where the share is visible in the
+        // names), and clones for 'h1, 'hz, 'd5, '1, 'sh1 (k01-k07, k11, k13),
+        // as ours already did.  A delay clones only when it is a reference
+        // (:2116-2130): a literal `#1` keeps the share (k46_child_delay), a
+        // parameter `#D` clones (k49_child_delay_param).
+        bool bitsLitShare682 = false;
+        if (topView && shareWithDef && defInfo &&
+            myIdx < defInfo->contAssigns.size() && defInfo->contAssigns[myIdx] &&
+            defInfo->contAssigns[myIdx]->Rhs() &&
+            defInfo->contAssigns[myIdx]->Rhs()->UhdmType() == UHDM::uhdmsys_func_call &&
+            !(defInfo->contAssigns[myIdx]->Delay() &&
+              defInfo->contAssigns[myIdx]->Delay()->UhdmType() == UHDM::uhdmref_obj) &&
+            !caParenRefDelay682v(stripImplicitConv(ae.right()).syntax)) {
+            auto& r682 = stripImplicitConv(ae.right());
+            auto* dsf682 = (const UHDM::sys_func_call*)defInfo->contAssigns[myIdx]->Rhs();
+            if (r682.kind == ExpressionKind::Call &&
+                r682.as<CallExpression>().isSystemCall() &&
+                r682.as<CallExpression>().getSubroutineName() == "$bits" &&
+                r682.as<CallExpression>().arguments().size() == 1 &&
+                dsf682->Tf_call_args() && dsf682->Tf_call_args()->size() == 1 &&
+                (*dsf682->Tf_call_args())[0]->UhdmType() == UHDM::uhdmconstant) {
+                auto ak682 = stripImplicitConv(*r682.as<CallExpression>().arguments()[0]).kind;
+                auto* ac682 = (const UHDM::constant*)(*dsf682->Tf_call_args())[0];
+                if ((ak682 == ExpressionKind::IntegerLiteral ||
+                     ak682 == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+                     ak682 == ExpressionKind::RealLiteral ||
+                     ak682 == ExpressionKind::StringLiteral) &&
+                    ac682->VpiSize() != -1 &&
+                    // § caOpDelayElabFolds682v — the elaborated mode lists a
+                    // folded copy where the delay is an operation (DL op_s:
+                    // golden's listed cell holds a constant; the base's
+                    // fresh cell is kept).  The default mode shares.
+                    !(elabUhdmView121 && caReducedOpDelay682v(r682.syntax) &&
+                      fixOn(682, "R11V682_OPDELAY_OFF")) &&
+                    lawOn(682, "R11U682_BITSLITSHARE_OFF")) {
+                    bitsLitShare682 = true;
+                    lawTrace(682, "§ caBitsLiteralShares682", prefix);
+                }
+            }
+        }
         // § bareLetReadIsName645 — a whole right side that is a port-less let
         // read without parentheses is a reference Surelog does not reduce:
         // the elaborated listing shares the definition's cell (golden l01,
@@ -61601,7 +61746,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         if (bareLetShare645)
             lawTrace(645, "§ bareLetReadIsName645", prefix + " elab share");
         const bool shareCell301 =
-            bareLetShare645 || bitsTpShare540 ||
+            bareLetShare645 || bitsTpShare540 || bitsLitShare682 ||
             (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 &&
@@ -67178,8 +67323,22 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // actual (bound in the deferred pass so no tail duplicate is minted).
         // § progKeepsContAssigns593 — writeCont_assign's stamp: a program's
         // assignment never reaches it (PR r09 against PB m_r09).
+        // § caRefDelayDefNoSysTs682 (r11u682, R11U682_REFDLYTS_OFF) — a cell
+        // whose delay is a REFERENCE (`assign #D w = $bits(8'h1);`) is cloned
+        // by writeCont_assign before anything else (UhdmWriter.cpp:2116-2130),
+        // so the stamp below lands on the elaborated clone only and the
+        // DEFINITION's call keeps no typespec: golden k49_child_delay_param
+        // and k53_signed_delay_param (no typespec under the definition's
+        // call) against k46_child_delay and k52_signed_delay (a literal
+        // delay, the shared definition cell stamped).
+        const bool refDly682 = !topView && ca->Delay() &&
+                               (ca->Delay()->UhdmType() == UHDM::uhdmref_obj ||
+                                caParenRefDelay682v(stripImplicitConv(ae.right()).syntax)) &&
+                               lawOn(682, "R11U682_REFDLYTS_OFF");
+        if (refDly682)
+            lawTrace(682, "§ caRefDelayDefNoSysTs682", prefix);
         if (rhs && rhs->UhdmType() == UHDM::uhdmsys_func_call && defInfo &&
-            !progCaNoReduce593()) {
+            !progCaNoReduce593() && !refDly682) {
             auto& rcs = stripImplicitConv(ae.right());
             if (rcs.kind == ExpressionKind::Call && rcs.as<CallExpression>().isSystemCall()) {
                 auto nm = rcs.as<CallExpression>().getSubroutineName();
@@ -67224,6 +67383,41 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         ((UHDM::expr*)rhs)->Typespec(rt);
                         pendingSysFuncTs.push_back(
                             {rt, defInfo->mod, &lsym9, qry9 || implNet9});
+                        // § bitsLitUnsizedCloneTsCopy682v (v11u682,
+                        // R11V682_UNSZTSCOPY_OFF) — the elaborated cell of a
+                        // kept `$bits` call over an UNSIZED constant is
+                        // writeCont_assign's DetectUnsizedConstant clone,
+                        // taken (clone_tree, ElaboratorContext) after the
+                        // stamp: every reference in the copy binds a copy
+                        // of its typespec parented at the reference.  Golden
+                        // in both modes: the call's `ref_typespec` binds a
+                        // `logic_typespec` whose parent is that reference,
+                        // and a signed literal's `int_typespec` is parented
+                        // at the constant's reference (grid
+                        // tools/probe/v11u682repro/cases DL nod/lit/two/
+                        // tworef/op _u, NW u/f, BL k01 k13 k34); in the
+                        // elaborated mode the listed cell (the elaborator's
+                        // copy of this one) binds the same copy, which keeps
+                        // this cell in golden's file.  A reference delay
+                        // clones before the stamp: no copy (DL ref_u).  The
+                        // definition's cell and a sized literal's shared
+                        // cell bind the left side's own typespec (DL nod_s).
+                        if (topView && nm == "$bits" &&
+                            !(ca->Delay() &&
+                              ca->Delay()->UhdmType() == UHDM::uhdmref_obj) &&
+                            !caParenRefDelay682v(rcs.syntax) &&
+                            rhsHasUnsized193(rhs) &&
+                            fixOn(682, "R11V682_UNSZTSCOPY_OFF")) {
+                            unszTsCopy682v().insert(rt);
+                            if (auto* as682 = ((UHDM::sys_func_call*)rhs)->Tf_call_args())
+                                for (auto* a682 : *as682)
+                                    if (a682 && a682->UhdmType() == UHDM::uhdmconstant)
+                                        if (auto* cr682 = ((UHDM::constant*)a682)->Typespec())
+                                            if (auto* ct682 = cr682->Actual_typespec();
+                                                ct682 && !ct682->VpiParent())
+                                                ct682->VpiParent(cr682);
+                            lawTrace(682, "§ bitsLitUnsizedCloneTsCopy682v", prefix);
+                        }
                     }
                 }
             }

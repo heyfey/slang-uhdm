@@ -159,6 +159,8 @@ namespace slang_uhdm {
 
 // § pkgRealConvAbstain619v (v11u619) — defined in src/TypeEmit.cpp.
 bool pkgInitRealConv619v(const slang::ast::ParameterSymbol& p);
+// § caOpDelayElabFolds682v (v11u682) — defined in src/ModuleEmit.cpp.
+bool caReducedOpDelay682v(const slang::syntax::SyntaxNode* n);
 // § wildCastReadIsImage659 (r11u659) — defined in src/ParamEmit.cpp: law
 // 526's binary image of a size cast over a literal with x / z / ? digits.
 bool unkBinCastImage659(const slang::ast::Expression& init,
@@ -59554,6 +59556,66 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // `$bits(abstractions.size())` in `uvm_compare_qda_string`.
                 if (a0.kind == ExpressionKind::Call)
                     bitsKeep = true;
+                // § bitsLiteralArgKeeps682 (r11u682, R11U682_BITSLIT_OFF) —
+                // AND SO DOES A LITERAL.  The same `compileBits` road as the
+                // call above: `getTypespec` has no arm that types a constant
+                // (a literal names no data type and no signal), so the
+                // definition compile mints the `sys_func_call` with the
+                // literal as its argument, and the elaborated cell keeps it
+                // too.  Measured on golden (grid BL,
+                // tests/probe/r11u682repro/cases/BL) over unsized 'h1, 'hz,
+                // 'hx, 'd5, 'b1, wide 'h1_0000_0000 / 'hz_0000_0000, sized
+                // 8'h1 / 40'h1, the fill '1, a decimal 5, a signed 'sh1, a
+                // string and a real, in a continuous assignment, an
+                // always_comb, an if and a case arm, a function and a task
+                // body, a parameter's definition value and the definition's
+                // port actual: golden keeps the call in every cell where ours
+                // folded it to the literal's width; a signal argument folds
+                // (k55_ctl_self against k09_ca_sized).  The ELABORATED port
+                // actual is reduced (NetlistElaboration recompiles it with
+                // Reduce::Yes) and golden folds it there (k28_port against
+                // k56_port_via_ca), as ours already did; so is the
+                // ELABORATED package listing (CompilePackage's Reduce::Yes
+                // pass: golden's topPackages function returns UINT:4 while
+                // its allPackages twin keeps the call, k43_pkg_func, and the
+                // same function imported and called, k48_import_func) and an
+                // out-of-block method definition (k54_pkg_class_ooblock); a
+                // method written
+                // in the CLASS body is CompileClass's and keeps the call
+                // (k47_pkg_class).  Abstentions (residues under
+                // tools/probe/r11u682repro/cases/BL): a cast `$bits(4'(1))`
+                // (r27_cast), the elaborated cell of a generate scope
+                // (k44_gen_if_sized), and the evaluator's values of a kept
+                // call (k31_lparam_unsized, k36_range, k42_port_unsized,
+                // k24_func, k25_operand).
+                {
+                    auto lk682 = stripImplicitConv(a0).kind;
+                    bool inClassSyn682 = false;
+                    for (const syntax::SyntaxNode* sp682 = expr.syntax; sp682;
+                         sp682 = sp682->parent)
+                        if (sp682->kind == syntax::SyntaxKind::ClassDeclaration) {
+                            inClassSyn682 = true;
+                            break;
+                        }
+                    if ((lk682 == ExpressionKind::IntegerLiteral ||
+                         lk682 == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+                         lk682 == ExpressionKind::RealLiteral ||
+                         lk682 == ExpressionKind::StringLiteral) &&
+                        !elabConnEmit21 &&
+                        !(curPkgEmitSym && pkgEmitTopView && !inClassSyn682) &&
+                        // § caOpDelayElabFolds682v (ModuleEmit.cpp) — the
+                        // elaborated mode's listed cell of an assignment
+                        // whose delay is an operation holds the folded
+                        // constant (golden DL op_s/op_u, DX litop/mul); its
+                        // definition cell keeps the call.
+                        !(elabUhdmView121 && contAssignView == 2 &&
+                          caReducedOpDelay682v(expr.syntax) &&
+                          fixOn(682, "R11V682_OPDELAY_OFF")) &&
+                        lawOn(682, "R11U682_BITSLIT_OFF")) {
+                        bitsKeep = true;
+                        lawTrace(682, "§ bitsLiteralArgKeeps682", std::string(name));
+                    }
+                }
                 // ...and so does an argument whose typespec Surelog's def
                 // compile either cannot find or cannot fully specify. Only the
                 // shapes `getTypespec` handles are judged here; anything else

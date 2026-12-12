@@ -4724,10 +4724,53 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                       tg517->kind == syntax::SyntaxKind::BitType ||
                                       tg517->kind == syntax::SyntaxKind::RegType))
                             d517 = &tg517->as<syntax::IntegerTypeSyntax>().dimensions;
+                        // § tdElemElabCopyGenScope682 (r11u682,
+                        // R11U682_TDELEMGEN_OFF) — the same elaborated clone
+                        // for a declaration inside a GENERATE block of the
+                        // typedef's module (a for-generate of one and of three
+                        // iterations, an if-generate, nested blocks): golden's
+                        // gen_scope variable binds a clone of the module
+                        // typedef with no Typedef_alias, no Instance and no
+                        // parent, one per iteration (NetlistElaboration
+                        // elaborates a generate block's signals through the
+                        // same elabSignal road), where ours minted the
+                        // definition's named alias clone, parented to the
+                        // variable.  Grid tests/probe/r11u682repro/cases/TG;
+                        // a block of a process keeps the alias clone (residue
+                        // tools/probe/r11u682repro/cases/TG/t28_block_plain).
+                        bool genIn682 = false;
+                        if (sc517 && declSymbol.getParentScope() != sc517 &&
+                            lawOn(682, "R11U682_TDELEMGEN_OFF")) {
+                            const Scope* p682 = declSymbol.getParentScope();
+                            while (p682 &&
+                                   (p682->asSymbol().kind == SymbolKind::GenerateBlock ||
+                                    p682->asSymbol().kind == SymbolKind::GenerateBlockArray)) {
+                                genIn682 = true;
+                                p682 = p682->asSymbol().getParentScope();
+                            }
+                            genIn682 = genIn682 && p682 == sc517;
+                            // § tdElemGenVarKeepsAlias682v (v11u682,
+                            // R11V682_VARQUAL_OFF) — a `var`-qualified
+                            // declaration keeps the definition's alias clone
+                            // parented at its element variable (golden
+                            // tools/probe/v11u682repro/cases/TV gen_var and
+                            // gen_var_init against gen_plain; at module scope
+                            // golden does the same, mod_var, where law 517's
+                            // base is an older cause).
+                            if (genIn682 && hasVarKeywordDecl(declSymbol) &&
+                                fixOn(682, "R11V682_VARQUAL_OFF")) {
+                                genIn682 = false;
+                                lawTrace(682, "§ tdElemGenVarKeepsAlias682v",
+                                         std::string(declSymbol.name));
+                            }
+                            if (genIn682)
+                                lawTrace(682, "§ tdElemElabCopyGenScope682",
+                                         std::string(declSymbol.name));
+                        }
                         if (sc517 && sc517->asSymbol().kind == SymbolKind::InstanceBody &&
                             sc517->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
                                 DefinitionKind::Module &&
-                            declSymbol.getParentScope() == sc517 && d517 &&
+                            (declSymbol.getParentScope() == sc517 || genIn682) && d517 &&
                             ta517.targetType.getType().kind != SymbolKind::TypeAlias) {
                             UHDM::typespec* cp517 = nullptr;
                             {

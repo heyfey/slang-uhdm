@@ -2489,4 +2489,15 @@ inline std::vector<UHDM::interface_inst*>*& pvNestedSink678() {
     return v;
 }
 
+// ===== v11u682 =====
+// § bitsLitUnsizedCloneTsCopy682v (ModuleEmit.cpp, the stamp of an
+// elaborated cell's kept `$bits` call; UhdmExporter.cpp, the drain of the
+// pending system-call typespecs): the stamped result references of the cells
+// writeCont_assign clones for an unsized constant.  The drain binds each to
+// a copy of the left side's typespec parented at the reference.
+inline std::set<const void*>& unszTsCopy682v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

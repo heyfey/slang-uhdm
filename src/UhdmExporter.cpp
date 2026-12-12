@@ -23651,8 +23651,24 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (!act && p.nullIfNoTs)
             continue;
         p.rt->Actual_typespec(act ? act : makeTypespec(*p.sym));
+        // § bitsLitUnsizedCloneTsCopy682v (v11u682, R11V682_UNSZTSCOPY_OFF;
+        // the stamp is in ModuleEmit.cpp) — the cell writeCont_assign clones
+        // for an unsized constant is clone_tree'd with the stamp already on
+        // it, so the clone's reference binds a COPY of the left side's
+        // typespec parented at the reference (golden, both modes:
+        // `logic_typespec ^ref_typespec`; in the elaborated mode the
+        // listed cell's reference binds the same copy, which keeps the
+        // per-instance cell in the file).
+        if (unszTsCopy682v().count(p.rt) && p.rt->Actual_typespec()) {
+            UHDM::ElaboratorContext ctx682(&s, false, /*muteErrors=*/true);
+            if (auto* c682 = (UHDM::typespec*)UHDM::clone_tree(p.rt->Actual_typespec(), &ctx682)) {
+                c682->VpiParent(p.rt);
+                p.rt->Actual_typespec(c682);
+            }
+        }
     }
     pendingSysFuncTs.clear();
+    unszTsCopy682v().clear();
 
     // Package-function return-value locals are normally drained from
     // emitTopPorts; a design with NO module never reaches that call and the
