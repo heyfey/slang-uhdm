@@ -44486,6 +44486,41 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
             t2 = &t2->getCanonicalType().as<PackedArrayType>().elementType;
         }
     }
+    // § pvPackedAggDimsFoldDefault696 (r11u696, R11U696_PVPKAGGDEFAULT_OFF) —
+    // a PORT view that folds at the interface's DEFAULT parameters
+    // (`ifaceDefaultScope`, an interface-array element view among them)
+    // folds the packed dimensions of a packed-aggregate-array member there
+    // too, as the TypeEmit range builder already does for a plain vector:
+    // golden tools/probe/r11u696repro/cases/T t8 (`flit_t [CH-1:0] flit`,
+    // `fi #(.CH(1)) r[2]` seen through `fi.receiver r[2]`) writes [1:0] in
+    // the element views, where ours kept the connected instance's [0:0];
+    // t9 (a named modport-qualified scalar port: no default fold) keeps the
+    // connected [0:0] in golden and ours.  Each written bound is bound in
+    // the default scope; a bound that does not fold there keeps its value.
+    if (ifaceDefaultScope && lawOn(696, "R11U696_PVPKAGGDEFAULT_OFF")) {
+        auto db696 = namedTypeDimBounds(declared->getTypeSyntax());
+        if ((int)db696.size() == arrDims) {
+            ASTContext dctx696(*ifaceDefaultScope, LookupLocation::max);
+            auto ev696 = [&](const syntax::ExpressionSyntax* e, int32_t& out) {
+                if (!e)
+                    return;
+                auto& be = Expression::bind(*e, dctx696);
+                if (be.bad())
+                    return;
+                if (auto cv = tryEval557(dctx696, be);
+                    cv && cv.isInteger() && !cv.integer().hasUnknown())
+                    if (auto v = cv.integer().as<int32_t>())
+                        out = *v;
+            };
+            for (int i = 0; i < arrDims; i++) {
+                auto before = arrRanges[i];
+                ev696(db696[i].first, arrRanges[i].left);
+                ev696(db696[i].second, arrRanges[i].right);
+                if (before.left != arrRanges[i].left || before.right != arrRanges[i].right)
+                    lawTrace(696, "§ pvPackedAggDimsFoldDefault696", fullName);
+            }
+        }
+    }
     auto* pav = s.MakePacked_array_var();
     // § arrElemPackedAggWrap523: the element reg carries no name and no
     // visibility (makeVar_ names only the array_var).

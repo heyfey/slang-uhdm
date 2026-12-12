@@ -1447,8 +1447,8 @@ iface_array_port,default,CMP_EQUAL,,,equal
 iface_array_port,testflags,CMP_EQUAL,,,equal
 iface_array_port_elem_count_deep,default,CMP_EQUAL,,,equal
 iface_array_port_elem_count_deep,testflags,CMP_EQUAL,,,equal
-iface_array_port_elem_member_elem_read,default,CMP_NOTEQUAL,decompile:,,
-iface_array_port_elem_member_elem_read,testflags,CMP_NOTEQUAL,decompile:,,
+iface_array_port_elem_member_elem_read,default,CMP_EQUAL,,,equal
+iface_array_port_elem_member_elem_read,testflags,CMP_EQUAL,,,equal
 iface_array_port_param_size,default,CMP_EQUAL,,,equal
 iface_array_port_param_size,testflags,CMP_EQUAL,,,equal
 iface_array_port_position,default,CMP_EQUAL,,,equal

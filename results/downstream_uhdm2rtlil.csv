@@ -723,7 +723,7 @@ iface_array_modport_drive,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_of_one_port_passthrough,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_port,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_port_elem_count_deep,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-iface_array_port_elem_member_elem_read,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,❌ Constant value mismatch — circuits are NOT equivalent for <work>/iface_array_port_elem_member_elem_read/equiv/iface_ar
+iface_array_port_elem_member_elem_read,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 iface_array_port_param_size,IDENTICAL,OK,OK,9,9,,
 iface_array_port_position,IDENTICAL,OK,OK,19,19,,
 iface_array_port_struct_param_count,SLANG_REJECT,,,,,,

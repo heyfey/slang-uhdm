@@ -12414,6 +12414,9 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     // child).  The array's first leaf element stands for it (every element
     // carries the same connection syntax).  Switch R11U309_CONNNETARR_OFF.
     static const bool on309cn = lawOn(309, "R11U309_CONNNETARR_OFF");
+    const size_t connNetAt696 = nets->size();  // § connNetSourceOrder696
+    // § connNetCompUnitOrder696v: the anchoring connection of each net.
+    std::map<UHDM::any*, SourceLocation> connLoc696v;
     for (auto& member : body.members()) {
         const InstanceSymbol* child309 = nullptr;
         if (member.kind == SymbolKind::Instance)
@@ -12545,6 +12548,7 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             noteLateBindNet119(n);
             ifaceConnNet[cs309] = n;
             info.nets[cs309] = n;
+            connLoc696v[n] = connectionExpr(*pc)->sourceRange.start();
             nets->push_back(n);
         }
     }
@@ -12602,7 +12606,63 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             setLoc(n, cexpr->sourceRange);
             noteLateBindNet119(n);  // § implicitNetNoFile119 (array twin)
             ifaceConnNet[actual] = n;
+            connLoc696v[n] = cexpr->sourceRange.start();
             nets->push_back(n);
+        }
+    }
+    // § connNetSourceOrder696 (r11u696, R11U696_CONNNETORDER_OFF) — the
+    // connection-site nets of the two loops above (a scalar interface
+    // actual, a whole interface-array actual) are minted by Surelog's
+    // parent implicit-net fallback while it compiles each instantiation's
+    // connection list, so they stand in SOURCE ORDER of the connection that
+    // anchors them: instantiation by instantiation, and within one in the
+    // WRITTEN order of its named connections, not the formal port order
+    // (golden tools/probe/r11u696repro N: n1 `.a(arr), .s(sc)` lists arr
+    // then sc, n2 `.s(sc), .a(arr)` sc then arr for the same child; n6 two
+    // scalar ports connected in reverse order; n3 an array connection of
+    // one child before a scalar one of a later child).  Ours wrote every
+    // scalar net before every array net, each in formal port order.  The
+    // nets are ordered by the span they are anchored at (the connection).
+    //
+    // § connNetCompUnitOrder696v (v11u696, R11V696_CONNNETCU_OFF) — "source
+    // order" is the order of the compilation unit, not the line and column
+    // of the anchoring connection: an instantiation written in an
+    // `include`d file stands where the file is included (golden
+    // tools/probe/v11u696repro/cases/M m06_include_inst: sc0, arr0 of the
+    // main file's u0, then sc1, arr1 of the included u1 at its line 1; a
+    // sort by line put the included nets first, further from golden than
+    // the base).  The nets are ordered by slang's compilation-unit order
+    // of their connections (includes and macro expansions flattened).
+    bool cuSorted696v = false;
+    if (lawOn(696, "R11U696_CONNNETORDER_OFF") && fixOn(696, "R11V696_CONNNETCU_OFF") &&
+        nets->size() > connNetAt696 + 1) {
+        bool allKnown = true;
+        for (size_t i = connNetAt696; i < nets->size(); i++)
+            if (!connLoc696v.count((*nets)[i]))
+                allKnown = false;
+        if (allKnown) {
+            auto* sm696 = comp.getSourceManager();
+            auto before = [&](UHDM::any* x, UHDM::any* y) {
+                auto r = sm696->isBeforeInCompilationUnit(connLoc696v[x], connLoc696v[y]);
+                return r.has_value() && *r;
+            };
+            if (!std::is_sorted(nets->begin() + connNetAt696, nets->end(), before)) {
+                std::stable_sort(nets->begin() + connNetAt696, nets->end(), before);
+                lawTrace(696, "§ connNetCompUnitOrder696v", prefix);
+            }
+            cuSorted696v = true;
+        }
+    }
+    if (!cuSorted696v && lawOn(696, "R11U696_CONNNETORDER_OFF") &&
+        nets->size() > connNetAt696 + 1) {
+        auto key696 = [](UHDM::any* n) {
+            return std::make_pair(n->VpiLineNo(), n->VpiColumnNo());
+        };
+        if (!std::is_sorted(nets->begin() + connNetAt696, nets->end(),
+                            [&](auto* x, auto* y) { return key696(x) < key696(y); })) {
+            std::stable_sort(nets->begin() + connNetAt696, nets->end(),
+                             [&](auto* x, auto* y) { return key696(x) < key696(y); });
+            lawTrace(696, "§ connNetSourceOrder696", prefix);
         }
     }
     // A class specialization argument written as a BARE IDENTIFIER
@@ -29195,11 +29255,33 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         continue;
                     std::string ename = std::string(portBase->name) + "[" +
                                         std::to_string(plo + (int32_t)i) + "]";
+                    // § pvArrElemIfacePortNestedView696 (r11u696,
+                    // R11U696_ARRELEMNESTED_OFF) — an interface-ARRAY port's
+                    // ELEMENT view is built by the same elab_interface_ as a
+                    // scalar port view, so § pvIfacePortNestedView678 holds
+                    // for it too: the element view lists the interface's
+                    // interface-typed header port, and the receiving module
+                    // lists that port's nested view right after EACH element
+                    // view (golden tools/probe/r11u696repro/cases/P: p4
+                    // `fi.rx a[2]` over `interface fi (types t)` lists a[0],
+                    // t, a[1], t, each element with its port `t`, against p2,
+                    // the same array port over an interface with no
+                    // interface-typed port: nothing).  Ours set the nested
+                    // sink for the scalar view only.
+                    std::vector<UHDM::interface_inst*> nested696;
+                    auto* savedSink696 = pvNestedSink678();
+                    // A PLAIN (no modport) array port abstains: golden builds
+                    // ONE view of the whole array there (cases/P p10, a
+                    // residue: ours builds element views on the base).
+                    if (lawOn(678, "R11U678_PVIFACEPORT_OFF") &&
+                        lawOn(696, "R11U696_ARRELEMNESTED_OFF") && !ip.modport.empty())
+                        pvNestedSink678() = &nested696;
                     auto* ei = emitInterfaceInstance(
                         e->as<InstanceSymbol>(),
                         prefix + "." + ename, m, &topNets, &instRefs,
                         /*portView=*/&inst,
                         /*connModport=*/std::string(ip.modport));
+                    pvNestedSink678() = savedSink696;
                     ei->VpiName(ename);
                     // § ifaceArrPortElemViewNamedByArray200 (r11u200, SVSwitch's
                     // N1011 family) — Surelog builds an interface-ARRAY port's
@@ -29343,6 +29425,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                           fixOn(610, "R11V610_GENERIC_OFF")))
                         ifaceArrPortElemView610()[portBase] = ei;
                     portIfaces->push_back(ei);
+                    for (auto* nv696 : nested696)
+                        if (nv696) {
+                            portIfaces->push_back(nv696);
+                            lawTrace(696, "§ pvArrElemIfacePortNestedView696",
+                                     prefix + "." + ename);
+                        }
                     insts->push_back(ei);
                 }
                 // The interface_array wrapper (name=port, fullname=path.port).
@@ -73950,6 +74038,13 @@ const Scope* UhdmExporter::ifacePortViewFoldScope(const DefinitionSymbol& def,
         dit0 = ifaceDefaultInst
                    .emplace(&def, &InstanceSymbol::createDefault(comp, def))
                    .first;
+    // § pvTdThroughPortFoldsDefault696 — the default instance of an
+    // interface typed through its own interface port resolves that port's
+    // connection on its first lookup, which reads the instance's parent
+    // scope: give it the root (the port reads unconnected).
+    if (!dit0->second->getParentScope() && ifaceTdThroughPort402(comp, def) &&
+        lawOn(696, "R11U696_PVTDTHROUGH_OFF"))
+        const_cast<InstanceSymbol*>(dit0->second)->setParent(comp.getRoot());
     const InstanceSymbol* base = dit0->second;
     if (!recv)
         return &base->body;
@@ -74003,6 +74098,8 @@ const Scope* UhdmExporter::ifacePortViewFoldScope(const DefinitionSymbol& def,
         it0 = ifaceRecvSubstInst
                   .emplace(key, &InstanceSymbol::createDefault(comp, def, node))
                   .first;
+        if (ifaceTdThroughPort402(comp, def) && lawOn(696, "R11U696_PVTDTHROUGH_OFF"))
+            const_cast<InstanceSymbol*>(it0->second)->setParent(comp.getRoot());
     }
     return &it0->second->body;
 }
@@ -75899,8 +75996,24 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // § uninstIfaceTdThroughPortSkip402 — an interface typed through its own
     // interface port has no default scope to fold at (it cannot be built
     // unconnected): its port view keeps the connected instance's values.
+    // § pvTdThroughPortFoldsDefault696 (r11u696, R11U696_PVTDTHROUGH_OFF) —
+    // golden folds such a port view at the DEFAULT like any other: the
+    // fresh elab_interface_ copy is handed no value of the connected instance
+    // whatever the interface's typedefs read (golden
+    // tools/probe/r11u696repro/cases/T t7: `fi #(.CH(1)) r[2](t)` over
+    // `interface fi #(CH = 2) (types t); typedef t.flit_t flit_t;` writes CH
+    // 2 and `flit` [1:0] in the element views of `vc_mux dut`, as p2 does
+    // for the same interface with no typedef through the port; the 600
+    // residue pv21, a scalar port view, alike).  § uninstIfaceTdThroughPortSkip402
+    // skipped the fold only because slang's default instance of such an
+    // interface dereferenced its missing parent; ifacePortViewFoldScope now
+    // gives that instance the root as its parent (an unconnected port, no
+    // crash).
+    const bool tdFold696 = lawOn(696, "R11U696_PVTDTHROUGH_OFF");
     const bool tdThrough402 = portView && lawOn(402, "R11U402_UNINSTIFTD_OFF") &&
-                              ifaceTdThroughPort402(comp, def);
+                              ifaceTdThroughPort402(comp, def) && !tdFold696;
+    if (portView && tdFold696 && ifaceTdThroughPort402(comp, def))
+        lawTrace(696, "§ pvTdThroughPortFoldsDefault696", prefix);
     if (tdThrough402)
         lawTrace(402, "uninstIfaceTdThroughPortSkip402", "portview " + std::string(def.name));
     // § pvMultiParamFoldsDefault600 (r11u600) — the MULTI-parameterized and

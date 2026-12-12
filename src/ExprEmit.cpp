@@ -62205,11 +62205,59 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 lb2 == std::string::npos ? cn : cn.substr(0, lb2);
                             dottedSoFar2 += (ci == 0 ? cbase : "." + cbase);
                             std::string cidx;
-                            if (inGenScopeProc && lb2 != std::string::npos &&
+                            // § hpIdentIdxElemBitSel696 (r11u696,
+                            // R11U696_HPIDENTIDXBITSEL_OFF) — a NON-TRAILING
+                            // component indexed by a bare IDENTIFIER (a
+                            // genvar, a parameter: `r[i].flit[0]`,
+                            // `r[P].flit[0]`) is a bit_select in golden in
+                            // EVERY context, not only in a gen-scope process:
+                            // the hier_path element loop
+                            // (CompileExpression.cpp, compileComplexFuncCall's
+                            // Bit_select arm) builds `name[index]` as a
+                            // bit_select named by the base, full name
+                            // `base[idx]`, spanning the base token, its index
+                            // a ref_obj named by the scope (golden
+                            // tools/probe/r11u696repro A: a gen-for
+                            // always_comb of a definition, a gen-for
+                            // continuous assignment, a parameter index outside
+                            // any generate block, an interface-port array and
+                            // an interface-instance array).  A LITERAL index
+                            // is § hpLitIdxElemBitSel518's; an expression
+                            // index (`r[i+0]`) abstains (golden writes the
+                            // bit_select with an operation index: residue
+                            // A/b3).
+                            static const bool on696hb =
+                                lawOn(696, "R11U696_HPIDENTIDXBITSEL_OFF");
+                            // § hpIdxSpace696v (v11u696, R11V696_HPIDXSPACE_OFF)
+                            // — the component is raw text: `r [P]` left the
+                            // base `r ` (a bit_select named `r `, full name
+                            // `r [P]`) and `r[ P ]` an index ` P ` that is not
+                            // an identifier (the law abstained).  Golden
+                            // writes the bit_select `r` (full name `r[P]`)
+                            // with the index ref_obj `P` at the token in both
+                            // spellings (tools/probe/v11u696repro/cases/H
+                            // h09_spaced_idx against h04): white space
+                            // around the base and the index is not part of
+                            // either name.
+                            static const bool onV696sp =
+                                lawFixOn(696, "R11V696_HPIDXSPACE_OFF");
+                            size_t ixLead696 = 0;
+                            if ((inGenScopeProc || on696hb) && lb2 != std::string::npos &&
                                 cn.back() == ']' &&
                                 cn.find('[', lb2 + 1) == std::string::npos) {
                                 std::string ix = cn.substr(lb2 + 1,
                                                            cn.size() - lb2 - 2);
+                                if (onV696sp) {
+                                    auto isSp = [](char c) {
+                                        return c == ' ' || c == '\t' || c == '\n' ||
+                                               c == '\r' || c == '\f' || c == '\v';
+                                    };
+                                    while (ixLead696 < ix.size() && isSp(ix[ixLead696]))
+                                        ixLead696++;
+                                    ix = ix.substr(ixLead696);
+                                    while (!ix.empty() && isSp(ix.back()))
+                                        ix.pop_back();
+                                }
                                 auto isIdS = [](char c) {
                                     return (c >= 'a' && c <= 'z') ||
                                            (c >= 'A' && c <= 'Z') || c == '_';
@@ -62220,6 +62268,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         simple = false;
                                 if (simple)
                                     cidx = ix;
+                                if (simple && onV696sp) {
+                                    size_t cbt = cbase.size();
+                                    while (cbt > 0 && (cbase[cbt - 1] == ' ' ||
+                                                       cbase[cbt - 1] == '\t' ||
+                                                       cbase[cbt - 1] == '\n' ||
+                                                       cbase[cbt - 1] == '\r'))
+                                        cbt--;
+                                    if (cbt > 0 && cbt < cbase.size()) {
+                                        dottedSoFar2.resize(dottedSoFar2.size() -
+                                                            (cbase.size() - cbt));
+                                        cbase.resize(cbt);
+                                    }
+                                    if (cbt < cn.substr(0, lb2).size() || ixLead696 ||
+                                        cn.size() - lb2 - 2 != ix.size() + ixLead696)
+                                        lawTrace(696, "§ hpIdxSpace696v", cn);
+                                }
+                                if (simple && !inGenScopeProc)
+                                    lawTrace(696, "§ hpIdentIdxElemBitSel696",
+                                             prefix + " " + cn);
                             }
                             if (!cidx.empty()) {
                                 dottedSoFar2 += "[" + cidx + "]";
@@ -62234,7 +62301,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 ir3->VpiName(cidx);
                                 ir3->VpiFullName(prefix + "." + cidx);
                                 ir3->VpiParent(hp);
-                                size_t io3 = co + lb2 + 1;
+                                size_t io3 = co + lb2 + 1 + ixLead696;
                                 setLoc(ir3, SourceRange(exprStart + io3,
                                                         exprStart + io3 +
                                                             cidx.size()));
