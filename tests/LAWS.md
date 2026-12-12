@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4455. Cases in the gate: 52043, tied to one law 50782, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3756;
+Laws with a commit on this branch: 3763;
 laws with cases in the gate: 3323.
 
 ## 1. Laws
@@ -1449,7 +1449,7 @@ laws with cases in the gate: 3323.
 - cases in the evidence (tools/probe/): v11u663repro/cases/C/c03_three_twice_bare/dut.sv v11u663repro/cases/C/c04_gen3/dut.sv v11u663repro/cases/C/c05_inner_in_gen3/dut.sv v11u663repro/cases/C/c08_mid_logic/dut.sv v11u663repro/cases/C/c10_positional_pat/dut.sv v11u663repro/cases/C/c11_repl_member/dut.sv v11u663repro/cases/C/c12_mid_localparam/dut.sv v11u663repro/cases/C/c15_unused_localparam/dut.sv v11u663repro/cases/C/c19_two_bare/dut.sv v11u663repro/cases/C/h08_three_levels_pattern_then_bit_read/dut.sv v11u663repro/cases/C/h11_chain_through_top_bit_parameter/dut.sv v11u663repro/cases/C/h13_chain_mid_default_is_struct_param/dut.sv v11u663repro/cases/G/g_dcat_none/dut.sv? v11u663repro/cases/G/g_dexpr_none/dut.sv? v11u663repro/cases/G/g_dexpr_opat/dut.sv? v11u663repro/cases/G/g_dsz_obare/dut.sv? v11u663repro/cases/G/g_dsz_ocat/dut.sv? v11u663repro/cases/G/g_dsz_oloc/dut.sv? v11u663repro/cases/G/g_dsz_omem/dut.sv? v11u663repro/cases/G/g_dsz_oop/dut.sv? v11u663repro/cases/G/g_dsz_opar/dut.sv v11u663repro/cases/G/g_dsz_oqual/dut.sv? v11u663repro/cases/G/lb_cast/dut.sv? v11u663repro/cases/G/lb_dref/dut.sv? v11u663repro/cases/G/lb_dsys/dut.sv? v11u663repro/cases/G/lb_patop/dut.sv? v11u663repro/cases/G/lb_posarr/dut.sv? v11u663repro/cases/G/lb_pstructlit/dut.sv? v11u663repro/cases/G/lb_tern/dut.sv? v11u663repro/cases/G/lb_typed/dut.sv? v11u663repro/cases/R/r_a_idx/dut.sv? v11u663repro/cases/R/r_a_member/dut.sv? v11u663repro/cases/R/r_f_bit1/dut.sv? v11u663repro/cases/R/r_f_td/dut.sv? v11u663repro/cases/R/r_f_untyped/dut.sv? v11u663repro/cases/R/r_s_enum/dut.sv? v11u663repro/cases/R/r_s_three/dut.sv? v11u663repro/cases/R/r_v_lparam/dut.sv? v11u663repro/cases/R/r_v_repl/dut.sv? v11u663repro/cases/R/r_v_repl_bitsel/dut.sv? v11u663repro/cases/R/r_v_repl_int/dut.sv? v11u663repro/cases/R/r_v_sgndec/dut.sv? v11u663repro/cases/R/r_v_sysf/dut.sv? v11u663repro/landing/g01_bit_default_loop8/dut.sv? v11u663repro/landing/g02_logic_unsized_default/dut.sv? v11u663repro/landing/g03_literal_overrides_two_and_default/dut.sv? v11u663repro/landing/g04_override_by_parameter_localparam_expression/dut.sv? v11u663repro/landing/g05_override_by_package_parameter/dut.sv? v11u663repro/landing/g06_localparams_module_and_block/dut.sv? v11u663repro/landing/g07_generate_if_and_case_literal_index/dut.sv? v11u663repro/landing/g08_nested_loops_two_dimensions/dut.sv? v11u663repro/landing/g09_index_expressions/dut.sv? v11u663repro/landing/g10_operand_ternary_concat/dut.sv? v11u663repro/landing/g11_block_variable_and_net/dut.sv? v11u663repro/landing/g12_signed_and_ascending/dut.sv? v11u663repro/landing/g13_typedef_parameter_type/dut.sv? v11u663repro/landing/g14_child_in_generate_and_loop3/dut.sv? v11u663repro/landing/g15_procedural_in_generate/dut.sv? v11u663repro/landing/g16_net_initializer_in_generate/dut.sv? v11u663repro/landing/g17_loop_of_one_two_three/dut.sv? v11u663repro/landing/h01_replication_member_twice_loop3/dut.sv? v11u663repro/landing/h02_unsized_default_and_override_loop3/dut.sv? v11u663repro/landing/h03_with_anonymous_enum_in_generate/dut.sv? v11u663repro/landing/h04_bits_of_package_typedef_range/dut.sv? v11u663repro/landing/h05_xz_digits_and_wide/dut.sv? v11u663repro/landing/h06_nested_if_in_for_block_localparam_index/dut.sv? v11u663repro/landing/h07_unit_struct_module_parameter_pattern/dut.sv? v11u663repro/landing/h08_three_levels_pattern_then_bit_read/dut.sv v11u663repro/landing/h09_interface_generate_bit_select/dut.sv? v11u663repro/landing/h10_struct_with_enum_member_pattern/dut.sv? v11u663repro/landing/h11_chain_through_top_bit_parameter/dut.sv v11u663repro/landing/h12_chain_mid_override_no_bit_read/dut.sv v11u663repro/landing/h13_chain_mid_default_is_struct_param/dut.sv v11u663repro/landing/h14_chain_four_levels_twice/dut.sv v11u663repro/landing/j01_two_params_one_pattern_and_leaf_localparam_read/dut.sv? v11u663repro/landing/j02_middle_instance_in_generate_if_and_for/dut.sv? v11u663repro/landing/j03_leaf_instance_array/dut.sv? v11u663repro/landing/j04_middle_passes_expressions/dut.sv? v11u663repro/landing/j05_two_struct_params_and_default_instance/dut.sv? v11u663repro/landing/j06_logic_leaf_under_bit_middle_and_reverse/dut.sv? v11u663repro/landing/j07_ascending_leaf_descending_middle_and_reverse/dut.sv? v11u663repro/landing/j08_middle_two_leaves_and_unsized_sibling/dut.sv? v11u663repro/landing/j09_interface_at_the_end_of_the_chain/dut.sv? v11u663repro/landing/j10_five_levels/dut.sv? v11u663repro/landing/j11_direct_instance_array/dut.sv? v11u663repro/landing/j12_literal_instance_array_control/dut.sv? v11u663repro/landing/j13_direct_instance_array_of_three_in_mid_twice/dut.sv? v11u663repro/landing/r01_bit_descending_keyed/dut.sv? v11u663repro/landing/r02_bit_ascending/dut.sv? v11u663repro/landing/r03_logic_and_reg_formals/dut.sv? v11u663repro/landing/r04_reordered_default_unsized/dut.sv? v11u663repro/landing/r05_nested_struct_sixteen_bits/dut.sv? v11u663repro/landing/r06_twice_loop3_genif/dut.sv? v11u663repro/landing/r07_bare_and_qualified_after_import/dut.sv? v11u663repro/landing/r08_positional_override/dut.sv? v11u663repro/landing/r09_module_localparam_struct/dut.sv? v11u663repro/landing/r10_two_dimensions_signed_typedef/dut.sv? v11u663repro/landing/r11_wider_formal_than_struct/dut.sv? v11u663repro/landing/r12_pattern_override_and_bit_read_in_loop/dut.sv?
 
 ### `bitRangeOvPatParamMember684`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: r11u684repro (verified by v11u684repro)
 - switches: R11U684_IMPDEFAULTPARENT_OFF R11U684_OVPATPARAMMEMBER_OFF R11U684_PATMEMBERCLONE_OFF
 - source: src/ParamEmit.cpp(2)
@@ -14196,7 +14196,7 @@ laws with cases in the gate: 3323.
 - also mentioned by: r11u209repro r11u212repro r11u217verify r11u220repro v11u209repro
 
 ### `genCtlMemberNameless684v`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: - (verified by v11u684repro)
 - switches: R11V684_CLONENOTS_OFF R11V684_GENCTLNAMELESS_OFF
 - source: src/ParamEmit.cpp(5)
@@ -18013,7 +18013,7 @@ laws with cases in the gate: 3323.
 - also mentioned by: r11u114repro
 
 ### `impCopyDefaultValueParent684`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: r11u684repro (verified by v11u684repro)
 - switches: R11U684_IMPDEFAULTPARENT_OFF R11U684_IMPMEMBERCLONE_OFF R11U684_OVPATPARAMMEMBER_OFF R11U684_PATMEMBERCLONE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -18030,7 +18030,7 @@ laws with cases in the gate: 3323.
 - cases in the evidence (tools/probe/): r11u285repro/cases/H/h02_nested/dut.sv r11u285repro/cases/H/h03_sel/dut.sv r11u285repro/cases/H/h05_twoimp/dut.sv v11u285repro/cases/VH/vh02_partsel_last/dut.sv v11u285repro/cases/VH/vh03_in_call/dut.sv v11u285repro/cases/VH/vh04_concat/dut.sv v11u285repro/cases/VH/vh05_qual_root/dut.sv v11u285repro/cases/VH/vh06_three_level/dut.sv v11u285repro/cases/VH/vh07_packed_member/dut.sv v11u285repro/cases/VH/vh09_module_import/dut.sv v11u285repro/cases/VH/vh10_param_root/dut.sv v11u285repro/cases/VH/vh11_op_only/dut.sv v11u285repro/cases/VH/vh12_param_only/dut.sv
 
 ### `impCopyMemberParamClone684`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: r11u684repro (verified by v11u684repro)
 - switches: R11U684_IMPDEFAULTPARENT_OFF R11U684_IMPMEMBERCLONE_OFF R11U684_PATFLATMEMBERTS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -27036,7 +27036,7 @@ laws with cases in the gate: 3323.
 - cases in the evidence (tools/probe/): r11u114repro/grid/f1/a01/dut.sv r11u114repro/grid/f1/a16/dut.sv r11u114repro/grid/f1/a26/dut.sv r11u114repro/grid/f1/a27/dut.sv r11u114repro/grid/f1/a30/dut.sv v11u114repro/grid/set1/d02/dut.sv? v11u114repro/grid/set1/d03/dut.sv? v11u114repro/grid/set1/d04/dut.sv? v11u114repro/grid/set1/d05/dut.sv? v11u114repro/grid/set1/d06/dut.sv? v11u114repro/grid/set1/d07/dut.sv? v11u114repro/grid/set1/d08/dut.sv? v11u114repro/grid/set1/d09/dut.sv? v11u114repro/grid/set1/d10/dut.sv? v11u114repro/grid/set1/d12/dut.sv? v11u114repro/grid/set1/d14/dut.sv? v11u114repro/grid/set1/d17/dut.sv? v11u114repro/grid/set1/e02/dut.sv? v11u114repro/grid/set1/e07/dut.sv? v11u114repro/grid/set1/e08/dut.sv? v11u114repro/grid/set1/e11/dut.sv? v11u114repro/grid/set1/g01/dut.sv? v11u114repro/grid/set1/g02/dut.sv? v11u114repro/grid/set1/g03/dut.sv? v11u114repro/grid/set1/g04/dut.sv? v11u114repro/grid/set1/g05/dut.sv? v11u114repro/grid/set1/g06/dut.sv? v11u114repro/grid/set1/g07/dut.sv? v11u114repro/grid/set1/g08/dut.sv? v11u114repro/grid/set1/g09/dut.sv? v11u114repro/grid/set1/g10/dut.sv? v11u114repro/grid/set1/g14/dut.sv? v11u114repro/grid/set1/g15/dut.sv? v11u114repro/grid/set1/g16/dut.sv? v11u114repro/grid/set1/g17/dut.sv? v11u114repro/grid/set1/g18/dut.sv? v11u114repro/grid/set1/g19/dut.sv? v11u114repro/grid/set1/g20/dut.sv? v11u114repro/grid/set1/g23/dut.sv? v11u114repro/grid/set1/g24/dut.sv? v11u114repro/grid/set1/h02/dut.sv? v11u114repro/grid/set1/h05/dut.sv? v11u114repro/grid/set1/h06/dut.sv? v11u114repro/grid/set1/h07/dut.sv? v11u114repro/grid/set1/h08/dut.sv? v11u114repro/grid/set1/h09/dut.sv? v11u114repro/grid/set1/q07/dut.sv? v11u114repro/grid/set1/q08/dut.sv? v11u114repro/grid/set1/q10/dut.sv? v11u114repro/grid/set1/q15/dut.sv? v11u114repro/grid/set1/q17/dut.sv? v11u114repro/grid/set2/k01/dut.sv? v11u114repro/grid/set2/k02/dut.sv? v11u114repro/grid/set2/k03/dut.sv? v11u114repro/grid/set2/k04/dut.sv? v11u114repro/grid/set2/k05/dut.sv? v11u114repro/grid/set2/k06/dut.sv? v11u114repro/grid/set2/k07/dut.sv? v11u114repro/grid/set2/k08/dut.sv? v11u114repro/grid/set2/k09/dut.sv? v11u114repro/grid/set2/m01/dut.sv? v11u114repro/grid/set2/m03/dut.sv? v11u114repro/grid/set2/m04/dut.sv? v11u114repro/grid/set2/m05/dut.sv? v11u114repro/grid/set2/m06/dut.sv? v11u114repro/grid/set2/n01/dut.sv? v11u114repro/grid/set2/n03/dut.sv? v11u114repro/grid/set3/k10/dut.sv? v11u114repro/grid/set3/k11/dut.sv? v11u114repro/grid/set3/p01/dut.sv? v11u114repro/grid/set4/g26/dut.sv? v11u114repro/grid/set4/g27/dut.sv?
 
 ### `pkgPatCloneRhsNoTs684v`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: - (verified by v11u684repro)
 - switches: R11V684_CLONENOTS_OFF R11V684_GENCTLNAMELESS_OFF
 - source: src/ExprEmit.cpp(1)
@@ -27052,7 +27052,7 @@ laws with cases in the gate: 3323.
 - cases in the evidence (tools/probe/): none
 
 ### `pkgPatFlatMemberParamTs684`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: r11u684repro (verified by v11u684repro)
 - switches: R11U684_IMPDEFAULTPARENT_OFF R11U684_IMPMEMBERCLONE_OFF R11U684_OVPATPARAMMEMBER_OFF R11U684_PATFLATMEMBERTS_OFF R11U684_PATMEMBERCLONE_OFF
 - source: src/ParamEmit.cpp(3) src/UhdmExporter.cpp(1)
@@ -27104,7 +27104,7 @@ laws with cases in the gate: 3323.
 - also mentioned by: r11u170verify
 
 ### `pkgPatMemberParamClone684`
-- commits: none on this branch
+- commits: 959cc5544
 - pass: r11u684repro (verified by v11u684repro)
 - switches: R11U684_PATMEMBERCLONE_OFF
 - source: src/ExprEmit.cpp(3) src/UhdmExporter.cpp(1)
