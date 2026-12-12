@@ -56058,6 +56058,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                                 si.argTs[argIdx].first;
                                     }
                                 }
+                                // § pkgParamArgRebindTop688 (r11u688,
+                                // uhdm2rtlil func_unpacked_table_arg_bit_accum
+                                // `aes_mvm(d, A2X)`) — a PACKAGE parameter
+                                // written BARE (wildcard or explicit import)
+                                // as the actual of a call that is a
+                                // continuous assignment's whole right side:
+                                // evalFunc's argument binding writes the
+                                // formal's typespec through the reference to
+                                // the object it binds, the ELABORATED
+                                // package's parameter (UHDM templates/
+                                // ExprEval.cpp:8464-8470), when the reduce
+                                // did not substitute a constant for it
+                                // (golden: the elaborated param_assign's Rhs
+                                // is an operation, an unpacked pattern or a
+                                // multi-dimensional concatenation; a value
+                                // folded to a constant, P p18 p19, is
+                                // substituted and nothing is rebound).  A
+                                // qualified `pk::T` (P p08), a call under an
+                                // operator (p06) and a procedural call (p05)
+                                // leave it.  Recorded here, applied in
+                                // UhdmExporter::exportDesign.  Grid
+                                // tests/probe/r11u688repro/cases/P.  Switch
+                                // R11U688_PKGPARAMREBIND_OFF.
+                                if (isFunc && !currentTf && !inProcessEmit &&
+                                    !inGenScopeProc && !defGenProcessEmit &&
+                                    sk == SymbolKind::Parameter && parent &&
+                                    parent->UhdmType() == UHDM::uhdmcont_assign &&
+                                    lawOn(688, "R11U688_PKGPARAMREBIND_OFF")) {
+                                    auto& psym688 =
+                                        baseArg.as<NamedValueExpression>().symbol;
+                                    auto* psc688 = psym688.getParentScope();
+                                    // § pkgParamArgSameScopeFunc688v (v11u688)
+                                    // — golden rebinds only when the called
+                                    // function is declared in the PARAMETER's
+                                    // own package: the function in another
+                                    // package (tools/probe/v11u688repro A a01,
+                                    // a07: `pp::T` passed to `fp::f`) or in the
+                                    // module (a02, `loc(d, T)`) leaves the
+                                    // elaborated parameter's own typespec
+                                    // (pair a05 / a01: only where `f` is
+                                    // declared differs).  Switch
+                                    // R11V688_SAMEPKG_OFF.
+                                    const bool samePkg688v =
+                                        !fixOn(688, "R11V688_SAMEPKG_OFF") ||
+                                        sub.getParentScope() == psc688;
+                                    if (psc688 && samePkg688v &&
+                                        psc688->asSymbol().kind == SymbolKind::Package &&
+                                        rawText(baseArg.sourceRange).find("::") ==
+                                            std::string::npos &&
+                                        argIdx < si.argTs.size()) {
+                                        UHDM::typespec* ts688 = si.argTs[argIdx].first;
+                                        if (siTf && siTf->Io_decls() &&
+                                            argIdx < siTf->Io_decls()->size())
+                                            if (auto* rt688 =
+                                                    (*siTf->Io_decls())[argIdx]->Typespec())
+                                                if (auto* at688 = rt688->Actual_typespec())
+                                                    ts688 = at688;
+                                        if (ts688)
+                                            pkgParamArgRebind688().push_back(
+                                                {(const void*)&psym688, ts688});
+                                    }
+                                }
                                 // § nestedParamActualTs6 — ...and in the ELAB
                                 // view the same binding writes through to
                                 // whatever the reference RESOLVES to, but ONLY

@@ -6460,6 +6460,9 @@ static std::set<std::pair<const void*, std::string>>& listed656() {
     return s;
 }
 
+// § impPatFirstReadRefKeeps688 reads § importNestedPatTs530's references
+// (defined with that law below).
+static std::set<const UHDM::ref_typespec*>& refs530();
 // § impPatCopyFirstListingUnparented215 (r11u215; pass 210's residue R1:
 // ibex_tracer d/t's last 13 records, map 13 routes; grid
 // tools/probe/r11u215repro/cases/I) — in an ELABORATED module instance's
@@ -6872,6 +6875,25 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
             if (first && rt->VpiParent() && refs656().count(rt)) {
                 // § noSubstImportReadTs656: the read copy keeps its parent
                 lawTrace(656, "§ noSubstImportReadTs656", "keep parent " + where + " " + std::string(p->VpiName()));
+            }
+            // § impPatFirstReadRefKeeps688 (r11u688, Surelog
+            // AssignmentPatternInAssignmentPattern, probe r11u530repro IM
+            // im05 im06) — the first listing's copy of a package pattern
+            // parameter the instance's own source reads, typed by
+            // § importNestedPatTs530 / § importBailPatTs530's reference
+            // (attachDeclParamTypespec's, parented at the operation and named
+            // by the instance): golden keeps it so (`ref_typespec (work@top)`,
+            // `(work@top.u1)` one instance down), the unparenting below does
+            // not apply.  A pattern law 530 does not type (q07, a flat
+            // member list of plain values) keeps it; an unread one (q11) is
+            // left (grid tests/probe/r11u688repro/cases/Q).  Switch
+            // R11U688_READREFKEEPS_OFF.
+            else if (first && rt->VpiParent() && refs530().count(rt) &&
+                     lawOn(688, "R11U688_READREFKEEPS_OFF")) {
+                if (rt->VpiFullName().empty())
+                    rt->VpiFullName(where);
+                lawTrace(688, "§ impPatFirstReadRefKeeps688",
+                         where + " " + std::string(p->VpiName()));
             }
             else if (first && rt->VpiParent()) {
                 rt->VpiParent(nullptr);

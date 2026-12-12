@@ -2538,4 +2538,19 @@ inline std::set<const UHDM::BaseClass*>& castSiteCopy685v() {
     return s;
 }
 
+// ---- pass 688 ----
+// § pkgParamArgRebindTop688 (ExprEmit.cpp records, UhdmExporter.cpp
+// exportDesign applies): a bare package-parameter actual of a call that is a
+// continuous assignment's whole right side, with the formal typespec its
+// stamp binds: the parameter symbol (an opaque key into pkgParamObjTop) and
+// the formal's typespec.
+struct PkgParamArgRebind688 {
+    const void* sym;
+    UHDM::typespec* ts;
+};
+inline std::vector<PkgParamArgRebind688>& pkgParamArgRebind688() {
+    static std::vector<PkgParamArgRebind688> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

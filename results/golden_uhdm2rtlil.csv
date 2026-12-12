@@ -1079,8 +1079,8 @@ func_unbound_module_param_ref,default,CMP_EQUAL,,,equal
 func_unbound_module_param_ref,testflags,CMP_EQUAL,,,equal
 func_unpacked_local_elem_partsel,default,CMP_EQUAL,,,equal
 func_unpacked_local_elem_partsel,testflags,CMP_EQUAL,,,equal
-func_unpacked_table_arg_bit_accum,default,CMP_NOTEQUAL,decompile:,,
-func_unpacked_table_arg_bit_accum,testflags,CMP_NOTEQUAL,decompile:,,
+func_unpacked_table_arg_bit_accum,default,CMP_EQUAL,,,equal
+func_unpacked_table_arg_bit_accum,testflags,CMP_EQUAL,,,equal
 func_unpacked_table_param,default,CMP_NOTEQUAL,decompile:,,
 func_unpacked_table_param,testflags,CMP_NOTEQUAL,decompile:,,
 func_unused_local_undriven,default,CMP_EQUAL,,,equal
@@ -1865,8 +1865,8 @@ lrm_operators_signed,default,CMP_EQUAL,,,equal
 lrm_operators_signed,testflags,CMP_EQUAL,,,equal
 lrm_operators_unsigned,default,CMP_EQUAL,,,equal
 lrm_operators_unsigned,testflags,CMP_EQUAL,,,equal
-lrm_package_export,default,STRICT_NOTEQUAL,differ:name(1),,differ:name(1)
-lrm_package_export,testflags,STRICT_NOTEQUAL,differ:name(1),,differ:name(1)
+lrm_package_export,default,CMP_EQUAL,,,equal
+lrm_package_export,testflags,CMP_EQUAL,,,equal
 lrm_param_override_positional,default,CMP_EQUAL,,,equal
 lrm_param_override_positional,testflags,CMP_EQUAL,,,equal
 lrm_parameter_signed,default,CMP_EQUAL,,,equal

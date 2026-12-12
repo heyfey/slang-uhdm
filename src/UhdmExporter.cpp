@@ -28773,6 +28773,28 @@ UHDM::design* UhdmExporter::exportDesign() {
                       [](const UHDM::any* a, const UHDM::any* b) {
                           return a->UhdmId() < b->UhdmId();
                       });
+            // § exportCloneCallArgOwnFormal688 (r11u688, uhdm2rtlil
+            // lrm_package_export `inc(a)`) — a call bound to a package's
+            // import clone of a subroutine (`top_pkg::inc` of `base_pkg::inc`,
+            // reached through an `export` and a wildcard import or a
+            // qualified `top_pkg::inc(a)`): golden's argument holds
+            // the CALLEE's own formal copy, its alias the clone's bare
+            // `nib_t`, where ours kept the home listing's formal copy at the
+            // same span, its alias `base_pkg::nib_t`, which the clause below
+            // (`at != old && at != tgt`) leaves alone.  Surelog stamps the
+            // actual inside evalFunc with the formal of the function the call
+            // binds (UHDM templates/ExprEval.cpp:8464-8470); the call binds
+            // the clone (§ importedFreeCallTakesFirstListingImport227).  The
+            // stamp is re-pointed when it is a typespec of the callee formal's
+            // kind, name and span whose alias names another typedef than the
+            // callee's copy's (a stamp of the callee's own listing aliases the
+            // same name: grid X x02, x08, x10 stay).  A call written with
+            // another package's name than the clone's (`base_pkg::inc` in a
+            // package that imports `top_pkg::*`) keeps the home copy (X x23,
+            // tests/probe/r11u492repro RC rc04 golden).  Grid
+            // tests/probe/r11u688repro/cases/X.  Switch
+            // R11U688_CLONECALLARG_OFF.
+            const bool on688 = lawOn(688, "R11U688_CLONECALLARG_OFF");
             for (auto* o : calls231) {
                 auto* tc = (UHDM::tf_call*)o;
                 const UHDM::task_func* callee = nullptr;
@@ -28791,6 +28813,48 @@ UHDM::design* UhdmExporter::exportDesign() {
                 auto* args = tc->Tf_call_args();
                 for (size_t i = 0; i < args->size() && i < ios->size(); i++) {
                     auto mi = moved231.find((const UHDM::any*)(*ios)[i]);
+                    // § exportCloneCallArgOwnFormal688 (law above).
+                    if (on688 && mi != moved231.end() && [&] {
+                            // a call written with another package's name
+                            // (`zp::zf` bound to `ap`'s clone) keeps the home
+                            // copy: tests/probe/r11u492repro RC rc04, X x23
+                            std::string_view cn(tc->VpiName());
+                            std::string_view fn(callee->VpiFullName());
+                            auto cq = cn.rfind("::");
+                            auto fq = fn.rfind("::");
+                            return cq == std::string_view::npos ||
+                                   (fq != std::string_view::npos &&
+                                    cn.substr(0, cq) == fn.substr(0, fq));
+                        }()) {
+                        auto* e688 = any_cast<UHDM::expr*>((*args)[i]);
+                        auto* rt688 = e688 ? (UHDM::ref_typespec*)e688->Typespec() : nullptr;
+                        auto* at688 = rt688 ? rt688->Actual_typespec() : nullptr;
+                        auto* own688 = mi->second.second;
+                        auto* old688 = mi->second.first;
+                        auto aliasName688 = [](const UHDM::typespec* t) -> std::string {
+                            auto* al = t ? t->Typedef_alias() : nullptr;
+                            auto* at = al ? al->Actual_typespec() : nullptr;
+                            return at ? std::string(at->VpiName()) : std::string();
+                        };
+                        if (at688 && own688 && at688 != own688 && at688 != old688 &&
+                            !(old688->Typedef_alias() &&
+                              at688 == old688->Typedef_alias()->Actual_typespec()) &&
+                            at688->UhdmType() == own688->UhdmType() &&
+                            at688->VpiName() == own688->VpiName() &&
+                            at688->VpiFile() == own688->VpiFile() &&
+                            at688->VpiLineNo() == own688->VpiLineNo() &&
+                            at688->VpiColumnNo() == own688->VpiColumnNo() &&
+                            at688->VpiEndLineNo() == own688->VpiEndLineNo() &&
+                            at688->VpiEndColumnNo() == own688->VpiEndColumnNo() &&
+                            !aliasName688(at688).empty() && !aliasName688(own688).empty() &&
+                            aliasName688(at688) != aliasName688(own688)) {
+                            rt688->Actual_typespec(own688);
+                            lawTrace(688, "§ exportCloneCallArgOwnFormal688",
+                                     std::string(callee->VpiFullName()) + " arg" +
+                                         std::to_string(i) + " was " + aliasName688(at688));
+                            continue;
+                        }
+                    }
                     if (mi == moved231.end())
                         continue;
                     auto* e = any_cast<UHDM::expr*>((*args)[i]);
@@ -28810,6 +28874,31 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
     }
+
+    // § pkgParamArgRebindTop688 (law and decode at the record, ExprEmit):
+    // the elaborated package's parameter whose param_assign Rhs is not a
+    // constant takes the formal's typespec; the last record wins, as the
+    // last evalFunc binding does.
+    for (auto& r688 : pkgParamArgRebind688()) {
+        auto pi688 = pkgParamObjTop.find((const slang::ast::Symbol*)r688.sym);
+        if (pi688 == pkgParamObjTop.end() || !pi688->second || !r688.ts)
+            continue;
+        auto* p688 = pi688->second;
+        auto* rt688 = p688->Typespec();
+        auto* pkg688 = p688->VpiParent();
+        if (!rt688 || !pkg688 || pkg688->UhdmType() != UHDM::uhdmpackage ||
+            !((UHDM::package*)pkg688)->Param_assigns())
+            continue;
+        const UHDM::any* rhs688 = nullptr;
+        for (auto* pa688 : *((UHDM::package*)pkg688)->Param_assigns())
+            if (pa688 && pa688->Lhs() == p688)
+                rhs688 = pa688->Rhs();
+        if (!rhs688 || rhs688->UhdmType() == UHDM::uhdmconstant)
+            continue;
+        rt688->Actual_typespec(r688.ts);
+        lawTrace(688, "§ pkgParamArgRebindTop688", std::string(p688->VpiFullName()));
+    }
+    pkgParamArgRebind688().clear();
 
     // § pkgRetTopArgTsImportClone492's design-final half (law and decode at
     // the stamp, ExprEmit): every actual still holding its stamp (or the home

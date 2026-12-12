@@ -55,8 +55,8 @@ Assertions,default,SLANG_REJECT,third_party/Surelog/tests/Assertions/dut.sv:16:8
 Assertions,testflags,SLANG_REJECT,third_party/Surelog/tests/Assertions/dut.sv:16:8: error: duplicate definition of 'm' [-Wduplicate-definition],,
 AssertTempError,default,CMP_EQUAL,,,equal
 AssertTempError,testflags,CMP_EQUAL,,,equal
-AssignmentPatternInAssignmentPattern,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
-AssignmentPatternInAssignmentPattern,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
+AssignmentPatternInAssignmentPattern,default,CMP_EQUAL,,,equal
+AssignmentPatternInAssignmentPattern,testflags,CMP_EQUAL,,,equal
 Assignments,default,SLANG_REJECT,third_party/Surelog/tests/Assignments/dut.sv:15:21: error: use of undeclared identifier 'm_pack_iter',,
 Assignments,testflags,SLANG_REJECT,third_party/Surelog/tests/Assignments/dut.sv:15:21: error: use of undeclared identifier 'm_pack_iter',,
 AssignPattern,default,SLANG_REJECT,third_party/Surelog/tests/AssignPattern/dut.sv:2:16: error: invalid target type 'logic' for assignment pattern,,
