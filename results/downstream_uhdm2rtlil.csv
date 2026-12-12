@@ -610,8 +610,8 @@ genscope_cont_elem_write_not_mem,IDENTICAL,OK,OK,19,19,,
 genscope_enum_array_port,IDENTICAL,OK,OK,5,5,,
 genscope_enum_const,IDENTICAL,OK,OK,2,2,,
 genscope_fifo_dyn_write,IDENTICAL,OK,OK,424,424,,
-genscope_func_stream_slice_param,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/genscope_func_stream_slice_param/equiv/genscope_func_stream_slice_param - the 
-genscope_func_typedef_multirange,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/genscope_func_typedef_multirange/equiv/genscope_func_typedef_multirange - the 
+genscope_func_stream_slice_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+genscope_func_typedef_multirange,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 genscope_hier_localparam_array_index,SLANG_REJECT,,,,,,
 genscope_iface_inst_own_ports,IDENTICAL,OK,OK,22,22,,
 genscope_iface_modport_port,IDENTICAL,OK,OK,4,4,,

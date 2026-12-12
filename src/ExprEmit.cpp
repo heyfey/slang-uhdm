@@ -41516,10 +41516,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // A genvar (a parameter of the generate block in slang) is
                 // not a parameter read: it keeps its own fold (g24's `q[b]`).
                 static const bool lhsIdx622 = lawOn(622, "R11U622_LOOPLHSIDX_OFF");
+                // § loopCaLhsVarSelIdxFold700 (r11u700,
+                // R11U700_LHSVSIDX_OFF; cases tests/probe/r11u700repro/cases/IX)
+                // — the same left-side fold for a parameter read in an
+                // element INDEX of a var_select (`m[j / N][j % N] = ..`,
+                // `m[j][N - 1] = ..`): golden IX/ix01, ix02 hold the
+                // parameter's constant named by the var_select
+                // (`work@top.h[0].m`), as a bit-select index does (ix03,
+                // equal on the base).  A generate-block parameter keeps the
+                // reference (ix06), as does the module-scope twin outside a
+                // loop (ix11).
+                const bool lhsVsIdx700 =
+                    inLhs && varSelIdxDepth > 0 && !caLoopSelPos21 &&
+                    lawOn(700, "R11U700_LHSVSIDX_OFF");
                 const bool lhsIdxReach622 =
-                    lhsIdx622 && caLoopSelPos21 &&
+                    lhsIdx622 && (caLoopSelPos21 || lhsVsIdx700) &&
                     nv.symbol.kind == SymbolKind::Parameter &&
                     !nv.symbol.as<ParameterSymbol>().isFromGenvar();
+                if (lhsVsIdx700 && lhsIdxReach622)
+                    lawTrace(700, "§ loopCaLhsVarSelIdxFold700", std::string(nv.symbol.name));
                 // § lhsElemPartSelBoundFold645 (r11u645,
                 // R11U645_LHSELEMPS_OFF; grid tools/probe/r11u645repro/cases/G)
                 // — on the LEFT side of a loop-generate body's continuous
@@ -42384,6 +42399,72 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                         if (!moduleParam)
                             inGenFn = false;
+                    }
+                    // § genFnGenLocalParamRef700 (r11u700,
+                    // R11U700_GENFNLOCALP_OFF; cases
+                    // tests/probe/r11u700repro/cases/GP) — inside a FUNCTION
+                    // or task declared in a generate block, a parameter
+                    // declared IN a generate block (the block's localparam,
+                    // a genvar) is not folded: golden keeps `ref_obj
+                    // <subroutine>.N` with no actual, in every statement
+                    // position (GP/gp01 `r = x + N;`), where a parameter of
+                    // the module body folds (GP/gp02 `r = x + W;`, gp03 a
+                    // module localparam).
+                    if (inGenFn && currentSubSym && !inGenScopeProc) {
+                        bool genLocal700 = false;
+                        for (auto sc700 = nv.symbol.getParentScope(); sc700;
+                             sc700 = sc700->asSymbol().getParentScope()) {
+                            auto sk700 = sc700->asSymbol().kind;
+                            if (sk700 == SymbolKind::GenerateBlock ||
+                                sk700 == SymbolKind::GenerateBlockArray) {
+                                genLocal700 = true;
+                                break;
+                            }
+                            if (sk700 == SymbolKind::InstanceBody)
+                                break;
+                        }
+                        // § genFnParentScopeFolds700v (v11u700,
+                        // R11V700_GENFNPARENT_OFF; cases
+                        // tests/probe/v11u700repro/cases/A1, A2) — golden
+                        // folds a parameter read in a generate block's
+                        // function exactly when it is declared in the
+                        // IMMEDIATE parent scope of the function's block
+                        // (generate arrays skipped): a localparam of the
+                        // enclosing block folds (A1/a01 against a02 the
+                        // block's own, A2/b03b one level out against b03 two
+                        // levels out), and a module parameter keeps the
+                        // reference once the block is nested (A2/b04 against
+                        // GP/gp02, b01, b05d).  A genvar keeps the reference
+                        // at every level (A1/a05, A2/b07b).
+                        static const bool par700v =
+                            fixOn(700, "R11V700_GENFNPARENT_OFF");
+                        if (par700v) {
+                            const slang::ast::Scope* blk700 = currentSubSym->getParentScope();
+                            const slang::ast::Scope* up700 =
+                                blk700 ? blk700->asSymbol().getParentScope() : nullptr;
+                            while (up700 &&
+                                   up700->asSymbol().kind == SymbolKind::GenerateBlockArray)
+                                up700 = up700->asSymbol().getParentScope();
+                            const bool genvar700 =
+                                nv.symbol.as<ParameterSymbol>().isFromGenvar();
+                            const bool keep700 =
+                                genvar700 || nv.symbol.getParentScope() != up700;
+                            if (genLocal700 && !keep700) {
+                                genLocal700 = false;
+                                lawTrace(700, "§ genFnParentScopeFolds700v fold",
+                                         std::string(nv.symbol.name));
+                            } else if (!genLocal700 && keep700 &&
+                                       fixOn(700, "R11V700_GENFNMODP_OFF")) {
+                                genLocal700 = true;
+                                lawTrace(700, "§ genFnParentScopeFolds700v module",
+                                         std::string(nv.symbol.name));
+                            }
+                        }
+                        if (genLocal700 && lawOn(700, "R11U700_GENFNLOCALP_OFF")) {
+                            inGenFn = false;
+                            lawTrace(700, "§ genFnGenLocalParamRef700",
+                                     std::string(nv.symbol.name));
+                        }
                     }
                     auto& psym = nv.symbol.as<ParameterSymbol>();
                     auto& cv = psym.getValue();
@@ -62019,7 +62100,45 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     varSelIdxDepth++;
                     for (auto it2 = sels.rbegin(); it2 != sels.rend(); ++it2) {
                         forceConstParent = isLiteralExpr(**it2);
-                        if (auto* ix = emitExpr(**it2, vs, baseFull, netMap))
+                        // § genLpVarSelIdxOpFold700 (r11u700,
+                        // R11U700_VSIDXOP_OFF; cases
+                        // tests/probe/r11u700repro/cases/IX) — the one-hop
+                        // generate-localparam fold of law 112 (genLpIdxOpOperandFold112)
+                        // reaches an operand of an element INDEX operation
+                        // of this var_select (`m[j / N][j % N]`, N a
+                        // localparam of the enclosing generate block): golden
+                        // IX/ix15 holds N's constant named by the var_select
+                        // (`work@top.g.h[0].m`), as the trailing-range
+                        // var_select and the bit-select already write.  A
+                        // localparam of the select's own block keeps the
+                        // reference (ix06, law 112's one-hop test).
+                        // A bare index (`m[N][j]`) takes law 67's one-hop
+                        // fold the same way (IX/ix17).
+                        const bool vs700 = inGenScopeCa67 && !genvarConnFold &&
+                                           callArgDepth - sysCallArgDepth22 == 0 &&
+                                           genLpIdxOpOperandFold112() && qb41.empty() &&
+                                           lawOn(700, "R11U700_VSIDXOP_OFF");
+                        if (vs700)
+                            if (auto* bf700 = genLpUseFoldBound47(**it2, prefix)) {
+                                bf700->VpiParent(vs);
+                                if (genHopFoldSelName198On() && bf700->Typespec())
+                                    bf700->Typespec()->VpiFullName(baseFull);
+                                lawTrace(700, "§ genLpVarSelIdxOpFold700 bare", baseFull);
+                                idxs->push_back(bf700);
+                                continue;
+                            }
+                        const std::string* savedGl700 = genLpIdxOpPrefix112;
+                        const std::string savedSel700 = genLpIdxOpSelName198;
+                        if (vs700 &&
+                            stripImplicitConv(**it2).kind == ExpressionKind::BinaryOp) {
+                            genLpIdxOpPrefix112 = &prefix;
+                            genLpIdxOpSelName198 = baseFull;
+                            lawTrace(700, "§ genLpVarSelIdxOpFold700", baseFull);
+                        }
+                        auto* ix = emitExpr(**it2, vs, baseFull, netMap);
+                        genLpIdxOpPrefix112 = savedGl700;
+                        genLpIdxOpSelName198 = savedSel700;
+                        if (ix)
                             idxs->push_back(
                                 (UHDM::expr*)gateGenvarIdxFold409(s, comp, **it2, ix, vs));
                     }

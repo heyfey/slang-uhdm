@@ -3203,6 +3203,12 @@ static int realMain(int argc, char** argv) {
             slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
         }
 
+    // § genVecTypedefListed700 (src/ModuleEmit.cpp): a gen-block vector
+    // typedef's listing object stays parented at its gen_scope.
+    if (slang_uhdm::lawOn(700, "R11U700_GENVECTD_OFF"))
+        for (auto& [ts700, gs700] : slang_uhdm::genVecTdOwner700())
+            ts700->VpiParent(gs700);
+
     // § tpRelayDefaultCopyPerInst691 (src/ParamEmit.cpp): each relaying
     // instance's own copy stays at its type_parameter.
     slang_uhdm::relayCopyParent691();

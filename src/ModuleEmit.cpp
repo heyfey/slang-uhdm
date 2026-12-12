@@ -24435,12 +24435,111 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 const Expression& e = stripImplicitConv(e0);
                 SourceRange idr;
                 int vk109 = voidCast109(e, idr);
-                if (vk109 == 3) {
+                // § spDottedCastBinKeepsOp700 — and CASE B (a struct
+                // parameter whose function-built value the assembler bailed
+                // on, a struct_var) is the same cast in golden (SC/sc07,
+                // StructParamFuncBodyFieldCompare), not the void cast.
+                const bool caseB700 =
+                    vk109 == 1 && e.syntax &&
+                    e.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                    [&]() {
+                        auto& snB = e.syntax->as<syntax::CastExpressionSyntax>()
+                                        .left->as<syntax::ScopedNameSyntax>();
+                        auto* rB = rhsOf109(
+                            snB.left->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        return rB && rB->UhdmType() == UHDM::uhdmstruct_var;
+                    }();
+                if (vk109 == 3 || (caseB700 && lawOn(700, "R11U700_CASTBINOP_OFF"))) {
                     // The cast's WIDTH is the integer_typespec value read as a
                     // DECIMAL string: the BIN digits of the parameter's value.
                     auto& in = stripImplicitConv(
                         e.as<ConversionExpression>().operand());
                     if (in.kind != ExpressionKind::IntegerLiteral)
+                        return nullptr;
+                    // § spDottedCastBinKeepsOp700 (r11u700,
+                    // R11U700_CASTBINOP_OFF; cases
+                    // tests/probe/r11u700repro/cases/SC) — since Surelog
+                    // v1.88 the dotted size cast `Cfg.M'(x)` of a struct
+                    // parameter whose elaborated value is a constant (a
+                    // value built by a constant FUNCTION) is no longer
+                    // folded with the width read as the decimal string of
+                    // the BIN digits (`Cfg.XLEN'(1)`, XLEN = 8, was
+                    // UINT:0 at size 1000): golden SC/sc01 keeps the cast,
+                    // operation 67 typed by the logic_typespec
+                    // [Cfg.M-1:0] of law 506 (dottedSizeCastLogicTs506), over the
+                    // literal operand.  The member read beside it stays
+                    // this law's BIN fold.
+                    if (lawOn(700, "R11U700_CASTBINOP_OFF") && e.syntax &&
+                        e.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                        auto& sn700 = e.syntax->as<syntax::CastExpressionSyntax>()
+                                          .left->as<syntax::ScopedNameSyntax>();
+                        auto b700 = sn700.left->as<syntax::IdentifierNameSyntax>().identifier;
+                        auto m700 = sn700.right->as<syntax::IdentifierNameSyntax>().identifier;
+                        auto* op700 = s.MakeOperation();
+                        op700->VpiOpType(vpiCastOp);
+                        op700->VpiParent(par);
+                        setLoc(op700, e.sourceRange);
+                        auto* h700 = s.MakeHier_path();
+                        h700->VpiName(std::string(b700.valueText()) + "." +
+                                      std::string(m700.valueText()));
+                        setLoc(h700, b700.range());
+                        auto* pe700 = s.MakeAnyVec();
+                        for (auto t700 : {b700, m700}) {
+                            auto* r700 = s.MakeRef_obj();
+                            r700->VpiName(std::string(t700.valueText()));
+                            setLoc(r700, m700.range());
+                            r700->VpiParent(h700);
+                            pe700->push_back(r700);
+                        }
+                        h700->Path_elems(pe700);
+                        // The compiled typespec (bounds as written) stays
+                        // behind unparented; the cast binds its elaborated
+                        // copy, whose left bound is the reduced width - 1
+                        // (INT, size 64, no parent; golden SC/sc01).
+                        auto* l700 = sizeCastRangeTs506(s, h700);
+                        setLoc(l700, sn700.sourceRange());
+                        // the member's value is the cast's own type width
+                        const uint64_t w700 = e.type ? e.type->getBitWidth() : 0;
+                        if (w700 == 0)
+                            return nullptr;
+                        auto* lc700 = s.MakeConstant();
+                        lc700->VpiDecompile(std::to_string(w700 - 1));
+                        lc700->VpiSize(64);
+                        lc700->VpiValue("INT:" + std::to_string(w700 - 1));
+                        lc700->VpiConstType(vpiIntConst);
+                        auto* rc700 = s.MakeConstant();
+                        rc700->VpiSize(64);
+                        rc700->VpiValue("UINT:0");
+                        rc700->VpiConstType(vpiUIntConst);
+                        auto* rg700 = s.MakeRange();
+                        rg700->Left_expr(lc700);
+                        rg700->Right_expr(rc700);
+                        rc700->VpiParent(rg700);
+                        auto* rv700 = s.MakeRangeVec();
+                        rv700->push_back(rg700);
+                        auto* le700 = s.MakeLogic_typespec();
+                        le700->Ranges(rv700);
+                        rg700->VpiParent(le700);
+                        setLoc(le700, sn700.sourceRange());
+                        auto* rt700 = s.MakeRef_typespec();
+                        rt700->VpiParent(op700);
+                        rt700->VpiFullName(prefix);
+                        rt700->Actual_typespec(le700);
+                        le700->VpiParent(rt700);
+                        op700->Typespec(rt700);
+                        auto* c700 = emitExpr(in, op700, prefix, topNets);
+                        if (!c700)
+                            return nullptr;
+                        ((UHDM::any*)c700)->VpiParent(op700);
+                        auto* ov700 = s.MakeAnyVec();
+                        ov700->push_back(c700);
+                        op700->Operands(ov700);
+                        lawTrace(700, "§ spDottedCastBinKeepsOp700",
+                                 std::string(rawText(e.sourceRange)) +
+                                     (caseB700 ? " caseB" : ""));
+                        return op700;
+                    }
+                    if (caseB700)
                         return nullptr;
                     auto& sy = *body.find(idr.start() == idr.end()
                                               ? std::string_view()
@@ -41797,6 +41896,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 // signals typed through it resolve to the TARGET's object,
                 // but do NOT list it.
                 if (ta.targetType.getType().kind == SymbolKind::TypeAlias) {
+                    // § genVecTypedefListed700 abstains at an alias of a
+                    // vector typedef it listed (golden GT/gt09 lists a second,
+                    // aliased object there; a residue): the alias stays
+                    // unregistered, as on the base.
+                    if (genVecTd700().count((const void*)&ta.targetType.getType()))
+                        continue;
                     if (auto tgt =
                             typedefTs.find(&ta.targetType.getType());
                         tgt != typedefTs.end())
@@ -41804,14 +41909,44 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     continue;
                 }
                 auto& ct = ta.targetType.getType().getCanonicalType();
+                // § genVecTypedefListed700 (r11u700, R11U700_GENVECTD_OFF;
+                // cases tests/probe/r11u700repro/cases/GT, tools/probe/r11u700repro
+                // CLAUSES) — a gen-block typedef of a packed VECTOR or a
+                // scalar (`typedef logic [N-1:0] t_t;`, `typedef bit t_t;`)
+                // is listed in the ELAB gen_scope's vpiTypedef like a struct
+                // or enum one: Surelog's writeDataTypes walks every entry of
+                // the block's DataTypeMap, whatever its kind
+                // (UhdmWriter.cpp writeDataTypes; golden GT/gt01 vs the
+                // module-scope twin gt00).  The object is built the way a
+                // MODULE vector typedef is (bounds unfolded, references in
+                // them named `<scope>.<typedef>.<name>`), parented and
+                // Instanced at the gen_scope, and every use in the block
+                // binds it.
+                bool vec700 = (ct.kind == SymbolKind::PackedArrayType ||
+                               ct.kind == SymbolKind::ScalarType) &&
+                              lawOn(700, "R11U700_GENVECTD_OFF");
                 if (ct.kind != SymbolKind::PackedStructType &&
-                    ct.kind != SymbolKind::EnumType)
+                    ct.kind != SymbolKind::EnumType && !vec700)
                     continue;
                 const syntax::SyntaxNode* tsyn = nullptr;
                 if (auto syn = ta.getSyntax();
                     syn && syn->kind == syntax::SyntaxKind::TypedefDeclaration)
                     tsyn = syn->as<syntax::TypedefDeclarationSyntax>().type;
                 std::string tfull = fullName + "." + std::string(ta.name);
+                if (vec700) {
+                    auto* vts700 = tsyn ? genVecTypedefTs700(ta, tsyn, tfull) : nullptr;
+                    if (!vts700)
+                        continue;
+                    vts700->VpiName(ta.name);
+                    vts700->VpiParent(gs);
+                    vts700->Instance((UHDM::instance*)(UHDM::BaseClass*)gs);
+                    typedefTs[&ta] = vts700;
+                    genVecTd700()[(const void*)&ta] = vts700;
+                    genVecTdOwner700().emplace_back(vts700, gs);
+                    gtds.emplace_back(std::string(ta.name), vts700);
+                    lawTrace(700, "§ genVecTypedefListed700", tfull);
+                    continue;
+                }
                 // § genScopeEnumTypedef23 — a gen-block-local `typedef enum`
                 // lists in the ELAB gen_scope's vpiTypedef exactly the way a
                 // packed struct does, and its object is what the block's
@@ -42891,6 +43026,125 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (rt2)
                     ivt = rt2;
             }
+            // § genVecTypedefListed700 — a local typed by a gen-block vector
+            // typedef this law listed binds a COPY of the listing object:
+            // named after the typedef, at the typedef's type span, its
+            // bounds as the listing writes them, with no parent and no
+            // instance (golden GT/gt04 `t_t v;`: the var's actual is a t_t
+            // 3:13 object other than the gen_scope's vpiTypedef entry).
+            // A SCALAR typedef (no range) is not copied: the var binds the
+            // listing object itself (golden GT/gt07 `typedef logic t_t;`
+            // against gt04's `logic [3:0]`).
+            UHDM::typespec* td700 = nullptr;
+            auto rangedTs700 = [](const UHDM::typespec* t) {
+                if (t->UhdmType() == UHDM::uhdmlogic_typespec)
+                    return ((const UHDM::logic_typespec*)t)->Ranges() != nullptr;
+                if (t->UhdmType() == UHDM::uhdmbit_typespec)
+                    return ((const UHDM::bit_typespec*)t)->Ranges() != nullptr;
+                return true;
+            };
+            if (auto* dt700 = gm.getDeclaredType();
+                dt700 && dt700->getType().kind == SymbolKind::TypeAlias &&
+                genVecTd700().count((const void*)&dt700->getType()) &&
+                !rangedTs700(genVecTd700()[(const void*)&dt700->getType()]))
+                td700 = genVecTd700()[(const void*)&dt700->getType()];
+            else if (auto* dt700 = gm.getDeclaredType();
+                dt700 && dt700->getType().kind == SymbolKind::TypeAlias &&
+                genVecTd700().count((const void*)&dt700->getType())) {
+                auto& ta700 = dt700->getType().as<TypeAliasType>();
+                // Built as the module body's per-signal clone is: the
+                // variable's typespec from the typedef's type syntax, a
+                // computed bound folded bare (golden GT/gt12, three
+                // instances with W 8, 4 and the default: INT:7, INT:3, no
+                // location; a literal bound stays as written, gt04).
+                // § genVecTdBareNameBound700v (v11u700,
+                // R11V700_TDBARENAME_OFF; cases tests/probe/v11u700repro/cases/D)
+                // — a bound that is a bare NAME is not a computed bound:
+                // golden D/q10 (`[k:0]`, k a genvar) writes the copy's bound
+                // as a bare constant (no location, no parent), against
+                // D/q3 (`[3:0]`, a literal bound stays as written); golden
+                // D/q11 (`[W:0]`, a parameter) binds the parameter's own
+                // value constant, which the copy does not reproduce (a
+                // residue: abstaining is worse, the base path then moves the
+                // listing object itself).
+                std::vector<std::pair<size_t, int>> genvarSides700;
+                const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims700 = nullptr;
+                if (fixOn(700, "R11V700_TDBARENAME_OFF"))
+                    if (auto syn700b = ta700.getSyntax();
+                        syn700b && syn700b->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                        auto* ty700 = syn700b->as<syntax::TypedefDeclarationSyntax>().type.get();
+                        if (ty700 && (ty700->kind == syntax::SyntaxKind::LogicType ||
+                                      ty700->kind == syntax::SyntaxKind::BitType ||
+                                      ty700->kind == syntax::SyntaxKind::RegType))
+                            dims700 = &ty700->as<syntax::IntegerTypeSyntax>().dimensions;
+                    }
+                if (dims700)
+                    for (size_t i700 = 0; i700 < dims700->size(); i700++) {
+                        auto* sp700 = (*dims700)[i700]->specifier;
+                        if (!sp700 || sp700->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                            continue;
+                        auto* sl700 =
+                            sp700->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                        if (!sl700 || sl700->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                            continue;
+                        auto& rs700 = sl700->as<syntax::RangeSelectSyntax>();
+                        for (int side700 = 0; side700 < 2; side700++) {
+                            auto* bs700 = side700 ? rs700.right.get() : rs700.left.get();
+                            if (!bs700 || bs700->kind != syntax::SyntaxKind::IdentifierName)
+                                continue;
+                            auto nm700 =
+                                bs700->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                            const Symbol* fs700 = nullptr;
+                            for (auto* sc700 = ta700.getParentScope(); sc700 && !fs700;
+                                 sc700 = sc700->asSymbol().getParentScope()) {
+                                fs700 = sc700->find(nm700);
+                                if (sc700->asSymbol().kind == SymbolKind::InstanceBody)
+                                    break;
+                            }
+                            if (fs700 && fs700->kind == SymbolKind::Parameter &&
+                                fs700->as<ParameterSymbol>().isFromGenvar())
+                                genvarSides700.emplace_back(i700, side700);
+                        }
+                    }
+                if (auto syn700 = ta700.getSyntax();
+                    syn700 && syn700->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                    bool by700 = bypassTypedefShare, bc700 = bareCloneComputedBounds;
+                    bypassTypedefShare = true;
+                    bareCloneComputedBounds = true;
+                    td700 = makeTypespec(
+                        gm, syn700->as<syntax::TypedefDeclarationSyntax>().type);
+                    bareCloneComputedBounds = bc700;
+                    bypassTypedefShare = by700;
+                }
+                if (td700)
+                    td700->VpiName(ta700.name);
+                if (td700 && !genvarSides700.empty() &&
+                    td700->UhdmType() == UHDM::uhdmlogic_typespec)
+                    if (auto* rv700 = ((UHDM::logic_typespec*)td700)->Ranges();
+                        rv700 && rv700->size() == dims700->size())
+                        for (auto [i700, side700] : genvarSides700) {
+                            auto* be700 = side700 ? (*rv700)[i700]->Right_expr()
+                                                  : (*rv700)[i700]->Left_expr();
+                            if (!be700 || be700->UhdmType() != UHDM::uhdmconstant)
+                                continue;
+                            be700->VpiParent(nullptr);
+                            be700->VpiFile("");
+                            be700->VpiLineNo(0);
+                            be700->VpiColumnNo(0);
+                            be700->VpiEndLineNo(0);
+                            be700->VpiEndColumnNo(0);
+                            lawTrace(700, "§ genVecTdBareNameBound700v genvar", vfull);
+                        }
+            }
+            if (td700) {
+                ivt = td700;
+                // An initialized local typed by the typedef spans its NAME
+                // alone, not decl..init (golden GT/gt11 `t_t v = 8'd3;` 4:9-4:10
+                // against gt10's `logic [7:0] v = 8'd3;` 4:17-4:25).
+                setLoc(iv, nameSpan(gm.location, gm.name));
+                lawTrace(700, "§ genVecTypedefListed700 var", vfull);
+            }
+            else {
             if (auto* dt2 = gm.getDeclaredType())
                 if (auto* tsn2 = dt2->getTypeSyntax())
                     setLoc(ivt,
@@ -42900,6 +43154,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // The gen-local var ts parents at the var
             // (genscope_async_ff_signal).
             ivt->VpiParent(iv);
+            }
             auto* ivr = s.MakeRef_typespec();
             ivr->VpiFullName(vfull);
             ivr->VpiParent(iv);

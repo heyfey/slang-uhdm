@@ -1358,6 +1358,10 @@ private:
                        const slang::ast::Symbol* onlySub = nullptr);
     void emitTypedefs(const slang::ast::InstanceBodySymbol& body, UHDM::instance* m,
                       const std::string& prefix, DefInfo& info);
+    // § genVecTypedefListed700: a gen-block vector typedef's listing object
+    UHDM::typespec* genVecTypedefTs700(const slang::ast::TypeAliasType& ta,
+                                       const slang::syntax::SyntaxNode* typeSyn,
+                                       const std::string& tfull);
     // The array_typespec of an unpacked-array typedef.  `qname` qualifies the
     // object's inner refs (module-scoped for the Typespecs listing, bare for a
     // function-return clone).

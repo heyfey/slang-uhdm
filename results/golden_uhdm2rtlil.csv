@@ -1221,10 +1221,10 @@ genscope_enum_const,default,CMP_EQUAL,,,equal
 genscope_enum_const,testflags,CMP_EQUAL,,,equal
 genscope_fifo_dyn_write,default,CMP_EQUAL,,,equal
 genscope_fifo_dyn_write,testflags,CMP_EQUAL,,,equal
-genscope_func_stream_slice_param,default,CMP_NOTEQUAL,decompile:,,
-genscope_func_stream_slice_param,testflags,CMP_NOTEQUAL,decompile:,,
-genscope_func_typedef_multirange,default,CMP_NOTEQUAL,decompile:,,
-genscope_func_typedef_multirange,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_func_stream_slice_param,default,CMP_EQUAL,,,equal
+genscope_func_stream_slice_param,testflags,CMP_EQUAL,,,equal
+genscope_func_typedef_multirange,default,CMP_EQUAL,,,equal
+genscope_func_typedef_multirange,testflags,CMP_EQUAL,,,equal
 genscope_hier_localparam_array_index,default,SLANG_REJECT,third_party/uhdm2rtlil/test/genscope_hier_localparam_array_index/dut.sv:29:19: error: reference to 'IdB' by hierarchical name is not allowed,,
 genscope_hier_localparam_array_index,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/genscope_hier_localparam_array_index/dut.sv:29:19: error: reference to 'IdB' by hierarchical name is not allowed,,
 genscope_iface_inst_own_ports,default,CMP_EQUAL,,,equal

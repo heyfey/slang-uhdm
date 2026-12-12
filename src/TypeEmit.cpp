@@ -4615,7 +4615,24 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
             if (formal632)
                 lawTrace(632, "§ genFnFormalBoundKeepsRef632",
                          std::string(declSymbol.name));
-            if (&declSymbol != retVar && !formal632)
+            // § genFnLocalTdBoundKeepsRef700 (r11u700,
+            // R11U700_GENFNLOCALTD_OFF; cases tests/probe/r11u700repro/cases/GF)
+            // — a body local whose declared type is a TYPEDEF NAME keeps the
+            // typedef's bound references in its per-declaration copy
+            // (golden `ref_obj t_t.W`, no fold), whether the typedef is the
+            // module's or the generate block's (GF/gf03, GF/gf05); the same
+            // local written with the typedef's type inline folds (GF/gf04,
+            // the pair of gf03).  Surelog compiles the copy from the
+            // typedef's own declaration, outside the function.
+            bool localTd700 = declSymbol.kind == SymbolKind::Variable &&
+                              declSymbol.getDeclaredType() &&
+                              declSymbol.getDeclaredType()->getType().kind ==
+                                  SymbolKind::TypeAlias &&
+                              lawOn(700, "R11U700_GENFNLOCALTD_OFF");
+            if (localTd700)
+                lawTrace(700, "§ genFnLocalTdBoundKeepsRef700",
+                         std::string(declSymbol.name));
+            if (&declSymbol != retVar && !formal632 && !localTd700)
                 genBlockFnScope = fnScope;
         }
     }
@@ -4934,10 +4951,33 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 lawTrace(682, "§ tdElemElabCopyGenScope682",
                                          std::string(declSymbol.name));
                         }
-                        if (sc517 && sc517->asSymbol().kind == SymbolKind::InstanceBody &&
+                        // § genVecTypedefListed700 — the same elaborated
+                        // clone for an unpacked array declared over a vector
+                        // typedef of a GENERATE block that law 700 listed,
+                        // in that block or one nested in it (golden
+                        // GT/gt22 `t_t v [2];`: the element is a t_t copy
+                        // with no Typedef_alias, no Instance, no parent).
+                        bool gen700 = false;
+                        if (sc517 && genVecTd700().count((const void*)&ta517) &&
+                            lawOn(700, "R11U700_GENVECTD_OFF")) {
+                            for (const Scope* p700 = declSymbol.getParentScope(); p700;
+                                 p700 = p700->asSymbol().getParentScope()) {
+                                if (p700 == sc517) {
+                                    gen700 = true;
+                                    break;
+                                }
+                                if (p700->asSymbol().kind != SymbolKind::GenerateBlock &&
+                                    p700->asSymbol().kind != SymbolKind::GenerateBlockArray)
+                                    break;
+                            }
+                            if (gen700)
+                                lawTrace(700, "§ genVecTypedefListed700 elem",
+                                         std::string(declSymbol.name));
+                        }
+                        if (sc517 && (gen700 || (sc517->asSymbol().kind == SymbolKind::InstanceBody &&
                             sc517->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
                                 DefinitionKind::Module &&
-                            (declSymbol.getParentScope() == sc517 || genIn682) && d517 &&
+                            (declSymbol.getParentScope() == sc517 || genIn682))) && d517 &&
                             ta517.targetType.getType().kind != SymbolKind::TypeAlias) {
                             UHDM::typespec* cp517 = nullptr;
                             {
@@ -31630,6 +31670,30 @@ static void tdArrDimSyn517(const syntax::SyntaxNode* typeSyn, int arrDims, int i
     auto& rs = sels[i]->selector->as<syntax::RangeSelectSyntax>();
     l = rs.left;
     r = rs.right;
+}
+
+// § genVecTypedefListed700 (the builder; the site is the gen-block typedef
+// listing in ModuleEmit.cpp emitGenScopes) — the object of a gen-block
+// vector typedef, built in the contexts of the module vector arm below.
+UHDM::typespec* UhdmExporter::genVecTypedefTs700(const TypeAliasType& ta,
+                                                 const syntax::SyntaxNode* typeSyn,
+                                                 const std::string& tfull) {
+    bool savedBy700 = bypassTypedefShare;
+    bool savedTf700 = tfContext;
+    bool savedTtc700 = typedefTsContext;
+    bypassTypedefShare = true;
+    tfContext = true;
+    typedefTsContext = true;
+    g434ModVecTd = true;
+    std::string savedRn700 = modTdRefName619();
+    modTdRefName619() = tfull;
+    auto* ts700 = makeTypespec(ta, typeSyn);
+    modTdRefName619() = savedRn700;
+    g434ModVecTd = false;
+    typedefTsContext = savedTtc700;
+    tfContext = savedTf700;
+    bypassTypedefShare = savedBy700;
+    return ts700;
 }
 
 void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* m,

@@ -2729,4 +2729,22 @@ inline UHDM::typespec* listingArrayElem699(UHDM::typespec* a, const UHDM::BaseCl
     return el;
 }
 
+// ---- pass 700 ----
+// § genVecTypedefListed700 (ModuleEmit.cpp emitGenScopes fills and reads):
+// the listing objects of gen-block vector typedefs, keyed by the slang
+// TypeAliasType.  A gen-block variable typed by one binds the object itself,
+// unstamped (golden GT cases).
+inline std::map<const void*, UHDM::typespec*>& genVecTd700() {
+    static std::map<const void*, UHDM::typespec*> m;
+    return m;
+}
+// The listing objects with their gen_scope: other uses in the design (a net
+// of the type, the definition view's declaration) re-parent the shared
+// object; golden keeps it at the gen_scope (GT/gt08, gt07).  Restored just
+// before the save (uhdm_main.cpp).
+inline std::vector<std::pair<UHDM::typespec*, UHDM::BaseClass*>>& genVecTdOwner700() {
+    static std::vector<std::pair<UHDM::typespec*, UHDM::BaseClass*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

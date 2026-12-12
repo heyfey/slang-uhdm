@@ -1,0 +1,10 @@
+module top #(parameter int W = 8) (input logic [W-1:0] i, output logic [W-1:0] o);
+  localparam int ML = W / 2;
+  if (W > 4) begin : g
+    localparam int N = W / 4;
+      function automatic logic [W-1:0] h(logic [W-1:0] x);
+        return x + W;
+      endfunction
+      assign o = h(i);
+  end
+endmodule
