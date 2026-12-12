@@ -652,6 +652,171 @@ void respanSpecArgs202(
     const slang::syntax::ClassNameSyntax& cn,
     const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc,
     const char* site);
+// § ifaceBoundLeafGenCond689 — the node stands in the CONDITION of the
+// nearest enclosing generate construct: a generate-for's stop expression or a
+// generate-if's condition (a loop's initialization or step, a body, anything
+// outside a generate construct answers false).
+static const slang::syntax::SyntaxNode* genCondRead689(const slang::syntax::SyntaxNode* n) {
+    using namespace slang::syntax;
+    const SyntaxNode* prev = nullptr;
+    for (const SyntaxNode* p = n; p; prev = p, p = p->parent) {
+        if (p->kind == SyntaxKind::LoopGenerate)
+            return prev && prev == (const SyntaxNode*)p->as<LoopGenerateSyntax>().stopExpr.get()
+                       ? p
+                       : nullptr;
+        if (p->kind == SyntaxKind::IfGenerate)
+            return prev && prev == (const SyntaxNode*)p->as<IfGenerateSyntax>().condition.get()
+                       ? p
+                       : nullptr;
+        if (p->kind == SyntaxKind::CaseGenerate || p->kind == SyntaxKind::GenerateBlock ||
+            p->kind == SyntaxKind::GenerateRegion)
+            return nullptr;
+    }
+    return nullptr;
+}
+
+// § ifaceBoundLeafGenCond689 — Surelog's evaluated copy of the generate
+// condition that read the member (`i <= CFG.W` at the loop's exit, `CFG.W > 1`):
+// an operation with no parent, the comparison's own type and span, whose
+// operands are the shared member leaf and, for the other side, the genvar's
+// value at the loop's exit (`i`, UINT at 64 bits at the genvar's token) or an
+// unsized decimal literal (UINT at 64 bits).  Returns null (the law abstains)
+// for any other shape: an operator that is not a comparison, the member read
+// not a whole operand, another operand form, a loop whose step is not an
+// increment by one, a loop with no iteration, a loop that is not a direct
+// generate item of the instance body.
+static int32_t genCondCmpOp689(slang::syntax::SyntaxKind k) {
+    using SK = slang::syntax::SyntaxKind;
+    switch (k) {
+        case SK::EqualityExpression: return vpiEqOp;
+        case SK::InequalityExpression: return vpiNeqOp;
+        case SK::GreaterThanExpression: return vpiGtOp;
+        case SK::GreaterThanEqualExpression: return vpiGeOp;
+        case SK::LessThanExpression: return vpiLtOp;
+        case SK::LessThanEqualExpression: return vpiLeOp;
+        default: return 0;
+    }
+}
+
+// § genCondLogOp689v (v11u689, R11V689_OPS_OFF) — the other binary
+// operators golden reduces the same way: `CFG.W === 3` (vpiCaseEqOp),
+// `CFG.W !== 0` (vpiCaseNeqOp), `CFG.W && 1` / `1 && CFG.W` (vpiLogAndOp),
+// `CFG.W || 0` (vpiLogOrOp): the evaluated copy holds the shared leaf and the
+// literal as UINT at 64 bits, as for a comparison (grid
+// tools/probe/v11u689repro/cases/V i13, i22, i23, i24, i25).
+static int32_t genCondLogOp689v(slang::syntax::SyntaxKind k) {
+    using SK = slang::syntax::SyntaxKind;
+    switch (k) {
+        case SK::CaseEqualityExpression: return vpiCaseEqOp;
+        case SK::CaseInequalityExpression: return vpiCaseNeqOp;
+        case SK::LogicalAndExpression: return vpiLogAndOp;
+        case SK::LogicalOrExpression: return vpiLogOrOp;
+        default: return 0;
+    }
+}
+
+// § condNamedRead689v (v11u689, R11V689_CONDNAMED_OFF) — a read of the
+// member path that IS a generate condition (through parentheses and a logical
+// `!`: `if (CFG.W)`, `if ((CFG.W))`, `if (!CFG.W)`), a case-generate's
+// condition (`case (CFG.W)`) or a case-generate item's expression
+// (`case (3) CFG.W:`): golden reduces no operation around the leaf there and
+// the array bound keeps § ifaceBoundLeafTs624's NAMED reference
+// (`work@top.b.dly`), as if the path were read once; against `if (CFG.W > 1)`
+// (unnamed, under the condition's copy).  Grid tools/probe/v11u689repro/cases/V
+// i14, i16, i26, i27, i28, i29, i30.
+static bool condNamedRead689v(const slang::syntax::SyntaxNode* n) {
+    using namespace slang::syntax;
+    const SyntaxNode* cur = n;
+    const SyntaxNode* p = n->parent;
+    while (p && (p->kind == SyntaxKind::ParenthesizedExpression ||
+                 p->kind == SyntaxKind::UnaryLogicalNotExpression)) {
+        cur = p;
+        p = p->parent;
+    }
+    if (!p)
+        return false;
+    if (p->kind == SyntaxKind::IfGenerate)
+        return cur == (const SyntaxNode*)p->as<IfGenerateSyntax>().condition.get();
+    if (p->kind == SyntaxKind::CaseGenerate)
+        return cur == (const SyntaxNode*)p->as<CaseGenerateSyntax>().condition.get();
+    // a case item's expression (the item's clause is a member, never `n`)
+    if (cur == n && p->kind == SyntaxKind::StandardCaseItem)
+        return p->parent && p->parent->kind == SyntaxKind::CaseGenerate;
+    return false;
+}
+
+// § genvarExitStep689v (v11u689, R11V689_STEP_OFF) — the loop's step as
+// golden's exit value needs it: `i++` / `++i` (+1), `i--` / `--i` (-1),
+// `i += N`, `i -= N`, `i *= N`, `i = i + N`, `i = i - N`, `i = i * N` (N a
+// decimal literal).  add/mul out; false for any other step.
+static bool genvarExitStep689v(const slang::syntax::ExpressionSyntax* it, std::string_view gv,
+                               int64_t& add, int64_t& mul) {
+    using namespace slang::syntax;
+    add = 0;
+    mul = 0;
+    if (!it)
+        return false;
+    auto isGv = [&](const ExpressionSyntax* e) {
+        return e && e->kind == SyntaxKind::IdentifierName &&
+               e->as<IdentifierNameSyntax>().identifier.valueText() == gv;
+    };
+    auto lit = [&](const ExpressionSyntax* e, int64_t& v) {
+        if (!e || e->kind != SyntaxKind::IntegerLiteralExpression)
+            return false;
+        std::string t(e->getFirstToken().rawText());
+        if (t.empty() || t.size() > 9 || t.find_first_not_of("0123456789") != std::string::npos)
+            return false;
+        v = std::stoll(t);
+        return true;
+    };
+    switch (it->kind) {
+        case SyntaxKind::PostincrementExpression:
+        case SyntaxKind::PostdecrementExpression:
+            if (!isGv(it->as<PostfixUnaryExpressionSyntax>().operand))
+                return false;
+            add = it->kind == SyntaxKind::PostincrementExpression ? 1 : -1;
+            return true;
+        case SyntaxKind::UnaryPreincrementExpression:
+        case SyntaxKind::UnaryPredecrementExpression:
+            if (!isGv(it->as<PrefixUnaryExpressionSyntax>().operand))
+                return false;
+            add = it->kind == SyntaxKind::UnaryPreincrementExpression ? 1 : -1;
+            return true;
+        case SyntaxKind::AddAssignmentExpression:
+        case SyntaxKind::SubtractAssignmentExpression:
+        case SyntaxKind::MultiplyAssignmentExpression: {
+            auto& b = it->as<BinaryExpressionSyntax>();
+            int64_t v = 0;
+            if (!isGv(b.left) || !lit(b.right, v))
+                return false;
+            if (it->kind == SyntaxKind::MultiplyAssignmentExpression)
+                mul = v;
+            else
+                add = it->kind == SyntaxKind::AddAssignmentExpression ? v : -v;
+            return true;
+        }
+        case SyntaxKind::AssignmentExpression: {
+            auto& b = it->as<BinaryExpressionSyntax>();
+            if (!isGv(b.left))
+                return false;
+            auto k = b.right->kind;
+            if (k != SyntaxKind::AddExpression && k != SyntaxKind::SubtractExpression &&
+                k != SyntaxKind::MultiplyExpression)
+                return false;
+            auto& r = b.right->as<BinaryExpressionSyntax>();
+            int64_t v = 0;
+            if (!isGv(r.left) || !lit(r.right, v))
+                return false;
+            if (k == SyntaxKind::MultiplyExpression)
+                mul = v;
+            else
+                add = k == SyntaxKind::AddExpression ? v : -v;
+            return true;
+        }
+        default: return false;
+    }
+}
+
 // § genBlockBitsKeepsSelect200 — inside a generate construct's BODY (a
 // generate region, a begin-end generate block, the block or else-branch of a
 // gen-if, the block of a gen-for, a gen-case item's clause), not in its
@@ -41117,6 +41282,12 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                                     [](char ch) { return std::isspace((unsigned char)ch); }),
                                      txt624.end());
                         int reads624 = 0;
+                        int conds689 = 0;
+                        const syntax::SyntaxNode* condRead689 = nullptr;
+                        const syntax::SyntaxNode* condGen689 = nullptr;
+                        // § condNamedRead689v (R11V689_CONDNAMED_OFF)
+                        const bool condNamed689v = lawOn(689, "R11U689_GENCONDLEAF_OFF") &&
+                                                   lawFixOn(689, "R11V689_CONDNAMED_OFF");
                         if (auto* dsx = sym.getParentScope()->asSymbol().getSyntax()) {
                             const syntax::SyntaxNode* top624 = dsx;
                             auto cnt = [&](auto&& self, const syntax::SyntaxNode& n) -> void {
@@ -41125,8 +41296,21 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                     t.erase(std::remove_if(t.begin(), t.end(),
                                                            [](char ch) { return std::isspace((unsigned char)ch); }),
                                             t.end());
-                                    if (t == txt624)
+                                    if (t == txt624) {
+                                        // § condNamedRead689v: a bare condition
+                                        // read leaves golden's leaf named
+                                        if (condNamed689v && condNamedRead689v(&n))
+                                            return;
                                         ++reads624;
+                                        // § ifaceBoundLeafGenCond689: a read in a
+                                        // generate-for's stop condition or a
+                                        // generate-if's condition
+                                        if (auto* g689 = genCondRead689(&n)) {
+                                            ++conds689;
+                                            condRead689 = &n;
+                                            condGen689 = g689;
+                                        }
+                                    }
                                     return;
                                 }
                                 for (size_t i = 0, k = n.getChildCount(); i < k; i++)
@@ -41150,6 +41334,162 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                       f624, k624);
                             ifaceBoundLeafTs624().push_back({rt624, c, f624, k624[0], k624[1]});
                             lawTrace(624, "§ ifaceBoundLeafTs624", txt624);
+                        }
+                        // § ifaceBoundLeafGenCond689 (r11u689,
+                        // R11U689_GENCONDLEAF_OFF) — the boundary of
+                        // § ifaceBoundLeafTs624's "read once": when every
+                        // OTHER read of the member path in the interface is
+                        // a generate CONDITION (a generate-for's stop
+                        // expression, a generate-if's condition), golden
+                        // still gives the array bound the pattern's leaf
+                        // with a reference to the member's typespec, but
+                        // UNNAMED: Surelog reduces the generate condition
+                        // first (DesignElaboration, before the netlist's
+                        // variables), its hier_path walk
+                        // (UHDM templates/ExprEval.cpp hierarchicalSelector)
+                        // hands back the leaf, typed and unnamed, and the
+                        // array's range (NetlistElaboration) takes that same
+                        // object.  Golden grid tools/probe/r11u689repro/
+                        // cases/GC: the condition after or before the array,
+                        // a left bound, a generate-if condition, a nested
+                        // member, an override from an import, one, two and
+                        // three instances, three instances in a top
+                        // generate-for, both modes.  The leaf's parent in
+                        // golden is the condition's evaluated copy, an
+                        // operation no walk reaches (our save collects it):
+                        // ours stays at the range.  Abstains (624's
+                        // abstention stands): a read in the loop's genvar
+                        // initialization (golden names the leaf after the
+                        // array, c12), a second array bound reading the path
+                        // (golden shares one leaf between them, c04), any
+                        // other read.
+                        else if (reads624 == 2 && conds689 == 1 && condRead689 &&
+                                 condGen689 && lawOn(689, "R11U689_GENCONDLEAF_OFF") &&
+                                 [&]() -> bool {
+                            // the condition's evaluated copy (see genCondCmpOp689)
+                            using SK = syntax::SyntaxKind;
+                            const syntax::ExpressionSyntax* ce689 =
+                                condGen689->kind == SK::LoopGenerate
+                                    ? condGen689->as<syntax::LoopGenerateSyntax>().stopExpr.get()
+                                    : condGen689->as<syntax::IfGenerateSyntax>().condition.get();
+                            if (!ce689 || !syntax::BinaryExpressionSyntax::isKind(ce689->kind))
+                                return false;
+                            int32_t ot689 = genCondCmpOp689(ce689->kind);
+                            // § genCondLogOp689v (R11V689_OPS_OFF)
+                            if (!ot689 && lawFixOn(689, "R11V689_OPS_OFF"))
+                                ot689 = genCondLogOp689v(ce689->kind);
+                            if (!ot689)
+                                return false;
+                            auto& be689 = ce689->as<syntax::BinaryExpressionSyntax>();
+                            const syntax::ExpressionSyntax* sides689[2] = {be689.left, be689.right};
+                            int mem689 = -1;
+                            for (int k = 0; k < 2; k++)
+                                if ((const syntax::SyntaxNode*)sides689[k] == condRead689)
+                                    mem689 = k;
+                            if (mem689 < 0)
+                                return false;
+                            auto* other689 = sides689[1 - mem689];
+                            std::string val689;
+                            if (other689->kind == SK::IntegerLiteralExpression) {
+                                std::string t689(rawText(other689->sourceRange()));
+                                if (t689.empty() ||
+                                    t689.find_first_not_of("0123456789") != std::string::npos)
+                                    return false;
+                                val689 = t689;
+                            }
+                            else if (other689->kind == SK::IdentifierName &&
+                                     condGen689->kind == SK::LoopGenerate) {
+                                auto& lg689 = condGen689->as<syntax::LoopGenerateSyntax>();
+                                if (other689->as<syntax::IdentifierNameSyntax>()
+                                        .identifier.valueText() != lg689.identifier.valueText())
+                                    return false;
+                                // a step by one: `i++` / `++i`
+                                const syntax::ExpressionSyntax* it689 = lg689.iterationExpr.get();
+                                bool inc689 = false;
+                                if (it689 && it689->kind == SK::PostincrementExpression &&
+                                    it689->as<syntax::PostfixUnaryExpressionSyntax>()
+                                            .operand->kind == SK::IdentifierName)
+                                    inc689 = true;
+                                if (it689 && it689->kind == SK::UnaryPreincrementExpression &&
+                                    it689->as<syntax::PrefixUnaryExpressionSyntax>()
+                                            .operand->kind == SK::IdentifierName)
+                                    inc689 = true;
+                                // § genvarExitStep689v (R11V689_STEP_OFF): any
+                                // step golden's grid shows (V f02 to f05,
+                                // f12, f13, f17 to f19), and a loop with no
+                                // iteration: its decimal initial value (V
+                                // f06, f20, f22)
+                                const bool step689v = lawFixOn(689, "R11V689_STEP_OFF");
+                                int64_t add689v = 0, mul689v = 0;
+                                if (!inc689 &&
+                                    !(step689v &&
+                                      genvarExitStep689v(it689, lg689.identifier.valueText(),
+                                                         add689v, mul689v)))
+                                    return false;
+                                if (inc689) {
+                                    add689v = 1;
+                                    mul689v = 0;
+                                }
+                                const GenerateBlockArraySymbol* ga689 = nullptr;
+                                for (auto& mb689 : sym.getParentScope()->members())
+                                    if (mb689.kind == SymbolKind::GenerateBlockArray &&
+                                        mb689.getSyntax() == condGen689)
+                                        ga689 = &mb689.as<GenerateBlockArraySymbol>();
+                                if (step689v && ga689 && ga689->valid && ga689->entries.empty()) {
+                                    // no iteration: the genvar keeps its
+                                    // initial value
+                                    const syntax::ExpressionSyntax* in689v = lg689.initialExpr.get();
+                                    if (!in689v || in689v->kind != SK::IntegerLiteralExpression)
+                                        return false;
+                                    std::string t689v(in689v->getFirstToken().rawText());
+                                    if (t689v.empty() || t689v.size() > 9 ||
+                                        t689v.find_first_not_of("0123456789") != std::string::npos)
+                                        return false;
+                                    val689 = t689v;
+                                }
+                                else {
+                                    if (!ga689 || !ga689->valid || ga689->entries.empty() ||
+                                        !ga689->entries.back()->getArrayIndex())
+                                        return false;
+                                    auto ix689 =
+                                        ga689->entries.back()->getArrayIndex()->as<int64_t>();
+                                    if (!ix689)
+                                        return false;
+                                    int64_t ex689v = mul689v ? *ix689 * mul689v : *ix689 + add689v;
+                                    if (ex689v < 0)
+                                        return false;
+                                    val689 = std::to_string(ex689v);
+                                }
+                            }
+                            else
+                                return false;
+                            auto* op689 = s.MakeOperation();
+                            op689->VpiOpType(ot689);
+                            setLoc(op689, ce689->sourceRange());
+                            auto* oc689 = s.MakeConstant();
+                            oc689->VpiDecompile(val689);
+                            oc689->VpiSize(64);
+                            oc689->VpiValue("UINT:" + val689);
+                            oc689->VpiConstType(vpiUIntConst);
+                            oc689->VpiParent(op689);
+                            setLoc(oc689, other689->sourceRange());
+                            auto* ov689 = s.MakeAnyVec();
+                            ov689->push_back(mem689 == 0 ? (UHDM::any*)c : (UHDM::any*)oc689);
+                            ov689->push_back(mem689 == 0 ? (UHDM::any*)oc689 : (UHDM::any*)c);
+                            op689->Operands(ov689);
+                            c->VpiParent(op689);
+                            return true;
+                        }()) {
+                            auto* rt689 = s.MakeRef_typespec();
+                            rt689->VpiParent(c);
+                            c->Typespec(rt689);
+                            std::string f689;
+                            uint32_t k689[4];
+                            locKey497(SourceRange(fld624->location,
+                                                  fld624->location + fld624->name.length()),
+                                      f689, k689);
+                            ifaceBoundLeafTs624().push_back({rt689, c, f689, k689[0], k689[1]});
+                            lawTrace(689, "§ ifaceBoundLeafGenCond689", txt624);
                         } else {
                             lawTrace(624, "§ ifaceBoundLeafTs624", "abstain reads " + txt624);
                         }

@@ -693,8 +693,8 @@ GenForIfaceLocalparamBound,default,CMP_EQUAL,,,equal
 GenForIfaceLocalparamBound,testflags,CMP_EQUAL,,,equal
 GenForIfaceLocalparamNestedGen,default,CMP_NOTEQUAL,decompile:,,
 GenForIfaceLocalparamNestedGen,testflags,CMP_NOTEQUAL,decompile:,,
-GenForStructParamBound,default,CMP_NOTEQUAL,decompile:,,
-GenForStructParamBound,testflags,CMP_NOTEQUAL,decompile:,,
+GenForStructParamBound,default,CMP_EQUAL,,,equal
+GenForStructParamBound,testflags,CMP_EQUAL,,,equal
 GenIf,default,SLANG_REJECT,third_party/Surelog/tests/GenIf/dut.sv:11:40: error: use of undeclared identifier 'b',,
 GenIf,testflags,SLANG_REJECT,third_party/Surelog/tests/GenIf/dut.sv:11:40: error: use of undeclared identifier 'b',,
 GenIfElse,default,SLANG_REJECT,third_party/Surelog/tests/GenIfElse/dut.sv:4:16: error: use of undeclared identifier 'b',,
