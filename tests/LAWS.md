@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4504. Cases in the gate: 52564, tied to one law 51303, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3810;
+Laws with a commit on this branch: 3812;
 laws with cases in the gate: 3364.
 
 ## 1. Laws
@@ -4080,7 +4080,7 @@ laws with cases in the gate: 3364.
 - also mentioned by: r11u12repro r11u496repro r11u522repro r11vu13repro
 
 ### `castEnumBoundPkgRef693v`
-- commits: none on this branch
+- commits: 088376c9c
 - pass: - (verified by v11u693repro)
 - switches: R11V693_BOUNDPKGREF_OFF R11V693_OFF
 - source: src/ExprEmit.cpp(1)
@@ -4088,7 +4088,7 @@ laws with cases in the gate: 3364.
 - cases in the evidence (tools/probe/): v11u693repro/cases/E03/s12/dut.sv? v11u693repro/cases/E03/s13/dut.sv? v11u693repro/cases/E03/s14/dut.sv? v11u693repro/cases/E03/s15/dut.sv? v11u693repro/cases/E03/s16/dut.sv? v11u693repro/cases/V/va05_intf_enum/dut.sv? v11u693repro/cases/V/va08_pkg_param_bound/dut.sv? v11u693repro/cases/V/va09_import_param_bound/dut.sv? v11u693repro/cases/V/va20_genfor_unsized/dut.sv? v11u693repro/cases/V/va21_genfor_member_param/dut.sv? v11u693repro/cases/V/va24_net_lhs/dut.sv? v11u693repro/cases/V/va28_genfor_inst_twice/dut.sv? v11u693repro/cases/V/va29_two_mods_formal_unpacked/dut.sv? v11u693repro/cases/V/va30_explicit_import_bound/dut.sv? v11u693repro/cases/V/va36_formal_two_mods/dut.sv? v11u693repro/cases/V/va37_formal_pkg_same_name/dut.sv? v11u693repro/landing/e01_cast_forms_and_bases/dut.sv? v11u693repro/landing/e02_where_the_cast_stands/dut.sv? v11u693repro/landing/e03_alias_struct_type_parameter/dut.sv? v11u693repro/landing/e04_enum_array_in_generate_loop/dut.sv?
 
 ### `castEnumCaCopy693`
-- commits: none on this branch
+- commits: 088376c9c
 - pass: r11u693repro (verified by v11u693repro)
 - switches: R11U693_CASTENUMCOPY_OFF R11U693_OFF R11V693_BOUNDPKGREF_OFF R11V693_OFF
 - source: src/ExprEmit.cpp(5) src/UhdmExporter.cpp(1)
