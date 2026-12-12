@@ -5650,6 +5650,13 @@ static void noteHpSelIdx178(UHDM::hier_path* hp, UHDM::bit_select* bs,
 // the drain below sets from the chain.  Switches R11V178_INCDEC_OFF and
 // R11V178_ELABCA_OFF (each restores § hierPathSelIdxAtPath178 as the
 // implementer landed it there); R11V178_OFF drops both.
+// § defGenBaseSelIdxAtPath683 (r11u683) — the syntax-built path's base
+// select (TypeEmit.cpp, emitSyntaxExpr's SYMBOLIC base-index arm) hangs its
+// non-reference, non-constant index at the path; the references inside are
+// named from the chain by this pass's drain.
+void noteDefGenBaseSelIdx683(UHDM::hier_path* hp, UHDM::any* ix) {
+    hpSelIdx178().push_back({hp, ix});
+}
 static void noteHpSelIdxKeep178v(UHDM::bit_select* bs) {
     if (!lawOn(178, "R11U178_MIDIDX_OFF"))
         return;

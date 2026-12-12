@@ -485,8 +485,8 @@ concat_zero_replication,default,CMP_EQUAL,,,equal
 concat_zero_replication,testflags,CMP_EQUAL,,,equal
 ConcatWidth,default,CMP_EQUAL,,,equal
 ConcatWidth,testflags,CMP_EQUAL,,,equal
-cond_pattern_packed_struct_array_elem,default,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
-cond_pattern_packed_struct_array_elem,testflags,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
+cond_pattern_packed_struct_array_elem,default,CMP_EQUAL,,,equal
+cond_pattern_packed_struct_array_elem,testflags,CMP_EQUAL,,,equal
 conditional_if,default,SLANG_REJECT,third_party/uhdm2rtlil/test/conditional_if/dut.sv:9:18: error: statements that pass time are not allowed in this context,,
 conditional_if,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/conditional_if/dut.sv:9:18: error: statements that pass time are not allowed in this context,,
 conditional_if_else,default,CMP_EQUAL,,,equal

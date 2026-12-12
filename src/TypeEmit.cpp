@@ -199,6 +199,7 @@ static std::vector<std::pair<UHDM::any*, int>>& misevalSplice290() {
     static std::vector<std::pair<UHDM::any*, int>> v;
     return v;
 }
+void noteDefGenBaseSelIdx683(UHDM::hier_path* hp, UHDM::any* ix);  // ExprEmit.cpp
 void noteMisevalSplice290(UHDM::any* e, int force) {
     if (e)
         misevalSplice290().push_back({e, force});
@@ -37011,6 +37012,45 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         // operations/constants keep the bit_select (Surelog).
                         if (((UHDM::any*)ix)->UhdmType() == UHDM::uhdmref_obj)
                             ((UHDM::any*)ix)->VpiParent(hp);
+                        // § defGenBaseSelIdxAtPath683 (r11u683) — the BASE
+                        // select's index that is neither a reference nor a
+                        // constant (an operation `pick[s+1].h`,
+                        // `pick[2*n+1].h`, a unary `pick[-s].h`, a
+                        // concatenation `pick[{s}].h`) hangs at the
+                        // HIER_PATH too, as § hierPathSelIdxAtPath178 found
+                        // for the expression-built path: golden reads the
+                        // references inside through the path
+                        // (`work@dut.gb.pick[s + 1].h.s`, ours
+                        // `work@dut.gb.s`), UHDM's ComputeFullName naming
+                        // the hier_path.  Measured in a generate block's
+                        // definition-view continuous assignment, for, if
+                        // (grid tools/probe/r11u683repro/cases/BI); a
+                        // reference (x04) and a constant (x05) index, and a
+                        // member select's index (x06), were already golden's.
+                        // The references are named design-final from the
+                        // chain (drainHierPathSelIdx178).  Switch
+                        // R11U683_DEFGENBASEIDX_OFF.
+                        // § defGenBaseSelIdxTargetAbst683v (v11u683) — a
+                        // continuous-assignment TARGET (route SEL): golden
+                        // hangs the definition-view copy at the path too,
+                        // but its elaborated copies at the bit_select
+                        // (grid tools/probe/v11u683repro/cases/L l1, l2,
+                        // l4, l5), where the base already writes the path
+                        // (§ hierPathSelIdxAtPath178's elaborated arm):
+                        // moving the definition copy alone leaves the
+                        // cell's operations further from golden by key
+                        // (probe s01 / s04: 14 to 16).  Abstain on a
+                        // target until the elaborated arm is decoded
+                        // (bi_r3, where golden's elaborated copies ARE at
+                        // the path, goes back to the base with it).
+                        // Switch R11V683_TARGETABST_OFF.
+                        else if (((UHDM::any*)ix)->UhdmType() != UHDM::uhdmconstant &&
+                                 lawOn(683, "R11U683_DEFGENBASEIDX_OFF") &&
+                                 !(sel161 && fixOn(683, "R11V683_TARGETABST_OFF"))) {
+                            ((UHDM::any*)ix)->VpiParent(hp);
+                            noteDefGenBaseSelIdx683(hp, (UHDM::any*)ix);
+                            lawTrace(683, "§ defGenBaseSelIdxAtPath683", dispRaw);
+                        }
                         bs->VpiIndex((UHDM::expr*)ix);
                     }
                     elems->push_back(bs);

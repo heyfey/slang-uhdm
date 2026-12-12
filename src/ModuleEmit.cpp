@@ -86513,7 +86513,33 @@ static bool patValued498(const ParameterSymbol& ps) {
 // (r11u146 g7, golden typed) is a residue.  Only the instance's OWN
 // parameter, a depth-one read, a constant operand without a typespec.
 // Switch R11U498_INPLACEMEMBERTS_OFF.
-static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& comp) {
+// § genCondBinaryReadUnnamed683 — the vpiOpType of the binary operators the
+// law writes its operation for (0: the law abstains).
+static int32_t binOp683(syntax::SyntaxKind k) {
+    using SK = syntax::SyntaxKind;
+    switch (k) {
+        case SK::AddExpression: return vpiAddOp;
+        case SK::SubtractExpression: return vpiSubOp;
+        case SK::MultiplyExpression: return vpiMultOp;
+        case SK::DivideExpression: return vpiDivOp;
+        case SK::ModExpression: return vpiModOp;
+        case SK::EqualityExpression: return vpiEqOp;
+        case SK::InequalityExpression: return vpiNeqOp;
+        case SK::LessThanExpression: return vpiLtOp;
+        case SK::LessThanEqualExpression: return vpiLeOp;
+        case SK::GreaterThanExpression: return vpiGtOp;
+        case SK::GreaterThanEqualExpression: return vpiGeOp;
+        case SK::LogicalAndExpression: return vpiLogAndOp;
+        case SK::LogicalOrExpression: return vpiLogOrOp;
+        case SK::BinaryAndExpression: return vpiBitAndOp;
+        case SK::BinaryOrExpression: return vpiBitOrOp;
+        case SK::BinaryXorExpression: return vpiBitXorOp;
+        default: return 0;
+    }
+}
+
+static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& comp,
+                            const std::function<void(UHDM::BaseClass*, SourceRange)>& setLoc683) {
     if (!lawOn(498, "R11U498_INPLACEMEMBERTS_OFF"))
         return;
     // instance full name -> (parameter name -> field indices read)
@@ -86528,6 +86554,35 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
     // § genScopeConstReadInPlaceTs624: instance full name -> (parameter name
     // -> field indices read by a constant generate-block right side)
     std::map<std::string, std::map<std::string, std::set<std::pair<int, std::string>>>> want624;
+    // § genCondBinaryReadUnnamed683: per instance full name, the binary
+    // operations of nested generate conditions that read a member directly
+    // (each side: 1 a member read of an instance parameter, 2 a value, 0
+    // neither; the last generate iteration's values), and the operation
+    // that last read each (parameter, member index)
+    struct Side683 {
+        int kind = 0;
+        std::string pn;
+        int at = -1;
+        uint64_t v = 0;
+        SourceRange rng;
+        // § genCondOuterOp683v: the side's value is known (a member read's
+        // value, non-negative, at most 64 bits)
+        bool hasV683v = false;
+    };
+    struct Bin683 {
+        int32_t op = 0;
+        SourceRange rng;
+        Side683 sd[2];
+        // § genCondOuterOp683v: the operation is the right operand of the
+        // condition's own `&&` / `||`: that operation, its span, and the
+        // reduced value and span of each of its two operands
+        int32_t outerOp683v = 0;
+        SourceRange outerRng683v;
+        uint64_t outerV683v[2] = {0, 0};
+        SourceRange outerVRng683v[2];
+    };
+    std::map<std::string, std::map<const syntax::SyntaxNode*, Bin683>> bin683;
+    std::map<std::string, std::map<std::pair<std::string, int>, const syntax::SyntaxNode*>> own683;
     auto patValued =[](const ParameterSymbol& ps) { return patValued498(ps); };
     // `N.m` written with a bare name `N`: 1; any other member read (nested,
     // package-qualified, off a call or a select): 2; not a member read: 0.
@@ -86570,6 +86625,11 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         // names is scanned; the typedefs already entered
         bool type607 = false;
         std::set<const syntax::SyntaxNode*> seen607;
+        // § genCondBinaryReadUnnamed683: true while a nested generate-if
+        // condition is scanned (§ patMemberReadGenCondTs530's arm)
+        bool cond683 = false;
+        // § genCondPathParentless683v: the condition being scanned
+        const syntax::SyntaxNode* condRoot683v = nullptr;
         auto scan = [&](auto&& self, const syntax::SyntaxNode& n, bool inPar) -> void {
             // § sizeQueryMemberTs607 — a type name inside the walked
             // declaration: the typedef it names is sized too (m09, the
@@ -86900,6 +86960,282 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             }
                             if (at >= 0)
                                 want[full][std::string(nm)].insert({at, std::string(mem)});
+                            // § genCondBinaryReadUnnamed683 (r11u683) — a
+                            // member read `P.m` that is the DIRECT operand of
+                            // a binary operator in a nested generate-if
+                            // condition (`k == P.m`, `P.m + 0`, `P.m != 0`,
+                            // `(P.m == 1) ? ..`): Surelog reduces the
+                            // condition's binary operation into a new
+                            // operation with no parent whose operand is the
+                            // instance's positional constant itself, and
+                            // the constant's vpiParent becomes that operation
+                            // (golden: a weakly referenced `operation` at the
+                            // condition's span holds it).  UHDM computes a
+                            // ref_typespec's vpiFullName lazily from the
+                            // parent chain (UHDM templates/BaseClass.cpp:100
+                            // ComputeFullName, scripts/classes.py:76), and a
+                            // chain that ends at a nameless operation gives
+                            // none: the in-place ref of
+                            // § patMemberReadGenCondTs530 is unnamed.  A
+                            // unary operator (`~P.m`, `!P.m`, `-P.m`), a
+                            // select (`P.m[0] == 1`), a concatenation
+                            // (`{P.m} == 1`) or a `?:` arm (`1 ? P.m : 0`)
+                            // between the read and the binary operator, and
+                            // a bare read, keep the instance's name.  One
+                            // such read anywhere unnames the ref (a bare read
+                            // or a parameter initializer's read of the same
+                            // member reparents nothing).  Grid
+                            // tools/probe/r11u683repro/cases/GC.  Switch
+                            // R11U683_GENCONDBINUNNAMED_OFF.
+                            if (at >= 0 && cond683 && n.kind == syntax::SyntaxKind::ScopedName &&
+                                n.as<syntax::ScopedNameSyntax>().right->kind ==
+                                    syntax::SyntaxKind::IdentifierName &&
+                                lawOn(683, "R11U683_GENCONDBINUNNAMED_OFF")) {
+                                const syntax::SyntaxNode* up683 = n.parent;
+                                while (up683 &&
+                                       up683->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    up683 = up683->parent;
+                                if (up683 && syntax::BinaryExpressionSyntax::isKind(up683->kind)) {
+                                    auto& be683 = up683->as<syntax::BinaryExpressionSyntax>();
+                                    Bin683 b683;
+                                    b683.op = binOp683(up683->kind);
+                                    b683.rng = up683->sourceRange();
+                                    // one operand of a binary operation:
+                                    // false when it is none of the forms
+                                    // below
+                                    auto side683 = [&](const syntax::SyntaxNode* x683,
+                                                       Side683& sd) -> bool {
+                                        while (x683 && x683->kind ==
+                                                           syntax::SyntaxKind::ParenthesizedExpression)
+                                            x683 = x683->as<syntax::ParenthesizedExpressionSyntax>()
+                                                       .expression.get();
+                                        if (!x683)
+                                            return false;
+                                        sd.rng = x683->sourceRange();
+                                        std::string_view nm2, mem2;
+                                        if (readOf(*x683, nm2, mem2) == 1 &&
+                                            x683->kind == syntax::SyntaxKind::ScopedName &&
+                                            x683->as<syntax::ScopedNameSyntax>().right->kind ==
+                                                syntax::SyntaxKind::IdentifierName) {
+                                            // a member read of an instance
+                                            // parameter (the read itself, or
+                                            // another one: `P.a || P.b`)
+                                            const Symbol* s2 = at498 ? at498->lookupName(nm2)
+                                                                     : is.body.find(nm2);
+                                            if (s2 && s2->getParentScope() == &is.body &&
+                                                s2->kind == SymbolKind::Parameter &&
+                                                patValued(s2->as<ParameterSymbol>())) {
+                                                auto& ct2 = s2->as<ParameterSymbol>()
+                                                                .getType()
+                                                                .getCanonicalType();
+                                                if (ct2.kind == SymbolKind::PackedStructType ||
+                                                    ct2.kind == SymbolKind::UnpackedStructType) {
+                                                    int i2 = 0;
+                                                    for (auto& f2 : ct2.as<Scope>()
+                                                                        .membersOfType<FieldSymbol>()) {
+                                                        if (f2.name == mem2) {
+                                                            sd.at = i2;
+                                                            // § genCondOuterOp683v:
+                                                            // the member's value
+                                                            auto& pv = s2->as<ParameterSymbol>()
+                                                                           .getValue();
+                                                            auto& ft = f2.getType();
+                                                            const ConstantValue* fv = nullptr;
+                                                            ConstantValue sl;
+                                                            if (ct2.kind ==
+                                                                    SymbolKind::PackedStructType &&
+                                                                pv.isInteger() &&
+                                                                ft.getBitWidth() > 0) {
+                                                                sl = pv.integer().slice(
+                                                                    int32_t(f2.bitOffset +
+                                                                            ft.getBitWidth() - 1),
+                                                                    int32_t(f2.bitOffset));
+                                                                fv = &sl;
+                                                            } else if (ct2.kind ==
+                                                                           SymbolKind::
+                                                                               UnpackedStructType &&
+                                                                       pv.isUnpacked() &&
+                                                                       size_t(i2) <
+                                                                           pv.elements().size()) {
+                                                                fv = &pv.elements()[size_t(i2)];
+                                                            }
+                                                            if (fv && fv->isInteger() &&
+                                                                !fv->integer().hasUnknown() &&
+                                                                !(ft.isSigned() &&
+                                                                  fv->integer().isNegative()))
+                                                                if (auto u = fv->integer()
+                                                                                 .as<uint64_t>()) {
+                                                                    sd.v = *u;
+                                                                    sd.hasV683v = true;
+                                                                }
+                                                        }
+                                                        ++i2;
+                                                    }
+                                                }
+                                            }
+                                            sd.kind = sd.at >= 0 ? 1 : 0;
+                                            sd.pn = std::string(nm2);
+                                        } else if (x683->kind == syntax::SyntaxKind::IdentifierName) {
+                                            // a genvar: its value in this
+                                            // iteration
+                                            auto gn = x683->as<syntax::IdentifierNameSyntax>()
+                                                          .identifier.valueText();
+                                            const Symbol* g2 = at498 ? at498->lookupName(gn)
+                                                                     : nullptr;
+                                            if (g2 && g2->kind == SymbolKind::Parameter &&
+                                                g2->as<ParameterSymbol>().isFromGenvar()) {
+                                                auto& cv = g2->as<ParameterSymbol>().getValue();
+                                                if (cv.isInteger() && !cv.integer().hasUnknown() &&
+                                                    !cv.integer().isNegative())
+                                                    if (auto u = cv.integer().as<uint64_t>()) {
+                                                        sd.kind = 2;
+                                                        sd.v = *u;
+                                                        sd.hasV683v = true;
+                                                    }
+                                            }
+                                        } else if (x683->kind ==
+                                                   syntax::SyntaxKind::IntegerLiteralExpression) {
+                                            // an unsized decimal literal
+                                            auto tk = x683->as<syntax::LiteralExpressionSyntax>().literal;
+                                            if (auto u = tk.intValue().as<uint64_t>()) {
+                                                sd.kind = 2;
+                                                sd.v = *u;
+                                                sd.hasV683v = true;
+                                            }
+                                        }
+                                        return sd.kind != 0;
+                                    };
+                                    const syntax::ExpressionSyntax* sides683[2] = {be683.left,
+                                                                                   be683.right};
+                                    bool ok683 = b683.op != 0;
+                                    for (int j = 0; j < 2 && ok683; j++)
+                                        if (!side683(sides683[j], b683.sd[j]))
+                                            ok683 = false;
+                                    // § genCondPathParentless683v (v11u683) —
+                                    // golden writes the reduced operation
+                                    // with NO parent only when every
+                                    // expression between it and the
+                                    // condition is parentheses, the LEFT
+                                    // operand of a binary operation or a
+                                    // `?:` (predicate or arm): as the right
+                                    // operand of a binary operation
+                                    // (`1 == (P.m + 0)`, `x || P.m == 1`) or
+                                    // under a unary operator (`!(P.m == 1)`)
+                                    // golden hangs it under the enclosing
+                                    // reduced operation, which the law does
+                                    // not write: abstain (the base's bytes).
+                                    // Grid tools/probe/v11u683repro (v01,
+                                    // v02, v04, v07 against v03, v05, v15).
+                                    // Switch R11V683_GENCONDPATH_OFF.
+                                    // § genCondOuterOp683v (v11u683) — the
+                                    // one measured exception: the operation
+                                    // is the RIGHT operand (parentheses
+                                    // skipped, w03) of the condition's own
+                                    // `&&` / `||`
+                                    // whose left operand is a comparison of
+                                    // the same forms (`k == P.a || k ==
+                                    // P.b`, the target's form).  Golden
+                                    // writes that `&&` / `||` as a reduced
+                                    // operation with no parent whose two
+                                    // operands are 1-bit binary constants,
+                                    // each side's value in the last
+                                    // iteration, spanning each side's LEFT
+                                    // operand, and hangs the right
+                                    // operation under it (grid
+                                    // tools/probe/v11u683repro: w01 to w04,
+                                    // w08, w09 against v01, v04, w05).
+                                    // Switch R11V683_GENCONDOUTER_OFF.
+                                    auto cmp683 = [](int32_t op) {
+                                        return op == vpiEqOp || op == vpiNeqOp || op == vpiLtOp ||
+                                               op == vpiLeOp || op == vpiGtOp || op == vpiGeOp;
+                                    };
+                                    auto red683 = [](int32_t op, uint64_t a, uint64_t b) -> uint64_t {
+                                        switch (op) {
+                                            case vpiEqOp: return a == b;
+                                            case vpiNeqOp: return a != b;
+                                            case vpiLtOp: return a < b;
+                                            case vpiLeOp: return a <= b;
+                                            case vpiGtOp: return a > b;
+                                            case vpiGeOp: return a >= b;
+                                            default: return 0;
+                                        }
+                                    };
+                                    bool outer683 = false;
+                                    const syntax::SyntaxNode* rc683 = up683;
+                                    while (rc683->parent && rc683->parent->kind ==
+                                                                syntax::SyntaxKind::ParenthesizedExpression)
+                                        rc683 = rc683->parent;
+                                    if (ok683 && condRoot683v && rc683->parent == condRoot683v &&
+                                        (condRoot683v->kind == syntax::SyntaxKind::LogicalAndExpression ||
+                                         condRoot683v->kind == syntax::SyntaxKind::LogicalOrExpression) &&
+                                        condRoot683v->as<syntax::BinaryExpressionSyntax>().right ==
+                                            rc683 &&
+                                        cmp683(b683.op) && b683.sd[0].hasV683v &&
+                                        b683.sd[1].hasV683v &&
+                                        fixOn(683, "R11V683_GENCONDPATH_OFF") &&
+                                        fixOn(683, "R11V683_GENCONDOUTER_OFF")) {
+                                        auto& ob683 = condRoot683v->as<syntax::BinaryExpressionSyntax>();
+                                        const syntax::SyntaxNode* lx683 = ob683.left;
+                                        while (lx683 && lx683->kind ==
+                                                            syntax::SyntaxKind::ParenthesizedExpression)
+                                            lx683 = lx683->as<syntax::ParenthesizedExpressionSyntax>()
+                                                        .expression.get();
+                                        Bin683 lb683;
+                                        if (lx683 && syntax::BinaryExpressionSyntax::isKind(lx683->kind)) {
+                                            auto& le683 = lx683->as<syntax::BinaryExpressionSyntax>();
+                                            lb683.op = binOp683(lx683->kind);
+                                            if (cmp683(lb683.op) && side683(le683.left, lb683.sd[0]) &&
+                                                side683(le683.right, lb683.sd[1]) &&
+                                                lb683.sd[0].hasV683v && lb683.sd[1].hasV683v) {
+                                                outer683 = true;
+                                                b683.outerOp683v = binOp683(condRoot683v->kind);
+                                                b683.outerRng683v = condRoot683v->sourceRange();
+                                                b683.outerV683v[0] =
+                                                    red683(lb683.op, lb683.sd[0].v, lb683.sd[1].v);
+                                                b683.outerV683v[1] =
+                                                    red683(b683.op, b683.sd[0].v, b683.sd[1].v);
+                                                b683.outerVRng683v[0] = lb683.sd[0].rng;
+                                                b683.outerVRng683v[1] = b683.sd[0].rng;
+                                            }
+                                        }
+                                    }
+                                    if (ok683 && !outer683 && condRoot683v &&
+                                        fixOn(683, "R11V683_GENCONDPATH_OFF")) {
+                                        const syntax::SyntaxNode* ch683 = up683;
+                                        while (ok683 && ch683 != condRoot683v) {
+                                            const syntax::SyntaxNode* an683 = ch683->parent;
+                                            if (!an683) {
+                                                ok683 = false;
+                                                break;
+                                            }
+                                            auto k683 = an683->kind;
+                                            bool pass683 =
+                                                k683 == syntax::SyntaxKind::ParenthesizedExpression ||
+                                                k683 == syntax::SyntaxKind::ConditionalPattern ||
+                                                k683 == syntax::SyntaxKind::ConditionalPredicate ||
+                                                k683 == syntax::SyntaxKind::ConditionalExpression ||
+                                                (syntax::BinaryExpressionSyntax::isKind(k683) &&
+                                                 an683->as<syntax::BinaryExpressionSyntax>().left ==
+                                                     ch683);
+                                            if (!pass683)
+                                                ok683 = false;
+                                            ch683 = an683;
+                                        }
+                                    }
+                                    if (ok683) {
+                                        bin683[full][up683] = b683;
+                                        own683[full][{std::string(nm), at}] = up683;
+                                    } else {
+                                        // golden still re-parents the operand,
+                                        // to an operation not modelled here:
+                                        // the base's named ref stays
+                                        own683[full].erase({std::string(nm), at});
+                                        lawTrace(683, "§ genCondBinaryReadUnnamed683",
+                                                 "abstain " + full + " " + std::string(nm) + "." +
+                                                     std::string(mem));
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -87107,7 +87443,11 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             }
                             if (nested && ifs) {
                                 at498 = &sc;
+                                cond683 = true;
+                                condRoot683v = ifs->as<syntax::IfGenerateSyntax>().condition;
                                 scan(scan, *ifs->as<syntax::IfGenerateSyntax>().condition, true);
+                                condRoot683v = nullptr;
+                                cond683 = false;
                                 at498 = nullptr;
                                 lawTrace(530, "§ patMemberReadGenCondTs530", full);
                             }
@@ -87329,6 +87669,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         auto wi = want.find(std::string(sc->VpiFullName()));
         if (wi == want.end() || !sc->Param_assigns())
             continue;
+        // § genCondBinaryReadUnnamed683: (parameter, member index) -> the
+        // operand stamped unnamed and its ref
+        std::map<std::pair<std::string, int>, std::pair<UHDM::constant*, UHDM::ref_typespec*>> cons683;
         for (auto* pa : *sc->Param_assigns()) {
             if (!pa->Lhs() || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
                 continue;
@@ -87360,12 +87703,98 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                     continue;
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiParent(c);
-                rt->VpiFullName(sc->VpiFullName());
+                // § genCondBinaryReadUnnamed683: a nested generate condition
+                // reads the member as a binary operator's operand: unnamed
+                bool un683 = false;
+                if (auto ui = own683.find(wi->first); ui != own683.end())
+                    un683 = ui->second.count({ln, at}) > 0;
+                if (un683)
+                    cons683[{ln, at}] = {c, rt};
+                else
+                    rt->VpiFullName(sc->VpiFullName());
                 rt->Actual_typespec(const_cast<UHDM::typespec*>(mem->Typespec()->Actual_typespec()));
                 c->Typespec(rt);
                 ++n;
                 lawTrace(498, "§ patMemberReadInPlaceTs498",
                          std::string(sc->VpiFullName()) + " " + ln + "." + mname);
+            }
+        }
+        // § genCondBinaryReadUnnamed683 — the operation the operand now hangs
+        // from: golden's reduction of the condition's binary operation, with
+        // no parent (held only by the operand's vpiParent), the operator's
+        // span, its operands in source order: the instance's own operand for
+        // a member read, a 64-bit unsized constant for a genvar (its value in
+        // the last iteration) or an unsized decimal literal.  Should a member
+        // side's operand not be stamped here, the operation is not written
+        // and the stamped refs keep the instance's name (the base).
+        if (auto ui = own683.find(wi->first); ui != own683.end() && !cons683.empty()) {
+            std::map<const syntax::SyntaxNode*, std::vector<std::pair<std::string, int>>> by683;
+            for (auto& [k683, node] : ui->second)
+                if (cons683.count(k683))
+                    by683[node].push_back(k683);
+            auto& bins = bin683[wi->first];
+            for (auto& [node, keys] : by683) {
+                auto bi = bins.find(node);
+                bool ok = bi != bins.end();
+                for (int j = 0; ok && j < 2; j++)
+                    if (bi->second.sd[j].kind == 1 &&
+                        !cons683.count({bi->second.sd[j].pn, bi->second.sd[j].at}))
+                        ok = false;
+                if (!ok) {
+                    for (auto& k683 : keys)
+                        cons683[k683].second->VpiFullName(sc->VpiFullName());
+                    lawTrace(683, "§ genCondBinaryReadUnnamed683",
+                             "abstain unstamped side " + wi->first);
+                    continue;
+                }
+                auto& b = bi->second;
+                auto* wop = s.MakeOperation();
+                wop->VpiOpType(b.op);
+                setLoc683(wop, b.rng);
+                auto* wops = s.MakeAnyVec();
+                for (auto& sd : b.sd) {
+                    if (sd.kind == 1) {
+                        auto* c = cons683[{sd.pn, sd.at}].first;
+                        c->VpiParent(wop);
+                        wops->push_back(c);
+                    } else {
+                        auto* k = s.MakeConstant();
+                        k->VpiParent(wop);
+                        k->VpiDecompile(std::to_string(sd.v));
+                        k->VpiSize(64);
+                        k->VpiValue("UINT:" + std::to_string(sd.v));
+                        k->VpiConstType(vpiUIntConst);
+                        setLoc683(k, sd.rng);
+                        wops->push_back(k);
+                    }
+                }
+                wop->Operands(wops);
+                // § genCondOuterOp683v — the condition's `&&` / `||` the
+                // operation is the right operand of (see the scan): no
+                // parent, two 1-bit binary constants of each side's reduced
+                // value at each side's left operand's span
+                if (b.outerOp683v) {
+                    auto* oop = s.MakeOperation();
+                    oop->VpiOpType(b.outerOp683v);
+                    setLoc683(oop, b.outerRng683v);
+                    auto* oops = s.MakeAnyVec();
+                    for (int j = 0; j < 2; j++) {
+                        auto* k = s.MakeConstant();
+                        k->VpiParent(oop);
+                        k->VpiDecompile(std::to_string(b.outerV683v[j]));
+                        k->VpiSize(1);
+                        k->VpiValue("BIN:" + std::to_string(b.outerV683v[j]));
+                        k->VpiConstType(vpiBinaryConst);
+                        setLoc683(k, b.outerVRng683v[j]);
+                        oops->push_back(k);
+                    }
+                    oop->Operands(oops);
+                    wop->VpiParent(oop);
+                    lawTrace(683, "§ genCondOuterOp683v", wi->first);
+                }
+                for (auto& k683 : keys)
+                    lawTrace(683, "§ genCondBinaryReadUnnamed683",
+                             wi->first + " " + k683.first + "#" + std::to_string(k683.second));
             }
         }
     }
@@ -88869,7 +89298,7 @@ void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
 void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
     if (!d || !d->TopModules())
         return;
-    stampInPlace498(s, d, comp);
+    stampInPlace498(s, d, comp, [this](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); });
     stampPatElemMemberRead583(
         s, d, comp, [this](SourceRange r, std::string& f, uint32_t (&k)[4]) { locKey497(r, f, k); });
     if (!lawOn(498, "R11U498_CAMEMBERTS_OFF"))
