@@ -11388,6 +11388,53 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
     pkgScopeInst = savedPkgInst;
 }
 
+// § evalStampFollowsLocalTs691 (r11u691, R11U691_STAMPFOLLOW_OFF; the law
+// is at the assignment arm of § evalFuncLocalLitTs497's replay) — each
+// stamp a local variable's typespec gave, with that variable.
+static std::vector<std::pair<UHDM::ref_typespec*, const UHDM::variables*>>& stampFollowRec691() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const UHDM::variables*>> v;
+    return v;
+}
+// Re-points a stamp at its variable's final typespec when that is a typedef
+// copy whose Typedef_alias names the object the stamp holds (the only shape
+// measured: cases LS).  Called from uhdm_main.cpp once the design is done.
+void stampFollow691() {
+    static const bool on = lawOn(691, "R11U691_STAMPFOLLOW_OFF");
+    for (auto& [rt, v] : stampFollowRec691()) {
+        if (!on || !rt || !v || !v->Typespec())
+            continue;
+        auto* now = v->Typespec()->Actual_typespec();
+        auto* was = rt->Actual_typespec();
+        if (!now || !was || now == was || now->UhdmType() != was->UhdmType())
+            continue;
+        auto* al = now->Typedef_alias();
+        if (!al || al->Actual_typespec() != was)
+            continue;
+        // § stampFollowOwnPkgTd691v (v11u691, R11V691_STAMPOWNPKG_OFF) — the
+        // copy golden stamps is the one of a typedef of the function's OWN
+        // package (`pk::w_t` local in a pk function: golden `w_t`).  A local
+        // of ANOTHER package's typedef (`pq::h_t` in a pk function) keeps
+        // golden's use-site `pq::h_t` (no unqualified `h_t` in golden at all;
+        // ours re-typed the local to one, another cause), so the stamp stays.
+        // Pair tests/probe/r11u691repro/LS/l01_pkg_fn against
+        // tools/probe/v11u691repro/cases/SF/s02_other_pkg_typedef.
+        if (fixOn(691, "R11V691_STAMPOWNPKG_OFF")) {
+            const UHDM::any* pk691 = v;
+            while (pk691 && pk691->UhdmType() != UHDM::uhdmpackage)
+                pk691 = pk691->VpiParent();
+            std::string_view wn691 = was->VpiName();
+            std::string want691 = pk691 ? std::string(pk691->VpiName()) + "::" : std::string();
+            if (want691.empty() || wn691.substr(0, want691.size()) != want691) {
+                lawTrace(691, "§ stampFollowOwnPkgTd691v abstain", std::string(v->VpiName()));
+                continue;
+            }
+        }
+        lawTrace(691, "§ evalStampFollowsLocalTs691", std::string(v->VpiName()));
+        rt->Actual_typespec(const_cast<UHDM::typespec*>(now));
+    }
+    stampFollowRec691().clear();
+}
+
 // § evalFuncLocalLitTs497 (r11u497) — THE DECLARED TYPESPEC A CALL EVALUATION
 // LEAVES ON THE LITERAL IT STORES AS A SUBROUTINE LOCAL'S VALUE.
 //
@@ -14699,7 +14746,29 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     ts = byName(as, l->VpiName());
                 else
                     ts = tsOfVar(l);
+                const UHDM::ref_typespec* had691 =
+                    ((const UHDM::constant*)r)->Typespec();
                 put(const_cast<UHDM::any*>(r), ts);
+                // § evalStampFollowsLocalTs691 (r11u691,
+                // R11U691_STAMPFOLLOW_OFF) — the stamp is local_vars[name],
+                // the typespec the evaluated variable carries when the
+                // database is written.  A local of a package typedef in a
+                // package function is re-typed after this replay ran (its
+                // reference moves from the package's `pk::w_t` to the
+                // listing's own copy `w_t` whose Typedef_alias is
+                // `pk::w_t`), and the stamp kept the object it read here.
+                // Recorded now, re-pointed at the variable's final typespec
+                // when that is the copy of what was stamped
+                // (stampFollow691, called from uhdm_main.cpp).  Golden pair
+                // tests/probe/r11u691repro/LS/l01_pkg_fn (golden `w_t` with
+                // alias `pk::w_t`) against l02_pkg_fn_logic_local (a local
+                // written `logic [31:0]`: no alias, the stamp is the
+                // local's own typespec on the base); Surelog FuncStruct.
+                if (!had691 && act && any_cast<const UHDM::variables*>(act))
+                    if (auto* rt691 = ((const UHDM::constant*)r)->Typespec())
+                        stampFollowRec691().emplace_back(
+                            const_cast<UHDM::ref_typespec*>(rt691),
+                            (const UHDM::variables*)act);
             }
             else {
                 auto* rs = (const UHDM::return_stmt*)o;

@@ -14174,6 +14174,11 @@ static void noteTpRelayRefs577(const UHDM::typespec* its, const std::string& pfx
 //
 // Every object whose parent chain reaches `root` (the copy's own objects; a
 // reference out of the subtree is marked visited and not followed).
+// § tpRelayDefaultCopyPerInst691 — each copy with its type_parameter.
+static std::vector<std::pair<UHDM::typespec*, UHDM::any*>>& relayCopies691() {
+    static std::vector<std::pair<UHDM::typespec*, UHDM::any*>> v;
+    return v;
+}
 static void listInside637(const UHDM::any* root, std::vector<UHDM::any*>& out) {
     struct W final : public UHDM::UhdmListener {
         const UHDM::any* root = nullptr;
@@ -14557,6 +14562,25 @@ bool pkgAggRenames647(const UHDM::typespec* t, int depth) {
                 pkgAggRenames647(m->Typespec()->Actual_typespec(), depth + 1))
                 return true;
     return false;
+}
+
+// § tpRelayDefaultCopyPerInst691 (r11u691, R11U691_RELAYCOPY_OFF; the law
+// is at the relay branch of emitParameters) — golden parents each relaying
+// instance's copy at that instance's type_parameter (cases RC c02, c03:
+// `logic_typespec ^type_parameter 'T'` per copy); the signals the instance
+// declares of the type re-parent the object they share as they are emitted
+// (the base's last-net rule), so the copy is put back at its parameter once
+// the design is done.  A copy a law unparented (a continuous assignment that
+// writes a signal of the type whole, § tpRelayCopyRefChainName577's
+// caUnparents) stays unparented.  Called from uhdm_main.cpp before the 577
+// names are set.
+void relayCopyParent691() {
+    for (auto& [cp, tp] : relayCopies691())
+        if (cp && tp && cp->VpiParent() && cp->VpiParent() != tp) {
+            lawTrace(691, "§ tpRelayDefaultCopyPerInst691 parent", std::string(tp->VpiName()));
+            cp->VpiParent(tp);
+        }
+    relayCopies691().clear();
 }
 
 // § tpAggCloneDeepCopy637 — the --elabuhdm elaborator evaluates every bound
@@ -38131,6 +38155,54 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 own617 = cp637;
                             }
                     }
+                    // § tpRelayDefaultCopyPerInst691 (r11u691,
+                    // R11U691_RELAYCOPY_OFF) — a relay `.T(T)` whose source
+                    // parameter keeps its DEFAULT (a vector type) hands every
+                    // relaying instance its OWN copy of the default:
+                    // Surelog's ElaborationStep::elabTypeParameter_ compiles
+                    // the override in the parent once per instance and
+                    // re-parents the result at that instance's
+                    // type_parameter (ElaborationStep.cpp:1732-1764).  Ours
+                    // shared the source's object with every relaying
+                    // instance, so its bound references could carry one
+                    // instance's name only (§ tpRelayCopyRefChainName577
+                    // "disagree").  The first relaying instance keeps the
+                    // shared object (golden's count: k01 one copy, equal on
+                    // the base); each later one takes a copy.  Golden pair
+                    // tests/probe/r11u691repro/RC/c01_one_inst against
+                    // c02_two_inst (golden `work@dut.u0.T.W`,
+                    // `work@dut.u1.T.W`); uhdm2rtlil
+                    // typeparam_default_twin_inst.
+                    // § relayCopyNamedOnly691v (v11u691,
+                    // R11V691_RELAYORDERED_OFF) — a POSITIONAL relay
+                    // `leaf #(T) u2` takes no copy and claims no "first":
+                    // golden applies no positional type override at all
+                    // (u2 lists the definition's `work@leaf.T` and types
+                    // its port by leaf's own default), so it has no
+                    // type_parameter of u2 to hold a copy; the copy made it
+                    // reachable as an object golden lacks (master's cell
+                    // m04: `type_parameter 'T' ^module_inst 'u2'` golden 0,
+                    // base 0).  Pair
+                    // tests/probe/v11u691repro/RO/o01_named_second against
+                    // tools/probe/v11u691repro/cases/RO/o02_positional_second.
+                    UHDM::typespec* cp691 = nullptr;
+                    if (!own617 && tps.isOverridden() && !srcTp9->isOverridden() &&
+                        e9->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        !(tpOrderedOverride637(tps) && fixOn(691, "R11V691_RELAYORDERED_OFF")) &&
+                        lawOn(691, "R11U691_RELAYCOPY_OFF")) {
+                        static std::set<const UHDM::typespec*> relayed691;
+                        if (!relayed691.insert(e9->second).second) {
+                            std::set<const UHDM::any*> seen691;
+                            if (aggCopyable637(e9->second, seen691))
+                                cp691 = aggCopy637(s, e9->second, tp);
+                            if (cp691) {
+                                relayCopies691().emplace_back(cp691, tp);
+                                own617 = cp691;
+                                lawTrace(691, "§ tpRelayDefaultCopyPerInst691",
+                                         joinPath(prefix, tps.name));
+                            }
+                        }
+                    }
                     rt->Actual_typespec(own617 ? own617 : e9->second);
                     tp->Typespec(rt);
                     typeParamElabTs[&tps] = own617 ? own617 : e9->second;
@@ -38146,7 +38218,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // an object golden does not have and stays as it was.
                     if (!srcTp9->isOverridden() &&
                         (tps.isOverridden() || !fixOn(577, "R11V577_TPRELAYINST_OFF")))
-                        noteTpRelayRefs577(e9->second, joinPath(prefix, tps.name),
+                        noteTpRelayRefs577(cp691 ? cp691 : e9->second,
+                                           joinPath(prefix, tps.name),
                                            tpCaWritesWhole577(body, tps));
                     currentScope = savedCS;
                     syntaxRefPrefix = savedPfx;

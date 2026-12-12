@@ -639,8 +639,8 @@ FuncSideEffect,default,CMP_EQUAL,,,equal
 FuncSideEffect,testflags,CMP_EQUAL,,,equal
 FuncStatic,default,CMP_EQUAL,,,equal
 FuncStatic,testflags,CMP_EQUAL,,,equal
-FuncStruct,default,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
-FuncStruct,testflags,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
+FuncStruct,default,CMP_EQUAL,,,equal
+FuncStruct,testflags,CMP_EQUAL,,,equal
 FuncStructVal,default,CMP_NOTEQUAL,decompile:,,
 FuncStructVal,testflags,CMP_NOTEQUAL,decompile:,,
 FuncStructValSimple,default,CMP_EQUAL,,,equal

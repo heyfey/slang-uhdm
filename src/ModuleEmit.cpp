@@ -23282,6 +23282,12 @@ UHDM::typespec* UhdmExporter::tpPkgBoundTs620(const TypeAliasType& ta) {
     return cp620(ts, 0);
 }
 
+// § elabParamRebindFirstBySource691 — the first instance of each definition
+// declaration in source order, depth first (filled when a top is emitted).
+static std::map<const void*, const InstanceSymbol*>& firstInstBySrc691() {
+    static std::map<const void*, const InstanceSymbol*> m;
+    return m;
+}
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -23945,6 +23951,64 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         // queue range this call appended, because a dozen different arms of
         // emitParameters push the deferred ts entry.
         bool notFirstInst9 = !elabParamRebindSeenDef.insert(&def).second;
+        // § elabParamRebindFirstBySource691 (r11u691, R11U691_FIRSTSRC_OFF) —
+        // "the first instance" is the first in SOURCE order, depth first,
+        // a generate block's instances at the block's place among the
+        // scope's items.  Surelog elaborates a scope's items in the order
+        // they are written (DesignElaboration::elaborateInstance_ walks the
+        // module's children in file order, generate blocks inline), so the
+        // instance that clones the still-pristine definition is the first
+        // one WRITTEN.  Our emitter visits a scope's direct instances before
+        // its generate blocks, so `seenDef` named the wrong one whenever a
+        // generate block holding an instance of the definition stands before
+        // a direct instance of it (golden pair
+        // tests/probe/r11u691repro/FS/f01_gen_first (gh[0].u keeps its own
+        // `int unsigned` typespec, ud carries the formal's) against
+        // f02_direct_first (ud keeps its own); uhdm2rtlil
+        // net_whole_assign_genscope_inst).  The first instance is taken per
+        // definition DECLARATION (its syntax), over the tops in emission
+        // order: a top claims the definitions its tree reaches first.
+        if (lawOn(691, "R11U691_FIRSTSRC_OFF")) {
+            auto& first691 = firstInstBySrc691();
+            if (isTop) {
+                std::function<void(const Symbol&)> vis691 = [&](const Symbol& mm) {
+                    if (mm.kind == SymbolKind::Instance) {
+                        auto& i = mm.as<InstanceSymbol>();
+                        const void* k = i.getDefinition().getSyntax()
+                                            ? (const void*)i.getDefinition().getSyntax()
+                                            : (const void*)&i.getDefinition();
+                        first691.emplace(k, &i);
+                        for (auto& c : i.body.members())
+                            vis691(c);
+                    }
+                    else if (mm.kind == SymbolKind::InstanceArray) {
+                        for (auto* e : mm.as<InstanceArraySymbol>().elements)
+                            if (e)
+                                vis691(*e);
+                    }
+                    else if (mm.kind == SymbolKind::GenerateBlock) {
+                        auto& b = mm.as<GenerateBlockSymbol>();
+                        if (!b.isUninstantiated)
+                            for (auto& c : b.members())
+                                vis691(c);
+                    }
+                    else if (mm.kind == SymbolKind::GenerateBlockArray) {
+                        for (auto* e : mm.as<GenerateBlockArraySymbol>().entries)
+                            if (e)
+                                vis691(*e);
+                    }
+                };
+                vis691(inst);
+            }
+            const void* k691 = def.getSyntax() ? (const void*)def.getSyntax()
+                                               : (const void*)&def;
+            if (auto f691 = first691.find(k691); f691 != first691.end()) {
+                bool nf691 = f691->second != &inst;
+                if (nf691 != notFirstInst9)
+                    lawTrace(691, "§ elabParamRebindFirstBySource691", prefix);
+                notFirstInst9 = nf691;
+            }
+        }
         emitParameters(body, m, prefix, topNets, /*topView=*/true,
                        pit != defMap.end() ? &pit->second : nullptr, false,
                        /*topShareTs=*/isTop);

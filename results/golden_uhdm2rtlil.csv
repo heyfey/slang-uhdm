@@ -2127,8 +2127,8 @@ net_decl_init_continuous,default,CMP_EQUAL,,,equal
 net_decl_init_continuous,testflags,CMP_EQUAL,,,equal
 net_types,default,CMP_EQUAL,,,equal
 net_types,testflags,CMP_EQUAL,,,equal
-net_whole_assign_genscope_inst,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-net_whole_assign_genscope_inst,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+net_whole_assign_genscope_inst,default,CMP_EQUAL,,,equal
+net_whole_assign_genscope_inst,testflags,CMP_EQUAL,,,equal
 netdecl_init_sibling_paramod,default,CMP_EQUAL,,,equal
 netdecl_init_sibling_paramod,testflags,CMP_EQUAL,,,equal
 no_modules_empty_design,default,CMP_EQUAL,,,equal
@@ -3073,8 +3073,8 @@ typeparam_cast_in_genblock,default,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_in_genblock,testflags,CMP_NOTEQUAL,decompile:,,
 typeparam_cast_port_actual,default,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,testflags,CMP_EQUAL,,,equal
-typeparam_default_twin_inst,default,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
-typeparam_default_twin_inst,testflags,STRICT_NOTEQUAL,differ:fullname(10),,differ:fullname(10)
+typeparam_default_twin_inst,default,STRICT_NOTEQUAL,differ:fullname(6),,differ:fullname(6)
+typeparam_default_twin_inst,testflags,STRICT_NOTEQUAL,differ:fullname(6),,differ:fullname(6)
 typeparam_genscope_struct,default,CMP_EQUAL,,,equal
 typeparam_genscope_struct,testflags,CMP_EQUAL,,,equal
 typeparam_nested_member_port_actual,default,CMP_EQUAL,,,equal

@@ -48,6 +48,8 @@ void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstO
 void dimFoldLeftovers650v(UHDM::Serializer&, UHDM::design*);  // § dimFoldAdjusterLeftoverErased650v (TypeEmit.cpp, v11u650)
 void anonEnumLeftovers661v(UHDM::Serializer&, UHDM::design*);  // § genScopeAnonEnumLeftoverErased661v (ModuleEmit.cpp, v11u661)
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
+void relayCopyParent691();  // § tpRelayDefaultCopyPerInst691 (ParamEmit.cpp, r11u691)
+void stampFollow691();  // § evalStampFollowsLocalTs691 (TaskFuncEmit.cpp, r11u691)
 void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
 void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
@@ -3176,6 +3178,12 @@ static int realMain(int argc, char** argv) {
             slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
         }
 
+    // § tpRelayDefaultCopyPerInst691 (src/ParamEmit.cpp): each relaying
+    // instance's own copy stays at its type_parameter.
+    slang_uhdm::relayCopyParent691();
+    // § evalStampFollowsLocalTs691 (src/TaskFuncEmit.cpp): a literal the
+    // replay stamped follows its local's final typespec.
+    slang_uhdm::stampFollow691();
     // § tpRelayCopyRefChainName577 (src/ParamEmit.cpp): the bound references
     // of a relayed type parameter's copy read through the copy's parent.
     // A reference several instances share is renamed only when every one of
