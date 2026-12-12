@@ -3239,6 +3239,9 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
     // § twinSigBindsTpStruct681v: per type parameter's struct, the signals'
     // references to its twin copy
     std::map<const UHDM::BaseClass*, std::vector<UHDM::ref_typespec*>> twinRef681v;
+    // § tpStructTwinIsOneObject686: the structs an unpacked array's element
+    // holds a twin of (the law abstains for them)
+    std::set<const UHDM::BaseClass*> twinArr686;
     auto actualOf = [](const UHDM::BaseClass* x) -> UHDM::BaseClass* {
         auto* e = dynamic_cast<const UHDM::expr*>(x);
         if (!e || !e->Typespec())
@@ -3349,6 +3352,35 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
             default:
                 return;
             }
+            // § tpStructTwinIsOneObject686: an instance with a task or
+            // function whose formal or return type is anonymous (a type
+            // parameter's included) is not taken: golden's one struct then
+            // carries the formal's span (cases/T t34, `input bundle_t x`:
+            // 8:36, where ours writes the formal a logic_typespec), not the
+            // parameter's, and every struct keeps the base's abstention.
+            if (!tp.empty() && (o->UhdmType() == UHDM::uhdmmodule_inst ||
+                                o->UhdmType() == UHDM::uhdminterface_inst)) {
+                bool anonFormal686 = false;
+                auto anon686 = [](const UHDM::ref_typespec* rt) {
+                    return rt && rt->Actual_typespec() &&
+                           rt->Actual_typespec()->VpiName().empty();
+                };
+                if (auto* tfs = ((const UHDM::instance*)o)->Task_funcs())
+                    for (auto* tf : *tfs) {
+                        if (auto* ios = tf->Io_decls())
+                            for (auto* io : *ios)
+                                if (anon686(io->Typespec()))
+                                    anonFormal686 = true;
+                        if (tf->UhdmType() == UHDM::uhdmfunction)
+                            if (auto* rv = dynamic_cast<const UHDM::expr*>(
+                                    ((const UHDM::function*)tf)->Return()))
+                                if (anon686(rv->Typespec()))
+                                    anonFormal686 = true;
+                    }
+                if (anonFormal686)
+                    for (auto* u : tp)
+                        twinArr686.insert(u);
+            }
             if (!tp.empty()) {
                 std::vector<const UHDM::BaseClass*> sigs;
                 if (nets)
@@ -3368,12 +3400,14 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                     if (!el)
                         continue;
                     auto* t = actualOf(el);
+                    const UHDM::BaseClass* twinOf686 = nullptr;
                     if (t && !tp.count(t) && anonAgg(t))
                         for (auto* u : tp)
                             if (u->VpiLineNo() == t->VpiLineNo() &&
                                 u->VpiColumnNo() == t->VpiColumnNo() &&
                                 u->VpiFile() == t->VpiFile()) {
                                 twin.insert(u);
+                                twinOf686 = u;
                                 // § twinSigBindsTpStruct681v: the signal's
                                 // reference to the twin
                                 if (auto* e = dynamic_cast<const UHDM::expr*>(el))
@@ -3381,6 +3415,69 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                                         twinRef681v[u].push_back(
                                             (UHDM::ref_typespec*)e->Typespec());
                             }
+                    // § tpStructTwinIsOneObject686 (r11u686,
+                    // R11U686_TWINONE_OFF) — golden writes ONE struct for a
+                    // type parameter's anonymous struct default, and every
+                    // signal of the type binds it whatever writes it (grid
+                    // tools/probe/r11u686repro/cases/T: t01 no write, t03
+                    // `always_comb`, t04 a member write to a port, t06 / t07
+                    // two instances, one overriding the element type); its
+                    // parent then follows this law's own rules (t02 / t09
+                    // the last net, t01 / t04 a variable-kind struct at the
+                    // type parameter, t10 an initializer unparents it).
+                    // Ours wrote the signals a twin copy, and this walk stood
+                    // aside for it: the signal of a twin is the signal of
+                    // the parameter's struct here, and the twin's references
+                    // are rebound below.
+                    // An unpacked array of the type with an initializer is
+                    // not taken: golden keeps a second struct there (t17
+                    // `bundle_t b [2] = '{f, f};`: one at the element net,
+                    // one unparented), and the struct keeps the base's
+                    // abstention; without one it binds the one struct (t25).
+                    bool arrInit686 = false;
+                    if (twinOf686 && x != el && cas)
+                        for (auto* ca : *cas)
+                            if (ca->VpiNetDeclAssign() && ca->Lhs() &&
+                                ca->Lhs()->VpiName() == x->VpiName())
+                                arrInit686 = true;
+                    if (arrInit686)
+                        twinArr686.insert(twinOf686);
+                    // § twinMembersAgree686v (v11u686, R11V686_TWINMEM_OFF):
+                    // the twin's members must bind what the parameter's struct's
+                    // members bind (kind and name of each actual typespec); where
+                    // they differ, ours wrote the parameter's struct otherwise
+                    // than the twin (tools/probe/v11u273repro VT
+                    // vt19_td_logic_member, `nib_t a`: the twin binds golden's
+                    // `logic_typespec nib_t`, the parameter's struct an
+                    // anonymous one), and dropping the twin would lose golden's
+                    // objects: the struct keeps the base's abstention.
+                    if (twinOf686 && t && fixOn(686, "R11V686_TWINMEM_OFF")) {
+                        auto mems686 = [](const UHDM::BaseClass* a) {
+                            return a->UhdmType() == UHDM::uhdmstruct_typespec
+                                       ? ((const UHDM::struct_typespec*)a)->Members()
+                                       : ((const UHDM::union_typespec*)a)->Members();
+                        };
+                        auto* ma686 = mems686(t);
+                        auto* mb686 = mems686(twinOf686);
+                        bool agree686 = (!ma686 && !mb686) ||
+                                        (ma686 && mb686 && ma686->size() == mb686->size());
+                        if (agree686 && ma686)
+                            for (size_t i686 = 0; i686 < ma686->size(); ++i686) {
+                                auto* ra = (*ma686)[i686]->Typespec();
+                                auto* rb = (*mb686)[i686]->Typespec();
+                                auto* xa = ra ? ra->Actual_typespec() : nullptr;
+                                auto* xb = rb ? rb->Actual_typespec() : nullptr;
+                                if (!xa || !xb || xa->UhdmType() != xb->UhdmType() ||
+                                    xa->VpiName() != xb->VpiName())
+                                    agree686 = false;
+                            }
+                        if (!agree686) {
+                            lawTrace(686, "§ twinMembersAgree686v", std::string(x->VpiName()));
+                            twinArr686.insert(twinOf686);
+                        }
+                    }
+                    if (twinOf686 && !arrInit686 && !twinArr686.count(twinOf686) && lawOn(686, "R11U686_TWINONE_OFF"))
+                        t = (UHDM::BaseClass*)twinOf686;
                     if (!t || !tp.count(t))
                         continue;
                     // § tpVarSigKeepsTpParent273v (v11u273) — only the net
@@ -3420,6 +3517,31 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                         varSig.insert(t);
                         continue;
                     }
+                    // § tpStructNetInitResets686 (r11u686,
+                    // R11U686_INITRESET_OFF) — a declaration with an
+                    // initializer of a signal Surelog makes a struct_net
+                    // (`bundle_t c = f;`, every member a logic or struct
+                    // typespec) is a net declaration assignment: golden
+                    // writes it as a cont_assign, and writeCont_assign's
+                    // reset leaves the struct unparented whatever signal is
+                    // declared after it (cases/T t16 against t09, t18 the
+                    // initialized signal first; t11 without a twin).  Ours
+                    // writes that signal as a variable with an initializer
+                    // and no cont_assign, so the reset is read here.  The
+                    // `var` keyword changes nothing (t19 `var bundle_t c =
+                    // f;`: golden a struct_net, unparented); an unpacked
+                    // array already writes the cont_assign (t17).  A
+                    // variable-kind struct reaches here only when declared
+                    // with `var`, and stays at that variable (t20 against
+                    // t19: makeVar_ parents it there, no cont_assign).
+                    if (x == el && !surelogVarKind(t) &&
+                        lawOn(686, "R11U686_INITRESET_OFF"))
+                        if (auto* v686 = dynamic_cast<const UHDM::variables*>(x))
+                            if (v686->Expr()) {
+                                lawTrace(686, "§ tpStructNetInitResets686",
+                                         std::string(x->VpiName()));
+                                reset.insert(t);
+                            }
                     if (!np.count(t))
                         order.push_back(t);
                     np[t] = (UHDM::BaseClass*)el;
@@ -3462,6 +3584,40 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                                 if (x->VpiName() == lhs->VpiName()) {
                                     auto* el = elemOf(x);
                                     auto* t = el ? actualOf(el) : nullptr;
+                                    // § tpStructTwinIsOneObject686: the
+                                    // initializer of a twin's signal resets
+                                    // the parameter's struct (cases/T t10).
+                                    // § twinSelectLhsNoReset686v (v11u686,
+                                    // R11V686_SELLHS_OFF): a select on the
+                                    // left side (`assign arr[0] = f;`,
+                                    // `assign b[3:0] = ...`) is not the
+                                    // declaration's initializer: golden keeps
+                                    // the one struct at the signal
+                                    // (tests/probe/v11u686repro/cases/A a15
+                                    // element select against a21 whole
+                                    // array; a19 part select).
+                                    auto lk686 = lhs->UhdmType();
+                                    bool sel686 = fixOn(686, "R11V686_SELLHS_OFF") &&
+                                                  (lk686 == UHDM::uhdmbit_select ||
+                                                   lk686 == UHDM::uhdmpart_select ||
+                                                   lk686 == UHDM::uhdmindexed_part_select ||
+                                                   lk686 == UHDM::uhdmvar_select ||
+                                                   lk686 == UHDM::uhdmhier_path);
+                                    if (t && !tp.count(t) && anonAgg(t) && !sel686 &&
+                                        lawOn(686, "R11U686_TWINONE_OFF"))
+                                        for (auto* u : tp)
+                                            if (u->VpiLineNo() == t->VpiLineNo() &&
+                                                u->VpiColumnNo() == t->VpiColumnNo() &&
+                                                u->VpiFile() == t->VpiFile()) {
+                                                // § abstainKeepsBaseReset686v
+                                                // (v11u686, R11V686_ABSTAINRESET_OFF):
+                                                // a struct the law abstains for
+                                                // keeps the base's bytes here too.
+                                                if (!(twinArr686.count(u) &&
+                                                      fixOn(686, "R11V686_ABSTAINRESET_OFF")))
+                                                    t = (UHDM::BaseClass*)u;
+                                                break;
+                                            }
                                     if (t && tp.count(t)) {
                                         lawTrace(273, "TPSTRUCTNET_NDARESET", std::string(lhs->VpiName()));
                                         tps = t;
@@ -3532,6 +3688,21 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                             r->Actual_typespec((UHDM::typespec*)t);
                         }
             }
+        }
+        else if (twin.count(t) && !twinArr686.count(t) &&
+                 lawOn(686, "R11U686_TWINONE_OFF")) {
+            // § tpStructTwinIsOneObject686: no whole assignment reset the
+            // struct; the twin's signals bind the parameter's one struct all
+            // the same, and the struct takes this law's parent and names.
+            auto it = twinRef681v.find(t);
+            if (it != twinRef681v.end())
+                for (auto* r : it->second)
+                    if (r->Actual_typespec() != t) {
+                        lawTrace(686, "§ tpStructTwinIsOneObject686",
+                                 std::string(r->VpiParent() ? r->VpiParent()->VpiName()
+                                                            : std::string_view()));
+                        r->Actual_typespec((UHDM::typespec*)t);
+                    }
         }
         else if (twin.count(t)) {
             lawTrace(273, "TPSTRUCTNET_TWIN", std::to_string(t->VpiLineNo()) + ":" +
@@ -3609,6 +3780,17 @@ static void typeParamStructLastNetParent273(UHDM::design* d,
                         for (auto* x : *v)
                             if (x->VpiParent() == e)
                                 bounds(x, depth + 1);
+                    return;
+                case UHDM::uhdmpacked_array_typespec:
+                    // § memberNamedPkdBoundKept686: the kept bound of a
+                    // member's packed array over a named element reads its
+                    // name through the chain too (golden r03
+                    // `work@dut.bundle_t.arr.N`).
+                    if (lawOn(686, "R11U686_MEMBERPATBOUND_OFF"))
+                        if (auto* v = ((const UHDM::packed_array_typespec*)e)->Ranges())
+                            for (auto* x : *v)
+                                if (x->VpiParent() == e)
+                                    bounds(x, depth + 1);
                     return;
                 default:
                     return;

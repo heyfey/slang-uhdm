@@ -2809,8 +2809,8 @@ struct_member_named_like_parent_iface_param,default,CMP_EQUAL,,,equal
 struct_member_named_like_parent_iface_param,testflags,CMP_EQUAL,,,equal
 struct_member_trailing_index,default,CMP_EQUAL,,,equal
 struct_member_trailing_index,testflags,CMP_EQUAL,,,equal
-struct_member_typeparam_array,default,CMP_NOTEQUAL,decompile:,,
-struct_member_typeparam_array,testflags,CMP_NOTEQUAL,decompile:,,
+struct_member_typeparam_array,default,CMP_EQUAL,,,equal
+struct_member_typeparam_array,testflags,CMP_EQUAL,,,equal
 struct_negative_index,default,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_negative_index/dut.sv:14:13: error: cannot refer to element -1 of 'bit[3:0][7:0]' [-Windex-oob],,
 struct_negative_index,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_negative_index/dut.sv:14:13: error: cannot refer to element -1 of 'bit[3:0][7:0]' [-Windex-oob],,
 struct_param_compare_genif,default,CMP_NOTEQUAL,decompile:,,

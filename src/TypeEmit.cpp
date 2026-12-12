@@ -7166,6 +7166,68 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 }
                             }
                         }
+                        // § memberNamedPkdBoundKept686 (r11u686,
+                        // R11U686_MEMBERPATBOUND_OFF) — a struct or union
+                        // MEMBER declared as a packed array over a named
+                        // element (`e_t [N-1:0] arr`) in a module-scope
+                        // typedef or in a type parameter's anonymous default
+                        // keeps its written bound expression, as the same
+                        // member written over `logic` already does (the
+                        // structMemberSymBound arm of the range builder;
+                        // CompileType.cpp compiles the member's dimensions
+                        // with Reduce::No): golden grid
+                        // tools/probe/r11u686repro/cases/R r11 `N-1` an
+                        // operation, r16 `N+1`, r17 `$clog2(N)` the call,
+                        // r12 `N` a bare ref_obj, r20 a localparam, r21 two
+                        // instances, r03 / r08 the type parameter's default;
+                        // a literal stays a constant (r13); a union member
+                        // the same (r24).  The home is a module body: a
+                        // package typedef folds (r15, its own arm above), a
+                        // generate-block typedef is not measured (r23).
+                        bool home686 = false;
+                        if (loc && structMemberTsCtx && structMemberSymBound)
+                            for (auto* sc686 = declSymbol.getParentScope(); sc686;
+                                 sc686 = sc686->asSymbol().getParentScope()) {
+                                auto k686 = sc686->asSymbol().kind;
+                                if (k686 == SymbolKind::InstanceBody) {
+                                    home686 = true;
+                                    break;
+                                }
+                                if (k686 == SymbolKind::Package ||
+                                    k686 == SymbolKind::CompilationUnit ||
+                                    k686 == SymbolKind::GenerateBlock ||
+                                    k686 == SymbolKind::GenerateBlockArray ||
+                                    k686 == SymbolKind::Subroutine ||
+                                    k686 == SymbolKind::ClassType)
+                                    break;
+                            }
+                        if (home686 && lawOn(686, "R11U686_MEMBERPATBOUND_OFF")) {
+                            const syntax::SyntaxNode* mts686 = nullptr;
+                            for (auto p686 = declSymbol.getSyntax(); p686; p686 = p686->parent)
+                                if (p686->kind == syntax::SyntaxKind::StructUnionMember) {
+                                    mts686 = p686->as<syntax::StructUnionMemberSyntax>().type;
+                                    break;
+                                }
+                            const syntax::ExpressionSyntax* bs686 = nullptr;
+                            for (auto& [l686, r686] : namedTypeDimBounds(mts686))
+                                for (auto* e686 : {l686, r686})
+                                    if (e686 && e686->sourceRange().start() == loc->start() &&
+                                        e686->sourceRange().end() == loc->end())
+                                        bs686 = e686;
+                            if (bs686 &&
+                                bs686->kind != syntax::SyntaxKind::IntegerLiteralExpression) {
+                                bool savedBCN686 = boundCallNameSpan;
+                                boundCallNameSpan = true;
+                                auto* e686 = emitSyntaxExpr(*bs686, r);
+                                boundCallNameSpan = savedBCN686;
+                                if (e686) {
+                                    lawTrace(686, "§ memberNamedPkdBoundKept686",
+                                             std::string(declSymbol.name) + " " +
+                                                 std::string(rawText(*loc)));
+                                    return (UHDM::expr*)e686;
+                                }
+                            }
+                        }
                         auto* c = s.MakeConstant();
                         std::string digits = std::to_string(v);
                         c->VpiDecompile(digits);
