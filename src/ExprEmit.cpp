@@ -69090,6 +69090,73 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                 }
+                // § pkgPatMemberParamClone684 (r11u684,
+                // R11U684_PATMEMBERCLONE_OFF; grid
+                // tools/probe/r11u684repro/cases/P) — the ELABORATED package
+                // listing that keeps a struct pattern's tagged_pattern tree
+                // (no qualified read of the parameter elsewhere,
+                // paramInitElabFold) writes a member that reads a parameter of
+                // the SAME package as a COPY of that parameter's elaborated
+                // Rhs constant, exactly as law pkgPatParamRefCloneRhs568 found
+                // for the definition listing: Surelog's getValue component arm
+                // returns `clone_tree(param->Rhs())` re-parented at the
+                // parameter's param_assign (CompileExpression.cpp:1341-1372),
+                // so the copy keeps the written literal's encoding, size and
+                // decompile (`3'h0` HEX size 3, the elaborated `5` UINT size
+                // 32) and a reference to the Rhs's own typespec (the declared
+                // one, or the untyped parameter's int_typespec); only the span
+                // is the member value's.  The base folded the value to a
+                // parentless BIN constant at the member's width.  A parameter
+                // of another package, a value through a cast or an operator,
+                // and an Rhs that is not a constant abstain.
+                if (!preE && paramInitElabFold && !nestedPatVal6 && curPkgEmitSym &&
+                    lawOn(684, "R11U684_PATMEMBERCLONE_OFF")) {
+                    auto& nv684 = stripImplicitConv(*setter.expr);
+                    if (nv684.kind == ExpressionKind::NamedValue &&
+                        nv684.as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter) {
+                        auto& ps684 = nv684.as<NamedValueExpression>().symbol;
+                        auto* hs684 = ps684.getParentScope();
+                        auto rit684 = pkgParamDefRhs.find(&ps684);
+                        if (hs684 && &hs684->asSymbol() == curPkgEmitSym &&
+                            rit684 != pkgParamDefRhs.end() && rit684->second &&
+                            rit684->second->UhdmType() == UHDM::uhdmconstant &&
+                            // § pkgPatCloneRhsNoTs684v (v11u684,
+                            // R11V684_CLONENOTS_OFF) — golden's Rhs always
+                            // carries its typespec reference, and the copy
+                            // is that Rhs's clone; where OUR Rhs has none
+                            // (`parameter signed [3:0] SG = -4'sd2`: ours
+                            // INT:-2 size 64 bare, golden size 4 with
+                            // int_typespec), copying it would write a size
+                            // golden does not write at the member (golden
+                            // size 4, the base's fold size 4): abstain, the
+                            // base's output kept (cases/W w01).
+                            (((const UHDM::constant*)rit684->second)->Typespec() ||
+                             !fixOn(684, "R11V684_CLONENOTS_OFF"))) {
+                            auto* src684 = (const UHDM::constant*)rit684->second;
+                            auto* c684 = s.MakeConstant();
+                            c684->VpiValue(std::string(src684->VpiValue()));
+                            c684->VpiDecompile(std::string(src684->VpiDecompile()));
+                            c684->VpiSize(src684->VpiSize());
+                            c684->VpiConstType(src684->VpiConstType());
+                            setLoc(c684, setter.expr->sourceRange);
+                            if (auto* sp684 = src684->VpiParent())
+                                c684->VpiParent((UHDM::BaseClass*)sp684);
+                            std::string full684 = prefix;
+                            if (auto p684 = full684.find("::"); p684 != std::string::npos)
+                                full684.resize(p684);
+                            auto* rt684 = s.MakeRef_typespec();
+                            rt684->VpiParent(c684);
+                            rt684->VpiFullName(full684);
+                            c684->Typespec(rt684);
+                            patMemberParamTs684().push_back({c684, rt684, src684, full684});
+                            lawTrace(684, "§ pkgPatMemberParamClone684",
+                                     std::string(ps684.name) + " " +
+                                         std::string(src684->VpiDecompile()));
+                            preE = c684;
+                        }
+                    }
+                }
                 if (!preE && paramInitElabFold && !nestedPatVal6 &&
                     setter.expr->type && !isLiteralExpr(*setter.expr) &&
                     setter.expr->type->isIntegral()) {
@@ -69206,6 +69273,75 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // that value's ts ref with the module prefix; the package
                     // views leave both bare (Surelog, BSOPPS*/TSPWRIS def
                     // views of work@<mod>.<imported param>).
+                    // § impCopyMemberParamClone684 (r11u684,
+                    // R11U684_IMPMEMBERCLONE_OFF; grid
+                    // tools/probe/r11u684repro/cases/P) — the module's
+                    // definition-listing copy of an imported package struct
+                    // parameter that keeps the tagged tree: a member that
+                    // reads a parameter of the package is a COPY of the
+                    // parameter's Rhs constant at the member value's span,
+                    // parented at the tagged_pattern, its typespec reference
+                    // (module-named) onto the Rhs's actual — the same
+                    // clone_tree road as § pkgPatMemberParamClone684.  The
+                    // base handed back the imported parameter's own Rhs
+                    // object (its declaration's span, parented at its
+                    // param_assign).
+                    if (importedParamClone && paramInitDef &&
+                        e->UhdmType() == UHDM::uhdmconstant &&
+                        lawOn(684, "R11U684_IMPMEMBERCLONE_OFF")) {
+                        auto& nv684 = stripImplicitConv(*setter.expr);
+                        auto* ec684 = (UHDM::constant*)e;
+                        // the handed-back object is the parameter's own Rhs:
+                        // it does not stand at the member value
+                        const auto st684 = setter.expr->sourceRange.start();
+                        const bool away684 =
+                            st684.valid() &&
+                            ((int)ec684->VpiLineNo() != (int)sm->getLineNumber(st684) ||
+                             (int)ec684->VpiColumnNo() != (int)sm->getColumnNumber(st684));
+                        if (nv684.kind == ExpressionKind::NamedValue &&
+                            nv684.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::Parameter &&
+                            nv684.as<NamedValueExpression>().symbol.getParentScope() &&
+                            nv684.as<NamedValueExpression>()
+                                    .symbol.getParentScope()
+                                    ->asSymbol()
+                                    .kind == SymbolKind::Package &&
+                            away684 &&
+                            // a parameter of the package the pattern is
+                            // written in (o11: another package's abstains)
+                            [&] {
+                                auto* pk684 = nv684.as<NamedValueExpression>()
+                                                  .symbol.getParentScope()
+                                                  ->asSymbol()
+                                                  .getSyntax();
+                                for (const syntax::SyntaxNode* n684 = nv684.syntax; pk684 && n684;
+                                     n684 = n684->parent.get())
+                                    if (n684 == pk684)
+                                        return true;
+                                return false;
+                            }()) {
+                            auto* c684 = s.MakeConstant();
+                            c684->VpiValue(std::string(ec684->VpiValue()));
+                            c684->VpiDecompile(std::string(ec684->VpiDecompile()));
+                            c684->VpiSize(ec684->VpiSize());
+                            c684->VpiConstType(ec684->VpiConstType());
+                            setLoc(c684, setter.expr->sourceRange);
+                            c684->VpiParent(tp);
+                            std::string full684 = prefix;
+                            if (full684.size() >= 2 &&
+                                full684.compare(full684.size() - 2, 2, "::") == 0)
+                                full684.resize(full684.size() - 2);
+                            auto* rt684 = s.MakeRef_typespec();
+                            rt684->VpiParent(c684);
+                            rt684->VpiFullName(full684);
+                            c684->Typespec(rt684);
+                            patMemberParamTs684().push_back({c684, rt684, ec684, full684});
+                            lawTrace(684, "§ impCopyMemberParamClone684",
+                                     std::string(nv684.as<NamedValueExpression>()
+                                                     .symbol.name));
+                            e = c684;
+                        }
+                    }
                     if (importedParamClone && paramInitDef &&
                         e->UhdmType() == UHDM::uhdmconstant) {
                         auto* mc9 = (UHDM::constant*)e;
@@ -69541,6 +69677,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             if (cur9 > 0 && cur9 < w9)
                                 w9 = cur9;
                             ((UHDM::constant*)e)->VpiSize(w9);
+                        }
+                        // § impCopyDefaultValueParent684 (r11u684,
+                        // R11U684_IMPDEFAULTPARENT_OFF; grid
+                        // tools/probe/r11u684repro/cases/P) — the module's
+                        // definition-listing copy of an imported package
+                        // pattern parameter parents its `default:` value
+                        // constant at the tagged_pattern, as it does every
+                        // member value (the importedParamClone arm of the
+                        // member setters); the package's own listings leave
+                        // it bare (p16 against p17).
+                        if (importedParamClone && paramInitDef &&
+                            ((UHDM::any*)e)->UhdmType() == UHDM::uhdmconstant &&
+                            !((UHDM::constant*)e)->VpiParent() &&
+                            lawOn(684, "R11U684_IMPDEFAULTPARENT_OFF")) {
+                            ((UHDM::constant*)e)->VpiParent(tp);
+                            lawTrace(684, "§ impCopyDefaultValueParent684", prefix);
                         }
                         tp->Pattern((UHDM::expr*)e);
                     }

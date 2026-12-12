@@ -13596,6 +13596,95 @@ static std::set<const UHDM::ref_typespec*>& refs530() {
     return s;
 }
 
+// § genCtlMemberNameless684v (v11u684, R11V684_GENCTLNAMELESS_OFF): does the
+// instance body's syntax hold a generate control expression (an if-generate's
+// or a case-generate's condition, a loop-generate's init, stop or step) with a
+// BINARY operator whose operand, parentheses stripped, is `<pname>.<member>`
+// (a simple identifier, not a scoped name)?  Golden grid
+// tools/probe/v11u684repro/cases/N: n01/n16, n24, n22, n09, n17, n18, n12,
+// n14, n05 (yes) against n16 bare, n19 unary, n21 ternary, n23 select, n11 bare
+// init, n13 `p::R.sel`, n20 assign, n06 child (no); empty member: cases/Q, below.
+static bool genCtlBinMember684v(const slang::ast::Scope& body, std::string_view pname,
+                                std::string_view member) {
+    auto* sx = body.asSymbol().getSyntax();
+    if (!sx)
+        return false;
+    using namespace slang::syntax;
+    int depth = 0;
+    auto isMember = [&](const SyntaxNode* e) {
+        while (e && e->kind == SyntaxKind::ParenthesizedExpression)
+            e = e->as<ParenthesizedExpressionSyntax>().expression;
+        if (!e)
+            return false;
+        // an empty `member` asks for the WHOLE parameter: golden's op75 is
+        // then the condition's operand only where the generate construct
+        // stands inside another generate construct (q01 q04 q05 q07 against
+        // n15 q02 q03 q06 at the module's top level)
+        if (member.empty())
+            return depth > 0 && e->kind == SyntaxKind::IdentifierName &&
+                   e->as<IdentifierNameSyntax>().identifier.valueText() == pname;
+        // `R.sel` parses as a dotted ScopedName; `p::R.sel` has a scoped left
+        // side and does not match (n13: golden keeps the name there)
+        if (e->kind == SyntaxKind::ScopedName) {
+            auto& sn = e->as<ScopedNameSyntax>();
+            return sn.separator.kind == parsing::TokenKind::Dot && sn.left && sn.right &&
+                   sn.left->kind == SyntaxKind::IdentifierName &&
+                   sn.left->as<IdentifierNameSyntax>().identifier.valueText() == pname &&
+                   sn.right->kind == SyntaxKind::IdentifierName &&
+                   sn.right->as<IdentifierNameSyntax>().identifier.valueText() == member;
+        }
+        if (e->kind != SyntaxKind::MemberAccessExpression)
+            return false;
+        auto& ma = e->as<MemberAccessExpressionSyntax>();
+        return ma.name.valueText() == member && ma.left &&
+               ma.left->kind == SyntaxKind::IdentifierName &&
+               ma.left->as<IdentifierNameSyntax>().identifier.valueText() == pname;
+    };
+    bool hit = false;
+    auto ctl = [&](auto&& self, const SyntaxNode* n) -> void {
+        if (!n || hit)
+            return;
+        if (BinaryExpressionSyntax::isKind(n->kind)) {
+            auto& b = n->as<BinaryExpressionSyntax>();
+            if (isMember(b.left) || isMember(b.right)) {
+                hit = true;
+                return;
+            }
+        }
+        for (size_t i = 0; i < n->getChildCount(); i++)
+            if (auto* c = n->childNode(i))
+                self(self, c);
+    };
+    auto walk = [&](auto&& self, const SyntaxNode* n) -> void {
+        if (!n || hit)
+            return;
+        bool gen = true;
+        if (n->kind == SyntaxKind::IfGenerate)
+            ctl(ctl, n->as<IfGenerateSyntax>().condition);
+        else if (n->kind == SyntaxKind::CaseGenerate)
+            ctl(ctl, n->as<CaseGenerateSyntax>().condition);
+        else if (n->kind == SyntaxKind::LoopGenerate) {
+            auto& lg = n->as<LoopGenerateSyntax>();
+            ctl(ctl, lg.initialExpr);
+            ctl(ctl, lg.stopExpr);
+            ctl(ctl, lg.iterationExpr);
+        } else
+            gen = false;
+        // an `else if` continues its chain at the same level
+        const bool elseIf = n->kind == SyntaxKind::ElseClause && n->parent &&
+                            n->parent->kind == SyntaxKind::IfGenerate &&
+                            n->as<ElseClauseSyntax>().clause &&
+                            n->as<ElseClauseSyntax>().clause->kind == SyntaxKind::IfGenerate;
+        depth += (gen ? 1 : 0) - (elseIf ? 1 : 0);
+        for (size_t i = 0; i < n->getChildCount(); i++)
+            if (auto* c = n->childNode(i))
+                self(self, c);
+        depth -= (gen ? 1 : 0) - (elseIf ? 1 : 0);
+    };
+    walk(walk, sx);
+    return hit;
+}
+
 static bool readInBody530(const slang::ast::Scope& body, std::string_view name) {
     auto* sx = body.asSymbol().getSyntax();
     if (!sx)
@@ -18608,6 +18697,39 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                                   syntax::SyntaxKind::IntegerVectorExpression)
                                               abst663 = true;
                                       }
+                                      // § bitRangeOvPatParamMember684 (r11u684,
+                                      // R11U684_OVPATPARAMMEMBER_OFF; grid
+                                      // tools/probe/r11u684repro/cases/O) — a
+                                      // member valued by a bare read of a
+                                      // PACKAGE parameter does not stop the
+                                      // law: golden keeps and reverses the
+                                      // op75 there too, the member a copy of
+                                      // the parameter's Rhs constant (o44,
+                                      // reordered_pattern_param_override's
+                                      // `cause: DBG_CAUSE_NONE`); the copy's
+                                      // typespec is § pkgPatFlatMemberParamTs684's.
+                                      // A parameter read inside an operator, a
+                                      // cast or a concatenation, and a module
+                                      // parameter, still abstain.
+                                      bool bare684 = false;
+                                      {
+                                          auto& b684 = stripImplicitConv(*v663);
+                                          if (b684.kind == ExpressionKind::NamedValue &&
+                                              b684.as<NamedValueExpression>().symbol.kind ==
+                                                  SymbolKind::Parameter &&
+                                              b684.as<NamedValueExpression>()
+                                                  .symbol.getParentScope() &&
+                                              b684.as<NamedValueExpression>()
+                                                      .symbol.getParentScope()
+                                                      ->asSymbol()
+                                                      .kind == SymbolKind::Package &&
+                                              lawOn(684, "R11U684_OVPATPARAMMEMBER_OFF")) {
+                                              bare684 = true;
+                                              lawTrace(684, "§ bitRangeOvPatParamMember684",
+                                                       std::string(ps.name));
+                                          }
+                                      }
+                                      if (!bare684)
                                       v663->visit(makeVisitor(
                                           [&](auto& vv, const NamedValueExpression& nv) {
                                               if (nv.symbol.kind == SymbolKind::Parameter)
@@ -29418,6 +29540,147 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     red81MakeStoreTs81(k81, a81))
                                 rt81->Actual_typespec(at81);
                             c81->Typespec(rt81);
+                        }
+                    // § pkgPatFlatMemberParamTs684 (r11u684,
+                    // R11U684_PATFLATMEMBERTS_OFF; grid
+                    // tools/probe/r11u684repro/cases/P) — in the ELABORATED
+                    // flat op75 of a struct pattern written in a package (the
+                    // package's own elaborated listing, and a module's
+                    // elaborated copy of the imported parameter), a member
+                    // that reads a PACKAGE parameter directly carries a
+                    // reference to the typespec of that parameter's Rhs: the
+                    // declared one for a typed parameter (`logic [3:0] LV`,
+                    // where the base wrote none), the parameter's own located
+                    // int_typespec for an untyped one (where law red81 minted an
+                    // unlocated int_typespec, a mint golden v1.96 no longer
+                    // shows on these cells).  Surelog's substitution hands
+                    // back the parameter's Rhs clone (CompileExpression.cpp
+                    // getValue's param_assign arm), typespec and all; the
+                    // flatten re-sizes it only.  Bound design-final from the
+                    // Rhs the parameter's param_assign holds then (law 568's
+                    // drain order).  A pattern written in a module, a value
+                    // through a cast, an operator or a concatenation, a
+                    // module parameter and the definition listings abstain.
+                    if (!ifaceArrayDefFold && pkgPat81 && topView &&
+                        lawOn(684, "R11U684_PATFLATMEMBERTS_OFF"))
+                        for (size_t i684 = 0; i684 < opnds->size(); i684++) {
+                            const Expression* sx684 =
+                                i684 < opSet68.size() ? opSet68[i684] : nullptr;
+                            auto* ob684 = (*opnds)[i684];
+                            if (!sx684 || !ob684 ||
+                                ob684->UhdmType() != UHDM::uhdmconstant)
+                                continue;
+                            auto& nv684 = stripImplicitConv(*sx684);
+                            if (nv684.kind != ExpressionKind::NamedValue ||
+                                nv684.as<NamedValueExpression>().symbol.kind !=
+                                    SymbolKind::Parameter)
+                                continue;
+                            auto& ps684 = nv684.as<NamedValueExpression>().symbol;
+                            auto* hs684 = ps684.getParentScope();
+                            if (!hs684 || hs684->asSymbol().kind != SymbolKind::Package)
+                                continue;
+                            // a parameter of the package the pattern is
+                            // written in: another package's (o11) abstains
+                            {
+                                auto* pk684 = hs684->asSymbol().getSyntax();
+                                bool in684 = false;
+                                for (const syntax::SyntaxNode* n684 = nv684.syntax; pk684 && n684;
+                                     n684 = n684->parent.get())
+                                    if (n684 == pk684) {
+                                        in684 = true;
+                                        break;
+                                    }
+                                if (!in684)
+                                    continue;
+                            }
+                            auto rit684 = pkgParamDefRhs.find(&ps684);
+                            if (rit684 == pkgParamDefRhs.end() || !rit684->second ||
+                                rit684->second->UhdmType() != UHDM::uhdmconstant)
+                                continue;
+                            auto* c684 = (UHDM::constant*)ob684;
+                            std::string full684 = prefix;
+                            if (full684.size() >= 2 &&
+                                full684.compare(full684.size() - 2, 2, "::") == 0)
+                                full684.resize(full684.size() - 2);
+                            // § genCtlMemberNameless684v (v11u684,
+                            // R11V684_GENCTLNAMELESS_OFF) — where the instance's
+                            // body reads this member as `<param>.<member>`, the
+                            // direct operand of a binary operator in a generate
+                            // control expression, golden's member constant is
+                            // the one that generate condition's operation
+                            // holds, parented at that parentless operation,
+                            // so its reference's full name (UHDM computes it
+                            // from the parent chain) reads EMPTY (grid
+                            // tools/probe/v11u684repro/cases/N: n01, n02, n04,
+                            // n05, n08, n09, n12, n14, n17, n18, n22, n24
+                            // against n16 bare, n19 unary, n21 ternary, n23
+                            // select, n11 bare init, n13 `p::R.sel`, n03 bare
+                            // case, n20 assign, n06 the child's read only).
+                            // We keep the member in the op75, so a reference
+                            // written there would carry the instance's name,
+                            // a name golden does not write: the law abstains
+                            // there (the base's bytes, no reference).  The
+                            // member is the field the setter fills; a setter
+                            // that fills several fields (`default:`) or none
+                            // found abstains when any field is so read.
+                            if (fixOn(684, "R11V684_GENCTLNAMELESS_OFF")) {
+                                std::string mem684;
+                                int nmem684 = 0;
+                                if (sinitK.kind ==
+                                    ExpressionKind::StructuredAssignmentPattern) {
+                                    auto& ap684 =
+                                        sinitK.as<StructuredAssignmentPatternExpression>();
+                                    for (auto& ms : ap684.memberSetters)
+                                        if (ms.expr == sx684 && ms.member) {
+                                            mem684 = std::string(ms.member->name);
+                                            nmem684++;
+                                        }
+                                    if (ap684.defaultSetter == sx684)
+                                        nmem684 += 2;
+                                } else if (sinitK.kind ==
+                                           ExpressionKind::SimpleAssignmentPattern) {
+                                    auto& sp684 =
+                                        sinitK.as<SimpleAssignmentPatternExpression>();
+                                    size_t k684 = 0;
+                                    for (auto& fld : fsc9.membersOfType<FieldSymbol>()) {
+                                        if (k684 < sp684.elements().size() &&
+                                            sp684.elements()[k684] == sx684) {
+                                            mem684 = std::string(fld.name);
+                                            nmem684++;
+                                        }
+                                        k684++;
+                                    }
+                                }
+                                if (genCtlBinMember684v(body, ps.name, "")) {
+                                    lawTrace(684, "§ genCtlMemberNameless684v",
+                                             "abstain whole " + std::string(ps.name));
+                                    continue;
+                                }
+                                if (nmem684 == 1 &&
+                                    genCtlBinMember684v(body, ps.name, mem684)) {
+                                    lawTrace(684, "§ genCtlMemberNameless684v",
+                                             "abstain " + std::string(ps.name) + "." + mem684);
+                                    continue;
+                                } else if (nmem684 != 1 &&
+                                           [&] {
+                                               for (auto& fld :
+                                                    fsc9.membersOfType<FieldSymbol>())
+                                                   if (genCtlBinMember684v(body, ps.name,
+                                                                           fld.name))
+                                                       return true;
+                                               return false;
+                                           }()) {
+                                    lawTrace(684, "§ genCtlMemberNameless684v",
+                                             "abstain " + std::string(ps.name));
+                                    continue;
+                                }
+                            }
+                            patMemberParamTs684().push_back(
+                                {c684, nullptr,
+                                 (const UHDM::constant*)rit684->second, full684});
+                            lawTrace(684, "§ pkgPatFlatMemberParamTs684",
+                                     std::string(ps.name) + "." +
+                                         std::string(ps684.name));
                         }
                     // § modPatHopValueStoreEnc86 (r11u86) — THE MODULE ROUTE'S
                     // OTHER FACE: a hop substituted into a pattern written in

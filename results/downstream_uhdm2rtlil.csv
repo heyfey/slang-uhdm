@@ -1283,7 +1283,7 @@ regbank_async_clear,IDENTICAL,OK,OK,108,108,,
 regbank_depth1,IDENTICAL,OK,OK,107,107,,
 regdecl_init_narrower_than_reg,IDENTICAL,OK,OK,10,10,,
 relayed_typeparam_dependent_default,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 1 common constant assignments match
-reordered_pattern_param_override,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 2 common constant assignments match
+reordered_pattern_param_override,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 Repeat,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 Replication,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 replication_count_over_1000,IDENTICAL,NO_GATES,NO_GATES,0,0,,

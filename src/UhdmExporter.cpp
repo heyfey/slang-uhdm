@@ -30144,6 +30144,41 @@ UHDM::design* UhdmExporter::exportDesign() {
                 pc568.c->Typespec(nullptr);
         }
         patRefClones568().clear();
+        // § pkgPatMemberParamClone684 / § pkgPatFlatMemberParamTs684 — the
+        // element's typespec reference binds the referenced parameter's Rhs
+        // actual as the design ends (the Rhs its param_assign holds then); no
+        // actual there: the element keeps what it has.
+        for (auto& e684 : patMemberParamTs684()) {
+            if (!e684.c || !e684.src)
+                continue;
+            const UHDM::constant* src = e684.src;
+            if (auto* pa = src->VpiParent();
+                pa && pa->UhdmType() == UHDM::uhdmparam_assign)
+                if (auto* r = ((const UHDM::param_assign*)pa)->Rhs();
+                    r && r->UhdmType() == UHDM::uhdmconstant)
+                    src = (const UHDM::constant*)r;
+            // a copy (its own reference made at the site) takes the Rhs's
+            // size as the design ends, as law 568's does
+            if (e684.rt)
+                e684.c->VpiSize(src->VpiSize());
+            auto* srt = src->Typespec();
+            auto* act = srt ? (UHDM::typespec*)srt->Actual_typespec() : nullptr;
+            if (!act) {
+                // the copy's own reference: none when the Rhs has none
+                if (e684.rt && e684.c->Typespec() == e684.rt)
+                    e684.c->Typespec(nullptr);
+                continue;
+            }
+            UHDM::ref_typespec* rt = e684.rt ? e684.rt : (UHDM::ref_typespec*)e684.c->Typespec();
+            if (!rt) {
+                rt = s.MakeRef_typespec();
+                rt->VpiParent(e684.c);
+                rt->VpiFullName(e684.full);
+                e684.c->Typespec(rt);
+            }
+            rt->Actual_typespec(act);
+        }
+        patMemberParamTs684().clear();
         // § cloneLoopVarHomeDeclTs259 (law at TypeEmit importCloneBareTdAlias16)
         // — first of the drains (finish241 runs on every exit): the shared home loop variable takes the
         // typespec its home declaration now binds, when every home view of that

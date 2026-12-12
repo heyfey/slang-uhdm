@@ -1,0 +1,12 @@
+package p;
+  typedef struct packed { logic [1:0] sel; logic [3:0] addr; } t;
+  parameter bit [1:0] S = 0;
+  parameter t R = '{sel: S, addr: 4'd3};
+endpackage
+module cfg import p::*; (output logic o);
+  assign o = (R.sel == 2'd0);
+endmodule
+module dut(output logic [1:0] o);
+  cfg u0 (.o(o[0]));
+  cfg u1 (.o(o[1]));
+endmodule

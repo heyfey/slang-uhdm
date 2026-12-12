@@ -2500,4 +2500,22 @@ inline std::set<const void*>& unszTsCopy682v() {
     return v;
 }
 
+// ===== r11u684 =====
+// § pkgPatMemberParamClone684 / § pkgPatFlatMemberParamTs684 (ExprEmit.cpp,
+// ParamEmit.cpp): an element of a package struct pattern that reads a
+// package parameter, and the parameter's Rhs constant it copies.  The
+// design-final drain (UhdmExporter.cpp finish241, after law 568's) binds the
+// element's typespec reference to the Rhs's actual as the design ends; `rt`
+// null means the reference is made there (none was written), named `full`.
+struct PatMemberParamTs684 {
+    UHDM::constant* c;
+    UHDM::ref_typespec* rt;
+    const UHDM::constant* src;
+    std::string full;
+};
+inline std::vector<PatMemberParamTs684>& patMemberParamTs684() {
+    static std::vector<PatMemberParamTs684> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

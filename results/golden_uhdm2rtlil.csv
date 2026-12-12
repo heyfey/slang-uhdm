@@ -2567,8 +2567,8 @@ regdecl_init_narrower_than_reg,default,CMP_EQUAL,,,equal
 regdecl_init_narrower_than_reg,testflags,CMP_EQUAL,,,equal
 relayed_typeparam_dependent_default,default,CMP_NOTEQUAL,decompile:,,
 relayed_typeparam_dependent_default,testflags,CMP_NOTEQUAL,decompile:,,
-reordered_pattern_param_override,default,CMP_NOTEQUAL,decompile:,,
-reordered_pattern_param_override,testflags,CMP_NOTEQUAL,decompile:,,
+reordered_pattern_param_override,default,CMP_EQUAL,,,equal
+reordered_pattern_param_override,testflags,CMP_EQUAL,,,equal
 Repeat,default,CMP_EQUAL,,,equal
 Repeat,testflags,CMP_EQUAL,,,equal
 Replication,default,CMP_EQUAL,,,equal
