@@ -901,8 +901,8 @@ InterfaceProcess,default,CMP_EQUAL,,,equal
 InterfaceProcess,testflags,CMP_EQUAL,,,equal
 InterfaceStructMemberPort,default,CMP_EQUAL,,,equal
 InterfaceStructMemberPort,testflags,CMP_EQUAL,,,equal
-InterfaceTypedefAlias,default,CMP_NOTEQUAL,decompile:,,
-InterfaceTypedefAlias,testflags,CMP_NOTEQUAL,decompile:,,
+InterfaceTypedefAlias,default,CMP_EQUAL,,,equal
+InterfaceTypedefAlias,testflags,CMP_EQUAL,,,equal
 InterfaceUnpackedStructArrayDim,default,CMP_EQUAL,,,equal
 InterfaceUnpackedStructArrayDim,testflags,CMP_EQUAL,,,equal
 InterfAlways,default,CMP_EQUAL,,,equal

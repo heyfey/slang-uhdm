@@ -10,6 +10,8 @@
 #include "UhdmExporter.h"
 
 #include <uhdm/UhdmListener.h>
+#include <uhdm/ElaboratorListener.h>
+#include <uhdm/clone_tree.h>
 
 #include "EmitHelpers.h"
 #include "slang/syntax/SyntaxTree.h"
@@ -30763,6 +30765,120 @@ bool enumAliasTgtBaseFolded164v(const UHDM::typespec* tgt) {
     }
     return true;
 }
+// § aliasCloneMemberTdClone690 (r11u690, R11U690_ALIASMEMBERCLONE_OFF; grid
+// tools/probe/r11u690repro/cases/A, CLAUSES) -- THE ALIAS CLONE'S NAMED
+// MEMBER TYPES ARE CLONES TOO.  § modAliasTdAtBaseClone484's object (a module
+// or interface typedef whose written base is another struct or union typedef,
+// `typedef f_t h_t;`) is Surelog's clone_tree of the base typespec
+// (ElaborationStep::bindTypedefs_, the DummyType arm), and clone_tree with
+// typespec uniquification (ref_typespec::DeepCopy clones the actual) copies
+// every member type, a NAMED one (an enum, a vector or struct typedef) as
+// much as an inline one: golden binds the clone's member reference
+// (`h_t.k`) to a copy of the named typedef parented at that reference,
+// where ours bound the base's shared listing object (golden a01 enum, a03
+// vector typedef, a09 struct typedef, a04 package enum, a05 interface enum;
+// uhdm-cmp failed on the copy's vpiInstance).  The copy is made at compile
+// time, before the instance stamp of a module or interface listing: it has
+// no vpiInstance there, while a package type keeps its package (a04).
+// Inside the copy, an enum's base reference is named `<member ref>.<enum
+// name>` and binds its own copy of the base; a struct or union member's
+// reference is named `<member ref>.<type name>.<member>` (a09).
+UHDM::typespec* aliasCloneMemberTd690(UHDM::Serializer& s, const UHDM::typespec* t,
+                                      const UHDM::ref_typespec* rt) {
+    if (!t || !rt || t->VpiName().empty())
+        return nullptr;
+    // § aliasClonePkgMemberAbstain690v (v11u690, R11V690_ALIASPKGMEMBER_OFF;
+    // grid tools/probe/v11u690repro/cases/A, CLAUSES) -- a member type owned
+    // by a PACKAGE (an imported or scoped package enum) is copied by golden
+    // at the span Surelog last stamped on the package's typespec when the
+    // alias was bound: the declaration when nothing re-stamped it (t01, n04
+    // `pk::pe_t`, the copy this law writes), the argument of a later
+    // package function (t02 `3:33`), a use in another interface (Tnoc
+    // `115:80`, while the package object itself ends at `223:62`).  Ours
+    // copied it at the declaration in every case (t02, t03 STRICT_EQUAL on
+    // the base, `line` after).  Not decoded: the copy of a package's
+    // typespec is kept only when the package typespec still reads its
+    // declaration span at design end (UhdmExporter.cpp gives it up
+    // otherwise), and a member type that holds a package's typespec deeper
+    // down (t06) is not copied.
+    auto pkgOwned690 = [](const UHDM::typespec* x) {
+        return x && ((x->Instance() && x->Instance()->UhdmType() == UHDM::uhdmpackage) ||
+                     (x->VpiParent() && x->VpiParent()->UhdmType() == UHDM::uhdmpackage));
+    };
+    if (fixOn(690, "R11V690_ALIASPKGMEMBER_OFF") && !pkgOwned690(t)) {
+        std::function<bool(const UHDM::typespec*, int)> pkg =
+            [&](const UHDM::typespec* x, int depth) -> bool {
+            if (!x || depth > 16)
+                return false;
+            if (pkgOwned690(x))
+                return true;
+            if (x->UhdmType() == UHDM::uhdmenum_typespec) {
+                auto* br = ((const UHDM::enum_typespec*)x)->Base_typespec();
+                return br && pkg(br->Actual_typespec(), depth + 1);
+            }
+            const UHDM::VectorOftypespec_member* mv = nullptr;
+            if (x->UhdmType() == UHDM::uhdmstruct_typespec)
+                mv = ((const UHDM::struct_typespec*)x)->Members();
+            else if (x->UhdmType() == UHDM::uhdmunion_typespec)
+                mv = ((const UHDM::union_typespec*)x)->Members();
+            if (mv)
+                for (auto* m : *mv)
+                    if (m && m->Typespec() && pkg(m->Typespec()->Actual_typespec(), depth + 1))
+                        return true;
+            return false;
+        };
+        if (pkg(t, 0)) {
+            lawTrace(690, "§ aliasClonePkgMemberAbstain690v nested", std::string(rt->VpiFullName()));
+            return nullptr;
+        }
+    }
+    UHDM::ElaboratorContext ctx690(&s, false, /*muteErrors=*/true);
+    auto* c = (UHDM::typespec*)UHDM::clone_tree((UHDM::any*)t, &ctx690);
+    if (!c || c == t)
+        return nullptr;
+    std::function<void(UHDM::typespec*, const std::string&)> fix =
+        [&](UHDM::typespec* x, const std::string& r) {
+            if (x->Instance() && x->Instance()->UhdmType() != UHDM::uhdmpackage)
+                x->Instance(nullptr);
+            std::string nm(x->VpiName());
+            if (x->UhdmType() == UHDM::uhdmenum_typespec) {
+                if (auto* br = ((UHDM::enum_typespec*)x)->Base_typespec()) {
+                    br->VpiFullName(r + "." + nm);
+                    if (auto* ba = (UHDM::typespec*)br->Actual_typespec())
+                        fix(ba, r + "." + nm);
+                }
+                return;
+            }
+            UHDM::VectorOftypespec_member* mv = nullptr;
+            if (x->UhdmType() == UHDM::uhdmstruct_typespec)
+                mv = ((UHDM::struct_typespec*)x)->Members();
+            else if (x->UhdmType() == UHDM::uhdmunion_typespec)
+                mv = ((UHDM::union_typespec*)x)->Members();
+            if (mv)
+                for (auto* m : *mv)
+                    if (m && m->Typespec()) {
+                        auto* mr = (UHDM::ref_typespec*)m->Typespec();
+                        std::string rn = r + "." + nm + "." + std::string(m->VpiName());
+                        mr->VpiFullName(rn);
+                        if (auto* ma = (UHDM::typespec*)mr->Actual_typespec())
+                            fix(ma, rn);
+                    }
+        };
+    c->VpiParent((UHDM::ref_typespec*)rt);
+    fix(c, std::string(rt->VpiFullName()));
+    // § aliasCloneMemberFinalLoc690v (v11u690, R11V690_ALIASCLONELOC_OFF;
+    // grid tools/probe/v11u690repro/cases/A, CLAUSES) -- golden's copy
+    // carries the span the owner's own typespec of that name carries in the
+    // written database, where a later use re-stamped it (a function argument
+    // of that type after the declaration: t07 `3:33`, t08 `4:33`, the
+    // interface's or module's `pt_e` at the same span); ours copied the span
+    // at the declaration (`2:3`).  Read at design end (UhdmExporter.cpp).
+    if (fixOn(690, "R11V690_ALIASCLONELOC_OFF") ||
+        (pkgOwned690(t) && fixOn(690, "R11V690_ALIASPKGMEMBER_OFF")))
+        aliasCloneLoc690v().emplace_back(c, rt, t);
+    return c;
+}
+
 void enumAliasCloneFinish161(UHDM::Serializer& s, UHDM::enum_typespec* ets,
                              const UHDM::typespec* tgt,
                              const std::string& refName) {
@@ -32413,8 +32529,17 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
                         if (bm484 && i484 < bm484->size() && (*bm484)[i484] &&
                             (*bm484)[i484]->Typespec())
                             bt484 = (*bm484)[i484]->Typespec()->Actual_typespec();
-                        if (bt484 == t484)
+                        if (bt484 == t484) {
+                            // § aliasCloneMemberTdClone690 (see the helper)
+                            if (lawOn(690, "R11U690_ALIASMEMBERCLONE_OFF"))
+                                if (auto* c690 = aliasCloneMemberTd690(s, t484, rt484)) {
+                                    ((UHDM::ref_typespec*)rt484)->Actual_typespec(c690);
+                                    lawTrace(690, "§ aliasCloneMemberTdClone690",
+                                             prefix + "." + std::string(ta.name) + "." +
+                                                 std::string(m484->VpiName()));
+                                }
                             continue;
+                        }
                         if (t484->VpiParent() == (const UHDM::any*)m484)
                             t484->VpiParent((UHDM::ref_typespec*)rt484);
                         if (!t484->Instance() && bt484 && bt484->Instance())
@@ -37785,10 +37910,30 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     if (auto* c0 = emitSyntaxExpr(
                             *ce.predicate->conditions[0]->expr, op))
                         operands->push_back(c0);
+                // § defGenLpConstCallTernary690v (v11u690,
+                // R11V690_DEFCALLTERNARY_OFF; grid tools/probe/v11u690repro/
+                // cases/D, CLAUSES) -- § defGenLpConstCall690's callee-name
+                // span holds for a call in the initializer and in its
+                // operands (d01 `f(i) + 1`, d07 `p::f(i) + 1`, d10 the
+                // condition `(f(i) > 1) ? 7 : 5`), not for a call in a
+                // BRANCH of a conditional operator: golden keeps the base
+                // span there (d08 `f(i)` 6:34-6:38, d06 `p::f(i)` at its
+                // qualifier 8:34-8:35, d12).
+                const bool savedBCN690v = boundCallNameSpan;
+                const bool savedCCO690v = caseCallOuter509v();
+                if (defGenLpCall690v() && boundCallNameSpan &&
+                    fixOn(690, "R11V690_DEFCALLTERNARY_OFF")) {
+                    boundCallNameSpan = false;
+                    caseCallOuter509v() = false;
+                    lawTrace(690, "§ defGenLpConstCallTernary690v",
+                             std::string(syn.toString()));
+                }
                 if (auto* l = emitSyntaxExpr(*ce.left, op))
                     operands->push_back(l);
                 if (auto* r = emitSyntaxExpr(*ce.right, op))
                     operands->push_back(r);
+                boundCallNameSpan = savedBCN690v;
+                caseCallOuter509v() = savedCCO690v;
                 op->Operands(operands);
                 return op;
             }

@@ -2395,7 +2395,35 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
         default:
             continue;
         }
-        if (!endsAt(cur, tailOf(o, own, ".")) && !endsAt(cur, tailOf(o, own, "::")))
+        // § ifacePortTdRenamedRangeRef690 (r11u690, R11U690_IFPORTTDRANGEREF_OFF;
+        // grid tools/probe/r11u690repro/cases/E, CLAUSES) -- the interface
+        // object § ifacePortTdSharesIfaceTs633 hands a module's port typedef
+        // (`typedef types.hdr_t hdr_t;` reaching `typedef hdr_fields hdr_t;`'s
+        // struct) is renamed after the module's typedef, and its member
+        // references follow the new name here; a reference INSIDE a member's
+        // type (the `W` of `logic [W-1:0] d`) was stored under the struct's
+        // declared name (`work@typ.hdr_fields.d.W`) and so failed the tail
+        // match.  Golden's ComputeFullName reads it through the renamed
+        // struct like the member reference (`hdr_t.d.W` beside `hdr_t.d`;
+        // e03, InterfaceTypedefAlias `work@des.hdr_t.dest.W`).  A name whose
+        // tail below the struct matches is taken whatever the struct's
+        // component reads, for a 633-renamed object only.
+        bool tailOk = endsAt(cur, tailOf(o, own, ".")) || endsAt(cur, tailOf(o, own, "::"));
+        if (!tailOk && o->UhdmType() == UHDM::uhdmref_obj &&
+            ifacePortShared633().count(own) &&
+            lawOn(690, "R11U690_IFPORTTDRANGEREF_OFF")) {
+            std::string t690 = tailOf(o, own, ".");
+            std::string on690(own->VpiName());
+            if (t690.size() > on690.size() + 1 && t690.compare(0, on690.size() + 1, on690 + ".") == 0) {
+                std::string below690 = t690.substr(on690.size());  // ".d.W"
+                if (cur.size() > below690.size() &&
+                    cur.compare(cur.size() - below690.size(), below690.size(), below690) == 0) {
+                    tailOk = true;
+                    lawTrace(690, "§ ifacePortTdRenamedRangeRef690", cur);
+                }
+            }
+        }
+        if (!tailOk)
             continue;
         std::string nf = newFull(o, own);
         if (!nf.empty() && nf != cur) {
@@ -35764,6 +35792,80 @@ UHDM::design* UhdmExporter::exportDesign() {
                 rt587->Actual_typespec(const_cast<UHDM::typespec*>(decl587->Actual_typespec()));
         // § ifacePortReadMovesParamValue604 — last, on every return path.
         ifacePortReadMovesParamValue604(d587);
+        // § aliasCloneMemberFinalLoc690v (v11u690, R11V690_ALIASCLONELOC_OFF;
+        // law and decode at TypeEmit.cpp aliasCloneMemberTd690) -- design-final, in sync587
+        // (every return path, after finish241 and final287 and the tf-argument
+        // re-stamps of § modEnumTfArgCloneFollows299): each alias-clone member copy takes the span of the one typespec of its
+        // kind and name its owner (the first instance above its reference) lists.
+        for (auto& [c690, r690, t690] : aliasCloneLoc690v()) {
+            // § aliasClonePkgMemberAbstain690v (law and decode at
+            // TypeEmit.cpp aliasCloneMemberTd690): the copy of a package's
+            // typespec stays only while that typespec reads the copy's span.
+            if (t690 && ((t690->Instance() && t690->Instance()->UhdmType() == UHDM::uhdmpackage) ||
+                         (t690->VpiParent() && t690->VpiParent()->UhdmType() == UHDM::uhdmpackage))) {
+                if (fixOn(690, "R11V690_ALIASPKGMEMBER_OFF") &&
+                    (c690->VpiLineNo() != t690->VpiLineNo() ||
+                     c690->VpiColumnNo() != t690->VpiColumnNo() ||
+                     c690->VpiEndLineNo() != t690->VpiEndLineNo() ||
+                     c690->VpiEndColumnNo() != t690->VpiEndColumnNo())) {
+                    lawTrace(690, "§ aliasClonePkgMemberAbstain690v given up",
+                             std::string(r690->VpiFullName()));
+                    ((UHDM::ref_typespec*)r690)->Actual_typespec(const_cast<UHDM::typespec*>(t690));
+                }
+                continue;
+            }
+            if (!fixOn(690, "R11V690_ALIASCLONELOC_OFF"))
+                continue;
+            {
+                const UHDM::any* up690 = r690;
+                while (up690 && up690->UhdmType() != UHDM::uhdmmodule_inst &&
+                       up690->UhdmType() != UHDM::uhdminterface_inst &&
+                       up690->UhdmType() != UHDM::uhdmprogram) {
+                    // a typespec on the way names its owner by vpiInstance
+                    if (auto* ts690 = any_cast<const UHDM::typespec*>(up690);
+                        ts690 && ts690->Instance()) {
+                        up690 = ts690->Instance();
+                        continue;
+                    }
+                    up690 = up690->VpiParent();
+                }
+                if (!up690) {
+                    lawTrace(690, "§ aliasCloneMemberFinalLoc690v no owner",
+                             std::string(r690->VpiFullName()));
+                    continue;
+                }
+                auto* tv690 = ((const UHDM::instance*)up690)->Typespecs();
+                if (!tv690)
+                    continue;
+                const UHDM::typespec* o690 = nullptr;
+                int n690 = 0;
+                for (auto* t : *tv690)
+                    if (t && t != c690 && t->UhdmType() == c690->UhdmType() &&
+                        t->VpiName() == c690->VpiName())
+                        o690 = t, n690++;
+                if (n690 != 1) {
+                    lawTrace(690, "§ aliasCloneMemberFinalLoc690v owner lists",
+                             std::to_string(n690) + " " + std::string(r690->VpiFullName()));
+                    continue;
+                }
+                if (c690->VpiLineNo() != o690->VpiLineNo() ||
+                    c690->VpiColumnNo() != o690->VpiColumnNo() ||
+                    c690->VpiEndLineNo() != o690->VpiEndLineNo() ||
+                    c690->VpiEndColumnNo() != o690->VpiEndColumnNo()) {
+                    lawTrace(690, "§ aliasCloneMemberFinalLoc690v",
+                             std::string(r690->VpiFullName()) + " " +
+                                 std::to_string(c690->VpiLineNo()) + ":" +
+                                 std::to_string(c690->VpiColumnNo()) + " -> " +
+                                 std::to_string(o690->VpiLineNo()) + ":" +
+                                 std::to_string(o690->VpiColumnNo()));
+                    c690->VpiLineNo(o690->VpiLineNo());
+                    c690->VpiColumnNo(o690->VpiColumnNo());
+                    c690->VpiEndLineNo(o690->VpiEndLineNo());
+                    c690->VpiEndColumnNo(o690->VpiEndColumnNo());
+                }
+            }
+        }
+        aliasCloneLoc690v().clear();
         return d587;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))

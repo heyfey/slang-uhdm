@@ -40809,6 +40809,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // SELECT's own width, never a decimal (LogicArrayParam). The
             // param_assign constant below re-reads this value.
             std::string selBits9;
+            bool cmpBin690 = false;
             if (auto* ini8 = ps.getInitializer()) {
                 auto& si8 = stripImplicitConv(*ini8);
                 const Expression* sb8 =
@@ -40827,6 +40828,113 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     }
                 }
             }
+            // § genLpCmpFoldBin690 (r11u690, R11U690_GENLPCMPBIN_OFF; grid
+            // tools/probe/r11u690repro/cases/F, CLAUSES) -- a generate
+            // block's parameter whose initializer folds through an EQUALITY
+            // or RELATIONAL operator (`==`, `!=`, `<`, `<=`, `>`, `>=`),
+            // written directly or as the value a called function stores in
+            // its result (every `return <e>;` and every `<f> = <e>;` of the
+            // function), takes Surelog's evaluator's form of that operator's
+            // result: a ONE-bit binary constant (`1'b0`, BIN, size 1, binary
+            // const type) on the parameter and on its param_assign, whatever
+            // the parameter's or the function's declared type (golden f18
+            // `i == 2`, f11 `i < 2`, f01 a `bit` function, f02 `int`, f03
+            // `logic`, f06 `bit [3:0]`, f05 an `int` parameter, f16 two
+            // returns, f19 a store to the function's name; ours UINT at the
+            // declared width).  A logical `&&` or `!` keeps the decimal (f12,
+            // f13: golden UINT), and so does a function that returns
+            // arithmetic (f15).
+            // An UNTYPED parameter is left out: golden writes the BIN form
+            // there too (f04) but ranges only one of the int typespecs it
+            // compiles for it, which this listing does not separate.
+            bool typed690 = false;
+            if (auto d690 = ps.getDeclaredType())
+                if (auto t690 = d690->getTypeSyntax())
+                    typed690 = t690->kind != syntax::SyntaxKind::ImplicitType;
+            if (selBits9.empty() && typed690 && cv.isInteger() &&
+                !cv.integer().hasUnknown() && lawOn(690, "R11U690_GENLPCMPBIN_OFF"))
+                if (auto* ini690 = ps.getInitializer()) {
+                    auto cmp690 = [](const Expression& e0) {
+                        auto& e = stripImplicitConv(e0);
+                        if (e.kind != ExpressionKind::BinaryOp)
+                            return false;
+                        switch (e.as<BinaryExpression>().op) {
+                            case BinaryOperator::Equality:
+                            case BinaryOperator::Inequality:
+                            case BinaryOperator::LessThan:
+                            case BinaryOperator::LessThanEqual:
+                            case BinaryOperator::GreaterThan:
+                            case BinaryOperator::GreaterThanEqual:
+                                return true;
+                            default:
+                                return false;
+                        }
+                    };
+                    auto& si690 = stripImplicitConv(*ini690);
+                    bool bin690 = cmp690(si690);
+                    if (!bin690 && si690.kind == ExpressionKind::Call &&
+                        !si690.as<CallExpression>().isSystemCall())
+                        if (auto* sp690 = std::get_if<const SubroutineSymbol*>(
+                                &si690.as<CallExpression>().subroutine);
+                            sp690 && *sp690 &&
+                            (*sp690)->subroutineKind == SubroutineKind::Function) {
+                            auto& sub690 = **sp690;
+                            int stores690 = 0, cmps690 = 0;
+                            body557(sub690).visit(makeVisitor(
+                                [&](auto& v, const ReturnStatement& r) {
+                                    if (r.expr) {
+                                        stores690++;
+                                        cmps690 += cmp690(*r.expr) ? 1 : 0;
+                                    }
+                                    v.visitDefault(r);
+                                },
+                                [&](auto& v, const AssignmentExpression& a) {
+                                    auto& l = stripImplicitConv(a.left());
+                                    if (sub690.returnValVar &&
+                                        l.kind == ExpressionKind::NamedValue &&
+                                        &l.as<NamedValueExpression>().symbol ==
+                                            (const Symbol*)sub690.returnValVar) {
+                                        stores690++;
+                                        cmps690 += cmp690(a.right()) ? 1 : 0;
+                                    }
+                                    v.visitDefault(a);
+                                }));
+                            bin690 = stores690 > 0 && stores690 == cmps690;
+                            // § genLpCmpFoldCallRetType690v (v11u690,
+                            // R11V690_CALLRETTYPE_OFF; grid
+                            // tools/probe/v11u690repro/cases/F, CLAUSES) --
+                            // the call arm holds for a function whose return
+                            // type is a `bit` type (any packed range, any
+                            // signing: golden BIN size 1 on w01, w12, w25,
+                            // w30, w31) or an unsigned one-bit 4-state type
+                            // (`logic`, `reg`, `logic [0:0]`: w26, w28, w29).
+                            // A predefined integer return type (`int`,
+                            // `integer`, `byte`, `longint`), a signed or wider
+                            // 4-state one is folded by another rule of
+                            // Surelog's evaluator: INT:-1 at the parameter's
+                            // width (w03 int, w27 `logic signed`, w20), the
+                            // function's width (w21 `logic [7:0]`: 8'b1) or
+                            // BIN by the parameter's type (w02, w09, w13);
+                            // not decoded, the law abstains there.
+                            if (bin690 && fixOn(690, "R11V690_CALLRETTYPE_OFF")) {
+                                auto& rt690 = sub690.getReturnType().getCanonicalType();
+                                bool ok690 = !rt690.isPredefinedInteger() &&
+                                             (!rt690.isFourState() ||
+                                              (!rt690.isSigned() && rt690.getBitWidth() == 1));
+                                if (!ok690) {
+                                    bin690 = false;
+                                    lawTrace(690, "§ genLpCmpFoldCallRetType690v",
+                                             fullName + "." + std::string(ps.name));
+                                }
+                            }
+                        }
+                    if (bin690) {
+                        cmpBin690 = true;
+                        selBits9 = cv.integer().reductionOr() == slang::logic_t(1) ? "1" : "0";
+                        lawTrace(690, "§ genLpCmpFoldBin690",
+                                 fullName + "." + std::string(ps.name) + " " + selBits9);
+                    }
+                }
             if (!selBits9.empty())
                 up->VpiValue("BIN:" + selBits9);
             else if (cv.isInteger() && !cv.integer().hasUnknown()) {
@@ -41427,6 +41535,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 mathFold46(comp, *ini11v, mok11v, mv11v, 0);
                                 copy11v = mok11v && mv11v < 0;
                             }
+                        // § ovGenLpCmpBinCopy690: the one-bit BIN form of
+                        // § genLpCmpFoldBin690 is the parameter's value
+                        // whatever the signed reading of its bit (`1'b1`).
+                        if (cmpBin690 && lawOn(690, "R11U690_OVGENLPBIN_OFF"))
+                            copy11v = true;
                         if (copy11v)
                             genLpPaBySym11[&ps] = pa2;
                     }
@@ -75035,8 +75148,11 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     NetMap netMap;
     {
         auto pit = defMap.find(&def);
+        const bool savedPv690 = portViewParams690();
+        portViewParams690() = portView != nullptr;
         emitParameters(body, iface, prefix, netMap, /*topView=*/true,
                        pit != defMap.end() ? &pit->second : nullptr, false);
+        portViewParams690() = savedPv690;
     }
     // § portViewParamDefName130 (r11u130) — A REFERENCE-STYLE PORT VIEW NAMES
     // ITS PARAMETERS BY THE DEFINITION.  The view an interface-typed port's
@@ -81421,7 +81537,33 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         syntaxRefPrefix = branchPrefix;
                         // § defGenLpSelIdxThroughBase424 (TypeEmit.cpp)
                         defGenLpSelIdx424() = lawOn(424, "R11U424_GENLPSELIDX_OFF");
+                        // § defGenLpConstCall690 (r11u690,
+                        // R11U690_DEFGENLPCALL_OFF; grid
+                        // tools/probe/r11u690repro/cases/F, CLAUSES) -- a
+                        // generate block's parameter initializer in the
+                        // definition listing is compiled as a CONSTANT
+                        // expression, so a user function call there is
+                        // located at its callee name, as
+                        // § constCallNameSpan137 places it in an if-generate
+                        // condition (golden `f` 6:24-6:25 in `localparam bit
+                        // L = f(i);`, ours the whole call 6:24-6:28; a call
+                        // in its arguments keeps its whole span as in a
+                        // case-generate item), and a call (user or system)
+                        // that IS the right side keeps its param_assign as
+                        // parent (golden f01, f17 `$clog2(i)`; ours
+                        // unparented it as a folded constant).
+                        const bool call690 = lawOn(690, "R11U690_DEFGENLPCALL_OFF");
+                        const bool savedBCN690 = boundCallNameSpan;
+                        const bool savedCCO690 = caseCallOuter509v();
+                        if (call690)
+                            boundCallNameSpan = true, caseCallOuter509v() = true;
+                        // § defGenLpConstCallTernary690v (TypeEmit.cpp)
+                        const bool savedDGC690v = defGenLpCall690v();
+                        defGenLpCall690v() = call690;
                         auto* rc2 = emitSyntaxExpr(*dcl->initializer->expr, pa2);
+                        defGenLpCall690v() = savedDGC690v;
+                        boundCallNameSpan = savedBCN690;
+                        caseCallOuter509v() = savedCCO690;
                         defGenLpSelIdx424() = false;
                         if (rc2) {
                             // § genSyntaxSimplePattern — a positional
@@ -81456,6 +81598,13 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             // constant is not re-parented — LongConstant).
                             if (rc2->UhdmType() == UHDM::uhdmref_obj)
                                 ((UHDM::expr*)rc2)->VpiParent(pa2);
+                            else if (call690 &&
+                                     (rc2->UhdmType() == UHDM::uhdmfunc_call ||
+                                      rc2->UhdmType() == UHDM::uhdmsys_func_call)) {
+                                ((UHDM::expr*)rc2)->VpiParent(pa2);
+                                lawTrace(690, "§ defGenLpConstCall690",
+                                         branchPrefix + "." + pname);
+                            }
                             else if (rc2->UhdmType() != UHDM::uhdmoperation)
                                 ((UHDM::expr*)rc2)->VpiParent(nullptr);
                             // § genLpSysCallArgName239

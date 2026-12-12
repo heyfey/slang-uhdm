@@ -22167,6 +22167,44 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         std::to_string(ovRefSrcConst9->VpiSize()) + "'b" +
                         bits2);
                 }
+                // § ovGenLpCmpBinCopy690 (r11u690, R11U690_OVGENLPBIN_OFF;
+                // grid tools/probe/r11u690repro/cases/F, CLAUSES) -- an
+                // override actual that is a BARE REFERENCE to a generate
+                // block's parameter whose elaborated constant is the one-bit
+                // BIN form § genLpCmpFoldBin690 writes copies that form
+                // (golden f34 and iface_actual_child_port_name_outer_genscope
+                // `bus_if #(.LOCAL(L))` with `localparam bit L =
+                // is_local(i)`: `1'b0` BIN size 1, ours UINT), as an override
+                // of a module parameter copies its source's encoding
+                // (§ elabOvRefIntConst below).  A formal wider than the
+                // source's one bit is not measured and keeps the base arms.
+                else if (boundInit && !portViewParams690() && lawOn(690, "R11U690_OVGENLPBIN_OFF") && [&] {
+                             auto& bo690 = stripImplicitConv(*boundInit);
+                             if (bo690.kind != ExpressionKind::NamedValue)
+                                 return false;
+                             auto& sy690 = bo690.as<NamedValueExpression>().symbol;
+                             if (sy690.kind != SymbolKind::Parameter)
+                                 return false;
+                             auto it690 = genLpPaBySym11.find(&sy690);
+                             if (it690 == genLpPaBySym11.end() || !it690->second)
+                                 return false;
+                             auto* r690 = it690->second->Rhs();
+                             if (!(r690 && r690->UhdmType() == UHDM::uhdmconstant &&
+                                   ((UHDM::constant*)r690)->VpiConstType() ==
+                                       vpiBinaryConst &&
+                                   ((UHDM::constant*)r690)->VpiSize() == 1 &&
+                                   iv.getBitWidth() == 1))
+                                 return false;
+                             ovRefSrcConst9 = (UHDM::constant*)r690;
+                             return true;
+                         }()) {
+                    c->VpiValue(std::string(ovRefSrcConst9->VpiValue()));
+                    c->VpiConstType(vpiBinaryConst);
+                    c->VpiSize(1);
+                    c->VpiDecompile(std::string(ovRefSrcConst9->VpiDecompile()));
+                    lawTrace(690, "§ ovGenLpCmpBinCopy690",
+                             prefix + "." + std::string(ps.name) + " " + std::string(c->VpiDecompile()));
+                }
                 // § elabOvRefIntConst — the SAME inheritance law one step out:
                 // an override actual that is a BARE REFERENCE to a parameter of
                 // the enclosing instance resolves through THAT parameter's

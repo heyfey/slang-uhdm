@@ -2553,4 +2553,35 @@ inline std::vector<PkgParamArgRebind688>& pkgParamArgRebind688() {
     return v;
 }
 
+// § ovGenLpCmpBinCopy690 (r11u690, R11U690_OVGENLPBIN_OFF) -- set while
+// emitParameters builds a reference-style port view, whose param_assigns
+// read the interface's default (golden iface_actual_child_port_name_outer_
+// genscope `u_connector.receiver_if` LOCAL: UINT:1), so the copy of an
+// overriding generate parameter's BIN form stays out of it.
+inline bool& portViewParams690() {
+    static bool b = false;
+    return b;
+}
+
+// § aliasCloneMemberFinalLoc690v (v11u690, R11V690_ALIASCLONELOC_OFF) and
+// § aliasClonePkgMemberAbstain690v (R11V690_ALIASPKGMEMBER_OFF) -- each copy
+// § aliasCloneMemberTdClone690 makes, with the member reference that holds
+// it and the typespec it copies; at design end the copy takes the span of
+// the typespec of its name and kind its owner lists, and the copy of a
+// package's typespec whose span moved is given up.
+inline std::vector<std::tuple<UHDM::typespec*, const UHDM::ref_typespec*, const UHDM::typespec*>>&
+aliasCloneLoc690v() {
+    static std::vector<std::tuple<UHDM::typespec*, const UHDM::ref_typespec*, const UHDM::typespec*>> v;
+    return v;
+}
+
+// § defGenLpConstCallTernary690v (v11u690, R11V690_DEFCALLTERNARY_OFF) --
+// set while § defGenLpConstCall690 emits a generate parameter's initializer
+// in the definition listing, so a conditional operator's branches can drop
+// the callee-name span.
+inline bool& defGenLpCall690v() {
+    static bool b = false;
+    return b;
+}
+
 }  // namespace slang_uhdm
