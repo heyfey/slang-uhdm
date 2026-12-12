@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4508. Cases in the gate: 52606, tied to one law 51345, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3812;
+Laws with a commit on this branch: 3816;
 laws with cases in the gate: 3367.
 
 ## 1. Laws
@@ -91,7 +91,7 @@ laws with cases in the gate: 3367.
 - cases in the evidence (tools/probe/): r11u124repro/rng/g03_2d/dut.sv r11u124repro/rng/g05_param/dut.sv r11v124repro/gx/g02_parambound/dut.sv r11v124repro/gx/g05_macro/dut.sv r11v124repro/gx/g07_union2d/dut.sv
 
 ### `aggCloneAliasOfAlias695v`
-- commits: none on this branch
+- commits: 5d971efda
 - pass: - (verified by v11u695repro)
 - switches: R11U695_F3NOLAWS_OFF R11U695_F3RANGEPHANTOM_OFF R11U695_PATAGGCLONE_OFF R11V695_ALIASOFALIAS_OFF
 - source: src/ExprEmit.cpp(1)
@@ -25786,7 +25786,7 @@ laws with cases in the gate: 3367.
 - cases in the evidence (tools/probe/): r11v78repro/grid/w3_uns78v.sv
 
 ### `patParamAggCopyClone695`
-- commits: none on this branch
+- commits: 5d971efda
 - pass: r11u695repro (verified by v11u695repro)
 - switches: R11U695_AGGUNPARENT_OFF R11U695_F3NOLAWS_OFF R11U695_F3RANGEPHANTOM_OFF R11U695_PATAGGCLONE_OFF R11V695_ALIASOFALIAS_OFF R11V695_OFF
 - source: src/ExprEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -27016,7 +27016,7 @@ laws with cases in the gate: 3367.
 - also mentioned by: r11u49repro
 
 ### `pkgNamedDimsRangePhantom695`
-- commits: none on this branch
+- commits: 5d971efda
 - pass: r11u695repro (verified by v11u695repro)
 - switches: R11U695_F3NOLAWS_OFF R11U695_F3RANGEPHANTOM_OFF R11U695_PATAGGCLONE_OFF R11V695_ALIASOFALIAS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27024,7 +27024,7 @@ laws with cases in the gate: 3367.
 - cases in the evidence (tools/probe/): r11u695repro/cases/nd/q03_func/dut.sv? r11u695repro/cases/nd/q04_struct_member/dut.sv? r11u695repro/cases/nd/q05_pkg_internal/dut.sv? r11u695repro/cases/nd/q06_gen/dut.sv? r11u695repro/cases/nd/q09_other_pkg/dut.sv? r11u695repro/cases/nd/q10_block_local/dut.sv? r11u695repro/cases/nd/q11_gen_if/dut.sv? r11u695repro/cases/pt/a03_wildcard/dut.sv? r11u695repro/cases/sp/s03_cont_assign/dut.sv? r11u695repro/cases/sp/s07_three_inst/dut.sv? r11u695repro/cases/sp/s08_gen/dut.sv? r11u695repro/cases/sp/s11_enum/dut.sv? r11u695repro/cases/sp/s12_vector/dut.sv? r11u695repro/cases/sp/s15_unpacked/dut.sv? r11u695repro/cases/sp/s16_anon/dut.sv? r11u695repro/cases/sp/s19_two_inst/dut.sv? r11u695repro/cases/td/c02_dims_on_use/dut.sv? r11u695repro/cases/td/c03_mod_alias/dut.sv? r11u695repro/cases/td/c05_pkg_dims_on_use/dut.sv? r11u695repro/cases/td/c06_unit_dims_on_use/dut.sv? r11u695repro/cases/un/u02_unit_unpacked/dut.sv? r11u695repro/cases/un/u03_unit_port_slices/dut.sv? r11u695repro/cases/un/u05_unit_first_use_span/dut.sv? v11u695repro/cases/nd/w01_iface/dut.sv? v11u695repro/cases/nd/w02_unpacked_use/dut.sv? v11u695repro/cases/nd/w05_names_bit/dut.sv? v11u695repro/cases/nd/w08_localparam_value/dut.sv? v11u695repro/cases/nd/w11_explicit_import_body/dut.sv? v11u695repro/cases/nd/w12_wild_body/dut.sv? v11u695repro/cases/nd/w13_header_explicit/dut.sv? v11u695repro/cases/nd/w14_signed_elem/dut.sv? v11u695repro/cases/sp/v02_alias_of_alias/dut.sv v11u695repro/cases/sp/v03_nested_struct_member/dut.sv? v11u695repro/cases/sp/v04_vec_typedef_member/dut.sv? v11u695repro/cases/sp/v05_interface/dut.sv v11u695repro/cases/sp/v07_gen_child/dut.sv v11u695repro/cases/sp/v08_cast_value/dut.sv? v11u695repro/cases/sp/v10_concat/dut.sv? v11u695repro/cases/sp/v19_gen_if/dut.sv v11u695repro/landing/n01_element_kinds_and_users/dut.sv? v11u695repro/landing/n02_import_forms_and_scopes/dut.sv? v11u695repro/landing/p01_pattern_forms_three_inst/dut.sv? v11u695repro/landing/p02_parameter_homes_and_pattern_places/dut.sv? v11u695repro/landing/x1_child_instance/dut.sv? v11u695repro/landing/x2_no_begin/dut.sv? v11u695repro/landing/x3_pattern_valued_param/dut.sv? v11u695repro/landing/x4_cont_assign/dut.sv? v11u695repro/landing/x5_nonblocking/dut.sv? v11u695repro/landing/x6_index_keys/dut.sv? v11u695repro/landing/x7_positional/dut.sv? v11u695repro/landing/x8_two_child_instances/dut.sv?
 
 ### `pkgNamedDimsTdNoLawSCopy695`
-- commits: none on this branch
+- commits: 5d971efda
 - pass: r11u695repro (verified by v11u695repro)
 - switches: R11U695_AGGUNPARENT_OFF R11U695_F3NOLAWS_OFF R11U695_F3RANGEPHANTOM_OFF R11U695_PATAGGCLONE_OFF R11V695_ALIASOFALIAS_OFF
 - source: src/ModuleEmit.cpp(2) src/ParamEmit.cpp(1) src/TypeEmit.cpp(2)
