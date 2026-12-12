@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4518. Cases in the gate: 52691, tied to one law 51430, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3823;
+Laws with a commit on this branch: 3826;
 laws with cases in the gate: 3376.
 
 ## 1. Laws
@@ -18338,7 +18338,7 @@ laws with cases in the gate: 3376.
 - also mentioned by: r10uvm199repro r10uvm200repro r10uvm201repro r10uvm203repro r10uvm206repro r10uvm210repro
 
 ### `impCopyTagTsAtRef694`
-- commits: none on this branch
+- commits: 5a7a794c2
 - pass: r11u694repro (verified by v11u694repro)
 - switches: R11U694_IMPCOPYTAGREF_OFF R11U694_OFF
 - source: src/ParamEmit.cpp(3)
@@ -24248,7 +24248,7 @@ laws with cases in the gate: 3376.
 - cases in the evidence (tools/probe/): v11u290repro/cases/VC/vc05_m03_one_port/f1.sv v11u290repro/cases/VC/vc05_m03_one_port/f_dp.sv v11u290repro/cases/VC/vc05_m03_one_port/f_tcm.sv v11u290repro/cases/VC/vc05_m03_one_port/f_top.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f1.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_dp.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_tcm.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_top.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f1.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_dp.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_tcm.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_top.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f1.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_dp.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_tcm.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_top.sv v11u290repro/cases/VC/vc11_sibling_other/f1.sv v11u290repro/cases/VC/vc11_sibling_other/f_dp.sv v11u290repro/cases/VC/vc11_sibling_other/f_tcm.sv v11u290repro/cases/VC/vc11_sibling_other/f_top.sv v11u290repro/cases/VC/vc14_sibling_bare/f1.sv v11u290repro/cases/VC/vc14_sibling_bare/f_dp.sv v11u290repro/cases/VC/vc14_sibling_bare/f_tcm.sv v11u290repro/cases/VC/vc14_sibling_bare/f_top.sv
 
 ### `ovDefaultTreeAbstain694v`
-- commits: none on this branch
+- commits: 5a7a794c2
 - pass: - (verified by v11u694repro)
 - switches: R11V694_OVDEFAULT_OFF
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(1)
@@ -34331,7 +34331,7 @@ laws with cases in the gate: 3376.
 - cases in the evidence (tools/probe/): v11u676repro/cases/A/a08_sel_in_task/dut.sv? v11u676repro/cases/A/a11_three_levels_inner/dut.sv? v11u676repro/cases/B/b01_genanon_bit/dut.sv? v11u676repro/cases/B/b03_genanon_tp_plus/dut.sv? v11u676repro/cases/L/p01_parameter_kinds_and_select_forms/dut.sv? v11u676repro/cases/L/p02_other_places_of_the_select/dut.sv? v11u676repro/cases/L/p03_wide_typed_and_xz_parameters/dut.sv? v11u676repro/cases/L/t01_type_parameter_member_forms/dut.sv? v11u676repro/cases/L/t02_struct_kinds_and_declarations/dut.sv? v11u676repro/cases/Q/r06_struct_sizecast/dut.sv? v11u676repro/cases/Q/r07_struct_arith/dut.sv? v11u676repro/cases/Q/r08_struct_concat/dut.sv? v11u676repro/cases/Q/r09_struct_ternary/dut.sv? v11u676repro/cases/Q/r13_struct_func/dut.sv? v11u676repro/cases/S/s04_genanon_tp/dut.sv? v11u676repro/cases/S/s05_genanon_plain/dut.sv? v11u676repro/cases/S/s06_gentd_tp_over/dut.sv? v11u676repro/cases/S/s07_gentd_tp_over_vec/dut.sv? v11u676repro/cases/S/s09_gentd_tp_unpacked/dut.sv? v11u676repro/cases/S/s11_modaliasT_gentd/dut.sv? v11u676repro/cases/S/s12_genaliasT_gentd/dut.sv? v11u676repro/cases/S/s13_modaliasT_modtd/dut.sv? v11u676repro/cases/S/s15_gentd_tp_wire/dut.sv? v11u676repro/cases/S/s19_intf_gentd_tp/dut.sv? v11u676repro/cases/S/s21_two_inst/dut.sv? v11u676repro/cases/W/w_s3_sizecast/dut.sv? v11u676repro/cases/W/w_s4_func/dut.sv? v11u676repro/cases/W/w_s6_signedcast/dut.sv? v11u676repro/cases/W/w_s7_othertypecast/dut.sv? v11u676repro/cases/W/w_s8_sysfunc/dut.sv? v11u676repro/cases/W/w_s9_func_plus/dut.sv? v11u676repro/cases/W/w_sb_sizecast2/dut.sv? v11u676repro/cases/W/w_v6_signedcast/dut.sv? v11u676repro/cases/W/w_v8_sysfunc/dut.sv? v11u676repro/cases/W/w_v9_func_plus/dut.sv? v11u676repro/landing/g01_genfor_three_selects_and_process_read/dut.sv? v11u676repro/landing/g02_ff_and_select_forms/dut.sv? v11u676repro/landing/g03_module_names_in_two_blocks_and_array/dut.sv? v11u676repro/landing/g04_nested_generate_and_control_flow/dut.sv? v11u676repro/landing/g05_child_twice_and_struct_member/dut.sv? v11u676repro/landing/g06_module_scope_control/dut.sv? v11u676repro/landing/p01_parameter_kinds_and_select_forms/dut.sv? v11u676repro/landing/p02_other_places_of_the_select/dut.sv? v11u676repro/landing/p03_wide_typed_and_xz_parameters/dut.sv? v11u676repro/landing/t01_type_parameter_member_forms/dut.sv? v11u676repro/landing/t02_struct_kinds_and_declarations/dut.sv?
 
 ### `topPatValueParent694`
-- commits: none on this branch
+- commits: 5a7a794c2
 - pass: r11u694repro (verified by v11u694repro)
 - switches: R11U694_OFF R11U694_TOPPATVALPARENT_OFF R11V694_OVDEFAULT_OFF
 - source: src/ExprEmit.cpp(6)
