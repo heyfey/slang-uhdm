@@ -2666,4 +2666,14 @@ inline std::set<const UHDM::BaseClass*>& patAggClone695() {
     return s;
 }
 
+// ---- pass 694 ----
+// § ovDefaultTreeAbstain694v (v11u694, R11V694_OVDEFAULT_OFF) — the generic
+// tail of emitParameters is emitting the DECLARATION default of a parameter
+// the instantiation overrides (a tree golden does not write in that copy:
+// golden writes the actual's).  § topPatValueParent694 abstains inside it.
+inline bool& ovDefaultTree694v() {
+    static bool b = false;
+    return b;
+}
+
 }  // namespace slang_uhdm

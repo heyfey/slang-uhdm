@@ -39,6 +39,40 @@ bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);
 // § tpListBareBound620 (r11u620) — is the named override of this type
 // parameter WRITTEN as a bare identifier (`.T(w_t)` through an import,
 // `.T(T)` relaying an enclosing type parameter)?  See the law at its use.
+// § impCopyTagTsAtRef694 — in a package parameter's MATERIALIZED IMPORT copy
+// (the param_assign a module holds for a parameter it imports), each member
+// or `default:` key's string_typespec hangs at the key's ref_typespec, not at
+// the tagged_pattern.  Surelog makes that copy with UHDM's clone_tree while
+// uniquifyTypespec is on (ElaborationStep / clone of the package
+// param_assign): ref_typespec::DeepCopy (generated ref_typespec.cpp:106-107)
+// DeepClones the actual typespec with the CLONED ref as its parent.  The
+// package's own listing keeps the tag's string_typespec at the
+// tagged_pattern (CompileExpression's tag), as ours does.  Walks the copy's
+// operand tree and moves every tag string_typespec that hangs at its own
+// tagged_pattern to the tag's ref.  A type key (`int:`) is bound to a typespec
+// we do not parent at the tag: untouched.
+static void impCopyTagTsAtRef694(UHDM::any* e, int depth = 0) {
+    if (!e || depth > 64)
+        return;
+    if (e->UhdmType() == UHDM::uhdmoperation) {
+        if (auto* ops = ((UHDM::operation*)e)->Operands())
+            for (auto* o : *ops)
+                impCopyTagTsAtRef694(o, depth + 1);
+        return;
+    }
+    if (e->UhdmType() != UHDM::uhdmtagged_pattern)
+        return;
+    auto* tp = (UHDM::tagged_pattern*)e;
+    if (auto* rt = tp->Typespec()) {
+        auto* ts = (UHDM::typespec*)rt->Actual_typespec();
+        if (ts && ts->UhdmType() == UHDM::uhdmstring_typespec &&
+            ts->VpiParent() == tp) {
+            ts->VpiParent(rt);
+            lawTrace(694, "§ impCopyTagTsAtRef694", std::string(ts->VpiName()));
+        }
+    }
+    impCopyTagTsAtRef694((UHDM::any*)tp->Pattern(), depth + 1);
+}
 static bool tpOvrWrittenBare620(const slang::ast::TypeParameterSymbol& tp) {
     using namespace slang::ast;
     auto* sc = tp.getParentScope();
@@ -32053,7 +32087,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     paramRhsDefView = !topView && !inPackage;
                     int savedRV163 = paramRhsView163();
                     paramRhsView163() = inPackage ? 0 : (topView ? 2 : 1);
+                    // § ovDefaultTreeAbstain694v (LawState.h): this tail
+                    // emits the declaration default of an overridden
+                    // parameter (golden writes the actual's tree there).
+                    bool savedOD694v = ovDefaultTree694v();
+                    ovDefaultTree694v() =
+                        overridden && init0 == defaultInit &&
+                        fixOn(694, "R11V694_OVDEFAULT_OFF");
                     rhs = emitExpr(*emitInit9, pa, prefix, netMap);
+                    ovDefaultTree694v() = savedOD694v;
                     paramRhsView163() = savedRV163;
                     patSubstElab = savedPSE9;
                     paramRhsDefView = savedPRD9; if (impCopyConcat111On() && !inPackage && isImported && rhs && concatBearing54(*init)) dropEnumActuals111(rhs); if (pkgPatCatFold114On() && (inPackage || isImported) && rhs && emitInit9 && !ps.getType().getCanonicalType().isUnpackedArray()) pkgPatCatFold114(rhs, *emitInit9, ps.getParentScope(), [&](SourceRange r114) { std::array<uint32_t, 4> k114{}; locLineCol(r114.start(), k114[0], k114[1]); locLineCol(r114.end(), k114[2], k114[3]); return k114; }, [&](UHDM::operation* o114, const std::string& b114) { auto* c114 = s.MakeConstant(); if (!o114->VpiFile().empty()) c114->VpiFile(std::string(o114->VpiFile())); c114->VpiLineNo(o114->VpiLineNo()); c114->VpiColumnNo(o114->VpiColumnNo()); c114->VpiEndLineNo(o114->VpiEndLineNo()); c114->VpiEndColumnNo(o114->VpiEndColumnNo()); c114->VpiSize((int32_t)b114.size()); c114->VpiValue("BIN:" + b114); c114->VpiConstType(vpiBinaryConst); return c114; }); // § pkgPatCatMemberFold114 (EmitHelpers.h)
@@ -32865,6 +32907,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     }
                     mdimPatternReorderRec((UHDM::operation*)rhs, rs9, 0);
                 }
+                // § impCopyTagTsAtRef694 (helper above): the import copy's
+                // tag string_typespecs hang at their refs.
+                if (importedParamClone && rhs &&
+                    lawOn(694, "R11U694_IMPCOPYTAGREF_OFF"))
+                    impCopyTagTsAtRef694((UHDM::any*)rhs);
                 pkgElabSymOperands = false;
                 elabMdimParamInit = false;
                 curMdimParam246v() = nullptr;  // § callArgCopyEvalCtxAbstain246v

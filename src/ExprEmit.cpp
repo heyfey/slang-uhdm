@@ -69446,6 +69446,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     suppressConstParent = true;
                     forceConstParent = false;
                 }
+                // § topPatValueParent694 (package half) — the tagged tree a
+                // PACKAGE's elaborated listing keeps (an unpacked array of
+                // struct patterns: the element patterns stay tagged in the
+                // elab view) leaves a literal member value unparented, as
+                // the definition listing does (grid r11u694 A: a11, a14,
+                // a15, a17 against a01, whose single struct the elab view
+                // flattens).  Not a package's listing of a parameter it
+                // imported (pkgImportedParamClone: not measured).
+                else if (inParamInit && !paramInitDef && paramInitPkg &&
+                         !pkgImportedParamClone &&
+                         isLiteralExpr(*setter.expr) &&
+                         lawOn(694, "R11U694_TOPPATVALPARENT_OFF")) {
+                    suppressConstParent = true;
+                    forceConstParent = false;
+                    lawTrace(694, "§ topPatValueParent694", "pkg " + prefix);
+                }
                 // A REPLICATION member value ({NDioPads{B}}) folds to the
                 // repeated bit pattern: a BIN constant at the member width with
                 // a BARE ts ref (Surelog). emitExpr would otherwise keep the
@@ -70404,6 +70420,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             mrt9->VpiParent(mc9);
                         }
                     }
+                    // § topPatValueParent694 (module half) — the tagged
+                    // tree a MODULE-scope parameter keeps in the elaborated
+                    // views (an unpacked array of struct patterns: the
+                    // module's own parameter, or its materialized import
+                    // copy of a package one; every instance, also one in a
+                    // generate block) parents its member-value constant at
+                    // the tagged_pattern, as the import copy's definition
+                    // listing does (above); the base left it at the
+                    // element's operation (emitExpr's parent).  Grid
+                    // r11u694 A: a11, a14, a15, a26 (own), a27.
+                    else if (inParamInit && !paramInitPkg &&
+                             !paramInitDef &&
+                             e->UhdmType() == UHDM::uhdmconstant &&
+                             (!((UHDM::constant*)e)->VpiParent() ||
+                              ((UHDM::constant*)e)->VpiParent() == op) &&
+                             // § ovDefaultTreeAbstain694v: not in the
+                             // declaration default an overridden copy
+                             // emits (master cell p04; cases/Q q09 q11)
+                             !ovDefaultTree694v() &&
+                             lawOn(694, "R11U694_TOPPATVALPARENT_OFF")) {
+                        ((UHDM::constant*)e)->VpiParent(tp);
+                        lawTrace(694, "§ topPatValueParent694", "mod " + prefix);
+                    }
                     tp->Pattern((UHDM::expr*)e);
                 }
                 suppressConstParent = savedS2;
@@ -70740,6 +70779,19 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             lawOn(684, "R11U684_IMPDEFAULTPARENT_OFF")) {
                             ((UHDM::constant*)e)->VpiParent(tp);
                             lawTrace(684, "§ impCopyDefaultValueParent684", prefix);
+                        }
+                        // § topPatValueParent694 (module half, the
+                        // `default:` key): the same in the elaborated views
+                        // (grid r11u694 A: a17).
+                        else if (inParamInit && !paramInitPkg &&
+                                 !paramInitDef &&
+                                 ((UHDM::any*)e)->UhdmType() == UHDM::uhdmconstant &&
+                                 (!((UHDM::constant*)e)->VpiParent() ||
+                                  ((UHDM::constant*)e)->VpiParent() == op) &&
+                                 !ovDefaultTree694v() &&  // § ovDefaultTreeAbstain694v
+                                 lawOn(694, "R11U694_TOPPATVALPARENT_OFF")) {
+                            ((UHDM::constant*)e)->VpiParent(tp);
+                            lawTrace(694, "§ topPatValueParent694", "moddef " + prefix);
                         }
                         tp->Pattern((UHDM::expr*)e);
                     }

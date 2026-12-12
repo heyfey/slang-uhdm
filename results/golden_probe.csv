@@ -27057,6 +27057,14 @@ r11u693repro/cases/EC/ec32_bare_concat,EQUAL,,equal
 r11u693repro/cases/EC/ec33_mod_sel_op_two,EQUAL,,equal
 r11u693repro/cases/EC/ec36_genif_sel_op,EQUAL,,equal
 r11u693repro/cases/EC/ec38_genif_bare_op_x1,EQUAL,,equal
+r11u694repro/cases/A/a01,EQUAL,,equal
+r11u694repro/cases/A/a03,EQUAL,,equal
+r11u694repro/cases/A/a05,EQUAL,,equal
+r11u694repro/cases/A/a06,EQUAL,,equal
+r11u694repro/cases/A/a09,EQUAL,,equal
+r11u694repro/cases/A/a12,EQUAL,,equal
+r11u694repro/cases/A/a29,EQUAL,,equal
+r11u694repro/cases/A/a38,EQUAL,,equal
 r11u695repro/cases/nd/q01_var,EQUAL,,equal
 r11u695repro/cases/nd/q02_port,EQUAL,,equal
 r11u695repro/cases/nd/q07_three_inst,EQUAL,,equal
@@ -52564,6 +52572,11 @@ v11u693repro/cases/V/va32_genfor_op_whole,EQUAL,,equal
 v11u693repro/cases/V/va33_nested_genfor,EQUAL,,equal
 v11u693repro/cases/V/va34_formal_one,EQUAL,,equal
 v11u693repro/cases/V/va35_formal_two_inst,EQUAL,,equal
+v11u694repro/cases/H/h04,EQUAL,,equal
+v11u694repro/cases/H/h13,EQUAL,,equal
+v11u694repro/cases/H/h14,EQUAL,,equal
+v11u694repro/cases/H/h19,EQUAL,,equal
+v11u694repro/cases/H/h20,EQUAL,,equal
 v11u695repro/cases/nd/w03_param_dims,EQUAL,,equal
 v11u695repro/cases/nd/w04_gen_child,EQUAL,,equal
 v11u695repro/cases/nd/w06_output_var_ff,EQUAL,,equal
