@@ -42560,6 +42560,185 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     continue;
                 }
             }
+            // § genTpPackedVarRangesOnly697 (r11u697, R11U697_GENTPPACKED_OFF;
+            // cases tests/probe/r11u697repro/cases/TQ, CLAUSES) — a generate
+            // block's VARIABLE written as a TYPE PARAMETER name with packed
+            // dimensions (`fifo_data_t [FIFO_DEPTH-1:0] fifo_mem_q;`) is, in
+            // the elaborated gen_scope, a logic_var carrying one vpiRange per
+            // WRITTEN packed dimension (the bounds folded as the module
+            // body's emitTypeParamArrayVar folds them) and NO typespec and no
+            // element, whatever the parameter resolved to: a logic vector, a
+            // scalar, int, a packed struct, a 2-state or signed vector, an
+            // override or the default, a parameter or a localparam type
+            // (golden TQ tq01-tq07, tq12, tq14, tq15, tq22), in a generate-if,
+            // a generate-for of three, a nested block, the top module and
+            // each of three instances (tq09, tq10, tq16, tq17), driven by a
+            // continuous assignment (tq19).  The module
+            // body keeps the packed_array_var (tq18), a typedef name keeps
+            // § genVecTypedefPackedVar523's road (tq08), a bare `T v` keeps
+            // its typespec (tq11) and an unpacked dimension is an array_var
+            // (tq13).  A NET (`wire T [..] v`, tq21: golden a logic_net over
+            // an unsupported_typespec) is not this road.  Surelog elaborates
+            // the block's signal against the definition's unresolved type
+            // parameter there (ElaborationStep::makeVar_ reaches no typespec
+            // for the name and keeps the written ranges); golden is the proof.
+            if (vct.kind == SymbolKind::PackedArrayType &&
+                lawOn(697, "R11U697_GENTPPACKED_OFF"))
+                if (auto* dt697 = gm.getDeclaredType())
+                    if (auto* ts697 = dt697->getTypeSyntax();
+                        ts697 && ts697->kind == syntax::SyntaxKind::NamedType &&
+                        dt697->getType().kind == SymbolKind::PackedArrayType) {
+                        std::vector<ConstantRange> rg697;
+                        const Type* t697 = &dt697->getType();
+                        while (t697->kind == SymbolKind::PackedArrayType) {
+                            rg697.push_back(t697->as<PackedArrayType>().range);
+                            t697 = &t697->as<PackedArrayType>().elementType;
+                        }
+                        // An INITIALISED declaration (tq20) is left on its
+                        // road: golden writes the same ranges with the
+                        // initializer as vpiExpr, and the -elabuhdm view's
+                        // initializer copy is not reproduced here (named
+                        // abstention, residue tq20).
+                        if (t697->kind == SymbolKind::TypeAlias &&
+                            typeParamOfAlias(t697->as<TypeAliasType>()) &&
+                            !dt697->getInitializer() &&
+                            // § genTpBlockLocalTypeAbstains697v (v11u697,
+                            // R11V697_GENTPBLKLOCAL_OFF; pair VC vc11/vc11b): a
+                            // `localparam type` declared IN the generate block
+                            // is resolved by golden (packed_array_var with its
+                            // typespec and element, the typedef road); only a
+                            // type parameter of the module takes this road.
+                            !(typeParamOfAlias(t697->as<TypeAliasType>())
+                                      ->getParentScope() &&
+                              typeParamOfAlias(t697->as<TypeAliasType>())
+                                      ->getParentScope()->asSymbol().kind ==
+                                  SymbolKind::GenerateBlock &&
+                              fixOn(697, "R11V697_GENTPBLKLOCAL_OFF")) &&
+                            // § genTpBoundFormAbstains697v (v11u697,
+                            // R11V697_GENTPLITBOUND_OFF; residues VC vc21,
+                            // vc25, vc23, vc27, vc26): a bound WRITTEN as a
+                            // based or sized literal (`T ['h1:'b0] v`,
+                            // `T [2'd1:0] v`) is golden's literal constant
+                            // (HEX/BIN/DEC, its own size), and a bare name of a
+                            // module parameter at its default (`T [D:0] v`) or
+                            // of a package parameter (`T [pk::W:0] v`) is
+                            // golden's 32-bit constant typed by the parameter's
+                            // int_typespec, not the 64-bit fold this road
+                            // writes: named abstentions, the base stands.
+                            !([&] {
+                                if (!fixOn(697, "R11V697_GENTPLITBOUND_OFF"))
+                                    return false;
+                                for (auto& b697v : namedTypeDimBounds(ts697))
+                                    for (auto* e697v : {b697v.first, b697v.second})
+                                        if (e697v) {
+                                            if (e697v->kind ==
+                                                    syntax::SyntaxKind::IntegerVectorExpression ||
+                                                e697v->kind == syntax::SyntaxKind::ScopedName)
+                                                return true;
+                                            if (e697v->kind != syntax::SyntaxKind::IdentifierName)
+                                                continue;
+                                            // A module parameter at its DEFAULT
+                                            // (vc23, vc27; overridden: vc28,
+                                            // vc29 keep the fold, as a
+                                            // generate-for's loop parameter
+                                            // does, vc20).
+                                            auto nm697v = e697v->as<syntax::IdentifierNameSyntax>()
+                                                              .identifier.valueText();
+                                            for (const Scope* sc697v = &blk; sc697v;
+                                                 sc697v = sc697v->asSymbol().getParentScope()) {
+                                                const Symbol* sy697v = sc697v->find(nm697v);
+                                                if (!sy697v)
+                                                    continue;
+                                                if (sy697v->kind == SymbolKind::Parameter &&
+                                                    sy697v->getParentScope() &&
+                                                    sy697v->getParentScope()->asSymbol().kind ==
+                                                        SymbolKind::InstanceBody &&
+                                                    !sy697v->as<ParameterSymbol>().isOverridden())
+                                                    return true;
+                                                break;
+                                            }
+                                        }
+                                return false;
+                            }())) {
+                            std::string vfull697 =
+                                fullName + "." + std::string(gm.name);
+                            auto* lv697 = s.MakeLogic_var();
+                            lv697->VpiName(gm.name);
+                            lv697->VpiFullName(vfull697);
+                            lv697->VpiParent(gs);
+                            lv697->VpiVisibility(1);
+                            setLoc(lv697, nameSpan(gm.location, gm.name));
+                            std::vector<DimSpan> sp697;
+                            SourceLocation st697 = ts697->sourceRange().start();
+                            if (st697 < gm.location)
+                                sp697 = scanDimSpans(
+                                    std::string(rawText(SourceRange(st697, gm.location))),
+                                    st697);
+                            auto db697 = namedTypeDimBounds(ts697);
+                            auto* rv697 = s.MakeRangeVec();
+                            // § genTpVarKwNoRanges697v (v11u697,
+                            // R11V697_GENTPVAR_OFF; pair VC vc03/vc03b): written
+                            // with the `var` keyword (`var T [1:0] v;`) golden's
+                            // logic_var carries NO vpiRange (and no typespec),
+                            // in both modes.
+                            const bool varKw697 = hasVarKeywordDecl(gm) &&
+                                                  fixOn(697, "R11V697_GENTPVAR_OFF");
+                            for (size_t i697 = 0; !varKw697 && i697 < rg697.size(); i697++) {
+                                auto* r697 = s.MakeRange();
+                                r697->VpiParent(lv697);
+                                const DimSpan* ds697 =
+                                    i697 < sp697.size() ? &sp697[i697] : nullptr;
+                                if (ds697)
+                                    setLoc(r697, ds697->range);
+                                // The bound encoding and location of the
+                                // module body's emitTypeParamArrayVar (its
+                                // mkB, § tpArrBoundAtLeftOperand196 included).
+                                auto mk697 = [&](int64_t v, const SourceRange* loc,
+                                                 const syntax::ExpressionSyntax* bs)
+                                    -> UHDM::expr* {
+                                    auto* c = s.MakeConstant();
+                                    std::string digits = std::to_string(v);
+                                    c->VpiDecompile(digits);
+                                    c->VpiSize(64);
+                                    bool intEnc = srlgRedIntSyn(bs);
+                                    c->VpiValue((intEnc ? "INT:" : "UINT:") + digits);
+                                    c->VpiConstType(intEnc ? vpiIntConst : vpiUIntConst);
+                                    c->VpiParent(r697);
+                                    if (loc)
+                                        setLoc(c, *loc);
+                                    if (bs && syntax::BinaryExpressionSyntax::isKind(bs->kind)) {
+                                        const syntax::ExpressionSyntax* lf = bs;
+                                        while (syntax::BinaryExpressionSyntax::isKind(lf->kind))
+                                            lf = lf->as<syntax::BinaryExpressionSyntax>().left;
+                                        setLoc(c, lf->getFirstToken().range());
+                                        const syntax::ExpressionSyntax* lop =
+                                            bs->as<syntax::BinaryExpressionSyntax>().left;
+                                        if (lop && lop->kind != syntax::SyntaxKind::IdentifierName &&
+                                            lop->kind != syntax::SyntaxKind::ScopedName &&
+                                            !syntax::LiteralExpressionSyntax::isKind(lop->kind) &&
+                                            lawOn(196, "R11U196_TPARRBOUND_OFF"))
+                                            setLoc(c, lop->sourceRange());
+                                    }
+                                    return c;
+                                };
+                                const syntax::ExpressionSyntax* bl697 =
+                                    i697 < db697.size() ? db697[i697].first : nullptr;
+                                const syntax::ExpressionSyntax* br697 =
+                                    i697 < db697.size() ? db697[i697].second : nullptr;
+                                r697->Left_expr(mk697(rg697[i697].left,
+                                                      ds697 ? &ds697->left : nullptr, bl697));
+                                r697->Right_expr(mk697(rg697[i697].right,
+                                                       ds697 ? &ds697->right : nullptr, br697));
+                                rv697->push_back(r697);
+                            }
+                            if (!varKw697)
+                                lv697->Ranges(rv697);
+                            lawTrace(697, "§ genTpPackedVarRangesOnly697", vfull697);
+                            netMap[&gm] = lv697;
+                            gvars->push_back(lv697);
+                            continue;
+                        }
+                    }
             // A PACKED array over a struct/enum typedef (`td1 [3:0] pipe;`)
             // elaborates exactly as at module level: packed_array_var with
             // one range per packed dim and a struct/enum_var element bound to
@@ -48376,6 +48555,158 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 walk94(o94);
                         };
                     walk94((UHDM::any*)ca->Rhs());
+                }
+            }
+            // § genCaGenArrayNetRefUnbound697 (r11u697,
+            // R11U697_GENARRNETREF_OFF; cases tests/probe/r11u697repro/cases/LA,
+            // CLAUSES) — the boundary of § genCaLhsArrayNetNeverBinds17 one
+            // scope down: an UNPACKED-ARRAY NET declared in a GENERATE block
+            // (`s_t arr [2]` over a 4-state struct, `wire [3:0] arr [2]`,
+            // `reg [3:0] arr [2]`, `wire s_t arr [2]`) is never the actual of a
+            // reference in an elaborated generate scope's cont_assign: the
+            // whole Lhs (la01, la03-la05, la11-la14, la17, la23, la25), the
+            // whole Rhs (la07, la18, la26), an operand of a ternary (la22),
+            // and from a nested block (la21) — golden leaves every one of
+            // them bare, in a generate-if, a generate-for of two and three,
+            // a nested block and each of two and three instances.  The same
+            // declaration as a VARIABLE (`logic [3:0] arr [2]`, an array_var)
+            // binds (la02, la20, la24), and a port actual still binds the
+            // element struct_net (la09, not a cont_assign).  Decode: the
+            // writer binds through CompileHelper::bindVariable, which
+            // searches Variables() and Nets() and never Array_nets() (law
+            // 17's note), and the elaborated clone finds nothing either.
+            if (lawOn(697, "R11U697_GENARRNETREF_OFF")) {
+                std::function<void(UHDM::any*)> un697 = [&](UHDM::any* n697) {
+                    if (!n697)
+                        return;
+                    if (n697->UhdmType() == UHDM::uhdmoperation) {
+                        if (auto* ops697 = ((UHDM::operation*)n697)->Operands())
+                            for (auto* o697 : *ops697)
+                                un697(o697);
+                        return;
+                    }
+                    if (n697->UhdmType() != UHDM::uhdmref_obj)
+                        return;
+                    auto* r697 = (UHDM::ref_obj*)n697;
+                    auto* a697 = r697->Actual_group();
+                    // § genArrNetEnumElemBinds697v (v11u697,
+                    // R11V697_GENARRNETENUM_OFF; pair VA va21/va22): a net
+                    // array whose element is ENUM-typed (`wire e_t arr [2]`)
+                    // is golden's array_var and its reference binds: the
+                    // law abstains (an element net over an enum_typespec).
+                    bool enum697 = false;
+                    if (a697 && a697->UhdmType() == UHDM::uhdmarray_net &&
+                        fixOn(697, "R11V697_GENARRNETENUM_OFF"))
+                        if (auto* en697 = ((UHDM::array_net*)a697)->Nets())
+                            if (!en697->empty() && (*en697)[0])
+                                if (auto* et697 = (*en697)[0]->Typespec())
+                                    if (et697->Actual_typespec() &&
+                                        et697->Actual_typespec()->UhdmType() ==
+                                            UHDM::uhdmenum_typespec)
+                                        enum697 = true;
+                    if (!enum697 && a697 && a697->UhdmType() == UHDM::uhdmarray_net &&
+                        a697->VpiParent() &&
+                        a697->VpiParent()->UhdmType() == UHDM::uhdmgen_scope) {
+                        r697->Actual_group(nullptr);
+                        lawTrace(697, "§ genCaGenArrayNetRefUnbound697",
+                                 std::string(r697->VpiName()));
+                    }
+                };
+                un697((UHDM::any*)ca->Lhs());
+                un697((UHDM::any*)ca->Rhs());
+            }
+            // § genCaSelIdxGenLocalBinds697 (r11u697,
+            // R11U697_SELIDXLOCAL_OFF; cases tests/probe/r11u697repro/cases/CI,
+            // CLAUSES) — in an elaborated generate scope, a cont_assign whose
+            // Rhs IS a select (a bit, part, indexed part or variable select,
+            // not an operation) binds every reference inside the select's
+            // index expressions that names a VARIABLE declared in THIS
+            // generate block, in a child instance exactly as in the top
+            // module (golden CI b01/b03/b06/b08/b10 top, child and two
+            // instances; c12 undriven, c13 nested own block, c15 a
+            // generate-for of three, c17 three instances, c18 a gen-local
+            // Lhs, c19 a two-index select): the definition compile binds
+            // the name in the block's scope and the elaborated copy keeps
+            // it because writeCont_assign clones only for an OPERATION Rhs.
+            // Ours suppressed every Rhs reference in a child instance's
+            // generate scope (`childGen`).  An operation Rhs (b07, b09)
+            // keeps § genCaBoundLhsOperationRhsUnbindsRhs17's answer, a
+            // block-local NET stays bare (c11: § genRegRefUnbound546's
+            // filing), an ANCESTOR block's variable stays bare (c14), a
+            // module port in the index stays bare (b02 child).
+            if (lawOn(697, "R11U697_SELIDXLOCAL_OFF") && ca->Rhs()) {
+                auto rk697 = ca->Rhs()->UhdmType();
+                if (rk697 == UHDM::uhdmbit_select ||
+                    rk697 == UHDM::uhdmpart_select ||
+                    rk697 == UHDM::uhdmindexed_part_select ||
+                    rk697 == UHDM::uhdmvar_select) {
+                    std::function<void(const UHDM::any*)> bi697;
+                    std::function<void(const UHDM::any*)> sel697 =
+                        [&](const UHDM::any* n697) {
+                            if (!n697)
+                                return;
+                            switch (n697->UhdmType()) {
+                                case UHDM::uhdmbit_select:
+                                    bi697(((const UHDM::bit_select*)n697)->VpiIndex());
+                                    break;
+                                case UHDM::uhdmpart_select:
+                                    bi697(((const UHDM::part_select*)n697)->Left_range());
+                                    bi697(((const UHDM::part_select*)n697)->Right_range());
+                                    break;
+                                case UHDM::uhdmindexed_part_select:
+                                    bi697(((const UHDM::indexed_part_select*)n697)->Base_expr());
+                                    bi697(((const UHDM::indexed_part_select*)n697)->Width_expr());
+                                    break;
+                                case UHDM::uhdmvar_select:
+                                    if (auto* ex697 = ((const UHDM::var_select*)n697)->Exprs())
+                                        for (auto* e697 : *ex697)
+                                            bi697(e697);
+                                    break;
+                                default:
+                                    break;
+                            }
+                        };
+                    bi697 = [&](const UHDM::any* n697) {
+                        if (!n697)
+                            return;
+                        auto k697 = n697->UhdmType();
+                        if (k697 == UHDM::uhdmoperation) {
+                            if (auto* ops697 = ((const UHDM::operation*)n697)->Operands())
+                                for (auto* o697 : *ops697)
+                                    bi697(o697);
+                            return;
+                        }
+                        if (k697 != UHDM::uhdmref_obj) {
+                            sel697(n697);
+                            return;
+                        }
+                        auto* r697 = (UHDM::ref_obj*)n697;
+                        if (r697->Actual_group())
+                            return;
+                        const Symbol* sy697 =
+                            static_cast<const Scope&>(blk).find(r697->VpiName());
+                        if (!sy697 || sy697->kind != SymbolKind::Variable ||
+                            sy697->getParentScope() != static_cast<const Scope*>(&blk))
+                            return;
+                        auto it697 = netMap.find(sy697);
+                        if (it697 == netMap.end() || !it697->second)
+                            return;
+                        switch (it697->second->UhdmType()) {
+                            case UHDM::uhdmlogic_net:
+                            case UHDM::uhdmarray_net:
+                            case UHDM::uhdmstruct_net:
+                            case UHDM::uhdmenum_net:
+                            case UHDM::uhdmpacked_array_net:
+                            case UHDM::uhdmnet_bit:
+                                return;
+                            default:
+                                break;
+                        }
+                        r697->Actual_group(it697->second);
+                        lawTrace(697, "§ genCaSelIdxGenLocalBinds697",
+                                 std::string(r697->VpiName()));
+                    };
+                    sel697(ca->Rhs());
                 }
             }
             cas->push_back(ca);

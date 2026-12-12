@@ -1179,8 +1179,8 @@ generic_iface_port_member_dir,default,CMP_EQUAL,,,equal
 generic_iface_port_member_dir,testflags,CMP_EQUAL,,,equal
 generic_interface_port,default,CMP_EQUAL,,,equal
 generic_interface_port,testflags,CMP_EQUAL,,,equal
-genfor_local_unpacked_array_pattern_assign,default,CMP_NOTEQUAL,decompile:,,
-genfor_local_unpacked_array_pattern_assign,testflags,CMP_NOTEQUAL,decompile:,,
+genfor_local_unpacked_array_pattern_assign,default,CMP_EQUAL,,,equal
+genfor_local_unpacked_array_pattern_assign,testflags,CMP_EQUAL,,,equal
 genfor_unit_param_bound,default,CMP_EQUAL,,,equal
 genfor_unit_param_bound,testflags,CMP_EQUAL,,,equal
 genif_array_comb_slice_write_child_inst,default,CMP_EQUAL,,,equal
@@ -1219,8 +1219,8 @@ genscope_enum_array_port,default,CMP_EQUAL,,,equal
 genscope_enum_array_port,testflags,CMP_EQUAL,,,equal
 genscope_enum_const,default,CMP_EQUAL,,,equal
 genscope_enum_const,testflags,CMP_EQUAL,,,equal
-genscope_fifo_dyn_write,default,CMP_NOTEQUAL,decompile:,,
-genscope_fifo_dyn_write,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_fifo_dyn_write,default,CMP_EQUAL,,,equal
+genscope_fifo_dyn_write,testflags,CMP_EQUAL,,,equal
 genscope_func_stream_slice_param,default,CMP_NOTEQUAL,decompile:,,
 genscope_func_stream_slice_param,testflags,CMP_NOTEQUAL,decompile:,,
 genscope_func_typedef_multirange,default,CMP_NOTEQUAL,decompile:,,
