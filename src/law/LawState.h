@@ -2518,4 +2518,24 @@ inline std::vector<PatMemberParamTs684>& patMemberParamTs684() {
     return v;
 }
 
+// ---- pass 685 ----
+// § ifaceHdrSameNameGenBindsView685 (r11u685, R11U685_HDRSAMENAME_OFF) — the
+// FIRST nested view of an interface-typed header port minted in a generate
+// scope, by "<generate scope path>.<port name>": every later interface
+// instance of that scope whose actual is written with the port's name binds
+// it (golden tests/probe/r11u685repro/cases/N n16: y's HighConn reads
+// work@dut.g[0].x.t).
+inline std::map<std::string, UHDM::interface_inst*>& hdrSameNameView685() {
+    static std::map<std::string, UHDM::interface_inst*> m;
+    return m;
+}
+// § castSiteCopyKeepsRef685v (v11u685, R11V685_CASTSITECOPY_OFF) — the
+// per-cast copies § modTdCastSiteTs685 binds, parented at the cast's
+// ref_typespec: § contAssignLhsTsUnparented134's key-wide unparenting
+// leaves them where they are.
+inline std::set<const UHDM::BaseClass*>& castSiteCopy685v() {
+    static std::set<const UHDM::BaseClass*> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

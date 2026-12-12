@@ -73573,7 +73573,7 @@ static bool pvFold115(const InstanceSymbol* portView, const Scope* declScope,
                     // s18: `C = (B)` reads as the bare name (32, not 40).
                     const syntax::SyntaxNode* e = ini->expr;
                     while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
-                        e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                        e = e->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
                     bareName = e && e->kind == syntax::SyntaxKind::IdentifierName;
                 }
     // s20: an interface LOCALPARAM is never shadowed by the receiver.
@@ -74764,6 +74764,61 @@ static bool nestedViewHasParam678v(const InstanceSymbol& ni) {
     return false;
 }
 
+// § ifaceLocalVecTdVarClone685 (r11u685) — the typedef the law clones: one
+// written over a `logic` or `bit` keyword with packed dimensions,
+// with no unpacked dimension of its own (the residue grid
+// tools/probe/r11u685repro/cases/T t13 abstains).  A typedef over another typedef (t10), a struct (t14) or a
+// predefined integer type (t15) is outside.
+static bool ifaceTdKwVec685(const TypeAliasType& ta) {
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    auto& td = syn->as<syntax::TypedefDeclarationSyntax>();
+    if (!td.dimensions.empty())
+        return false;
+    auto k = td.type->kind;
+    // (a `reg` typedef abstains: golden writes the variable as a logic_net
+    // bound to the shared typedef, T t23, a base residue)
+    if (k != syntax::SyntaxKind::LogicType && k != syntax::SyntaxKind::BitType)
+        return false;
+    // ...with at least one packed dimension: golden shares a scalar
+    // `typedef logic a_t;` (pair T t27_scalar_td_pair / t03_nopar_inst).
+    auto& dims = td.type->as<syntax::IntegerTypeSyntax>().dimensions;
+    if (dims.empty())
+        return false;
+    // § ifaceTdBareNameBoundAbstain685v (v11u685, R11V685_TDBARENAME_OFF) —
+    // a packed bound written as a bare NAME (`[W:0]`, `[W*L-1:L]`, a
+    // localparam `[LP:0]`, a parenthesised `(L)`) abstains: golden's clone
+    // reuses the parameter's own value constant there (located at the
+    // parameter's default, `1:56`), where the computed bound minted a
+    // constant at the name (`constant 2:24 ^range`, a key neither golden nor
+    // the base holds).  Pairs tools/probe/v11u685repro/cases/VT vt11 / vt14
+    // (`[W:0]` against `[W-1:0]`); residues vt10, vt11, vt12, vt13.
+    if (fixOn(685, "R11V685_TDBARENAME_OFF"))
+        for (auto* d : dims) {
+            if (!d || !d->specifier ||
+                d->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                continue;
+            const syntax::SelectorSyntax* sel =
+                d->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+            if (!sel || sel->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                continue;
+            auto& rs = sel->as<syntax::RangeSelectSyntax>();
+            const syntax::ExpressionSyntax* bs[2] = {rs.left.get(), rs.right.get()};
+            for (const syntax::ExpressionSyntax* e : bs) {
+                while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    e = e->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+                if (e && (e->kind == syntax::SyntaxKind::IdentifierName ||
+                          e->kind == syntax::SyntaxKind::ScopedName)) {
+                    lawTrace(685, "§ ifaceTdBareNameBoundAbstain685v",
+                             std::string(ta.name));
+                    return false;
+                }
+            }
+        }
+    return true;
+}
+
 UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& inst,
                                                           const std::string& path,
                                                           UHDM::instance* parentM,
@@ -74875,9 +74930,20 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         // corpus test InterfType (`module dut` line 13, `tnoc` line 16) reads
         // work@dut.tnoc.types 13:0.
         if (nestedIfaceView) {
+            // § ifaceHdrViewGenScopeLine685 (r11u685,
+            // R11U685_HDRVIEWGENLINE_OFF) — ...and when the container
+            // interface is instantiated inside a GENERATE block, at that
+            // block's gen_scope line (the `for`/`if` line), column 0: golden
+            // tests/probe/r11u685repro/cases/N n02 (`for` line 6) and n03
+            // (`if` line 6) against n01 (the same instance at module level:
+            // the module instance's line 12), n04 against n05 (top module).
+            const bool gen685 = lawOn(685, "R11U685_HDRVIEWGENLINE_OFF");
             const UHDM::any* up9 = parentM;
-            while (up9 && up9->UhdmType() != UHDM::uhdmmodule_inst)
+            while (up9 && up9->UhdmType() != UHDM::uhdmmodule_inst &&
+                   !(gen685 && up9->UhdmType() == UHDM::uhdmgen_scope))
                 up9 = up9->VpiParent();
+            if (up9 && up9->UhdmType() == UHDM::uhdmgen_scope)
+                lawTrace(685, "§ ifaceHdrViewGenScopeLine685", prefix);
             if (up9) {
                 iface->VpiFile(std::string(up9->VpiFile()));
                 iface->VpiLineNo(up9->VpiLineNo());
@@ -77169,6 +77235,50 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                         if (sc9->asSymbol().kind == SymbolKind::Package &&
                             titc->second->Instance())
                             ts->Instance(titc->second->Instance());
+                    }
+                }
+                // § ifaceLocalVecTdVarClone685 (r11u685,
+                // R11U685_IFTDCLONE_OFF) — a VARIABLE of an elaborated
+                // interface view (the instance's home view and every port
+                // view) written with the bare name of a vector typedef
+                // declared in the INTERFACE ITSELF (`typedef logic [W-1:0]
+                // a_t; a_t a;`) binds a fresh, unparented, bare-named clone
+                // of the typedef with no vpiInstance, its computed bound
+                // folded bare (golden `INT:7`, no parent, no location) —
+                // the module-local clone of the module elab road (§ the
+                // typedefClone arm of emitInstance, bareCloneComputedBounds).
+                // Surelog's NetlistElaboration::elabSignal elaborates the
+                // signal's typespec per instance for an interface exactly as
+                // for a module; ours shared the definition's typedef object
+                // (vpiInstance = the definition) in every view: uhdm-cmp
+                // `LHS: <null>` against the definition interface_inst.
+                // Golden grid tests/probe/r11u685repro/cases/T: a logic or
+                // bit vector typedef (t01, t03, t11, t17), every view (t02,
+                // t12, t16), two instances, an array, a generate block
+                // (t06, t07, t08, t19).  Outside: a NET of the typedef (t09,
+                // golden shares the typedef), a struct or int typedef (t14,
+                // t15, shared), a scalar typedef (t27, shared), an alias of
+                // an alias (t10), an unpacked typedef (t13), a `reg` typedef
+                // (t23) and a `var` declaration (t20, golden's clone keeps
+                // the operation, an alias and the variable as parent):
+                // abstentions, base residues under
+                // tools/probe/r11u685repro/cases/T.
+                else if (sc9 &&
+                         sc9->asSymbol().kind == SymbolKind::InstanceBody &&
+                         it.sym->kind == SymbolKind::Variable &&
+                         !hasVarKeywordDecl(*it.sym) &&
+                         ifaceTdKwVec685(ta9) &&
+                         lawOn(685, "R11U685_IFTDCLONE_OFF")) {
+                    const syntax::SyntaxNode* tgt685 =
+                        ta9.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type;
+                    bypassTypedefShare = true;
+                    bareCloneComputedBounds = true;
+                    ts = makeTypespec(*it.sym, tgt685);
+                    bareCloneComputedBounds = false;
+                    bypassTypedefShare = false;
+                    if (ts) {
+                        ts->VpiName(tv9.name);
+                        lawTrace(685, "§ ifaceLocalVecTdVarClone685", fullName);
                     }
                 }
             }
@@ -79912,12 +80022,105 @@ ifaceProcsDone283:
                 else if (auto iit9 = ifaceInstMap.find(conn9.first);
                          iit9 != ifaceInstMap.end())
                     hc9->Actual_group(iit9->second);
+                // § ifaceHdrPassthroughHc685 (r11u685,
+                // R11U685_HDRPASSHC_OFF) — A PASSTHROUGH: the actual is the
+                // ENCLOSING module's own interface PORT (`module rt (tys
+                // types); fif x(types);`).  Golden names the HighConn by the
+                // port as written and binds the enclosing instance's port
+                // view (work@dut.u.types), where ours named and bound the
+                // interface instance the port resolves back to (work@dut.ti):
+                // the module-child passthrough of emitInstance's port loop
+                // (§ genIfacePortActualInst263's climb through generate
+                // blocks), for an interface's interface-typed header port.
+                // Golden tests/probe/r11u685repro/cases/N n01 (module level),
+                // n02, n03 (generate) against n05 (the actual an instance of
+                // the same module: unchanged).
+                const std::string nm685 = cexpr9 ? rawText(cexpr9->sourceRange)
+                                                 : std::string();
+                if (cexpr9 && lawOn(685, "R11U685_HDRPASSHC_OFF")) {
+                    const Symbol* site685 = nullptr;
+                    for (const Scope* sc685 = inst.getParentScope(); sc685;) {
+                        if (auto* f685 = sc685->find(nm685)) {
+                            site685 = f685;
+                            break;
+                        }
+                        auto k685 = sc685->asSymbol().kind;
+                        if (k685 != SymbolKind::GenerateBlock &&
+                            k685 != SymbolKind::GenerateBlockArray)
+                            break;
+                        sc685 = sc685->asSymbol().getParentScope();
+                    }
+                    if (site685 && site685->kind == SymbolKind::InterfacePort)
+                        if (auto pv685 = ifacePortViewMap.find(site685);
+                            pv685 != ifacePortViewMap.end()) {
+                            hc9->VpiName(std::string(site685->name));
+                            hc9->VpiFullName(hcPrefix313 + "." +
+                                             std::string(site685->name));
+                            hc9->Actual_group(pv685->second);
+                            lawTrace(685, "§ ifaceHdrPassthroughHc685",
+                                     hcPrefix313 + "." + std::string(site685->name));
+                        }
+                }
+                {
+                    // § ifaceHdrSameNameGenBindsView685 (r11u685,
+                    // R11U685_HDRSAMENAME_OFF) — inside a GENERATE block an
+                    // actual written with the PORT's own name (`fif x(t)`
+                    // over `interface fif (tys t)`) binds the instance's own
+                    // nested view of that port (work@dut.g[0].x.t), whatever
+                    // the name denotes outside (an interface instance, n14;
+                    // the enclosing module's port, n13): golden's name
+                    // lookup from the generate scope meets the child's port
+                    // first.  Pairs N n14 / n04 (another name: the outer
+                    // instance), n14 / n11 (module level: the outer
+                    // instance), n13 / n12.
+                    const Scope* ps685 = inst.getParentScope();
+                    // § ifaceHdrSameNameOwnScopeAbstain685v (v11u685,
+                    // R11V685_SAMENAMEOWN_OFF) — a name DECLARED in the
+                    // instance's own generate block (`tys t(); fif x(t);`
+                    // both in g) binds that declaration: golden v11u685
+                    // VN vn01 reads `interface_inst t 7:0 ^gen_scope` (the
+                    // local) where the law bound the view; declared in an
+                    // ENCLOSING generate block (vn16, the instance one
+                    // generate-if deeper) the view is bound as the law says.
+                    const bool own685v =
+                        ps685 && cexpr9 && fixOn(685, "R11V685_SAMENAMEOWN_OFF") &&
+                        [&] {
+                            auto* f = ps685->find(nm685);
+                            return f && f->kind != SymbolKind::InterfacePort &&
+                                   f->getParentScope() == ps685;
+                        }();
+                    if (own685v)
+                        lawTrace(685, "§ ifaceHdrSameNameOwnScopeAbstain685v", nm685);
+                    if (cexpr9 && nm685 == ip9.name && ps685 && !own685v &&
+                        (ps685->asSymbol().kind == SymbolKind::GenerateBlock ||
+                         ps685->asSymbol().kind == SymbolKind::GenerateBlockArray) &&
+                        lawOn(685, "R11U685_HDRSAMENAME_OFF")) {
+                        hc9->VpiName(std::string(ip9.name));
+                        hc9->VpiFullName(hcPrefix313 + "." + std::string(ip9.name));
+                        auto fv685 = hdrSameNameView685()
+                                         .emplace(hcPrefix313 + "." + std::string(ip9.name), ii9)
+                                         .first;
+                        hc9->Actual_group(fv685->second);
+                        lawTrace(685, "§ ifaceHdrSameNameGenBindsView685",
+                                 hcPrefix313 + "." + std::string(ip9.name));
+                    }
+                }
                 p9->High_conn(hc9);
             }
             // LowConn: unnamed/unparented, scoped by the ENCLOSING module.
             {
                 auto* lc9 = s.MakeRef_obj();
-                lc9->VpiFullName(parentPrefix + "." + std::string(ip9.name));
+                // § ifaceHdrLowConnGenScope685 (r11u685,
+                // R11U685_HDRLOWGEN_OFF) — inside a generate block the
+                // enclosing scope is the generate scope: golden
+                // work@dut.u.g[0].t (N n02), work@dut.g[0].t (n04) against
+                // the module path at module level (n01, n05).
+                const bool lg685 = hcPrefix313 != parentPrefix &&
+                                   lawOn(685, "R11U685_HDRLOWGEN_OFF");
+                if (lg685)
+                    lawTrace(685, "§ ifaceHdrLowConnGenScope685", prefix);
+                lc9->VpiFullName((lg685 ? hcPrefix313 : parentPrefix) + "." +
+                                 std::string(ip9.name));
                 // Same anchor rule the module iface-port LowConn follows: a
                 // NAMED connection anchors at the FORMAL name, a POSITIONAL
                 // one keeps the connection expression only on a SINGLE-port

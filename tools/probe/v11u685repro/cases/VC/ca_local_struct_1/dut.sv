@@ -1,0 +1,15 @@
+interface typ #(parameter int W = 4) ();
+  typedef struct packed { logic [1:0] k; logic [W-1:0] d; } hdr_t;
+  typedef enum logic [1:0] { A, B, C } en_t;
+  typedef logic [W+1:0] vec_t;
+endinterface
+module des (typ types, input logic [5:0] d, input logic [7:0] e, output logic o);
+  typedef struct packed { logic [2:0] x; logic [2:0] y; } loc_t;
+  loc_t lc;
+  assign lc = loc_t'(d);
+  assign o = lc.x[0];
+endmodule
+module top (input logic [5:0] d, input logic [7:0] e, output logic [0:0] o);
+  typ #(4) t0();
+  des u0 (.types(t0), .d(d), .e(e), .o(o[0]));
+endmodule

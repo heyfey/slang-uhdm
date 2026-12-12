@@ -3587,6 +3587,37 @@ static UHDM::typespec* castAggInstCopy260(UHDM::Serializer& s,
             return (UHDM::typespec*)src;
     }
 }
+// § castSiteCopyKeepsRef685v (v11u685) — whether castAggInstCopy260 copies
+// `t` (no member with a default value at any depth): a dry run's answer.
+static bool castAggInstCopy260Ok685v(const UHDM::typespec* t, int depth = 0) {
+    if (!t || depth > 16)
+        return false;
+    const UHDM::VectorOftypespec_member* ms = nullptr;
+    switch (t->UhdmType()) {
+        case UHDM::uhdmstruct_typespec:
+            ms = ((const UHDM::struct_typespec*)t)->Members();
+            break;
+        case UHDM::uhdmunion_typespec:
+            ms = ((const UHDM::union_typespec*)t)->Members();
+            break;
+        case UHDM::uhdmpacked_array_typespec:
+            if (auto* e = ((const UHDM::packed_array_typespec*)t)->Elem_typespec())
+                return !e->Actual_typespec() ||
+                       castAggInstCopy260Ok685v(e->Actual_typespec(), depth + 1);
+            return true;
+        default:
+            return true;
+    }
+    if (ms)
+        for (auto* m : *ms) {
+            if (!m || !m->Typespec() || m->Default_value())
+                return false;
+            if (auto* a = m->Typespec()->Actual_typespec())
+                if (!castAggInstCopy260Ok685v(a, depth + 1))
+                    return false;
+        }
+    return true;
+}
 // § shadowedImportTsRefOwner260 — the slots in which golden's shadowed
 // import fold names its ref_typespec by the design unit (law at the call in
 // emitExpr's NamedValue branch): the fold's syntax, parentheses aside, IS a
@@ -46965,6 +46996,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 return (UHDM::any*)sc0;
             };
             UHDM::typespec* cts = nullptr;
+            UHDM::typespec* site685v = nullptr; // § castSiteCopyKeepsRef685v: the object § modTdCastSiteTs685 bound
             bool gpcPar668 = false; // § genCaParenParamCastFolds668: the fresh typespec is parented at its ref
             // § genScopeTypeParamCastTs121 — set when the cast target is the
             // enclosing instance's type-parameter typespec (a SHARED object):
@@ -47680,6 +47712,79 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // logic_typespec (tnoc_common_header) 120:11-16).  The bind
                 // of the name as a size failed and the cast died as
                 // `expression kind: Invalid` (sv-tests generated/tnoc).
+                // § modTdCastSiteTs685 (r11u685,
+                // R11U685_MODTDCASTSITE_OFF) — a cast to a MODULE's own
+                // typedef (`hdr_t'(d)` in `module des`, the typedef declared
+                // in des, over a local struct or written through an
+                // interface port as `typedef types.hdr_t hdr_t;`) binds the
+                // typedef object the definition listed, in every elaborated
+                // instance: Surelog's per-DesignComponent DataType map gives
+                // each instance the definition's object.  Golden
+                // tests/probe/r11u685repro/cases/C c02, c03, c09 (port form,
+                // two instances) and c11 (local struct, two instances): the
+                // SECOND instance's cast reads `struct_typespec (hdr_t)` like
+                // the first's, where a second slang specialization of des
+                // missed typedefTs and took the logic placeholder below (port
+                // form) or the size-cast integer_typespec (local form); c01
+                // and c12, one instance, already bound it.  An INTERFACE's
+                // typedef stays outside: its casts already read golden's
+                // object (tools/probe/r11u685repro/cases/C c04, c05, residues
+                // at other objects).
+                else if (expr.type && expr.type->kind == SymbolKind::TypeAlias &&
+                         !typedefTs.count(expr.type) &&
+                         cesyn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                         expr.type->getSyntax() &&
+                         expr.type->getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                         typedefTsSite62.count(expr.type->getSyntax()) &&
+                         // § castSiteCopyKeepsRef685v: a kind the per-cast
+                         // copy does not cover (a string, a real, a struct
+                         // whose member has a default value) keeps the
+                         // base's binding
+                         [&] {
+                             if (!fixOn(685, "R11V685_CASTSITECOPY_OFF"))
+                                 return true;
+                             auto* st685 = typedefTsSite62[expr.type->getSyntax()];
+                             if (!st685)
+                                 return false;
+                             switch (st685->UhdmType()) {
+                                 case UHDM::uhdmlogic_typespec:
+                                 case UHDM::uhdmbit_typespec:
+                                 case UHDM::uhdmenum_typespec:
+                                 case UHDM::uhdmint_typespec:
+                                 case UHDM::uhdminteger_typespec:
+                                 case UHDM::uhdmbyte_typespec:
+                                 case UHDM::uhdmshort_int_typespec:
+                                 case UHDM::uhdmlong_int_typespec:
+                                     return true;
+                                 case UHDM::uhdmstruct_typespec:
+                                 case UHDM::uhdmunion_typespec:
+                                 case UHDM::uhdmpacked_array_typespec:
+                                     // pass 260's copy abstains on a member
+                                     // default value: so does the law
+                                     return castAggInstCopy260Ok685v(st685);
+                                 default:
+                                     lawTrace(685, "§ castSiteCopyKeepsRef685v",
+                                              "abstain kind " +
+                                                  std::to_string(st685->UhdmType()));
+                                     return false;
+                             }
+                         }() &&
+                         [&] {
+                             auto* ps685 = expr.type->as<TypeAliasType>().getParentScope();
+                             return ps685 &&
+                                    ps685->asSymbol().kind == SymbolKind::InstanceBody &&
+                                    ps685->asSymbol()
+                                            .as<InstanceBodySymbol>()
+                                            .getDefinition()
+                                            .definitionKind ==
+                                        slang::ast::DefinitionKind::Module;
+                         }() &&
+                         lawOn(685, "R11U685_MODTDCASTSITE_OFF")) {
+                    lawTrace(685, "§ modTdCastSiteTs685",
+                             std::string(expr.type->name));
+                    cts = typedefTsSite62[expr.type->getSyntax()];
+                    site685v = cts;
+                }
                 else if (expr.type && expr.type->kind == SymbolKind::TypeAlias &&
                          !typedefTs.count(expr.type) &&
                          cesyn.left->kind == syntax::SyntaxKind::IdentifierName &&
@@ -49924,6 +50029,79 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 else
                     lawTrace(260, "castStructInstCopy260", "abstain shape " + tsp260);
+            }
+            // § castSiteCopyKeepsRef685v (v11u685, R11V685_CASTSITECOPY_OFF) —
+            // the cast § modTdCastSiteTs685 binds in an elaborated instance's
+            // continuous assignment or process binds a per-cast COPY of the
+            // typedef parented at the cast's ref_typespec, in every kind:
+            // golden lc685 q05 (three instances of `des`) holds
+            // `struct_typespec hdr_t` / `loc_t`, `enum_typespec en_t` and
+            // `logic_typespec vec_t` each with a ref_typespec parent per
+            // instance, and in the elaborated view the copy's parent keeps
+            // the instance's earlier copy of the assignment (cont_assign
+            // `20:10` twice under u1, u2).  The struct copy is
+            // § castStructInstCopy260's (kept from the key-wide unparenting
+            // of § contAssignLhsTsUnparented134 through castSiteCopy685v);
+            // any other kind takes a shallow copy here, where the law bound
+            // the shared listing object and the re-parenting below moved
+            // that object onto this cast.  Grid tools/probe/v11u685repro.
+            if (site685v && reemitting && !defGenProcessEmit && !currentSubSym &&
+                fixOn(685, "R11V685_CASTSITECOPY_OFF")) {
+                if (cts != site685v && cts->VpiParent() == rt) {
+                    castSiteCopy685v().insert(cts);
+                    lawTrace(685, "§ castSiteCopyKeepsRef685v",
+                             "copy260 " + std::string(cts->VpiName()));
+                }
+                else if (cts == site685v) {
+                    UHDM::typespec* cp685 = nullptr;
+                    // a struct or union § castStructInstCopy260 did not copy
+                    // (a union, golden v11u685 VC ca_local_union_2: the
+                    // second instance's copy of the assignment is kept the
+                    // same way) takes that law's deep copy, members named
+                    // through the cast's reference
+                    if (cts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                        cts->UhdmType() == UHDM::uhdmunion_typespec ||
+                        cts->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                        cp685 = castAggInstCopy260(s, cts, rt,
+                                                   std::string(rt->VpiFullName()), 0);
+                    auto shallow685 = [&](auto* n685) -> UHDM::typespec* {
+                        using T685 = std::remove_pointer_t<decltype(n685)>;
+                        uint32_t id685 = n685->UhdmId();
+                        *n685 = *(const T685*)cts;
+                        n685->UhdmId(id685);
+                        return n685;
+                    };
+                    if (cp685 == cts)
+                        cp685 = nullptr;
+                    else if (cp685)
+                        ;
+                    else if (cts->UhdmType() == UHDM::uhdmlogic_typespec)
+                        cp685 = shallow685(s.MakeLogic_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmbit_typespec)
+                        cp685 = shallow685(s.MakeBit_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmenum_typespec)
+                        cp685 = shallow685(s.MakeEnum_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmint_typespec)
+                        cp685 = shallow685(s.MakeInt_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdminteger_typespec)
+                        cp685 = shallow685(s.MakeInteger_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmbyte_typespec)
+                        cp685 = shallow685(s.MakeByte_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmshort_int_typespec)
+                        cp685 = shallow685(s.MakeShort_int_typespec());
+                    else if (cts->UhdmType() == UHDM::uhdmlong_int_typespec)
+                        cp685 = shallow685(s.MakeLong_int_typespec());
+                    if (cp685) {
+                        cp685->VpiParent(rt);
+                        castSiteCopy685v().insert(cp685);
+                        lawTrace(685, "§ castSiteCopyKeepsRef685v",
+                                 "shallow " + std::string(cts->VpiName()));
+                        cts = cp685;
+                    }
+                    else
+                        lawTrace(685, "§ castSiteCopyKeepsRef685v",
+                                 "abstain kind " + std::to_string(cts->UhdmType()));
+                }
             }
             rt->Actual_typespec(cts);
             // § enumAliasCastBindsImportCopy270 — RECORD a cast to a package

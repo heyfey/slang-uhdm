@@ -1,0 +1,10 @@
+module des #(parameter int W = 4) (input logic [5:0] d, output logic o);
+  typedef logic [W-1:0] hdr_t;
+  hdr_t h;
+  assign h = hdr_t'(d);
+  assign o = h[0];
+endmodule
+module top (input logic [5:0] d, output logic [1:0] o);
+  des #(4) u0 (.d(d), .o(o[0]));
+  assign o[1] = 1'b0;
+endmodule

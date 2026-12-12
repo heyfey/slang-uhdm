@@ -1397,8 +1397,8 @@ iface_2d_member_elem_select,default,CMP_EQUAL,,,equal
 iface_2d_member_elem_select,testflags,CMP_EQUAL,,,equal
 iface_actual_child_port_name_outer_genscope,default,CMP_NOTEQUAL,decompile:,,
 iface_actual_child_port_name_outer_genscope,testflags,CMP_NOTEQUAL,decompile:,,
-iface_actual_named_like_child_port,default,CMP_NOTEQUAL,decompile:,,
-iface_actual_named_like_child_port,testflags,CMP_NOTEQUAL,decompile:,,
+iface_actual_named_like_child_port,default,CMP_EQUAL,,,equal
+iface_actual_named_like_child_port,testflags,CMP_EQUAL,,,equal
 iface_arr_struct_field_partsel,default,CMP_EQUAL,,,equal
 iface_arr_struct_field_partsel,testflags,CMP_EQUAL,,,equal
 iface_arr_struct_whole_field,default,CMP_EQUAL,,,equal
@@ -1565,8 +1565,8 @@ iface_port_config_variants,default,CMP_EQUAL,,,equal
 iface_port_config_variants,testflags,CMP_EQUAL,,,equal
 iface_port_elab_array_count,default,CMP_NOTEQUAL,decompile:,,
 iface_port_elab_array_count,testflags,CMP_NOTEQUAL,decompile:,,
-iface_port_flat_wrapper,default,CMP_NOTEQUAL,decompile:,,
-iface_port_flat_wrapper,testflags,CMP_NOTEQUAL,decompile:,,
+iface_port_flat_wrapper,default,CMP_EQUAL,,,equal
+iface_port_flat_wrapper,testflags,CMP_EQUAL,,,equal
 iface_port_localparam,default,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_port_localparam/dut.sv:28:22: error: top-level module 'iface_port_localparam' has unconnected interface po,,
 iface_port_localparam,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/iface_port_localparam/dut.sv:28:22: error: top-level module 'iface_port_localparam' has unconnected interface po,,
 iface_port_lowconn_no_stray_wire,default,CMP_EQUAL,,,equal

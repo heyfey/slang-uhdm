@@ -2181,6 +2181,11 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
         for (auto* o : all)
             if (named(o) && keys.count(key(o)) && !inUnelabPkg(o) &&
                 !keep182.count(o) &&
+                // § castSiteCopyKeepsRef685v: a per-cast copy of
+                // § modTdCastSiteTs685 is no left side's typespec (golden
+                // lc685 q05 keeps it at the cast's ref_typespec)
+                !(castSiteCopy685v().count(o) &&
+                  fixOn(685, "R11V685_CASTSITECOPY_OFF")) &&
                 // § ifacePortTdSharesIfaceTs633: the interface's own alias
                 // clone of a shared object (`typedef hdr_fields_t hdr_t;`,
                 // renamed into the same key) is no left side's typespec
