@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4502. Cases in the gate: 52508, tied to one law 51247, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3806;
+Laws with a commit on this branch: 3810;
 laws with cases in the gate: 3363.
 
 ## 1. Laws
@@ -6675,7 +6675,7 @@ laws with cases in the gate: 3363.
 - cases in the evidence (tools/probe/): r11u248repro/cases/W/w06_thisrecv/dut.sv v11u248repro/cases/B/b01_ws_recv/dut.sv v11u248repro/cases/B/b02_sum_cast/dut.sv v11u248repro/cases/B/b09_recv_select/dut.sv v11u248repro/cases/B/b11_super_recv/dut.sv v11u248repro/cases/B/b12_param_class/dut.sv v11u248repro/cases/B/b13_static_fn/dut.sv v11u248repro/cases/K/k01_kitchen/dut.sv
 
 ### `clsAliasPreemptedByUnitOrModuleTd692v`
-- commits: none on this branch
+- commits: bcc6d0112
 - pass: - (verified by v11u692repro)
 - switches: R11V692_CLSALIASPRE_OFF R11V692_HPPSALL_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -7080,7 +7080,7 @@ laws with cases in the gate: 3363.
 - also mentioned by: r11u234dec
 
 ### `clsScopedAliasRenamesTarget692`
-- commits: none on this branch
+- commits: bcc6d0112
 - pass: r11u692repro (verified by v11u692repro)
 - switches: R11U692_CLSALIAS_OFF
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(7)
@@ -10350,7 +10350,7 @@ laws with cases in the gate: 3363.
 - also mentioned by: r10earl83repro r10earl84repro r10uvm154repro r10v81repro r10vearl71repro
 
 ### `elabConnHpPsBoundParamOperand692`
-- commits: none on this branch
+- commits: bcc6d0112
 - pass: r11u692repro (verified by v11u692repro)
 - switches: R11U692_HPPSPARAM_OFF
 - source: src/ExprEmit.cpp(4) src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -16408,7 +16408,7 @@ laws with cases in the gate: 3363.
 - also mentioned by: r10earl33repro
 
 ### `hpPsFoldAllOrNone692v`
-- commits: none on this branch
+- commits: bcc6d0112
 - pass: - (verified by v11u692repro)
 - switches: R11V692_CLSALIASPRE_OFF R11V692_HPPSALL_OFF
 - source: src/ExprEmit.cpp(3)
