@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4484. Cases in the gate: 52369, tied to one law 51108, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3788;
+Laws with a commit on this branch: 3792;
 laws with cases in the gate: 3348.
 
 ## 1. Laws
@@ -12066,7 +12066,7 @@ laws with cases in the gate: 3348.
 - cases in the evidence (tools/probe/): v11u421repro/cases/VE/ve05/dut.sv v11u421repro/cases/VE/ve06/dut.sv v11u421repro/cases/VE/ve10/dut.sv v11u421repro/cases/VE/ve13/dut.sv
 
 ### `exportCloneCallArgOwnFormal688`
-- commits: none on this branch
+- commits: 9fd156c78
 - pass: r11u688repro (verified by v11u688repro)
 - switches: R11U688_CLONECALLARG_OFF R11V688_SAMEPKG_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -18316,7 +18316,7 @@ laws with cases in the gate: 3348.
 - also mentioned by: r11u218dec r11u221verify r11u656repro
 
 ### `impPatFirstReadRefKeeps688`
-- commits: none on this branch
+- commits: 9fd156c78
 - pass: r11u688repro (verified by v11u688repro)
 - switches: R11U688_CLONECALLARG_OFF R11U688_PKGPARAMREBIND_OFF R11U688_READREFKEEPS_OFF R11V688_SAMEPKG_OFF
 - source: src/ParamEmit.cpp(3)
@@ -26955,7 +26955,7 @@ laws with cases in the gate: 3348.
 - also mentioned by: r11u612repro r11u619repro v11u498repro
 
 ### `pkgParamArgRebindTop688`
-- commits: none on this branch
+- commits: 9fd156c78
 - pass: r11u688repro (verified by v11u688repro)
 - switches: R11U688_CLONECALLARG_OFF R11U688_PKGPARAMREBIND_OFF R11U688_READREFKEEPS_OFF R11V688_OFF R11V688_SAMEPKG_OFF
 - source: src/ExprEmit.cpp(1) src/UhdmExporter.cpp(2)
@@ -26963,7 +26963,7 @@ laws with cases in the gate: 3348.
 - cases in the evidence (tools/probe/): r11u688repro/cases/P/p03_scalar_const/dut.sv? r11u688repro/cases/P/p07_const_first_arg/dut.sv? r11u688repro/cases/P/p10_packed_concat/dut.sv? r11u688repro/cases/P/p18_packed_const/dut.sv? r11u688repro/cases/P/p19_scalar_concat/dut.sv? r11u688repro/cases/Q/q06_qualified/dut.sv? r11u688repro/cases/Q/q08_positional/dut.sv? r11u688repro/cases/U/u01_two_files/a.sv r11u688repro/cases/U/u01_two_files/dut.sv? r11u688repro/cases/U/u02_one_file/dut.sv? r11u688repro/cases/X/x15_const_in_localparam/dut.sv? r11u688repro/cases/X/x16_explicit_import/dut.sv? r11u688repro/cases/X/x18_const_actual/dut.sv? r11u688repro/cases/X/x24_clone_qualified_in_pkg_func/dut.sv? r11u688repro/cases/X/x_gf_unpacked_port/dut.sv? r11u688repro/cases/X/x_gfb_gen_typedef_var/dut.sv? r11u688repro/cases/X/x_i2_unpacked_port/dut.sv? r11u688repro/cases/X/x_i3_unpacked_port/dut.sv? v11u688repro/cases/A/a02_module_func/dut.sv? v11u688repro/cases/A/a09_func_pkg_imports_param_pkg/dut.sv? v11u688repro/cases/A/a10_interface/dut.sv? v11u688repro/cases/B/b01_interface/dut.sv? v11u688repro/cases/B/b02_export_star/dut.sv? v11u688repro/cases/C/c04_member_only/dut.sv? v11u688repro/cases/C/c06_two_reads/dut.sv? v11u688repro/landing/k01_export_forms_and_call_sites/dut.sv? v11u688repro/landing/k02_how_the_call_is_named/dut.sv? v11u688repro/landing/k03_parameter_kinds_and_call_positions/dut.sv? v11u688repro/landing/k04_where_function_and_parameter_live/dut.sv? v11u688repro/landing/k05_nested_pattern_parameter_reads/dut.sv?
 
 ### `pkgParamArgSameScopeFunc688v`
-- commits: none on this branch
+- commits: 9fd156c78
 - pass: - (verified by v11u688repro)
 - switches: R11V688_SAMEPKG_OFF
 - source: src/ExprEmit.cpp(1)
