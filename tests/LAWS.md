@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4470. Cases in the gate: 52192, tied to one law 50931, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3772;
+Laws with a commit on this branch: 3778;
 laws with cases in the gate: 3335.
 
 ## 1. Laws
@@ -42,7 +42,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): none
 
 ### `abstainKeepsBaseReset686v`
-- commits: none on this branch
+- commits: 85f061218
 - pass: - (verified by v11u686repro)
 - switches: R11V686_ABSTAINRESET_OFF R11V686_TWINMEM_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -20965,7 +20965,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): r10earl51repro/i2_earl51.sv r10earl51repro/i3_earl51.sv r10earl51repro/i4_earl51.sv r10earl51repro/v1_earl51.sv r10earl51repro/v2_earl51.sv r10earl51repro/v3_earl51.sv r10earl51repro/v4_earl51.sv r10earl51repro/v5_earl51.sv r10earl51repro/v6_earl51.sv r10earl51repro/v7_earl51.sv
 
 ### `memberNamedPkdBoundKept686`
-- commits: none on this branch
+- commits: 85f061218
 - pass: r11u686repro (verified by v11u686repro)
 - switches: R11U686_INITRESET_OFF R11U686_MEMBERPATBOUND_OFF R11U686_TWINONE_OFF
 - source: src/TypeEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -34749,7 +34749,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): r11u112repro/grid/f/f05_idx_untyped/dut.sv? r11u112repro/grid/k/k04_wire/dut.sv? r11u112repro/grid/k/k05_var/dut.sv? r11u112repro/grid/k/k06_int_member/dut.sv? r11u112repro/grid/k/k07_nested/dut.sv? r11u112repro/grid/k/k08_logic_ctl/dut.sv? r11u112repro/grid/k/k10_union/dut.sv? r11u112repro/grid/k/k11_bit_member/dut.sv? r11u112repro/grid/k/k13_alias_td/dut.sv? r11u112repro/grid/k/k18_init/dut.sv? r11u112repro/grid/k/k21_ovr_logic_to_struct/dut.sv? r11u112repro/grid/k/k22_ovr_struct_to_struct/dut.sv? r11u112repro/grid/k/k23_bodyparam_ovr/dut.sv? r11u112repro/grid/p/p10_two_props/dut.sv? r11u112repro/grid/p/p11_pkg_prop/dut.sv? r11u112repro/grid/t/t07_bit_td/dut.sv? r11u112repro/grid/v/v05_genif/dut.sv? v11u112repro/grid/brk/f/b1a_lhs_idx/dut.sv? v11u112repro/grid/brk/f/b1b_nested_sel/dut.sv? v11u112repro/grid/brk/f/b1f_nda_sys/dut.sv? v11u112repro/grid/brk/f/g1i_hop_cond_sys/dut.sv? v11u112repro/grid/brk/f/g1l_hop_inner_sel/dut.sv? v11u112repro/grid/brk/f/g1n_hop_vs_2d/dut.sv? v11u112repro/grid/brk/k/b3b_enum_member/dut.sv? v11u112repro/grid/brk/k/b3c_gen_scope/dut.sv? v11u112repro/grid/brk/k/b3e_iface/dut.sv? v11u112repro/grid/brk/k/b3f_mixed_unp/dut.sv? v11u112repro/grid/brk/k/b3g_logic_ctl/dut.sv? v11u112repro/grid/brk/k/b3h_hdr_default_overridden_by_parent/dut.sv? v11u112repro/grid/brk/k/b3i_lp_of_hdr_tp/dut.sv? v11u112repro/grid/brk/k/b3j_nested_named/dut.sv? v11u112repro/grid/brk/p/b5b_iface/dut.sv? v11u112repro/grid/brk/p/b5c_until_and/dut.sv? v11u112repro/grid/brk/p/b5g_gen/dut.sv? v11u112repro/grid/brk/p/b5h_cond_prop/dut.sv? v11u112repro/grid/brk/t/b2a_td_of_td/dut.sv? v11u112repro/grid/brk/t/b2e_int_unsigned/dut.sv? v11u112repro/grid/brk/t/b2g_task_out/dut.sv? v11u112repro/grid/brk/t/b2h_gen_fn/dut.sv? v11u112repro/grid/brk/t/b2i_bit_signed_ret/dut.sv? v11u112repro/grid/brk/v/b4c_in_op_ctl/dut.sv? v11u112repro/grid/brk/v/b4i_case_gen_ctl/dut.sv? v11u112repro/grid/brk2/k/m01_td_enum/dut.sv? v11u112repro/grid/brk2/k/m02_arr_of_struct/dut.sv? v11u112repro/grid/brk2/k/m03_union_member/dut.sv? v11u112repro/grid/brk2/k/m04_reg_tdlogic/dut.sv? v11u112repro/grid/brk2/k/m05_integer_member/dut.sv? v11u112repro/grid/brk2/k/m06_enum_arr_member/dut.sv? v11u112repro/grid/brk2/k/m07_hdr_enum_default/dut.sv? v11u112repro/grid/brk2/k/m08_body_param_enum/dut.sv? v11u112repro/grid/brk3/f/g1o_hop_ternary_cast/dut.sv? v11u112repro/grid/brk3/k/b3k_pkg_tp/dut.sv? v11u112repro/grid/brk3/k/b3l_pkg_tp_import/dut.sv? v11u112repro/grid/brk3/p/b5j_multi_clk_body/dut.sv? v11u112repro/grid/brk3/t/b2j_dpi/dut.sv? v11u112repro/grid/brk4/p/q02/dut.sv? v11u112repro/grid/brk4/p/q03/dut.sv? v11u112repro/grid/brk4/p/q04/dut.sv? v11u112repro/grid/brk4/p/q05/dut.sv? v11u112repro/grid/brk4/p/q06/dut.sv? v11u112repro/grid/brk4/p/q10/dut.sv? v11u112repro/grid/brk4/p/q14/dut.sv? v11u112repro/grid/brk4/p/q15/dut.sv? v11u112repro/grid/brk4/p/q17/dut.sv? v11u112repro/grid/brk4/p/q18/dut.sv? v11u112repro/grid/brk6/f/b1p_param_lut/dut.sv? v11u112repro/grid/brk6/f/b1q_intf_ca/dut.sv? v11u112repro/grid/brk6/v/b4j_lhs_rhs_both/dut.sv? v11u112repro/grid/ctlg/f4/c01_modfunc_cast/dut.sv? v11u112repro/grid/ctlg/f4/c02_modfunc_ret/dut.sv? v11u112repro/grid/ctlg/f4/c03_modfunc_ret_cast/dut.sv? v11u112repro/grid/ctlg/f4/c06_modtask_cast/dut.sv? v11u112repro/grid/ctlg/f4/c07_unsigned_td/dut.sv? v11u112repro/grid/ctlg/f4/c08_bit_td/dut.sv? v11u112repro/grid/ctlg/f4/c09_int_td/dut.sv? v11u112repro/grid/ctlg/f4/c11_twocasts/dut.sv? v11u112repro/grid/ctlg/f4/c12_const_fold/dut.sv? v11u112repro/grid/ctlg/t/t08_tp_ustruct/dut.sv?
 
 ### `tpStructNetInitResets686`
-- commits: none on this branch
+- commits: 85f061218
 - pass: r11u686repro (verified by v11u686repro)
 - switches: R11U686_INITRESET_OFF R11U686_MEMBERPATBOUND_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -34757,7 +34757,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): r11u686repro/cases/K/k03/dut.sv? r11u686repro/cases/K/k04/dut.sv? r11u686repro/cases/K/k05/dut.sv? r11u686repro/cases/K/k06/dut.sv? r11u686repro/cases/R/r09/dut.sv? r11u686repro/cases/R/r10/dut.sv? r11u686repro/cases/R/r14/dut.sv? r11u686repro/cases/R/r22/dut.sv? r11u686repro/cases/T/t16/dut.sv r11u686repro/cases/T/t18/dut.sv r11u686repro/cases/T/t19/dut.sv r11u686repro/cases/T/t29/dut.sv r11u686repro/cases/T/t30/dut.sv v11u686repro/cases/A/a01/dut.sv? v11u686repro/cases/A/a02/dut.sv? v11u686repro/cases/A/a03/dut.sv? v11u686repro/cases/A/a04/dut.sv? v11u686repro/cases/A/a06/dut.sv? v11u686repro/cases/A/a08/dut.sv? v11u686repro/cases/A/a09/dut.sv? v11u686repro/cases/A/a10/dut.sv? v11u686repro/cases/A/a14/dut.sv? v11u686repro/cases/A/a16/dut.sv? v11u686repro/cases/A/a18/dut.sv? v11u686repro/cases/A/a20/dut.sv? v11u686repro/cases/A/a24/dut.sv? v11u686repro/cases/A/a25/dut.sv? v11u686repro/cases/A/a28/dut.sv? v11u686repro/cases/A/a29/dut.sv? v11u686repro/cases/A/a30/dut.sv? v11u686repro/cases/A/a32/dut.sv? v11u686repro/cases/A/a33/dut.sv? v11u686repro/cases/A/a34/dut.sv? v11u686repro/cases/A/a35/dut.sv? v11u686repro/cases/R/i01/dut.sv? v11u686repro/cases/R/m02/dut.sv? v11u686repro/cases/R/m03/dut.sv? v11u686repro/cases/R/m04/dut.sv? v11u686repro/cases/R/m05/dut.sv? v11u686repro/landing/t01/dut.sv? v11u686repro/landing/t02/dut.sv? v11u686repro/landing/t03/dut.sv? v11u686repro/landing/w01/dut.sv? v11u686repro/landing/w02/dut.sv?
 
 ### `tpStructTwinIsOneObject686`
-- commits: none on this branch
+- commits: 85f061218
 - pass: r11u686repro (verified by v11u686repro)
 - switches: R11U686_TWINONE_OFF
 - source: src/UhdmExporter.cpp(6)
@@ -35007,7 +35007,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): r11u681repro/cases/B/b01/dut.sv r11u681repro/cases/B/b01m/dut.sv r11u681repro/cases/C/c07/dut.sv r11u681repro/cases/C/c08/dut.sv r11u681repro/cases/C/c09/dut.sv r11u681repro/cases/C/c11/dut.sv r11u681repro/cases/C/c12/dut.sv r11u681repro/cases/C/c14/dut.sv r11u681repro/cases/C/c15/dut.sv r11u681repro/cases/C/c17/dut.sv r11u681repro/cases/C/c18/dut.sv r11u681repro/cases/E/e02/dut.sv? r11u681repro/cases/E/e04/dut.sv? r11u681repro/cases/E/e13/dut.sv r11u681repro/cases/E/e14/dut.sv r11u681repro/cases/E/e15/dut.sv? r11u681repro/cases/E/e16/dut.sv r11u681repro/cases/E/e17/dut.sv v11u681repro/cases/L/l02/dut.sv v11u681repro/cases/L/l03/dut.sv v11u681repro/cases/L/l06/dut.sv v11u681repro/cases/L/l08/dut.sv v11u681repro/cases/L/l09/dut.sv v11u681repro/cases/L/l13/dut.sv v11u681repro/cases/L/l14/dut.sv v11u681repro/cases/L/l15/dut.sv v11u681repro/cases/M/t01/dut.sv v11u681repro/cases/M/t02/dut.sv v11u681repro/cases/M/t03/dut.sv v11u681repro/landing/f01_array_formal_condition_forms/dut.sv? v11u681repro/landing/f02_formal_and_actual_kinds/dut.sv? v11u681repro/landing/f03_uses_of_the_folded_call_and_other_shapes/dut.sv? v11u681repro/landing/t01_assignment_forms_to_the_typeparam_struct_signal/dut.sv? v11u681repro/landing/t02_two_instances_override_port_and_local_struct/dut.sv? v11u681repro/landing/t03_plain_struct_typeparam_interface_and_genscope/dut.sv?
 
 ### `twinMembersAgree686v`
-- commits: none on this branch
+- commits: 85f061218
 - pass: - (verified by v11u686repro)
 - switches: R11V686_ABSTAINRESET_OFF R11V686_SELLHS_OFF R11V686_TWINMEM_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -35015,7 +35015,7 @@ laws with cases in the gate: 3335.
 - cases in the evidence (tools/probe/): v11u686repro/cases/A/a01/dut.sv? v11u686repro/cases/A/a02/dut.sv? v11u686repro/cases/A/a03/dut.sv? v11u686repro/cases/A/a04/dut.sv? v11u686repro/cases/A/a06/dut.sv? v11u686repro/cases/A/a08/dut.sv? v11u686repro/cases/A/a09/dut.sv? v11u686repro/cases/A/a10/dut.sv? v11u686repro/cases/A/a14/dut.sv? v11u686repro/cases/A/a16/dut.sv? v11u686repro/cases/A/a18/dut.sv? v11u686repro/cases/A/a20/dut.sv? v11u686repro/cases/A/a24/dut.sv? v11u686repro/cases/A/a25/dut.sv? v11u686repro/cases/A/a28/dut.sv? v11u686repro/cases/A/a29/dut.sv? v11u686repro/cases/A/a30/dut.sv? v11u686repro/cases/A/a32/dut.sv? v11u686repro/cases/A/a33/dut.sv? v11u686repro/cases/A/a34/dut.sv? v11u686repro/cases/A/a35/dut.sv? v11u686repro/cases/R/i01/dut.sv? v11u686repro/cases/R/m02/dut.sv? v11u686repro/cases/R/m03/dut.sv? v11u686repro/cases/R/m04/dut.sv? v11u686repro/cases/R/m05/dut.sv? v11u686repro/landing/t01/dut.sv? v11u686repro/landing/t02/dut.sv? v11u686repro/landing/t03/dut.sv? v11u686repro/landing/w01/dut.sv? v11u686repro/landing/w02/dut.sv?
 
 ### `twinSelectLhsNoReset686v`
-- commits: none on this branch
+- commits: 85f061218
 - pass: - (verified by v11u686repro)
 - switches: R11V686_SELLHS_OFF R11V686_TWINMEM_OFF
 - source: src/UhdmExporter.cpp(1)
