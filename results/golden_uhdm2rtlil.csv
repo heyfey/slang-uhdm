@@ -641,8 +641,8 @@ empty_top_not_blackbox,default,CMP_EQUAL,,,equal
 empty_top_not_blackbox,testflags,CMP_EQUAL,,,equal
 EmptyTask,default,CMP_EQUAL,,,equal
 EmptyTask,testflags,CMP_EQUAL,,,equal
-enum_array_unpacked_elem_write,default,STRICT_NOTEQUAL,differ:fullname(16),,differ:fullname(16)
-enum_array_unpacked_elem_write,testflags,STRICT_NOTEQUAL,differ:fullname(16),,differ:fullname(16)
+enum_array_unpacked_elem_write,default,CMP_EQUAL,,,equal
+enum_array_unpacked_elem_write,testflags,CMP_EQUAL,,,equal
 enum_funcsized_member_replication,default,CMP_NOTEQUAL,decompile:,,
 enum_funcsized_member_replication,testflags,CMP_NOTEQUAL,decompile:,,
 enum_in_concat,default,CMP_EQUAL,,,equal

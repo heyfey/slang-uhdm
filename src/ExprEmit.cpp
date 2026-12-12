@@ -3618,6 +3618,161 @@ static bool castAggInstCopy260Ok685v(const UHDM::typespec* t, int depth = 0) {
         }
     return true;
 }
+// § castEnumCaCopy693 (r11u693) — the deep copy of a module's enum typedef
+// a cast in an ELABORATED continuous assignment binds (law at the call in
+// emitExpr's cast branch).  Golden (tools/probe/r11u693repro/cases/EC ec01:
+// `assign x = q_e'(a);`, q_e `enum logic [W-1:0]`) writes the copy parented
+// at the cast's ref_typespec with the listing's name, span and vpiInstance,
+// its enum constants copied under it, its base reference copied and named
+// `<cast scope>.<enum>` (`work@dut.q_e`, a generate scope
+// `work@dut.g[0].q_e`) whose ranged logic base is copied with its ranges,
+// a reference in a bound named `<base reference>.<name>`
+// (`work@dut.q_e.W`).  nullptr = abstain (a bound expression of another
+// kind, or one that holds a typespec).
+static UHDM::expr* castEnumBoundCopy693(UHDM::Serializer& s, const UHDM::any* o,
+                                        UHDM::any* parent, const std::string& base,
+                                        int depth,
+                                        const slang::ast::Scope* body693v = nullptr) {
+    if (!o || depth > 16)
+        return nullptr;
+    switch (o->UhdmType()) {
+        case UHDM::uhdmconstant: {
+            auto* c0 = (const UHDM::constant*)o;
+            if (c0->Typespec())
+                return nullptr;
+            auto* c = s.MakeConstant();
+            uint32_t id = c->UhdmId();
+            *c = *c0;
+            c->UhdmId(id);
+            c->VpiParent(parent);
+            return c;
+        }
+        case UHDM::uhdmref_obj: {
+            auto* r0 = (const UHDM::ref_obj*)o;
+            // § castEnumBoundPkgRef693v (v11u693, R11V693_BOUNDPKGREF_OFF) —
+            // a reference in the enum's range copies only when it names a
+            // parameter the module itself declares.  Golden folds a package
+            // parameter in the range (`[pk::WP-1:0]`, or `[WP-1:0]` with
+            // `import pk::*`) to a constant in the listing and in every copy
+            // (tests/probe/v11u693repro/cases/V va08 / va09 against va06's
+            // module parameter); the base writes a reference there, and a
+            // copy of it would be a reference named `<scope>.<enum>.pk::WP`
+            // that golden does not write: the law abstains (residue at the
+            // base's own reference).
+            if (body693v && fixOn(693, "R11V693_BOUNDPKGREF_OFF")) {
+                const slang::ast::Symbol* sym693v = body693v->find(r0->VpiName());
+                if (!sym693v || sym693v->kind != slang::ast::SymbolKind::Parameter)
+                    return nullptr;
+            }
+            auto* r = s.MakeRef_obj();
+            uint32_t id = r->UhdmId();
+            *r = *r0;
+            r->UhdmId(id);
+            r->VpiParent(parent);
+            r->VpiFullName(base + "." + std::string(r0->VpiName()));
+            return r;
+        }
+        case UHDM::uhdmoperation: {
+            auto* p0 = (const UHDM::operation*)o;
+            if (p0->Typespec())
+                return nullptr;
+            auto* p = s.MakeOperation();
+            uint32_t id = p->UhdmId();
+            *p = *p0;
+            p->UhdmId(id);
+            p->VpiParent(parent);
+            if (p0->Operands()) {
+                auto* ops = s.MakeAnyVec();
+                for (auto* x : *p0->Operands()) {
+                    auto* cx = castEnumBoundCopy693(s, x, p, base, depth + 1, body693v);
+                    if (!cx)
+                        return nullptr;
+                    ops->push_back(cx);
+                }
+                p->Operands(ops);
+            }
+            return p;
+        }
+        default:
+            return nullptr;
+    }
+}
+static UHDM::enum_typespec* castEnumCaCopy693(UHDM::Serializer& s,
+                                              const UHDM::enum_typespec* src,
+                                              UHDM::any* parent,
+                                              const std::string& scopeName,
+                                              const slang::ast::Scope* body693v = nullptr) {
+    auto* ne = s.MakeEnum_typespec();
+    uint32_t id = ne->UhdmId();
+    *ne = *src;
+    ne->UhdmId(id);
+    ne->VpiParent(parent);
+    if (auto* brt = src->Base_typespec()) {
+        auto* nrt = s.MakeRef_typespec();
+        uint32_t rid = nrt->UhdmId();
+        *nrt = *brt;
+        nrt->UhdmId(rid);
+        nrt->VpiParent(ne);
+        std::string bfn = scopeName + "." + std::string(src->VpiName());
+        nrt->VpiFullName(bfn);
+        if (auto* at = brt->Actual_typespec()) {
+            auto copyBase = [&](auto* nl, const auto* l0) -> bool {
+                uint32_t lid = nl->UhdmId();
+                *nl = *l0;
+                nl->UhdmId(lid);
+                nl->VpiParent(nrt);
+                if (l0->Ranges()) {
+                    auto* rv = s.MakeRangeVec();
+                    for (auto* r0 : *l0->Ranges()) {
+                        auto* r = s.MakeRange();
+                        uint32_t qid = r->UhdmId();
+                        *r = *r0;
+                        r->UhdmId(qid);
+                        r->VpiParent(nl);
+                        auto* le = castEnumBoundCopy693(s, r0->Left_expr(), r, bfn, 0, body693v);
+                        auto* re = castEnumBoundCopy693(s, r0->Right_expr(), r, bfn, 0, body693v);
+                        if (!le || !re)
+                            return false;
+                        r->Left_expr(le);
+                        r->Right_expr(re);
+                        rv->push_back(r);
+                    }
+                    nl->Ranges(rv);
+                }
+                nrt->Actual_typespec(nl);
+                return true;
+            };
+            // a named base (`enum b_t {...}`) stays shared (golden ec24:
+            // the copied reference binds `logic_typespec (b_t)`)
+            if (!at->VpiName().empty())
+                ;
+            else if (at->UhdmType() == UHDM::uhdmlogic_typespec) {
+                if (!copyBase(s.MakeLogic_typespec(), (const UHDM::logic_typespec*)at))
+                    return nullptr;
+            }
+            else if (at->UhdmType() == UHDM::uhdmbit_typespec) {
+                if (!copyBase(s.MakeBit_typespec(), (const UHDM::bit_typespec*)at))
+                    return nullptr;
+            }
+            else
+                return nullptr;
+        }
+        ne->Base_typespec(nrt);
+    }
+    if (src->Enum_consts()) {
+        auto* cv = s.MakeEnum_constVec();
+        for (auto* c0 : *src->Enum_consts()) {
+            auto* c = s.MakeEnum_const();
+            uint32_t cid = c->UhdmId();
+            *c = *c0;
+            c->UhdmId(cid);
+            c->VpiParent(ne);
+            cv->push_back(c);
+        }
+        ne->Enum_consts(cv);
+    }
+    return ne;
+}
 // § shadowedImportTsRefOwner260 — the slots in which golden's shadowed
 // import fold names its ref_typespec by the design unit (law at the call in
 // emitExpr's NamedValue branch): the fold's syntax, parentheses aside, IS a
@@ -50320,6 +50475,89 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         lawTrace(685, "§ castSiteCopyKeepsRef685v",
                                  "abstain kind " + std::to_string(cts->UhdmType()));
                 }
+            }
+            // § castEnumCaCopy693 (r11u693, R11U693_CASTENUMCOPY_OFF) — a
+            // cast to a MODULE's enum typedef in an ELABORATED continuous
+            // assignment (an instance's own listing, every instance, a
+            // generate scope's iteration) binds a per-cast deep copy (law at
+            // castEnumCaCopy693()): golden cases/EC ec01 (top), ec05 / ec06
+            // (two, three instances), ec02 / ec11 (generate-for of two,
+            // three), ec04 (generate-if).  Boundaries: the same cast in an
+            // always_comb binds the instance's listing object (ec10 against
+            // ec01); the definition listing keeps its own object (every
+            // cell).  Abstains: a package's enum (ec08, golden copies it
+            // under the qualified name), an enum declared in a generate block
+            // (ec16).  Where § castSiteCopyKeepsRef685v made its shallow copy
+            // (a second instance), this copy replaces it.
+            // In a generate scope only where writeCont_assign re-clones the
+            // assignment (the right side IS the cast, or a bound whole-name
+            // target over an operation, as § genCaCastTdAliasScopedName304
+            // reads it): golden ec27 (`x[i] = q_e'(..) ^ q_e'(..)`) keeps the
+            // listing object, ec28 (`x = ..^..`) and ec02 copy.
+            if (cts && cts->UhdmType() == UHDM::uhdmenum_typespec &&
+                (inGenScopeCaRhs
+                     ? ((parent && parent->UhdmType() == UHDM::uhdmcont_assign) ||
+                        caBoundLhsOpRhs17)
+                     : elabCaEmit) &&
+                // a continuous assignment as written: a net declaration's
+                // initializer keeps the listing object (golden ec17 against
+                // ec01)
+                [&] {
+                    for (const syntax::SyntaxNode* n693 = expr.syntax; n693;
+                         n693 = n693->parent)
+                        if (n693->kind == syntax::SyntaxKind::ContinuousAssign)
+                            return true;
+                    return false;
+                }() &&
+                !defGenProcessEmit &&
+                !currentSubSym && expr.type &&
+                expr.type->kind == SymbolKind::TypeAlias &&
+                // a typedef the module declares: a type parameter (slang's
+                // alias in the instance body) whose value is a `$unit` enum
+                // keeps the listing object (golden tests/probe/v11u535repro/
+                // cases/tpc/b03_enum_default)
+                expr.type->getSyntax() &&
+                expr.type->getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration &&
+                [&] {
+                    auto* ps693 = expr.type->as<TypeAliasType>().getParentScope();
+                    return ps693 &&
+                           ps693->asSymbol().kind == SymbolKind::InstanceBody &&
+                           ps693->asSymbol()
+                                   .as<InstanceBodySymbol>()
+                                   .getDefinition()
+                                   .definitionKind == slang::ast::DefinitionKind::Module;
+                }() &&
+                lawOn(693, "R11U693_CASTENUMCOPY_OFF")) {
+                const UHDM::typespec* src693 = cts;
+                if (site685v && cts != site685v && cts->VpiParent() == rt &&
+                    castSiteCopy685v().count(cts))
+                    src693 = site685v;
+                if (src693->VpiParent() == rt)
+                    lawTrace(693, "§ castEnumCaCopy693", "abstain own copy");
+                else if (auto* cp693 = castEnumCaCopy693(
+                             s, (const UHDM::enum_typespec*)src693, rt,
+                             std::string(rt->VpiFullName()),
+                             expr.type->as<TypeAliasType>().getParentScope())) {
+                    castSiteCopy685v().insert(cp693);
+                    castEnumCopy693().emplace_back(cp693, src693);
+                    auto it693 = typedefTs.find(expr.type);
+                    lawTrace(693, "§ castEnumCaCopy693",
+                             std::string(rt->VpiFullName()) + " " +
+                                 std::string(src693->VpiName()) + " src " +
+                                 std::to_string(src693->VpiEndLineNo()) + ":" +
+                                 std::to_string(src693->VpiEndColumnNo()) +
+                                 (src693 == cts ? " cts" : " site") + " td " +
+                                 (it693 == typedefTs.end() || !it693->second
+                                      ? std::string("-")
+                                      : std::to_string(it693->second->VpiEndLineNo()) +
+                                            ":" +
+                                            std::to_string(it693->second->VpiEndColumnNo()) +
+                                            (it693->second == src693 ? " same" : " other")));
+                    cts = cp693;
+                }
+                else
+                    lawTrace(693, "§ castEnumCaCopy693",
+                             "abstain shape " + std::string(rt->VpiFullName()));
             }
             rt->Actual_typespec(cts);
             // § enumAliasCastBindsImportCopy270 — RECORD a cast to a package

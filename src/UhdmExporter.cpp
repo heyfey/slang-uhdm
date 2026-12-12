@@ -37437,6 +37437,19 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
     }
+    // § castEnumCaCopy693 — each per-cast copy reads its listing object's
+    // final span (law at the cast site in ExprEmit.cpp): the end an unpacked
+    // variable moves, the whole span a subroutine formal of the type moves
+    // (§ tfArgTypedefLastWriter146; golden r11u299repro ME e03, e06):
+    // after every move of the listing (the drains of 299 and 574 above).
+    if (lawOn(693, "R11U693_CASTENUMCOPY_OFF"))
+        for (auto& [cp693, src693] : castEnumCopy693()) {
+            cp693->VpiLineNo(src693->VpiLineNo());
+            cp693->VpiColumnNo(src693->VpiColumnNo());
+            cp693->VpiEndLineNo(src693->VpiEndLineNo());
+            cp693->VpiEndColumnNo(src693->VpiEndColumnNo());
+            cp693->VpiFile(src693->VpiFile());
+        }
     // § pkgArrTdElemClone209 — last, before the elaborator (law and decode
     // at the function).
     pkgArrTdElemClone209(s, d);

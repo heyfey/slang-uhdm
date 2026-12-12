@@ -2635,4 +2635,15 @@ inline const void*& connHome692() {
     return v;
 }
 
+// § castEnumCaCopy693 (r11u693, R11U693_CASTENUMCOPY_OFF) — each per-cast
+// copy of a module's enum typedef with the listing object it copies: the
+// listing's END (line, column, file) can still move after the copy is made
+// (§ defNetTypedefEndWrite134, an unpacked variable of the type declared
+// after the typedef), and golden's copy reads the moved end (it is made at
+// writeCont_assign, after writeNets): design-final copies it over.
+inline std::vector<std::pair<UHDM::typespec*, const UHDM::typespec*>>& castEnumCopy693() {
+    static std::vector<std::pair<UHDM::typespec*, const UHDM::typespec*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
