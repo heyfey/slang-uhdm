@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4525. Cases in the gate: 52817, tied to one law 51556, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3826;
+Laws with a commit on this branch: 3833;
 laws with cases in the gate: 3382.
 
 ## 1. Laws
@@ -13340,7 +13340,7 @@ laws with cases in the gate: 3382.
 - also mentioned by: r11u159verify
 
 ### `genArrNetEnumElemBinds697v`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: - (verified by v11u697repro)
 - switches: R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -13707,7 +13707,7 @@ laws with cases in the gate: 3382.
 - also mentioned by: r10earl_repro
 
 ### `genCaGenArrayNetRefUnbound697`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: r11u697repro (verified by v11u697repro)
 - switches: R11U697_GENARRNETREF_OFF R11U697_GENTPPACKED_OFF R11U697_SELIDXLOCAL_OFF R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13989,7 +13989,7 @@ laws with cases in the gate: 3382.
 - also mentioned by: r10earl_repro r11u155repro
 
 ### `genCaSelIdxGenLocalBinds697`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: r11u697repro (verified by v11u697repro)
 - switches: R11U697_GENARRNETREF_OFF R11U697_GENTPPACKED_OFF R11U697_SELIDXLOCAL_OFF R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15632,7 +15632,7 @@ laws with cases in the gate: 3382.
 - also mentioned by: r11u157hp r11u158repro r11u161gen r11u170verify
 
 ### `genTpBlockLocalTypeAbstains697v`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: - (verified by v11u697repro)
 - switches: R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -15640,7 +15640,7 @@ laws with cases in the gate: 3382.
 - cases in the evidence (tools/probe/): v11u697repro/cases/VA/va01_proc_whole_read/dut.sv? v11u697repro/cases/VA/va03_cast_rhs/dut.sv? v11u697repro/cases/VA/va05_pkg_struct_net/dut.sv? v11u697repro/cases/VA/va06_enum_net/dut.sv? v11u697repro/cases/VA/va18_tern_cond_net/dut.sv? v11u697repro/cases/VA/va21_wire_enum_arr/dut.sv? v11u697repro/cases/VA/va22_wire_vec_arr/dut.sv? v11u697repro/cases/VB/vb08_func_in_idx/dut.sv? v11u697repro/cases/VB/vb09_genfor3_param/dut.sv? v11u697repro/cases/VB/vb22_sysfunc_idx/dut.sv? v11u697repro/cases/VC/vc06_interface/dut.sv? v11u697repro/cases/VC/vc11_block_localparam_type/dut.sv? v11u697repro/cases/VC/vc19_proc_local/dut.sv? v11u697repro/cases/VC/vc21_unsized_dim/dut.sv? v11u697repro/cases/VC/vc23_ident_bound/dut.sv? v11u697repro/cases/VC/vc25_sized_lit_bound/dut.sv? v11u697repro/cases/VC/vc26_scoped_bound/dut.sv? v11u697repro/cases/VC/vc27_ident_right_default/dut.sv? v11u697repro/landing/g01_array_nets_in_generate_blocks/dut.sv? v11u697repro/landing/g02_select_indices_in_child_generate/dut.sv? v11u697repro/landing/g03_type_parameter_packed_vars/dut.sv?
 
 ### `genTpBoundFormAbstains697v`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: - (verified by v11u697repro)
 - switches: R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -15648,7 +15648,7 @@ laws with cases in the gate: 3382.
 - cases in the evidence (tools/probe/): v11u697repro/cases/VA/va01_proc_whole_read/dut.sv? v11u697repro/cases/VA/va03_cast_rhs/dut.sv? v11u697repro/cases/VA/va05_pkg_struct_net/dut.sv? v11u697repro/cases/VA/va06_enum_net/dut.sv? v11u697repro/cases/VA/va18_tern_cond_net/dut.sv? v11u697repro/cases/VA/va21_wire_enum_arr/dut.sv? v11u697repro/cases/VA/va22_wire_vec_arr/dut.sv? v11u697repro/cases/VB/vb08_func_in_idx/dut.sv? v11u697repro/cases/VB/vb09_genfor3_param/dut.sv? v11u697repro/cases/VB/vb22_sysfunc_idx/dut.sv? v11u697repro/cases/VC/vc06_interface/dut.sv? v11u697repro/cases/VC/vc11_block_localparam_type/dut.sv? v11u697repro/cases/VC/vc19_proc_local/dut.sv? v11u697repro/cases/VC/vc21_unsized_dim/dut.sv? v11u697repro/cases/VC/vc23_ident_bound/dut.sv? v11u697repro/cases/VC/vc25_sized_lit_bound/dut.sv? v11u697repro/cases/VC/vc26_scoped_bound/dut.sv? v11u697repro/cases/VC/vc27_ident_right_default/dut.sv? v11u697repro/landing/g01_array_nets_in_generate_blocks/dut.sv? v11u697repro/landing/g02_select_indices_in_child_generate/dut.sv? v11u697repro/landing/g03_type_parameter_packed_vars/dut.sv?
 
 ### `genTpPackedVarRangesOnly697`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: r11u697repro (verified by v11u697repro)
 - switches: R11U697_GENARRNETREF_OFF R11U697_GENTPPACKED_OFF R11U697_OFF R11U697_SELIDXLOCAL_OFF R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15656,7 +15656,7 @@ laws with cases in the gate: 3382.
 - cases in the evidence (tools/probe/): r11u697repro/cases/CI/b02_selidx_port_top/dut.sv? r11u697repro/cases/LA/la01_genfor2_struct/dut.sv? r11u697repro/cases/LA/la02_genfor2_logic/dut.sv? r11u697repro/cases/LA/la03_genfor2_wire/dut.sv? r11u697repro/cases/LA/la04_genif_struct/dut.sv? r11u697repro/cases/LA/la05_genfor3_struct/dut.sv? r11u697repro/cases/LA/la06_nested_struct/dut.sv? r11u697repro/cases/LA/la07_genfor2_struct_rhs_whole/dut.sv? r11u697repro/cases/LA/la08_genfor2_struct_comb/dut.sv? r11u697repro/cases/LA/la09_genfor2_struct_port/dut.sv? r11u697repro/cases/LA/la10_mod_struct/dut.sv? r11u697repro/cases/LA/la12_inst2_genfor_struct/dut.sv? r11u697repro/cases/LA/la13_inst3_genif_struct/dut.sv? r11u697repro/cases/LA/la15_genfor2_bitstruct/dut.sv? r11u697repro/cases/LA/la16_genfor2_struct_comb_rd/dut.sv? r11u697repro/cases/LA/la17_genfor2_wirestruct/dut.sv? r11u697repro/cases/LA/la22_rhs_tern_genlocal_net/dut.sv? r11u697repro/cases/LA/la27_genfor2_wire_nda/dut.sv? r11u697repro/cases/SA/sa01_anon_struct_size/dut.sv? r11u697repro/cases/SA/sa02_logic_size/dut.sv? r11u697repro/cases/SA/sa03_named_struct_size/dut.sv? r11u697repro/cases/SA/sa04_anon_struct_range/dut.sv? r11u697repro/cases/SA/sa05_anon_packed_size/dut.sv? r11u697repro/cases/SA/sa06_anon_struct_size_genfor/dut.sv? r11u697repro/cases/SA/sa07_nested_member/dut.sv? r11u697repro/cases/TQ/tq03_int/dut.sv? r11u697repro/cases/TQ/tq13_unpacked/dut.sv? r11u697repro/cases/TQ/tq20_init/dut.sv? r11u697repro/cases/TQ/tq21_wire/dut.sv? v11u697repro/cases/VA/va01_proc_whole_read/dut.sv? v11u697repro/cases/VA/va03_cast_rhs/dut.sv? v11u697repro/cases/VA/va05_pkg_struct_net/dut.sv? v11u697repro/cases/VA/va06_enum_net/dut.sv? v11u697repro/cases/VA/va18_tern_cond_net/dut.sv? v11u697repro/cases/VA/va21_wire_enum_arr/dut.sv? v11u697repro/cases/VA/va22_wire_vec_arr/dut.sv? v11u697repro/cases/VB/vb08_func_in_idx/dut.sv? v11u697repro/cases/VB/vb09_genfor3_param/dut.sv? v11u697repro/cases/VB/vb22_sysfunc_idx/dut.sv? v11u697repro/cases/VC/vc06_interface/dut.sv? v11u697repro/cases/VC/vc11_block_localparam_type/dut.sv? v11u697repro/cases/VC/vc19_proc_local/dut.sv? v11u697repro/cases/VC/vc21_unsized_dim/dut.sv? v11u697repro/cases/VC/vc23_ident_bound/dut.sv? v11u697repro/cases/VC/vc25_sized_lit_bound/dut.sv? v11u697repro/cases/VC/vc26_scoped_bound/dut.sv? v11u697repro/cases/VC/vc27_ident_right_default/dut.sv? v11u697repro/landing/g01_array_nets_in_generate_blocks/dut.sv? v11u697repro/landing/g02_select_indices_in_child_generate/dut.sv? v11u697repro/landing/g03_type_parameter_packed_vars/dut.sv?
 
 ### `genTpVarKwNoRanges697v`
-- commits: none on this branch
+- commits: 17f3e65c8
 - pass: - (verified by v11u697repro)
 - switches: R11V697_GENARRNETENUM_OFF R11V697_GENTPBLKLOCAL_OFF R11V697_GENTPLITBOUND_OFF R11V697_GENTPVAR_OFF
 - source: src/ModuleEmit.cpp(1)
