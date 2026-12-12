@@ -6617,7 +6617,31 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
             // function in an importing package q, binds the twin), and only
             // when the element chosen is the written typedef's own def
             // object (an alias of the struct, v16, is § 608's residue).
-            if (elemTs && declSymbol.kind == SymbolKind::FormalArgument &&
+            // § localPkdElemTopTwin687v (v11u687, R11V687_LOCALELEMTOP_OFF) --
+            // the same for a BLOCK LOCAL of a module process written `S [d]
+            // v` over a package typedef: golden binds the elaborated twin
+            // (its member bounds over a package parameter folded), where
+            // ours bound the def listing object (bounds kept as
+            // operations): tests/probe/v11u687repro/cases/ip i01 against
+            // the scalar local i05 and the module variable i02, equal on
+            // the base.  Abstention: a subroutine's local (golden binds the
+            // twin as well, but the base's surplus clone of the local's
+            // typespec would then carry the folded bound, a key above
+            // golden's and the base's count: tools/probe/v11u687repro/
+            // cases/ip i06) and a process in a generate scope (the law's
+            // own abstention).
+            const bool local687v = [&] {
+                if (declSymbol.kind != SymbolKind::Variable)
+                    return false;
+                auto* ps = declSymbol.getParentScope();
+                if (!ps || ps->asSymbol().kind != SymbolKind::StatementBlock)
+                    return false;
+                while (ps && ps->asSymbol().kind == SymbolKind::StatementBlock)
+                    ps = ps->asSymbol().getParentScope();
+                return ps && ps->asSymbol().kind == SymbolKind::InstanceBody &&
+                       lawFixOn(687, "R11V687_LOCALELEMTOP_OFF");
+            }();
+            if (elemTs && (declSymbol.kind == SymbolKind::FormalArgument || local687v) &&
                 leaf->kind == SymbolKind::TypeAlias &&
                 lawOn(673, "R11U673_FORMALELEMTOP_OFF")) {
                 auto* hsc673 = leaf->as<TypeAliasType>().getParentScope();
@@ -44565,9 +44589,89 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
 // packed_array_var carrying one vpiRange per packed dim + a vpiElement
 // enum_var. The typespec `ts` (already built by makeTypespec) supplies both
 // the ranges (cloned with their source locs) and the shared enum_typespec.
+// § structElemLocalVar687 (r11u687, R11U687_STRUCTELEMVAR_OFF; grid
+// tools/probe/r11u687repro/cases/el, cases tests/probe/r11u687repro/cases/el)
+// — A SUBROUTINE LOCAL, A BLOCK LOCAL OR A FUNCTION RETURN WRITTEN `t [d] v`
+// OVER A PACKED STRUCT TYPEDEF `t` HAS A struct_var ELEMENT, NOT A logic_var.
+//
+// Surelog compiles the variable through `compileVariable`
+// (src/DesignCompile/CompileType.cpp, the packed_array_typespec arm): the
+// element variable is UHDM's `getSimpleVarFromTypespec` of the array
+// typespec's ELEMENT typespec (struct_typespec -> struct_var, the enum arm
+// the base already writes as enum_var, a logic vector typedef -> logic_var)
+// with a ref_typespec to that element, named by the variable's full name;
+// a block local gets the one range per dimension and the element the
+// enum-element form already carries.  Golden on the grid: f01 (function
+// local) against f13's base element and the enum control b09/fn_en (the
+// element kind follows the element typespec), b01 b02 b06 b12 b13 b14 b15
+// b17 b18 b19 (block locals: always_comb, named, initial, always_ff, fork,
+// initializer, ascending range, static, loop body, element write), f03
+// (static function), f06 / b08 (an imported typedef written bare), f07 (a
+// package function), f08 (task), f09 (initializer), f11 (tf-item form),
+// f13 (the return's element; elaborated listing equal, the definition
+// listing's return clone layer is the base's), b11 (two instances), b21 (a
+// module under a generate-for), f15 (a function in a generate scope).
+// The gates, each a pair of the grid (CLAUSES):
+//   * the written type is a BARE typedef name with packed dimensions
+//     (`p::t [d]` scoped: golden a struct_var over an unlocated array, f05
+//     and b04, residues);
+//   * exactly one packed dimension written on the name (two: our array
+//     typespec differs before the element, f04 and b05, residues);
+//   * the typedef's target IS the packed struct (an alias of a struct
+//     typedef: golden a ref_var, f10, residue; a union: our array typespec
+//     is a logic_typespec, f02 and b03, residues).
+// Abstentions at the sites: a process inside a generate scope (golden's
+// definition listing has a ref_var over an unsupported_typespec there,
+// b07 b20 b22: StmtEmit), a package subroutine whose bound is not a
+// constant (pkgOpBound687, pf/p02: TaskFuncEmit).  A tf-item local and an
+// initialized local keep their own variable and take the element only.
+static bool structElemWritten687(const slang::syntax::SyntaxNode* tsyn,
+                                 const Type& decl) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    auto& nm = *tsyn->as<syntax::NamedTypeSyntax>().name;
+    if (nm.kind != syntax::SyntaxKind::IdentifierSelectName)
+        return false;
+    if (nm.as<syntax::IdentifierSelectNameSyntax>().selectors.size() != 1)
+        return false;
+    if (decl.kind != SymbolKind::PackedArrayType)
+        return false;
+    auto& el = decl.as<PackedArrayType>().elementType;
+    if (el.kind != SymbolKind::TypeAlias)
+        return false;
+    return el.as<TypeAliasType>().targetType.getType().kind ==
+           SymbolKind::PackedStructType;
+}
+
+UHDM::variables* UhdmExporter::structElemVar687(UHDM::typespec* arrTs,
+                                                const Type& decl,
+                                                const slang::syntax::SyntaxNode* tsyn,
+                                                const std::string& fullName) {
+    if (!arrTs || arrTs->UhdmType() != UHDM::uhdmpacked_array_typespec)
+        return nullptr;
+    auto* er = ((UHDM::packed_array_typespec*)arrTs)->Elem_typespec();
+    UHDM::typespec* et = er ? er->Actual_typespec() : nullptr;
+    if (!et || et->UhdmType() != UHDM::uhdmstruct_typespec)
+        return nullptr;
+    if (!structElemWritten687(tsyn, decl) ||
+        !lawOn(687, "R11U687_STRUCTELEMVAR_OFF"))
+        return nullptr;
+    lawTrace(687, "§ structElemLocalVar687", fullName);
+    auto* sv = s.MakeStruct_var();
+    sv->VpiFullName(fullName);
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiParent(sv);
+    rt->VpiFullName(fullName);
+    rt->Actual_typespec(et);
+    sv->Typespec(rt);
+    return sv;
+}
+
 UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
                                                        const std::string& fullName,
-                                                       UHDM::BaseClass* parent) {
+                                                       UHDM::BaseClass* parent,
+                                                       const Type* decl687,
+                                                       const slang::syntax::SyntaxNode* tsyn687) {
     if (!ts || ts->UhdmType() != UHDM::uhdmpacked_array_typespec)
         return nullptr;
     // § anonEnumPackedDimVar653 — a subroutine or block local written as an
@@ -44581,7 +44685,18 @@ UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
     UHDM::typespec* elemTs = nullptr;
     if (auto* ert = pat->Elem_typespec())
         elemTs = ert->Actual_typespec();
-    if (!elemTs || elemTs->UhdmType() != UHDM::uhdmenum_typespec)
+    // § structElemLocalVar687: the struct element of a block local.  Not in
+    // a definition-view generate statement: there golden leaves the typedef
+    // unresolved (a ref_var over an unsupported_typespec, el/b07 b20 b22
+    // against the elaborated scopes of the same cells and b21, a module in a
+    // generate-for), a shape the base does not write either (residues).
+    UHDM::variables* sv687 = nullptr;
+    if (elemTs && elemTs->UhdmType() == UHDM::uhdmstruct_typespec && decl687 &&
+        !(parent && parent->UhdmType() != UHDM::uhdmfunction &&
+          parent->UhdmType() != UHDM::uhdmtask &&
+          (defGenProcessEmit || underDefGen161(parent))))
+        sv687 = structElemVar687(ts, *decl687, tsyn687, fullName);
+    if (!elemTs || (elemTs->UhdmType() != UHDM::uhdmenum_typespec && !sv687))
         return nullptr;
 
     auto cloneLoc = [](UHDM::BaseClass* dst, const UHDM::BaseClass* src) {
@@ -44667,6 +44782,13 @@ UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
             rvec->push_back(r);
         }
         pav->Ranges(rvec);
+    }
+    if (sv687) {
+        sv687->VpiParent(pav);
+        auto* elems687 = s.MakeAnyVec();
+        elems687->push_back(sv687);
+        pav->Elements(elems687);
+        return pav;
     }
     auto* ev = s.MakeEnum_var();
     ev->VpiParent(pav);

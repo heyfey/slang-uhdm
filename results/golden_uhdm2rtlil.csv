@@ -267,8 +267,8 @@ block_local_init_lhs,default,CMP_EQUAL,,,equal
 block_local_init_lhs,testflags,CMP_EQUAL,,,equal
 block_local_localparam,default,CMP_EQUAL,,,equal
 block_local_localparam,testflags,CMP_EQUAL,,,equal
-block_local_packed_struct_array_dyn_write,default,CMP_NOTEQUAL,decompile:,,
-block_local_packed_struct_array_dyn_write,testflags,CMP_NOTEQUAL,decompile:,,
+block_local_packed_struct_array_dyn_write,default,CMP_EQUAL,,,equal
+block_local_packed_struct_array_dyn_write,testflags,CMP_EQUAL,,,equal
 block_local_per_process,default,CMP_EQUAL,,,equal
 block_local_per_process,testflags,CMP_EQUAL,,,equal
 block_local_same_name_width,default,CMP_EQUAL,,,equal
@@ -601,8 +601,8 @@ dyn_elem_field_ff_override,default,CMP_EQUAL,,,equal
 dyn_elem_field_ff_override,testflags,CMP_EQUAL,,,equal
 dyn_elem_field_guarded_write,default,CMP_EQUAL,,,equal
 dyn_elem_field_guarded_write,testflags,CMP_EQUAL,,,equal
-dyn_elem_member_slice_compound_write,default,CMP_NOTEQUAL,decompile:,,
-dyn_elem_member_slice_compound_write,testflags,CMP_NOTEQUAL,decompile:,,
+dyn_elem_member_slice_compound_write,default,CMP_EQUAL,,,equal
+dyn_elem_member_slice_compound_write,testflags,CMP_EQUAL,,,equal
 dyn_elem_read_inflight,default,CMP_EQUAL,,,equal
 dyn_elem_read_inflight,testflags,CMP_EQUAL,,,equal
 dyn_elem_two_writes_one_arm,default,CMP_EQUAL,,,equal

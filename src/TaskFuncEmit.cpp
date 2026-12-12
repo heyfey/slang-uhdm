@@ -243,6 +243,36 @@ static std::string writtenTypeName156(const syntax::SyntaxNode* rsyn) {
     return ident(nt->name);
 }
 
+// § structElemLocalVar687 — abstention: a PACKAGE subroutine's local or
+// return whose array typespec carries a bound that is not a constant
+// (`s_t [N-1:0] acc` over a package parameter `N`) keeps the base's form (its
+// range folded, the struct element only): golden writes the bound as an
+// operation over a ref_obj bound to the parameter's value there, which
+// neither form writes (tools/probe/r11u687repro/cases/pf p02 against p04 and
+// the module function p06; the enum element p05 shows the same golden
+// shape).
+static bool pkgOpBound687(const UHDM::typespec* ts, const Scope* home) {
+    if (!ts || ts->UhdmType() != UHDM::uhdmpacked_array_typespec)
+        return false;
+    for (; home; home = home->asSymbol().getParentScope()) {
+        auto k = home->asSymbol().kind;
+        if (k == SymbolKind::Package)
+            break;
+        if (k == SymbolKind::InstanceBody || k == SymbolKind::CompilationUnit ||
+            k == SymbolKind::ClassType)
+            return false;
+    }
+    if (!home)
+        return false;
+    if (auto* rs = ((const UHDM::packed_array_typespec*)ts)->Ranges())
+        for (auto* r : *rs)
+            for (auto* b : {(const UHDM::any*)r->Left_expr(),
+                            (const UHDM::any*)r->Right_expr()})
+                if (b && b->UhdmType() != UHDM::uhdmconstant)
+                    return true;
+    return false;
+}
+
 // § dpiExportedPkgSubBareOwnTdUnsupported170 — is THIS subroutine's definition
 // preceded, in its own package's item list, by an `export "DPI-C"` naming it?
 //
@@ -6037,7 +6067,11 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     }
             // A packed-array-of-enum return is a packed_array_var (range +
             // enum_var element) rather than a flat logic_var.
-            if (auto* pav = makeEnumArrayVar(ts, fullName, tf))
+            // § structElemLocalVar687: a struct element of the return too
+            const bool route687 = !pkgOpBound687(ts, sub.getParentScope());
+            if (auto* pav = makeEnumArrayVar(ts, fullName, tf,
+                                             route687 ? &sub.getReturnType() : nullptr,
+                                             route687 ? retTypeSyn175(sub) : nullptr))
                 rv = pav;
             // § tpRetOobRefVar424, the DEFINITION half — the out-of-body
             // definition `function C::T C::f()` compiles its return through
@@ -6591,7 +6625,12 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     auto* rvec = s.MakeRangeVec();
                     rvec->push_back(rng);
                     ((UHDM::packed_array_var*)rv)->Ranges(rvec);
-                    auto* ev = s.MakeLogic_var();
+                    // § structElemLocalVar687: the return's struct element
+                    // where the array form abstained (pkgOpBound687)
+                    UHDM::variables* ev = structElemVar687(
+                        ts, sub.getReturnType(), retTypeSyn175(sub), fullName);
+                    if (!ev)
+                        ev = s.MakeLogic_var();
                     ev->VpiParent(rv);
                     ev->VpiFullName(fullName);
                     auto* elems = s.MakeAnyVec();
@@ -9794,7 +9833,21 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 }
                 // A packed-array-of-enum local is a packed_array_var (range +
                 // enum_var element), anchored at its name and NOT automatic.
-                UHDM::variables* v = makeEnumArrayVar(vts, vfull, tf);
+                // § structElemLocalVar687: a struct element takes the
+                // same form, decided by the written type -- in the
+                // block-item production; a TF-ITEM local (`blockItems9`
+                // false) keeps its own form and takes the element below
+                // (el/f11 against f01).
+                // An initialized local keeps its own form as well (its
+                // parent is the initializing assignment: el/f09), and so does
+                // a package subroutine's over a parameter bound
+                // (pkgOpBound687).
+                const bool route687 = blockItems9 && !hasInit &&
+                                      !pkgOpBound687(vts, fmv.getParentScope());
+                UHDM::variables* v = makeEnumArrayVar(
+                    vts, vfull, tf,
+                    route687 ? &fmv.getDeclaredType()->getType() : nullptr,
+                    route687 ? fmv.getDeclaredType()->getTypeSyntax() : nullptr);
                 bool isEnumArr = v != nullptr;
                 // § classTdLocalVarKindFollowsCompileOrder10, SITE 1 of 2 —
                 // the SUBROUTINE-BODY local.  A class-nested typedef whose
@@ -10011,7 +10064,13 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         auto* rvec9 = s.MakeRangeVec();
                         rvec9->push_back(rng9);
                         ((UHDM::packed_array_var*)v)->Ranges(rvec9);
-                        auto* ev9 = s.MakeLogic_var();
+                        // § structElemLocalVar687: a TF-ITEM local's struct
+                        // element
+                        UHDM::variables* ev9 = structElemVar687(
+                            vts, fmv.getDeclaredType()->getType(),
+                            fmv.getDeclaredType()->getTypeSyntax(), vfull);
+                        if (!ev9)
+                            ev9 = s.MakeLogic_var();
                         ev9->VpiParent(v);
                         ev9->VpiFullName(vfull);
                         auto* elems9 = s.MakeAnyVec();

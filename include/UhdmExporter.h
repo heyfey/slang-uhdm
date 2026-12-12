@@ -2959,9 +2959,22 @@ private:
     // fresh packed_array_var mirroring its ranges (bounds+loc cloned) with an
     // enum_var element referencing the shared enum_typespec; else nullptr.
     // The caller sets vpiName / loc / the var's own typespec ref.
+    // § structElemLocalVar687: with `decl687` / `tsyn687` given (a block
+    // local's written type) a packed_array_typespec over a STRUCT typedef
+    // takes the same form with a struct_var element (TypeEmit.cpp).
     UHDM::packed_array_var* makeEnumArrayVar(UHDM::typespec* ts,
                                              const std::string& fullName,
-                                             UHDM::BaseClass* parent);
+                                             UHDM::BaseClass* parent,
+                                             const slang::ast::Type* decl687 = nullptr,
+                                             const slang::syntax::SyntaxNode* tsyn687 = nullptr);
+    // § structElemLocalVar687: the struct_var element (its typespec ref
+    // bound to the array typespec's element) of a subroutine or block local,
+    // or a function return, written `t [d] v` over a packed struct typedef
+    // `t`; null when the law does not hold.  The caller parents it.
+    UHDM::variables* structElemVar687(UHDM::typespec* arrTs,
+                                      const slang::ast::Type& decl,
+                                      const slang::syntax::SyntaxNode* tsyn,
+                                      const std::string& fullName);
     // The array_var (+ element `vpiReg` + unbounded array_typespec) Surelog
     // gives a QUEUE / DYNAMIC-array declaration; null for any other type.
     // See the decode at the definition (TaskFuncEmit.cpp).

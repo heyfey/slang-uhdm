@@ -16368,6 +16368,14 @@ static void hpIdxBaseHierPathEmpty94(UHDM::hier_path* hp) {
     // Grid tests/probe/r11u314repro/cases/IN.  Switch R11U314_IPSINNER_OFF.
     {
         static const bool onI314 = lawOn(314, "R11U314_IPSINNER_OFF");
+        // § ipsInnerConstTsFollowsRender687v (v11u687, R11V687_IPSCONSTTS_OFF)
+        // — the ref_typespec of a CONSTANT inside the base or width (a
+        // package parameter folded into `c*W +: W`) is named through the
+        // path's name like the references beside it: golden
+        // `work@top.w[s].k[c * 4+:4]`, ours kept `...k[c * W+:4]`
+        // (tools/probe/r11u687repro/cases/hp h21 on the base, h19 with the
+        // element select; tests/probe/v11u687repro/cases/ct).
+        static const bool onC687 = lawFixOn(687, "R11V687_IPSCONSTTS_OFF");
         std::set<const UHDM::any*> seen314;
         std::function<void(UHDM::any*, int)> inner = [&](UHDM::any* e, int d) {
             if (!e || d > 16 || !seen314.insert(e).second)
@@ -16427,6 +16435,10 @@ static void hpIdxBaseHierPathEmpty94(UHDM::hier_path* hp) {
                         for (auto* x : *os)
                             inner(x, d + 1);
                     inner((UHDM::any*)((UHDM::operation*)e)->Typespec(), d + 1);
+                    return;
+                case UHDM::uhdmconstant:  // § ipsInnerConstTsFollowsRender687v
+                    if (onC687)
+                        inner((UHDM::any*)((UHDM::constant*)e)->Typespec(), d + 1);
                     return;
                 case UHDM::uhdmfunc_call:
                 case UHDM::uhdmsys_func_call:
@@ -16534,7 +16546,11 @@ static std::string hpConstDec69(const UHDM::any* e) {
     return std::string(((const UHDM::constant*)e)->VpiDecompile());
 }
 
-static void hpNameBareIdxFold69(UHDM::hier_path* hp) {
+// § vsNameFoldFirst687v (v11u687): `vsRange687` lets a var_select's RANGE
+// index (`[j][c+:W]`, the shape § lvBaseSelElemRangeVarSel687 writes) take
+// the same bare-identifier fold as a trailing range select; off for every
+// older caller.
+static void hpNameBareIdxFold69(UHDM::hier_path* hp, bool vsRange687 = false) {
     if (!hp || !hp->Path_elems() || hp->Path_elems()->empty())
         return;
     const std::string old(hp->VpiName());
@@ -16593,14 +16609,26 @@ static void hpNameBareIdxFold69(UHDM::hier_path* hp) {
                 if (!d.empty() && hpBareIdent69(inner))
                     neu = d;
             }
-            else if (t == UHDM::uhdmvar_select) {
+            else if (t == UHDM::uhdmvar_select &&
+                     !(vsRange687 &&
+                       ((*((const UHDM::var_select*)e)->Exprs())[(size_t)g]->UhdmType() ==
+                            UHDM::uhdmpart_select ||
+                        (*((const UHDM::var_select*)e)->Exprs())[(size_t)g]->UhdmType() ==
+                            UHDM::uhdmindexed_part_select))) {
                 auto* vs = (const UHDM::var_select*)e;
                 std::string d = hpConstDec69((*vs->Exprs())[(size_t)g]);
                 if (!d.empty() && hpBareIdent69(inner))
                     neu = d;
             }
             else {
-                bool ips = t == UHDM::uhdmindexed_part_select;
+                // § vsNameFoldFirst687v: a var_select's range index reads as
+                // the range select itself
+                const UHDM::any* rs687 =
+                    t == UHDM::uhdmvar_select
+                        ? (const UHDM::any*)(*((const UHDM::var_select*)e)->Exprs())[(size_t)g]
+                        : (const UHDM::any*)e;
+                const auto t687 = rs687->UhdmType();
+                bool ips = t687 == UHDM::uhdmindexed_part_select;
                 size_t sp = std::string::npos, splen = 0;
                 int d2 = 0;
                 for (size_t k = 0; k < inner.size(); k++) {
@@ -16628,14 +16656,14 @@ static void hpNameBareIdxFold69(UHDM::hier_path* hp) {
                     std::string S = inner.substr(sp, splen);
                     std::string R = inner.substr(sp + splen);
                     const UHDM::any* lo =
-                        ips ? (const UHDM::any*)((const UHDM::indexed_part_select*)e)
+                        ips ? (const UHDM::any*)((const UHDM::indexed_part_select*)rs687)
                                   ->Base_expr()
-                            : (const UHDM::any*)((const UHDM::part_select*)e)
+                            : (const UHDM::any*)((const UHDM::part_select*)rs687)
                                   ->Left_range();
                     const UHDM::any* ro =
-                        ips ? (const UHDM::any*)((const UHDM::indexed_part_select*)e)
+                        ips ? (const UHDM::any*)((const UHDM::indexed_part_select*)rs687)
                                   ->Width_expr()
-                            : (const UHDM::any*)((const UHDM::part_select*)e)
+                            : (const UHDM::any*)((const UHDM::part_select*)rs687)
                                   ->Right_range();
                     std::string dl = hpConstDec69(lo), dr = hpConstDec69(ro);
                     if (!dl.empty() && hpBareIdent69(L))
@@ -64866,6 +64894,37 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // non-literal base or width (not measured), and when
                         // only a middle member is selected (h09, the named
                         // select stays).
+                        // § lvBaseSelElemRangeVarSel687 (r11u687,
+                        // R11U687_LVELEMRANGEVARSEL_OFF; grid
+                        // tools/probe/r11u687repro/cases/hp, cases
+                        // tests/probe/r11u687repro/cases/hp) — the written
+                        // path § lvBaseSelRangeTailSplit634 splits, whose
+                        // last member ALSO carries one element select before
+                        // the range (`a[i].m[j][l:r] = w`,
+                        // `a[i].m[j][b +: w] = x`): golden's base-selected
+                        // lvalue builder writes the member as a ref_obj
+                        // named by the bare member (`m`, full name the dotted
+                        // text up to it) and the selects as ONE unnamed,
+                        // unlocated var_select (full name through the scope)
+                        // whose indices are the element select and the
+                        // unnamed range select, a reference inside them
+                        // named through the var_select (hp h01 h03 h04 h06
+                        // h09 h10, against h02: two bit selects, the base's
+                        // var_select already; h05: a bare base keeps the
+                        // named bit_select; h07: a read keeps the folded
+                        // select).  Pass 652's abstention on this shape
+                        // (`lastName` holding a select) is taken over.  One
+                        // element select on the member only (two: compSel
+                        // holds one selector per component; residue hp h11).
+                        const bool vs687pre = [&] {
+                            size_t lb687 = lastName.find('[');
+                            if (lb687 == std::string::npos ||
+                                lastName.find('[', lb687 + 1) != std::string::npos ||
+                                lastName.back() != ']' || compSel.size() != comps.size() ||
+                                !compSel.back())
+                                return false;
+                            return lawOn(687, "R11U687_LVELEMRANGEVARSEL_OFF");
+                        }();
                         const bool split634 = [&] {
                             if (!inLhs || !lvSelNamedByChain154(inLhs, parent) ||
                                 comps.size() < 2 || compSel.empty() ||
@@ -64909,28 +64968,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 !(isLiteralExpr(rs.left()) &&
                                   isLiteralExpr(rs.right())) &&
                                 (!lawOn(652, "R11U652_LVIPSSPLIT_OFF") ||
-                                 lastName.find('[') != std::string::npos))
+                                 (lastName.find('[') != std::string::npos &&
+                                  !vs687pre)))  // § lvBaseSelElemRangeVarSel687
                                 return false;
                             return lawOn(634, "R11U634_LVBASESELSPLIT_OFF");
                         }();
+                        const bool vs687 = split634 && vs687pre;
+                        const std::string mem687 =
+                            vs687 ? lastName.substr(0, lastName.find('[')) : lastName;
                         if (split634) {
                             const std::string& b634 = comps[0].first;
                             setLoc(hp, SourceRange(exprStart + comps[0].second,
                                                    exprStart + comps[0].second +
                                                        b634.find('[')));
                             auto* rm634 = s.MakeRef_obj();
-                            rm634->VpiName(lastName);
+                            rm634->VpiName(mem687);  // § lvBaseSelElemRangeVarSel687
                             {
                                 std::string bd634 = selName(baseDotted);
-                                rm634->VpiFullName(
+                                std::string f634 =
                                     selText.compare(0, bd634.size(), bd634) == 0
                                         ? bd634
-                                        : selText.substr(0, selText.rfind('[')));
+                                        : selText.substr(0, selText.rfind('['));
+                                // § lvBaseSelElemRangeVarSel687: up to the
+                                // member, its select cut off
+                                if (vs687 && f634.size() > lastName.size() &&
+                                    f634.compare(f634.size() - lastName.size(),
+                                                 lastName.size(), lastName) == 0)
+                                    f634 = f634.substr(0, f634.size() - lastName.size()) +
+                                           mem687;
+                                rm634->VpiFullName(f634);
                             }
                             rm634->VpiParent(hp);
                             setLoc(rm634, SourceRange(exprStart + lastOff,
                                                       exprStart + lastOff +
-                                                          lastName.size()));
+                                                          mem687.size()));
                             elems->push_back(rm634);
                             selLoc = SourceRange(rs.left().sourceRange.start(),
                                                  selLoc.end());
@@ -65120,6 +65191,106 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         hp->Path_elems(elems);
                         // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
                         hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
+                        // § lvBaseSelElemRangeVarSel687 — the member's
+                        // element select and the range select become the
+                        // indices of one unnamed, unlocated var_select;
+                        // after the range select's renders, whose folded
+                        // path name it is named through (hp h19)
+                        if (vs687 && !hp->Path_elems()->empty()) {
+                            auto* sel687 = hp->Path_elems()->back();
+                            hp->Path_elems()->pop_back();
+                            const std::string vsFull687 =
+                                joinRef(prefix, std::string(hp->VpiName()));
+                            auto* vs687o = s.MakeVar_select();
+                            vs687o->VpiFullName(vsFull687);
+                            vs687o->VpiParent(hp);
+                            auto* ix687 = s.MakeExprVec();
+                            bool savedFCP687 = forceConstParent;
+                            forceConstParent = isLiteralExpr(*compSel.back());
+                            if (auto* ix = emitExpr(*compSel.back(), vs687o, vsFull687,
+                                                    netMap))
+                                ix687->push_back((UHDM::expr*)ix);
+                            forceConstParent = savedFCP687;
+                            sel687->VpiParent(vs687o);
+                            ix687->push_back((UHDM::expr*)sel687);
+                            vs687o->Exprs(ix687);
+                            hp->Path_elems()->push_back(vs687o);
+                            lawTrace(687, "§ lvBaseSelElemRangeVarSel687", selText);
+                            // § vsNameFoldFirst687v (v11u687,
+                            // R11V687_VSNAMEFOLD_OFF) — the path name's bare
+                            // identifier bounds fold inside the var_select's
+                            // range index as they do in a trailing range
+                            // select (decompileHelper renders a var_select
+                            // as its indices): golden `w[s].k[j][c+:4]` for
+                            // `w[s].k[j][c +: W] = d` (W a package parameter),
+                            // ours kept `c+:W` (tests/probe/v11u687repro/
+                            // cases/ct c02 against c04, a localparam W, and
+                            // the base's own fold without the element select,
+                            // ct c11).  The names stored through the old text
+                            // inside the range select follow, as § 314's do.
+                            if (lawFixOn(687, "R11V687_VSNAMEFOLD_OFF")) {
+                                const std::string old687(hp->VpiName());
+                                hpNameBareIdxFold69(hp, true);
+                                const std::string nm687(hp->VpiName());
+                                if (nm687 != old687) {
+                                    lawTrace(687, "§ vsNameFoldFirst687v", old687 + " -> " + nm687);
+                                    std::set<const UHDM::any*> seen687;
+                                    std::function<void(UHDM::any*, int)> ren687 =
+                                        [&](UHDM::any* e, int d) {
+                                        if (!e || d > 16 || !seen687.insert(e).second)
+                                            return;
+                                        if (dynamic_cast<UHDM::ref_obj*>(e) ||
+                                            e->UhdmType() == UHDM::uhdmref_typespec) {
+                                            const std::string st = storedFullName308(e);
+                                            const size_t at = st.find(old687);
+                                            if (!st.empty() && at != std::string::npos && at > 0 &&
+                                                st.find(old687, at + 1) == std::string::npos &&
+                                                (st[at - 1] == ':' || st[at - 1] == '.') &&
+                                                (at + old687.size() == st.size() ||
+                                                 st[at + old687.size()] == ':' ||
+                                                 st[at + old687.size()] == '.')) {
+                                                const std::string want = st.substr(0, at) + nm687 +
+                                                                         st.substr(at + old687.size());
+                                                if (e->UhdmType() == UHDM::uhdmref_typespec)
+                                                    ((UHDM::ref_typespec*)e)->VpiFullName(want);
+                                                else
+                                                    ((UHDM::ref_obj*)e)->VpiFullName(want);
+                                            }
+                                        }
+                                        switch (e->UhdmType()) {
+                                            case UHDM::uhdmvar_select:
+                                                if (auto* xs = ((UHDM::var_select*)e)->Exprs())
+                                                    for (auto* x : *xs)
+                                                        ren687(x, d + 1);
+                                                return;
+                                            case UHDM::uhdmbit_select:
+                                                ren687((UHDM::any*)((UHDM::bit_select*)e)->VpiIndex(), d + 1);
+                                                return;
+                                            case UHDM::uhdmpart_select:
+                                                ren687((UHDM::any*)((UHDM::part_select*)e)->Left_range(), d + 1);
+                                                ren687((UHDM::any*)((UHDM::part_select*)e)->Right_range(), d + 1);
+                                                return;
+                                            case UHDM::uhdmindexed_part_select:
+                                                ren687((UHDM::any*)((UHDM::indexed_part_select*)e)->Base_expr(), d + 1);
+                                                ren687((UHDM::any*)((UHDM::indexed_part_select*)e)->Width_expr(), d + 1);
+                                                return;
+                                            case UHDM::uhdmoperation:
+                                                if (auto* os = ((UHDM::operation*)e)->Operands())
+                                                    for (auto* x : *os)
+                                                        ren687(x, d + 1);
+                                                ren687((UHDM::any*)((UHDM::operation*)e)->Typespec(), d + 1);
+                                                return;
+                                            case UHDM::uhdmconstant:
+                                                ren687((UHDM::any*)((UHDM::constant*)e)->Typespec(), d + 1);
+                                                return;
+                                            default:
+                                                return;
+                                        }
+                                    };
+                                    ren687(vs687o, 0);
+                                }
+                            }
+                        }
                         // § hpNameBareIdxFold69 — decompileHelper renders a select bound
                         // the compiler REDUCED by its VALUE, not by its spelling.
                         hpNameBareIdxFold69(hp);

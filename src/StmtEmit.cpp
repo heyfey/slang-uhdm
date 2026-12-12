@@ -4202,8 +4202,38 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         // § declArrayElemKindIsDeclKind12, SITE 4 of 4 — the
                         // FIXED-SIZE declarator array, BLOCK-item form.
                         // grid12 `h1` `a_fx` / `k_fx` in a `begin` body.
-                        auto* reg0 = makeDeclArrayElemVar12(s, bm, *leaf0,
+                        UHDM::variables* reg0 = makeDeclArrayElemVar12(s, bm, *leaf0,
                                                 stmtScopeTdDegrades155(bm));
+                        // § unpkElemPkdArrayVar687v (v11u687,
+                        // R11V687_UNPKELEM_OFF) — the element of a block
+                        // local's unpacked array written `t [d] v [n]` over a
+                        // bare typedef name of a packed struct or an enum is
+                        // the same packed_array_var § structElemLocalVar687
+                        // writes for `t [d] v` (its range and an element of
+                        // the element typespec's kind), where ours left the
+                        // packed_array_var bare: golden
+                        // tests/probe/v11u687repro/cases/et e12 (struct) and
+                        // e17 (enum) against e16 (no unpacked dimension).  Not
+                        // in a generate scope's process (the abstention of
+                        // the law's own site).
+                        if (reg0->UhdmType() == UHDM::uhdmpacked_array_var && ets0 == ts &&
+                            leaf0->kind == SymbolKind::PackedArrayType &&
+                            leaf0->as<PackedArrayType>().elementType.kind ==
+                                SymbolKind::TypeAlias &&
+                            !(inGenScopeProc || inGenScopeChain115(b)))
+                            if (auto* tsy687 = bm.getDeclaredType()->getTypeSyntax();
+                                tsy687 && tsy687->kind == syntax::SyntaxKind::NamedType &&
+                                tsy687->as<syntax::NamedTypeSyntax>().name->kind ==
+                                    syntax::SyntaxKind::IdentifierSelectName &&
+                                tsy687->as<syntax::NamedTypeSyntax>()
+                                        .name->as<syntax::IdentifierSelectNameSyntax>()
+                                        .selectors.size() == 1 &&
+                                lawFixOn(687, "R11V687_UNPKELEM_OFF"))
+                                if (auto* pav687 =
+                                        makeEnumArrayVar(ets0, bfull, av0, leaf0, tsy687)) {
+                                    reg0 = pav687;
+                                    lawTrace(687, "§ unpkElemPkdArrayVar687v", bfull);
+                                }
                         reg0->VpiParent(av0);
                         setLoc(reg0, nameSpan(bm.location, bm.name));
                         auto* rrt0 = s.MakeRef_typespec();
@@ -4301,7 +4331,23 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(479, "vifTdLocalIsRefVar479", bfull);
                     }
                     else {
-                        v = makeEnumArrayVar(ts, bfull, b);
+                        // § structElemLocalVar687: the written type
+                        // decides a struct element too -- not in a generate
+                        // scope's process (abstention: golden's definition
+                        // listing writes that local as a ref_var over an
+                        // unsupported_typespec, which this emitter does not;
+                        // the instance's struct element alone would add a
+                        // range the base already writes there: el/b07 b20
+                        // b22 against b01 and the module under a generate,
+                        // b21)
+                        const bool gen687 = inGenScopeProc || inGenScopeChain115(b);
+                        v = makeEnumArrayVar(ts, bfull, b,
+                                             bm.getDeclaredType() && !gen687
+                                                 ? &bm.getDeclaredType()->getType()
+                                                 : nullptr,
+                                             bm.getDeclaredType() && !gen687
+                                                 ? bm.getDeclaredType()->getTypeSyntax()
+                                                 : nullptr);
                         // § classTdLocalVarKindFollowsCompileOrder10,
                         // SITE 2 of 2 — the BLOCK-ITEM local (`begin`/`fork`
                         // body, an `initial` body).  Same law, same order,
