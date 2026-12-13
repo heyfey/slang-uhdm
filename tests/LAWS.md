@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4573. Cases in the gate: 53316, tied to one law 52055, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3876;
+Laws with a commit on this branch: 3881;
 laws with cases in the gate: 3427.
 
 ## 1. Laws
@@ -3957,7 +3957,7 @@ laws with cases in the gate: 3427.
 - also mentioned by: r11u413repro
 
 ### `caseBCastNoBail705`
-- commits: none on this branch
+- commits: c9b84a03d
 - pass: r11u705repro (verified by v11u705repro)
 - switches: R11U705_CASEBNOBAIL_OFF R11U705_PKGRETLOC_OFF R11V705_RETONEDIM_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -28198,7 +28198,7 @@ laws with cases in the gate: 3427.
 - cases in the evidence (tools/probe/): none
 
 ### `pkgRetArrAtType705`
-- commits: none on this branch
+- commits: c9b84a03d
 - pass: r11u705repro (verified by v11u705repro)
 - switches: R11U705_CASEBNOBAIL_OFF R11U705_PKGRETLOC_OFF R11U705_PKGSUBVARBOUND_OFF R11V705_RETONEDIM_OFF
 - source: src/TypeEmit.cpp(2)
@@ -28620,7 +28620,7 @@ laws with cases in the gate: 3427.
 - cases in the evidence (tools/probe/): r11u445repro/cases/SK/sk05/dut.sv r11u445repro/cases/SW/sw02/dut.sv v11u445repro/cases/VK/vk02/dut.sv v11u445repro/cases/VK/vk05/dut.sv
 
 ### `pkgSubOwnBoundRef705`
-- commits: none on this branch
+- commits: c9b84a03d
 - pass: r11u705repro (verified by v11u705repro)
 - switches: R11U705_PKGSUBBOUND_OFF R11U705_PKGSUBVARBOUND_OFF R11V705_RETONEDIM_OFF
 - source: src/TaskFuncEmit.cpp(2) src/TypeEmit.cpp(4)
@@ -28637,7 +28637,7 @@ laws with cases in the gate: 3427.
 - also mentioned by: r10earl66repro r10earl94repro r10uvm148repro r10uvm179repro r10uvm88repro r11u605repro
 
 ### `pkgSubVarBoundCopy705`
-- commits: none on this branch
+- commits: c9b84a03d
 - pass: r11u705repro (verified by v11u705repro)
 - switches: R11U705_PKGRETLOC_OFF R11U705_PKGSUBBOUND_OFF R11U705_PKGSUBVARBOUND_OFF R11V705_RETONEDIM_OFF
 - source: src/TaskFuncEmit.cpp(2) src/TypeEmit.cpp(2)
@@ -31193,7 +31193,7 @@ laws with cases in the gate: 3427.
 - also mentioned by: r10uvm177repro
 
 ### `retOneWrittenDim705v`
-- commits: none on this branch
+- commits: c9b84a03d
 - pass: - (verified by v11u705repro)
 - switches: R11V705_RETONEDIM_OFF
 - source: src/TypeEmit.cpp(1)
