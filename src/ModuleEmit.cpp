@@ -26044,6 +26044,50 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         genReadPort9 = false;
                         lawTrace(704, "§ genReadScopedPortStaysNet704", fullName);
                     }
+                // § childOutScopedPortStaysNet710 (r11u710,
+                // R11U710_CHILDOUTNET_OFF) — the widening of the law above to
+                // the child view's OUTPUT port its own continuous assignment
+                // drives: with the element type written `::`-scoped, passing
+                // the strict net scan and no `var`, golden keeps the
+                // packed_array_net there too (cases/N n01 n06 against the
+                // header import n02, the `$unit` typedef n07, `output var`
+                // n08 and the nested struct n09: variables in golden as in the
+                // base); two instances (n04), a generate-for of three (n05)
+                // and a child of a generate-if's instance (n11) the same.
+                // uhdm2rtlil ff_reset_loop_named_pattern_cfg_index (attr_o).
+                // (an ANSI `output T [d] o` with a data type is a VARIABLE to
+                // slang, IEEE 1800-2017 23.2.2.3: the `var` keyword is read
+                // off the port header)
+                auto noVar710 = [&]() {
+                    if (it.sym->kind == SymbolKind::Net)
+                        return true;
+                    if (it.sym->kind != SymbolKind::Variable)
+                        return false;
+                    auto* syn710 = it.sym->getSyntax();
+                    for (const syntax::SyntaxNode* q710 = syn710 ? syn710->parent : nullptr;
+                         q710; q710 = q710->parent) {
+                        if (q710->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+                            const syntax::PortHeaderSyntax* h710 = q710->as<syntax::ImplicitAnsiPortSyntax>().header;
+                            return h710 && h710->kind == syntax::SyntaxKind::VariablePortHeader &&
+                                   !h710->as<syntax::VariablePortHeaderSyntax>().varKeyword.valid();
+                        }
+                        if (q710->kind == syntax::SyntaxKind::PortDeclaration) {
+                            const syntax::PortHeaderSyntax* h710 = q710->as<syntax::PortDeclarationSyntax>().header;
+                            return h710 && h710->kind == syntax::SyntaxKind::VariablePortHeader &&
+                                   !h710->as<syntax::VariablePortHeaderSyntax>().varKeyword.valid();
+                        }
+                    }
+                    return false;
+                };
+                if (childDrivenOut9 && noVar710() &&
+                    scopedWrittenType(*it.sym) &&
+                    it.sym->getDeclaredType()->getType().kind != SymbolKind::TypeAlias &&
+                    lawOn(710, "R11U710_CHILDOUTNET_OFF"))
+                    if (auto* ets710 = packedStructArrayElemTs(*it.sym);
+                        ets710 && structTsIsNetStrict(ets710)) {
+                        childDrivenOut9 = false;
+                        lawTrace(710, "§ childOutScopedPortStaysNet710", fullName);
+                    }
                 if (childDrivenOut9 || genReadPort9) {
                     if (auto* pav9 = emitPackedStructArrayVar(*it.sym, name,
                                                               fullName, m)) {
@@ -30646,6 +30690,39 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                     }
                 }
+                // § connTernConstArm710 (r11u710, R11U710_CONNTERNARM_OFF) —
+                // an elaborated port actual `c ? x : y` whose condition is a
+                // constant (a genvar of the enclosing generate loop, a
+                // parameter) is the TAKEN ARM: NetlistElaboration compiles
+                // the actual with Reduce::Yes and the conditional reduces to
+                // its selected operand, which is then named and bound like an
+                // actual written as that operand alone (golden
+                // tools/probe/r11u710repro/cases/G g01 genvar `i == 0 ? a : b`,
+                // g02 bare genvar, g03 nested, g05 parameter `K == 0 ? a : b`,
+                // g07 an operation arm named through the port like `.s(b + 1)`
+                // against g06 / g08 the plain actuals), except that a NAME arm
+                // carries no actual (g01 g05: the reduced ref_obj is unbound).
+                // uhdm2rtlil typedef_packed_alias_elem_dyn_row_select.
+                bool tern710 = false;
+                // (a nested conditional in the taken arm reduces the same
+                // way: g03)
+                for (int g710 = 0; g710 < 32 && connE9 &&
+                                   lawOn(710, "R11U710_CONNTERNARM_OFF");
+                     ++g710) {
+                    auto& t710 = stripImplicitConv(*connE9);
+                    if (t710.kind != ExpressionKind::ConditionalOp)
+                        break;
+                    auto& c710 = t710.as<ConditionalExpression>();
+                    if (c710.conditions.size() != 1 || c710.conditions[0].pattern)
+                        break;
+                    ASTContext x710(comp.getRoot(), LookupLocation::max);
+                    ConstantValue cv710 = tryEval557(x710, *c710.conditions[0].expr);
+                    if (!cv710 || !cv710.isInteger() || cv710.integer().hasUnknown())
+                        break;
+                    connE9 = cv710.isTrue() ? &c710.left() : &c710.right();
+                    tern710 = true;
+                    lawTrace(710, "§ connTernConstArm710", std::string(ps.name));
+                }
                 if (auto expr = connE9) {
                     // Signals feeding child connections count as
                     // instance-view references (drives typespec reparenting
@@ -33911,6 +33988,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             if (auto* a610 = ((UHDM::ref_obj*)h)->Actual_group())
                                 ((UHDM::ref_obj*)h)->Actual_group(
                                     arrStructConnElem610(a610));
+                        // § connTernConstArm710: the reduced name arm is unbound
+                        if (tern710 && h->UhdmType() == UHDM::uhdmref_obj)
+                            ((UHDM::ref_obj*)h)->Actual_group(nullptr);
                         p->High_conn(h);
                     }
                     refCollector = nullptr;

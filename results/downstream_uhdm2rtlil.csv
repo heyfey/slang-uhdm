@@ -1510,7 +1510,7 @@ typedef_bits_child_port_actual,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typedef_chain_dims,EQUIVALENT,OK,OK,80,80,nohier il synth,✅ Formal equivalence check PASSED for <work>/typedef_chain_dims/equiv/typedef_chain_dims
 typedef_dir_param_range,IDENTICAL,OK,OK,776,776,,
 typedef_package,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-typedef_packed_alias_elem_dyn_row_select,EQUIVALENT,OK,OK,580,580,nohier il synth,✅ Formal equivalence check PASSED for <work>/typedef_packed_alias_elem_dyn_row_select/equiv/typedef_packed_alias_elem_dy
+typedef_packed_alias_elem_dyn_row_select,IDENTICAL,OK,OK,580,580,,
 typedef_packed_enum_array,IDENTICAL,OK,OK,1,1,,
 typedef_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typedef_simple,IDENTICAL,NO_GATES,NO_GATES,0,0,,

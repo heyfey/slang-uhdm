@@ -11595,11 +11595,56 @@ struct Emu497 {
             },
             [&](auto& v, const CallExpression& ce) {
                 auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
-                if (!sp || !*sp || !pureSub(**sp))
+                if (!sp || !*sp ||
+                    !(pureSub(**sp) || (callsRan710 && ranOk710.count(&ce))))
                     ok = false;
                 v.visitDefault(ce);
             }));
         return ok;
+    }
+    // § storeCallValued710 (r11u710, R11U710_STORECALL_OFF) — A CALL
+    // THIS REPLAY RAN TO A VALUE IS A VALUED OPERAND OF A STORE: of a select
+    // write (below) and of a plain-name store (assign: `t = g(k)` leaves `t`
+    // valued, so a later write that reads `t` goes on; golden cases/R r02,
+    // uhdm2rtlil const_func_case_chain `lanefmts = get_conv_lane_formats(..)`
+    // read by `res[ifmt] |= .. lanefmts[fmt] ..`).
+    // setValueInInstance reduces the right side of `s[i] = <expr>` (and of
+    // `s[i] op= <expr>`) with reduceExpr, whose func_call arm runs evalFunc
+    // and hands back the returned constant (UHDM templates/ExprEval.cpp
+    // func_call arm, evalFunc :8363): a call that returns a value is a value
+    // there like a literal, so the write is the select write § selLhsRootWrite559
+    // models (only the root name is written, the index names stay read) and
+    // the run goes on to the next iteration, stamping every later literal
+    // (golden tools/probe/r11u710repro/cases/S: s11, s04, s06, s17 against
+    // s12 / s03 where a plain-name write already went on).  pureSub rejects
+    // a callee that reads an enum value or a package parameter (a `case`
+    // over enum items), although the replay itself runs it; the calls of
+    // the statement's own run that returned a value (ranOk710, filled by
+    // nestedCalls) count as pure while callsRan710 is set.
+    static bool selWriteCallOn710() {
+        static const bool on = lawOn(710, "R11U710_STORECALL_OFF");
+        return on;
+    }
+    bool callsRan710 = false;
+    std::set<const CallExpression*> ranOk710;
+    // § compoundSelWriteGoesOn710 (r11u710, R11U710_COMPOUNDSEL_OFF) — A
+    // COMPOUND SELECT WRITE IS A SELECT WRITE.  `s[i] |= v` (any compound
+    // operator) reaches setValueInInstance's bit_select / part_select arm
+    // like `s[i] = v`: only the root name is written, the index names stay
+    // read, so the run goes on past it with a valued `v` and every later
+    // literal is stamped (golden cases/S s13, s14, s18 against the old rule
+    // that dropped the index and stopped the loop), and the written local is
+    // the BIN-form object § evalFuncSelBinForm553 tracks (s15:
+    // `s[f] |= 1'b1` folds to 5'b11111).  A local that holds no value when
+    // the compound write reads it is not kept (golden s14 reads it as 0
+    // where IEEE 1800-2017 6.8 gives x): no fold is written from it.
+    static bool shadowSelOn710() {
+        static const bool on = lawOn(710, "R11U710_SHADOWSELVAL_OFF");
+        return on;
+    }
+    static bool compoundSelOn710() {
+        static const bool on = lawOn(710, "R11U710_COMPOUNDSEL_OFF");
+        return on;
     }
     bool pureSub(const SubroutineSymbol& sub) {
         auto it = pureBody.find(&sub);
@@ -12165,12 +12210,19 @@ struct Emu497 {
         bool failed = false;
         e.visit(makeVisitor([&](auto& v, const CallExpression& ce) {
             v.visitDefault(ce);
+            ranOk710.erase(&ce);
             if (failed)
                 return;
             if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
                 if (*sp && !ce.isSystemCall() &&
-                    evalOpPathOk195(r, ce, assigned, false, true))
-                    failed = runCall(ce, &f) && callFailOn();
+                    evalOpPathOk195(r, ce, assigned, false, true)) {
+                    const bool fl = runCall(ce, &f);
+                    // § storeCallValued710: the calls of this run that
+                    // returned a value
+                    if (!fl)
+                        ranOk710.insert(&ce);
+                    failed = fl && callFailOn();
+                }
         }));
         if (failed)
             f.invalid = true;
@@ -12533,8 +12585,12 @@ struct Emu497 {
                     v = cv;
             }
         }
-        else
+        else {
+            // § storeCallValued710: a call the run returned a value from
+            callsRan710 = selWriteCallOn710();
             v = eval(f, rhs, true);
+            callsRan710 = false;
+        }
         if (v) {
             if (auto* p = f.ctx->findLocal(vs))
                 *p = *v;
@@ -12831,14 +12887,78 @@ struct Emu497 {
                             f.lit646.erase(&nv.symbol);
                             v.visitDefault(nv);
                         }));
+                // § compoundSelWriteGoesOn710: the written value of a compound
+                // select write (`s[i] |= v`) is `v` (slang's right side is
+                // `s[i] | v`)
+                const Expression* rhs710 = &ae.right();
+                if (ae.isCompound()) {
+                    rhs710 = nullptr;
+                    auto& b710 = stripImplicitConv(ae.right());
+                    // § compoundBitSelOnly710v (v11u710, R11V710_COMPOUNDBITOP_OFF)
+                    // — golden folds a compound select write to the LRM value
+                    // only as a BIT select of a packed vector with `|=` `&=`
+                    // `^=` (setValueInInstance's bit_select arm folds the old
+                    // bit in for vpiBitOr/And/XorOp, ExprEval.cpp:8151-8159);
+                    // a part or indexed part select writes `e` alone
+                    // (`s[3:0] |= 4'd1` on 8'h0f folds to 8'h01), a shift or
+                    // `%=` writes `e` alone, and `+=` `-=` `*=` `/=` fold the
+                    // WHOLE variable (`s[7:4] += 3` on 8'h0f: s + 3 = 18,
+                    // ExprEval.cpp:8211-8235): no value is claimed there
+                    // (golden tests/probe/v11u710repro/cases V v_and_bit
+                    // against tools/probe/v11u710repro/cases V v_and_part,
+                    // v_add_bit, v_shl_bit; R2 c_mul_part, c_div_part)
+                    bool bitOp710v = true;
+                    if (fixOn(710, "R11V710_COMPOUNDBITOP_OFF")) {
+                        using BO710 = slang::ast::BinaryOperator;
+                        auto& l710 = stripImplicitConv(ae.left());
+                        bitOp710v =
+                            (*ae.op == BO710::BinaryAnd || *ae.op == BO710::BinaryOr ||
+                             *ae.op == BO710::BinaryXor) &&
+                            l710.kind == ExpressionKind::ElementSelect &&
+                            stripImplicitConv(l710.as<slang::ast::ElementSelectExpression>().value())
+                                    .kind == ExpressionKind::NamedValue &&
+                            l710.as<slang::ast::ElementSelectExpression>().value().type->isPackedArray() &&
+                            l710.as<slang::ast::ElementSelectExpression>().value().type
+                                ->getArrayElementType()->isScalar();
+                    }
+                    if (compoundSelOn710() && bitOp710v && b710.kind == ExpressionKind::BinaryOp)
+                        rhs710 = &b710.as<slang::ast::BinaryExpression>().right();
+                }
                 if (!f.invalid && selBinOn553()) {
                     if (auto* bs = selBase553(ae.left(), *f.sub)) {
-                        if (!ae.isCompound() && !shadowed(f, bs)) {
+                        // § shadowSelWriteValued710 (r11u710,
+                        // R11U710_SHADOWSELVAL_OFF) — A SELECT WRITE OF A
+                        // SHADOWED LOCAL STORES A VALUE.  evalFunc seeds the
+                        // callee's names from the caller's stored ones (see
+                        // Frame::shadow): setValueInInstance's bit_select arm
+                        // finds that param_assign and writes into it, so the
+                        // local holds a value and `return res` hands one back;
+                        // the call is not a failed one and the caller's run
+                        // goes on (golden cases/H h01: `res[0] = 1` in g,
+                        // called by an f that stored `res` first, folds; the
+                        // value starts from the CALLER's `res`, 4'b1010 ->
+                        // 1, not IEEE 1800-2017's x).  This replay keeps the
+                        // value only where every bit is written (unwritten
+                        // bits stay x: h01 abstains), stamps nothing and
+                        // claims no BIN form for it, as before.
+                        const bool shd710 = shadowed(f, bs);
+                        if (rhs710 && (!shd710 || shadowSelOn710())) {
+                            if (!shd710) {
                             f.bin553[bs] = (int)bs->as<slang::ast::ValueSymbol>()
                                                .getType().getBitWidth();
                             f.own[bs] = bs;
                             lawTrace(553, "§ evalFuncSelBinForm553", "write " + std::string(bs->name));
+                            }
+                            else {
+                                f.bin553.erase(bs);
+                                lawTrace(710, "§ shadowSelWriteValued710", std::string(bs->name));
+                            }
                             auto* vs = &bs->as<slang::ast::ValueSymbol>();
+                            // § compoundSelWriteGoesOn710: a compound write
+                            // reads the local; one that holds no value
+                            // abstains (golden s14 reads it as 0, IEEE
+                            // 1800-2017 6.8 gives x)
+                            const bool had710 = f.ctx->findLocal(vs) != nullptr;
                             if (!f.ctx->findLocal(vs))
                                 f.ctx->createLocal(vs, vs->getType().getDefaultValue());
                             auto& sel = stripImplicitConv(ae.left());
@@ -12849,10 +12969,14 @@ struct Emu497 {
                                 idx[0] = &sel.as<slang::ast::RangeSelectExpression>().left();
                                 idx[1] = &sel.as<slang::ast::RangeSelectExpression>().right();
                             }
-                            bool ok = pureExpr(ae.right(), *f.sub, true) && allSet(f, ae.right());
+                            callsRan710 = selWriteCallOn710();
+                            bool ok = pureExpr(*rhs710, *f.sub, true) && allSet(f, *rhs710);
+                            callsRan710 = false;
                             for (auto* ix : idx)
                                 if (ix && !(pureExpr(*ix, *f.sub, true) && allSet(f, *ix)))
                                     ok = false;
+                            if (ae.isCompound() && !had710)
+                                ok = false;
                             slang::ConstantValue cv;
                             if (ok)
                                 cv = slangEval(f, ae);
@@ -12883,8 +13007,12 @@ struct Emu497 {
                 // func_table_index_var_select, func_plane_bitsel stamp nothing
                 // past it); otherwise the old rule stands.
                 const slang::ast::Symbol* root559 = nullptr;
-                if (lawOn(559, "R11U559_SELROOT_OFF") && !f.invalid && !ae.isCompound() &&
-                    eval(f, ae.right(), true)) {
+                // § storeCallValued710 / § compoundSelWriteGoesOn710: a
+                // valued call operand, and the right side of a compound write
+                callsRan710 = selWriteCallOn710();
+                const bool val710 = !f.invalid && rhs710 && eval(f, *rhs710, true).has_value();
+                callsRan710 = false;
+                if (lawOn(559, "R11U559_SELROOT_OFF") && !f.invalid && val710) {
                     const Expression* r = &stripImplicitConv(ae.left());
                     bool known = true;
                     while (known) {
@@ -15676,6 +15804,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             for (int i = 0; i < w; i++)
                 if ((u >> i) & 1)
                     bits[(size_t)(w - 1 - i)] = '1';
+            // § binParamContShares710: the value before the rewrite
+            const std::string v710(v);
             // a generate block's parameter object carries the value too
             // (golden A a12: `parameter C` BIN:001)
             if (lhs->UhdmType() == UHDM::uhdmparameter &&
@@ -15687,6 +15817,46 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             c->VpiSize(w);
             lawTrace(575, "§ paramFoldSelBin575",
                      std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
+            // § binParamContShares710 (r11u710, R11U710_BINCASHARE_OFF) — the
+            // same scope's `assign y = P;` holds THE PARAMETER'S OWN BIN
+            // constant.  writeCont_assign reduces the reference to the
+            // parameter's value object and hands it to adjustSize
+            // (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2276-2290),
+            // which clones a UINT constant (CompileHelper.cpp:4600-4612, the
+            // `uniquify` copy the base writes) but rewrites a BIN one in place
+            // and returns it: the continuous assignment's Rhs is that object
+            // and it is reparented there (golden tools/probe/r11u710repro/
+            // cases/S s09 `X = pk::sum(64)` read by `assign o = X`, X 5 bits
+            // under a 5-bit o; s04 s11; against s03 whose UINT fold keeps two
+            // objects).  Abstains where the left side is narrower than the
+            // BIN width (adjustSize truncates the parameter's own object) and
+            // where more than one continuous assignment reads it.
+            if (lawOn(710, "R11U710_BINCASHARE_OFF")) {
+                UHDM::cont_assign* ca710 = nullptr;
+                UHDM::constant* cc710 = nullptr;
+                int n710 = 0;
+                for (auto& [ca, csc] : elabCas) {
+                    if (csc != sc || !ca->Rhs() || ca->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                        continue;
+                    auto* cc = (UHDM::constant*)ca->Rhs();
+                    if (cc == c || keyOf(cc) != keyOf(c))
+                        continue;
+                    ++n710;
+                    ca710 = ca;
+                    cc710 = cc;
+                }
+                if (n710 == 1 && cc710->VpiSize() >= w &&
+                    (cc710->VpiConstType() == vpiUIntConst ||
+                     cc710->VpiConstType() == vpiIntConst) &&
+                    cc710->VpiValue() == v710) {
+                    // (the replaced copy is left unreferenced: the writer's
+                    // collection drops it; it may be shared, so it is not erased)
+                    ca710->Rhs(c);
+                    c->VpiParent(ca710);
+                    lawTrace(710, "§ binParamContShares710",
+                             std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
+                }
+            }
         }
     }
     lawTrace(497, "§ evalFuncLocalLitTs497", "keys " + std::to_string(keys.size()) +

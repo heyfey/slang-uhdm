@@ -1,0 +1,22 @@
+# Clause table of pass 710 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+storeCallValued710 | B | the store is a select write (a whole store of the same call is valued by the base already) | tests/probe/r11u710repro/cases/SW/s06 | tests/probe/r11u710repro/cases/SW/s12
+storeCallValued710 | B | the right side holds a call the replay ran to a value (a select write of a literal goes on in the base already) | tests/probe/r11u710repro/cases/SW/s04 | tests/probe/r11u710repro/cases/BS/s09
+compoundSelWriteGoesOn710 | B | the select write is compound (a plain select write of the same right side is taken by storeCallValued710) | tests/probe/r11u710repro/cases/CS/s13 | tests/probe/r11u710repro/cases/SW/s06
+compoundSelWriteGoesOn710 | A | the local holds no value when the compound write reads it (golden reads it as 0, IEEE 1800-2017 6.8 gives x; the law abstains) | tools/probe/r11u710repro/cases/CS/s14_unvalued
+shadowSelWriteValued710 | B | the callee local is shadowed by a local the caller stored (a callee local of another name is valued by the other laws) | tests/probe/r11u710repro/cases/SH/h05 | tests/probe/r11u710repro/cases/SH/h06
+shadowSelWriteValued710 | A | a bit of the shadowed local is never written by the callee (golden starts from the caller's bits; the replay keeps no value and abstains) | tools/probe/r11u710repro/cases/SH/h07_unwritten_bit
+binParamContShares710 | B | the parameter's fold is rewritten to the BIN form (a UINT fold keeps two objects in golden) | tests/probe/r11u710repro/cases/BS/s09 | tests/probe/r11u710repro/cases/BS/s03
+binParamContShares710 | A | two continuous assignments read the parameter (the law abstains; the base's type difference stays) | tools/probe/r11u710repro/cases/BS/b01_two_readers
+binParamContShares710 | A | the left side is narrower than the BIN width (adjustSize truncates the shared object; the law abstains) | tools/probe/r11u710repro/cases/BS/b02_narrower
+childOutScopedPortStaysNet710 | B | the port's type is written with a package scope (a name imported by the module header is a variable in golden; verifier pair) | tests/probe/r11u710repro/cases/NT/n06 | tests/probe/v11u710repro/cases/NB/n02_import_min
+childOutScopedPortStaysNet710 | B | the type is a package type (a `$unit` typedef is a variable in golden; verifier pair) | tests/probe/r11u710repro/cases/NT/n06 | tests/probe/r11u710repro/cases/NT/n07
+childOutScopedPortStaysNet710 | B | the port is declared without `var` (an `output var` port is a variable in golden; verifier pair) | tests/probe/r11u710repro/cases/NT/n06 | tests/probe/r11u710repro/cases/NT/n08
+childOutScopedPortStaysNet710 | B | the struct passes the strict net scan (a struct member of struct type makes it a variable in golden) | tests/probe/r11u710repro/cases/NT/n06 | tests/probe/r11u710repro/cases/NT/n09
+childOutScopedPortStaysNet710 | B | the declared type is not a package typedef OF the packed array (an alias port is a variable in golden; verifier, was an A line) | tests/probe/r11u710repro/cases/NT/n06 | tools/probe/v11u710repro/cases/NA/n10_alias_min
+childOutScopedPortStaysNet710 | A | the parent connects a generate-scope variable (the child's objects are equal; the parent's variable is another cause) | tools/probe/r11u710repro/cases/NT/n_gf2_parent_gen
+childOutScopedPortStaysNet710 | A | a non-ANSI port declaration (golden writes the net at the port list's span; ours at the declaration, as the base does for `output var`) | tools/probe/v11u710repro/cases/N/c_nonansi | tools/probe/v11u710repro/cases/N/c_nonansi_var
+connTernConstArm710 | B | the condition is a constant in the instance (an input condition keeps the operation in golden) | tests/probe/r11u710repro/cases/TA/g01 | tests/probe/r11u710repro/cases/TA/g12
+connTernConstArm710 | B | the actual is a conditional (a plain name actual is written by the base already) | tests/probe/r11u710repro/cases/TA/g01 | tests/probe/r11u710repro/cases/TA/g06
+connTernConstArm710 | A | the conditional is the whole actual (a conditional that is an operand of the actual is reduced in golden too; the base's operation stays) | tools/probe/v11u710repro/cases/T/t_operand_cond

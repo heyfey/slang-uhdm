@@ -797,8 +797,8 @@ ff_packed2d_elem_case_arms,default,CMP_EQUAL,,,equal
 ff_packed2d_elem_case_arms,testflags,CMP_EQUAL,,,equal
 ff_packed_byte_enable_loop_writes,default,CMP_EQUAL,,,equal
 ff_packed_byte_enable_loop_writes,testflags,CMP_EQUAL,,,equal
-ff_reset_loop_named_pattern_cfg_index,default,CMP_NOTEQUAL,decompile:,,
-ff_reset_loop_named_pattern_cfg_index,testflags,CMP_NOTEQUAL,decompile:,,
+ff_reset_loop_named_pattern_cfg_index,default,CMP_EQUAL,,,equal
+ff_reset_loop_named_pattern_cfg_index,testflags,CMP_EQUAL,,,equal
 ff_share1_array_reset_elem_loop,default,CMP_EQUAL,,,equal
 ff_share1_array_reset_elem_loop,testflags,CMP_EQUAL,,,equal
 ff_shift_indexed_partsel_param_width,default,CMP_EQUAL,,,equal
