@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4636. Cases in the gate: 54138, tied to one law 52877, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3935;
+Laws with a commit on this branch: 3944;
 laws with cases in the gate: 3480.
 
 ## 1. Laws
@@ -25025,7 +25025,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): r11u547repro/cases/FR/fr01_pkg_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr02_pkg_fn_logic/dut.sv? r11u547repro/cases/FR/fr03_mod_fn_struct_arr/dut.sv? r11u547repro/cases/FR/fr04_pkg_fn_enum_arr/dut.sv? r11u547repro/cases/FR/fr05_pkg_fn_logic_arr2/dut.sv? r11u547repro/cases/PS/ps01_ca_bitsel/dut.sv? r11u547repro/cases/PS/ps02_operand/dut.sv? r11u547repro/cases/PS/ps03_always/dut.sv? r11u547repro/cases/PS/ps04_idx_expr/dut.sv? r11u547repro/cases/PS/ps05_imported_ctl/dut.sv? r11u547repro/cases/PS/ps06_ips/dut.sv? r11u547repro/cases/PS/ps07_const_ctl/dut.sv? v11u547repro/cases/PQ/f07_function/dut.sv? v11u547repro/cases/PQ/f09_port_actual/dut.sv? v11u547repro/cases/PQ/f11_single_level/dut.sv? v11u547repro/cases/PQ/f13_bit_select_ctl/dut.sv? v11u547repro/cases/PQ/f14_genblock/dut.sv? v11u547repro/cases/PQ/g02_unary/dut.sv? v11u547repro/cases/PQ/g03_replication/dut.sv? v11u547repro/cases/PQ/g06_const_binop/dut.sv? v11u547repro/cases/PQ/g10_localparam_rhs/dut.sv? v11u547repro/cases/PQ/g13_function_assign/dut.sv? v11u547repro/cases/PQ/g15_genblock_concat/dut.sv? v11u547repro/cases/PQ/g16_genif_lone/dut.sv? v11u547repro/cases/SH/a06_type_param/dut.sv? v11u547repro/cases/SH/a08_qualified_read/dut.sv? v11u547repro/cases/SH/a14_pkg_shadow_pkg/dut.sv? v11u547repro/cases/SH/a18_genblock_local/dut.sv? v11u547repro/cases/SH/h02_hdr_int_vs_vec/dut.sv? v11u547repro/cases/SH/h03_two_pkgs_body_lp/dut.sv? v11u547repro/cases/TA/d01_union/dut.sv? v11u547repro/cases/TA/d02_enum_logic/dut.sv? v11u547repro/cases/TA/d03_enum_int/dut.sv? v11u547repro/cases/TA/d04_bit_vec/dut.sv? v11u547repro/cases/TA/d06_wire_net/dut.sv? v11u547repro/cases/TA/d14_input_wire_port/dut.sv? v11u547repro/cases/TA/d15_output_port_vec_default_ctl/dut.sv? v11u547repro/cases/TA/d16_interface_typeparam/dut.sv? v11u547repro/cases/TR/r8_relay_parent_default_vec/dut.sv? v11u547repro/cases/UF/e03_port_unpacked/dut.sv?
 
 ### `ownParamOverrideAbstains712v`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: - (verified by v11u712repro)
 - switches: R11U712_OFF R11V712_OFF R11V712_OVERRIDE_OFF R11V712_QUALPAR_OFF R11V712_QUALSIZE_OFF R11V712_SELLHS_OFF
 - source: src/ParamEmit.cpp(1)
@@ -25042,7 +25042,7 @@ laws with cases in the gate: 3480.
 - also mentioned by: r11u643repro v11u643repro
 
 ### `ownParamReadIsInt712`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: r11u712repro (verified by v11u712repro)
 - switches: R11U712_OFF R11U712_OWNPARAMINT_OFF R11U712_OWNREADINT_OFF R11U712_QUALFOLDTS_OFF R11U712_QUALSTAMP_OFF R11V712_OFF R11V712_QUALPAR_OFF R11V712_SELLHS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -25059,7 +25059,7 @@ laws with cases in the gate: 3480.
 - also mentioned by: v11u695repro
 
 ### `ownPkgReadFoldIsInt712`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: r11u712repro (verified by v11u712repro)
 - switches: R11U712_OFF R11U712_OWNPARAMINT_OFF R11U712_OWNREADINT_OFF R11U712_QUALFOLDTS_OFF R11U712_QUALFOLD_OFF R11U712_QUALSTAMP_OFF R11V712_OFF R11V712_QUALPAR_OFF R11V712_SELLHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -29198,7 +29198,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): none
 
 ### `pkgTfQualParamFolds712`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: r11u712repro (verified by v11u712repro)
 - switches: R11U712_OFF R11U712_OWNREADINT_OFF R11U712_QUALFOLDTS_OFF R11U712_QUALFOLD_OFF R11U712_QUALSTAMP_OFF R11V712_OFF R11V712_QUALPAR_OFF
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(1)
@@ -30563,7 +30563,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): none
 
 ### `qualFoldSizedByLhs712v`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: - (verified by v11u712repro)
 - switches: R11U712_OFF R11V712_OFF R11V712_OVERRIDE_OFF R11V712_QUALPAR_OFF R11V712_QUALSIZE_OFF R11V712_SELLHS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -30571,7 +30571,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): v11u712repro/cases/o/o01/dut.sv? v11u712repro/cases/o/o03/dut.sv? v11u712repro/cases/o/o04/dut.sv? v11u712repro/cases/o/o05/dut.sv? v11u712repro/cases/o/o06/dut.sv? v11u712repro/cases/o/o12/dut.sv? v11u712repro/cases/o/o13/dut.sv? v11u712repro/cases/o/o16/dut.sv? v11u712repro/cases/q/q03/dut.sv? v11u712repro/cases/q/q06/dut.sv? v11u712repro/cases/s/s01/dut.sv? v11u712repro/cases/s/s02/dut.sv? v11u712repro/cases/s/s03/dut.sv? v11u712repro/cases/s/s04/dut.sv? v11u712repro/cases/s/s06/dut.sv? v11u712repro/cases/s/s07/dut.sv? v11u712repro/cases/s/s08/dut.sv? v11u712repro/cases/s/s09/dut.sv? v11u712repro/cases/s/s10/dut.sv? v11u712repro/cases/s/s11/dut.sv? v11u712repro/cases/s/s13/dut.sv? v11u712repro/cases/s/s14/dut.sv? v11u712repro/cases/u/u13/dut.sv? v11u712repro/cases/u/u14/dut.sv? v11u712repro/cases/u/u17/dut.sv? v11u712repro/cases/u/u22/dut.sv? v11u712repro/cases/u/u23/dut.sv? v11u712repro/cases/u/u33/dut.sv? v11u712repro/cases/u/u34/dut.sv? v11u712repro/cases/x/x01/dut.sv? v11u712repro/cases/x/x02/dut.sv? v11u712repro/cases/x/x03/dut.sv? v11u712repro/cases/x/x04/dut.sv? v11u712repro/landing/x01_types_widths_signs/dut.sv? v11u712repro/landing/x02_read_positions_task_args/dut.sv? v11u712repro/landing/x03_module_param_overrides_generate_iface/dut.sv? v11u712repro/landing/x04_chain_three_packages_struct_array/dut.sv?
 
 ### `qualFoldTakesConsumer712v`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: - (verified by v11u712repro)
 - switches: R11U712_OFF R11V712_OFF R11V712_QUALPAR_OFF R11V712_QUALSIZE_OFF R11V712_SELLHS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -30611,7 +30611,7 @@ laws with cases in the gate: 3480.
 - also mentioned by: r10earl111repro
 
 ### `qualReadFoldTakesStoreTs712`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: r11u712repro (verified by v11u712repro)
 - switches: R11U712_OFF R11U712_OWNPARAMINT_OFF R11U712_OWNREADINT_OFF R11U712_QUALFOLDTS_OFF R11U712_QUALFOLD_OFF R11U712_QUALSTAMP_OFF R11V712_OFF R11V712_QUALPAR_OFF
 - source: src/ModuleEmit.cpp(2) src/TaskFuncEmit.cpp(1)
@@ -30619,7 +30619,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): r11u712repro/cases/g/g02/dut.sv? r11u712repro/cases/g/g04/dut.sv? r11u712repro/cases/g/g05/dut.sv? r11u712repro/cases/g/g07/dut.sv? r11u712repro/cases/g/g08/dut.sv? r11u712repro/cases/g/g15/dut.sv? r11u712repro/cases/g/g16/dut.sv? r11u712repro/cases/g/g19/dut.sv? r11u712repro/cases/g/g20/dut.sv? r11u712repro/cases/g/g21/dut.sv? r11u712repro/cases/g/g31/dut.sv? r11u712repro/cases/w/w01/dut.sv? r11u712repro/cases/w/w07/dut.sv? r11u712repro/cases/w/w09/dut.sv? r11u712repro/cases/w/w13/dut.sv? r11u712repro/cases/y/y04/dut.sv? r11u712repro/cases/z/z07/dut.sv? r11u712repro/cases/z/z08/dut.sv? v11u712repro/cases/o/o01/dut.sv? v11u712repro/cases/o/o03/dut.sv? v11u712repro/cases/o/o04/dut.sv? v11u712repro/cases/o/o05/dut.sv? v11u712repro/cases/o/o06/dut.sv? v11u712repro/cases/o/o12/dut.sv? v11u712repro/cases/o/o13/dut.sv? v11u712repro/cases/o/o16/dut.sv? v11u712repro/cases/q/q03/dut.sv? v11u712repro/cases/q/q06/dut.sv? v11u712repro/cases/s/s01/dut.sv? v11u712repro/cases/s/s02/dut.sv? v11u712repro/cases/s/s03/dut.sv? v11u712repro/cases/s/s04/dut.sv? v11u712repro/cases/s/s06/dut.sv? v11u712repro/cases/s/s07/dut.sv? v11u712repro/cases/s/s08/dut.sv? v11u712repro/cases/s/s09/dut.sv? v11u712repro/cases/s/s10/dut.sv? v11u712repro/cases/s/s11/dut.sv? v11u712repro/cases/s/s13/dut.sv? v11u712repro/cases/s/s14/dut.sv? v11u712repro/cases/u/u13/dut.sv? v11u712repro/cases/u/u14/dut.sv? v11u712repro/cases/u/u17/dut.sv? v11u712repro/cases/u/u22/dut.sv? v11u712repro/cases/u/u23/dut.sv? v11u712repro/cases/u/u33/dut.sv? v11u712repro/cases/u/u34/dut.sv? v11u712repro/cases/x/x01/dut.sv? v11u712repro/cases/x/x02/dut.sv? v11u712repro/cases/x/x03/dut.sv? v11u712repro/cases/x/x04/dut.sv? v11u712repro/landing/x01_types_widths_signs/dut.sv? v11u712repro/landing/x02_read_positions_task_args/dut.sv? v11u712repro/landing/x03_module_param_overrides_generate_iface/dut.sv? v11u712repro/landing/x04_chain_three_packages_struct_array/dut.sv?
 
 ### `qualReadStampsClone712`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: r11u712repro (verified by v11u712repro)
 - switches: R11U712_OFF R11U712_OWNPARAMINT_OFF R11U712_OWNREADINT_OFF R11U712_QUALFOLDTS_OFF R11U712_QUALFOLD_OFF R11U712_QUALSTAMP_OFF R11V712_OFF R11V712_QUALPAR_OFF
 - source: src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -30653,7 +30653,7 @@ laws with cases in the gate: 3480.
 - cases in the evidence (tools/probe/): v11u264repro/cases/VQ/vq06_typedef_target/dut.sv v11u264repro/cases/VQ/vq19_pkg_typedef_op_read/dut.sv
 
 ### `qualStampSelLhsAbstains712v`
-- commits: none on this branch
+- commits: 56c273afc
 - pass: - (verified by v11u712repro)
 - switches: R11U712_OFF R11V712_OFF R11V712_OVERRIDE_OFF R11V712_QUALPAR_OFF R11V712_QUALSIZE_OFF R11V712_SELLHS_OFF
 - source: src/TaskFuncEmit.cpp(4)
