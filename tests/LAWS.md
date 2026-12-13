@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4654. Cases in the gate: 54273, tied to one law 53012, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3959;
+Laws with a commit on this branch: 3962;
 laws with cases in the gate: 3493.
 
 ## 1. Laws
@@ -1424,7 +1424,7 @@ laws with cases in the gate: 3493.
 - also mentioned by: r11u186repro r11u190verify
 
 ### `binNameFollows718`
-- commits: none on this branch
+- commits: 5a6044bc1
 - pass: r11u718repro (verified by v11u718repro)
 - switches: R11U718_BINNAME_OFF R11U718_FOLDLOCALTD_OFF R11U718_OFF R11V718_READTS_OFF
 - source: src/TaskFuncEmit.cpp(6)
@@ -12821,7 +12821,7 @@ laws with cases in the gate: 3493.
 - also mentioned by: r11u147repro
 
 ### `foldBindsLocalTdClone718`
-- commits: none on this branch
+- commits: 5a6044bc1
 - pass: r11u718repro (verified by v11u718repro)
 - switches: R11U718_BINNAME_OFF R11U718_FOLDLOCALTD_OFF R11U718_OFF R11V718_READTS_OFF
 - source: src/TaskFuncEmit.cpp(7) uhdm_main.cpp(2)
@@ -12838,7 +12838,7 @@ laws with cases in the gate: 3493.
 - cases in the evidence (tools/probe/): r11u286repro/cases/IS/i09_shortint_ctl/dut.sv v11u286repro/cases/VI/vi01_integer_signed/dut.sv v11u286repro/cases/VI/vi02_shortint_signed/dut.sv v11u286repro/cases/VI/vi03_byte_signed/dut.sv v11u286repro/cases/VI/vi04_longint_signed/dut.sv v11u286repro/cases/VI/vi05_logic_signed_vec/dut.sv v11u286repro/cases/VI/vi06_bit_signed_vec/dut.sv v11u286repro/cases/VI/vi07_int_signed_neg/dut.sv v11u286repro/cases/VI/vi08_localparam/dut.sv v11u286repro/cases/VI/vi09_pkg_param/dut.sv v11u286repro/cases/VI/vi10_param_list/dut.sv v11u286repro/cases/VI/vi11_comment_between/dut.sv v11u286repro/cases/VI/vi12_override/dut.sv v11u286repro/cases/VI/vi13_nested_for/dut.sv v11u286repro/cases/VI/vi17_int_unsigned_ctl/dut.sv v11u286repro/cases/VI/vi18_signed_macro/dut.sv v11u286repro/cases/VI/vi19_iface/dut.sv v11u286repro/cases/VJ/vj01_integer_signed/dut.sv v11u286repro/cases/VJ/vj02_shortint_signed/dut.sv v11u286repro/cases/VJ/vj03_byte_signed/dut.sv v11u286repro/cases/VJ/vj04_longint_signed/dut.sv v11u286repro/cases/VJ/vj05_logic_signed_vec/dut.sv v11u286repro/cases/VJ/vj06_bit_signed_vec/dut.sv v11u286repro/cases/VJ/vj09_pkg_param/dut.sv v11u286repro/cases/VJ/vj15_iface/dut.sv v11u286repro/cases/VJ/vj21_if_gen/dut.sv
 
 ### `foldReadTsAbstain718v`
-- commits: none on this branch
+- commits: 5a6044bc1
 - pass: - (verified by v11u718repro)
 - switches: R11U718_BINNAME_OFF R11U718_FOLDLOCALTD_OFF R11V718_READTS_OFF
 - source: src/TaskFuncEmit.cpp(4)
