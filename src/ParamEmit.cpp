@@ -16157,6 +16157,143 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     elabOvMiseval9 = true;
                     ovMisevalScope9 = psc9;
                 }
+                // § ovBitsSelectMemberUnvalued704 (r11u704,
+                // R11U704_OVBITSSELMEM_OFF) — an override actual `$bits(x[i].m)`
+                // (a member reached THROUGH a select: the argument
+                // § bitsSelectThenMemberKeeps95 keeps as a sys_func_call in an
+                // expression) has no value in Surelog's override evaluation
+                // either: golden's elab param_assign keeps the call over its
+                // hier_path and the instance's readers of the parameter (its
+                // port ranges) keep `$bits(...)-1` unreduced, while
+                // `$bits(x[i])` and `$bits(x)` fold.  The same route as
+                // § elabOvMisevalNoFold.  Pairs tools/probe/r11u704repro/CLAUSES.
+                else if (psc9 && ovAct9.kind == ExpressionKind::Call &&
+                         ovAct9.as<CallExpression>().isSystemCall() &&
+                         ovAct9.as<CallExpression>().getSubroutineName() == "$bits" &&
+                         ovAct9.as<CallExpression>().arguments().size() == 1 &&
+                         lawOn(704, "R11U704_OVBITSSELMEM_OFF")) {
+                    bool sawMember704 = false, selThenMember704 = false;
+                    const Expression* e704 =
+                        ovAct9.as<CallExpression>().arguments()[0];
+                    while (e704 && !selThenMember704) {
+                        auto& r704 = *e704;
+                        if (r704.kind == ExpressionKind::Conversion &&
+                            r704.as<ConversionExpression>().isImplicit())
+                            e704 = &r704.as<ConversionExpression>().operand();
+                        else if (r704.kind == ExpressionKind::MemberAccess) {
+                            sawMember704 = true;
+                            e704 = &r704.as<MemberAccessExpression>().value();
+                        }
+                        else if (r704.kind == ExpressionKind::ElementSelect ||
+                                 r704.kind == ExpressionKind::RangeSelect) {
+                            if (sawMember704)
+                                selThenMember704 = true;
+                            e704 = r704.kind == ExpressionKind::ElementSelect
+                                       ? &r704.as<ElementSelectExpression>().value()
+                                       : &r704.as<RangeSelectExpression>().value();
+                        }
+                        else
+                            break;
+                    }
+                    // abstains when another parameter of the instance reads
+                    // this one (golden moves the param_assign's own call into
+                    // that parameter's operation, a shared object: not
+                    // modelled; residue tools/probe/r11u704repro/cases/OB/c_reader)
+                    if (selThenMember704)
+                        if (auto* bsc704 = member.getParentScope())
+                            for (auto& om704 : bsc704->members()) {
+                                if (om704.kind != SymbolKind::Parameter || &om704 == &member)
+                                    continue;
+                                auto* oi704 = om704.as<ParameterSymbol>().getInitializer();
+                                if (!oi704)
+                                    continue;
+                                bool reads704 = false;
+                                oi704->visit(makeVisitor(
+                                    [&](auto& v, const NamedValueExpression& nv) {
+                                        if (&nv.symbol == &member)
+                                            reads704 = true;
+                                        v.visitDefault(nv);
+                                    }));
+                                if (reads704) {
+                                    selThenMember704 = false;
+                                    lawTrace(704, "§ ovBitsSelectMemberUnvalued704",
+                                             "abstain param reader " + std::string(om704.name));
+                                    break;
+                                }
+                            }
+                    // § ovBitsRootSelectNamed704v (v11u704,
+                    // R11V704_OVBITSSHAPE_OFF) — golden's boundary of the
+                    // unvalued `$bits` is narrower than "a member through a
+                    // select": the ROOT itself is selected first
+                    // (`ow.in[1].lane` folds, `ow[0].in[1].lane` and
+                    // `ow[0].in` keep the call) and the override is a NAMED
+                    // assignment (`#($bits(pv[0].hdr))` folds, `#(.WID(...))`
+                    // keeps it).  The law abstains (the base's fold) where
+                    // golden keeps the call in a shape the law does not write:
+                    // a parameter root (golden's param_assign holds the
+                    // parameter's value as the argument), a part-select in the
+                    // path (the readers' copy), an index that is not a literal
+                    // or a bare genvar (golden folds it at its first token's
+                    // span).  Pairs and residues tools/probe/v11u704repro/CLAUSES.
+                    if (selThenMember704 && fixOn(704, "R11V704_OVBITSSHAPE_OFF")) {
+                        bool named704v = false;
+                        for (const syntax::SyntaxNode* up704v = ovAct9.syntax->parent; up704v;
+                             up704v = up704v->parent) {
+                            if (up704v->kind == syntax::SyntaxKind::NamedParamAssignment) {
+                                named704v = true;
+                                break;
+                            }
+                            if (up704v->kind == syntax::SyntaxKind::OrderedParamAssignment ||
+                                up704v->kind == syntax::SyntaxKind::ParameterValueAssignment)
+                                break;
+                        }
+                        bool ok704v = named704v, rootSel704v = false;
+                        const Expression* w704v =
+                            ovAct9.as<CallExpression>().arguments()[0];
+                        while (ok704v && w704v) {
+                            w704v = &stripImplicitConv(*w704v);
+                            if (w704v->kind == ExpressionKind::MemberAccess) {
+                                rootSel704v = false;
+                                w704v = &w704v->as<MemberAccessExpression>().value();
+                            }
+                            else if (w704v->kind == ExpressionKind::ElementSelect) {
+                                auto& es704v = w704v->as<ElementSelectExpression>();
+                                auto& ix704v = stripImplicitConv(es704v.selector());
+                                bool lit704v = ix704v.kind == ExpressionKind::IntegerLiteral;
+                                bool gv704v =
+                                    ix704v.kind == ExpressionKind::NamedValue &&
+                                    ix704v.as<NamedValueExpression>().symbol.kind ==
+                                        SymbolKind::Parameter &&
+                                    ix704v.as<NamedValueExpression>()
+                                        .symbol.as<ParameterSymbol>()
+                                        .isFromGenvar();
+                                if (!lit704v && !gv704v)
+                                    ok704v = false;
+                                rootSel704v = true;
+                                w704v = &es704v.value();
+                            }
+                            else if (w704v->kind == ExpressionKind::NamedValue) {
+                                auto sk704v = w704v->as<NamedValueExpression>().symbol.kind;
+                                if (sk704v != SymbolKind::Net && sk704v != SymbolKind::Variable)
+                                    ok704v = false;
+                                break;
+                            }
+                            else
+                                ok704v = false;  // a part-select, anything else
+                        }
+                        if (!ok704v || !rootSel704v) {
+                            selThenMember704 = false;
+                            lawTrace(704, "§ ovBitsRootSelectNamed704v",
+                                     "abstain " + std::string(member.name));
+                        }
+                    }
+                    if (selThenMember704) {
+                        elabOvMiseval9 = true;
+                        ovMisevalScope9 = psc9;
+                        ovBitsAct704()[&member] = {ovAct9.syntax, psc9, (UHDM::BaseClass*)m};
+                        lawTrace(704, "§ ovBitsSelectMemberUnvalued704", std::string(member.name));
+                    }
+                }
             }
         }
         // Recorded so a LATER parameter reading this one inherits the property
@@ -33941,6 +34078,122 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         }
                     }
                     elabOvMisevalRhs[&member] = rhs;
+                    // § ovBitsSelectMemberUnvalued704: the call's hier_path
+                    // argument, bound at the end of the export.
+                    if (ovBitsAct704().count(&member) && rhs &&
+                        ((UHDM::any*)rhs)->UhdmType() == UHDM::uhdmsys_func_call)
+                        if (auto* ar704 = ((UHDM::sys_func_call*)rhs)->Tf_call_args();
+                            ar704 && !ar704->empty() &&
+                            (*ar704)[0]->UhdmType() == UHDM::uhdmhier_path) {
+                            auto* hp704 = (UHDM::hier_path*)(*ar704)[0];
+                            ovBitsHier704().push_back({hp704, (UHDM::BaseClass*)m});
+                            ovBitsLast704()[std::string(member.name)] = (UHDM::BaseClass*)rhs;
+                            // § ovBitsCallOfOwnInstance704v: keyed by the
+                            // instance too, and that instance is the one
+                            // being emitted (emitInstance resets it per child)
+                            ovBitsByInst704v()[{(UHDM::BaseClass*)m, std::string(member.name)}] =
+                                (UHDM::BaseClass*)rhs;
+                            ovBitsCur704v() = (UHDM::BaseClass*)m;
+                            ovBitsAct704()[&member].inst = (UHDM::BaseClass*)m;
+                            // a GENVAR select index is the iteration's value
+                            // in golden (`v[0].data`, `v[1].data`: UINT, size
+                            // 64), the names following it; another index
+                            // form is left as emitted
+                            std::vector<const ElementSelectExpression*> es704;
+                            if (boundInit) {
+                                auto& c704 = stripImplicitConv(*boundInit);
+                                if (c704.kind == ExpressionKind::Call &&
+                                    !c704.as<CallExpression>().arguments().empty()) {
+                                    const Expression* w704 =
+                                        c704.as<CallExpression>().arguments()[0];
+                                    while (w704) {
+                                        w704 = &stripImplicitConv(*w704);
+                                        if (w704->kind == ExpressionKind::MemberAccess)
+                                            w704 = &w704->as<MemberAccessExpression>().value();
+                                        else if (w704->kind == ExpressionKind::ElementSelect) {
+                                            es704.push_back(&w704->as<ElementSelectExpression>());
+                                            w704 = &w704->as<ElementSelectExpression>().value();
+                                        }
+                                        else
+                                            break;
+                                    }
+                                }
+                            }
+                            std::reverse(es704.begin(), es704.end());
+                            size_t k704 = 0;
+                            std::string hpn704(hp704->VpiName());
+                            if (auto* pe704 = hp704->Path_elems())
+                                for (auto* e704 : *pe704) {
+                                    if (e704->UhdmType() != UHDM::uhdmbit_select)
+                                        continue;
+                                    auto* bs704 = (UHDM::bit_select*)e704;
+                                    const ElementSelectExpression* x704 =
+                                        k704 < es704.size() ? es704[k704] : nullptr;
+                                    ++k704;
+                                    auto* ix704 = bs704->VpiIndex();
+                                    if (!x704 || !ix704 || ix704->UhdmType() != UHDM::uhdmref_obj)
+                                        continue;
+                                    auto& sel704 = stripImplicitConv(x704->selector());
+                                    if (sel704.kind != ExpressionKind::NamedValue ||
+                                        sel704.as<NamedValueExpression>().symbol.kind !=
+                                            SymbolKind::Parameter ||
+                                        !sel704.as<NamedValueExpression>()
+                                             .symbol.as<ParameterSymbol>()
+                                             .isFromGenvar())
+                                        continue;
+                                    auto& gv704 = sel704.as<NamedValueExpression>()
+                                                      .symbol.as<ParameterSymbol>()
+                                                      .getValue();
+                                    if (!gv704.isInteger() || gv704.integer().hasUnknown())
+                                        continue;
+                                    auto v704 = gv704.integer().as<int64_t>();
+                                    if (!v704 || *v704 < 0)
+                                        continue;
+                                    std::string d704 = std::to_string(*v704);
+                                    auto* c704 = s.MakeConstant();
+                                    c704->VpiValue("UINT:" + d704);
+                                    c704->VpiDecompile(d704);
+                                    c704->VpiSize(64);
+                                    c704->VpiConstType(vpiUIntConst);
+                                    c704->VpiFile(ix704->VpiFile());
+                                    c704->VpiLineNo(ix704->VpiLineNo());
+                                    c704->VpiColumnNo(ix704->VpiColumnNo());
+                                    c704->VpiEndLineNo(ix704->VpiEndLineNo());
+                                    c704->VpiEndColumnNo(ix704->VpiEndColumnNo());
+                                    std::string old704 = "[" + std::string(ix704->VpiName()) + "]";
+                                    bs704->VpiIndex(c704);
+                                    s.Erase(ix704);
+                                    std::string bsn704 = std::string(bs704->VpiName()) + old704;
+                                    bs704->VpiFullName(std::string(bs704->VpiName()) + "[" + d704 + "]");
+                                    if (auto q704 = hpn704.find(bsn704); q704 != std::string::npos)
+                                        hpn704.replace(q704, bsn704.size(),
+                                                       std::string(bs704->VpiName()) + "[" + d704 + "]");
+                                    lawTrace(704, "§ ovBitsSelectMemberUnvalued704", "genvar " + d704);
+                                }
+                            if (hp704->VpiFullName() == hp704->VpiName())
+                                hp704->VpiFullName(hpn704);
+                            hp704->VpiName(hpn704);
+                            // the ROOT select's index has no parent in this
+                            // copy (golden; a select past the root and every
+                            // reader copy keep theirs)
+                            // § ovBitsIndexParentLastOnly704v (v11u704,
+                            // R11V704_OVBITSIDXPAR_OFF): every select that is
+                            // not the path's LAST element has a parentless
+                            // index in golden (`pw[1][0].hdr`,
+                            // `ow[0].in[1].lane`), the last keeps it
+                            // (`q[1].a[0]`)
+                            bool lastOnly704v = fixOn(704, "R11V704_OVBITSIDXPAR_OFF");
+                            if (auto* pe704 = hp704->Path_elems(); pe704 && !pe704->empty())
+                                for (size_t i704 = 0; i704 < pe704->size(); ++i704)
+                                    if ((*pe704)[i704]->UhdmType() == UHDM::uhdmbit_select)
+                                        if (auto* ix704 = ((UHDM::bit_select*)(*pe704)[i704])->VpiIndex();
+                                            ix704 && ix704->UhdmType() == UHDM::uhdmconstant)
+                                            ix704->VpiParent(
+                                                (lastOnly704v ? i704 + 1 < pe704->size()
+                                                              : i704 == 0)
+                                                    ? nullptr
+                                                    : (*pe704)[i704]);
+                        }
                 }
                 // § paramInitAdjustSizeElab52 — THE ADJUSTSIZE PIPELINE IS
                 // NOT AN OVERRIDE RULE.  Surelog's ElabCParam runs the same

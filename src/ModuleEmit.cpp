@@ -23381,6 +23381,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
     // (a grandchild, a bind) can inherit it.
     UHDM::BaseClass* gp261 = genChildParent261;
     genChildParent261 = nullptr;
+    // § ovBitsCallOfOwnInstance704v: no instance's `$bits` call on entry
+    OvBitsCurGuard704v cur704v;
     auto& body = inst.body;
     // § nestedDefSecondBodyReadsRep307 (r11u307) — A NESTED MODULE REACHED
     // FROM A SECOND BODY OF ITS OUTER READS THE REPRESENTATIVE DEFINITION.
@@ -26018,6 +26020,29 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                     genReadPort9 = true;
                                 v9.visitDefault(hv9);
                             }));
+                    }
+                // § genReadScopedPortStaysNet704 (r11u704,
+                // R11U704_GENREADNET_OFF) — the generate read decides nothing
+                // for a port whose element type is written `::`-SCOPED and
+                // passes the strict net scan (the pkgScopedPaStructStrictNetVar88
+                // net below), declared without `var` (an `input var` port is
+                // a variable in golden): golden keeps the packed_array_net (doubled
+                // struct_net element) whether a generate-for, a generate-if
+                // or nothing reads it, in every read form (a continuous
+                // assignment, a child port actual, a `$bits` override, the
+                // whole element).  The var the generate read gave came from
+                // a $unit typedef (gen_struct_access), which is a var by the
+                // spelling rule already.  Pairs in tools/probe/r11u704repro/
+                // CLAUSES; Surelog BitsSelectedPrimaryGenvar, uhdm2rtlil
+                // packed_struct_array_member_read.
+                if (genReadPort9 && it.sym->kind == SymbolKind::Net &&
+                    scopedWrittenType(*it.sym) &&
+                    it.sym->getDeclaredType()->getType().kind != SymbolKind::TypeAlias &&
+                    lawOn(704, "R11U704_GENREADNET_OFF"))
+                    if (auto* ets704 = packedStructArrayElemTs(*it.sym);
+                        ets704 && structTsIsNetStrict(ets704)) {
+                        genReadPort9 = false;
+                        lawTrace(704, "§ genReadScopedPortStaysNet704", fullName);
                     }
                 if (childDrivenOut9 || genReadPort9) {
                     if (auto* pav9 = emitPackedStructArrayVar(*it.sym, name,
@@ -53386,6 +53411,70 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 gl.crt->Actual_typespec(bare);
                 bare9 = bare;
             }
+        // § genLpTableSelElemTs704 (r11u704, R11U704_GENLPSELTS_OFF) — the
+        // generate-scope face of § paramTableSelElemTs528: a localparam of a
+        // generate block declared with an INTEGER ATOM type whose initializer
+        // is an ELEMENT select chain of a packed-array PARAMETER
+        // (`localparam int unsigned X = P[d]`, `logic [1:0][31:0] P`), read
+        // by a continuous assignment of the block, folds to a BIN constant
+        // typed by the ELEMENT typespec: the parameter's declared
+        // logic_typespec cloned minus one outer range per select, at the
+        // declared type's span, unparented (UHDM ExprEval.cpp
+        // reducePackedElemSelect, :2745-2749).  Module scope had it (528);
+        // the generate block bound the localparam's own int_typespec.  Pairs
+        // tools/probe/r11u704repro/CLAUSES (grid tests/probe/r11u704repro/
+        // cases/GS).  uhdm2rtlil param_default_pattern_packed_words.
+        if (gl.crt && gl.typedLp && !gl.intFold && caRead9 && !bare9 && gl.ps &&
+            gl.crt->VpiParent() &&
+            gl.crt->VpiParent()->UhdmType() == UHDM::uhdmconstant &&
+            ((UHDM::constant*)gl.crt->VpiParent())->VpiConstType() == vpiBinaryConst &&
+            gl.ps->getType().getCanonicalType().kind == SymbolKind::PredefinedIntegerType &&
+            gl.ps->getInitializer() && lawOn(704, "R11U704_GENLPSELTS_OFF")) {
+            std::vector<const Expression*> sels704;
+            const Expression* b704 = &stripImplicitConv(*gl.ps->getInitializer());
+            while (b704->kind == ExpressionKind::ElementSelect) {
+                sels704.push_back(b704);
+                b704 = &stripImplicitConv(b704->as<ElementSelectExpression>().value());
+            }
+            const ParameterSymbol* tp704 = nullptr;
+            if (!sels704.empty() && b704->kind == ExpressionKind::NamedValue &&
+                b704->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                tp704 = &b704->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+            bool ok704 = tp704 && tp704->getType().getCanonicalType().kind ==
+                                      SymbolKind::PackedArrayType;
+            for (auto* e704 : sels704)
+                if (ok704 && (!e704->type || !e704->type->isIntegral() ||
+                              e704->type->getBitWidth() < 2))
+                    ok704 = false;
+            if (ok704) {
+                bool tp2 = false;
+                if (auto d0 = tp704->getDeclaredType())
+                    if (auto t0 = d0->getTypeSyntax())
+                        tp2 = t0->kind != syntax::SyntaxKind::ImplicitType;
+                UHDM::typespec* t704 = makeParamTs(*tp704, tp2);
+                auto* lt704 = t704 && t704->UhdmType() == UHDM::uhdmlogic_typespec
+                                  ? (UHDM::logic_typespec*)t704
+                                  : nullptr;
+                if (lt704 && lt704->VpiName().empty() && !lt704->Elem_typespec() &&
+                    lt704->Ranges() && lt704->Ranges()->size() > sels704.size()) {
+                    for (size_t k = 0; k < sels704.size(); k++)
+                        lt704->Ranges()->erase(lt704->Ranges()->begin());
+                    // a package table's clone names the package (as 528's)
+                    if (auto* psc704 = tp704->getParentScope();
+                        psc704 && psc704->asSymbol().kind == SymbolKind::Package &&
+                        !lt704->Instance()) {
+                        const void* k704 = &psc704->asSymbol();
+                        if (auto it = pkgTopMap.find(k704); it != pkgTopMap.end())
+                            lt704->Instance((UHDM::instance*)it->second);
+                        else if (auto it2 = pkgDefMap.find(k704); it2 != pkgDefMap.end())
+                            lt704->Instance((UHDM::instance*)it2->second);
+                    }
+                    gl.crt->Actual_typespec(lt704);
+                    bare9 = lt704;
+                    lawTrace(704, "§ genLpTableSelElemTs704", std::string(gl.ps->name));
+                }
+            }
+        }
         // A FRESH elab ts, parented at the elab ref (Surelog). An UNTYPED
         // gen localparam resolves to an int_typespec spanning the FULL
         // parameter declaration (3rd sighting of the untyped->int rule).

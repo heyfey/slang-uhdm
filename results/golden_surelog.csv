@@ -153,8 +153,8 @@ BitsOp,default,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error
 BitsOp,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsOp/dut.sv:119:9: error: use of undeclared identifier 'shift_dr',,
 BitsSelectedMember,default,CMP_EQUAL,,,equal
 BitsSelectedMember,testflags,CMP_EQUAL,,,equal
-BitsSelectedPrimaryGenvar,default,CMP_NOTEQUAL,decompile:,,
-BitsSelectedPrimaryGenvar,testflags,CMP_NOTEQUAL,decompile:,,
+BitsSelectedPrimaryGenvar,default,CMP_EQUAL,,,equal
+BitsSelectedPrimaryGenvar,testflags,CMP_EQUAL,,,equal
 BitsStructMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
 BitsStructMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
 BitsTimeReal,default,CMP_EQUAL,,,equal

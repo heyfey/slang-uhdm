@@ -2762,6 +2762,50 @@ inline UHDM::typespec* listingArrayElem699(UHDM::typespec* a, const UHDM::BaseCl
         return nullptr;
     return el;
 }
+// § ovBitsSelectMemberUnvalued704 (ParamEmit.cpp sets it; TypeEmit.cpp's
+// elab miseval splice reads it): an overridden parameter whose actual is a
+// `$bits(x[i].m)` Surelog cannot value -> the actual's syntax and the scope
+// it resolves in (the instantiating parent's).
+struct OvBitsAct704 {
+    const slang::syntax::SyntaxNode* syn;
+    const slang::ast::Scope* scope;
+    UHDM::BaseClass* inst = nullptr;  // the overridden instance's object
+};
+inline std::map<const slang::ast::Symbol*, OvBitsAct704>& ovBitsAct704() {
+    static std::map<const slang::ast::Symbol*, OvBitsAct704> m;
+    return m;
+}
+// ...and the param_assign call of the instance emitted last, by parameter
+// name: instances that share one elaborated body share the parameter symbol,
+// and a reader takes the call of the instance being emitted.
+inline std::map<std::string, UHDM::BaseClass*>& ovBitsLast704() {
+    static std::map<std::string, UHDM::BaseClass*> m;
+    return m;
+}
+// ...and every hier_path such a `$bits` argument became (the param_assign's
+// and each reader's copy), with the instance it hangs under: the drain at the
+// end of exportDesign binds its vpiExpr to the root signal's object.
+inline std::vector<std::pair<UHDM::BaseClass*, UHDM::BaseClass*>>& ovBitsHier704() {
+    static std::vector<std::pair<UHDM::BaseClass*, UHDM::BaseClass*>> v;
+    return v;
+}
+// § ovBitsCallOfOwnInstance704v (v11u704): the param_assign call by
+// (instance object, parameter name), and the instance whose law parameter was
+// emitted last within the emitInstance being run (null on entry to each
+// emitInstance, restored on its exit).
+inline std::map<std::pair<UHDM::BaseClass*, std::string>, UHDM::BaseClass*>& ovBitsByInst704v() {
+    static std::map<std::pair<UHDM::BaseClass*, std::string>, UHDM::BaseClass*> m;
+    return m;
+}
+inline UHDM::BaseClass*& ovBitsCur704v() {
+    static UHDM::BaseClass* c = nullptr;
+    return c;
+}
+struct OvBitsCurGuard704v {
+    UHDM::BaseClass* saved;
+    OvBitsCurGuard704v() : saved(ovBitsCur704v()) { ovBitsCur704v() = nullptr; }
+    ~OvBitsCurGuard704v() { ovBitsCur704v() = saved; }
+};
 
 // ---- pass 700 ----
 // § genVecTypedefListed700 (ModuleEmit.cpp emitGenScopes fills and reads):

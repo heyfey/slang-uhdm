@@ -2229,8 +2229,8 @@ packed_struct_array_fifo,default,CMP_EQUAL,,,equal
 packed_struct_array_fifo,testflags,CMP_EQUAL,,,equal
 packed_struct_array_inner_range_slice,default,CMP_EQUAL,,,equal
 packed_struct_array_inner_range_slice,testflags,CMP_EQUAL,,,equal
-packed_struct_array_member_read,default,CMP_NOTEQUAL,decompile:,,
-packed_struct_array_member_read,testflags,CMP_NOTEQUAL,decompile:,,
+packed_struct_array_member_read,default,CMP_EQUAL,,,equal
+packed_struct_array_member_read,testflags,CMP_EQUAL,,,equal
 packed_struct_array_net_elem,default,CMP_EQUAL,,,equal
 packed_struct_array_net_elem,testflags,CMP_EQUAL,,,equal
 packed_struct_array_nonzero_lsb_elem_field,default,CMP_EQUAL,,,equal
@@ -2257,8 +2257,8 @@ param_array_wildcard,default,CMP_EQUAL,,,equal
 param_array_wildcard,testflags,CMP_EQUAL,,,equal
 param_bitselect_oob,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,
 param_bitselect_oob,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,
-param_default_pattern_packed_words,default,CMP_NOTEQUAL,decompile:,,
-param_default_pattern_packed_words,testflags,CMP_NOTEQUAL,decompile:,,
+param_default_pattern_packed_words,default,CMP_EQUAL,,,equal
+param_default_pattern_packed_words,testflags,CMP_EQUAL,,,equal
 param_dyn_elem_select,default,CMP_NOTEQUAL,decompile:,,
 param_dyn_elem_select,testflags,CMP_NOTEQUAL,decompile:,,
 param_expr_ternary_localparam,default,CMP_EQUAL,,,equal

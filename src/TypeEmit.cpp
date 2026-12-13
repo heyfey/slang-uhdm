@@ -10459,6 +10459,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         // unsubstituted name), and it is the elab reducer that
                         // does the splice.
                         bool misevalVarBound = false;
+                        bool ovOwnScope704 = false;
                         if (bsyn && !unitParamTs && elabInstanceTs &&
                             !elabMisevalParams.empty() &&
                             (declSymbol.kind == SymbolKind::Variable ||
@@ -10473,6 +10474,33 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     mbe.visit(makeVisitor(
                                         [&](auto& v,
                                             const NamedValueExpression& nv) {
+                                            // § ovBitsSelectMemberUnvalued704
+                                            // — a bound built under a STALE
+                                            // scope (an earlier instance's
+                                            // body) reads the parameter of
+                                            // the declaration's own instance
+                                            // when either is the law's
+                                            if (nv.symbol.kind ==
+                                                    SymbolKind::Parameter &&
+                                                declSymbol.getParentScope() &&
+                                                declSymbol.getParentScope() !=
+                                                    nv.symbol.getParentScope() &&
+                                                lawOn(704, "R11U704_OVBITSSELMEM_OFF")) {
+                                                auto* own704 =
+                                                    declSymbol.getParentScope()->find(
+                                                        nv.symbol.name);
+                                                if (own704 &&
+                                                    own704->kind == SymbolKind::Parameter &&
+                                                    (ovBitsAct704().count(own704) ||
+                                                     ovBitsAct704().count(&nv.symbol))) {
+                                                    if (ovBitsAct704().count(own704)) {
+                                                        misevalVarBound = true;
+                                                        ovOwnScope704 = true;
+                                                    }
+                                                    v.visitDefault(nv);
+                                                    return;
+                                                }
+                                            }
                                             if (nv.symbol.kind ==
                                                     SymbolKind::Parameter &&
                                                 !unitParamMap.count(&nv.symbol) &&
@@ -12518,8 +12546,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             auto* savedMSS7 = misevalSubstScope;
                             if (misevalVarBound)
                                 misevalSubstScope =
-                                    currentScope ? currentScope
-                                                 : declSymbol.getParentScope();
+                                    ovOwnScope704 ? declSymbol.getParentScope()
+                                    : currentScope ? currentScope
+                                                   : declSymbol.getParentScope();
                             auto* e0bcn = emitSyntaxExpr(*bsyn, r);
                             misevalSubstScope = savedMSS7;
                             unitXFileRoot = savedUXF7;
@@ -33657,6 +33686,195 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 // RAM_SIZE_WORDS level around it IS re-stamped at the use
                 // site — the same leaf/composite split § elabMisevalRefSubst
                 // proved with the golden's object ids.
+                // § ovBitsSelectMemberUnvalued704 — the reader's half: a bound
+                // naming a parameter whose override actual is the unvalued
+                // `$bits(x[i].m)` holds a copy of the param_assign's call (its
+                // select index the iteration's constant), at the use site's
+                // span and typed by the parameter's own declaration typespec
+                // (the elabMisevalSpliceDeclTs290 typing).
+                if (auto* msym704 = misevalSubstScope->lookupName(name);
+                    msym704 && msym704->kind == SymbolKind::Parameter &&
+                    lawOn(704, "R11U704_OVBITSSELMEM_OFF"))
+                    if (auto ait704 = ovBitsAct704().find(msym704);
+                        ait704 != ovBitsAct704().end() && ait704->second.syn) {
+                        // a copy of the param_assign's own call (its select
+                        // index already the iteration's constant)
+                        std::function<UHDM::any*(const UHDM::any*, UHDM::BaseClass*)> cl704 =
+                            [&](const UHDM::any* o, UHDM::BaseClass* par) -> UHDM::any* {
+                            if (!o)
+                                return nullptr;
+                            UHDM::any* r = nullptr;
+                            switch (o->UhdmType()) {
+                            case UHDM::uhdmconstant: {
+                                auto* src = (const UHDM::constant*)o;
+                                auto* c = s.MakeConstant();
+                                c->VpiValue(src->VpiValue());
+                                c->VpiDecompile(src->VpiDecompile());
+                                c->VpiSize(src->VpiSize());
+                                c->VpiConstType(src->VpiConstType());
+                                r = c;
+                                break;
+                            }
+                            case UHDM::uhdmref_obj: {
+                                auto* src = (const UHDM::ref_obj*)o;
+                                auto* c = s.MakeRef_obj();
+                                c->VpiName(src->VpiName());
+                                r = c;
+                                break;
+                            }
+                            case UHDM::uhdmbit_select: {
+                                auto* src = (const UHDM::bit_select*)o;
+                                auto* c = s.MakeBit_select();
+                                c->VpiName(src->VpiName());
+                                c->VpiFullName(src->VpiFullName());
+                                if (auto* ix = cl704(src->VpiIndex(), c))
+                                    c->VpiIndex((UHDM::expr*)ix);
+                                r = c;
+                                break;
+                            }
+                            case UHDM::uhdmhier_path: {
+                                auto* src = (const UHDM::hier_path*)o;
+                                auto* c = s.MakeHier_path();
+                                c->VpiName(src->VpiName());
+                                // no full name in golden: the
+                                // rangeHierPathNoFullName168 idiom (UHDM
+                                // would compute one through the range)
+                                c->VpiFullName(src->VpiName());
+                                if (auto* pe = src->Path_elems()) {
+                                    auto* v = s.MakeAnyVec();
+                                    for (auto* e : *pe) {
+                                        auto* ce = cl704(e, c);
+                                        if (!ce)
+                                            return nullptr;
+                                        v->push_back(ce);
+                                    }
+                                    c->Path_elems(v);
+                                }
+                                r = c;
+                                break;
+                            }
+                            case UHDM::uhdmsys_func_call: {
+                                auto* src = (const UHDM::sys_func_call*)o;
+                                auto* c = s.MakeSys_func_call();
+                                c->VpiName(src->VpiName());
+                                if (auto* as = src->Tf_call_args()) {
+                                    auto* v = s.MakeAnyVec();
+                                    for (auto* e : *as) {
+                                        auto* ce = cl704(e, c);
+                                        if (!ce)
+                                            return nullptr;
+                                        v->push_back(ce);
+                                    }
+                                    c->Tf_call_args(v);
+                                }
+                                r = c;
+                                break;
+                            }
+                            default:
+                                return nullptr;
+                            }
+                            r->VpiParent(par);
+                            r->VpiFile(o->VpiFile());
+                            r->VpiLineNo(o->VpiLineNo());
+                            r->VpiColumnNo(o->VpiColumnNo());
+                            r->VpiEndLineNo(o->VpiEndLineNo());
+                            r->VpiEndColumnNo(o->VpiEndColumnNo());
+                            return r;
+                        };
+                        UHDM::any* sub704 = nullptr;
+                        // § ovBitsCallOfOwnInstance704v (v11u704,
+                        // R11V704_OVBITSINST_OFF) — the call of the instance
+                        // being emitted, not the last one emitted under that
+                        // parameter name: a child's `$bits` override emitted
+                        // between its parent's param_assign and the parent's
+                        // later readers (a net's range) gave the parent the
+                        // child's call (golden: each instance its own)
+                        UHDM::BaseClass* own704v = nullptr;
+                        bool inst704v = fixOn(704, "R11V704_OVBITSINST_OFF");
+                        if (inst704v) {
+                            if (auto bi704v = ovBitsByInst704v().find(
+                                    {ovBitsCur704v(), std::string(name)});
+                                ovBitsCur704v() && bi704v != ovBitsByInst704v().end())
+                                own704v = bi704v->second;
+                            else
+                                lawTrace(704, "§ ovBitsCallOfOwnInstance704v",
+                                         "no own call " + std::string(name));
+                        }
+                        if (own704v)
+                            sub704 = cl704((const UHDM::any*)own704v, parent);
+                        else if (!inst704v)
+                            if (auto lit704 = ovBitsLast704().find(std::string(name));
+                                lit704 != ovBitsLast704().end())
+                                sub704 = cl704((const UHDM::any*)lit704->second, parent);
+                        if (sub704) {
+                            auto* se704 = (UHDM::expr*)sub704;
+                            setLoc(se704, syn.sourceRange());
+                            UHDM::typespec* its704 = nullptr;
+                            if (auto* psc704 = msym704->getParentScope();
+                                psc704 && psc704->asSymbol().kind == SymbolKind::InstanceBody)
+                                if (auto dit704 = defMap.find(
+                                        &psc704->asSymbol().as<InstanceBodySymbol>().getDefinition());
+                                    dit704 != defMap.end())
+                                {
+                                    if (auto pit704 = dit704->second.paramTs.find(msym704);
+                                        pit704 != dit704->second.paramTs.end())
+                                        its704 = pit704->second;
+                                    // the definition's table holds the first
+                                    // instance's symbol: the same declaration
+                                    // by name
+                                    for (auto& [ps704, pt704] : dit704->second.paramTs)
+                                        if (!its704 && ps704 && ps704->name == msym704->name &&
+                                            ps704->getParentScope() &&
+                                            ps704->getParentScope()->asSymbol().kind ==
+                                                SymbolKind::InstanceBody)
+                                            its704 = pt704;
+                                }
+                            if (its704) {
+                                auto* rt704 = s.MakeRef_typespec();
+                                rt704->VpiParent(se704);
+                                rt704->VpiFullName(syntaxRefPrefix);
+                                rt704->Actual_typespec(its704);
+                                se704->Typespec(rt704);
+                            }
+                            // the argument's member reference is named
+                            // through the reader's chain (golden
+                            // `work@top.u.in_i.data` under the net's range,
+                            // bare `data` under the port's), and its
+                            // hier_path binds the root signal at the end
+                            if (se704->UhdmType() == UHDM::uhdmsys_func_call)
+                                if (auto* ar704 = ((UHDM::sys_func_call*)se704)->Tf_call_args();
+                                    ar704 && !ar704->empty() &&
+                                    (*ar704)[0]->UhdmType() == UHDM::uhdmhier_path) {
+                                    auto* hp704 = (UHDM::hier_path*)(*ar704)[0];
+                                    // a select past the root is named by the
+                                    // path's name and its own (golden
+                                    // `q[1].a[0].a` under the port's range,
+                                    // `work@top.u.in_i.q[1].a[0].a` under
+                                    // the net's)
+                                    if (auto* pes704 = hp704->Path_elems())
+                                        for (size_t i704 = 1; i704 < pes704->size(); ++i704)
+                                            if ((*pes704)[i704]->UhdmType() == UHDM::uhdmbit_select) {
+                                                auto* b704 = (UHDM::bit_select*)(*pes704)[i704];
+                                                b704->VpiFullName(
+                                                    (syntaxRefPrefix.empty() ? std::string()
+                                                                             : syntaxRefPrefix + ".") +
+                                                    std::string(hp704->VpiName()) + "." +
+                                                    std::string(b704->VpiName()));
+                                            }
+                                    if (!syntaxRefPrefix.empty() && hp704->Path_elems())
+                                        for (auto* pe704 : *hp704->Path_elems())
+                                            if (pe704->UhdmType() == UHDM::uhdmref_obj)
+                                                ((UHDM::ref_obj*)pe704)->VpiFullName(
+                                                    syntaxRefPrefix + "." +
+                                                    std::string(((UHDM::ref_obj*)pe704)->VpiName()));
+                                    ovBitsHier704().push_back(
+                                        {hp704, own704v ? ovBitsCur704v() : ait704->second.inst});
+                                }
+                            lawTrace(704, "§ ovBitsSelectMemberUnvalued704",
+                                     "splice " + std::string(name));
+                            return sub704;
+                        }
+                    }
                 if (auto* msym8 = misevalSubstScope->lookupName(name);
                     msym8 && msym8->kind == SymbolKind::Parameter)
                     if (auto oit8 = elabOvMisevalRhs.find(msym8);

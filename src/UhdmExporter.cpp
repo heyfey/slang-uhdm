@@ -37794,6 +37794,58 @@ UHDM::design* UhdmExporter::exportDesign() {
             cp693->VpiEndColumnNo(src693->VpiEndColumnNo());
             cp693->VpiFile(src693->VpiFile());
         }
+    // § ovBitsSelectMemberUnvalued704 — the unvalued `$bits(x[i].m)`
+    // override's hier_paths (the param_assign's and each reader's copy) carry
+    // vpiExpr: the root signal's object, the one Surelog's hier-path decode
+    // found while it tried to value the override (golden `vpiExpr:
+    // packed_array_net work@top.v` on every copy; a `$bits` in a continuous
+    // assignment has none).  The root is looked up by name from the
+    // overridden instance's parent outwards (a generate scope, then the
+    // module).
+    if (lawOn(704, "R11U704_OVBITSSELMEM_OFF"))
+        for (auto& [h704, inst704] : ovBitsHier704()) {
+            auto* hp704 = (UHDM::hier_path*)h704;
+            if (!hp704 || hp704->Root_value() || !hp704->Path_elems() ||
+                hp704->Path_elems()->empty() || !inst704)
+                continue;
+            std::string root704(((UHDM::any*)(*hp704->Path_elems())[0])->VpiName());
+            UHDM::any* found704 = nullptr;
+            for (auto* sc704 = (UHDM::any*)inst704->VpiParent(); sc704 && !found704;
+                 sc704 = (UHDM::any*)sc704->VpiParent()) {
+                auto look704 = [&](auto* vec) {
+                    if (vec)
+                        for (auto* o : *vec)
+                            if (!found704 && o && o->VpiName() == root704)
+                                found704 = o;
+                };
+                // § ovBitsRootArrayNet704v (v11u704, R11V704_OVBITSARRNET_OFF):
+                // an UNPACKED root is an array_net (golden `vpiExpr:
+                // array_net work@top.uv`), listed apart from the nets
+                bool arr704v = fixOn(704, "R11V704_OVBITSARRNET_OFF");
+                if (sc704->UhdmType() == UHDM::uhdmmodule_inst) {
+                    look704(((UHDM::module_inst*)sc704)->Nets());
+                    look704(((UHDM::module_inst*)sc704)->Variables());
+                    if (arr704v)
+                        look704(((UHDM::module_inst*)sc704)->Array_nets());
+                }
+                else if (sc704->UhdmType() == UHDM::uhdmgen_scope) {
+                    look704(((UHDM::gen_scope*)sc704)->Nets());
+                    look704(((UHDM::gen_scope*)sc704)->Variables());
+                    if (arr704v)
+                        look704(((UHDM::gen_scope*)sc704)->Array_nets());
+                }
+                else if (sc704->UhdmType() == UHDM::uhdminterface_inst) {
+                    look704(((UHDM::interface_inst*)sc704)->Nets());
+                    look704(((UHDM::interface_inst*)sc704)->Variables());
+                }
+                else if (sc704->UhdmType() != UHDM::uhdmgen_scope_array)
+                    break;
+            }
+            if (found704) {
+                hp704->Root_value(found704);
+                lawTrace(704, "§ ovBitsSelectMemberUnvalued704", "root " + root704);
+            }
+        }
     // § pkgArrTdElemClone209 — last, before the elaborator (law and decode
     // at the function).
     pkgArrTdElemClone209(s, d);
