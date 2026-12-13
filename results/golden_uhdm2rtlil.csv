@@ -2259,8 +2259,8 @@ param_bitselect_oob,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitse
 param_bitselect_oob,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,
 param_default_pattern_packed_words,default,CMP_EQUAL,,,equal
 param_default_pattern_packed_words,testflags,CMP_EQUAL,,,equal
-param_dyn_elem_select,default,CMP_NOTEQUAL,decompile:,,
-param_dyn_elem_select,testflags,CMP_NOTEQUAL,decompile:,,
+param_dyn_elem_select,default,CMP_EQUAL,,,equal
+param_dyn_elem_select,testflags,CMP_EQUAL,,,equal
 param_expr_ternary_localparam,default,CMP_EQUAL,,,equal
 param_expr_ternary_localparam,testflags,CMP_EQUAL,,,equal
 param_fill_default_paramod,default,CMP_EQUAL,,,equal

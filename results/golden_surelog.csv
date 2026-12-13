@@ -1185,8 +1185,8 @@ PackedArrayTypespec,default,CMP_EQUAL,,,equal
 PackedArrayTypespec,testflags,CMP_EQUAL,,,equal
 PackedEnum,default,CMP_EQUAL,,,equal
 PackedEnum,testflags,CMP_EQUAL,,,equal
-PackedEnumArrayPattern,default,CMP_NOTEQUAL,decompile:,,
-PackedEnumArrayPattern,testflags,CMP_NOTEQUAL,decompile:,,
+PackedEnumArrayPattern,default,CMP_EQUAL,,,equal
+PackedEnumArrayPattern,testflags,CMP_EQUAL,,,equal
 PackedEnumPort,default,CMP_EQUAL,,,equal
 PackedEnumPort,testflags,CMP_EQUAL,,,equal
 PackedEnumVar,default,CMP_EQUAL,,,equal

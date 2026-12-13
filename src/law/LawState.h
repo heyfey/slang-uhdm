@@ -2948,4 +2948,14 @@ inline std::map<const UHDM::any*, UHDM::expr*>& leftCopy714() {
     return v;
 }
 
+// ---- pass 716 ----
+// § enumArrParamClone716 (ParamEmit.cpp makeParamTs): the deep clones of an
+// enum-array package typedef listing that type an elaborated parameter;
+// § enumArrPatBin716 reads them at the parameter's drain (clone -> the
+// listing it copies, which the folded value's reference binds).
+inline std::map<const void*, UHDM::typespec*>& enumArrParamClone716() {
+    static std::map<const void*, UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

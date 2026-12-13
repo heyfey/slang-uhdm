@@ -1129,7 +1129,7 @@ param_2d_unpacked_default_map,STATUS_DIFF,OK,NO_GATES,5,0,,
 param_array_wildcard,IDENTICAL,OK,OK,1,1,,
 param_bitselect_oob,SLANG_REJECT,,,,,,
 param_default_pattern_packed_words,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-param_dyn_elem_select,EQUIVALENT,OK,OK,66,66,nohier il synth,✅ Formal equivalence check PASSED for <work>/param_dyn_elem_select/equiv/param_dyn_elem_select
+param_dyn_elem_select,IDENTICAL,OK,OK,66,66,,
 param_expr_ternary_localparam,IDENTICAL,OK,OK,20,20,,
 param_fill_default_paramod,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_fill_literal_typaram_def,IDENTICAL,OK,OK,2,2,,

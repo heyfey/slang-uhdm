@@ -48876,6 +48876,92 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                         ps.getParentScope()->asSymbol().kind != SymbolKind::Package &&
                         !ifaceHome111(ps) &&
                         sharedTd->VpiName().find("::") != std::string_view::npos) {
+                        // § enumArrParamClone716 (r11u716,
+                        // R11U716_ENUMARRCLONE_OFF; Surelog's elaborated
+                        // parameter binds clone_tree of the listing with
+                        // uniquifyTypespec, PackedEnumArrayPattern Def): the
+                        // copy is the packed_array listing itself, deep —
+                        // its alias's unnamed packed_array, both ranges, the
+                        // element enum and its base vector each copied —
+                        // and every reference inside is named by the
+                        // parameter: `<param>.<pkg>::<td>` on the arrays,
+                        // `<that>.<pkg>::<enum>` on an enum's base.
+                        // § tdArrElemAbstains716v (v11u716,
+                        // R11V716_TDELEM_OFF): an element that is itself a
+                        // NAMED packed-array typedef (`typedef row_t [0:2]
+                        // mat_t`, row_t = `e_t [1:0]`) is not this copy:
+                        // golden's clone renames the element `row_t` with
+                        // references `<param>.<pkg>::<td>.<pkg>::<elem>` and
+                        // keeps the value's pattern operation, where the
+                        // plain two-dimensional `e_t [0:2][1:0]` folds to
+                        // BIN (pair tools/probe/v11u716repro/cases/V
+                        // q03_td_elem_flat / tools/probe/v11u716repro/cases/V
+                        // q04_2d_flat): both laws abstain.
+                        auto tdElem716v = [&]() {
+                            auto* er = ((UHDM::packed_array_typespec*)sharedTd)->Elem_typespec();
+                            auto* et = er ? er->Actual_typespec() : nullptr;
+                            return et && et->UhdmType() == UHDM::uhdmpacked_array_typespec &&
+                                   !et->VpiName().empty() &&
+                                   fixOn(716, "R11V716_TDELEM_OFF");
+                        };
+                        if (lawOn(716, "R11U716_ENUMARRCLONE_OFF") &&
+                            sharedTd->UhdmType() == UHDM::uhdmpacked_array_typespec &&
+                            !tdElem716v()) {
+                            const std::string base716 =
+                                (syntaxRefPrefix.empty() ? "work@" + ps.getHierarchicalPath()
+                                                         : syntaxRefPrefix) +
+                                "." + std::string(sharedTd->VpiName());
+                            // One copy per parameter: the elaborated
+                            // parameter's typespec is asked for more than
+                            // once (A/a22 made two, the first unparented and
+                            // still bound): a later call takes the first.
+                            UHDM::typespec* q716 = nullptr;
+                            for (auto& [k716, l716] : enumArrParamClone716())
+                                if (l716 == sharedTd) {
+                                    auto* t716 = (UHDM::typespec*)k716;
+                                    if (t716->Typedef_alias() &&
+                                        t716->Typedef_alias()->VpiFullName() == base716)
+                                        q716 = t716;
+                                }
+                            if (q716) {
+                                f1ElabBare111()[q716] = cl;
+                                its = q716;
+                                lawTrace(716, "§ enumArrParamClone716 (again)", base716);
+                            }
+                            else {
+                            UHDM::ElaboratorContext ctx716(&s, false, /*muteErrors=*/true);
+                            q716 = (UHDM::typespec*)UHDM::clone_tree(sharedTd, &ctx716);
+                            if (q716 && q716 != sharedTd) {
+                                std::function<void(UHDM::typespec*, const std::string&, int)> nm716 =
+                                    [&](UHDM::typespec* t, const std::string& p, int d) {
+                                        if (!t || d > 8)
+                                            return;
+                                        auto ref = [&](UHDM::ref_typespec* r, const std::string& q) {
+                                            if (!r)
+                                                return;
+                                            r->VpiFullName(q);
+                                            nm716((UHDM::typespec*)r->Actual_typespec(), q, d + 1);
+                                        };
+                                        if (t->UhdmType() == UHDM::uhdmpacked_array_typespec) {
+                                            auto* pa = (UHDM::packed_array_typespec*)t;
+                                            ref(pa->Typedef_alias(), p);
+                                            ref(pa->Elem_typespec(), p);
+                                        }
+                                        else if (t->UhdmType() == UHDM::uhdmenum_typespec) {
+                                            auto* et = (UHDM::enum_typespec*)t;
+                                            ref(et->Base_typespec(), p + "." + std::string(et->VpiName()));
+                                        }
+                                    };
+                                nm716(q716, base716, 0);
+                                q716->VpiParent(nullptr);
+                                enumArrParamClone716()[q716] = sharedTd;
+                                f1ElabBare111()[q716] = cl;
+                                its = q716;
+                                lawTrace(716, "§ enumArrParamClone716", base716);
+                            }
+                            }
+                        }
+                        if (!enumArrParamClone716().count(its)) {
                         auto* q646 = s.MakeLogic_typespec();
                         q646->VpiName(std::string(sharedTd->VpiName()));
                         q646->VpiFile(sharedTd->VpiFile());
@@ -48886,6 +48972,7 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                         q646->Instance((UHDM::instance*)sharedTd->Instance());
                         f1ElabBare111()[q646] = cl;
                         its = q646;
+                        }
                     }
                     if (tgtSyn)
                         tr = tgtSyn->sourceRange(); auto f1r111 = packedRanges111(taSym); bool f1imp111 = pkgTdQualImpCopy111On() && ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::Package && syntaxRefPrefix.rfind("work@", 0) == 0; if (auto* q111 = (!eaT646 /* § pkgEnumArrayTdAgg646 */ && qualPkgVecTd111(ps) == &taSym && (f1imp111 || (!defViewParamTs && ps.getParentScope() && ps.getParentScope()->asSymbol().kind != SymbolKind::Package && !ifaceHome111(ps))) && sharedTd->VpiName().find("::") != std::string_view::npos) ? copyLogicTs111(s, sharedTd, (syntaxRefPrefix.empty() ? "work@" + ps.getHierarchicalPath() : syntaxRefPrefix) + "." + std::string(sharedTd->VpiName()), &f1r111) : nullptr) { f1ElabBare111()[q111] = cl; its = q111; if (f1imp111) q111->VpiName(std::string(taSym.name)); if (namedDimsSet284().count(sharedTd)) { if ((ps.getParentScope() && ps.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) || !lawOn(284, "R11U284_F3GENLOCAL_OFF")) f3Unloc284 = f3ParamCopyDeep284(s, q111); else lawTrace(284, "F3PARAMCOPY_ABSTAIN", "generate-local " + std::string(ps.name)); } }
@@ -51798,6 +51885,98 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
         }
         prt->Actual_typespec(its);
         elabParamOwnTs[ps] = its; if (auto fb111 = f1ElabBare111().find(its); fb111 != f1ElabBare111().end()) elabParamOwnTs[ps] = fb111->second;
+        // § enumArrPatBin716 (r11u716, R11U716_ENUMARRBIN_OFF; Surelog
+        // CompileHelper::expandPatternAssignment, the packed_array arm:
+        // a pattern over a packed array whose element is an ENUM folds to
+        // one BIN constant, vpiBinaryConst, `<size>'b<bits>`, typed by a
+        // reference to the DECLARED typespec, the package listing, not the
+        // parameter's clone: golden's walk under the value reaches the
+        // listing's unnamed element reference): the elaborated value of a
+        // parameter § enumArrParamClone716 typed is that constant, its
+        // reference named by the instance.
+        if (enumArrParamClone716().count(its) && up && lawOn(716, "R11U716_ENUMARRBIN_OFF"))
+            if (auto* in716 = ps->getInitializer()) {
+                auto& si716 = stripImplicitConv(*in716);
+                // Positional or keyed; a replication `'{3{X}}` is another
+                // operation (vpiMultiAssignmentPatternOp) Surelog keeps
+                // (A/a17 against a24).  A key golden lays down at the LRM's
+                // place is `default` or a plain decimal index: a type key
+                // (a25), a parameter (a26), a sized literal (a30) or an
+                // expression (a32) are skipped or misplaced by Surelog's
+                // fold, a value that is not the LRM's: abstain.  An
+                // overridden parameter's value is typed another way (a23).
+                bool pat716 =
+                    si716.kind == ExpressionKind::SimpleAssignmentPattern ||
+                    si716.kind == ExpressionKind::StructuredAssignmentPattern;
+                if (si716.kind == ExpressionKind::StructuredAssignmentPattern) {
+                    auto& sp716 = si716.as<StructuredAssignmentPatternExpression>();
+                    if (!sp716.typeSetters.empty() || !sp716.memberSetters.empty())
+                        pat716 = false;
+                    for (auto& is716 : sp716.indexSetters) {
+                        auto& ix716 = stripImplicitConv(*is716.index);
+                        if (ix716.kind != ExpressionKind::IntegerLiteral || !ix716.syntax ||
+                            ix716.syntax->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                            pat716 = false;
+                    }
+                }
+                // § nestedPatAbstains716v (v11u716, R11V716_NESTEDPAT_OFF): a
+                // value that is itself an assignment pattern inside the
+                // pattern (`'{default: '{default: X2}}` over `e_t
+                // [0:2][1:0]`): golden folds it to all zeros where the
+                // element pattern names X2 everywhere (slang agrees with
+                // golden; IEEE 1800-2017 10.9.1 does not decide the value of
+                // a pattern written as another pattern's default): the law
+                // abstains (residue tools/probe/v11u716repro/cases/V
+                // q02_2d_nested).
+                if (pat716 && fixOn(716, "R11V716_NESTEDPAT_OFF")) {
+                    // Read on the source: slang binds the inner pattern of a
+                    // default at the leaf type, not as a pattern expression.
+                    std::function<int(const syntax::SyntaxNode*)> pats716 =
+                        [&](const syntax::SyntaxNode* n) -> int {
+                        if (!n)
+                            return 0;
+                        int k = n->kind == syntax::SyntaxKind::AssignmentPatternExpression;
+                        for (size_t i = 0, c = n->getChildCount(); i < c; i++)
+                            k += pats716(n->childNode(i));
+                        return k;
+                    };
+                    if (pats716(in716->syntax) > 1)
+                        pat716 = false;
+                }
+                if (isOverriddenParam(*ps))
+                    pat716 = false;
+                auto* inst716 = up->VpiParent() ? dynamic_cast<UHDM::instance*>(up->VpiParent()) : nullptr;
+                UHDM::param_assign* pa716 = nullptr;
+                if (pat716 && inst716 && inst716->Param_assigns())
+                    for (auto* x : *inst716->Param_assigns())
+                        if (x->Lhs() == up) {
+                            pa716 = x;
+                            break;
+                        }
+                auto& cv716 = ps->getValue();
+                if (pa716 && pa716->Rhs() && pa716->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+                    cv716.isInteger() && !cv716.integer().hasUnknown() &&
+                    cv716.integer().getBitWidth() > 1) {
+                    auto* c716 = (UHDM::constant*)pa716->Rhs();
+                    const auto& v716 = cv716.integer();
+                    std::string bin716;
+                    for (int32_t b = (int32_t)v716.getBitWidth() - 1; b >= 0; --b)
+                        bin716.push_back(v716[b].value ? '1' : '0');
+                    c716->VpiValue("BIN:" + bin716);
+                    c716->VpiConstType(vpiBinaryConst);
+                    c716->VpiSize((int32_t)bin716.size());
+                    c716->VpiDecompile(std::to_string(bin716.size()) + "'b" + bin716);
+                    auto* rt716 = c716->Typespec();
+                    if (!rt716) {
+                        rt716 = s.MakeRef_typespec();
+                        rt716->VpiParent(c716);
+                        c716->Typespec(rt716);
+                    }
+                    rt716->VpiFullName(std::string(inst716->VpiFullName()));
+                    rt716->Actual_typespec(enumArrParamClone716()[its]);
+                    lawTrace(716, "§ enumArrPatBin716", std::string(ps->name) + " " + bin716);
+                }
+            }
         // Bind (and drop) any op ts refs parked by an elab pattern SUBSTITUTION
         // of THIS parameter. Dropping matters: a second instance of the same
         // module parks its own refs and must not be handed this instance's

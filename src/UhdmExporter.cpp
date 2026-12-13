@@ -2224,6 +2224,13 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                 // side's typespec (golden v11u703 K k22 / k19; the set is
                 // filled under R11V703_COPYKEEP_OFF's switch)
                 !pkgAggNetCopy703v().count(o) &&
+                // § cloneKeepsParent716v: an elaborated parameter's copy of
+                // § enumArrParamClone716 is no left side's typespec (golden
+                // keeps it at the parameter's reference when a continuous
+                // assignment writes a port of the typedef: pair
+                // tests/probe/v11u716repro/cases/V d07_port_out /
+                // d06_port_in, the listing unparented on one side only)
+                !(enumArrParamClone716().count(o) && fixOn(716, "R11V716_CLONEKEEPPARENT_OFF")) &&
                 // § patParamAggCopyClone695: a pattern copy's aggregate clone
                 // is no left side's typespec (a continuous assignment whose
                 // left side has the struct's typedef, the verifier's pair
