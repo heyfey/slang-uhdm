@@ -556,7 +556,7 @@ FileResolutionFunction,testflags,CMP_EQUAL,,,equal
 FileTypespec,default,SLANG_REJECT,third_party/Surelog/tests/FileTypespec/dut.sv:22:23: error: all members of a packed union must have the same width; 'btype_t' has width of 2,,
 FileTypespec,testflags,SLANG_REJECT,third_party/Surelog/tests/FileTypespec/dut.sv:22:23: error: all members of a packed union must have the same width; 'btype_t' has width of 2,,
 FilterProtectedMacroDef,default,CMP_EQUAL,,,equal
-FilterProtectedMacroDef,testflags,CMP_NOTEQUAL,decompile:,,
+FilterProtectedMacroDef,testflags,CMP_EQUAL,,,equal
 ForeachArray,default,CMP_EQUAL,,,equal
 ForeachArray,testflags,CMP_EQUAL,,,equal
 ForeachClass,default,SLANG_REJECT,third_party/Surelog/tests/ForeachClass/dut.sv:11:22: error: 'm_mems_by_offset' is a local member of 'uvm_reg_map',,

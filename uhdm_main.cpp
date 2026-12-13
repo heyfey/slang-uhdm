@@ -689,6 +689,25 @@ static int realMain(int argc, char** argv) {
                     if (depthV == 0)
                         return true;
                 }
+                // § fpRegionDefineDropped702 (r11u702) — Surelog v1.96 no
+                // longer executes a macro DEFINITION inside a filtered
+                // region: every macro-definition rule of its preprocessor
+                // listener and exitDefine_directive return early while the
+                // region is open (SV3_1aPpTreeShapeListener.cpp, the
+                // `m_filterProtectedRegions` guards), so a `define there,
+                // with or without arguments, one line or continued, is
+                // dropped with the region's text, as slang drops it: the
+                // two agree and the line no longer splits (golden grid
+                // tools/probe/r11u702repro/cases/F f01 f02 f04 f06 f07 f08
+                // against f05, the define outside the region; Surelog
+                // FilterProtectedMacroDef, testflags).  `undef,
+                // `undefineall and `include are still executed by Surelog
+                // and keep splitting (f03).  Switch
+                // R11U702_FPREGIONDEFINE_OFF.
+                else if (kw == "define" && slang_uhdm::lawOn(702, "R11U702_FPREGIONDEFINE_OFF")) {
+                    slang_uhdm::lawTrace(702, "§ fpRegionDefineDropped702", std::string(line));
+                    return false;
+                }
                 else
                     return true;  // define / undef / undefineall / include
             }

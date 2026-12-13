@@ -91431,6 +91431,34 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                 if (o->UhdmType() != UHDM::uhdmconstant || ((UHDM::constant*)o)->Typespec() ||
                     o->VpiParent() != op)
                     continue;
+                // § pkgMemberSelOpStructTs702 (r11u702) — the member typespec
+                // hierarchicalSelector binds is the one of the struct
+                // typespec the WALKED operation carries (UHDM
+                // templates/ExprEval.cpp:4180-4210, bMemberTs from the
+                // operation's own typespec), not the package's declaration:
+                // in an instance's import copy that is the instance's clone
+                // of the struct, whose member ranges are folded constants
+                // (golden genloop_inst_no_override_pkg_param_child: the
+                // ref's actual is the member typespec under the operation's
+                // struct `dump_t` copy, `[3:0][15:0]` folded, where the
+                // package's `[N_CLASSES-1:0]` is an operation).  Taken from
+                // our operation's struct typespec at the member's index; the
+                // range abstention below then reads that typespec.  Golden
+                // grid tools/probe/r11u702repro/cases/H h01 h02 h05 h06 h08
+                // (2-D member read through a select) against h04 h07; grid
+                // tools/probe/v11u624repro K k20 k21.  Switch
+                // R11U702_OPSTRUCTMEMBERTS_OFF.
+                const UHDM::typespec* mts = mt->second;
+                if (lawOn(702, "R11U702_OPSTRUCTMEMBERTS_OFF") && op->Typespec())
+                    if (auto* st = any_cast<const UHDM::struct_typespec*>(
+                            op->Typespec()->Actual_typespec());
+                        st && st->Members() && at < (int)st->Members()->size())
+                        if (auto* mr = (*st->Members())[at]->Typespec();
+                            mr && mr->Actual_typespec()) {
+                            mts = mr->Actual_typespec();
+                            lawTrace(702, "§ pkgMemberSelOpStructTs702",
+                                     scope + " " + pn + "#" + std::to_string(at));
+                        }
                 // § pkgMemberSelFoldedRangeOnly624v (v11u624,
                 // R11V624_PKGSELRANGE_OFF) — golden binds a member typespec
                 // whose ranges are folded constants; where ours still holds
@@ -91474,7 +91502,7 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                                     return true;
                         return el && el->Actual_typespec() != t && opRange(el->Actual_typespec());
                     };
-                    if (opRange(mt->second)) {
+                    if (opRange(mts)) {
                         lawTrace(624, "pkgMemberSelFoldedRangeOnly624v",
                                  "abstain " + scope + " " + pn + "#" + std::to_string(at));
                         continue;
@@ -91483,7 +91511,7 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiParent(o);
                 rt->VpiFullName(scope);
-                rt->Actual_typespec(const_cast<UHDM::typespec*>(mt->second));
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(mts));
                 ((UHDM::constant*)o)->Typespec(rt);
                 lawTrace(624, "§ pkgMemberSelReadOperandTs624", scope + " " + pn + "#" + std::to_string(at));
             }

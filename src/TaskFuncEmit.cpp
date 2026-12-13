@@ -11674,6 +11674,9 @@ struct Emu497 {
         // the body reads or writes a member of (filled on first use)
         std::set<const slang::ast::Symbol*> memb606v;
         bool memb606vDone = false;
+        // § evalFuncUnvaluedOpStops702: the formals whose actual reads a
+        // signal (a net, a variable, a port, or such a formal of the caller)
+        std::set<const slang::ast::Symbol*> sigArg702;
     };
     // § varSelWriteClobbers559 (r11u559, R11U559_VARSELCLOB_OFF) — A
     // SELECT-OF-SELECT WRITE OF A FUNCTION-LOCAL UNPACKED ARRAY REPLACES THE
@@ -12278,6 +12281,155 @@ struct Emu497 {
             nestedCalls(f, rhs, ae && !ae->isCompound() ? (const Expression*)ae : nullptr);
         if (f.invalid)
             return;
+        // § evalFuncUnvaluedOpStops702 (r11u702) — evalStmt reduces a
+        // store's right side with the run's own invalidValue flag
+        // (UHDM templates/ExprEval.cpp:8555-8563): most operator arms read
+        // their operands with get_value(invalidValue, ..) (bitwise, logical,
+        // comparison, shift, `-`, `*`, `/`, `%`, unary `~ ! - |`, `?:`'s
+        // condition), so an operand that reads a local or formal holding no
+        // value sets the flag and evalFunc runs nothing after the store: no
+        // later literal is stamped.  Binary `+` reads its operands with a
+        // flag of its own (:4838-4880), and a concatenation, a replication,
+        // a unary `+`, a bare name and a select do not set it, so the run
+        // goes on unless an operand below them is such an operation.  Golden
+        // grid tools/probe/r11u702repro/cases/R: stop r01 r03 r04 r06-r10
+        // r12 r13 r16-r26 r28 r30 r31 r32 r36; go on r02 r05 r11 r14 r15
+        // r27 r29 r33 r34 r35 (uhdm2rtlil ibex_pmp: `logic access_fail =
+        // mmwp | (priv_mode != PRIV_LVL_M) | ..` leaves `matched = 1'b0`
+        // bare).  A compound assignment and a read of a non-local name
+        // abstain, and so does a local the replay holds no value for (an
+        // unpacked array staged element by element, a select write: Surelog
+        // may hold its value, Surelog FuncLocalArrayElemFold, uhdm2rtlil
+        // func_local_array): only an unvalued FORMAL (the call's argument
+        // reads a signal: a net, a variable or a port of the instance) is
+        // read as one; an actual the replay cannot value but that reads no
+        // signal (a nested call over a parameter, `flip(flip(P))`:
+        // tests/probe/v11u546repro E e10) abstains.  Switch
+        // R11U702_UNVALUEDOPSTOP_OFF.
+        {
+            static const bool on702 = lawOn(702, "R11U702_UNVALUEDOPSTOP_OFF");
+            if (on702 && !(ae && ae->isCompound())) {
+                using BO = slang::ast::BinaryOperator;
+                using UO = slang::ast::UnaryOperator;
+                // § unvaluedOpPartSelValued702v (v11u702,
+                // R11V702_PSELVALUED_OFF) — a PART-select (`u[3:0]`,
+                // `u[0 +: 4]`) of an unvalued formal reads as a value under a
+                // stopping operator: golden goes on after `u[3:0] | 4'h0`,
+                // `u[7:4] == v[7:4]`, `~u[3:0]`, `u[3:0] - 4'h1`, `|u[3:0]`
+                // (tests/probe/v11u702repro/cases/P p01-p09) where a BIT-select
+                // or the bare name stops (p10 p11).  Wrapped in a
+                // concatenation or an explicit cast it stops again (p12 p13),
+                // and so does a conditional's condition (p14); `strict` reads
+                // those places.
+                static const bool psel702v = fixOn(702, "R11V702_PSELVALUED_OFF");
+                std::function<bool(const Expression&, bool)> unsetFormal702 =
+                    [&](const Expression& x, bool strict) -> bool {
+                    bool hit = false;
+                    x.visit(makeVisitor(
+                        [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                            if (nv.symbol.kind == SymbolKind::FormalArgument &&
+                                f.sigArg702.count(&nv.symbol) &&
+                                !f.ctx->findLocal(&nv.symbol.as<slang::ast::ValueSymbol>()))
+                                hit = true;
+                            v.visitDefault(nv);
+                        },
+                        [&](auto& v, const slang::ast::RangeSelectExpression& rs) {
+                            if (psel702v && !strict)
+                                return;
+                            v.visitDefault(rs);
+                        },
+                        [&](auto& v, const slang::ast::ConcatenationExpression& c) {
+                            if (psel702v && !strict) {
+                                hit = hit || unsetFormal702(c, true);
+                                return;
+                            }
+                            v.visitDefault(c);
+                        },
+                        [&](auto& v, const slang::ast::ConversionExpression& c) {
+                            if (psel702v && !strict && !c.isImplicit()) {
+                                hit = hit || unsetFormal702(c, true);
+                                return;
+                            }
+                            v.visitDefault(c);
+                        }));
+                    return hit;
+                };
+                // § unvaluedCastInsideDecAdd702v (v11u702,
+                // R11V702_CASTINSIDEDECADD_OFF) — three forms the law let go on
+                // stop in golden: a size or type cast of an unvalued formal
+                // (`8'(u)`, `W'(u)`, cases P p20 p21; a `signed'(u)` cast and
+                // `$signed(u)` go on, p23), `inside` over one (`u inside
+                // {8'd1}`, p24 against p25), and a binary `+` with a
+                // decimal-based literal operand (`u + 8'd1`, `u + 'd1`,
+                // `8'sd1 + u`: Surelog's add arm takes its signed path for a
+                // DEC constant and its double read sets invalidValue, UHDM
+                // templates/ExprEval.cpp:4838-4905; p26 against `u + 8'h1`
+                // p27 and `u + 1` p28).  A local holding a DEC value as the
+                // other operand (`u + k`, k = 8'd3) and a sum of part-selects
+                // under such a `+` stop in golden too and abstain here
+                // (tools/probe/v11u702repro/cases/R r01 r02).
+                static const bool cid702v = fixOn(702, "R11V702_CASTINSIDEDECADD_OFF");
+                auto decLit702 = [&](const Expression& e0) {
+                    auto& e = stripImplicitConv(e0);
+                    if (e.kind != ExpressionKind::IntegerLiteral || !e.syntax ||
+                        e.syntax->kind != slang::syntax::SyntaxKind::IntegerVectorExpression)
+                        return false;
+                    auto b = e.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>().base;
+                    return b && b.numericFlags().base() == slang::LiteralBase::Decimal;
+                };
+                std::function<bool(const Expression&)> stops702 =
+                    [&](const Expression& x0) -> bool {
+                    auto& x = stripImplicitConv(x0);
+                    switch (x.kind) {
+                    case ExpressionKind::BinaryOp: {
+                        auto& b = x.as<slang::ast::BinaryExpression>();
+                        if (b.op == BO::Add) {
+                            if (cid702v && ((decLit702(b.left()) && unsetFormal702(b.right(), false)) ||
+                                            (decLit702(b.right()) && unsetFormal702(b.left(), false))))
+                                return true;
+                            return stops702(b.left()) || stops702(b.right());
+                        }
+                        return unsetFormal702(x, false);
+                    }
+                    case ExpressionKind::UnaryOp: {
+                        auto& u = x.as<slang::ast::UnaryExpression>();
+                        if (u.op == UO::Plus)
+                            return stops702(u.operand());
+                        return unsetFormal702(x, false);
+                    }
+                    case ExpressionKind::ConditionalOp: {
+                        auto& c = x.as<slang::ast::ConditionalExpression>();
+                        return c.conditions.size() == 1 && !c.conditions[0].pattern &&
+                               unsetFormal702(*c.conditions[0].expr, true);
+                    }
+                    case ExpressionKind::Conversion: {
+                        auto& c = x.as<slang::ast::ConversionExpression>();
+                        return cid702v && !c.isImplicit() && c.syntax &&
+                               c.syntax->kind == slang::syntax::SyntaxKind::CastExpression &&
+                               unsetFormal702(c.operand(), false);
+                    }
+                    case ExpressionKind::Inside:
+                        return cid702v &&
+                               unsetFormal702(x.as<slang::ast::InsideExpression>().left(), false);
+                    case ExpressionKind::Concatenation:
+                        for (auto* o : x.as<slang::ast::ConcatenationExpression>().operands())
+                            if (stops702(*o))
+                                return true;
+                        return false;
+                    case ExpressionKind::Replication:
+                        return stops702(x.as<slang::ast::ReplicationExpression>().concat());
+                    default:
+                        return false;
+                    }
+                };
+                if (stops702(tarm537 ? *tarm537 : rhs)) {
+                    lawTrace(702, "§ evalFuncUnvaluedOpStops702",
+                             lhsSym ? std::string(lhsSym->name) : std::string("<ret>"));
+                    f.invalid = true;
+                    return;
+                }
+            }
+        }
         // § evalFuncPatElemTs537: the pattern a fixed-size unpacked local now holds
         if (lhsSym && patElemOn537()) {
             auto& sr = stripImplicitConv(rhs);
@@ -13241,6 +13393,29 @@ struct Emu497 {
                 f.shadow.insert(fa->name);
             for (auto& kv : outer->own)
                 f.shadow.insert(kv.first->name);
+        }
+        // § evalFuncUnvaluedOpStops702: a formal is unvalued for Surelog
+        // only when its actual reads a signal; an actual our replay merely
+        // cannot value (a nested call, `flip(flip(P))`) Surelog may value
+        for (size_t i = 0; i < formals.size() && i < args.size(); i++) {
+            if (vals.size() > i && vals[i])
+                continue;
+            bool sig = false;
+            args[i]->visit(makeVisitor(
+                [&](auto& v, const slang::ast::NamedValueExpression& nv) {
+                    auto k = nv.symbol.kind;
+                    if (k == SymbolKind::Net || k == SymbolKind::Port ||
+                        (k == SymbolKind::Variable && !isLocalOf(nv.symbol, sub) &&
+                         !(outer && isLocalOf(nv.symbol, *outer->sub))))
+                        sig = true;
+                    else if (outer && k == SymbolKind::FormalArgument &&
+                             outer->sigArg702.count(&nv.symbol))
+                        sig = true;
+                    v.visitDefault(nv);
+                },
+                [&](auto&, const slang::ast::HierarchicalValueExpression&) { sig = true; }));
+            if (sig)
+                f.sigArg702.insert(formals[i]);
         }
         // a valued actual is bound to its formal (and carries the formal's
         // type: evalFunc's "set args" loop, ExprEval.cpp:8464-8470)

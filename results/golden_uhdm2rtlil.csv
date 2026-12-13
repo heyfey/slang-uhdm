@@ -1191,8 +1191,8 @@ GenIfInside,default,CMP_EQUAL,,,equal
 GenIfInside,testflags,CMP_EQUAL,,,equal
 genloop_comb_unpacked_elem_slice_write,default,CMP_EQUAL,,,equal
 genloop_comb_unpacked_elem_slice_write,testflags,CMP_EQUAL,,,equal
-genloop_inst_no_override_pkg_param_child,default,CMP_NOTEQUAL,decompile:,,
-genloop_inst_no_override_pkg_param_child,testflags,CMP_NOTEQUAL,decompile:,,
+genloop_inst_no_override_pkg_param_child,default,CMP_EQUAL,,,equal
+genloop_inst_no_override_pkg_param_child,testflags,CMP_EQUAL,,,equal
 genloop_share_array_word_slice_writes,default,CMP_EQUAL,,,equal
 genloop_share_array_word_slice_writes,testflags,CMP_EQUAL,,,equal
 genloop_two_ff_halves_unpacked_elem,default,CMP_EQUAL,,,equal
@@ -1375,8 +1375,8 @@ ibex_multdiv_fast,default,CMP_EQUAL,,,equal
 ibex_multdiv_fast,testflags,CMP_EQUAL,,,equal
 ibex_multdiv_slow,default,CMP_EQUAL,,,equal
 ibex_multdiv_slow,testflags,CMP_EQUAL,,,equal
-ibex_pmp,default,CMP_NOTEQUAL,decompile:,,
-ibex_pmp,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_pmp,default,CMP_EQUAL,,,equal
+ibex_pmp,testflags,CMP_EQUAL,,,equal
 ibex_prefetch_buffer,default,CMP_EQUAL,,,equal
 ibex_prefetch_buffer,testflags,CMP_EQUAL,,,equal
 ibex_register_file_ff,default,CMP_EQUAL,,,equal

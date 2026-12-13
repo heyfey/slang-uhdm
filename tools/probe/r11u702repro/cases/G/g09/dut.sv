@@ -1,0 +1,16 @@
+package pk;
+  localparam int unsigned NC = 4;
+  typedef enum logic [2:0] {Idle = 3'b000, Run = 3'b001} st_e;
+  typedef struct packed {
+    logic [7:0]         a;
+    logic [NC-1:0][3:0] b;
+    st_e  [NC-1:0]      c;
+  } s_t;
+  parameter s_t D = '{a: '0, b: '0, c: {NC{Idle}}};
+endpackage
+module child import pk::*; (output logic [7:0] o);
+  assign o = 8'h1;
+endmodule
+module dut(output logic [7:0] o);
+  child u (.o(o));
+endmodule
