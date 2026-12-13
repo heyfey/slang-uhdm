@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4591. Cases in the gate: 53687, tied to one law 52426, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3896;
+Laws with a commit on this branch: 3899;
 laws with cases in the gate: 3442.
 
 ## 1. Laws
@@ -2262,7 +2262,7 @@ laws with cases in the gate: 3442.
 - cases in the evidence (tools/probe/): r11u428repro/cases/SC/sc09/dut.sv r11u428repro/cases/SC/sc10/dut.sv r11u428repro/cases/SC/sc11/dut.sv v11u428repro/cases/VS/vs17/dut.sv v11u428repro/cases/VS/vs18/dut.sv
 
 ### `caAsmMemberSliceFold`
-- commits: 3343dab6e
+- commits: 63549405c 3343dab6e
 - pass: - (verified by r11v16repro)
 - source: include/UhdmExporter.h(3) src/ModuleEmit.cpp(11) src/ParamEmit.cpp(1) src/UhdmExporter.cpp(3)
 - cases in the gate (tests/probe/): r11v16repro/v1 r11v16repro/v10 r11v16repro/v13 r11v16repro/v14 r11v16repro/v1b r11v16repro/v1c r11v16repro/v1d r11v16repro/v2 r11v16repro/v4 r11v16repro/v8
@@ -2443,7 +2443,7 @@ laws with cases in the gate: 3442.
 - also mentioned by: r11u579repro
 
 ### `caConstMemberFamily706v`
-- commits: none on this branch
+- commits: 63549405c
 - pass: - (verified by v11u706repro)
 - switches: R11V706_FAMILY_OFF R11V706_VARSELPARENT_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -2451,7 +2451,7 @@ laws with cases in the gate: 3442.
 - cases in the evidence (tools/probe/): v11u706repro/cases/V/c01_nest_mw_def/dut.sv? v11u706repro/cases/V/c02_nest_mw_ovcall/dut.sv? v11u706repro/cases/V/c03_nest_pat_def/dut.sv? v11u706repro/cases/V/c04_nest_whole_def/dut.sv? v11u706repro/cases/V/c13_nest_pat_ovcall/dut.sv? v11u706repro/cases/V/c14_nest_whole_ovcall/dut.sv? v11u706repro/cases/V/d05_nest_lohi/dut.sv? v11u706repro/cases/V/d06_nest_lhsshapes/dut.sv? v11u706repro/cases/V/d07_nest_genfor/dut.sv? v11u706repro/cases/V/d08_nest_localparam/dut.sv? v11u706repro/cases/V/d08b_nest_toppar/dut.sv? v11u706repro/cases/V/d09_flat_mid_genfor/dut.sv? v11u706repro/cases/V/d10_flat_kinds_sel/dut.sv? v11u706repro/cases/V/d11_flat_wide_sel/dut.sv? v11u706repro/cases/V/e01_z04_nomidread/dut.sv? v11u706repro/cases/V/e02_d09_midread/dut.sv? v11u706repro/cases/V/e03_d09_z04pkg/dut.sv? v11u706repro/cases/V/e04_enum_only/dut.sv? v11u706repro/cases/V/e05_int_only/dut.sv? v11u706repro/cases/V/e06_signed_only/dut.sv? v11u706repro/cases/V/e07_enum_cast/dut.sv? v11u706repro/cases/V/e08_enum_def_only/dut.sv? v11u706repro/cases/V/e09_cast_y/dut.sv? v11u706repro/cases/V/e10_binop_y/dut.sv? v11u706repro/cases/V/f_mw_bitsel/dut.sv? v11u706repro/cases/V/f_mw_concat/dut.sv? v11u706repro/cases/V/f_mw_member/dut.sv? v11u706repro/cases/V/f_mw_partsel/dut.sv? v11u706repro/cases/V/f_mw_plain/dut.sv? v11u706repro/cases/V/f_pf_concat/dut.sv? v11u706repro/cases/V/g01_gen_builder_sel/dut.sv? v11u706repro/cases/V/h01_mw_partsel/dut.sv? v11u706repro/cases/V/h02_mw_plain/dut.sv? v11u706repro/cases/V/h03_mw_concat_genfor/dut.sv? v11u706repro/cases/V/h04_nest_whole/dut.sv? v11u706repro/cases/V/h05_nest_pat/dut.sv? v11u706repro/cases/V/h06_mw_bitsel_ovr/dut.sv? v11u706repro/cases/V/k01_enum_const/dut.sv? v11u706repro/cases/V/k02_enum_cast/dut.sv? v11u706repro/cases/V/p01_pat_value/dut.sv? v11u706repro/cases/V/z01_call_default_override_pattern_nested/dut.sv? v11u706repro/cases/V/z02_pkg_local_gen_iface/dut.sv? v11u706repro/cases/V/z03_member_kinds_value_kinds/dut.sv? v11u706repro/cases/V/z04_chain_lhs_shapes/dut.sv? v11u706repro/landing/z01_call_default_override_pattern_nested/dut.sv? v11u706repro/landing/z02_pkg_local_gen_iface/dut.sv? v11u706repro/landing/z03_member_kinds_value_kinds/dut.sv? v11u706repro/landing/z04_chain_lhs_shapes/dut.sv?
 
 ### `caConstMemberVarSelParent706v`
-- commits: none on this branch
+- commits: 63549405c
 - pass: - (verified by v11u706repro)
 - switches: R11V706_FAMILY_OFF R11V706_VARSELPARENT_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -2459,7 +2459,7 @@ laws with cases in the gate: 3442.
 - cases in the evidence (tools/probe/): v11u706repro/cases/V/c01_nest_mw_def/dut.sv? v11u706repro/cases/V/c02_nest_mw_ovcall/dut.sv? v11u706repro/cases/V/c03_nest_pat_def/dut.sv? v11u706repro/cases/V/c04_nest_whole_def/dut.sv? v11u706repro/cases/V/c13_nest_pat_ovcall/dut.sv? v11u706repro/cases/V/c14_nest_whole_ovcall/dut.sv? v11u706repro/cases/V/d05_nest_lohi/dut.sv? v11u706repro/cases/V/d06_nest_lhsshapes/dut.sv? v11u706repro/cases/V/d07_nest_genfor/dut.sv? v11u706repro/cases/V/d08_nest_localparam/dut.sv? v11u706repro/cases/V/d08b_nest_toppar/dut.sv? v11u706repro/cases/V/d09_flat_mid_genfor/dut.sv? v11u706repro/cases/V/d10_flat_kinds_sel/dut.sv? v11u706repro/cases/V/d11_flat_wide_sel/dut.sv? v11u706repro/cases/V/e01_z04_nomidread/dut.sv? v11u706repro/cases/V/e02_d09_midread/dut.sv? v11u706repro/cases/V/e03_d09_z04pkg/dut.sv? v11u706repro/cases/V/e04_enum_only/dut.sv? v11u706repro/cases/V/e05_int_only/dut.sv? v11u706repro/cases/V/e06_signed_only/dut.sv? v11u706repro/cases/V/e07_enum_cast/dut.sv? v11u706repro/cases/V/e08_enum_def_only/dut.sv? v11u706repro/cases/V/e09_cast_y/dut.sv? v11u706repro/cases/V/e10_binop_y/dut.sv? v11u706repro/cases/V/f_mw_bitsel/dut.sv? v11u706repro/cases/V/f_mw_concat/dut.sv? v11u706repro/cases/V/f_mw_member/dut.sv? v11u706repro/cases/V/f_mw_partsel/dut.sv? v11u706repro/cases/V/f_mw_plain/dut.sv? v11u706repro/cases/V/f_pf_concat/dut.sv? v11u706repro/cases/V/g01_gen_builder_sel/dut.sv? v11u706repro/cases/V/h01_mw_partsel/dut.sv? v11u706repro/cases/V/h02_mw_plain/dut.sv? v11u706repro/cases/V/h03_mw_concat_genfor/dut.sv? v11u706repro/cases/V/h04_nest_whole/dut.sv? v11u706repro/cases/V/h05_nest_pat/dut.sv? v11u706repro/cases/V/h06_mw_bitsel_ovr/dut.sv? v11u706repro/cases/V/k01_enum_const/dut.sv? v11u706repro/cases/V/k02_enum_cast/dut.sv? v11u706repro/cases/V/p01_pat_value/dut.sv? v11u706repro/cases/V/z01_call_default_override_pattern_nested/dut.sv? v11u706repro/cases/V/z02_pkg_local_gen_iface/dut.sv? v11u706repro/cases/V/z03_member_kinds_value_kinds/dut.sv? v11u706repro/cases/V/z04_chain_lhs_shapes/dut.sv? v11u706repro/landing/z01_call_default_override_pattern_nested/dut.sv? v11u706repro/landing/z02_pkg_local_gen_iface/dut.sv? v11u706repro/landing/z03_member_kinds_value_kinds/dut.sv? v11u706repro/landing/z04_chain_lhs_shapes/dut.sv?
 
 ### `caConstStructMemberSlice706`
-- commits: none on this branch
+- commits: 63549405c
 - pass: r11u706repro (verified by v11u706repro)
 - source: src/ModuleEmit.cpp(7) src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): r11u706repro/cases/F/f02_pat_top r11u706repro/cases/F/f05_pat_inst r11u706repro/cases/F/f07_pat_always r11u706repro/cases/F/f11_fnopt_top r11u706repro/cases/F/f12_fnopt_nested r11u706repro/cases/F/f13_fnopt_always r11u706repro/cases/F/f14_fnopt_inst r11u706repro/cases/F/f15_fnopt_expr r11u706repro/cases/F/f16_fnopt_whole r11u706repro/cases/F/f17_direct_call r11u706repro/cases/F/f18_sel_lhs r11u706repro/cases/F/f19_narrow_lhs r11u706repro/cases/F/f21_gen r11u706repro/cases/F/f22_two_inst r11u706repro/cases/F/f25_bit_member r11u706repro/cases/F/f26_three_inst_gen r11u706repro/cases/F/f27_localparam r11u706repro/cases/F/f28_two_reads r11u706repro/cases/F/f29_literal_value r11u706repro/cases/F/f30_small_literal r11u706repro/cases/F/f33_wide_lhs r11u706repro/cases/F/f35_genif r11u706repro/cases/F/f36_enum_member r11u706repro/cases/F/f38_lit_inst_ovr v11u706repro/cases/V/f_pf_bitsel v11u706repro/cases/V/f_pf_member v11u706repro/cases/V/f_pf_partsel v11u706repro/cases/V/f_pf_plain v11u706repro/cases/V/j01_pf_varsel v11u706repro/cases/V/p02_op_rhs v11u706repro/cases/V/p03_wide_lhs
