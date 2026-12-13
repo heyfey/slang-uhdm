@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4609. Cases in the gate: 53945, tied to one law 52684, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3906;
+Laws with a commit on this branch: 3917;
 laws with cases in the gate: 3459.
 
 ## 1. Laws
@@ -3988,7 +3988,7 @@ laws with cases in the gate: 3459.
 - also mentioned by: r11u413repro
 
 ### `callRetDecLitInt709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_CADFLTUSE_OFF R11U709_RETDECINT_OFF R11V709_SHARECATS_OFF
 - source: src/ParamEmit.cpp(5) src/TaskFuncEmit.cpp(1)
@@ -3996,7 +3996,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): r11u709repro/cases/A/a03_shex/dut.sv? r11u709repro/cases/A/a06_ssdec/dut.sv? r11u709repro/cases/A/a12_sbin/dut.sv? r11u709repro/cases/A/c01_localparam/dut.sv? r11u709repro/cases/A/c02_contassign/dut.sv? r11u709repro/cases/A/d04_big/dut.sv? r11u709repro/cases/A/d07_local/dut.sv? r11u709repro/cases/A/d09_int_ret_neg/dut.sv? r11u709repro/cases/M/m03_caRule/dut.sv? r11u709repro/cases/M/m11_nodim/dut.sv? r11u709repro/cases/M/m14_bodyvar_rule/dut.sv? r11u709repro/cases/N/n01_ovr_caB/dut.sv? r11u709repro/cases/N/n02_ovr_noca/dut.sv? r11u709repro/cases/P/h8_iface_ovr/dut.sv? r11u709repro/cases/P/s01_ovr_struct/dut.sv? r11u709repro/cases/P/s02_ovr_vec/dut.sv? r11u709repro/cases/P/s05_ovr_both_inst/dut.sv? r11u709repro/cases/P/s06_ovr_union/dut.sv? r11u709repro/cases/R/r04_relay_caRule/dut.sv? r11u709repro/cases/R/r10_relay_two_gc/dut.sv? v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `callRetDecLitScalarBit709v`
-- commits: none on this branch
+- commits: e639d37be
 - pass: - (verified by v11u709repro)
 - switches: R11V709_BAREDECL_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/ParamEmit.cpp(1)
@@ -4004,7 +4004,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `callRetDecLitShareTs709v`
-- commits: none on this branch
+- commits: e639d37be
 - pass: - (verified by v11u709repro)
 - switches: R11V709_BAREDECL_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -35107,7 +35107,7 @@ laws with cases in the gate: 3459.
 - also mentioned by: r11u194verify r11u199verify
 
 ### `tpCaUnparentNeedsDefaultUse709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_ANONDFLTREFS_OFF R11U709_CADFLTUSE_OFF R11U709_RETDECINT_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(2)
@@ -35534,7 +35534,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): none
 
 ### `tpOvrAnonDfltBareDecl709v`
-- commits: none on this branch
+- commits: e639d37be
 - pass: - (verified by v11u709repro)
 - switches: R11V709_BAREDECL_OFF R11V709_NESTED_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(3)
@@ -35542,7 +35542,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `tpOvrAnonDfltMemberRefName709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_ANONDFLTREFS_OFF R11U709_CADFLTUSE_OFF R11U709_OVRDFLTPARENT_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(6)
@@ -35550,7 +35550,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): r11u709repro/cases/A/a03_shex/dut.sv? r11u709repro/cases/A/a06_ssdec/dut.sv? r11u709repro/cases/A/a12_sbin/dut.sv? r11u709repro/cases/A/c01_localparam/dut.sv? r11u709repro/cases/A/c02_contassign/dut.sv? r11u709repro/cases/A/d04_big/dut.sv? r11u709repro/cases/A/d07_local/dut.sv? r11u709repro/cases/A/d09_int_ret_neg/dut.sv? r11u709repro/cases/M/m03_caRule/dut.sv? r11u709repro/cases/M/m11_nodim/dut.sv? r11u709repro/cases/M/m14_bodyvar_rule/dut.sv? r11u709repro/cases/N/n01_ovr_caB/dut.sv? r11u709repro/cases/N/n02_ovr_noca/dut.sv? r11u709repro/cases/P/h8_iface_ovr/dut.sv? r11u709repro/cases/P/s01_ovr_struct/dut.sv? r11u709repro/cases/P/s02_ovr_vec/dut.sv? r11u709repro/cases/P/s05_ovr_both_inst/dut.sv? r11u709repro/cases/P/s06_ovr_union/dut.sv? r11u709repro/cases/R/r04_relay_caRule/dut.sv? r11u709repro/cases/R/r10_relay_two_gc/dut.sv? v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `tpOvrAnonDfltOuterOnly709v`
-- commits: none on this branch
+- commits: e639d37be
 - pass: - (verified by v11u709repro)
 - switches: R11V709_BAREDECL_OFF R11V709_NESTED_OFF R11V709_RELAYUNION_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(1)
@@ -35558,7 +35558,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `tpOvrDfltStructMemberParent709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_ANONDFLTREFS_OFF R11U709_OVRDFLTPARENT_OFF R11U709_RELAYREPARENT_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(3)
@@ -35734,7 +35734,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): r11u281repro/cases/TR/r06_typedef_override/dut.sv r11u281repro/cases/TR/r12_interface_port/dut.sv r11u281repro/cases/TR/r13_type_ref_ctl/dut.sv v11u281repro/cases/VR/vr02_named_same_then_ordered_diff/dut.sv v11u281repro/cases/VR/vr03_ordered_diff_then_named_same/dut.sv v11u281repro/cases/VR/vr04_pkg_typedef_same/dut.sv
 
 ### `tpRelayAnonDfltStructParent709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_RELAYREPARENT_OFF R11U709_RELAYSTRUCT_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/ParamEmit.cpp(5)
@@ -35759,7 +35759,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): r11u691repro/cases/HP/h01_dotted_portact_localparam/dut.sv? r11u691repro/cases/HP/h02_plain_portact_localparam/dut.sv? r11u691repro/cases/HP/h03_dotted_ca_localparam/dut.sv? r11u691repro/cases/LS/l14_decl_init/dut.sv? r11u691repro/cases/LS/l15_begin_local/dut.sv? r11u691repro/cases/RC/c11_bit_vector/dut.sv? r11u691repro/cases/RC/c12_second_hop/dut.sv? v11u691repro/cases/RO/o02_positional_second/dut.sv? v11u691repro/cases/RO/o03_positional_first/dut.sv? v11u691repro/cases/RO/o10_relay_in_genfor_positional_mix/dut.sv? v11u691repro/cases/RS/r01_struct_default/dut.sv? v11u691repro/cases/RS/r02_enum_default/dut.sv? v11u691repro/cases/SF/s01_case_arm_store/dut.sv? v11u691repro/cases/SF/s02_other_pkg_typedef/dut.sv? v11u691repro/cases/SF/s06_param_init_call/dut.sv? v11u691repro/cases/SF/s07_mod_fn_imported_td_two_inst/dut.sv? v11u691repro/cases/SF/s08_if_else_store_genfor/dut.sv? v11u691repro/landing/m01_first_instance_by_source_order/dut.sv? v11u691repro/landing/m02_definition_order_and_instance_array/dut.sv? v11u691repro/landing/m03_two_tops/dut.sv? v11u691repro/landing/m04_type_parameter_relays/dut.sv? v11u691repro/landing/m05_literals_stored_in_typedef_locals/dut.sv? v11u691repro/landing/m06_generate_before_direct_two_definitions/dut.sv? v11u691repro/landing/m07_two_tops_generate_top_first/dut.sv?
 
 ### `tpRelayDfltReparents709`
-- commits: none on this branch
+- commits: e639d37be
 - pass: r11u709repro (verified by v11u709repro)
 - switches: R11U709_OVRDFLTPARENT_OFF R11U709_RELAYREPARENT_OFF R11U709_RELAYSTRUCT_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(2)
@@ -35767,7 +35767,7 @@ laws with cases in the gate: 3459.
 - cases in the evidence (tools/probe/): r11u709repro/cases/A/a03_shex/dut.sv? r11u709repro/cases/A/a06_ssdec/dut.sv? r11u709repro/cases/A/a12_sbin/dut.sv? r11u709repro/cases/A/c01_localparam/dut.sv? r11u709repro/cases/A/c02_contassign/dut.sv? r11u709repro/cases/A/d04_big/dut.sv? r11u709repro/cases/A/d07_local/dut.sv? r11u709repro/cases/A/d09_int_ret_neg/dut.sv? r11u709repro/cases/M/m03_caRule/dut.sv? r11u709repro/cases/M/m11_nodim/dut.sv? r11u709repro/cases/M/m14_bodyvar_rule/dut.sv? r11u709repro/cases/N/n01_ovr_caB/dut.sv? r11u709repro/cases/N/n02_ovr_noca/dut.sv? r11u709repro/cases/P/h8_iface_ovr/dut.sv? r11u709repro/cases/P/s01_ovr_struct/dut.sv? r11u709repro/cases/P/s02_ovr_vec/dut.sv? r11u709repro/cases/P/s05_ovr_both_inst/dut.sv? r11u709repro/cases/P/s06_ovr_union/dut.sv? r11u709repro/cases/R/r04_relay_caRule/dut.sv? r11u709repro/cases/R/r10_relay_two_gc/dut.sv? v11u709repro/cases/B/b06_relay_union/dut.sv? v11u709repro/cases/B/b08_relay_bare_port/dut.sv? v11u709repro/cases/F/f01_byte_sdec/dut.sv? v11u709repro/cases/F/f11_override_by_call/dut.sv? v11u709repro/cases/F/f13_pkg_param/dut.sv? v11u709repro/cases/F/f14_genif_localparam/dut.sv? v11u709repro/cases/F/f15_genfor_genvar_arg/dut.sv? v11u709repro/cases/F/f17_class_static/dut.sv? v11u709repro/cases/F/f20_enum_param/dut.sv? v11u709repro/cases/F/f21_untyped_two_inst/dut.sv? v11u709repro/cases/F/f25_bit_scalar_int_param/dut.sv? v11u709repro/cases/F/f26_bit_scalar_inst/dut.sv? v11u709repro/cases/M/n01_function_return_literals/dut.sv? v11u709repro/cases/M/n02_anon_default_override_mix/dut.sv? v11u709repro/cases/M/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/cases/M/n04_pkg_nested_union_iface/dut.sv? v11u709repro/cases/M2/a03_union_all_ovr/dut.sv? v11u709repro/cases/M2/a05_ovr_unit_typedef/dut.sv? v11u709repro/cases/M2/a07_body_param/dut.sv? v11u709repro/cases/M2/a08_inst_array/dut.sv? v11u709repro/cases/M2/a13_ovr_by_param_vec/dut.sv? v11u709repro/cases/M2/a14_funcarg_use/dut.sv? v11u709repro/cases/M2/a15_always_var/dut.sv? v11u709repro/cases/M2/r04_relay_nested/dut.sv? v11u709repro/cases/M2/r06_relay_renamed/dut.sv? v11u709repro/cases/O/o2_localstruct/dut.sv? v11u709repro/cases/O/o3_vec/dut.sv? v11u709repro/cases/O/o5_unitstruct/dut.sv? v11u709repro/cases/O/o6_localvec/dut.sv? v11u709repro/cases/T/t10_ca_expr/dut.sv? v11u709repro/cases/T/t12_genfor_ca/dut.sv? v11u709repro/landing/n01_function_return_literals/dut.sv? v11u709repro/landing/n02_anon_default_override_mix/dut.sv? v11u709repro/landing/n03_relay_three_levels_two_instances/dut.sv? v11u709repro/landing/n04_pkg_nested_union_iface/dut.sv?
 
 ### `tpRelayDfltReparentsUnion709v`
-- commits: none on this branch
+- commits: e639d37be
 - pass: - (verified by v11u709repro)
 - switches: R11V709_NESTED_OFF R11V709_RELAYUNION_OFF R11V709_SCALARBIT_OFF R11V709_SHARECATS_OFF
 - source: src/TypeEmit.cpp(1)
