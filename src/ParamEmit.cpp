@@ -52957,6 +52957,87 @@ static void pkgStructAliasWrite657(Compilation& comp, UHDM::design* d) {
 // A port view is an interface_inst listed under an elaborated instance's
 // interfaces with param_assigns and no parameters (ModuleEmit drops a port
 // view's Parameters(); a home view keeps them).
+// § pvMemberReadPatTsNamed711 (r11u711; the law and its grid at ModuleEmit's
+// pvMemberReadPatTs711, which records the plain port views): design-final,
+// once every parameter typespec is bound, the view's struct parameter Rhs
+// operation takes a reference named by the view to the parameter's struct
+// typespec, and the constant a recorded member chain ends on takes one to its
+// member's typespec, each only when it has none.
+static void pvMemberReadPatTsDrain711(UHDM::Serializer& s) {
+    auto& recs = pvMemberRead711();
+    for (auto& rec : recs) {
+        auto* ii = rec.ii;
+        if (!ii || !ii->Param_assigns())
+            continue;
+        const std::string vfn(ii->VpiFullName());
+        auto named = [&](UHDM::any* parent, const UHDM::typespec* ts) {
+            auto* rt = s.MakeRef_typespec();
+            rt->VpiFullName(vfn);
+            rt->VpiParent(parent);
+            rt->Actual_typespec(const_cast<UHDM::typespec*>(ts));
+            return rt;
+        };
+        for (auto* pa : *ii->Param_assigns()) {
+            auto* l = pa ? pa->Lhs() : nullptr;
+            auto* r = pa ? pa->Rhs() : nullptr;
+            if (!l || l->UhdmType() != UHDM::uhdmparameter)
+                continue;
+            auto it = rec.reads.find(std::string(l->VpiName()));
+            if (it == rec.reads.end())
+                continue;
+            auto* lt = ((UHDM::parameter*)l)->Typespec();
+            auto* sts = lt ? lt->Actual_typespec() : nullptr;
+            if (!r || r->UhdmType() != UHDM::uhdmoperation ||
+                ((UHDM::operation*)r)->VpiOpType() != vpiAssignmentPatternOp || !sts ||
+                sts->UhdmType() != UHDM::uhdmstruct_typespec) {
+                lawTrace(711, "§ pvMemberReadPatTsNamed711",
+                         "abstain " + vfn + " " + std::string(l->VpiName()));
+                continue;
+            }
+            auto* op = (UHDM::operation*)r;
+            if (!op->Typespec()) {
+                op->Typespec(named(op, sts));
+                lawTrace(711, "§ pvMemberReadPatTsNamed711", vfn + " " + std::string(l->VpiName()));
+            }
+            for (auto& chain : it->second) {
+                UHDM::operation* cur = op;
+                const UHDM::typespec* cts = sts;
+                for (size_t k = 0; k < chain.size(); k++) {
+                    if (!cur || !cts || cts->UhdmType() != UHDM::uhdmstruct_typespec)
+                        break;
+                    auto* mems = ((const UHDM::struct_typespec*)cts)->Members();
+                    auto* ops = cur->Operands();
+                    if (!mems || !ops || mems->size() != ops->size())
+                        break;
+                    size_t i = 0;
+                    while (i < mems->size() && (*mems)[i]->VpiName() != chain[k])
+                        i++;
+                    if (i == mems->size())
+                        break;
+                    auto* mr = (*mems)[i]->Typespec();
+                    auto* mt = mr ? mr->Actual_typespec() : nullptr;
+                    auto* od = (*ops)[i];
+                    if (k + 1 == chain.size()) {
+                        if (mt && od && od->UhdmType() == UHDM::uhdmconstant &&
+                            !((UHDM::constant*)od)->Typespec()) {
+                            ((UHDM::constant*)od)->Typespec(named(od, mt));
+                            lawTrace(711, "§ pvMemberReadPatTsNamed711",
+                                     vfn + " leaf " + std::string(l->VpiName()) + "." + chain[k]);
+                        }
+                        break;
+                    }
+                    if (!od || od->UhdmType() != UHDM::uhdmoperation ||
+                        ((UHDM::operation*)od)->VpiOpType() != vpiAssignmentPatternOp)
+                        break;
+                    cur = (UHDM::operation*)od;
+                    cts = mt;
+                }
+            }
+        }
+    }
+    recs.clear();
+}
+
 static void ifPortViewPas419(UHDM::Serializer& s, UHDM::design* d) {
     static const bool onA = lawOn(419, "R11U419_PVINTFORM_OFF");
     static const bool onB = lawOn(419, "R11U419_PVLHSOWN_OFF");
@@ -54137,6 +54218,8 @@ void UhdmExporter::drainShareDefParamTs() {
     pkgStructAliasWrite657(comp, d);
     // § ifPortViewArithIntForm419 / § ifPortViewPaLhsOwn419 (r11u419).
     ifPortViewPas419(s, d);
+    // § pvMemberReadPatTsNamed711 (r11u711; law at pvMemberReadPatTsDrain711).
+    pvMemberReadPatTsDrain711(s);
     // § caseItemPkgFoldTsLate423 (law at EmitHelpers.h's CiLateTs423): stamp
     // the recorded case-item folds with the typespec of the first same-named
     // imported param_assign copy found walking up from the compiling

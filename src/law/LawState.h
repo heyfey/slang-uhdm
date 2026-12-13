@@ -2915,4 +2915,18 @@ inline std::set<std::string>& phOrphanDone708v() {
     return s;
 }
 
+// ---- pass 711 ----
+// § pvMemberReadPatTsNamed711 (ModuleEmit.cpp, the interface port-view site;
+// stamped design-final in ParamEmit.cpp after ifPortViewPas419): a plain
+// interface port view and, by parameter name, the member chains its
+// interface's parameter initializers read.
+struct PvMemberRead711 {
+    UHDM::interface_inst* ii = nullptr;
+    std::map<std::string, std::vector<std::vector<std::string>>> reads;
+};
+inline std::vector<PvMemberRead711>& pvMemberRead711() {
+    static std::vector<PvMemberRead711> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

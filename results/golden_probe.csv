@@ -4866,7 +4866,7 @@ r11u162verify/cases/cst/c04_cast_in_concat,EQUAL,,equal
 r11u162verify/cases/cst/c06_port_actual,EQUAL,,equal
 r11u162verify/cases/cst/c08_cast_of_expr,EQUAL,,equal
 r11u162verify/cases/cx/x01_pv_fold_and_nested_pat,EQUAL,,equal
-r11u162verify/cases/cx/x02_pv_fold_and_nested_pat_plain,NOT_EQUAL,decompile:,
+r11u162verify/cases/cx/x02_pv_fold_and_nested_pat_plain,EQUAL,,equal
 r11u162verify/cases/cx/x03_psel_conn_and_lv_chain,EQUAL,,equal
 r11u162verify/cases/cx/x04_psel_conn_struct_write,EQUAL,,equal
 r11u162verify/cases/cx/x05_elem_path_and_child_port,EQUAL,,equal
@@ -27779,6 +27779,13 @@ r11u710repro/cases/TA/g12,EQUAL,,equal
 r11u710repro/cases/TA/g_gf1,EQUAL,,equal
 r11u710repro/cases/TA/g_gf2,EQUAL,,equal
 r11u710repro/cases/TA/g_in2,EQUAL,,equal
+r11u711repro/cases/P/p01_row,EQUAL,,equal
+r11u711repro/cases/P/p02_two,EQUAL,,equal
+r11u711repro/cases/P/p05_portparam_read,EQUAL,,equal
+r11u711repro/cases/P/p11_sized,EQUAL,,equal
+r11u711repro/cases/P/p12_nested_gen_row,EQUAL,,equal
+r11u711repro/cases/P/p14_noread,EQUAL,,equal
+r11u711repro/cases/P/p16_three,EQUAL,,equal
 r11u71repro/grid/n3_ifacegrid,EQUAL,,equal
 r11u71repro/grid/n5_declkind,EQUAL,,equal
 r11u74repro/grid/b1_bindvis,EQUAL,,equal
@@ -53920,6 +53927,9 @@ v11u710repro/cases/V/v_or_bit,EQUAL,,equal
 v11u710repro/cases/V/v_or_bit_loop,EQUAL,,equal
 v11u710repro/cases/V/v_xor_bit,EQUAL,,equal
 v11u710repro/cases/V/v_xor_bit_desc,EQUAL,,equal
+v11u711repro/cases/V/v02_modport_on_conn,EQUAL,,equal
+v11u711repro/cases/V/v03_generic_port,EQUAL,,equal
+v11u711repro/cases/V/v05_header_read_two_views,EQUAL,,equal
 v11u93b107repro/brk/p01_multidecl,EQUAL,,equal
 v11u93b107repro/brk/p02_nested_member_dim,EQUAL,,equal
 v11u93b107repro/brk/p03_func_ret,EQUAL,,equal

@@ -23410,6 +23410,72 @@ UHDM::typespec* UhdmExporter::tpPkgBoundTs620(const TypeAliasType& ta) {
     return cp620(ts, 0);
 }
 
+// § pvMemberReadPatTsNamed711 (r11u711, R11U711_PVMEMBERREADTS_OFF) — A
+// PLAIN INTERFACE PORT VIEW TYPES THE PATTERN A PARAMETER INITIALIZER READS.
+// The view a port declared without a modport reaches (no modport on the
+// connection either: § portViewParamDefName130's definition copy) holds the
+// struct parameter's DEFAULT pattern as an operation.  When a parameter
+// initializer of the interface reads a member chain `P.a` / `P.a.b` of that
+// struct parameter, Surelog evaluates the read on the view's own Rhs
+// (UHDM ExprEval hierarchicalSelector, the walk § patNestedMemberReadInPlaceTs570
+// quotes): the outer operation takes a reference named by the view to P's
+// struct typespec, and the constant at the end of the chain takes a reference
+// named by the view to its member's typespec, each only when it has none (an
+// inner operation that already holds its unnamed reference keeps it).  Golden
+// grid tests/probe/r11u711repro/cases/P and tools/probe/r11u711repro/cases/P
+// (clauses in tools/probe/r11u711repro/CLAUSES): p01 / p14 (a localparam
+// reads `CFG.BUS.DAT`, or reads nothing: the view stays bare), g14 / g13 (the
+// read in a localparam's initializer, or in a variable's packed range: bare),
+// g12 / g15 (only the member read is typed: DAT, or W), q01 / q02 (a plain
+// port, or a modport port: the modport view of the default value keeps the
+// constant bare), p02 / p16 (two and three views, each its own name), p05 (a
+// header parameter's initializer reads), p12 (the row's nested generate).  A
+// modport view is another producer (p07: an override's constant is typed
+// there): it abstains.  The record is taken here, the stamp is design-final
+// (ParamEmit's pvMemberReadPatTsDrain711), once the parameter typespecs are
+// bound.
+static void pvMemberReadPatTs711(const InstanceSymbol& cinst, UHDM::interface_inst* ii) {
+    if (!ii)
+        return;
+    // P -> the member chains its interface's parameter initializers read
+    PvMemberRead711 rec;
+    rec.ii = ii;
+    for (auto& ps : cinst.body.membersOfType<ParameterSymbol>()) {
+        auto* init = ps.getInitializer();
+        if (!init)
+            continue;
+        init->visit(makeVisitor([&](auto& v, const MemberAccessExpression& ma) {
+            std::vector<std::string> chain;
+            const Expression* e = &ma;
+            while (true) {
+                auto& x = stripImplicitConv(*e);
+                if (x.kind != ExpressionKind::MemberAccess)
+                    break;
+                auto& mx = x.as<MemberAccessExpression>();
+                if (mx.member.kind != SymbolKind::Field) {
+                    chain.clear();
+                    break;
+                }
+                chain.insert(chain.begin(), std::string(mx.member.name));
+                e = &mx.value();
+            }
+            auto& b = stripImplicitConv(*e);
+            if (!chain.empty() && b.kind == ExpressionKind::NamedValue) {
+                auto& bs = b.as<NamedValueExpression>().symbol;
+                if (bs.kind == SymbolKind::Parameter && bs.getParentScope() == &cinst.body) {
+                    rec.reads[std::string(bs.name)].push_back(chain);
+                    return;
+                }
+            }
+            v.visitDefault(ma);
+        }));
+    }
+    lawTrace(711, "§ pvMemberReadPatTsNamed711",
+             "record " + std::string(ii->VpiFullName()) + " reads " + std::to_string(rec.reads.size()));
+    if (!rec.reads.empty())
+        pvMemberRead711().push_back(std::move(rec));
+}
+
 // § elabParamRebindFirstBySource691 — the first instance of each definition
 // declaration in source order, depth first (filled when a top is emitted).
 static std::map<const void*, const InstanceSymbol*>& firstInstBySrc691() {
@@ -29394,6 +29460,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     /*connModportFromConn=*/connMpFromConn9);
                 pvNestedSink678() = savedSink678;
                 genericPortNoMp574() = savedGen574;
+                // § pvMemberReadPatTsNamed711: the plain view's Rhs typed by
+                // the interface's own member reads (see the helper)
+                if (connMp9.empty() && lawOn(711, "R11U711_PVMEMBERREADTS_OFF"))
+                    pvMemberReadPatTs711(conn.first->as<InstanceSymbol>(), ii);
                 // § pvPlainChainAbstain701v (v11u701, R11V701_PVPLAINCHAIN_OFF;
                 // grid tools/probe/v11u701repro/cases/Q) — golden names the
                 // import copy's reference of EVERY package pattern parameter

@@ -691,8 +691,8 @@ GenForDec,default,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: 
 GenForDec,testflags,SLANG_REJECT,third_party/Surelog/tests/GenForDec/dut.sv:12:9: error: use of undeclared identifier 'i',,
 GenForIfaceLocalparamBound,default,CMP_EQUAL,,,equal
 GenForIfaceLocalparamBound,testflags,CMP_EQUAL,,,equal
-GenForIfaceLocalparamNestedGen,default,CMP_NOTEQUAL,decompile:,,
-GenForIfaceLocalparamNestedGen,testflags,CMP_NOTEQUAL,decompile:,,
+GenForIfaceLocalparamNestedGen,default,CMP_EQUAL,,,equal
+GenForIfaceLocalparamNestedGen,testflags,CMP_EQUAL,,,equal
 GenForStructParamBound,default,CMP_EQUAL,,,equal
 GenForStructParamBound,testflags,CMP_EQUAL,,,equal
 GenIf,default,SLANG_REJECT,third_party/Surelog/tests/GenIf/dut.sv:11:40: error: use of undeclared identifier 'b',,
