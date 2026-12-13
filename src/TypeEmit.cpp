@@ -25837,6 +25837,26 @@ struct AggBuildGuard699 {
 };
 }  // namespace
 
+// § tpMemberDimGenAbstains703v (v11u703, R11V703_GENMEM_OFF) — a struct or
+// union declared inside a GENERATE block keeps the base's member typing: golden
+// writes there an `unsupported_typespec (DT)` at the member, not the wrapper
+// over the default (tests/probe/v11u703repro/cases/M m01_named, a module-level
+// typedef: the wrapper, against tools/probe/v11u703repro/cases/M m07_genif and
+// m08_genfor, the same typedef in `if (1) begin : gb` / a generate-for: the
+// wrapper's range and element were objects golden does not hold).
+static bool aggInGenBlock703v(const slang::ast::Scope& sc) {
+    using namespace slang::ast;
+    for (const Scope* p = sc.asSymbol().getParentScope(); p; p = p->asSymbol().getParentScope()) {
+        auto k = p->asSymbol().kind;
+        if (k == SymbolKind::GenerateBlock)
+            return true;
+        if (k == SymbolKind::InstanceBody || k == SymbolKind::CompilationUnit ||
+            k == SymbolKind::Package || k == SymbolKind::Root)
+            return false;
+    }
+    return false;
+}
+
 UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, bool packed,
                                                    const std::string& aliasName,
                                                    const std::string& memberSep) {
@@ -26217,8 +26237,68 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                                          std::string(fm.name));
                         }
                     }
+        // § tpMemberDimWrapsDefault703 (r11u703, R11U703_TPMEMDIM_OFF) — A
+        // STRUCT / UNION MEMBER WRITTEN `T [d] f`, T A MODULE (OR INTERFACE)
+        // TYPE PARAMETER, IS THE WRAPPER OVER T'S DEFAULT OBJECT: the
+        // dimensioned twin of tpMemberBindsDefDefault524 (which abstains on
+        // written dimensions).  Surelog compiles the module's typedef once,
+        // against the component's own parameter list (CompileType.cpp
+        // compileTypespec, the `ranges` arm: the type_parameter's default
+        // typespec, then the wrap by its kind), so an overridden instance's
+        // member reads the default too: golden logic_typespec over a `logic`
+        // default with vpiElemTypespec `ref_typespec (r_t.f)` -> the default
+        // (tests/probe/r11u703repro/cases/P p01, p02 `.T(pk::s_t)`), a
+        // packed_array_typespec over a bit or aggregate default (p04, p07).
+        // Ours wrote the logic_typespec without its element (p01), a
+        // packed_array_typespec over the instance's struct (p02) or a
+        // bit_typespec (p04).  The wrapper is tpDimVecWraps510's; a default
+        // it does not wrap (an `int`, p05) abstains.
+        UHDM::typespec* tpWrap703 = nullptr;  // fresh: parented at the member below
+        if (!tpShared524 && fm.getDeclaredType() && memberTypeSyn &&
+            memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
+            memberTypeSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                syntax::SyntaxKind::IdentifierSelectName &&
+            fm.getDeclaredType()->getType().kind == SymbolKind::PackedArrayType &&
+            !(aggInGenBlock703v(structScope) && fixOn(703, "R11V703_GENMEM_OFF")) &&
+            lawOn(703, "R11U703_TPMEMDIM_OFF")) {
+            const Type* lf703 = &fm.getDeclaredType()->getType();
+            while (lf703->kind == SymbolKind::PackedArrayType)
+                lf703 = &lf703->as<PackedArrayType>().elementType;
+            if (lf703->kind == SymbolKind::TypeAlias)
+                if (auto* tp703 = typeParamOfAlias(lf703->as<TypeAliasType>()))
+                    if (auto* ps703 = tp703->getParentScope();
+                        ps703 && ps703->asSymbol().kind == SymbolKind::InstanceBody)
+                        if (auto d703 = typeParamDefaultTs.find(
+                                {(const void*)&ps703->asSymbol()
+                                     .as<InstanceBodySymbol>()
+                                     .getDefinition(),
+                                 std::string(tp703->name)});
+                            d703 != typeParamDefaultTs.end() && d703->second)
+                            if (auto* w703 = tpDimVecWrap510(fm, d703->second, false,
+                                                             "R11U703_TPMEMDIM_OFF", nullptr,
+                                                             memberTypeSyn)) {
+                                UHDM::ref_typespec* e703 = nullptr;
+                                if (w703->UhdmType() == UHDM::uhdmlogic_typespec)
+                                    e703 = ((UHDM::logic_typespec*)w703)->Elem_typespec();
+                                else if (w703->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                                    e703 = ((UHDM::packed_array_typespec*)w703)->Elem_typespec();
+                                // a named typedef's member names its element
+                                // ref `r_t.f` (golden p01); an anonymous
+                                // struct's stays unstored (its chain reads
+                                // `work@dut.bundle_t.arr`, r11u686 t01).
+                                if (e703 && !aliasName.empty())
+                                    e703->VpiFullName(aliasName + memberSep +
+                                                      std::string(fm.name));
+                                tpWrap703 = w703;
+                                lawTrace(703, "§ tpMemberDimWrapsDefault703",
+                                         std::string(tp703->name) + "." + std::string(fm.name));
+                            }
+        }
         if (tpShared524) {
             fts = tpShared524;
+        }
+        else if (tpWrap703) {
+            fts = tpWrap703;  // § tpMemberDimWrapsDefault703
         }
         else if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().getCanonicalType().kind ==
@@ -27911,8 +27991,68 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                          std::string(fm.name));
                         }
                     }
+        // § tpMemberDimWrapsDefault703 (r11u703, R11U703_TPMEMDIM_OFF) — A
+        // STRUCT / UNION MEMBER WRITTEN `T [d] f`, T A MODULE (OR INTERFACE)
+        // TYPE PARAMETER, IS THE WRAPPER OVER T'S DEFAULT OBJECT: the
+        // dimensioned twin of tpMemberBindsDefDefault524 (which abstains on
+        // written dimensions).  Surelog compiles the module's typedef once,
+        // against the component's own parameter list (CompileType.cpp
+        // compileTypespec, the `ranges` arm: the type_parameter's default
+        // typespec, then the wrap by its kind), so an overridden instance's
+        // member reads the default too: golden logic_typespec over a `logic`
+        // default with vpiElemTypespec `ref_typespec (r_t.f)` -> the default
+        // (tests/probe/r11u703repro/cases/P p01, p02 `.T(pk::s_t)`), a
+        // packed_array_typespec over a bit or aggregate default (p04, p07).
+        // Ours wrote the logic_typespec without its element (p01), a
+        // packed_array_typespec over the instance's struct (p02) or a
+        // bit_typespec (p04).  The wrapper is tpDimVecWraps510's; a default
+        // it does not wrap (an `int`, p05) abstains.
+        UHDM::typespec* tpWrap703 = nullptr;  // fresh: parented at the member below
+        if (!tpShared524 && fm.getDeclaredType() && memberTypeSyn &&
+            memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
+            memberTypeSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                syntax::SyntaxKind::IdentifierSelectName &&
+            fm.getDeclaredType()->getType().kind == SymbolKind::PackedArrayType &&
+            !(aggInGenBlock703v(unionScope) && fixOn(703, "R11V703_GENMEM_OFF")) &&
+            lawOn(703, "R11U703_TPMEMDIM_OFF")) {
+            const Type* lf703 = &fm.getDeclaredType()->getType();
+            while (lf703->kind == SymbolKind::PackedArrayType)
+                lf703 = &lf703->as<PackedArrayType>().elementType;
+            if (lf703->kind == SymbolKind::TypeAlias)
+                if (auto* tp703 = typeParamOfAlias(lf703->as<TypeAliasType>()))
+                    if (auto* ps703 = tp703->getParentScope();
+                        ps703 && ps703->asSymbol().kind == SymbolKind::InstanceBody)
+                        if (auto d703 = typeParamDefaultTs.find(
+                                {(const void*)&ps703->asSymbol()
+                                     .as<InstanceBodySymbol>()
+                                     .getDefinition(),
+                                 std::string(tp703->name)});
+                            d703 != typeParamDefaultTs.end() && d703->second)
+                            if (auto* w703 = tpDimVecWrap510(fm, d703->second, false,
+                                                             "R11U703_TPMEMDIM_OFF", nullptr,
+                                                             memberTypeSyn)) {
+                                UHDM::ref_typespec* e703 = nullptr;
+                                if (w703->UhdmType() == UHDM::uhdmlogic_typespec)
+                                    e703 = ((UHDM::logic_typespec*)w703)->Elem_typespec();
+                                else if (w703->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                                    e703 = ((UHDM::packed_array_typespec*)w703)->Elem_typespec();
+                                // a named typedef's member names its element
+                                // ref `r_t.f` (golden p01); an anonymous
+                                // struct's stays unstored (its chain reads
+                                // `work@dut.bundle_t.arr`, r11u686 t01).
+                                if (e703 && !aliasName.empty())
+                                    e703->VpiFullName(aliasName + memberSep +
+                                                      std::string(fm.name));
+                                tpWrap703 = w703;
+                                lawTrace(703, "§ tpMemberDimWrapsDefault703",
+                                         std::string(tp703->name) + "." + std::string(fm.name));
+                            }
+        }
         if (tpShared524) {
             fts = tpShared524;
+        }
+        else if (tpWrap703) {
+            fts = tpWrap703;  // § tpMemberDimWrapsDefault703
         }
         else if (fm.getDeclaredType() &&
             fm.getDeclaredType()->getType().getCanonicalType().kind ==

@@ -14531,7 +14531,18 @@ UHDM::typespec* pkgAggCopy647(UHDM::Serializer& s, const UHDM::typespec* src,
     cp->VpiParent(parent);
     std::vector<UHDM::any*> in;
     listInside637(cp, in);
+    // § pkgAggCopyNameByChain703 (r11u703, R11U703_COPYFN_OFF) — the copy
+    // stores no full name on its references: Surelog's clone is compiled
+    // fresh and leaves every ref_typespec name unstored, so UHDM computes it
+    // from the copy's own parent chain (BaseClass::ComputeFullName): golden
+    // `ref_typespec (work@dut.u.v.pk::s_t.a)` under a net's copy, `pk::s_t.a`
+    // under an unparented port copy; clone_tree copied the listing's stored
+    // `pk::pk::s_t::a` (case N n09, the renamed copy of pass 647, against
+    // n05, the listing a plain package variable binds).
+    const bool fn703 = lawOn(703, "R11U703_COPYFN_OFF");
     for (auto* o : in) {
+        if (fn703 && o->UhdmType() == UHDM::uhdmref_typespec)
+            ((UHDM::ref_typespec*)o)->VpiFullName("");
         switch (o->UhdmType()) {
             case UHDM::uhdmlogic_typespec: case UHDM::uhdmbit_typespec:
             case UHDM::uhdmint_typespec: case UHDM::uhdminteger_typespec:

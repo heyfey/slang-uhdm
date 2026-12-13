@@ -2219,6 +2219,11 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
                 // lc685 q05 keeps it at the cast's ref_typespec)
                 !(castSiteCopy685v().count(o) &&
                   fixOn(685, "R11V685_CASTSITECOPY_OFF")) &&
+                // § pkgAggCopyKeepsParent703v: a net's or an interface
+                // signal's own copy of a package struct is no other left
+                // side's typespec (golden v11u703 K k22 / k19; the set is
+                // filled under R11V703_COPYKEEP_OFF's switch)
+                !pkgAggNetCopy703v().count(o) &&
                 // § patParamAggCopyClone695: a pattern copy's aggregate clone
                 // is no left side's typespec (a continuous assignment whose
                 // left side has the struct's typedef, the verifier's pair

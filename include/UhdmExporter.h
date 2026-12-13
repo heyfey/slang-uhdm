@@ -2884,7 +2884,8 @@ private:
     /// With `into` (a bare logic_typespec), fills it instead of minting one.
     UHDM::typespec* tpDimVecWrap510(const slang::ast::Symbol& decl,
                                     UHDM::typespec* dflt, bool elab, const char* sw,
-                                    UHDM::typespec* into = nullptr);
+                                    UHDM::typespec* into = nullptr,
+                                    const slang::syntax::SyntaxNode* tsynOvr703 = nullptr);
     /// Unfolded range-bound expression built from syntax (function/typedef
     /// typespecs keep "SIZE-1" as an operation tree with name-only refs).
     UHDM::any* emitSyntaxExpr(const slang::syntax::SyntaxNode& syn, UHDM::BaseClass* parent);

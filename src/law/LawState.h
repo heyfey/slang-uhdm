@@ -2781,4 +2781,27 @@ inline std::vector<std::pair<UHDM::typespec*, UHDM::BaseClass*>>& genVecTdOwner7
     return v;
 }
 
+// ---------------------------------------------------------------- pass 703 (verifier)
+// § pkgAggCopyPerDecl703v (ModuleEmit.cpp) — the declaration (its type
+// syntax) of each net pkgAggNets647 lists, by full name: the nets of one
+// declaration share one copy.
+inline std::map<std::string, const void*>& pkgAggNetDecl703v() {
+    static std::map<std::string, const void*> m;
+    return m;
+}
+// § pkgAggCopyKeepsParent703v (UhdmExporter.cpp typedefParentModel134) —
+// the copies parented at a net or an interface signal: no other signal's
+// continuous assignment reaches them.
+inline std::set<const UHDM::BaseClass*>& pkgAggNetCopy703v() {
+    static std::set<const UHDM::BaseClass*> s;
+    return s;
+}
+// § pkgAggCopyPerDecl703v (ModuleEmit.cpp emitInterfaceInstance, the port
+// site) — the copy of one declaration, by its holder (the interface
+// instance object, or the instance symbol of a port) and its type syntax.
+inline std::map<std::pair<const void*, const void*>, UHDM::typespec*>& declCopy703v() {
+    static std::map<std::pair<const void*, const void*>, UHDM::typespec*> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

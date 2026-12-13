@@ -1014,7 +1014,8 @@ static bool tpDimWrapShape627v(const slang::ast::Symbol& decl, const UHDM::types
 // Golden grid tools/probe/r11u510repro/cases/B.  Switch R11U510_TPDIMWRAP_OFF.
 UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
                                               UHDM::typespec* dflt, bool elab,
-                                              const char* sw, UHDM::typespec* into) {
+                                              const char* sw, UHDM::typespec* into,
+                                              const slang::syntax::SyntaxNode* tsynOvr703) {
     using namespace slang::ast;
     if (!dflt || !lawOn(510, sw))
         return nullptr;
@@ -1040,7 +1041,9 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
     auto* dt = decl.getDeclaredType();
     if (!dt)
         return nullptr;
-    auto* tsyn = dt->getTypeSyntax();
+    // § tpMemberDimWrapsDefault703: a struct member's declared type has
+    // lost its syntax link; the caller hands the member's written type.
+    auto* tsyn = tsynOvr703 ? tsynOvr703 : dt->getTypeSyntax();
     if (!tsyn || tsyn->kind != slang::syntax::SyntaxKind::NamedType)
         return nullptr;
     const slang::syntax::NameSyntax* nm = tsyn->as<slang::syntax::NamedTypeSyntax>().name;
@@ -22926,7 +22929,24 @@ UHDM::typespec* pkgAggSiteCopy647(UHDM::Serializer& s, UHDM::typespec* b) {
                b->UhdmType() != UHDM::uhdmunion_typespec) ||
         b->Typedef_alias() || !b->Instance() ||
         b->Instance()->UhdmType() != UHDM::uhdmpackage ||
-        !pkgAggRenames647(b, 0) || !lawOn(647, "R11U647_PKGAGGCOPY_OFF"))
+        !lawOn(647, "R11U647_PKGAGGCOPY_OFF"))
+        return b;
+    // § tpPkgAggCopyEvery703 (r11u703, R11U703_PKGAGGALL_OFF) — the copy is
+    // golden's at every site of tpPkgAggCopyBare647's predicate, whether
+    // or not anything in it is renamed: Surelog's bindInstanceTypeParam
+    // (CompileType.cpp) clones the bound typespec at each declaration it
+    // compiles with the parameter's name, renamed or not.  A struct of
+    // plain `logic` members held no copy here (it shared the listing), and
+    // the -elabuhdm listener, which binds a member select `v.a` to the
+    // member of the NET's typespec (clone_tree.cpp hier_path::DeepClone),
+    // bound the listing's member: golden `ref_typespec
+    // (work@dut.u.v.pk::s_t.a)`, ours `pk::pk::s_t::a` (cases
+    // tests/probe/r11u703repro/cases/N n01 against n05, a package struct
+    // variable written without a type parameter).  Clauses:
+    // tools/probe/r11u703repro/CLAUSES.
+    if (!pkgAggRenames647(b, 0) && lawOn(703, "R11U703_PKGAGGALL_OFF"))
+        lawTrace(703, "§ tpPkgAggCopyEvery703", std::string(b->VpiName()));
+    else if (!pkgAggRenames647(b, 0))
         return b;
     auto* c = pkgAggCopy647(s, b, nullptr);
     if (!c)
@@ -25526,8 +25546,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         ts = b620;
                         // § tpPkgAggCopyBare647 — the net's own copy,
                         // minted when the net is listed (below).
-                        if (lawOn(647, "R11U647_PKGAGGCOPY_OFF"))
+                        if (lawOn(647, "R11U647_PKGAGGCOPY_OFF")) {
                             pkgAggNets647()[fullName] = !caWritesWhole647(body, *it.sym);
+                            // § pkgAggCopyPerDecl703v: the net's declaration
+                            // (its type syntax; a net with none is its own)
+                            const void* k703v = it.sym;
+                            if (auto* dt703v = it.sym->getDeclaredType();
+                                dt703v && dt703v->getTypeSyntax())
+                                k703v = dt703v->getTypeSyntax();
+                            pkgAggNetDecl703v()[fullName] = k703v;
+                        }
                     }
         // § tpDimWrapOnce627v (v11u627, R11V627_WRAPONCE_OFF) — a declaration
         // of § tpDimDeclIsVar627's predicate takes no typespec from here
@@ -28215,19 +28243,67 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
     // § tpPkgAggCopyBare647 — a net's copy is parented at the net, unless a
     // continuous assignment writes the net whole (PK pk17 `struct_net (i)`;
     // pk20 `o` written: unparented).
+    // § pkgAggCopyPerDecl703v (v11u703, R11V703_DECLSHARE_OFF) — THE NETS OF
+    // ONE DECLARATION SHARE ONE COPY, parented at the LAST of them, and
+    // unparented when a continuous assignment writes any of them whole:
+    // Surelog compiles the declaration's type once (one bindInstanceTypeParam
+    // clone for `T v, w;`) and every net it lists sets the clone's parent, so
+    // the last wins (golden tests/probe/v11u703repro/cases/K k01 `T v, w;`:
+    // one struct_typespec parented at `w`, `v.a` named
+    // `work@dut.u.w.pk::s_t.a`, against k03 `T v; T w;`, one copy each; k04
+    // three declarators, k05 `wire T v, w;`, k07 / k08 the last / the first
+    // written whole).  Ours copied per net.  § pkgAggCopyKeepsParent703v
+    // (R11V703_COPYKEEP_OFF): the copy is registered so another signal's
+    // whole assignment of the same package struct does not unparent it
+    // (typedefParentModel134 keys the package listing by kind, name and
+    // location, which the copy shares: golden k22, a top `pk::s_t s; assign
+    // s = ..;`, keeps `struct_net v`'s copy parented).
     if (!pkgAggNets647().empty()) {
+        const bool decl703v = lawFixOn(703, "R11V703_DECLSHARE_OFF");
+        const bool keep703v = lawFixOn(703, "R11V703_COPYKEEP_OFF");
+        std::map<const void*, bool> whole703v;  // declaration -> some net written whole
+        std::map<const void*, UHDM::typespec*> copy703v;
+        auto declOf703v = [&](const auto* n) -> const void* {
+            auto d = pkgAggNetDecl703v().find(std::string(n->VpiFullName()));
+            return d == pkgAggNetDecl703v().end() ? (const void*)n : d->second;
+        };
+        if (decl703v)
+            for (auto* n647 : *nets)
+                if (n647 && n647->UhdmType() == UHDM::uhdmstruct_net)
+                    if (auto e647 = pkgAggNets647().find(std::string(n647->VpiFullName()));
+                        e647 != pkgAggNets647().end() && !e647->second)
+                        whole703v[declOf703v(n647)] = true;
         for (auto* n647 : *nets)
             if (n647 && n647->UhdmType() == UHDM::uhdmstruct_net)
                 if (auto e647 = pkgAggNets647().find(std::string(n647->VpiFullName()));
                     e647 != pkgAggNets647().end())
                     if (auto* r647 = ((UHDM::struct_net*)n647)->Typespec())
-                        if (auto* a647 = (UHDM::typespec*)r647->Actual_typespec())
+                        if (auto* a647 = (UHDM::typespec*)r647->Actual_typespec()) {
+                            if (decl703v) {
+                                const void* k703v = declOf703v(n647);
+                                if (auto c = copy703v.find(k703v); c != copy703v.end()) {
+                                    lawTrace(703, "§ pkgAggCopyPerDecl703v",
+                                             std::string(n647->VpiFullName()));
+                                    r647->Actual_typespec(c->second);
+                                    if (!whole703v.count(k703v))
+                                        c->second->VpiParent(n647);
+                                    continue;
+                                }
+                            }
                             if (auto* c647 = pkgAggSiteCopy647(s, a647); c647 != a647) {
                                 r647->Actual_typespec(c647);
-                                if (e647->second)
+                                if (decl703v)
+                                    copy703v[declOf703v(n647)] = c647;
+                                if (e647->second &&
+                                    !(decl703v && whole703v.count(declOf703v(n647)))) {
                                     c647->VpiParent(n647);
+                                    if (keep703v)
+                                        pkgAggNetCopy703v().insert(c647);
+                                }
                             }
+                        }
         pkgAggNets647().clear();
+        pkgAggNetDecl703v().clear();
     }
     if (!nets->empty())
         m->Nets(nets);
@@ -33896,7 +33972,28 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                      !fixOn(620, "R11V620_PROGPORT_OFF")))
                     if (auto* b620 = tpPkgBoundTs620(*ta620)) {
                         lawTrace(620, "§ tpPortBindsPkgOvr620", prefix + "." + std::string(ps.name));
-                        pts = pkgAggSiteCopy647(s, b620);  // § tpPkgAggCopyBare647
+                        // § pkgAggCopyPerDecl703v (R11V703_DECLSHARE_OFF):
+                        // the ports of one port declaration (`input T pa,
+                        // pb`) share one copy (golden K k06: one unparented
+                        // port copy and one net copy at `pb`, against k12's
+                        // one port).
+                        std::pair<const void*, const void*> k703v{
+                            (const void*)&inst, (const void*)internal};
+                        if (auto* dt703v = internal->getDeclaredType();
+                            dt703v && dt703v->getTypeSyntax())
+                            k703v.second = dt703v->getTypeSyntax();
+                        const bool decl703v = lawFixOn(703, "R11V703_DECLSHARE_OFF");
+                        if (auto sh703v = declCopy703v().find(k703v);
+                            decl703v && sh703v != declCopy703v().end()) {
+                            lawTrace(703, "§ pkgAggCopyPerDecl703v port",
+                                     prefix + "." + std::string(ps.name));
+                            pts = sh703v->second;
+                        }
+                        else {
+                            pts = pkgAggSiteCopy647(s, b620);  // § tpPkgAggCopyBare647
+                            if (decl703v && pts != b620)
+                                declCopy703v()[k703v] = pts;
+                        }
                     }
                 auto tit = typeParamDefaultTs.find(
                     {(const void*)&inst.getDefinition(), std::string(tpp->name)});
@@ -54531,6 +54628,34 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                          ta541->second->UhdmType() == UHDM::uhdmbit_typespec) &&
                         lawOn(541, "R11U541_TPAGGOVRDEF_OFF")) {
                         lawTrace(541, "§ tpAggOvrDefPortDefault541", std::string(ps.name));
+                        vecDefault120 = true;
+                    }
+                }
+            // § tpAggDfltDimDefPort703 (r11u703, R11U703_AGGDFLTDIMPORT_OFF)
+            // — the same rule over an AGGREGATE default: the definition's
+            // `T [N-1:0] p`, T's default a struct, union or enum (or the
+            // logic stand-in of a written struct default whose members name
+            // other type parameters, the v11u510 AGGDFLT case), compiles
+            // against the default whatever the instance overrides, and is
+            // tpDimAggWraps627's packed_array_typespec over it with the
+            // ranges as written, also when a bound names a parameter the
+            // instance overrides: golden tests/probe/r11u703repro/cases/P
+            // p22 (`.N(2)`: packed_array_typespec 1:96-1:105, left bound the
+            // operation `N-1`), as p09 with literal bounds; the
+            // override-gated pending road wrote a logic_typespec resolved
+            // against the instance (uhdm2rtlil
+            // relayed_typeparam_dependent_default 67:10).
+            if (!vecDefault120 && modDef589 &&
+                lawOn(703, "R11U703_AGGDFLTDIMPORT_OFF"))
+                if (auto* tpa703 = tpAggregateLeafAlias41(*internal)) {
+                    auto ta703 = typeParamDefaultTs.find(
+                        {(const void*)&body.getDefinition(), std::string(tpa703->name)});
+                    // A NAMED default (`pk::s_t`, case p27) abstains: the
+                    // pending road already writes golden's wrapper there.
+                    if (ta703 != typeParamDefaultTs.end() && ta703->second &&
+                        ta703->second->VpiName().empty() &&
+                        rangeRefsOverriddenParam(*internal, nonTopDefP)) {
+                        lawTrace(703, "§ tpAggDfltDimDefPort703", std::string(ps.name));
                         vecDefault120 = true;
                     }
                 }
@@ -77982,8 +78107,48 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 if (auto* tp620 = portTypeParam(*it.sym))
                     if (auto* ta620 = tpPkgBound620(*tp620);
                         ta620 && lawOn(620, "R11U620_IFTP_OFF"))
-                        if ((ts = tpPkgBoundTs620(*ta620)))
+                        if ((ts = tpPkgBoundTs620(*ta620))) {
                             lawTrace(620, "§ ifaceTpBindsPkgOvr620", fullName);
+                            // § ifcTpNetOwnCopy703 (r11u703,
+                            // R11U703_IFCNETCOPY_OFF) — the interface's
+                            // signal holds its own copy, parented at the
+                            // net, as a module's does (tpPkgAggCopyBare647):
+                            // golden N n10 `struct_typespec (pk::s_t)`
+                            // parented at `struct_net (work@dut.i.v)`, and
+                            // `i.v.a` binds its member (`ref_typespec
+                            // (work@dut.i.v.pk::s_t.a)`); ours shared the
+                            // listing.  Unlike a module's net, the copy stays
+                            // parented when a continuous assignment writes
+                            // the signal whole (golden n17 against n10).
+                            if (lawOn(703, "R11U703_IFCNETCOPY_OFF")) {
+                                // § pkgAggCopyPerDecl703v (R11V703_DECLSHARE_OFF):
+                                // the signals of one declaration share one
+                                // copy, parented at the last (golden K k09
+                                // `T v, w;`: one copy at `w`).
+                                std::pair<const void*, const void*> k703v{
+                                    (const void*)iface, (const void*)it.sym};
+                                if (auto* dt703v = it.sym->getDeclaredType();
+                                    dt703v && dt703v->getTypeSyntax())
+                                    k703v.second = dt703v->getTypeSyntax();
+                                const bool decl703v = fixOn(703, "R11V703_DECLSHARE_OFF");
+                                auto sh703v = declCopy703v().find(k703v);
+                                if (decl703v && sh703v != declCopy703v().end()) {
+                                    lawTrace(703, "§ pkgAggCopyPerDecl703v", fullName);
+                                    sh703v->second->VpiParent(sn);
+                                    ts = sh703v->second;
+                                }
+                                else if (auto* c703 = pkgAggSiteCopy647(s, ts); c703 != ts) {
+                                    lawTrace(703, "§ ifcTpNetOwnCopy703", fullName);
+                                    c703->VpiParent(sn);
+                                    ts = c703;
+                                    if (decl703v)
+                                        declCopy703v()[k703v] = c703;
+                                    // § pkgAggCopyKeepsParent703v
+                                    if (fixOn(703, "R11V703_COPYKEEP_OFF"))
+                                        pkgAggNetCopy703v().insert(c703);
+                                }
+                            }
+                        }
             // § ifcTpNamedStructDefaultTs641 (r11u641, R11U641_TPDEFSTRUCT_OFF)
             // — the HOME view's struct_net written over a type parameter
             // whose DEFAULT is a named packed struct (`parameter type T =
