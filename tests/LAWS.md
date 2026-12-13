@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4646. Cases in the gate: 54175, tied to one law 52914, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3950;
+Laws with a commit on this branch: 3954;
 laws with cases in the gate: 3487.
 
 ## 1. Laws
@@ -905,7 +905,7 @@ laws with cases in the gate: 3487.
 - also mentioned by: r11u13repro r11u174repro r11u21repro r11u24repro r11u26repro r11u28repro r11u294repro r11u62repro
 
 ### `asmRefPkgHolderBits715v`
-- commits: none on this branch
+- commits: 9e4ab3313
 - pass: - (verified by v11u715repro)
 - switches: R11V715_PKGBITS_OFF
 - source: src/ParamEmit.cpp(3)
@@ -20575,7 +20575,7 @@ laws with cases in the gate: 3487.
 - cases in the evidence (tools/probe/): v11u451repro/cases/VL/vl01/dut.sv v11u451repro/cases/VL/vl12/dut.sv
 
 ### `leftoverCloneRefChainName715`
-- commits: none on this branch
+- commits: 9e4ab3313
 - pass: r11u715repro (verified by v11u715repro)
 - switches: R11U715_CLONEVALNAME_OFF R11U715_OVDEFASMREF_OFF R11V715_PKGBITS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24768,7 +24768,7 @@ laws with cases in the gate: 3487.
 - cases in the evidence (tools/probe/): v11u290repro/cases/VC/vc05_m03_one_port/f1.sv v11u290repro/cases/VC/vc05_m03_one_port/f_dp.sv v11u290repro/cases/VC/vc05_m03_one_port/f_tcm.sv v11u290repro/cases/VC/vc05_m03_one_port/f_top.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f1.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_dp.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_tcm.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_top.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f1.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_dp.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_tcm.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_top.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f1.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_dp.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_tcm.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_top.sv v11u290repro/cases/VC/vc11_sibling_other/f1.sv v11u290repro/cases/VC/vc11_sibling_other/f_dp.sv v11u290repro/cases/VC/vc11_sibling_other/f_tcm.sv v11u290repro/cases/VC/vc11_sibling_other/f_top.sv v11u290repro/cases/VC/vc14_sibling_bare/f1.sv v11u290repro/cases/VC/vc14_sibling_bare/f_dp.sv v11u290repro/cases/VC/vc14_sibling_bare/f_tcm.sv v11u290repro/cases/VC/vc14_sibling_bare/f_top.sv
 
 ### `ovDefAsmRefFold715`
-- commits: none on this branch
+- commits: 9e4ab3313
 - pass: r11u715repro (verified by v11u715repro)
 - switches: R11U715_CLONEVALNAME_OFF R11U715_OVDEFASMREF_OFF R11V715_PKGBITS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24776,7 +24776,7 @@ laws with cases in the gate: 3487.
 - cases in the evidence (tools/probe/): r11u715repro/cases/B/b03/dut.sv? r11u715repro/cases/B/b05/dut.sv? r11u715repro/cases/B/b06/dut.sv? r11u715repro/cases/C/c07/dut.sv? r11u715repro/cases/D/d02/dut.sv? r11u715repro/cases/D/d05/dut.sv? r11u715repro/cases/D/d06/dut.sv? r11u715repro/cases/D/d09/dut.sv? r11u715repro/cases/D/d10/dut.sv? r11u715repro/cases/E/e01/dut.sv? r11u715repro/cases/E/e02/dut.sv? r11u715repro/cases/E/e03/dut.sv? r11u715repro/cases/E/e04/dut.sv? r11u715repro/cases/E/e05/dut.sv? r11u715repro/cases/E/e06/dut.sv? r11u715repro/cases/F/f03/dut.sv? r11u715repro/cases/F/f04/dut.sv? r11u715repro/cases/F/f05/dut.sv? r11u715repro/cases/F/f06/dut.sv? r11u715repro/cases/F/f09/dut.sv? r11u715repro/cases/F/f10/dut.sv? r11u715repro/cases/F/f11/dut.sv? r11u715repro/cases/F/f12/dut.sv? v11u715repro/cases/K/k01/dut.sv? v11u715repro/cases/K/k02/dut.sv? v11u715repro/cases/K/k03/dut.sv? v11u715repro/cases/K/k04/dut.sv? v11u715repro/cases/K/k05/dut.sv? v11u715repro/cases/K/k05b/dut.sv? v11u715repro/cases/K/k06/dut.sv? v11u715repro/cases/K/k07/dut.sv? v11u715repro/cases/K/k07b/dut.sv? v11u715repro/cases/K/k08/dut.sv? v11u715repro/cases/K/k09/dut.sv? v11u715repro/cases/K/k11/dut.sv? v11u715repro/cases/K/k12/dut.sv? v11u715repro/cases/K/k13/dut.sv? v11u715repro/cases/K/k14/dut.sv? v11u715repro/cases/K/k15/dut.sv? v11u715repro/cases/K/k16/dut.sv? v11u715repro/cases/K/k17/dut.sv? v11u715repro/cases/K/k18/dut.sv? v11u715repro/cases/K/k19/dut.sv? v11u715repro/cases/K/k20/dut.sv? v11u715repro/cases/X/x01/dut.sv? v11u715repro/cases/X/x02/dut.sv? v11u715repro/cases/X/x03/dut.sv? v11u715repro/cases/X/x04/dut.sv? v11u715repro/cases/X/x05/dut.sv? v11u715repro/landing/j01_two_values_relay_three_levels/dut.sv? v11u715repro/landing/j02_override_forms/dut.sv? v11u715repro/landing/j03_two_params_generate_wide/dut.sv? v11u715repro/landing/j04_interface_localparam_reads/dut.sv?
 
 ### `ovDefUnsizedFillAbstains715v`
-- commits: none on this branch
+- commits: 9e4ab3313
 - pass: - (verified by v11u715repro)
 - switches: R11V715_FILLABSTAIN_OFF R11V715_PKGBITS_OFF
 - source: src/ParamEmit.cpp(2)
