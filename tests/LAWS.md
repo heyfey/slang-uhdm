@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4598. Cases in the gate: 53816, tied to one law 52555, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3899;
+Laws with a commit on this branch: 3906;
 laws with cases in the gate: 3449.
 
 ## 1. Laws
@@ -1425,7 +1425,7 @@ laws with cases in the gate: 3449.
 - also mentioned by: r10vbuvm31repro
 
 ### `binParamContShares710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -4817,7 +4817,7 @@ laws with cases in the gate: 3449.
 - cases in the evidence (tools/probe/): r11u622repro/cases/GP/p02/dut.sv? r11u622repro/cases/GP/p04/dut.sv? v11u622repro/cases/A/a05/dut.sv? v11u622repro/cases/A/a06/dut.sv? v11u622repro/cases/A/a06b/dut.sv? v11u622repro/cases/A/a09/dut.sv? v11u622repro/cases/A/a10/dut.sv? v11u622repro/cases/A/a12/dut.sv? v11u622repro/cases/A/a13/dut.sv? v11u622repro/cases/A/a18/dut.sv? v11u622repro/cases/A/a23/dut.sv? v11u622repro/cases/A/a24/dut.sv? v11u622repro/cases/A/a27/dut.sv? v11u622repro/cases/A/a30/dut.sv? v11u622repro/cases/A/a34/dut.sv? v11u622repro/cases/A/a35/dut.sv? v11u622repro/cases/B/b04/dut.sv? v11u622repro/cases/B/b05/dut.sv? v11u622repro/cases/B/b06/dut.sv? v11u622repro/cases/B/b07/dut.sv? v11u622repro/cases/B/b07b/dut.sv? v11u622repro/cases/B/b09/dut.sv? v11u622repro/cases/B/b09b/dut.sv? v11u622repro/cases/B/b09c/dut.sv? v11u622repro/cases/B/b10/dut.sv? v11u622repro/cases/B/b10b/dut.sv? v11u622repro/cases/B/b11/dut.sv? v11u622repro/cases/B/b12/dut.sv? v11u622repro/cases/B/b13/dut.sv? v11u622repro/cases/B/b18/dut.sv? v11u622repro/cases/B/b26/dut.sv? v11u622repro/cases/B/b27/dut.sv? v11u622repro/cases/P/x6/dut.sv? v11u622repro/cases/T/t1/dut.sv? v11u622repro/cases/T/t11/dut.sv? v11u622repro/cases/T/t12/dut.sv? v11u622repro/cases/T/t13/dut.sv? v11u622repro/cases/T/t15/dut.sv? v11u622repro/cases/T/t16/dut.sv? v11u622repro/cases/T/t17/dut.sv? v11u622repro/cases/T/t18/dut.sv? v11u622repro/cases/T/t19/dut.sv? v11u622repro/cases/T/t20/dut.sv? v11u622repro/cases/T/t21/dut.sv? v11u622repro/cases/T/t23/dut.sv? v11u622repro/cases/T/t26/dut.sv? v11u622repro/cases/T/t27/dut.sv? v11u622repro/cases/T/t28/dut.sv? v11u622repro/cases/T/t3/dut.sv? v11u622repro/cases/T/t5/dut.sv? v11u622repro/cases/T/t6/dut.sv? v11u622repro/cases/T/t7/dut.sv? v11u622repro/cases/T/t8/dut.sv? v11u622repro/landing/a01_base_only/dut.sv? v11u622repro/landing/a02_width_only/dut.sv? v11u622repro/landing/a03_same_param_both/dut.sv? v11u622repro/landing/a04_minus_colon/dut.sv? v11u622repro/landing/a05_minus_colon_param_base/dut.sv? v11u622repro/landing/a06_two_ports/dut.sv? v11u622repro/landing/a07_two_instances/dut.sv? v11u622repro/landing/a08_header_params/dut.sv? v11u622repro/landing/a09_untyped_localparams/dut.sv? v11u622repro/landing/a10_in_concat/dut.sv? v11u622repro/landing/a11_in_genif/dut.sv? v11u622repro/landing/a12_genfor_genvar_times_param/dut.sv? v11u622repro/landing/a13_genfor_param_base/dut.sv? v11u622repro/landing/a14_genfor_genvar_plus_param/dut.sv? v11u622repro/landing/a15_output_select/dut.sv? v11u622repro/landing/a16_param_zero/dut.sv? v11u622repro/landing/a17_positional/dut.sv? v11u622repro/landing/a18_local_net/dut.sv? v11u622repro/landing/a19_logic_param/dut.sv? v11u622repro/landing/a20_under_top/dut.sv? v11u622repro/landing/a21_param_expr_localparam/dut.sv? v11u622repro/landing/b01_base_param/dut.sv? v11u622repro/landing/b02_base_and_width/dut.sv? v11u622repro/landing/b03_int_param/dut.sv? v11u622repro/landing/b04_untyped_param/dut.sv? v11u622repro/landing/b05_one_iteration/dut.sv? v11u622repro/landing/b06_override_same/dut.sv? v11u622repro/landing/b07_override_other/dut.sv? v11u622repro/landing/b08_two_statements/dut.sv? v11u622repro/landing/b09_bit_index_child/dut.sv? v11u622repro/landing/b10_bit_index_param_plus_genvar/dut.sv? v11u622repro/landing/b11_body_localparam/dut.sv? v11u622repro/landing/b12_leaf_twice/dut.sv? v11u622repro/landing/b13_always_comb/dut.sv? v11u622repro/landing/b14_rhs_param_too/dut.sv? v11u622repro/landing/b15_leaf_in_genif/dut.sv? v11u622repro/landing/b16_twice_two_overrides/dut.sv? v11u622repro/landing/b17_minus_colon/dut.sv?
 
 ### `childOutScopedPortStaysNet710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -7589,7 +7589,7 @@ laws with cases in the gate: 3449.
 - cases in the evidence (tools/probe/): r10v86repro/arms/va1_iface86.sv r10v86repro/arms/va2_over86.sv r10v86repro/arms/va3_pos86.sv r10v86repro/arms/va5_shape86.sv r10v86repro/arms/va6_edge86.sv r10v86repro/arms/va8_struct86.sv r10v86repro/arms/va9_elabedge86.sv r10v86repro/arms/vaA_pow86.sv r10v86repro/arms/vaB_tern86.sv
 
 ### `compoundBitSelOnly710v`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: - (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -7606,7 +7606,7 @@ laws with cases in the gate: 3449.
 - also mentioned by: r10rgg5repro
 
 ### `compoundSelWriteGoesOn710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -8066,7 +8066,7 @@ laws with cases in the gate: 3449.
 - also mentioned by: r11u199verify
 
 ### `connTernConstArm710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -32066,7 +32066,7 @@ laws with cases in the gate: 3449.
 - also mentioned by: r11u268repro r11u272repro r11u284repro r11u286repro
 
 ### `shadowSelWriteValued710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -32813,7 +32813,7 @@ laws with cases in the gate: 3449.
 - cases in the evidence (tools/probe/): r10uvm157repro/g157_a_scope.sv r10uvm157repro/g157_b_form.sv r10uvm157repro/g157_c_count.sv r10uvm157repro/g157_d_sub.sv r10uvm157repro/g157_e_edge.sv r10v157repro/arms/v157_a_home.sv r10v157repro/arms/v157_b_shape.sv r10v157repro/arms/v157_c_face.sv r10v157repro/arms/v157_d_carve.sv r10v157repro/arms/v157_e_count.sv r10v157repro/arms/v157_p1_null.sv r10v157repro/arms/v157_p2_let.sv r10v157repro/arms/v157_p4_rt.sv r10v157repro/arms/v157_p5_unit.sv
 
 ### `storeCallValued710`
-- commits: none on this branch
+- commits: a8db0a28a
 - pass: r11u710repro (verified by v11u710repro)
 - switches: R11U710_BINCASHARE_OFF R11U710_CHILDOUTNET_OFF R11U710_COMPOUNDSEL_OFF R11U710_CONNTERNARM_OFF R11U710_SHADOWSELVAL_OFF R11U710_STORECALL_OFF R11V710_COMPOUNDBITOP_OFF
 - source: src/TaskFuncEmit.cpp(4)
