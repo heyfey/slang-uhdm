@@ -25678,6 +25678,34 @@ static bool tpRelaySyn611(const syntax::SyntaxNode* n, const std::string& name) 
     return false;
 }
 static bool tpStructRelayed611(const Scope& structScope, const Scope& body) {
+    // § tpRelayDfltReparents709 (r11u709, R11U709_RELAYREPARENT_OFF; grid
+    // tools/probe/r11u709repro/cases/R, cases tests/probe/r11u709repro/cases/R)
+    // — A RELAYED DEFAULT STRUCT RE-PARENTS THE MEMBER'S DEFAULT LIKE ANY
+    // OTHER: the RELAY abstention below is not a boundary of golden.  Golden
+    // r03 (`gc #(.rule_t(rule_t)) u` in `ch`) names the references inside
+    // ch's `idx_t` default `<in>rule_t.idx.W` (the member of ch's struct), the
+    // name it writes for the same default without the relay (r09, equal on
+    // the base); ours kept the type_parameter (`<in>idx_t.W`).  The cell the
+    // abstention was written for (v11u611 t03, golden `work@dut.u.y.a.W`,
+    // `work@dut.u.g.b_t.a.W`, `work@dut.u.g.d_t.W`) is CMP_FAIL for other
+    // causes; without the abstention ours writes `work@dut.u.y.a.W` there,
+    // one of golden's names, where it wrote `work@sub.d_t.W`, none of them.
+    static const bool relay709 = lawOn(709, "R11U709_RELAYREPARENT_OFF");
+    // § tpRelayDfltReparentsUnion709v (v11u709, R11V709_RELAYUNION_OFF; case
+    // tools/probe/v11u709repro/cases/B/b06_relay_union) — a relayed default
+    // UNION keeps the 611 abstention: ours lacks the definition's union copy
+    // golden writes (CMP_FAIL on the base) and the lifted law named the
+    // member's default `idx.W`, which golden never writes (golden
+    // `work@ch.rule_t.idx.W`, `work@dut.u.u.rule_t.idx.W`; the base
+    // `work@ch.idx_t.W`).  The struct relay (r03) is unchanged.
+    const auto sk709 = structScope.asSymbol().kind;
+    const bool union709v = (sk709 == SymbolKind::PackedUnionType ||
+                            sk709 == SymbolKind::UnpackedUnionType) &&
+                           fixOn(709, "R11V709_RELAYUNION_OFF");
+    if (relay709 && !union709v) {
+        lawTrace(709, "§ tpRelayDfltReparents709", std::string(structScope.asSymbol().name));
+        return false;
+    }
     std::string pname;
     for (auto sn = structScope.asSymbol().getSyntax(); sn; sn = sn->parent) {
         if (sn->kind == syntax::SyntaxKind::TypeAssignment) {
@@ -25788,11 +25816,51 @@ static bool tpDefaultStructOverridden611(const Scope& structScope, const Scope& 
     }
     return true;
 }
+// § tpCaUnparentNeedsDefaultUse709 (r11u709, R11U709_CADFLTUSE_OFF; grid
+// tools/probe/r11u709repro/cases/P, cases tests/probe/r11u709repro/cases/P)
+// — THE CONTINUOUS ASSIGNMENT LEAVES THE DEFAULT UNPARENTED ONLY WHERE AN
+// INSTANCE ELABORATES IT.  § tpMemberReparentsDefault611's abstention reads
+// a continuous assignment of a whole variable or net of the parameter's type
+// as golden's mark that the default object loses its parent.  Golden does
+// so only when some instance of the module takes the parameter at its
+// default: the assignment's elaboration in that instance is what touches the
+// default object.  When every instance overrides the parameter, golden keeps
+// the struct member as the default's parent like any other module, and the
+// references inside the default read their names through it (P q11
+// `gc #(.idx_t(logic [1:0])) u` member-parented, `<in>s_t.idx.W`, against
+// q12 `gc u` unparented; P q09 against q10, which adds one instance at the
+// default; a relayed override alike: P q05, q08 against q06).  The answer is
+// read over the elaborated hierarchy from the top instances, generate blocks
+// and instance arrays included (tpKeepsDefault611's walk).
+static bool tpEveryInstOverrides709(const Scope& sc, const TypeParameterSymbol& tp) {
+    static const bool on709 = lawOn(709, "R11U709_CADFLTUSE_OFF");
+    if (!on709 || sc.asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto& ib = sc.asSymbol().as<InstanceBodySymbol>();
+    if (!tp.isOverridden())
+        return false;
+    auto& def = ib.getDefinition();
+    const std::string pname(tp.name);
+    for (auto* ti : sc.getCompilation().getRoot().topInstances) {
+        if (&ti->body.getDefinition() == &def) {
+            auto* t2 = ti->body.find(pname);
+            if (t2 && t2->kind == SymbolKind::TypeParameter &&
+                !t2->as<TypeParameterSymbol>().isOverridden())
+                return false;
+        }
+        if (tpKeepsDefault611(ti->body, def, pname))
+            return false;
+    }
+    lawTrace(709, "§ tpCaUnparentNeedsDefaultUse709", pname);
+    return true;
+}
 static bool tpDefaultCaLhsVar611(const Scope& sc, const TypeParameterSymbol& tp) {
     if (fixOn(611, "R11V611_TPNET_OFF") && tpDefaultNetDecl611(sc, tp)) {
         lawTrace(611, "§ tpMemberReparentsDefault611", "net of the type: abstain");
         return true;
     }
+    if (tpEveryInstOverrides709(sc, tp))
+        return false;
     const bool bound = fixOn(611, "R11V611_TPCASCOPE_OFF");
     if (bound && sc.asSymbol().kind == SymbolKind::InstanceBody &&
         sc.asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
@@ -25801,6 +25869,180 @@ static bool tpDefaultCaLhsVar611(const Scope& sc, const TypeParameterSymbol& tp)
         return false;
     }
     return tpDefaultCaLhsVar611In(sc, tp, sc, bound);
+}
+// § tpOvrAnonDfltMemberRefName709 / § tpOvrDfltStructMemberParent709
+// (r11u709; grid tools/probe/r11u709repro/cases/M, cases
+// tests/probe/r11u709repro/cases/M) — the predicate both laws read: an
+// ANONYMOUS struct / union written as a MODULE type parameter's default
+// (`parameter type rule_t = struct packed { idx_t idx; a_t s; }`) whose every
+// instance overrides that parameter (tpDefaultStructOverridden611's walk),
+// where no continuous assignment of the module writes a whole variable of the
+// parameter's type and no net of it is declared.  Golden keeps that default
+// struct under its type_parameter `work@gc.rule_t` (M m01, m02: `struct_typespec
+// ^type_parameter 'rule_t'`), exactly as when an instance takes it (m06, m09);
+// a continuous assignment of a whole `rule_t` variable leaves it with no
+// parent (tools/probe/r11u709repro/cases/M m03, N n01 = v11u611 o2, which
+// differ from m02 in `assign q = map_i[0];` / `assign y = x;`), and there both
+// laws abstain.  Returns the parameter and its body.
+// § tpOvrAnonDfltBareDecl709v — every elaborated instance body of `def`
+// below `sc` (generate blocks and instance arrays included).
+static void tpInstBodies709v(const Scope& sc, const DefinitionSymbol& def,
+                             std::vector<const InstanceBodySymbol*>& out, int depth = 0) {
+    if (depth > 64)
+        return;
+    auto inst = [&](const InstanceSymbol& in) {
+        if (&in.body.getDefinition() == &def)
+            out.push_back(&in.body);
+        tpInstBodies709v(in.body, def, out, depth + 1);
+    };
+    for (auto& m : sc.members()) {
+        if (m.kind == SymbolKind::Instance)
+            inst(m.as<InstanceSymbol>());
+        else if (m.kind == SymbolKind::InstanceArray) {
+            for (auto* e : m.as<InstanceArraySymbol>().elements)
+                if (e && e->kind == SymbolKind::Instance)
+                    inst(e->as<InstanceSymbol>());
+        }
+        else if (m.kind == SymbolKind::GenerateBlock) {
+            if (!m.as<GenerateBlockSymbol>().isUninstantiated)
+                tpInstBodies709v(m.as<GenerateBlockSymbol>(), def, out, depth + 1);
+        }
+        else if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                tpInstBodies709v(*e, def, out, depth + 1);
+        }
+    }
+}
+static const TypeParameterSymbol* tpOvrAnonDflt709(const Scope& structScope,
+                                                   const Scope*& bodyOut) {
+    std::string pname;
+    for (auto sn = structScope.asSymbol().getSyntax(); sn; sn = sn->parent) {
+        if (sn->kind == syntax::SyntaxKind::TypeAssignment) {
+            pname = std::string(sn->as<syntax::TypeAssignmentSyntax>().name.valueText());
+            break;
+        }
+        if (sn->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return nullptr;
+    }
+    if (pname.empty())
+        return nullptr;
+    const Scope* body = structScope.asSymbol().getParentScope();
+    while (body && body->asSymbol().kind != SymbolKind::InstanceBody) {
+        auto k = body->asSymbol().kind;
+        if (k != SymbolKind::PackedStructType && k != SymbolKind::UnpackedStructType &&
+            k != SymbolKind::PackedUnionType && k != SymbolKind::UnpackedUnionType &&
+            k != SymbolKind::TypeParameter)
+            return nullptr;
+        body = body->asSymbol().getParentScope();
+    }
+    if (!body)
+        return nullptr;
+    auto& ib = body->asSymbol().as<InstanceBodySymbol>();
+    if (ib.getDefinition().definitionKind != DefinitionKind::Module)
+        return nullptr;
+    auto* ts = ib.find(pname);
+    if (!ts || ts->kind != SymbolKind::TypeParameter)
+        return nullptr;
+    auto& tp = ts->as<TypeParameterSymbol>();
+    if (!tpDefaultStructOverridden611(structScope, *body))
+        return nullptr;
+    if (tpDefaultNetDecl611(*body, tp) || tpDefaultCaLhsVar611In(*body, tp, *body, true))
+        return nullptr;
+    // § tpOvrAnonDfltBareDecl709v (v11u709, R11V709_BAREDECL_OFF; grids
+    // tools/probe/v11u709repro/cases/B and O, cases
+    // tests/probe/v11u709repro/cases/B and O) — A PORT, NET OR VARIABLE
+    // DECLARED WITH THE BARE PARAMETER TYPE (`input rule_t x`, `rule_t r;`)
+    // TAKES THE DEFAULT STRUCT in golden when an instance overrides the
+    // parameter with a type that is NOT a package typedef (a literal vector
+    // `logic [3:0]`, a typedef of the instantiating module or of `$unit`): the
+    // struct hangs under that net and its member refs read
+    // `work@<instance>.<net>.<member>` (O o5 `$unit` struct `ut_t`:
+    // `work@dut.u.map_i.idx`; o2 a module typedef, o3 a vector, o6 a module
+    // vector typedef; r11u709 M m11, m14, P s01 s02 s06, N n02 alike), a name
+    // and a parent neither law writes; both laws wrote `work@gc.rule_t.idx`,
+    // which golden never writes there.  A package typedef override keeps the
+    // struct under its type_parameter and the laws' names (O o1 `pk::ov_t`
+    // against o5 `ut_t`, the same struct: the pair; o4 a package vector);
+    // so does a packed array of the type (B b01 `rule_t [1:0]`), an unpacked
+    // array (b05) and a variable in a generate block (b07).  Both laws
+    // abstain on the bare declaration with such an override: the base's
+    // bytes.  A relayed override (`.rule_t(rule_t)`) counts as not a package
+    // typedef (not measured with a bare declaration: the base's bytes).
+    if (fixOn(709, "R11V709_BAREDECL_OFF")) {
+        bool bare709v = false;
+        for (auto& mm : body->members()) {
+            const Type* dt = nullptr;
+            if (mm.kind == SymbolKind::Net)
+                dt = &mm.as<NetSymbol>().getDeclaredType()->getType();
+            else if (mm.kind == SymbolKind::Variable)
+                dt = &mm.as<VariableSymbol>().getDeclaredType()->getType();
+            if (dt && dt->kind == SymbolKind::TypeAlias &&
+                typeParamOfAlias(dt->as<TypeAliasType>()) == &tp)
+                bare709v = true;
+        }
+        if (bare709v) {
+            std::vector<const InstanceBodySymbol*> ibs;
+            auto& def709 = ib.getDefinition();
+            for (auto* ti : body->getCompilation().getRoot().topInstances) {
+                if (&ti->body.getDefinition() == &def709)
+                    ibs.push_back(&ti->body);
+                tpInstBodies709v(ti->body, def709, ibs);
+            }
+            for (auto* b : ibs) {
+                auto* t2 = b->find(pname);
+                if (!t2 || t2->kind != SymbolKind::TypeParameter)
+                    continue;
+                auto& ot = t2->as<TypeParameterSymbol>().targetType.getType();
+                const bool pkg = ot.kind == SymbolKind::TypeAlias && ot.getParentScope() &&
+                                 ot.getParentScope()->asSymbol().kind == SymbolKind::Package;
+                if (!pkg) {
+                    lawTrace(709, "§ tpOvrAnonDfltBareDecl709v", pname);
+                    return nullptr;
+                }
+            }
+        }
+    }
+    bodyOut = body;
+    return &tp;
+}
+// § tpOvrAnonDfltOuterOnly709v (v11u709, R11V709_NESTED_OFF; cases
+// tests/probe/v11u709repro/cases/B) — § tpOvrAnonDfltMemberRefName709 names
+// the members of the default's OUTERMOST struct; a struct nested in it keeps
+// its bare names, which the outer member's name prefixes (golden B b03
+// `work@gc.rule_t.in.a`; the law wrote `work@gc.rule_t.in.work@gc.rule_t.a`).
+static bool tpNestedAnonDflt709v(const Scope& structScope) {
+    if (!fixOn(709, "R11V709_NESTED_OFF"))
+        return false;
+    for (auto* sc = structScope.asSymbol().getParentScope(); sc;
+         sc = sc->asSymbol().getParentScope()) {
+        auto k = sc->asSymbol().kind;
+        if (k == SymbolKind::PackedStructType || k == SymbolKind::UnpackedStructType ||
+            k == SymbolKind::PackedUnionType || k == SymbolKind::UnpackedUnionType)
+            return true;
+        if (k != SymbolKind::TypeParameter)
+            return false;
+    }
+    return false;
+}
+// § tpOvrDfltStructMemberParent709 (r11u709, R11U709_OVRDFLTPARENT_OFF) —
+// THE OVERRIDE ABSTENTION OF § tpMemberReparentsDefault611 HOLDS ONLY WHERE
+// GOLDEN UNPARENTS THE DEFAULT STRUCT.  That abstention was written for v11u611
+// o2, where every instance overrides `b_t` and golden names the references
+// inside `d_t`'s default by a chain that stops at the struct (`a.W`): the
+// struct had no parent there because `assign y = x;` writes a whole `b_t`.
+// Without such an assignment golden keeps the struct under its type_parameter
+// and re-parents `d_t`'s default at the member like everywhere else: M m02
+// `<in>rule_t.idx.W` (ours `<in>idx_t.W`), m07 (an override by a vector),
+// m13 (`idx_t` overridden too); m03 against m02 is the abstention's pair.
+static bool tpOvrStructKeepsParent709(const Scope& structScope) {
+    static const bool on709 = lawOn(709, "R11U709_OVRDFLTPARENT_OFF");
+    if (!on709)
+        return false;
+    const Scope* b709 = nullptr;
+    auto* tp709 = tpOvrAnonDflt709(structScope, b709);
+    if (tp709)
+        lawTrace(709, "§ tpOvrDfltStructMemberParent709", std::string(tp709->name));
+    return tp709 != nullptr;
 }
 // § pkgScopedVecMemberElemShares635 (r11u635) — A STRUCT / UNION MEMBER
 // WRITTEN `pkg::t [d] m`, t A PACKAGE TYPEDEF OF A LOGIC OR BIT VECTOR.
@@ -26363,7 +26605,8 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                                               tpStructRelayed611(structScope, *ps524)) &&
                                             !(fixOn(611, "R11V611_TPOVERRIDDEN_OFF") &&
                                               tpDefaultStructOverridden611(structScope, *ps524) &&
-                                              refNames611(tpShared524, false));
+                                              refNames611(tpShared524, false) &&
+                                              !tpOvrStructKeepsParent709(structScope));
                             lawTrace(611, "§ tpMemberReparentsDefault611",
                                      std::string(tpReparent611 ? "" : "ABSTAIN-CA ") +
                                          std::string(tp524->name) + "." +
@@ -27856,6 +28099,28 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         rt->VpiFullName(aliasName.empty()
                             ? std::string(fm.name)
                             : aliasName + memberSep + std::string(fm.name));
+        // § tpOvrAnonDfltMemberRefName709 (r11u709, R11U709_ANONDFLTREFS_OFF)
+        // — the member refs of the anonymous default (tpOvrAnonDflt709's
+        // predicate) are named `work@<module>.<parameter>.<member>`, the
+        // name golden writes for them whether an instance takes the default
+        // (M m06, equal on the base) or every instance overrides it (m01,
+        // m04 two instances, m05 a generate loop, m08 a package struct: golden
+        // `work@gc.rule_t.idx`, ours the bare `idx` the definition's build
+        // gives an anonymous struct).
+        if (aliasName.empty() && lawOn(709, "R11U709_ANONDFLTREFS_OFF") &&
+            !tpNestedAnonDflt709v(structScope)) {
+            const Scope* b709 = nullptr;
+            if (auto* tp709 = tpOvrAnonDflt709(structScope, b709)) {
+                lawTrace(709, "§ tpOvrAnonDfltMemberRefName709",
+                         std::string(tp709->name) + "." + std::string(fm.name));
+                rt->VpiFullName("work@" +
+                                std::string(b709->asSymbol()
+                                                .as<InstanceBodySymbol>()
+                                                .getDefinition()
+                                                .name) +
+                                "." + std::string(tp709->name) + "." + std::string(fm.name));
+            }
+        }
         rt->VpiParent(tm);
         rt->Actual_typespec(memTs149);
         tm->Typespec(rt);
@@ -28117,7 +28382,8 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                               tpStructRelayed611(unionScope, *ps524)) &&
                                             !(fixOn(611, "R11V611_TPOVERRIDDEN_OFF") &&
                                               tpDefaultStructOverridden611(unionScope, *ps524) &&
-                                              refNames611(tpShared524, false));
+                                              refNames611(tpShared524, false) &&
+                                              !tpOvrStructKeepsParent709(unionScope));
                             lawTrace(611, "§ tpMemberReparentsDefault611",
                                      std::string(tpReparent611 ? "" : "ABSTAIN-CA ") +
                                          std::string(tp524->name) + "." +
@@ -29218,6 +29484,28 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         rt->VpiFullName(aliasName.empty()
                             ? std::string(fm.name)
                             : aliasName + memberSep + std::string(fm.name));
+        // § tpOvrAnonDfltMemberRefName709 (r11u709, R11U709_ANONDFLTREFS_OFF)
+        // — the member refs of the anonymous default (tpOvrAnonDflt709's
+        // predicate) are named `work@<module>.<parameter>.<member>`, the
+        // name golden writes for them whether an instance takes the default
+        // (M m06, equal on the base) or every instance overrides it (m01,
+        // m04 two instances, m05 a generate loop, m08 a package struct: golden
+        // `work@gc.rule_t.idx`, ours the bare `idx` the definition's build
+        // gives an anonymous struct).
+        if (aliasName.empty() && lawOn(709, "R11U709_ANONDFLTREFS_OFF") &&
+            !tpNestedAnonDflt709v(unionScope)) {
+            const Scope* b709 = nullptr;
+            if (auto* tp709 = tpOvrAnonDflt709(unionScope, b709)) {
+                lawTrace(709, "§ tpOvrAnonDfltMemberRefName709",
+                         std::string(tp709->name) + "." + std::string(fm.name));
+                rt->VpiFullName("work@" +
+                                std::string(b709->asSymbol()
+                                                .as<InstanceBodySymbol>()
+                                                .getDefinition()
+                                                .name) +
+                                "." + std::string(tp709->name) + "." + std::string(fm.name));
+            }
+        }
         rt->VpiParent(tm);
         rt->Actual_typespec(memTs149);
         tm->Typespec(rt);

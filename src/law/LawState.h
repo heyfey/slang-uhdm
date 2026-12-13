@@ -2889,4 +2889,14 @@ inline std::vector<CaConstMember706>& caConstMember706() {
     return v;
 }
 
+// ---- pass 709 ----
+// § callRetDecLitShareTs709v (ParamEmit.cpp emitParameters, the
+// § callRetDecLitInt709 arm, fills; TaskFuncEmit.cpp, the typed-parameter
+// fold typespec loop of pass 519, reads): the INT constants that law wrote
+// for a parameter's fold.
+inline std::unordered_set<const UHDM::any*>& retDecLitConst709v() {
+    static std::unordered_set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

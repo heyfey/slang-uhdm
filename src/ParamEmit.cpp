@@ -12240,6 +12240,61 @@ private:
     }
 };
 
+// § callRetDecLitInt709 (r11u709, R11U709_RETDECINT_OFF; grid
+// tools/probe/r11u709repro/cases/A, cases tests/probe/r11u709repro/cases/A)
+// — A PARAMETER FOLDED FROM A CALL WHOSE EXECUTED RETURN IS A DECIMAL-BASED
+// LITERAL IS AN INT CONSTANT.  Surelog compiles `32'd1` as a DEC constant
+// (CompileExpression.cpp:619-624, vpiDecConst) and evalFunc hands the
+// executed return's constant back; the parameter's fold re-reads it through
+// get_value (ExprEval.cpp:2627) and writes it INT with vpiConstType 7 at the
+// value's own digits.  Golden: `return 32'd1;` INT:1 (A a01) against
+// `return 1;` UINT:1 (a02); `4'd1`, `32'sd1`, `'d1` alike (a04, a06, a07);
+// the assignment form `f = 32'd1;` alike (a05); the EXECUTED branch decides
+// (A a15 `if (n > 1) return 32'd4; else return 1;` at n = 0 UINT:1 against
+// a14 at n = 10 INT:4; F f01 against f02); every instance by its own
+// arguments (b03, b04); an `int`, `integer` or `bit [31:0]` return alike
+// (a11, d03, d02) against a `logic [31:0]` return (d01: evalFunc's
+// logic_typespec arm re-encodes UINT).  The executed return is read by
+// Surelog's replay of the call (SrlgFold); where the replay does not run
+// through (a cast, a loop) the law gives no answer.  Abstains: a hex or
+// binary literal (a03: golden keeps the call; a12: golden writes the
+// literal BIN as written), a local variable that holds the literal (d07).
+static bool callRetDecLitInt709(const SubroutineSymbol& sub,
+                                std::span<const Expression* const> args) {
+    static const bool on709 = lawOn(709, "R11U709_RETDECINT_OFF");
+    if (!on709)
+        return false;
+    if (sub.getParentScope() &&
+        sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType)
+        return false;
+    auto& rty = sub.getReturnType();
+    if (!rty.isPredefinedInteger()) {
+        auto& ct = rty.getCanonicalType();
+        // § callRetDecLitScalarBit709v (v11u709, R11V709_SCALARBIT_OFF; cases
+        // tests/probe/v11u709repro/cases/F) — a scalar `bit` return alike:
+        // golden F f23 `function bit f; return 1'd1;` INT:1 at vpiSize 1
+        // (ours UINT:1); the scalar exclusion had no pair.
+        if (!rty.isSimpleBitVector() || rty.isEnum() || rty.isFourState() ||
+            (ct.kind == SymbolKind::ScalarType && !fixOn(709, "R11V709_SCALARBIT_OFF")))
+            return false;
+    }
+    SrlgFold rf;
+    if (!rf.call(sub, args))
+        return false;
+    const Expression* src = rf.resultSource();
+    if (!src)
+        return false;
+    auto& e = stripImplicitConv(*src);
+    if (e.kind != ExpressionKind::IntegerLiteral || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::IntegerVectorExpression)
+        return false;
+    auto& iv = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+    if (!iv.base || iv.base.numericFlags().base() != LiteralBase::Decimal)
+        return false;
+    lawTrace(709, "§ callRetDecLitInt709", std::string(sub.name));
+    return true;
+}
+
 // Surelog's 64-bit fold can only DIVERGE from the LRM fold where a `>>`/`>>>`
 // left operand is NARROWER than 64 bits (so the LRM shifts within that width)
 // yet holds a SIGNED subexpression, whose negative value Surelog sign-extends
@@ -14213,6 +14268,12 @@ static std::vector<std::pair<UHDM::typespec*, UHDM::any*>>& relayCopies691() {
     static std::vector<std::pair<UHDM::typespec*, UHDM::any*>> v;
     return v;
 }
+// § tpRelayAnonDfltStructParent709 — each relayed anonymous default with the
+// relaying instance's type_parameter.
+static std::vector<std::pair<UHDM::typespec*, UHDM::any*>>& relayAnonStruct709() {
+    static std::vector<std::pair<UHDM::typespec*, UHDM::any*>> v;
+    return v;
+}
 static void listInside637(const UHDM::any* root, std::vector<UHDM::any*>& out) {
     struct W final : public UHDM::UhdmListener {
         const UHDM::any* root = nullptr;
@@ -14626,6 +14687,35 @@ void relayCopyParent691() {
             cp->VpiParent(tp);
         }
     relayCopies691().clear();
+    // § tpRelayAnonDfltStructParent709 (the law is at the relay branch of
+    // emitParameters): an object relayed once takes the relaying instance's
+    // type_parameter as parent, its member refs `<type_parameter>.<member>`;
+    // one an earlier law parented keeps its parent.
+    std::map<const UHDM::typespec*, int> n709;
+    for (auto& [ts, tp] : relayAnonStruct709())
+        ++n709[ts];
+    for (auto& [ts, tp] : relayAnonStruct709()) {
+        if (!ts || !tp || n709[ts] != 1 || ts->VpiParent())
+            continue;
+        if (tp->UhdmType() != UHDM::uhdmtype_parameter)
+            continue;
+        const std::string pfx(((const UHDM::type_parameter*)tp)->VpiFullName());
+        if (pfx.empty())
+            continue;
+        const UHDM::VectorOftypespec_member* ms = nullptr;
+        if (ts->UhdmType() == UHDM::uhdmstruct_typespec)
+            ms = ((UHDM::struct_typespec*)ts)->Members();
+        else
+            ms = ((UHDM::union_typespec*)ts)->Members();
+        ts->VpiParent(tp);
+        if (ms)
+            for (auto* m : *ms)
+                if (m && m->Typespec() && !m->VpiName().empty())
+                    ((UHDM::ref_typespec*)m->Typespec())
+                        ->VpiFullName(pfx + "." + std::string(m->VpiName()));
+        lawTrace(709, "§ tpRelayAnonDfltStructParent709 parent", pfx);
+    }
+    relayAnonStruct709().clear();
 }
 
 // § tpAggCloneDeepCopy637 — the --elabuhdm elaborator evaluates every bound
@@ -31681,6 +31771,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                      }()) {
                                 ConstCallProd63 pr63 =
                                     constCallProducer63(*csub9);
+                                // § callRetDecLitInt709 — the executed return
+                                // is a decimal literal: INT at its own digits
+                                const bool dec709 = callRetDecLitInt709(
+                                    *csub9, icc9.as<CallExpression>().arguments());
+                                if (dec709) {
+                                    pr63 = ConstCallProd63{};
+                                    pr63.ct = vpiIntConst;
+                                }
                                 // The PRODUCER's value is the CALL's own — the
                                 // function's return-typed result — not the
                                 // parameter's, which slang has already masked
@@ -31715,6 +31813,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 }
                                 else {
                                     slang::SVInt dv63 = pv63;
+                                    // § callRetDecLitInt709: the digits of the
+                                    // 64-bit word get_value reads (d04
+                                    // `32'd4000000000` INT:4000000000)
+                                    if (dec709 && dv63.getBitWidth() < 64)
+                                        dv63 = dv63.extend(64, dv63.isSigned());
                                     dv63.setSigned(pr63.ct == vpiIntConst);
                                     e63.dg =
                                         dv63.toString(LiteralBase::Decimal,
@@ -31753,6 +31856,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 c8->Typespec(rt8);
                                 rhsRt = rt8;
                                 rhs = c8;
+                                // § callRetDecLitShareTs709v: the constant
+                                // the law wrote (TaskFuncEmit.cpp reads it)
+                                if (dec709 && fixOn(709, "R11V709_SHARECATS_OFF"))
+                                    retDecLitConst709v().insert(c8);
                             }
                             // An explicitly-TYPED integral localparam whose
                             // const-call takes an UNPACKED-ARRAY argument
@@ -31806,6 +31913,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             if (w9 <= 0)
                                 w9 = (int32_t)iv9.getBitWidth();
                             auto enc9 = encPre9;
+                            // § callRetDecLitInt709 — the untyped parameter's
+                            // fold alike (A b01, d05)
+                            if (callRetDecLitInt709(
+                                    *csub9, icc9.as<CallExpression>().arguments()))
+                                enc9 = ConstCallEnc::Int;
                             // § selCallBin — a select-returning body is sized
                             // by the SELECT, whatever the return type says.
                             if (selBin9)
@@ -38764,6 +38876,32 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // base 0).  Pair
                     // tests/probe/v11u691repro/RO/o01_named_second against
                     // tools/probe/v11u691repro/cases/RO/o02_positional_second.
+                    // § tpRelayAnonDfltStructParent709 (r11u709,
+                    // R11U709_RELAYSTRUCT_OFF; grid tools/probe/r11u709repro/
+                    // cases/R, cases tests/probe/r11u709repro/cases/R) — THE
+                    // ANONYMOUS DEFAULT STRUCT / UNION A RELAY `.T(T)` HANDS
+                    // ON, ITS SOURCE AT THE DEFAULT, ENDS AT THE RELAYING
+                    // INSTANCE'S type_parameter, its member refs named through
+                    // it: § tpRelayFirstParent698's rule (elabTypeParameter_'s
+                    // `spec->VpiParent(uparam)`) for a struct.  Golden r03
+                    // `struct_typespec ^type_parameter 'rule_t'` with member
+                    // refs `work@dut.u.u.rule_t.idx`; ours left the shared
+                    // object with no parent, its refs bare (`idx`).  Against
+                    // r09 (no relay: no such parent).  Abstains: a relay of
+                    // the same object by two instances (r10: golden copies
+                    // per instance), a continuous assignment of a whole
+                    // variable of the receiving parameter (r04, golden's
+                    // struct under the assigned net), a named typedef (r11,
+                    // equal on the base), a positional relay.
+                    if (!own617 && tps.isOverridden() && !srcTp9->isOverridden() &&
+                        (e9->second->UhdmType() == UHDM::uhdmstruct_typespec ||
+                         e9->second->UhdmType() == UHDM::uhdmunion_typespec) &&
+                        e9->second->VpiName().empty() && !tpCaVarWhole637(body, tps) &&
+                        !tpOrderedOverride637(tps) &&
+                        lawOn(709, "R11U709_RELAYSTRUCT_OFF")) {
+                        relayAnonStruct709().emplace_back(e9->second, tp);
+                        lawTrace(709, "§ tpRelayAnonDfltStructParent709", joinPath(prefix, tps.name));
+                    }
                     UHDM::typespec* cp691 = nullptr;
                     if (!own617 && tps.isOverridden() && !srcTp9->isOverridden() &&
                         e9->second->UhdmType() == UHDM::uhdmlogic_typespec &&

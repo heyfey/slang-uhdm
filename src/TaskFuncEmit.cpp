@@ -15734,9 +15734,24 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             // (ours writes that adjustSize'd typespec unlocated, as golden's
             // is: a reference whose actual has no location is left alone)
             bool sharedCa = rt->Actual_typespec()->VpiLineNo() == 0;
+            // § callRetDecLitShareTs709v (v11u709, R11V709_SHARECATS_OFF; grid
+            // tools/probe/v11u709repro/cases/T, cases tests/probe/v11u709repro/
+            // cases/T) — THE INT CONSTANT § callRetDecLitInt709 WRITES, READ
+            // WHOLE BY `assign s = P;`, KEEPS THE FUNCTION'S RETURN TYPESPEC.
+            // That INT constant is the one object the parameter and the
+            // assignment share (golden, as ours since the law), and golden
+            // still binds its reference to the typespec the value was stored
+            // under (T t01 `int f` return 2:22; t02 a narrower left side,
+            // t03 a wider one, t04 an `int unsigned` parameter, t08 `byte`,
+            // t09 two assignments, t11 a top module, t13 a module function
+            // alike); ours bound the parameter's own (6:22).  The shared-CA
+            // abstention below stays for every other constant (r11u515 p05).
+            const bool dec709v = retDecLitConst709v().count((const UHDM::any*)c) > 0;
             for (auto& [ca, csc] : elabCas)
-                if (csc == sc && ca->Rhs() == (const UHDM::any*)c)
+                if (csc == sc && ca->Rhs() == (const UHDM::any*)c && !dec709v)
                     sharedCa = true;
+            if (dec709v)
+                lawTrace(709, "§ callRetDecLitShareTs709v", std::string(lhs->VpiName()));
             if (sharedCa)
                 continue;
             // a fresh reference: ours may share the old one with another use
