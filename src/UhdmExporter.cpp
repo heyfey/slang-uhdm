@@ -22239,6 +22239,303 @@ UHDM::design* UhdmExporter::exportDesign() {
                         }
                         // Span the design ts at the FIRST module-signal USE.
                         bool spanned = false;
+                        // § unitNamedDimsSpanElab713 (r11u713,
+                        // R11U713_NDSPAN_OFF; cases tests/probe/r11u713repro/
+                        // cases/U, residues tools/probe/r11u713repro/cases/U)
+                        // — golden's listing object of this shape is located
+                        // at a USE, by two writers (Surelog's elaboration
+                        // compiles the use's typespec onto the one shared
+                        // object, then UhdmWriter writeNets moves its END):
+                        //   * start and end: the type token of the FIRST use
+                        //     in elaboration order — the top's own ports and
+                        //     signals in member order, an unpacked array of
+                        //     the typedef included (U c08: `sh_t a [2]`),
+                        //     before its child instances, which follow
+                        //     depth-first in instance order (U c22 against
+                        //     c06's shape, c13 against c14, c28: the base's
+                        //     name order read the child first);
+                        //   * then the end only, by the LAST module-level
+                        //     variable or net declarator with unpacked
+                        //     dimensions, definitions in name order (U c19
+                        //     against c29; c18, c27: the last declarator;
+                        //     c26: the first dimension's `]`; c25: an end
+                        //     before the start), never an ANSI port (c20)
+                        //     nor an initializer (c23, c24).
+                        // Abstains (the base's loop) for a use declared in a
+                        // generate block (golden c31: the block's use wins
+                        // over an earlier module signal, c30: no end move;
+                        // not modelled), in a subroutine or a procedural
+                        // block (H h05: a function formal starts the span;
+                        // h03), a non-ANSI port header, an
+                        // initialized unpacked declarator and more than one
+                        // top.
+                        // § unitNamedDimsSpanLogicOnly713v (v11u713,
+                        // R11V713_LOGICONLY_OFF) — golden locates the listing
+                        // at a use only when it is a logic_typespec: over a
+                        // `bit` element typedef golden's listing is a
+                        // packed_array_typespec that keeps the typedef's own
+                        // start (V n04 against n16, the base keyword alone:
+                        // 4:3-4:13 against 2:9-4:13); the law abstains there.
+                        if (lawOn(713, "R11U713_NDSPAN_OFF") &&
+                            orderedTops.size() == 1 &&
+                            (ts->UhdmType() == UHDM::uhdmlogic_typespec ||
+                             !fixOn(713, "R11V713_LOGICONLY_OFF"))) {
+                            auto useOf713 = [&](const Symbol& m) -> const syntax::DataTypeSyntax* {
+                                if (m.kind != SymbolKind::Net &&
+                                    m.kind != SymbolKind::Variable &&
+                                    m.kind != SymbolKind::Port)
+                                    return nullptr;
+                                auto* dt = m.getDeclaredType();
+                                if (!dt)
+                                    return nullptr;
+                                const Type* t = &dt->getType();
+                                while (t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                                    t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+                                // § unitNamedDimsDynUse713v (v11u713,
+                                // R11V713_DYNUSE_OFF) — a queue, a dynamic
+                                // or an associative array of the typedef is a
+                                // use like a fixed-size one: it starts golden's
+                                // span when first (V v18 against v20, `logic
+                                // [7:0] dq [$]`) and moves the end to its `]`
+                                // (v11 queue, v12 dynamic, v23 associative,
+                                // v25 a later fixed-size one wins).
+                                if (t != (const Type*)&ta &&
+                                    fixOn(713, "R11V713_DYNUSE_OFF")) {
+                                    while (t->kind == SymbolKind::QueueType ||
+                                           t->kind == SymbolKind::DynamicArrayType ||
+                                           t->kind == SymbolKind::AssociativeArrayType ||
+                                           t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                                        t = t->kind == SymbolKind::QueueType
+                                                ? &t->as<QueueType>().elementType
+                                            : t->kind == SymbolKind::DynamicArrayType
+                                                ? &t->as<DynamicArrayType>().elementType
+                                            : t->kind == SymbolKind::AssociativeArrayType
+                                                ? &t->as<AssociativeArrayType>().elementType
+                                                : &t->as<FixedSizeUnpackedArrayType>().elementType;
+                                }
+                                if (t != (const Type*)&ta)
+                                    return nullptr;
+                                return dt->getTypeSyntax();
+                            };
+                            bool abst713 = false;
+                            const syntax::DataTypeSyntax* first713 = nullptr;
+                            const Symbol* firstSym713 = nullptr;
+                            std::set<const DefinitionSymbol*> seen713;
+                            std::function<void(const Scope&, bool)> genScan713 =
+                                [&](const Scope& sc, bool inGen) {
+                                    for (auto& m : sc.members()) {
+                                        if (inGen && useOf713(m))
+                                            abst713 = true;
+                                        // a subroutine's formal, return or
+                                        // local (golden H h05: the formal's
+                                        // type token starts the span)
+                                        if (inGen && (m.kind == SymbolKind::FormalArgument ||
+                                                      m.kind == SymbolKind::Variable))
+                                            if (auto* dfa = m.getDeclaredType()) {
+                                                const Type* tfa = &dfa->getType();
+                                                while (tfa->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                                                    tfa = &tfa->as<FixedSizeUnpackedArrayType>().elementType;
+                                                if (tfa == (const Type*)&ta)
+                                                    abst713 = true;
+                                            }
+                                        if (m.kind == SymbolKind::GenerateBlock) {
+                                            if (!m.as<GenerateBlockSymbol>().isUninstantiated)
+                                                genScan713(m.as<GenerateBlockSymbol>(), true);
+                                        }
+                                        else if (m.kind == SymbolKind::GenerateBlockArray) {
+                                            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                                                genScan713(*e, true);
+                                        }
+                                        else if (m.kind == SymbolKind::Subroutine)
+                                            genScan713(m.as<SubroutineSymbol>(), true);
+                                        else if (m.kind == SymbolKind::StatementBlock)
+                                            genScan713(m.as<StatementBlockSymbol>(), true);
+                                    }
+                                };
+                            std::function<void(const InstanceBodySymbol&)> dfs713;
+                            std::function<void(const Scope&)> kids713 = [&](const Scope& sc) {
+                                for (auto& m : sc.members()) {
+                                    if (first713)
+                                        return;
+                                    if (m.kind == SymbolKind::Instance)
+                                        dfs713(m.as<InstanceSymbol>().body);
+                                    else if (m.kind == SymbolKind::InstanceArray) {
+                                        for (auto* e : m.as<InstanceArraySymbol>().elements)
+                                            if (e->kind == SymbolKind::Instance && !first713)
+                                                dfs713(e->as<InstanceSymbol>().body);
+                                    }
+                                    else if (m.kind == SymbolKind::GenerateBlock) {
+                                        if (!m.as<GenerateBlockSymbol>().isUninstantiated)
+                                            kids713(m.as<GenerateBlockSymbol>());
+                                    }
+                                    else if (m.kind == SymbolKind::GenerateBlockArray) {
+                                        for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                                            if (!first713)
+                                                kids713(*e);
+                                    }
+                                }
+                            };
+                            dfs713 = [&](const InstanceBodySymbol& b) {
+                                if (first713 || !seen713.insert(&b.getDefinition()).second)
+                                    return;
+                                genScan713(b, false);
+                                for (auto& m : b.members())
+                                    if (auto* u = useOf713(m)) {
+                                        first713 = u;
+                                        firstSym713 = &m;
+                                        break;
+                                    }
+                                if (!first713)
+                                    kids713(b);
+                            };
+                            dfs713(orderedTops.front()->body);
+                            // The END writer, and the abstentions it reads.
+                            SourceLocation end713 = SourceLocation::NoLocation;
+                            SourceLocation endFirst713 = SourceLocation::NoLocation;
+                            for (auto& [nm3, inst3] : defs) {
+                                genScan713(inst3->body, false);
+                                if (auto* ds3 = inst3->body.getSyntax();
+                                    ds3 && ds3->kind == syntax::SyntaxKind::ModuleDeclaration)
+                                    if (const syntax::ModuleHeaderSyntax* h3 = ds3->as<syntax::ModuleDeclarationSyntax>().header;
+                                        h3 && h3->ports &&
+                                        h3->ports->kind == syntax::SyntaxKind::NonAnsiPortList)
+                                        abst713 = true;
+                                // § unitNamedDimsEndModulesOnly713v (v11u713,
+                                // R11V713_ENDMODONLY_OFF) — only a MODULE's
+                                // declarator moves golden's end: an interface's
+                                // (V v15 against v16, the keyword alone) and a
+                                // program's (v21 against v22) do not; an
+                                // interface's use still starts the span (v17),
+                                // and when it is the first use its own
+                                // unpacked declarator gives the end no module
+                                // declarator overrides (N n05 against n02: an
+                                // interface's `sh_t a [2]` alone, 4:3-4:13).
+                                const bool nonMod3 =
+                                    inst3->getDefinition().definitionKind !=
+                                        DefinitionKind::Module &&
+                                    fixOn(713, "R11V713_ENDMODONLY_OFF");
+                                for (auto& m : inst3->body.members()) {
+                                    if (nonMod3 && &m != firstSym713)
+                                        continue;
+                                    if ((m.kind != SymbolKind::Variable &&
+                                         m.kind != SymbolKind::Net) ||
+                                        !useOf713(m))
+                                        continue;
+                                    auto* ms = m.getSyntax();
+                                    if (!ms || ms->kind != syntax::SyntaxKind::Declarator)
+                                        continue;
+                                    bool ansi3 = false;
+                                    for (auto q = ms; q; q = q->parent)
+                                        if (q->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+                                            ansi3 = true;
+                                            break;
+                                        }
+                                    if (ansi3)
+                                        continue;
+                                    auto& dd3 = ms->as<syntax::DeclaratorSyntax>();
+                                    if (dd3.dimensions.empty())
+                                        continue;
+                                    if (dd3.initializer) {
+                                        abst713 = true;
+                                        continue;
+                                    }
+                                    (nonMod3 ? endFirst713 : end713) =
+                                        dd3.dimensions.size() > 1
+                                            ? dd3.dimensions[0]->sourceRange().end()
+                                            : dd3.sourceRange().end();
+                                }
+                            }
+                            if (end713 == SourceLocation::NoLocation)
+                                end713 = endFirst713;
+                            // § unitNamedDimsSpanUnitUse713v (v11u713,
+                            // R11V713_UNITUSE_OFF) — a use by a `$unit` item
+                            // locates golden's listing before any module
+                            // signal: a `$unit` subroutine's formal, return
+                            // type or local (W a02 against a03: a function
+                            // never called; a04 the return, a07 a local, a06
+                            // a function after the modules, b11 a task), a
+                            // `$unit` class's method formal (b08; a class
+                            // PROPERTY does not, b03), a `$unit` parameter or
+                            // localparam (b05 against b06, a `$unit`
+                            // variable, which does not; b09), a `$unit`
+                            // typedef (a05 a struct member, b04 an alias).
+                            // Which of several such uses wins is not
+                            // modelled: abstain (the base's loop).  A `$unit`
+                            // typedef of the same named-dims form over it
+                            // (b10) leaves golden at the module use and is
+                            // not such a use.
+                            if (!abst713 && first713 &&
+                                fixOn(713, "R11V713_UNITUSE_OFF")) {
+                                std::function<bool(const syntax::SyntaxNode*)> names713v =
+                                    [&](const syntax::SyntaxNode* n) -> bool {
+                                    if (!n)
+                                        return false;
+                                    for (size_t i = 0, c = n->getChildCount(); i < c; i++) {
+                                        if (auto* ch = n->childNode(i)) {
+                                            if (names713v(ch))
+                                                return true;
+                                        }
+                                        else if (auto tk = n->childToken(i)) {
+                                            if (tk.kind == parsing::TokenKind::Identifier &&
+                                                tk.valueText() == ta.name)
+                                                return true;
+                                        }
+                                    }
+                                    return false;
+                                };
+                                for (auto unit713 : comp.getCompilationUnits()) {
+                                    for (auto& cm : unit713->members()) {
+                                        if (&cm == (const Symbol*)&ta)
+                                            continue;
+                                        // a typedef of the same named-dims
+                                        // form over it is no such use (W b10
+                                        // `typedef duo_t [1:0] quad_t;`
+                                        // against b04 `typedef duo_t d2_t;`).
+                                        if (cm.kind == SymbolKind::TypeAlias) {
+                                            auto& tt3 = cm.as<TypeAliasType>().targetType.getType();
+                                            if (tt3.kind == SymbolKind::PackedArrayType &&
+                                                &tt3.as<PackedArrayType>().elementType ==
+                                                    (const Type*)&ta)
+                                                continue;
+                                        }
+                                        bool hit = false;
+                                        if (cm.kind == SymbolKind::Subroutine ||
+                                            cm.kind == SymbolKind::Parameter ||
+                                            cm.kind == SymbolKind::TypeAlias) {
+                                            auto* sx = cm.getSyntax();
+                                            if (sx && cm.kind == SymbolKind::Parameter &&
+                                                sx->parent)
+                                                sx = sx->parent; // the declaration with its type
+                                            hit = names713v(sx);
+                                        }
+                                        else if (cm.kind == SymbolKind::ClassType) {
+                                            for (auto& km : cm.as<ClassType>().members())
+                                                if (km.kind == SymbolKind::Subroutine &&
+                                                    names713v(km.getSyntax()))
+                                                    hit = true;
+                                        }
+                                        if (hit) {
+                                            abst713 = true;
+                                            lawTrace(713, "unitNamedDimsSpanUnitUse713v abstains",
+                                                     std::string(ta.name) + " " +
+                                                         std::string(cm.name));
+                                        }
+                                    }
+                                }
+                            }
+                            if (first713 && !abst713) {
+                                setLoc(ts, first713->sourceRange());
+                                if (end713 != SourceLocation::NoLocation) {
+                                    ts->VpiEndLineNo((uint32_t)sm->getLineNumber(end713));
+                                    ts->VpiEndColumnNo((uint32_t)sm->getColumnNumber(end713));
+                                }
+                                spanned = true;
+                                lawTrace(713, "§ unitNamedDimsSpanElab713", std::string(ta.name));
+                            }
+                            else
+                                lawTrace(713, "unitNamedDimsSpanElab713 abstains", std::string(ta.name));
+                        }
+                        if (!spanned)
                         for (auto& [nm2, inst2] : defs) {
                             for (auto& member : inst2->body.members()) {
                                 const DeclaredType* dtu = nullptr;

@@ -1,0 +1,13 @@
+# Clause table of the verifier fixes of pass 713 (fix-one-test, section 5).
+# <law> | B | clause | case | case   or   <law> | A | clause | residue case [| residue case]
+unitNamedDimsSpanUnitUse713v | B | a `$unit` subroutine that names the typedef, even one never called, keeps the span law from firing (golden locates the listing at that `$unit` use) | tests/probe/v11u713repro/cases/W/a02 | tools/probe/v11u713repro/cases/W/a03
+unitNamedDimsSpanUnitUse713v | B | a `$unit` parameter is such a use, a `$unit` variable is not | tests/probe/v11u713repro/cases/W/b06 | tools/probe/v11u713repro/cases/W/b05
+unitNamedDimsSpanUnitUse713v | B | a method formal of a `$unit` class is such a use, a class property is not | tests/probe/v11u713repro/cases/W/b03 | tools/probe/v11u713repro/cases/W/b08
+unitNamedDimsSpanUnitUse713v | B | a `$unit` typedef of the same named-dims form over it is not such a use, a plain alias typedef is | tools/probe/v11u713repro/cases/W/b10 | tools/probe/v11u713repro/cases/W/b04
+unitNamedDimsSpanUnitUse713v | A | which of several `$unit` uses wins (a formal over the return type and an earlier struct member, a function after the modules) is not modelled: the law abstains, the base's span stays | tools/probe/v11u713repro/cases/W/a00 | tools/probe/v11u713repro/cases/W/a06
+unitNamedDimsEndModulesOnly713v | B | an interface's unpacked declarator does not move the end, a module's does | tools/probe/v11u713repro/cases/V/v15 | tests/probe/v11u713repro/cases/V/v16
+unitNamedDimsEndModulesOnly713v | B | a program's unpacked declarator does not move the end, a module's does | tests/probe/v11u713repro/cases/V/v21 | tests/probe/v11u713repro/cases/V/v22
+unitNamedDimsEndModulesOnly713v | B | when the first use is an interface's declarator with unpacked dimensions its own end stands (a dimension-less one keeps the type token's end) | tools/probe/v11u713repro/cases/V/v27 | tools/probe/v11u713repro/cases/V/v30
+unitNamedDimsDynUse713v | B | a queue of the typedef is a use that starts the span and gives its end, a queue of another type is not | tools/probe/v11u713repro/cases/V/v18 | tests/probe/v11u713repro/cases/V/v20
+unitNamedDimsSpanLogicOnly713v | B | the listing is a logic_typespec (over a `bit` element typedef golden's listing keeps the typedef's own start) | tests/probe/v11u713repro/cases/N/n04 | tools/probe/v11u713repro/cases/N/n16
+unitNamedDimsSpanLogicOnly713v | A | the `bit` element typedef's listing (golden a packed_array_typespec from the typedef to the moved end; ours a bit_typespec, an older cause) | tools/probe/v11u713repro/cases/N/n16 | tools/probe/v11u713repro/cases/N/n17

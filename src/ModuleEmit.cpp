@@ -12098,6 +12098,42 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                         SymbolKind::TypeAlias &&
                     aliasBindNetType67(*it.sym) == 0;
             }
+        // § unitNamedDimsUnpackedNoNetType713 (r11u713,
+        // R11U713_NDNETTYPE_OFF; cases tests/probe/r11u713repro/cases/N) —
+        // the same never-rebound `$unit` typedef written with UNPACKED
+        // dimensions on the declarator (`sh_t a [2];`, `sh_t a [2][3]`)
+        // prints no net type either (golden N n01, n06, and the target
+        // typedef_packed_alias_elem_dyn_row_select's `LineT
+        // readLineInsnList [2]`), where § unpackedAliasNetType65's element
+        // fence read the `$unit` element alias as a local one and stamped
+        // 36; a `$unit` vector typedef `typedef logic [63:0] sh_t;` keeps
+        // 36 (N n02, the pair).  The module-local twin is not this law's
+        // (N n04, a residue on other ground).
+        // A net declaration (`wire sh_t a [2]`, golden 1: N n05) and a port
+        // abstain.
+        if (!aliasOfAlias0 && !it.port && it.sym->kind == SymbolKind::Variable &&
+            lawOn(713, "R11U713_NDNETTYPE_OFF"))
+            if (auto dt713 = it.sym->getDeclaredType()) {
+                const Type* w713 = &dt713->getType();
+                bool unp713 = false;
+                while (w713->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                    w713 = &w713->as<FixedSizeUnpackedArrayType>().elementType;
+                    unp713 = true;
+                }
+                if (unp713 && w713->kind == SymbolKind::TypeAlias) {
+                    auto& wa713 = w713->as<TypeAliasType>();
+                    auto& tt713 = wa713.targetType.getType();
+                    auto* sc713 = wa713.getParentScope();
+                    if (sc713 && sc713->asSymbol().kind == SymbolKind::CompilationUnit &&
+                        tt713.kind == SymbolKind::PackedArrayType &&
+                        tt713.as<PackedArrayType>().elementType.kind ==
+                            SymbolKind::TypeAlias) {
+                        aliasOfAlias0 = true;
+                        lawTrace(713, "§ unitNamedDimsUnpackedNoNetType713",
+                                 std::string(it.sym->name));
+                    }
+                }
+            }
         // A PACKED-ARRAY typedef signal (pkg::b c) carries NO net type even
         // when its element leaf is a pkg struct (Surelog).
         bool aliasPackedArr0 = false;

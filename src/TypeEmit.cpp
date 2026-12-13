@@ -5197,6 +5197,54 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             }
                         }
                     }
+                    // § unitNamedDimsElemBindsListing713 (r11u713,
+                    // R11U713_NDELEM_OFF; cases tests/probe/r11u713repro/
+                    // cases/N, U, H; CLAUSES) — a `$unit` typedef of a NAMED typedef with
+                    // packed dimensions (`typedef ele_t [1:0] sh_t;`, whose
+                    // listing object carries its own Elem_typespec, the
+                    // shape § unitLawSSkipAliasedListing245v leaves out of
+                    // the per-use copies) is bound DIRECTLY as the element
+                    // of a module's unpacked array (golden N n01 and the
+                    // definition net of the same variable), where a vector
+                    // typedef `typedef logic [63:0] sh_t;` takes the named
+                    // clone of § arrayElemTdClone42 (golden N n02, the
+                    // pair's other side) and a package one its own copy
+                    // (N n03).
+                    if (el9->kind == SymbolKind::TypeAlias && base9 &&
+                        base9->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        ((UHDM::logic_typespec*)base9)->Elem_typespec() &&
+                        lawOn(713, "R11U713_NDELEM_OFF")) {
+                        auto& ta713 = el9->as<TypeAliasType>();
+                        auto* sc713 = ta713.getParentScope();
+                        auto& tt713 = ta713.targetType.getType();
+                        // Abstains (residues N n05, n07, n10, n11): a net
+                        // declaration (`wire sh_t a [2]`), a port's internal
+                        // variable, a declaration in a generate block.
+                        bool own713 = declSymbol.kind == SymbolKind::Variable &&
+                                      declSymbol.getParentScope() &&
+                                      declSymbol.getParentScope()->asSymbol().kind ==
+                                          SymbolKind::InstanceBody;
+                        if (own713)
+                            for (auto* p = declSymbol.getSyntax(); p; p = p->parent)
+                                if (p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                    p->kind == syntax::SyntaxKind::PortDeclaration) {
+                                    own713 = false;
+                                    break;
+                                }
+                        if (own713)
+                            for (auto* pb : declSymbol.getParentScope()->asSymbol()
+                                                .as<InstanceBodySymbol>().getPortList())
+                                if (pb->kind == SymbolKind::Port &&
+                                    pb->as<PortSymbol>().internalSymbol == &declSymbol)
+                                    own713 = false;
+                        if (own713 && sc713 && sc713->asSymbol().kind == SymbolKind::CompilationUnit &&
+                            tt713.kind == SymbolKind::PackedArrayType &&
+                            tt713.as<PackedArrayType>().elementType.kind == SymbolKind::TypeAlias) {
+                            lawTrace(713, "§ unitNamedDimsElemBindsListing713",
+                                     std::string(declSymbol.name));
+                            return base9;
+                        }
+                    }
                     if (auto* cl42 =
                             tdVecNamedClone42(*el9, (const void*)&declSymbol,
                                               base9, /*posKey=*/0))
@@ -43803,7 +43851,21 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
         else {
             regRt->Actual_typespec(elemTs);
             // § modTdElemElabCopy517: golden's elabTypespec clone has no parent.
-            if (!classElem414 && !tdElemElabCopies517().count(elemTs))
+            // § unitNamedDimsElemBindsListing713: the listing object the
+            // element binds keeps the design as its parent (N n01, n06).
+            bool listing713 = false;
+            if (declared && elemTs && lawOn(713, "R11U713_NDELEM_OFF")) {
+                const Type* a713 = &declared->getType();
+                while (a713->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                    a713 = &a713->as<FixedSizeUnpackedArrayType>().elementType;
+                if (a713->kind == SymbolKind::TypeAlias)
+                    if (auto t713 = typedefTs.find(a713);
+                        t713 != typedefTs.end() && t713->second == elemTs &&
+                        elemTs->VpiParent() &&
+                        elemTs->VpiParent()->UhdmType() == UHDM::uhdmdesign)
+                        listing713 = true;
+            }
+            if (!classElem414 && !tdElemElabCopies517().count(elemTs) && !listing713)
                 elemTs->VpiParent(reg);
         }
         reg->Typespec(regRt);
