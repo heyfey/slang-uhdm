@@ -10561,9 +10561,13 @@ enum class CallKind621 { Pending, Int, Uint, Unknown, NonInt660 };
 
 static std::function<CallKind621(const Expression&)>
 callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr,
-                 const std::map<const Symbol*, CallKind621>* seeds660 = nullptr) {
+                 const std::map<const Symbol*, CallKind621>* seeds660 = nullptr,
+                 bool ownParam712 = false) {
     struct St {
         std::map<const Symbol*, std::vector<const Expression*>> stores;
+        // § ownParamReadIsInt712: the `return` expressions (not modelled)
+        std::set<const Expression*> ret712;
+        bool inRet712 = false;
         std::set<const Symbol*> poisoned;
         std::map<const Symbol*, CallKind621> kinds;
         std::function<CallKind621(const Expression&)> kindOf;
@@ -10623,12 +10627,23 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr,
         // else return x - 1;` UINT:1, b03, b07: the executed return decides,
         // and the model does not execute).
         [&](auto& v, const ReturnStatement& r) {
-            if (r.expr && sub.returnValVar && fixOn(621, "R11V621_RETJOIN_OFF"))
+            if (r.expr && sub.returnValVar && fixOn(621, "R11V621_RETJOIN_OFF")) {
                 st->stores[(const Symbol*)sub.returnValVar].push_back(r.expr);
+                st->ret712.insert(r.expr);
+            }
             v.visitDefault(r);
         }));
     St* stp = st.get();
-    st->kindOf = [stp, seeds660](const Expression& e) -> CallKind621 {
+    // The measured homes are a package and a module body; a subroutine of
+    // the compilation unit reading a $unit parameter keeps the base's flow
+    // (golden v11u287 ve14 equal on the base).
+    const Scope* home712 = ownParam712 ? sub.getParentScope() : nullptr;
+    if (home712 && home712->asSymbol().kind != SymbolKind::Package &&
+        home712->asSymbol().kind != SymbolKind::InstanceBody)
+        home712 = nullptr;
+    const bool pkgHome712 =
+        home712 && home712->asSymbol().kind == SymbolKind::Package;
+    st->kindOf = [stp, seeds660, home712, pkgHome712](const Expression& e) -> CallKind621 {
         auto& se = stripImplicitConv(e);
         auto* st = stp;
         auto& kindOf = stp->kindOf;
@@ -10649,8 +10664,67 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr,
                     se.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression)
                     return CallKind621::Uint;
                 return CallKind621::Unknown;
-            case ExpressionKind::NamedValue:
-                return rd(&se.as<NamedValueExpression>().symbol);
+            case ExpressionKind::NamedValue: {
+                // § ownParamReadIsInt712 (r11u712, R11U712_OWNPARAMINT_OFF;
+                // grid tools/probe/r11u712repro/cases/y, z) — a BARE read of
+                // a parameter of the subroutine's own scope (its package, its
+                // module) is a reference in the body, which reduceExpr does not
+                // hand back as a constant: setValueInInstance mints
+                // `INT:<value>` (ExprEval.cpp setValueInInstance, `c ==
+                // nullptr`).  Golden y07 `f = R;` with `R = q::P` and the row
+                // yosys_issue_4318 `test2 = MY_CONST;`: INT where the base
+                // wrote UINT; a module function's `return R;` alike (golden
+                // g22 INT, g27 the assignment form).  A read inside a PACKAGE
+                // function's `return` abstains (its direct return is compiled
+                // reduced, golden z02 UINT at the read; a nested return is
+                // not measured), and so does a qualified read (a clone of the
+                // value, § qualReadStampsClone712).
+                auto& sy712 = se.as<NamedValueExpression>().symbol;
+                // § ownParamOverrideAbstains712v (v11u712, R11V712_OVERRIDE_OFF;
+                // grid tools/probe/v11u712repro/cases/o) — an OVERRIDDEN
+                // parameter abstains (the base's flow).  Golden runs the
+                // function on the DEFINITION's value for an instance whose
+                // parameter is overridden (o01 `#(.R(7))`, o04 `defparam`:
+                // INT:5 where the instance's value is 7, against IEEE
+                // 1800-2017 23.10); the kind INT with the instance's value is
+                // a form golden writes nowhere.  The same instance without
+                // the override (g27) keeps the law, and so does an override
+                // with the declaration's own literal value (o02 `#(.R(5))`:
+                // golden INT:5, the definition's value and the instance's).
+                // A declaration written as a literal decides by the value (a
+                // `defparam`, o04, is not `isOverridden()` to slang); any
+                // other declaration by the override.
+                bool over712v = false;
+                if (sy712.kind == SymbolKind::Parameter && fixOn(712, "R11V712_OVERRIDE_OFF")) {
+                    auto& op712 = sy712.as<ParameterSymbol>();
+                    over712v = op712.isOverridden();
+                    const syntax::SyntaxNode* od712 = op712.defaultValSyntax;
+                    if (!od712 || od712->kind != syntax::SyntaxKind::Declarator)
+                        od712 = op712.getSyntax();
+                    auto& ov712 = op712.getValue();
+                    if (od712 && od712->kind == syntax::SyntaxKind::Declarator &&
+                        ov712.isInteger() && !ov712.integer().hasUnknown())
+                        if (auto& odc712 = od712->as<syntax::DeclaratorSyntax>();
+                            odc712.initializer && odc712.initializer->expr &&
+                            odc712.initializer->expr->kind ==
+                                syntax::SyntaxKind::IntegerLiteralExpression) {
+                            auto dv712 = odc712.initializer->expr
+                                             ->as<syntax::LiteralExpressionSyntax>()
+                                             .literal.intValue()
+                                             .as<uint64_t>();
+                            auto iv712 = ov712.integer().as<uint64_t>();
+                            over712v = !(dv712 && iv712 && *dv712 == *iv712);
+                        }
+                }
+                if (home712 && !(st->inRet712 && pkgHome712) &&
+                    sy712.kind == SymbolKind::Parameter &&
+                    sy712.getParentScope() == home712 &&
+                    !(se.syntax && se.syntax->kind == syntax::SyntaxKind::ScopedName) &&
+                    !over712v &&
+                    lawOn(712, "R11U712_OWNPARAMINT_OFF"))
+                    return CallKind621::Int;
+                return rd(&sy712);
+            }
             case ExpressionKind::ElementSelect: {
                 auto& b = stripImplicitConv(se.as<ElementSelectExpression>().value());
                 if (b.kind == ExpressionKind::NamedValue && b.type &&
@@ -10717,7 +10791,9 @@ callKindModel621(const SubroutineSymbol& sub, CallKind621* retKind = nullptr,
                 continue;
             CallKind621 j = CallKind621::Pending;
             for (auto* e : v) {
+                st->inRet712 = st->ret712.count(e) > 0;
                 auto k = st->kindOf(*e);
+                st->inRet712 = false;
                 if (k == CallKind621::Pending)
                     continue;
                 if (k == CallKind621::Unknown ||
@@ -10893,7 +10969,7 @@ int callFoldFlowKind660(const CallExpression& call) {
             seeds[fs[i]] = k;
     }
     CallKind621 rk = CallKind621::Unknown;
-    (void)callKindModel621(sub, &rk, &seeds);
+    (void)callKindModel621(sub, &rk, &seeds, /*ownParam712=*/true);
     if (rk == CallKind621::Int)
         return 1;
     if (rk == CallKind621::Uint)

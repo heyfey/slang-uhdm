@@ -35548,7 +35548,64 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 // Package-function bodies keep a ref bound to the param's
                 // def-view constant.
-                if (currentTf && pkgScopeInst) {
+                // § pkgTfQualParamFolds712 (r11u712, R11U712_QUALFOLD_OFF;
+                // grid tools/probe/r11u712repro/cases/w) — A PACKAGE
+                // SUBROUTINE BODY READING A PACKAGE PARAMETER BY ITS
+                // QUALIFIED NAME (`q::P`, the subroutine's own package
+                // included, `t::R`) HOLDS THE PARAMETER'S VALUE, not a
+                // reference.  Surelog compiles a package's subroutines in
+                // elaboration mode, and CompileExpression's primary arm for a
+                // `paPackage_scope` reference (CompileExpression.cpp:3667-3707)
+                // answers with a clone of the package param_assign's Rhs,
+                // located on the reference.  Golden: w02 (`t::R`), w04 (an
+                // operand), w05 (a condition), w09 (an untyped parameter),
+                // w10 (a local), w11 (HEX, 8'hA5), w12 (a task) hold the
+                // constant, against the bare read of the own package's
+                // parameter that keeps its bound reference (z03, z09).  A
+                // bare read of an IMPORTED parameter folds too, but parented
+                // at the param_assign with a typespec named after the package
+                // (w01, w07): not taken (abstention).  Abstains too for an
+                // untyped parameter (golden w09 folds at the literal's 64
+                // bits, not written here) and in a wildcard importer's clone
+                // of the body (golden w13 parents the clone's constant at
+                // the assignment; the home listings leave it unparented).
+                const slang::ast::DeclaredType* pdt712 =
+                    nv.symbol.as<ParameterSymbol>().getDeclaredType();
+                const slang::syntax::DataTypeSyntax* pts712 =
+                    pdt712 ? pdt712->getTypeSyntax() : nullptr;
+                bool typed712 = pts712 != nullptr;
+                if (pts712 && pts712->kind == slang::syntax::SyntaxKind::ImplicitType) {
+                    auto& it712 = pts712->as<slang::syntax::ImplicitTypeSyntax>();
+                    typed712 = !it712.dimensions.empty() || it712.signing;
+                }
+                // The measured initializers: an unsized decimal literal
+                // (y03, w02) and a based hex one (w11, HEX:A5 at 8 bits); a
+                // sized decimal `32'd5` is INT:5 in golden's clone where the
+                // fold below writes DEC (g08), and an initializer that is not
+                // a literal is not measured: both abstain.
+                bool lit712 = false;
+                if (auto* in712 = nv.symbol.as<ParameterSymbol>().getInitializer()) {
+                    auto& il712 = stripImplicitConv(*in712);
+                    if (il712.kind == ExpressionKind::IntegerLiteral && il712.syntax) {
+                        if (il712.syntax->kind == slang::syntax::SyntaxKind::IntegerLiteralExpression)
+                            lit712 = true;
+                        else if (il712.syntax->kind ==
+                                 slang::syntax::SyntaxKind::IntegerVectorExpression) {
+                            auto& iv712 =
+                                il712.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>();
+                            lit712 = iv712.base &&
+                                     iv712.base.numericFlags().base() == LiteralBase::Hex;
+                        }
+                    }
+                }
+                const bool qualFold712 =
+                    currentTf && pkgScopeInst && !pkgImportCloneEmit && typed712 && lit712 &&
+                    expr.syntax && expr.syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                    lawOn(712, "R11U712_QUALFOLD_OFF");
+                if (qualFold712)
+                    lawTrace(712, "§ pkgTfQualParamFolds712",
+                             std::string(nv.symbol.name));
+                if (currentTf && pkgScopeInst && !qualFold712) {
                     ref->VpiFullName(joinRef(prefix, nv.symbol.name));
                     // § pkgCloneParamRefStaysBare178 (r10uvm178) — A PACKAGE
                     // PARAMETER READ INSIDE A WILDCARD-IMPORT CLONE BODY KEEPS
@@ -40469,6 +40526,21 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         c->VpiParent() == parent) {
                         c->VpiParent(nullptr);
                         lawTrace(659, "wildCastReadIsImage659", "qualified inside member unparented");
+                    }
+                    // § qualFoldTakesConsumer712v (v11u712, R11V712_QUALPAR_OFF;
+                    // grid tools/probe/v11u712repro/cases/q) — the value
+                    // § pkgTfQualParamFolds712 substitutes is parented at a
+                    // system call it is the argument of and at a case item it
+                    // is the expression of: golden u18 `$clog2(q::P)`, q03
+                    // `$signed(q::P)`, q01 `case (x) q::P:` parent the clone
+                    // there, where the assignment's right side (g23) keeps it
+                    // parentless; an operation already takes it.
+                    if (qualFold712 && !c->VpiParent() && parent &&
+                        (parent->UhdmType() == UHDM::uhdmsys_func_call ||
+                         parent->UhdmType() == UHDM::uhdmcase_item) &&
+                        fixOn(712, "R11V712_QUALPAR_OFF")) {
+                        c->VpiParent(parent);
+                        lawTrace(712, "§ qualFoldTakesConsumer712v", std::string(psym.name));
                     }
                     return c;
                 }

@@ -3357,8 +3357,8 @@ yosys_issue_3592_interface_wide_port,default,CMP_EQUAL,,,equal
 yosys_issue_3592_interface_wide_port,testflags,CMP_EQUAL,,,equal
 yosys_issue_3657_async_reset_ternary_body,default,CMP_EQUAL,,,equal
 yosys_issue_3657_async_reset_ternary_body,testflags,CMP_EQUAL,,,equal
-yosys_issue_4318_package_param_cross_ref,default,CMP_NOTEQUAL,decompile:,,
-yosys_issue_4318_package_param_cross_ref,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issue_4318_package_param_cross_ref,default,CMP_EQUAL,,,equal
+yosys_issue_4318_package_param_cross_ref,testflags,CMP_EQUAL,,,equal
 yosys_issue_4798_signed_genvar_modulo,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
 yosys_issue_4798_signed_genvar_modulo,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
 yosys_issue_4871_multiline_string,default,CMP_EQUAL,,,equal

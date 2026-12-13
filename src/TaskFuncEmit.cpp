@@ -11529,6 +11529,9 @@ struct Emu497 {
     // § paramActInstVal521: the call being run at the top is reached from a
     // PARAMETER initializer (its actuals read the instance's values)
     bool paramRoot521 = false;
+    // § qualStampSelLhsAbstains712v: the subroutines a continuous
+    // assignment with a select left side calls
+    std::set<const slang::syntax::SyntaxNode*> selLhsSubs712v;
     // § paramRootCondReads575 verifier fix (R11V575_TDEFROOT_OFF): the call
     // being run is a typedef dimension's that Surelog does not run with the
     // instance (conditions keep parameters off)
@@ -12554,7 +12557,54 @@ struct Emu497 {
         // (`g = c ? 1 : ...`; § ternArmEncKeeps533 applies a `return`'s) is
         // applied where it stands
         mark537 = rsel != &rhs && ternArmOn537();
-        if (lhsSym && lit(*rsel, known) && known && !arith)
+        // § qualReadStampsClone712 (r11u712, R11U712_QUALSTAMP_OFF; grid
+        // tools/probe/r11u712repro/cases/y) — a QUALIFIED read of a package
+        // parameter (`f = q::P;`) is, in the body, the clone of the
+        // parameter's value Surelog's paPackage_scope arm substituted
+        // (CompileExpression.cpp:3667-3707), without a typespec: reduceExpr
+        // hands it back as itself and setValueInInstance stamps it like a
+        // literal (golden y02 module function, y01 and the row's package
+        // function in its elaborated listing: the body constant carries f's
+        // `int`; the uncalled y03 none).  Only an unsized decimal
+        // initializer (§ qualReadFoldTakesStoreTs712's measure).
+        bool qual712 = false;
+        // § qualStampSelLhsAbstains712v (v11u712, R11V712_SELLHS_OFF; grid
+        // tools/probe/v11u712repro/cases/s) — a function a continuous
+        // assignment with a SELECT left side calls (`assign a[0] = f();`,
+        // `a[31:0]`, `a[i]` in a generate-for) abstains: golden then shares
+        // the stamped body constant as that assignment's fold (and as the
+        // fold of the function's other calls, u23), a sharing not modelled;
+        // the stamp alone left s11, s13, s01-s04 and g05 further from golden
+        // than the base.  Pair s11 / s12 (`a[0]` against `a`); a generate
+        // scope is not the property (s09 / s10).
+        const bool selLhs712v = selLhsSubs712v.count(f.sub->getSyntax()) > 0 &&
+                                fixOn(712, "R11V712_SELLHS_OFF");
+        if (lhsSym && !arith && !selLhs712v) {
+            auto& q712 = stripImplicitConv(*rsel);
+            if (q712.kind == ExpressionKind::NamedValue && q712.syntax &&
+                q712.syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                q712.as<slang::ast::NamedValueExpression>().symbol.kind ==
+                    SymbolKind::Parameter) {
+                auto& ps712 = q712.as<slang::ast::NamedValueExpression>()
+                                  .symbol.as<slang::ast::ParameterSymbol>();
+                auto* in712 = ps712.getInitializer();
+                auto* psc712 = ps712.getParentScope();
+                if (in712 && psc712 && psc712->asSymbol().kind == SymbolKind::Package) {
+                    auto& il712 = stripImplicitConv(*in712);
+                    qual712 = il712.kind == ExpressionKind::IntegerLiteral && il712.syntax &&
+                              il712.syntax->kind ==
+                                  slang::syntax::SyntaxKind::IntegerLiteralExpression &&
+                              lawOn(712, "R11U712_QUALSTAMP_OFF");
+                }
+            }
+        }
+        if (qual712) {
+            lawTrace(712, "§ qualReadStampsClone712", std::string(lhsSym->name));
+            owner = shd ? stamped(stripImplicitConv(*rsel))
+                        : stamp(stripImplicitConv(*rsel), lhsSym,
+                                lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
+        }
+        else if (lhsSym && lit(*rsel, known) && known && !arith)
             owner = shd ? stamped(stripImplicitConv(*rsel))
                         : stamp(stripImplicitConv(*rsel), lhsSym,
                                 lhsSym == (const slang::ast::Symbol*)f.sub->returnValVar ? 1 : 0);
@@ -14394,6 +14444,27 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (auto* ip = m.as<slang::ast::WildcardImportSymbol>().getPackage())
                     wildImports521[std::string(pk->name)].insert(std::string(ip->name));
     Emu497 emu;
+    // § qualStampSelLhsAbstains712v: the subroutines called as the whole
+    // right side of a continuous assignment whose left side is a select
+    for (auto* ce712 : calls) {
+        auto* sp712 = std::get_if<const SubroutineSymbol*>(&ce712->subroutine);
+        if (!sp712 || !*sp712 || !ce712->syntax)
+            continue;
+        const slang::syntax::SyntaxNode* as712 = ce712->syntax->parent;
+        if (!as712 || as712->kind != slang::syntax::SyntaxKind::AssignmentExpression)
+            continue;
+        auto& be712 = as712->as<slang::syntax::BinaryExpressionSyntax>();
+        // `a[0]`, `a[31:0]`, `a[i]` parse as a name with a select
+        if (be712.right != ce712->syntax ||
+            (be712.left->kind != slang::syntax::SyntaxKind::IdentifierSelectName &&
+             be712.left->kind != slang::syntax::SyntaxKind::ElementSelectExpression))
+            continue;
+        if (as712->parent && as712->parent->kind == slang::syntax::SyntaxKind::ContinuousAssign &&
+            (*sp712)->getSyntax()) {
+            emu.selLhsSubs712v.insert((*sp712)->getSyntax());
+            lawTrace(712, "§ qualStampSelLhsAbstains712v", std::string((*sp712)->name));
+        }
+    }
     // § evalFuncPatElemTs537: the keys whose literal is a pattern operand
     // (applied wherever the literal stands)
     std::set<Key> keys537;

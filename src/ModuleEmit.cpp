@@ -65133,7 +65133,81 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         if (!rhs && topView && cfr.param) {
             auto& ps2 = *cfr.param;
             auto& cv2 = ps2.getValue();
-            if (cv2.isInteger() && !cv2.integer().hasUnknown()) {
+            // § qualReadFoldTakesStoreTs712 / § ownPkgReadFoldIsInt712
+            // (r11u712; grid tools/probe/r11u712repro/cases/y, z) — the
+            // value a call's run hands back from a PACKAGE parameter read
+            // is what the subroutine BODY holds at the read.  A qualified
+            // read `q::P` (a module subroutine, or a package one by
+            // § pkgTfQualParamFolds712) holds the clone of the parameter's
+            // value WITHOUT a typespec (CompileExpression.cpp:3667-3707), so
+            // setValueInInstance stamps it with the variable it is stored
+            // under (ExprEval.cpp setValueInInstance; evalFuncLocalLitTs497)
+            // and the continuous assignment's fold carries that variable's
+            // typespec, cloned by evalFuncFoldRetTs497: golden y01 (package
+            // function) and y02 (module function) `f = q::P;` type the fold
+            // with f's `int` (5:12), the base with P's (2:14).  A bare read of
+            // a parameter of the subroutine's OWN package holds a reference
+            // (pkgParamInClassMethodStaysRef47's package-function arm), which
+            // reduceExpr does not hand back as a constant, so
+            // setValueInInstance mints `INT:<value>` with no location
+            // (ExprEval.cpp setValueInInstance, the `c == nullptr` arm):
+            // golden y06 `f = R;`, z03 (untyped R), z09 (a call with an
+            // argument), z06 (through a local) write INT, unlocated, typed by
+            // the variable (intFoldSharesRetTs660 binds it), where the base
+            // wrote UINT at the read; the bare read of an IMPORTED parameter
+            // in a module subroutine (z04) is substituted at compile time and
+            // keeps the base's fold (pair y06 / z04 differs in where the
+            // reading subroutine stands).  Only an unsized decimal
+            // initializer is measured (the other literal forms abstain).
+            bool decInit712 = false;
+            if (auto* in712 = ps2.getInitializer()) {
+                auto& il712 = stripImplicitConv(*in712);
+                decInit712 = il712.kind == ExpressionKind::IntegerLiteral && il712.syntax &&
+                             il712.syntax->kind == slang::syntax::SyntaxKind::IntegerLiteralExpression;
+            }
+            const bool qualTs712 = decInit712 && cfr.site && cfr.site->syntax &&
+                                   cfr.site->syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                                   lawOn(712, "R11U712_QUALFOLDTS_OFF");
+            bool ownInt712 = false;
+            // only the right side of an assignment (`f = R;`, `x = R;`): a
+            // package function's direct `return R;` is compiled reduced
+            // (golden z02: UINT at the read, the base's fold)
+            if (decInit712 && cfr.site && cfr.site->syntax &&
+                cfr.site->syntax->kind != slang::syntax::SyntaxKind::ScopedName &&
+                cfr.site->syntax->parent &&
+                cfr.site->syntax->parent->kind == slang::syntax::SyntaxKind::AssignmentExpression &&
+                // a predefined-integer return: a `logic` vector return is
+                // re-encoded UINT by evalFunc (golden z07, callFoldFlowKind660)
+                cfr.directSub && cfr.directSub->getReturnType().isPredefinedInteger() &&
+                ps2.getParentScope() &&
+                ps2.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                lawOn(712, "R11U712_OWNREADINT_OFF")) {
+                for (const slang::syntax::SyntaxNode* n712 = cfr.site->syntax; n712; n712 = n712->parent)
+                    if (n712->kind == slang::syntax::SyntaxKind::PackageDeclaration) {
+                        ownInt712 = n712->as<slang::syntax::ModuleDeclarationSyntax>()
+                                        .header->name.valueText() ==
+                                    ps2.getParentScope()->asSymbol().name;
+                        break;
+                    }
+            }
+            if (ownInt712 && cv2.isInteger() && !cv2.integer().hasUnknown()) {
+                auto& iv712 = cv2.integer();
+                std::string d712 = iv712.toString(LiteralBase::Decimal, false);
+                int32_t w712 = (int32_t)ps2.getType().getBitWidth();
+                if (stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                    ae.left().type && ae.left().type->isIntegral())
+                    w712 = (int32_t)ae.left().type->getBitWidth();
+                auto* c = s.MakeConstant();
+                c->VpiDecompile(d712);
+                c->VpiSize(w712);
+                c->VpiValue("INT:" + d712);
+                c->VpiConstType(vpiIntConst);
+                c->VpiParent(ca);
+                intFoldKnown660().insert(c);
+                lawTrace(712, "§ ownPkgReadFoldIsInt712", std::string(ps2.name));
+                rhs = c;
+            }
+            else if (cv2.isInteger() && !cv2.integer().hasUnknown()) {
                 auto& iv2 = cv2.integer();
                 bool neg2 = iv2.isSigned() && iv2.isNegative();
                 std::string digits2 = iv2.toString(LiteralBase::Decimal, false);
@@ -65144,12 +65218,44 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 c->VpiConstType(neg2 ? vpiIntConst : vpiUIntConst);
                 setLoc(c, cfr.site->sourceRange);
                 c->VpiParent(ca);
+                if (qualTs712) {
+                    // the stored-under variable's typespec is evalFuncFoldRetTs497's
+                    lawTrace(712, "§ qualReadFoldTakesStoreTs712", std::string(ps2.name));
+                    // § qualFoldSizedByLhs712v (v11u712, R11V712_QUALSIZE_OFF;
+                    // grid tools/probe/v11u712repro/cases/u) — that fold is
+                    // sized by the continuous assignment's left side and its
+                    // value masked to it: golden u20 `logic [7:0]` 8, u27
+                    // `longint` 64, u28 `bit [39:0]` 40, u26 (a module
+                    // function) 8, u31 300 at 8 bits UINT:44; an `int` left
+                    // side (u29, u30) keeps 32.  A left side that is not a
+                    // plain variable (a select, a concatenation) is not
+                    // measured and keeps the parameter's width.
+                    if (!neg2 && stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                        ae.left().type && ae.left().type->isIntegral() &&
+                        fixOn(712, "R11V712_QUALSIZE_OFF")) {
+                        auto w712 = ae.left().type->getBitWidth();
+                        if (w712 > 0 && w712 <= 64 &&
+                            (int64_t)w712 != (int64_t)ps2.getType().getBitWidth()) {
+                            slang::SVInt t712 = iv2.getBitWidth() > w712 ? iv2.trunc(w712) : iv2;
+                            t712.setSigned(false);
+                            std::string d712 = t712.toString(LiteralBase::Decimal, false);
+                            c->VpiSize((int32_t)w712);
+                            c->VpiDecompile(d712);
+                            c->VpiValue("UINT:" + d712);
+                            lawTrace(712, "§ qualFoldSizedByLhs712v",
+                                     std::string(ps2.name) + " " + std::to_string(w712));
+                        }
+                    }
+                    rhs = c;
+                }
+                else {
                 auto* rt2 = s.MakeRef_typespec();
                 rt2->VpiFullName(prefix);
                 rt2->VpiParent(c);
                 c->Typespec(rt2);
                 pendingParamCloneTs.push_back({rt2, &ps2});
                 rhs = c;
+                }
             }
         }
         // § packedTableElemFold516 (r11u516, R11U516_TABLESEL_OFF) — AN
