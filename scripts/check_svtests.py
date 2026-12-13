@@ -45,9 +45,12 @@ RUNNER = os.path.join(HERE, 'svtests', 'svtests_matrix.py')
 def bundled_uvm():
     """The IEEE 1800.2 UVM tree the pinned Surelog bundles (the one its
     precompiled uvm_pkg is built from). The directory carries the UVM
-    release in its name and moves with the Surelog pin."""
+    release in its name and moves with the Surelog pin. It is taken from
+    the Surelog root the other stages use (`SURELOG_ROOT`), so a sweep
+    pointed at another checkout's corpus reads one UVM tree in every
+    stage: the path of the tree is written into the databases."""
     import glob
-    root = os.path.join(REPO, 'third_party', 'Surelog', 'third_party', 'UVM')
+    root = os.path.join(vg.SURELOG_ROOT, 'third_party', 'UVM')
     found = sorted(glob.glob(os.path.join(root, '1800.2-*')))
     if len(found) != 1:
         sys.exit('check_svtests: expected one 1800.2-* UVM tree under %s, found %d' % (root, len(found)))
