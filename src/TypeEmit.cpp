@@ -7405,6 +7405,51 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                         if (auto* wp9 =
                                                 wildcardPkgParamNamed9(psc9, idV))
                                             patPkgPar9 = wp9;
+                            // § pkgSubOwnBoundRef705 — inside a SUBROUTINE of
+                            // a package (a local, a formal, the return), a
+                            // bound that names a parameter of THAT package is
+                            // not substituted: golden keeps `ref_obj N` bound
+                            // to the parameter's value constant (pb/b02 against
+                            // the other-package import b08, which substitutes;
+                            // the module function with an imported parameter
+                            // b07 substitutes too).  The range is recorded for
+                            // the variable's own copy (pkgSubBoundRng705).
+                            const ParameterSymbol* pkgSub705 = nullptr;
+                            if (patPkgPar9 && (identV || plainIdV) && tfContext &&
+                                lawOn(705, "R11U705_PKGSUBBOUND_OFF"))
+                                for (const Scope* sc705 = declSymbol.getParentScope();
+                                     sc705; sc705 = sc705->asSymbol().getParentScope()) {
+                                    auto k705 = sc705->asSymbol().kind;
+                                    if (k705 == SymbolKind::Subroutine)
+                                        pkgSub705 = patPkgPar9;
+                                    else if (k705 == SymbolKind::Package ||
+                                             k705 == SymbolKind::InstanceBody ||
+                                             k705 == SymbolKind::CompilationUnit ||
+                                             k705 == SymbolKind::ClassType) {
+                                        if (k705 != SymbolKind::Package)
+                                            pkgSub705 = nullptr;
+                                        else if (pkgSub705)
+                                            pkgSubBoundRng705().insert(r);
+                                        if (pkgSub705 &&
+                                            patPkgPar9->getParentScope() != sc705)
+                                            pkgSub705 = nullptr;
+                                        break;
+                                    }
+                                }
+                            // The binding is the parameter's param_assign Rhs
+                            // of the view being written (pkgParamDefRhs), the
+                            // object the walk has already met there.
+                            UHDM::any* own705 = nullptr;
+                            if (pkgSub705) {
+                                if (auto c705 = pkgParamDefRhs.find(pkgSub705);
+                                    c705 != pkgParamDefRhs.end() && c705->second &&
+                                    c705->second->UhdmType() == UHDM::uhdmconstant)
+                                    own705 = c705->second;
+                                else
+                                    pkgSub705 = nullptr;
+                            }
+                            if (own705)
+                                lawTrace(705, "§ pkgSubOwnBoundRef705", idV);
                             if (identV && tfContext) {
                                 auto* opV = s.MakeOperation();
                                 opV->VpiOpType(vpiSubOp);
@@ -7413,12 +7458,14 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 auto* opndsV = s.MakeAnyVec();
                                 UHDM::ref_obj* roRef = nullptr;
                                 UHDM::expr* roV = nullptr;
-                                if (patPkgPar9)
+                                if (patPkgPar9 && !own705)
                                     roV = pkgBoundValueConst9(*patPkgPar9, opV);
                                 if (!roV) {
                                     roRef = s.MakeRef_obj();
                                     roRef->VpiName(idV);
                                     roRef->VpiParent(opV);
+                                    if (own705)
+                                        roRef->Actual_group(own705);
                                     roV = roRef;
                                 }
                                 setLoc(roV, *loc);
@@ -7464,6 +7511,19 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 opndsV->push_back(cV);
                                 opV->Operands(opndsV);
                                 return (UHDM::expr*)opV;
+                            }
+                            if (plainIdV && own705) {
+                                // § pkgSubOwnBoundRef705: the plain form.
+                                auto* ro705 = s.MakeRef_obj();
+                                ro705->VpiName(idV);
+                                ro705->VpiParent(r);
+                                ro705->Actual_group(own705);
+                                setLoc(ro705, *loc);
+                                ro705->VpiColumnNo(ro705->VpiColumnNo() + (int32_t)b0);
+                                ro705->VpiEndColumnNo(ro705->VpiColumnNo() +
+                                                      (int32_t)idV.size());
+                                ro705->VpiEndLineNo(ro705->VpiLineNo());
+                                return (UHDM::expr*)ro705;
                             }
                             if (plainIdV && patPkgPar9)
                                 if (auto* cP9 =
@@ -7755,9 +7815,53 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 // PL l01/l06 against the scoped l02).  Switch
                 // R11U152_PKGLEAFLOC_OFF.
                 bool bareWritten152 = false;
+                // § pkgRetArrAtType705 — a function's RETURN variable has a
+                // linked declared type with no syntax of its own; its written
+                // type is the return type (the override this call was given),
+                // so a bare-written package leaf locates the return's
+                // packed_array_typespec there as well (golden pb/b24 4:22-4:31,
+                // b05; a module-scope leaf b23 is located on the base).
+                const syntax::SyntaxNode* tw705 = declared->getTypeSyntax();
+                if (!tw705 && typeSynOverride &&
+                    declSymbol.kind == SymbolKind::Variable &&
+                    declSymbol.getParentScope() &&
+                    declSymbol.getParentScope()->asSymbol().kind ==
+                        SymbolKind::Subroutine &&
+                    declSymbol.getParentScope()
+                            ->asSymbol()
+                            .as<SubroutineSymbol>()
+                            .returnValVar == &declSymbol &&
+                    lawOn(705, "R11U705_PKGRETLOC_OFF")) {
+                    // § retOneWrittenDim705v (verifier of pass 705) — only a
+                    // return type that WRITES the array's one packed dimension
+                    // after the bare name (`s_t [N-1:0] f`).  Two dimensions
+                    // (`s_t [1:0][N-1:0] f`): golden locates the whole type
+                    // 4:22-4:38 on a packed_array_var, where ours truncates
+                    // at the first dimension and writes a logic_var, so the
+                    // law would write a located logic_var golden lacks
+                    // (v11u705 r02/r05, master cell h01 `deep`).  A typedef'd
+                    // array name with no written dimension (`a_t f`): golden
+                    // binds the typedef itself and has no anonymous copy to
+                    // locate (r13).  Switch R11V705_RETONEDIM_OFF.
+                    bool one705v = false;
+                    if (arrDims == 1 &&
+                        typeSynOverride->kind == syntax::SyntaxKind::NamedType)
+                        if (auto& nm705v =
+                                typeSynOverride->as<syntax::NamedTypeSyntax>().name;
+                            nm705v &&
+                            nm705v->kind == syntax::SyntaxKind::IdentifierSelectName &&
+                            nm705v->as<syntax::IdentifierSelectNameSyntax>()
+                                    .selectors.size() == 1)
+                            one705v = true;
+                    if (one705v || !fixOn(705, "R11V705_RETONEDIM_OFF")) {
+                        tw705 = typeSynOverride;
+                        lawTrace(705, "§ pkgRetArrAtType705",
+                                 std::string(declSymbol.name));
+                    }
+                }
                 if (pkgLeaf && !structMemberTsCtx &&
                     lawOn(152, "R11U152_PKGLEAFLOC_OFF"))
-                    if (auto* tw152 = declared->getTypeSyntax();
+                    if (auto* tw152 = tw705;
                         tw152 && tw152->kind == syntax::SyntaxKind::NamedType &&
                         tw152->as<syntax::NamedTypeSyntax>().name &&
                         tw152->as<syntax::NamedTypeSyntax>().name->kind !=
@@ -45528,7 +45632,38 @@ UHDM::packed_array_var* UhdmExporter::makeEnumArrayVar(UHDM::typespec* ts,
             auto* r = s.MakeRange();
             r->VpiParent(pav);
             cloneLoc(r, pr);
+            // § pkgSubVarBoundCopy705 — a package subroutine's variable over
+            // a range § pkgSubOwnBoundRef705 recorded copies the typespec's
+            // bound tree (golden pb/b02, b08, b11, b12): its references are
+            // named `<var>::<name>` and keep their binding.
+            const bool rng705 = pkgSubBoundRng705().count(pr) &&
+                                lawOn(705, "R11U705_PKGSUBVARBOUND_OFF");
+            std::function<void(UHDM::any*, const UHDM::any*)> bind705 =
+                [&](UHDM::any* d, const UHDM::any* o) {
+                    if (!d || !o || d->UhdmType() != o->UhdmType())
+                        return;
+                    if (d->UhdmType() == UHDM::uhdmref_obj) {
+                        auto* rd = (UHDM::ref_obj*)d;
+                        rd->VpiFullName(fullName + "::" + std::string(rd->VpiName()));
+                        rd->Actual_group((UHDM::any*)((const UHDM::ref_obj*)o)->Actual_group());
+                    }
+                    else if (d->UhdmType() == UHDM::uhdmoperation) {
+                        auto* dv = ((UHDM::operation*)d)->Operands();
+                        auto* ov = ((const UHDM::operation*)o)->Operands();
+                        if (dv && ov && dv->size() == ov->size())
+                            for (size_t i = 0; i < dv->size(); i++)
+                                bind705((*dv)[i], (*ov)[i]);
+                    }
+                };
             auto cloneBound = [&](UHDM::expr* src) -> UHDM::expr* {
+                if (rng705 && src &&
+                    (src->UhdmType() == UHDM::uhdmref_obj ||
+                     src->UhdmType() == UHDM::uhdmoperation)) {
+                    auto* cl705 = (UHDM::expr*)cloneRangeNode190(s, src, r);
+                    bind705(cl705, src);
+                    lawTrace(705, "§ pkgSubVarBoundCopy705", fullName);
+                    return cl705;
+                }
                 // § enumArrVarSymBound554 — a bound that is NOT a constant
                 // (the definition view's `N-1`, a module parameter or
                 // localparam) was read as one, and a subtraction's

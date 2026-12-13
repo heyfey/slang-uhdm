@@ -24280,6 +24280,14 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // write-back is refused), so it never ends the producer's
             // adjustOpSize walk: only a void cast (case A/B) BAILS.
             bool cCounts109 = true;
+            // § caseBCastNoBail705 — set while the bail member is sought:
+            // a CASE B cast (the parameter's value a struct_var, the cast
+            // kept by § spDottedCastBinKeepsOp700 as an operation over a
+            // logic_typespec) is not a void cast, so the assembler does not
+            // stop at it and every member's tree takes the member's width
+            // (golden StructParamFuncBodyFieldCompare M_SW vpiSize 64; the
+            // pair tools/probe/r11u705repro/cases/cb c01 against c03).
+            bool abCaseB705 = false;
             std::function<int(const Expression&)> hasVoid109 =
                 [&](const Expression& e0) -> int {
                 const Expression& e = stripImplicitConv(e0);
@@ -24287,6 +24295,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 int v = voidCast109(e, d);
                 if (v == 3)
                     return 0;
+                if (v == 1 && abCaseB705) {
+                    auto& sn705 = e.syntax->as<syntax::CastExpressionSyntax>()
+                                      .left->as<syntax::ScopedNameSyntax>();
+                    auto* r705 = rhsOf109(sn705.left->as<syntax::IdentifierNameSyntax>()
+                                              .identifier.valueText());
+                    if (r705 && r705->UhdmType() == UHDM::uhdmstruct_var) {
+                        lawTrace(705, "§ caseBCastNoBail705", "");
+                        return 0;
+                    }
+                }
                 if (v)
                     return v;
                 if (cCounts109 && cRead109(e))
@@ -24789,7 +24807,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     cCounts109 = true;
                     hv[k] = hasVoid109(*setters[k]);
                     cCounts109 = false;
+                    abCaseB705 = lawOn(700, "R11U700_CASTBINOP_OFF") &&
+                                 lawOn(705, "R11U705_CASEBNOBAIL_OFF");
                     int ab = hv[k] > 0 ? hasVoid109(*setters[k]) : hv[k];
+                    abCaseB705 = false;
                     cCounts109 = true;
                     if (hv[k] < 0)
                         bad = true;

@@ -2804,4 +2804,23 @@ inline std::map<std::pair<const void*, const void*>, UHDM::typespec*>& declCopy7
     return m;
 }
 
+// ---- pass 705 ----
+// § pkgSubOwnBoundRef705 (TypeEmit.cpp makeTypespec fills): the ranges of a
+// package subroutine's packed_array_typespec whose bound names a package
+// parameter; § pkgSubVarBoundCopy705 (TypeEmit.cpp makeEnumArrayVar,
+// TaskFuncEmit.cpp at the § structElemLocalVar687 sites) reads them.
+inline std::unordered_set<const UHDM::any*>& pkgSubBoundRng705() {
+    static std::unordered_set<const UHDM::any*> v;
+    return v;
+}
+inline bool pkgSubBoundTs705(const UHDM::typespec* ts) {
+    if (!ts || ts->UhdmType() != UHDM::uhdmpacked_array_typespec)
+        return false;
+    if (auto* rs = ((const UHDM::packed_array_typespec*)ts)->Ranges())
+        for (auto* r : *rs)
+            if (pkgSubBoundRng705().count(r))
+                return true;
+    return false;
+}
+
 }  // namespace slang_uhdm

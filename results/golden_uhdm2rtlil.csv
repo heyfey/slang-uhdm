@@ -1059,8 +1059,8 @@ func_signal_bitsel_loop,default,CMP_EQUAL,,,equal
 func_signal_bitsel_loop,testflags,CMP_EQUAL,,,equal
 func_struct_arg_member_bitsel,default,CMP_EQUAL,,,equal
 func_struct_arg_member_bitsel,testflags,CMP_EQUAL,,,equal
-func_struct_array_member_cond_write,default,CMP_NOTEQUAL,decompile:,,
-func_struct_array_member_cond_write,testflags,CMP_NOTEQUAL,decompile:,,
+func_struct_array_member_cond_write,default,CMP_EQUAL,,,equal
+func_struct_array_member_cond_write,testflags,CMP_EQUAL,,,equal
 func_struct_local_return_comb,default,CMP_EQUAL,,,equal
 func_struct_local_return_comb,testflags,CMP_EQUAL,,,equal
 func_struct_pattern_return_comb,default,CMP_EQUAL,,,equal

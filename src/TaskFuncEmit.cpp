@@ -6068,7 +6068,11 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // A packed-array-of-enum return is a packed_array_var (range +
             // enum_var element) rather than a flat logic_var.
             // § structElemLocalVar687: a struct element of the return too
-            const bool route687 = !pkgOpBound687(ts, sub.getParentScope());
+            // § pkgSubVarBoundCopy705: a bound § pkgSubOwnBoundRef705 wrote
+            // lifts the abstention (golden pb/b05, b25).
+            const bool route687 = !pkgOpBound687(ts, sub.getParentScope()) ||
+                                  (pkgSubBoundTs705(ts) &&
+                                   lawOn(705, "R11U705_PKGSUBVARBOUND_OFF"));
             if (auto* pav = makeEnumArrayVar(ts, fullName, tf,
                                              route687 ? &sub.getReturnType() : nullptr,
                                              route687 ? retTypeSyn175(sub) : nullptr))
@@ -9842,8 +9846,12 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // parent is the initializing assignment: el/f09), and so does
                 // a package subroutine's over a parameter bound
                 // (pkgOpBound687).
+                // § pkgSubVarBoundCopy705: a bound § pkgSubOwnBoundRef705
+                // wrote lifts the abstention (golden pb/b02, b08, b11).
                 const bool route687 = blockItems9 && !hasInit &&
-                                      !pkgOpBound687(vts, fmv.getParentScope());
+                                      (!pkgOpBound687(vts, fmv.getParentScope()) ||
+                                       (pkgSubBoundTs705(vts) &&
+                                        lawOn(705, "R11U705_PKGSUBVARBOUND_OFF")));
                 UHDM::variables* v = makeEnumArrayVar(
                     vts, vfull, tf,
                     route687 ? &fmv.getDeclaredType()->getType() : nullptr,
