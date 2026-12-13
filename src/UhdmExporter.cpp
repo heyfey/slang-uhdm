@@ -25000,6 +25000,214 @@ UHDM::design* UhdmExporter::exportDesign() {
     // have applied the producer's own bail rule and the base's elaborated
     // param_assign Rhs finally SAYS whether it assembled.
     drainCaAsmMemberSlice();
+    // § caConstStructMemberSlice706 (r11u706, R11U706_CONSTMEMBER_OFF) — the
+    // records of the elaborated cont_assigns (ModuleEmit.cpp) whose whole
+    // right side reads a member chain of a packed struct parameter that
+    // § caAsmMemberSliceFold does not take.  The base's elaborated param_assign
+    // Rhs must be a BIN or HEX constant of the struct's width (law 573's call
+    // fold, a literal, a fill): hierarchicalSelector slices the leaf out of
+    // those bits (first member at the MSBs) — BIN of the leaf's digits, the
+    // same digits as decompile, the leaf's width as size, no location, a
+    // ref_typespec named by the scope bound to the LEAF member's typespec
+    // (golden F f12 `Cfg.o.aw` -> opt_t's `aw` int_typespec; f36 an enum
+    // member -> the enum).  adjustSize as § caAsmMemberSliceFold models it
+    // (golden f19: an int member under a narrower whole-name Lhs takes the
+    // Lhs width, the digits stay; f18 a select Lhs and f33 a wider one keep
+    // the member width).  A base whose constant has an x/z digit, a signed
+    // int leaf, a typespec we cannot walk: nothing is written.
+    for (auto& r706 : caConstMember706()) {
+        if (!r706.m || !r706.ca || !r706.base || r706.mw <= 0 || r706.off < 0)
+            continue;
+        auto pit = elabParamPa.find((const slang::ast::Symbol*)r706.base);
+        if (pit == elabParamPa.end() || !pit->second)
+            continue;
+        auto* brhs = pit->second->Rhs();
+        if (!brhs || brhs->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        std::string bv(((UHDM::constant*)brhs)->VpiValue()), bits;
+        if (bv.compare(0, 4, "BIN:") == 0)
+            bits = bv.substr(4);
+        else if (bv.compare(0, 4, "HEX:") == 0) {
+            for (char h : bv.substr(4)) {
+                int d = isdigit((unsigned char)h) ? h - '0'
+                        : (h >= 'a' && h <= 'f') ? h - 'a' + 10
+                        : (h >= 'A' && h <= 'F') ? h - 'A' + 10
+                                                 : -1;
+                if (d < 0) {
+                    bits.clear();
+                    break;
+                }
+                for (int b = 3; b >= 0; b--)
+                    bits += ((d >> b) & 1) ? '1' : '0';
+            }
+        }
+        if (bits.empty() || bits.find_first_not_of("01") != std::string::npos)
+            continue;
+        if ((int32_t)bits.size() > r706.total) {
+            const size_t lead = bits.size() - (size_t)r706.total;
+            if (bits.find('1') < lead)
+                continue;
+            bits = bits.substr(lead);
+        }
+        if ((int32_t)bits.size() < r706.total)
+            bits = std::string((size_t)r706.total - bits.size(), '0') + bits;
+        std::string mbits = bits.substr((size_t)r706.off, (size_t)r706.mw);
+        // the leaf member's typespec: walk the parameter's struct typespec
+        UHDM::typespec* cur = nullptr;
+        if (auto* lp = pit->second->Lhs(); lp && lp->UhdmType() == UHDM::uhdmparameter)
+            if (auto* prt = ((UHDM::parameter*)lp)->Typespec())
+                cur = (UHDM::typespec*)prt->Actual_typespec();
+        for (auto& nm : r706.path) {
+            if (!cur || cur->UhdmType() != UHDM::uhdmstruct_typespec ||
+                !((UHDM::struct_typespec*)cur)->Members()) {
+                cur = nullptr;
+                break;
+            }
+            UHDM::typespec* nx = nullptr;
+            for (auto* mem : *((UHDM::struct_typespec*)cur)->Members())
+                if (mem->VpiName() == nm) {
+                    if (auto* mrt = mem->Typespec())
+                        nx = (UHDM::typespec*)mrt->Actual_typespec();
+                    break;
+                }
+            cur = nx;
+        }
+        UHDM::typespec* memTs = cur;
+        if (!memTs)
+            continue;
+        int32_t size = r706.mw;
+        if (memTs->UhdmType() == UHDM::uhdmint_typespec) {
+            if (((UHDM::int_typespec*)memTs)->VpiSigned())
+                continue;
+            if (r706.lhsBits > 0 && r706.lhsBits < size)
+                size = r706.lhsBits;
+        }
+        else if (memTs->UhdmType() == UHDM::uhdmlogic_typespec) {
+            if (r706.lhsBits > 0 && size > r706.lhsBits) {
+                mbits = mbits.substr(mbits.size() - (size_t)r706.lhsBits);
+                size = r706.lhsBits;
+            }
+        }
+        UHDM::VectorOfcont_assign* cas = nullptr;
+        size_t slot = 0;
+        if (r706.shared) {
+            if (r706.m->UhdmType() == UHDM::uhdmmodule_inst)
+                cas = ((UHDM::module_inst*)r706.m)->Cont_assigns();
+            else if (r706.m->UhdmType() == UHDM::uhdminterface_inst)
+                cas = ((UHDM::interface_inst*)r706.m)->Cont_assigns();
+            if (!cas)
+                continue;
+            slot = cas->size();
+            for (size_t k = 0; k < cas->size(); k++)
+                if ((*cas)[k] == r706.ca) {
+                    slot = k;
+                    break;
+                }
+            if (slot == cas->size())
+                continue;
+            auto* dl0 = r706.ca->Lhs();
+            if (!dl0 || dl0->UhdmType() != UHDM::uhdmref_obj)
+                continue;
+        }
+        auto* fc = s.MakeConstant();
+        fc->VpiValue("BIN:" + mbits);
+        fc->VpiDecompile(mbits);
+        fc->VpiSize(size);
+        fc->VpiConstType(vpiBinaryConst);
+        auto* frt = s.MakeRef_typespec();
+        frt->VpiParent(fc);
+        frt->VpiFullName(r706.prefix);
+        frt->Actual_typespec(memTs);
+        fc->Typespec(frt);
+        lawTrace(706, "§ caConstStructMemberSlice706",
+                 r706.prefix + (r706.shared ? " shared" : " owned"));
+        if (!r706.shared) {
+            fc->VpiParent(r706.ca);
+            r706.ca->Rhs(fc);
+            // a select Lhs of the elaborated cell: golden F f18 / f36 parent
+            // the range bounds at the part_select (the bit index at the
+            // bit_select); the cell's own select left them without one
+            if (auto* l706 = r706.ca->Lhs()) {
+                if (l706->UhdmType() == UHDM::uhdmpart_select) {
+                    auto* ps706 = (UHDM::part_select*)l706;
+                    for (auto* b706 : {ps706->Left_range(), ps706->Right_range()})
+                        if (b706 && !b706->VpiParent())
+                            b706->VpiParent(ps706);
+                }
+                else if (l706->UhdmType() == UHDM::uhdmbit_select) {
+                    auto* bs706 = (UHDM::bit_select*)l706;
+                    if (auto* i706 = bs706->VpiIndex(); i706 && !i706->VpiParent())
+                        i706->VpiParent(bs706);
+                }
+                // § caConstMemberVarSelParent706v (v11u706,
+                // R11V706_VARSELPARENT_OFF; case e03 `q[1][3:0] = CFG.y`) — a
+                // var_select Lhs: golden parents each index at the var_select
+                // and a part-select index's bounds at that part_select; the
+                // cell's own copy left the bounds without one.
+                else if (l706->UhdmType() == UHDM::uhdmvar_select &&
+                         fixOn(706, "R11V706_VARSELPARENT_OFF")) {
+                    auto* vs706 = (UHDM::var_select*)l706;
+                    if (auto* ix706 = vs706->Exprs())
+                        for (auto* e706 : *ix706) {
+                            if (!e706)
+                                continue;
+                            if (!e706->VpiParent())
+                                e706->VpiParent(vs706);
+                            if (e706->UhdmType() == UHDM::uhdmpart_select) {
+                                auto* ps706 = (UHDM::part_select*)e706;
+                                for (auto* b706 : {ps706->Left_range(), ps706->Right_range()})
+                                    if (b706 && !b706->VpiParent())
+                                        b706->VpiParent(ps706);
+                            }
+                            else if (e706->UhdmType() == UHDM::uhdmindexed_part_select) {
+                                auto* ip706 = (UHDM::indexed_part_select*)e706;
+                                for (auto* b706 : {ip706->Base_expr(), ip706->Width_expr()})
+                                    if (b706 && !b706->VpiParent())
+                                        b706->VpiParent(ip706);
+                            }
+                        }
+                }
+            }
+            continue;
+        }
+        auto* nca = s.MakeCont_assign();
+        nca->VpiParent(r706.m);
+        nca->VpiFile(std::string(r706.ca->VpiFile()));
+        nca->VpiLineNo(r706.ca->VpiLineNo());
+        nca->VpiColumnNo(r706.ca->VpiColumnNo());
+        nca->VpiEndLineNo(r706.ca->VpiEndLineNo());
+        nca->VpiEndColumnNo(r706.ca->VpiEndColumnNo());
+        nca->VpiNetDeclAssign(r706.ca->VpiNetDeclAssign());
+        nca->VpiStrength0(r706.ca->VpiStrength0());
+        nca->VpiStrength1(r706.ca->VpiStrength1());
+        if (auto* dly = r706.ca->Delay())
+            nca->Delay(dly);
+        if (auto* cb = r706.ca->Cont_assign_bits())
+            nca->Cont_assign_bits(cb);
+        fc->VpiParent(nca);
+        nca->Rhs(fc);
+        auto* dro = (UHDM::ref_obj*)r706.ca->Lhs();
+        auto* ro = s.MakeRef_obj();
+        ro->VpiName(std::string(dro->VpiName()));
+        ro->VpiFullName(r706.prefix + "." + std::string(dro->VpiName()));
+        ro->VpiParent(nca);
+        ro->VpiFile(std::string(dro->VpiFile()));
+        ro->VpiLineNo(dro->VpiLineNo());
+        ro->VpiColumnNo(dro->VpiColumnNo());
+        ro->VpiEndLineNo(dro->VpiEndLineNo());
+        ro->VpiEndColumnNo(dro->VpiEndColumnNo());
+        ro->Actual_group(dro->Actual_group());
+        ro->VpiDefName(std::string(dro->VpiDefName()));
+        ro->VpiGeneric(dro->VpiGeneric());
+        ro->VpiStructMember(dro->VpiStructMember());
+        ro->VpiDecompile(std::string(dro->VpiDecompile()));
+        ro->VpiSize(dro->VpiSize());
+        if (auto* lts = dro->Typespec())
+            ro->Typespec(lts);
+        nca->Lhs(ro);
+        (*cas)[slot] = nca;
+    }
+    caConstMember706().clear();
     // § caAsmMemberSliceFoldGenLocalBase75 (r11u75) — the same cell with its
     // base declared in the GENERATE SCOPE, whose digits ride on the record
     // instead of being sliced out of an `elabParamPa` entry that road never

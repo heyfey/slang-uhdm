@@ -2867,4 +2867,26 @@ inline bool pkgSubBoundTs705(const UHDM::typespec* ts) {
     return false;
 }
 
+// ---- pass 706 ----
+// § caConstStructMemberSlice706 (ModuleEmit.cpp records at the elaborated
+// cont_assign, UhdmExporter.cpp drains after § caAsmMemberSliceFold): an
+// elaborated continuous assignment whose whole right side is a member read
+// (any depth) of a packed struct parameter whose elaborated value is a
+// constant.  `base` is the instance body's ParameterSymbol (the key of
+// elabParamPa); `path` the member names from the root struct down; `off` the
+// MSB-first offset of the leaf in the root's `total` bits.
+struct CaConstMember706 {
+    UHDM::instance* m = nullptr;
+    UHDM::cont_assign* ca = nullptr;
+    bool shared = false;
+    const void* base = nullptr;
+    std::vector<std::string> path;
+    int32_t off = 0, mw = 0, total = 0, lhsBits = 0;
+    std::string prefix;
+};
+inline std::vector<CaConstMember706>& caConstMember706() {
+    static std::vector<CaConstMember706> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

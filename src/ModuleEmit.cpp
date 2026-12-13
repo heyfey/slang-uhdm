@@ -40429,6 +40429,7 @@ void anonEnumLeftovers661v(UHDM::Serializer& s, UHDM::design* d) {
     }
 }
 
+static bool patValued498(const ParameterSymbol& ps);  // § caConstStructMemberSlice706
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -46378,6 +46379,56 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                             (int)lw74);
                             }
                         }
+                    }
+                }
+            }
+            // § caConstStructMemberSlice706 (r11u706) — the generate-scope
+            // record (golden F f21 a gen-for of three, f35 a gen-if: the
+            // fresh BIN named by the generate scope); the base is a parameter
+            // of the enclosing module, the drain is the module site's.
+            if (!rhs && !foldRec75 && m && lawOn(706, "R11U706_CONSTMEMBER_OFF")) {
+                std::vector<const FieldSymbol*> ch706;
+                const Expression* x706 = &stripImplicitConv(ae.right());
+                while (x706->kind == ExpressionKind::MemberAccess) {
+                    auto& ma706 = x706->as<MemberAccessExpression>();
+                    if (ma706.member.kind != SymbolKind::Field ||
+                        ma706.value().type->getCanonicalType().kind !=
+                            SymbolKind::PackedStructType) {
+                        ch706.clear();
+                        break;
+                    }
+                    ch706.insert(ch706.begin(), &ma706.member.as<FieldSymbol>());
+                    x706 = &stripImplicitConv(ma706.value());
+                }
+                const ParameterSymbol* bp706 = nullptr;
+                if (!ch706.empty() && x706->kind == ExpressionKind::NamedValue &&
+                    x706->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                    bp706 = &x706->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                if (bp706 && bp706->getParentScope() == &body &&
+                    bp706->getType().getCanonicalType().kind == SymbolKind::PackedStructType &&
+                    !patValued498(*bp706) && !asmRefFamilyBase(*x706)) {
+                    auto& lt706 = ch706.back()->getType().getCanonicalType();
+                    const int32_t tot706 = (int32_t)bp706->getType().getBitWidth();
+                    const int32_t mw706 = (int32_t)lt706.getBitWidth();
+                    int64_t lo706 = 0;
+                    for (auto* f706 : ch706)
+                        lo706 += (int64_t)f706->bitOffset;
+                    if (lt706.kind != SymbolKind::PackedStructType &&
+                        lt706.kind != SymbolKind::PackedUnionType && tot706 > 0 &&
+                        mw706 > 0 && lo706 + mw706 <= tot706) {
+                        CaConstMember706 r706;
+                        r706.m = m;
+                        r706.ca = ca;
+                        r706.base = bp706;
+                        for (auto* f706 : ch706)
+                            r706.path.push_back(std::string(f706->name));
+                        r706.off = tot706 - (int32_t)(lo706 + mw706);
+                        r706.mw = mw706;
+                        r706.total = tot706;
+                        const int32_t lw706 = genCaSubstAdjustW71(ae.left(), blk);
+                        r706.lhsBits = lw706 > 0 ? lw706 : 0;
+                        r706.prefix = fullName;
+                        caConstMember706().push_back(r706);
                     }
                 }
             }
@@ -61170,6 +61221,175 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § caConstStructMemberSlice706 (r11u706, R11U706_CONSTMEMBER_OFF;
+        // grid tools/probe/r11u706repro/cases/F, CLAUSES) — the bases
+        // § caAsmMemberSliceFold leaves: a packed struct parameter whose value
+        // is no assignment pattern and no member-by-member builder (a call of
+        // a function that returns one pattern, § pkgStructCallRefFolds573's
+        // constant; a sized literal; a fill), read by a whole right side that
+        // is a member chain of any depth, nested struct members included.
+        // writeCont_assign's reduceExpr walks the chain through
+        // ExprEval::hierarchicalSelector's constant arm (UHDM
+        // templates/ExprEval.cpp, the struct_typespec slice): golden F f11
+        // f12 f14 f17 f22 f25 f26 f27 f29 f30 f33 f36 and the row
+        // pkg_struct_param_default_const_function write a location-less BIN of
+        // the leaf's bits typed by the leaf member's typespec, named by the
+        // scope, on a fresh cont_assign; ours shared the definition's
+        // hier_path.  Recorded here, drained after § caAsmMemberSliceFold off
+        // the base's own elaborated constant (UhdmExporter.cpp).
+        std::optional<CaConstMember706> cm706;
+        // § caConstMemberFamily706v (v11u706, R11V706_FAMILY_OFF; cases
+        // tests/probe/v11u706repro, CLAUSES) — the member-by-member builder
+        // family is golden's fold too (z01, c01 / c04 / c14: the same fresh
+        // BIN off the assembled value as a pattern-returning function).
+        // § caAsmMemberSliceFold keeps a plain whole-name Lhs; a select, a
+        // concatenation or a member Lhs it declines (its shared slot clones a
+        // ref_obj only), so this law takes those cells (f_mw_partsel,
+        // f_mw_bitsel, f_mw_concat, f_mw_member, z04) and the base of
+        // § caAsmMemberSliceFold is left unrecorded there.
+        const bool fam706v = fixOn(706, "R11V706_FAMILY_OFF");
+        const bool take16v706 =
+            fam706v && caMemSelBase &&
+            stripImplicitConv(ae.left()).kind != ExpressionKind::NamedValue;
+        bool famLeaf706v = false;
+        if (topView && (!caMemSelBase || take16v706) &&
+            lawOn(706, "R11U706_CONSTMEMBER_OFF")) {
+            auto& rc706 = stripImplicitConv(ae.right());
+            std::vector<const FieldSymbol*> ch706;
+            const Expression* x706 = &rc706;
+            while (x706->kind == ExpressionKind::MemberAccess) {
+                auto& ma706 = x706->as<MemberAccessExpression>();
+                if (ma706.member.kind != SymbolKind::Field ||
+                    ma706.value().type->getCanonicalType().kind !=
+                        SymbolKind::PackedStructType) {
+                    ch706.clear();
+                    break;
+                }
+                ch706.insert(ch706.begin(), &ma706.member.as<FieldSymbol>());
+                x706 = &stripImplicitConv(ma706.value());
+            }
+            const ParameterSymbol* bp706 = nullptr;
+            if (!ch706.empty() && x706->kind == ExpressionKind::NamedValue &&
+                x706->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                bp706 = &x706->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+            // § caConstMemberFamily706v — a builder base folds unless the
+            // producer's assembler bails (a member written by an assignment
+            // pattern: golden c03 / c13 keep no BIN on the parameter, pair
+            // c04 / c03) or our value of a below-first-level write is not
+            // golden's (an overridden or relayed parameter: c02, residue).
+            bool famOk706v = true;
+            if (bp706) {
+                if (auto* fb706 = asmRefFamilyBase(*x706)) {
+                    famOk706v = fam706v;
+                    famLeaf706v = fam706v;
+                    const SubroutineSymbol* sb706 =
+                        fb706->getInitializer() ? memLeftInitCall(*fb706->getInitializer())
+                                                : nullptr;
+                    auto* lo706v = sb706 ? srlgEvalFuncMemberLeftovers(*sb706) : nullptr;
+                    // The member values golden assembles to the same bits as
+                    // ours (c01 c04 c14 d05..d11 e01 e03 e05 e06: formals,
+                    // their selects, literals, unary / binary operators,
+                    // concatenations, a sized cast e09 / e10); an assignment
+                    // pattern (pair c04 / c03), a cast to an enum type (pair
+                    // e04 / e07: golden keeps no BIN even on the default) or
+                    // an enum constant under an override or a relay (e04 mb:
+                    // golden's override keeps the default's bits; e08 the
+                    // default folds) is a value ours does not share, and the
+                    // law abstains.
+                    const bool ovr706v = fb706 != bp706 || fb706->isOverridden();
+                    std::function<bool(const Expression&)> safe706v =
+                        [&](const Expression& e) -> bool {
+                        switch (e.kind) {
+                            case ExpressionKind::IntegerLiteral:
+                            case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                                return true;
+                            case ExpressionKind::NamedValue: {
+                                auto sk706 = e.as<NamedValueExpression>().symbol.kind;
+                                return sk706 == SymbolKind::FormalArgument ||
+                                       (sk706 == SymbolKind::EnumValue && !ovr706v);
+                            }
+                            case ExpressionKind::Conversion: {
+                                auto& cv = e.as<ConversionExpression>();
+                                return (cv.isImplicit() ||
+                                        cv.type->getCanonicalType().kind !=
+                                            SymbolKind::EnumType) &&
+                                       safe706v(cv.operand());
+                            }
+                            case ExpressionKind::UnaryOp:
+                                return safe706v(e.as<UnaryExpression>().operand());
+                            case ExpressionKind::BinaryOp:
+                                return safe706v(e.as<BinaryExpression>().left()) &&
+                                       safe706v(e.as<BinaryExpression>().right());
+                            case ExpressionKind::ElementSelect:
+                                return safe706v(e.as<ElementSelectExpression>().value()) &&
+                                       safe706v(e.as<ElementSelectExpression>().selector());
+                            case ExpressionKind::RangeSelect:
+                                return safe706v(e.as<RangeSelectExpression>().value()) &&
+                                       safe706v(e.as<RangeSelectExpression>().left()) &&
+                                       safe706v(e.as<RangeSelectExpression>().right());
+                            case ExpressionKind::Concatenation:
+                                for (auto* op : e.as<ConcatenationExpression>().operands())
+                                    if (!safe706v(*op))
+                                        return false;
+                                return true;
+                            case ExpressionKind::Replication:
+                                return safe706v(e.as<ReplicationExpression>().count()) &&
+                                       safe706v(e.as<ReplicationExpression>().concat());
+                            default:
+                                return false;
+                        }
+                    };
+                    if (!lo706v)
+                        famOk706v = false;
+                    else
+                        for (auto& ml706 : *lo706v) {
+                            if (!ml706.rhsExpr || !safe706v(*ml706.rhsExpr))
+                                famOk706v = false;
+                            if (ml706.nestedWrite &&
+                                (fb706 != bp706 || bp706->isOverridden()))
+                                famOk706v = false;
+                        }
+                    if (!famOk706v)
+                        famLeaf706v = false;
+                    lawTrace(706, "§ caConstMemberFamily706v",
+                             prefix + (famOk706v ? " family fold" : " family abstain"));
+                }
+            }
+            if (bp706 && bp706->getParentScope() == &body &&
+                bp706->getType().getCanonicalType().kind == SymbolKind::PackedStructType &&
+                !patValued498(*bp706) && famOk706v) {
+                auto& lt706 = ch706.back()->getType().getCanonicalType();
+                const int32_t tot706 = (int32_t)bp706->getType().getBitWidth();
+                const int32_t mw706 = (int32_t)lt706.getBitWidth();
+                int64_t lo706 = 0;
+                for (auto* f706 : ch706)
+                    lo706 += (int64_t)f706->bitOffset;
+                if ((lt706.kind == SymbolKind::PackedStructType && !famLeaf706v) ||
+                    lt706.kind == SymbolKind::PackedUnionType)
+                    lawTrace(706, "§ caConstStructMemberSlice706",
+                             "abstain struct leaf " + prefix);
+                else if (tot706 > 0 && mw706 > 0 && lo706 + mw706 <= tot706) {
+                    CaConstMember706 r706;
+                    r706.m = m;
+                    r706.base = bp706;
+                    for (auto* f706 : ch706)
+                        r706.path.push_back(std::string(f706->name));
+                    r706.off = tot706 - (int32_t)(lo706 + mw706);
+                    r706.mw = mw706;
+                    r706.total = tot706;
+                    std::string bn706;
+                    int32_t bw706 = 0;
+                    if (caLhsAdjustBind106(ae.left(), bw706, bn706))
+                        r706.lhsBits = bw706;
+                    r706.prefix = prefix;
+                    cm706 = r706;
+                    // § caConstMemberFamily706v — this law takes the cell
+                    // § caAsmMemberSliceFold would decline.
+                    if (take16v706)
+                        caMemSelBase = nullptr;
+                }
+            }
+        }
         // A CHILD-instance PART-SELECT-of-parameter RHS folds fresh in the
         // elab view (loc-less BIN) — it must not share the def CA.
         bool paramPartSelRhs = false;
@@ -63097,7 +63317,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
               !selEnumFold653 &&
               !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
-              !modParamSel520 && !modParamOp520) ||
+              !modParamSel520 && !modParamOp520 &&
+              // § caConstStructMemberSlice706: a select Lhs takes the
+              // elaborated view's own cell (golden F f18 / f25 clone the
+              // part / bit select), the drain swaps its Rhs
+              !cm706) ||
              (plainLhs &&
               (!containsOperation(ae.right()) || share428w) && !literalRhs && !timeLitRhs578 && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
@@ -63217,6 +63441,12 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                     caMemSelBase, caMemSelName, caMemSelOff,
                                     caMemSelW, caMemSelTot, caMemSelLhsW,
                                     prefix});
+            // § caConstStructMemberSlice706 — the shared slot.
+            if (cm706) {
+                cm706->ca = defInfo->contAssigns[myIdx];
+                cm706->shared = true;
+                caConstMember706().push_back(*cm706);
+            }
             continue;
         }
         // A CONCAT-LHS const-call CA keeps the DEF form (func_call Rhs,
@@ -68982,6 +69212,12 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             caMemSel.push_back({m, ca, false, caMemSelBase, caMemSelName,
                                 caMemSelOff, caMemSelW, caMemSelTot,
                                 caMemSelLhsW, prefix});
+        // § caConstStructMemberSlice706 — the elab-owned slot.
+        if (cm706 && topView) {
+            cm706->ca = ca;
+            cm706->shared = false;
+            caConstMember706().push_back(*cm706);
+        }
     }
     // An INPUT port DEFAULT (input [3:0] delta = 10) synthesizes an elab
     // net-decl-assign cont_assign: fresh Lhs net (own ts) + the folded
