@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 4642. Cases in the gate: 54166, tied to one law 52905, listed with `?`
+Laws: 4646. Cases in the gate: 54175, tied to one law 52914, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 3950;
-laws with cases in the gate: 3485.
+laws with cases in the gate: 3487.
 
 ## 1. Laws
 
@@ -903,6 +903,14 @@ laws with cases in the gate: 3485.
 - cases in the gate (tests/probe/): r11u13repro/b6 r11vu13repro/v2 r11vu13repro/v4 r11vu13repro/v9
 - cases in the evidence (tools/probe/): r11u21repro/t11/dut.sv r11vu13repro/v10/dut.sv r11vu13repro/v11/dut.sv r11vu13repro/v12/dut.sv r11vu13repro/v13/dut.sv r11vu13repro/v3/dut.sv r11vu13repro/v5/dut.sv r11vu13repro/v6/dut.sv r11vu13repro/v7/dut.sv r11vu13repro/v8/dut.sv
 - also mentioned by: r11u13repro r11u174repro r11u21repro r11u24repro r11u26repro r11u28repro r11u294repro r11u62repro
+
+### `asmRefPkgHolderBits715v`
+- commits: none on this branch
+- pass: - (verified by v11u715repro)
+- switches: R11V715_PKGBITS_OFF
+- source: src/ParamEmit.cpp(3)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u715repro/cases/K/k01/dut.sv? v11u715repro/cases/K/k02/dut.sv? v11u715repro/cases/K/k03/dut.sv? v11u715repro/cases/K/k04/dut.sv? v11u715repro/cases/K/k05/dut.sv? v11u715repro/cases/K/k05b/dut.sv? v11u715repro/cases/K/k06/dut.sv? v11u715repro/cases/K/k07/dut.sv? v11u715repro/cases/K/k07b/dut.sv? v11u715repro/cases/K/k08/dut.sv? v11u715repro/cases/K/k09/dut.sv? v11u715repro/cases/K/k11/dut.sv? v11u715repro/cases/K/k12/dut.sv? v11u715repro/cases/K/k13/dut.sv? v11u715repro/cases/K/k14/dut.sv? v11u715repro/cases/K/k15/dut.sv? v11u715repro/cases/K/k16/dut.sv? v11u715repro/cases/K/k17/dut.sv? v11u715repro/cases/K/k18/dut.sv? v11u715repro/cases/K/k19/dut.sv? v11u715repro/cases/K/k20/dut.sv? v11u715repro/cases/X/x01/dut.sv? v11u715repro/cases/X/x02/dut.sv? v11u715repro/cases/X/x03/dut.sv? v11u715repro/cases/X/x04/dut.sv? v11u715repro/cases/X/x05/dut.sv? v11u715repro/landing/j01_two_values_relay_three_levels/dut.sv? v11u715repro/landing/j02_override_forms/dut.sv? v11u715repro/landing/j03_two_params_generate_wide/dut.sv? v11u715repro/landing/j04_interface_localparam_reads/dut.sv?
 
 ### `asmRefQualWholeSpanElab174`
 - commits: 38d03148d
@@ -20566,6 +20574,14 @@ laws with cases in the gate: 3485.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u451repro/cases/VL/vl01/dut.sv v11u451repro/cases/VL/vl12/dut.sv
 
+### `leftoverCloneRefChainName715`
+- commits: none on this branch
+- pass: r11u715repro (verified by v11u715repro)
+- switches: R11U715_CLONEVALNAME_OFF R11U715_OVDEFASMREF_OFF R11V715_PKGBITS_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u715repro/cases/D/d01 r11u715repro/cases/D/d12
+- cases in the evidence (tools/probe/): r11u715repro/cases/B/b03/dut.sv? r11u715repro/cases/B/b05/dut.sv? r11u715repro/cases/B/b06/dut.sv? r11u715repro/cases/C/c07/dut.sv? r11u715repro/cases/D/d02/dut.sv? r11u715repro/cases/D/d05/dut.sv? r11u715repro/cases/D/d06/dut.sv? r11u715repro/cases/D/d09/dut.sv? r11u715repro/cases/D/d10/dut.sv? r11u715repro/cases/E/e01/dut.sv? r11u715repro/cases/E/e02/dut.sv? r11u715repro/cases/E/e03/dut.sv? r11u715repro/cases/E/e04/dut.sv? r11u715repro/cases/E/e05/dut.sv? r11u715repro/cases/E/e06/dut.sv? r11u715repro/cases/F/f03/dut.sv? r11u715repro/cases/F/f04/dut.sv? r11u715repro/cases/F/f05/dut.sv? r11u715repro/cases/F/f06/dut.sv? r11u715repro/cases/F/f09/dut.sv? r11u715repro/cases/F/f10/dut.sv? r11u715repro/cases/F/f11/dut.sv? r11u715repro/cases/F/f12/dut.sv? v11u715repro/cases/K/k01/dut.sv? v11u715repro/cases/K/k02/dut.sv? v11u715repro/cases/K/k02b/dut.sv v11u715repro/cases/K/k03/dut.sv? v11u715repro/cases/K/k04/dut.sv? v11u715repro/cases/K/k05/dut.sv? v11u715repro/cases/K/k05b/dut.sv? v11u715repro/cases/K/k06/dut.sv? v11u715repro/cases/K/k07/dut.sv? v11u715repro/cases/K/k07b/dut.sv? v11u715repro/cases/K/k08/dut.sv? v11u715repro/cases/K/k09/dut.sv? v11u715repro/cases/K/k10/dut.sv v11u715repro/cases/K/k11/dut.sv? v11u715repro/cases/K/k12/dut.sv? v11u715repro/cases/K/k13/dut.sv? v11u715repro/cases/K/k14/dut.sv? v11u715repro/cases/K/k15/dut.sv? v11u715repro/cases/K/k16/dut.sv? v11u715repro/cases/K/k17/dut.sv? v11u715repro/cases/K/k18/dut.sv? v11u715repro/cases/K/k19/dut.sv? v11u715repro/cases/K/k20/dut.sv? v11u715repro/cases/X/x01/dut.sv? v11u715repro/cases/X/x02/dut.sv? v11u715repro/cases/X/x03/dut.sv? v11u715repro/cases/X/x04/dut.sv? v11u715repro/cases/X/x05/dut.sv? v11u715repro/landing/j01_two_values_relay_three_levels/dut.sv? v11u715repro/landing/j02_override_forms/dut.sv? v11u715repro/landing/j03_two_params_generate_wide/dut.sv? v11u715repro/landing/j04_interface_localparam_reads/dut.sv?
+
 ### `leftoverLastOwnerDef714v`
 - commits: eb664871c
 - pass: - (verified by v11u714repro)
@@ -24750,6 +24766,22 @@ laws with cases in the gate: 3485.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq RangeSelect Rggen Scoreboard Scr1 Scr1SvTests SeqDriver SimpleUVM TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u290repro/cases/VC/vc05_m03_one_port/f1.sv v11u290repro/cases/VC/vc05_m03_one_port/f_dp.sv v11u290repro/cases/VC/vc05_m03_one_port/f_tcm.sv v11u290repro/cases/VC/vc05_m03_one_port/f_top.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f1.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_dp.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_tcm.sv v11u290repro/cases/VC/vc06_m03_two_tcm/f_top.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f1.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_dp.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_tcm.sv v11u290repro/cases/VC/vc07_m03_plain_bound/f_top.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f1.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_dp.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_tcm.sv v11u290repro/cases/VC/vc10_m03_noport_bound/f_top.sv v11u290repro/cases/VC/vc11_sibling_other/f1.sv v11u290repro/cases/VC/vc11_sibling_other/f_dp.sv v11u290repro/cases/VC/vc11_sibling_other/f_tcm.sv v11u290repro/cases/VC/vc11_sibling_other/f_top.sv v11u290repro/cases/VC/vc14_sibling_bare/f1.sv v11u290repro/cases/VC/vc14_sibling_bare/f_dp.sv v11u290repro/cases/VC/vc14_sibling_bare/f_tcm.sv v11u290repro/cases/VC/vc14_sibling_bare/f_top.sv
+
+### `ovDefAsmRefFold715`
+- commits: none on this branch
+- pass: r11u715repro (verified by v11u715repro)
+- switches: R11U715_CLONEVALNAME_OFF R11U715_OVDEFASMREF_OFF R11V715_PKGBITS_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u715repro/cases/A/a01 r11u715repro/cases/B/b01 r11u715repro/cases/C/c08 r11u715repro/cases/D/d01 r11u715repro/cases/D/d11 r11u715repro/cases/D/d12 r11u715repro/cases/F/f01 r11u715repro/cases/F/f02 r11u715repro/cases/F/f08
+- cases in the evidence (tools/probe/): r11u715repro/cases/B/b03/dut.sv? r11u715repro/cases/B/b05/dut.sv? r11u715repro/cases/B/b06/dut.sv? r11u715repro/cases/C/c07/dut.sv? r11u715repro/cases/D/d02/dut.sv? r11u715repro/cases/D/d05/dut.sv? r11u715repro/cases/D/d06/dut.sv? r11u715repro/cases/D/d09/dut.sv? r11u715repro/cases/D/d10/dut.sv? r11u715repro/cases/E/e01/dut.sv? r11u715repro/cases/E/e02/dut.sv? r11u715repro/cases/E/e03/dut.sv? r11u715repro/cases/E/e04/dut.sv? r11u715repro/cases/E/e05/dut.sv? r11u715repro/cases/E/e06/dut.sv? r11u715repro/cases/F/f03/dut.sv? r11u715repro/cases/F/f04/dut.sv? r11u715repro/cases/F/f05/dut.sv? r11u715repro/cases/F/f06/dut.sv? r11u715repro/cases/F/f09/dut.sv? r11u715repro/cases/F/f10/dut.sv? r11u715repro/cases/F/f11/dut.sv? r11u715repro/cases/F/f12/dut.sv? v11u715repro/cases/K/k01/dut.sv? v11u715repro/cases/K/k02/dut.sv? v11u715repro/cases/K/k03/dut.sv? v11u715repro/cases/K/k04/dut.sv? v11u715repro/cases/K/k05/dut.sv? v11u715repro/cases/K/k05b/dut.sv? v11u715repro/cases/K/k06/dut.sv? v11u715repro/cases/K/k07/dut.sv? v11u715repro/cases/K/k07b/dut.sv? v11u715repro/cases/K/k08/dut.sv? v11u715repro/cases/K/k09/dut.sv? v11u715repro/cases/K/k11/dut.sv? v11u715repro/cases/K/k12/dut.sv? v11u715repro/cases/K/k13/dut.sv? v11u715repro/cases/K/k14/dut.sv? v11u715repro/cases/K/k15/dut.sv? v11u715repro/cases/K/k16/dut.sv? v11u715repro/cases/K/k17/dut.sv? v11u715repro/cases/K/k18/dut.sv? v11u715repro/cases/K/k19/dut.sv? v11u715repro/cases/K/k20/dut.sv? v11u715repro/cases/X/x01/dut.sv? v11u715repro/cases/X/x02/dut.sv? v11u715repro/cases/X/x03/dut.sv? v11u715repro/cases/X/x04/dut.sv? v11u715repro/cases/X/x05/dut.sv? v11u715repro/landing/j01_two_values_relay_three_levels/dut.sv? v11u715repro/landing/j02_override_forms/dut.sv? v11u715repro/landing/j03_two_params_generate_wide/dut.sv? v11u715repro/landing/j04_interface_localparam_reads/dut.sv?
+
+### `ovDefUnsizedFillAbstains715v`
+- commits: none on this branch
+- pass: - (verified by v11u715repro)
+- switches: R11V715_FILLABSTAIN_OFF R11V715_PKGBITS_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u715repro/cases/K/k01/dut.sv? v11u715repro/cases/K/k02/dut.sv? v11u715repro/cases/K/k03/dut.sv? v11u715repro/cases/K/k04/dut.sv? v11u715repro/cases/K/k05/dut.sv? v11u715repro/cases/K/k05b/dut.sv? v11u715repro/cases/K/k06/dut.sv? v11u715repro/cases/K/k07/dut.sv? v11u715repro/cases/K/k07b/dut.sv? v11u715repro/cases/K/k08/dut.sv? v11u715repro/cases/K/k09/dut.sv? v11u715repro/cases/K/k11/dut.sv? v11u715repro/cases/K/k12/dut.sv? v11u715repro/cases/K/k13/dut.sv? v11u715repro/cases/K/k14/dut.sv? v11u715repro/cases/K/k15/dut.sv? v11u715repro/cases/K/k16/dut.sv? v11u715repro/cases/K/k17/dut.sv? v11u715repro/cases/K/k18/dut.sv? v11u715repro/cases/K/k19/dut.sv? v11u715repro/cases/K/k20/dut.sv? v11u715repro/cases/X/x01/dut.sv? v11u715repro/cases/X/x02/dut.sv? v11u715repro/cases/X/x03/dut.sv? v11u715repro/cases/X/x04/dut.sv? v11u715repro/cases/X/x05/dut.sv? v11u715repro/landing/j01_two_values_relay_three_levels/dut.sv? v11u715repro/landing/j02_override_forms/dut.sv? v11u715repro/landing/j03_two_params_generate_wide/dut.sv? v11u715repro/landing/j04_interface_localparam_reads/dut.sv?
 
 ### `ovDefaultTreeAbstain694v`
 - commits: 5a7a794c2
@@ -41097,6 +41129,7 @@ lists it under the law).
 | r11u712repro |  | `ownParamReadIsInt712` `ownPkgReadFoldIsInt712` `pkgTfQualParamFolds712` `qualReadFoldTakesStoreTs712` `qualReadStampsClone712` | 44 | 18 |
 | r11u713repro |  | `unitNamedDimsElemBindsListing713` `unitNamedDimsSpanElab713` `unitNamedDimsUnpackedNoNetType713` | 39 | 30 |
 | r11u714repro |  | `caseBReadSharesLeftover714` `funcCfgPatAnyBody714` `leftoverRefBareOnBail714` | 12 | 26 |
+| r11u715repro |  | `leftoverCloneRefChainName715` `ovDefAsmRefFold715` | 9 | 23 |
 | r11u71repro |  | `caStructParamGenScopeShareCut71` | 2 | 2 |
 | r11u72repro |  | `patOperandIntSixtyFour72` `redTableOneHome72` `redUntypedIntNameSz72` | 0 | 7 |
 | r11u73repro |  | `patPowCastArtefact73` `redDecLeafRangeStrict73` `redUntypedIntNameChain73` | 0 | 13 |
@@ -41659,6 +41692,7 @@ lists it under the law).
 | v11u712repro | r11u712repro | `ownParamOverrideAbstains712v` `ownParamReadIsInt712` `ownPkgReadFoldIsInt712` `pkgTfQualParamFolds712` `qualFoldSizedByLhs712v` `qualFoldTakesConsumer712v` `qualReadFoldTakesStoreTs712` `qualReadStampsClone712` `qualStampSelLhsAbstains712v` | 32 | 37 |
 | v11u713repro | r11u713repro | `unitNamedDimsDynUse713v` `unitNamedDimsElemBindsListing713` `unitNamedDimsEndModulesOnly713v` `unitNamedDimsSpanElab713` `unitNamedDimsSpanLogicOnly713v` `unitNamedDimsSpanUnitUse713v` `unitNamedDimsUnpackedNoNetType713` | 31 | 59 |
 | v11u714repro | r11u714repro | `caseBLeftElabAbstain714v` `caseBReadSharesLeftover714` `funcCfgPatAnyBody714` `leftoverLastOwnerDef714v` `leftoverRefBareOnBail714` `leftoverRelayAbstain714v` | 16 | 25 |
+| v11u715repro | r11u715repro | `asmRefPkgHolderBits715v` `leftoverCloneRefChainName715` `ovDefAsmRefFold715` `ovDefUnsizedFillAbstains715v` | 0 | 32 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

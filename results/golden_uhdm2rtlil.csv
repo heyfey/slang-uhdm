@@ -789,8 +789,8 @@ ff_loop_write_const_override,default,CMP_EQUAL,,,equal
 ff_loop_write_const_override,testflags,CMP_EQUAL,,,equal
 ff_nb_dynbit_arm_inflight,default,CMP_EQUAL,,,equal
 ff_nb_dynbit_arm_inflight,testflags,CMP_EQUAL,,,equal
-ff_nested_cfg_guard,default,CMP_NOTEQUAL,decompile:,,
-ff_nested_cfg_guard,testflags,CMP_NOTEQUAL,decompile:,,
+ff_nested_cfg_guard,default,CMP_EQUAL,,,equal
+ff_nested_cfg_guard,testflags,CMP_EQUAL,,,equal
 ff_nonblocking_write_then_read,default,CMP_EQUAL,,,equal
 ff_nonblocking_write_then_read,testflags,CMP_EQUAL,,,equal
 ff_packed2d_elem_case_arms,default,CMP_EQUAL,,,equal

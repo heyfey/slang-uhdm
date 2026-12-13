@@ -8400,8 +8400,19 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
             if (auto* rt = c->Typespec()) {
                 auto* r2 = s.MakeRef_typespec();
                 std::string fn;
-                if (r215StoredFullName(rt, fn) && !fn.empty())
+                // § leftoverCloneRefChainName715 (r11u715,
+                // R11U715_CLONEVALNAME_OFF) — the clone of a member value a
+                // struct typespec copy owns stores no full name of its own:
+                // golden names its ref_typespec by the copy's chain, as the
+                // member's own ref (`CFG.cfgp::cfg_t.u` on both, uhdm2rtlil
+                // ff_nested_cfg_guard; pairs tools/probe/r11u715repro/cases/D),
+                // where the base copied the shared value's stored name
+                // (`cfgp`).  The shared value itself keeps its name.
+                static const bool chain715 = lawOn(715, "R11U715_CLONEVALNAME_OFF");
+                if (r215StoredFullName(rt, fn) && !fn.empty() && !chain715)
                     r2->VpiFullName(fn);
+                else if (chain715 && !fn.empty())
+                    lawTrace(715, "§ leftoverCloneRefChainName715", fn);
                 r2->VpiParent(c2);
                 auto* at = rt->Actual_typespec();
                 if (at && at->UhdmType() == UHDM::uhdmstruct_typespec &&
@@ -10244,6 +10255,34 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
         // `ps.getValue()` at `slPackedWidth(reader)` and only coincided when
         // the two types had the same width.
         auto* bc9 = asmRefBaseConst(ar.base);
+        // § asmRefPkgHolderBits715v (v11u715, R11V715_PKGBITS_OFF) — THE
+        // PACKAGE HOLDER'S BITS.  elabParamPa keeps the LAST elaborated
+        // listing of the base's symbol, and a module that imports the
+        // package lists an import copy of it under every instance; where the
+        // module's own parameter bears the package parameter's name and the
+        // instance overrides it, that copy carries the ACTUAL's value (golden
+        // too), so the fold read the last instance's actual (cases/K k03,
+        // k15: golden's definition listing and the default's readers carry
+        // the package's `cfgp::CFG` bits, ours `cfgp::CFG2`'s).  Read the
+        // package's own listing; where it was not written (not a package
+        // parameter) the old read stands.  The DEFINITION listing only: an
+        // elaborated reader may hold a defparam's value the R1 predicate does
+        // not see (cases/K k01: golden INT 4729 at the defparam'd instance),
+        // and there the old read keeps the base's bytes.
+        if (!ar.elabView && lawFixOn(715, "R11V715_PKGBITS_OFF")) {
+            auto ph715 = pkgHolderPa715v().find(ar.base);
+            if (ph715 != pkgHolderPa715v().end() && ph715->second) {
+                auto* r715 = ph715->second->Rhs();
+                auto* c715 = (r715 && r715->UhdmType() == UHDM::uhdmconstant &&
+                              ((UHDM::constant*)r715)->VpiConstType() == vpiBinaryConst)
+                                 ? (UHDM::constant*)r715
+                                 : nullptr;
+                if (c715 != bc9)
+                    lawTrace(715, "§ asmRefPkgHolderBits715v",
+                             std::string(ar.base->name));
+                bc9 = c715;
+            }
+        }
         if (!bc9)
             continue;
         std::string bv9(bc9->VpiValue());
@@ -18006,6 +18045,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         auto* pa = s.MakeParam_assign();
         if (topView)
             elabParamPa[&member] = pa;
+        // § asmRefPkgHolderBits715v — the package holder's own listing,
+        // recorded apart (an instance's import copy of the same symbol
+        // overwrites elabParamPa above).
+        if (topView && inPackage && !isImported)
+            pkgHolderPa715v()[&member] = pa;
         // § leftoverTsCopyPerElabUse272 — the record (the law is at
         // stampEvalFuncLeftovers): an overridden parameter's elaborated value
         // keeps the listing's struct typespec (grid L/l04).
@@ -23909,7 +23953,23 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // decided in the drain, and on a bail the `func_call` standing here
             // is golden's own answer, so nothing is minted and the database
             // stays byte-identical.
-            if (!inPackage && !isImported && !overridden && typedParam &&
+            // § ovDefAsmRefFold715 (r11u715, R11U715_OVDEFASMREF_OFF) — the
+            // DEFINITION listing of a parameter the instance overrides is
+            // compiled from its declaration, so R1 holds there as in the
+            // listing of a module nobody overrides: golden folds the default
+            // `cfgp::CFG` (a package parameter built by a function's member
+            // writes) to the assembled BIN constant at the qualifier span,
+            // and the definition's parameter carries the BIN value, whether
+            // or not an instance overrides it (pairs
+            // tools/probe/r11u715repro/cases/A a01/a02, uhdm2rtlil
+            // ff_nested_cfg_guard `child #(.CFG(CFG))`).  The gate value is
+            // the declaration default's own (slang's value of an overridden
+            // parameter is the actual's); the bits stay the base constant's.
+            // Not the elaborated listing (the actual's road).
+            const bool ovDef715 = overridden && !topView && defViewOrig9 &&
+                                  !inPackage && !isImported && typedParam &&
+                                  lawOn(715, "R11U715_OVDEFASMREF_OFF");
+            if (!inPackage && !isImported && (!overridden || ovDef715) && typedParam &&
                 ps.getType().getCanonicalType().kind ==
                     SymbolKind::PackedStructType) {
                 if (auto* ab9 = asmRefFamilyBase(*init)) {
@@ -23943,8 +24003,69 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     SymbolKind::Package;
                     int32_t aw9 = (int32_t)slPackedWidth(ps.getType());
                     auto av9 = psValue459();
+                    if (ovDef715) {
+                        ASTContext ax715(body, LookupLocation::max);
+                        av9 = tryEval557(ax715, *init);
+                        lawTrace(715, "§ ovDefAsmRefFold715", prefix + " " + std::string(ps.name));
+                    }
+                    // § ovDefUnsizedFillAbstains715v (v11u715,
+                    // R11V715_FILLABSTAIN_OFF) — golden's assembled value is
+                    // not the LRM's where a builder writes a member with the
+                    // unsized fill `'1`: Surelog leaves 1 (`c.b = '1` on an
+                    // 8-bit member: golden BIN ...00000001..., the LRM and
+                    // our package listing all ones; pair
+                    // tools/probe/v11u715repro/cases/K/x01 against x02).  The
+                    // definition listing of an overridden parameter would
+                    // carry a value golden never writes: abstain (the base's
+                    // func_call stands).  The builder chain is followed
+                    // through whole reads of a formal or a parameter.
+                    bool fill715v = false;
+                    if (ovDef715 && fixOn(715, "R11V715_FILLABSTAIN_OFF")) {
+                        std::function<bool(const Expression&, int)> f715v =
+                            [&](const Expression& e, int d) -> bool {
+                            if (d > 8)
+                                return false;
+                            auto& se = stripImplicitConv(e);
+                            if (se.kind == ExpressionKind::NamedValue) {
+                                auto& sy = se.as<NamedValueExpression>().symbol;
+                                if (sy.kind == SymbolKind::Parameter)
+                                    if (auto* ii = sy.as<ParameterSymbol>().getInitializer())
+                                        return f715v(*ii, d + 1);
+                                return false;
+                            }
+                            auto* sub = memLeftInitCall(se);
+                            if (!sub)
+                                return false;
+                            auto* lv = srlgEvalFuncMemberLeftovers(*sub);
+                            if (!lv)
+                                return false;
+                            auto args = se.as<CallExpression>().arguments();
+                            for (auto& l : *lv) {
+                                if (l.litRhs) {
+                                    auto& lr = stripImplicitConv(*l.litRhs);
+                                    if (lr.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                                        logic_t lb715 = lr.as<UnbasedUnsizedIntegerLiteral>()
+                                                            .getLiteralValue();
+                                        if (!lb715.isUnknown() && lb715.value == 1)
+                                            return true;
+                                    }
+                                }
+                                if (l.argWhole >= 0 && (size_t)l.argWhole < args.size() &&
+                                    f715v(*args[(size_t)l.argWhole], d + 1))
+                                    return true;
+                                if (l.paramRead && l.paramRead->kind == SymbolKind::Parameter)
+                                    if (auto* ii = l.paramRead->as<ParameterSymbol>().getInitializer())
+                                        if (f715v(*ii, d + 1))
+                                            return true;
+                            }
+                            return false;
+                        };
+                        fill715v = f715v(*init, 0);
+                        if (fill715v)
+                            lawTrace(715, "§ ovDefUnsizedFillAbstains715v", std::string(ps.name));
+                    }
                     if (aw9 > 0 && av9.isInteger() &&
-                        !av9.integer().hasUnknown() &&
+                        !av9.integer().hasUnknown() && !fill715v &&
                         (apk9 || !defViewOrig9)) {
                         // The reader's OWN value is only the gate (it must
                         // fold to a defined integer); the BITS the drain

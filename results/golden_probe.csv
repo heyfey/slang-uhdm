@@ -27881,6 +27881,15 @@ r11u714repro/cases/P/v6,EQUAL,,equal
 r11u714repro/cases/P/v7,EQUAL,,equal
 r11u714repro/cases/P/v8,EQUAL,,equal
 r11u714repro/cases/P/v9,EQUAL,,equal
+r11u715repro/cases/A/a01,EQUAL,,equal
+r11u715repro/cases/B/b01,EQUAL,,equal
+r11u715repro/cases/C/c08,EQUAL,,equal
+r11u715repro/cases/D/d01,EQUAL,,equal
+r11u715repro/cases/D/d11,EQUAL,,equal
+r11u715repro/cases/D/d12,EQUAL,,equal
+r11u715repro/cases/F/f01,EQUAL,,equal
+r11u715repro/cases/F/f02,EQUAL,,equal
+r11u715repro/cases/F/f08,EQUAL,,equal
 r11u71repro/grid/n3_ifacegrid,EQUAL,,equal
 r11u71repro/grid/n5_declkind,EQUAL,,equal
 r11u74repro/grid/b1_bindvis,EQUAL,,equal

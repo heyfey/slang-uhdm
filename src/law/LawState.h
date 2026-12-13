@@ -2889,6 +2889,15 @@ inline std::vector<CaConstMember706>& caConstMember706() {
     return v;
 }
 
+// ---- pass 715 ----
+// § asmRefPkgHolderBits715v (ParamEmit.cpp: emitParameters fills, the
+// asmRefPa drain reads): the PACKAGE holder's own elaborated param_assign of
+// a package parameter (an import copy in a module never overwrites it).
+inline std::unordered_map<const void*, UHDM::param_assign*>& pkgHolderPa715v() {
+    static std::unordered_map<const void*, UHDM::param_assign*> m;
+    return m;
+}
+
 // ---- pass 709 ----
 // § callRetDecLitShareTs709v (ParamEmit.cpp emitParameters, the
 // § callRetDecLitInt709 arm, fills; TaskFuncEmit.cpp, the typed-parameter
