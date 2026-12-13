@@ -50,6 +50,7 @@ void anonEnumLeftovers661v(UHDM::Serializer&, UHDM::design*);  // § genScopeAno
 void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
 void relayCopyParent691();  // § tpRelayDefaultCopyPerInst691 (ParamEmit.cpp, r11u691)
 void stampFollow691();  // § evalStampFollowsLocalTs691 (TaskFuncEmit.cpp, r11u691)
+void foldLocalTdClone718(UHDM::Serializer&);  // § foldBindsLocalTdClone718 (TaskFuncEmit.cpp, r11u718)
 void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
 void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
 void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
@@ -3234,6 +3235,10 @@ static int realMain(int argc, char** argv) {
     // § evalStampFollowsLocalTs691 (src/TaskFuncEmit.cpp): a literal the
     // replay stamped follows its local's final typespec.
     slang_uhdm::stampFollow691();
+    // § foldBindsLocalTdClone718 (src/TaskFuncEmit.cpp): a parameter fold
+    // stored under a local of its package's typedef binds a clone of the
+    // local's copy.
+    slang_uhdm::foldLocalTdClone718(serializer);
     // § tpRelayCopyRefChainName577 (src/ParamEmit.cpp): the bound references
     // of a relayed type parameter's copy read through the copy's parent.
     // A reference several instances share is renamed only when every one of

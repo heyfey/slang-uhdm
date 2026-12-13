@@ -2958,4 +2958,18 @@ inline std::map<const void*, UHDM::typespec*>& enumArrParamClone716() {
     return v;
 }
 
+// ---- pass 718 ----
+// § foldBindsLocalTdClone718 (TaskFuncEmit.cpp): a parameter fold's
+// constant, the subroutine local its value was stored under, and the
+// typespec the fold read off that local when it was bound.
+struct FoldLocalTd718 {
+    UHDM::constant* c = nullptr;
+    const UHDM::variables* var = nullptr;
+    const UHDM::typespec* was = nullptr;
+};
+inline std::vector<FoldLocalTd718>& foldLocalTd718() {
+    static std::vector<FoldLocalTd718> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

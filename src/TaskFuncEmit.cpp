@@ -11443,6 +11443,76 @@ void stampFollow691() {
     stampFollowRec691().clear();
 }
 
+// § foldBindsLocalTdClone718 (r11u718, R11U718_FOLDLOCALTD_OFF; grid
+// tools/probe/r11u718repro/cases/G, cases tests/probe/r11u718repro/cases/G)
+// — A PARAMETER FOLDED FROM A CALL WHOSE VALUE WAS STORED UNDER A LOCAL OF
+// ITS OWN PACKAGE'S TYPEDEF BINDS A CLONE OF THE LOCAL'S COPY, WHOSE ALIAS
+// IS A CLONE OF THE PACKAGE TYPEDEF NAMED BY ITS BARE NAME.  The local of a
+// package function typed `v_t` carries the listing's own copy `v_t` (alias
+// `pk::v_t`, the copy evalStampFollowsLocalTs691 re-points the body's stamps
+// at); the value the run stored under it is stamped with that copy
+// (ExprEval::setValueInInstance, UHDM templates/ExprEval.cpp:7882-7895), and
+// the elaborated parameter takes a uniquified deep clone of it
+// (ref_typespec::DeepCopy with uniquifyTypespec clones the alias's actual
+// too), written before the package's typedef took its `pk::` name.
+// Golden G g01 (typed `pk::v_t` parameter: `v_t` -> alias `v_t`, no alias
+// below) against tools/probe/r11u718repro/cases/G g15 (the local written
+// `logic [3:0]`: no alias, the base's bind equal); an untyped parameter
+// (g05), a `logic [3:0]` parameter (g07), two instances (g08), a
+// generate-for (g09), a wildcard import (g12), a `parameter` (g13), a
+// wider typedef (g14) and the override relay (g10) alike.  Abstains: the
+// function's own value (`return n + 1`, g04: golden binds an alias-less
+// `v_t`), a continuous assignment's fold (g03: golden's alias is the
+// package typedef itself under a scope-named reference), a local of
+// ANOTHER package's typedef (g06, as evalStampFollowsLocalTs691's verifier
+// found).  Called from uhdm_main.cpp after stampFollow691.
+void foldLocalTdClone718(UHDM::Serializer& s) {
+    static const bool on = lawOn(718, "R11U718_FOLDLOCALTD_OFF");
+    for (auto& e : foldLocalTd718()) {
+        if (!on || !e.c || !e.var || !e.was || !e.var->Typespec())
+            continue;
+        auto* old = e.c->Typespec();
+        if (!old)
+            continue;
+        auto* now = e.var->Typespec()->Actual_typespec();
+        if (!now || now == e.was || now->UhdmType() != e.was->UhdmType() ||
+            now->UhdmType() != UHDM::uhdmlogic_typespec)
+            continue;
+        auto* al = now->Typedef_alias();
+        if (!al || al->Actual_typespec() != e.was)
+            continue;
+        // the typedef of the function's own package (`pk::` of the local's
+        // package), as evalStampFollowsLocalTs691 found it
+        const UHDM::any* pk = e.var;
+        while (pk && pk->UhdmType() != UHDM::uhdmpackage)
+            pk = pk->VpiParent();
+        std::string_view wn = e.was->VpiName();
+        const std::string want = pk ? std::string(pk->VpiName()) + "::" : std::string();
+        if (want.empty() || wn.substr(0, want.size()) != want) {
+            lawTrace(718, "§ foldBindsLocalTdClone718 abstain", std::string(e.var->VpiName()));
+            continue;
+        }
+        UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+        auto* a = (UHDM::typespec*)UHDM::clone_tree(now, &ctx);
+        auto* b = (UHDM::typespec*)UHDM::clone_tree(e.was, &ctx);
+        if (!a || !b || !a->Typedef_alias())
+            continue;
+        b->VpiName(std::string(wn.substr(want.size())));
+        b->VpiParent(a->Typedef_alias());
+        a->Typedef_alias()->Actual_typespec(b);
+        // a fresh reference: the constant's may be shared with the parameter
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(e.c);
+        rt->VpiName(old->VpiName());
+        rt->VpiFullName(old->VpiFullName());
+        rt->Actual_typespec(a);
+        a->VpiParent(rt);
+        e.c->Typespec(rt);
+        lawTrace(718, "§ foldBindsLocalTdClone718", std::string(e.var->VpiName()));
+    }
+    foldLocalTd718().clear();
+}
+
 // § evalFuncLocalLitTs497 (r11u497) — THE DECLARED TYPESPEC A CALL EVALUATION
 // LEAVES ON THE LITERAL IT STORES AS A SUBROUTINE LOCAL'S VALUE.
 //
@@ -14082,6 +14152,9 @@ struct Trig497
     // whole initializer is a call (`localparam P = f(3);`)
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas;
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pasT519;
+    // § binNameFollows718: (child parameter, the parameter its override names)
+    std::vector<std::pair<const slang::ast::ParameterSymbol*, const slang::ast::ParameterSymbol*>>
+        ov718;
     // § paramActInstVal521: the reduced roots that are a parameter's initializer
     std::set<const Expression*> paramRoots;
     // R11V521_IMPCLONE_OFF: the calls of a package subroutine's direct return
@@ -14172,6 +14245,15 @@ struct Trig497
                     return false;
                 }())
                 pasT519.emplace_back(&p, &r.as<CallExpression>());
+            // § binNameFollows718: a parameter whose value is a bare
+            // parameter name, an instance's override (`.P(X)`) or its own
+            // initializer (`localparam Y = X`, `parameter Q = P`): the
+            // parameter, the named one (a defparam'd value abstains)
+            if (!dp515 && r.kind == ExpressionKind::NamedValue &&
+                r.as<slang::ast::NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                &r.as<slang::ast::NamedValueExpression>().symbol != &p)
+                ov718.emplace_back(&p, &r.as<slang::ast::NamedValueExpression>()
+                                            .symbol.as<slang::ast::ParameterSymbol>());
         }
         visitDefault(p);
     }
@@ -14355,6 +14437,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pas515;
     std::vector<std::pair<const slang::ast::ParameterSymbol*, const CallExpression*>> pasT519;
     const bool law519t = lawOn(519, "R11U519_TYPEDPARAMTS_OFF");
+    std::vector<std::pair<const slang::ast::ParameterSymbol*, const slang::ast::ParameterSymbol*>>
+        ov718;
     std::set<const Expression*> paramRoots521;
     std::set<const CallExpression*> pkgRet521;
     bool pkgRun521 = false;
@@ -14371,6 +14455,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
         cas = std::move(t.cas);
         pas515 = std::move(t.pas);
         pasT519 = std::move(t.pasT519);
+        ov718 = std::move(t.ov718);
         rootOf = std::move(t.rootOf);
         paramRoots521 = std::move(t.paramRoots);
         defpRoots575 = std::move(t.defpRoots575);
@@ -14514,6 +14599,9 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     std::map<std::pair<Key, std::string>,
              std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>>
         foldsT519;
+    // § foldReadTsAbstain718v: the typed parameters (location, scope) whose
+    // value typespec Surelog's setRange rewrites (read718v below)
+    std::set<std::pair<Key, std::string>> read718v;
     // § paramFoldSelBin575 — per parameter (its name's location) and
     // elaborated scope, the BIN width of the folded call's returned constant
     static const bool bin575 = lawOn(575, "R11U575_PARAMBIN_OFF");
@@ -14625,6 +14713,38 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     foldsT519.emplace(std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
                                                      scopePath515(*ps)),
                                       std::make_pair(*sp, it->second));
+                    // § foldReadTsAbstain718v (v11u718, R11V718_READTS_OFF;
+                    // grid tools/probe/v11u718repro/cases/R, cases tests/
+                    // probe/v11u718repro/cases/R) — A TYPED VECTOR PARAMETER
+                    // SURELOG RESOLVES BY NAME (a select of it in a range
+                    // bound, a dimension, a generate condition, a loop
+                    // bound, a case-generate, a generate-scope assign; a
+                    // whole-name assign) HAS ITS VALUE'S TYPESPEC REWRITTEN
+                    // BY CompileHelper::setRange to a bare unlocated logic
+                    // typespec, so foldBindsLocalTdClone718's clone is not
+                    // what golden binds there: the clone law abstains.  The
+                    // read is the base's readFold9 (ParamEmit.cpp,
+                    // paramNameIsRead || paramCaFoldRead, a module
+                    // parameter): golden R r01 (`logic [BASE[1:0]:0] t`:
+                    // bare) against r02 (`logic [BASE:0] t`: the clone);
+                    // r03 (`if (BASE[1])`: bare) against r04 (`if (BASE ==
+                    // 3)`: the clone); r05 a for-generate bound, r06 an
+                    // unpacked dimension, r07 a case-generate, r08 a
+                    // generate-scope assign, r12 the master's n04 alike.  An
+                    // untyped parameter (no declared range, r11) keeps the
+                    // clone in golden and is not recorded here.  The bare
+                    // typespec golden binds is not written for a parameter
+                    // of a NAMED typedef (the base's setRange gate abstains
+                    // there): those cells keep the base's bytes, residues.
+                    // Narrower than golden (the base's read over-fires): a
+                    // select in another parameter's initializer (r10, r14:
+                    // golden keeps the clone) abstains too, a gap.
+                    if (fixOn(718, "R11V718_READTS_OFF") && ps->getParentScope() &&
+                        ps->getParentScope()->asSymbol().kind != SymbolKind::Package &&
+                        ps->getType().getCanonicalType().isPackedArray() &&
+                        (paramNameIsRead(*ps) || paramCaFoldRead(*ps)))
+                        read718v.insert(std::make_pair(Key{fullFilePath(ps->location), l, cc, 0, 0},
+                                                       scopePath515(*ps)));
                 }
         // § typedParamRetLitSize646 (r11u646, R11U646_RETLITSIZE_OFF; grid
         // tools/probe/r11u646repro/cases/RL, cases tests/probe/r11u646repro/
@@ -14742,6 +14862,50 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (k[0] && emu.retBin553.count(ce))
                     binFolds553.emplace(Key{f, k[0], k[1], k[2], k[3]}, emu.retBin553[ce]);
             }
+    }
+    // § binNameFollows718 (r11u718, R11U718_BINNAME_OFF; grid
+    // tools/probe/r11u718repro/cases/H, cases tests/probe/r11u718repro/
+    // cases/H) — A PARAMETER WHOSE VALUE IS THE BARE NAME OF A PARAMETER
+    // HOLDING THE BIN CONSTANT OF paramFoldSelBin575 TAKES THAT BIN FORM.
+    // Surelog reduces the name `X` to X's value object, the BIN constant the
+    // select write left (ExprEval::setValueInInstance, UHDM templates/
+    // ExprEval.cpp:7600-7606), and the parameter keeps a copy of it: golden
+    // H h01 (`.P(X)`, X folded from `r[i] = ...`: the child's P is
+    // `4'b0111`, BIN, and its `assign o = P` shares it,
+    // binParamContShares710) against h02 (X folded from a whole write:
+    // UINT, equal on the base); h01 against h10 (`.P(X + 0)`, an operation:
+    // UINT, equal on the base); an own initializer alike (h17 `localparam
+    // Y = X` and the child of `.P(Y)`, h16 `parameter Q = P` in the
+    // child); a wider child (h04: the BIN width stays 4), an untyped child
+    // (h05), a `parameter` X (h14), two and three instances (h06, h12), a
+    // relay to a grandchild (h07), a generate-for and a generate-if of
+    // instances (h08, h13), an 8-bit value (h18).  Abstains: a parameter
+    // narrower than the value (h11: golden's decompile is the bare bits),
+    // a call written in the override itself (h09, not a name).  The
+    // parameter's entry joins binPa575, whose rewrite (and
+    // binParamContShares710 in its scope) does the rest; a name of a name
+    // follows by a fixpoint.
+    std::set<std::pair<Key, std::string>> keys718;
+    if (bin575 && lawOn(718, "R11U718_BINNAME_OFF") && !binPa575.empty()) {
+        auto keyAt718 = [&](const slang::ast::ParameterSymbol& ps) {
+            uint32_t l = 0, cc = 0;
+            locLineCol(ps.location, l, cc);
+            return std::make_pair(Key{fullFilePath(ps.location), l, cc, 0, 0},
+                                  scopePath515(ps));
+        };
+        for (bool grew = true; grew;) {
+            grew = false;
+            for (auto& [cp, pp] : ov718) {
+                auto at = binPa575.find(keyAt718(*pp));
+                if (at == binPa575.end())
+                    continue;
+                if (binPa575.emplace(keyAt718(*cp), at->second).second) {
+                    grew = true;
+                    keys718.insert(keyAt718(*cp));
+                    lawTrace(718, "§ binNameFollows718", std::string(cp->name));
+                }
+            }
+        }
     }
     if (keys.empty() && folds.empty() && folds515.empty() && foldsT519.empty() &&
         binPa575.empty())
@@ -15478,6 +15642,35 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             v.listenAny(tf);
             return hit;
         };
+        // § foldBindsLocalTdClone718: the subroutine LOCAL a fold was stored
+        // under (not the function's own value: golden G g04 writes another
+        // form there), as ownerTs finds it
+        auto ownerVar718 = [&](const slang::ast::Symbol& who) -> const UHDM::variables* {
+            const SubroutineSymbol* os = nullptr;
+            for (auto* sc = who.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+                if (sc->asSymbol().kind == SymbolKind::Subroutine) {
+                    os = &sc->asSymbol().as<SubroutineSymbol>();
+                    break;
+                }
+            if (!os || &who == (const slang::ast::Symbol*)os->returnValVar)
+                return nullptr;
+            auto* tf = tfOf(*os);
+            if (!tf)
+                return nullptr;
+            uint32_t l = 0, c = 0;
+            locLineCol(who.location, l, c);
+            const UHDM::variables* hit = nullptr;
+            W v;
+            v.root = tf;
+            v.any = [&](const UHDM::any* o) {
+                if (hit || o->VpiName() != who.name || o->VpiLineNo() != l ||
+                    o->VpiColumnNo() != c)
+                    return;
+                hit = any_cast<const UHDM::variables*>(o);
+            };
+            v.listenAny(tf);
+            return hit;
+        };
         for (auto& [ca, sc] : elabCas) {
             if (!fold497)
                 break;
@@ -15680,6 +15873,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             rt->Actual_typespec(cl);
             c->Typespec(rt);
             auto& who = *fw.second;
+            // § foldBindsLocalTdClone718: the untyped parameter's fold alike
+            // (golden G g05)
+            if (auto* ov = ownerVar718(who))
+                foldLocalTd718().push_back({c, ov, ts});
             // verifier fix R11V516_SHAREDCA_OFF (v11u516) — a constant the
             // `assign y = P;` fold shares (an INT, adjustSize'd IN PLACE to
             // the left side, § caFoldTsFollowsPa487) already has its final
@@ -15783,7 +15980,13 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             if (at == foldsT519.end())
                 continue;
             auto* ts = ownerTs(*at->second.second);
-            if (!ts || ts == rt->Actual_typespec())
+            if (!ts)
+                continue;
+            // § foldBindsLocalTdClone718: a parameter declared with the very
+            // typespec the local carried when the replay ran (`localparam
+            // pk::v_t X = pk::f(3)`, golden G g01) is recorded too
+            const bool same718 = ts == rt->Actual_typespec();
+            if (same718 && !lawOn(718, "R11U718_FOLDLOCALTD_OFF"))
                 continue;
             // § typedParamRetLitSize646 — the abstention is for a value the
             // call computed (r11u519 T t04: `return x + 1`); a body literal
@@ -15825,6 +16028,16 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 lawTrace(709, "§ callRetDecLitShareTs709v", std::string(lhs->VpiName()));
             if (sharedCa)
                 continue;
+            // § foldReadTsAbstain718v: a parameter Surelog's setRange retypes
+            const bool read718v_ = read718v.count(at->first) > 0;
+            if (read718v_)
+                lawTrace(718, "§ foldReadTsAbstain718v", std::string(lhs->VpiName()));
+            if (same718) {
+                if (!read718v_)
+                    if (auto* ov = ownerVar718(*at->second.second))
+                        foldLocalTd718().push_back({c, ov, ts});
+                continue;
+            }
             // a fresh reference: ours may share the old one with another use
             auto* rt2 = s.MakeRef_typespec();
             rt2->VpiParent(c);
@@ -15841,6 +16054,11 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             }
             lawTrace(519, "§ typedParamFoldTs519",
                      std::string(lhs->VpiFile()) + ":" + std::to_string(lhs->VpiLineNo()));
+            // § foldBindsLocalTdClone718: re-bound at the end (TaskFuncEmit.cpp
+            // foldLocalTdClone718) when the local is re-typed to its copy
+            if (!read718v_)
+                if (auto* ov = ownerVar718(*at->second.second))
+                    foldLocalTd718().push_back({c, ov, ts});
         }
         // § paramFoldSelBin575 (r11u575, R11U575_PARAMBIN_OFF) — A PARAMETER
         // FOLDED FROM A CALL WHOSE LAST STORE OF THE FUNCTION'S VALUE WAS A
@@ -15878,6 +16096,14 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             int w = std::min(at->second, c->VpiSize());
             if (w <= 0 || w > 64)
                 continue;
+            // § binNameFollows718: a parameter narrower than the BIN
+            // value it names abstains (golden H h11: `[1:0]` under a 4-bit
+            // `X` writes the bare bits `11` as its decompile, a form not
+            // written here)
+            if (keys718.count(at->first) && c->VpiSize() < at->second) {
+                lawTrace(718, "§ binNameFollows718 narrower", std::string(lhs->VpiName()));
+                continue;
+            }
             std::string_view v = c->VpiValue();
             uint64_t u = 0;
             if (v.rfind("UINT:", 0) == 0)

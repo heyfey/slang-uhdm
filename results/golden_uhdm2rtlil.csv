@@ -505,8 +505,8 @@ const_func,default,CMP_EQUAL,,,equal
 const_func,testflags,CMP_EQUAL,,,equal
 const_func_block_var,default,CMP_EQUAL,,,equal
 const_func_block_var,testflags,CMP_EQUAL,,,equal
-const_func_case_chain,default,CMP_NOTEQUAL,decompile:,,
-const_func_case_chain,testflags,CMP_NOTEQUAL,decompile:,,
+const_func_case_chain,default,CMP_EQUAL,,,equal
+const_func_case_chain,testflags,CMP_EQUAL,,,equal
 const_func_shadow,default,CMP_EQUAL,,,equal
 const_func_shadow,testflags,CMP_EQUAL,,,equal
 constfunc_disable_forever,default,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_disable_forever/dut.sv:41:26: error: disable statement must specify a task or block name,,
