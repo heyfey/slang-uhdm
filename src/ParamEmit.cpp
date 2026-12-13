@@ -8771,11 +8771,134 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
         }
         return false;
     };
+    // § leftoverLastOwnerDef714v (v11u714) — the stamp that decides the
+    // parent of § leftoverRefBareOnBail714's leftover is the LAST one in
+    // elaboration order that copies the same caller element (its
+    // parameter and member), and the range is looked for in ITS
+    // definition only, by its parameter's name.  Golden: v11u714repro
+    // O1 (the child's range parents, not the later-declared parent's),
+    // O2 against O3 (a child without a range read leaves the leftover
+    // named although its parent module reads the member in a range),
+    // R2 (child leaf), k01 (relay), k04 (an interface instance after two
+    // localparams).  Switch R11V714_LASTOWNER_OFF.
+    // Elaboration order is the instance tree's preorder in source order (a
+    // generate block's instance stands where it is written: G3 against G4),
+    // so a stamp's order key is the chain of its instances' source
+    // positions from the top down; equal keys (iterations of one
+    // generate-for) keep the stamps' own order.
+    auto ordKey714v = [&](const slang::ast::ParameterSymbol* ps) {
+        std::vector<std::pair<uint32_t, size_t>> k;
+        const slang::ast::Scope* sc = ps ? ps->getParentScope() : nullptr;
+        while (sc) {
+            auto& sy = sc->asSymbol();
+            if (sy.kind == SymbolKind::InstanceBody) {
+                auto* pi = sy.as<InstanceBodySymbol>().parentInstance;
+                if (!pi)
+                    break;
+                k.push_back({pi->location.buffer().getId(), pi->location.offset()});
+                sc = pi->getParentScope();
+            }
+            else
+                sc = sy.getParentScope();
+        }
+        std::reverse(k.begin(), k.end());
+        return k;
+    };
+    std::map<std::pair<const slang::ast::ParameterSymbol*, std::string>,
+             const slang::ast::ParameterSymbol*> last714v;
+    if (lawOn(714, "R11U714_LEFTBAREBAIL_OFF") && fixOn(714, "R11V714_LASTOWNER_OFF")) {
+        std::map<std::pair<const slang::ast::ParameterSymbol*, std::string>,
+                 std::vector<std::pair<uint32_t, size_t>>> lastKey714v;
+        for (auto& st : memLeftStamps)
+            for (size_t i = 0; i < st.srcParam.size() && i < st.srcMember.size(); i++)
+                if (st.srcParam[i] && st.owner) {
+                    std::pair<const slang::ast::ParameterSymbol*, std::string> kk{
+                        st.srcParam[i], st.srcMember[i]};
+                    auto ok = ordKey714v(st.owner);
+                    auto lk = lastKey714v.find(kk);
+                    if (lk == lastKey714v.end() || !(ok < lk->second)) {
+                        lastKey714v[kk] = ok;
+                        last714v[kk] = st.owner;
+                    }
+                }
+    }
+    // the source span [first line, last line] of the definition that holds
+    // a parameter, and its file; false when it has none
+    auto defSpan714v = [&](const slang::ast::ParameterSymbol* ps, std::string& f,
+                           uint32_t& l0, uint32_t& l1) {
+        const slang::ast::Scope* sc = ps ? ps->getParentScope() : nullptr;
+        while (sc && sc->asSymbol().kind != SymbolKind::InstanceBody)
+            sc = sc->asSymbol().getParentScope();
+        if (!sc)
+            return false;
+        auto& def = sc->asSymbol().as<InstanceBodySymbol>().getDefinition();
+        auto* syn = def.getSyntax();
+        if (!syn)
+            return false;
+        auto r = syn->sourceRange();
+        if (r.start() == SourceLocation::NoLocation || r.end() == SourceLocation::NoLocation)
+            return false;
+        uint32_t c = 0;
+        locLineCol(r.start(), l0, c);
+        locLineCol(r.end(), l1, c);
+        f = fullFilePath(r.start());
+        return l0 > 0 && l1 >= l0;
+    };
+    // § leftoverRelayAbstain714v (v11u714) — the deciding parameter is
+    // RELAYED to an instance of its definition (`leaf #(.Cfg(Cfg)) l`):
+    // golden then parents the leftover at the CHILD's range (v11u714repro
+    // R1, k01's `mid`), an evaluation no stamp of ours records; abstain.
+    // Switch R11V714_RELAY_OFF.
+    auto relays714v = [&](const slang::ast::ParameterSymbol* ps) {
+        const slang::ast::Scope* sc = ps ? ps->getParentScope() : nullptr;
+        while (sc && sc->asSymbol().kind != SymbolKind::InstanceBody)
+            sc = sc->asSymbol().getParentScope();
+        if (!sc)
+            return false;
+        bool r = false;
+        std::function<void(const slang::ast::Scope&)> walk = [&](const slang::ast::Scope& s2) {
+            for (auto& mem : s2.members()) {
+                if (r)
+                    return;
+                if (mem.kind == SymbolKind::Instance) {
+                    for (auto* pb : mem.as<InstanceSymbol>().body.getParameters()) {
+                        if (!pb || pb->symbol.kind != SymbolKind::Parameter)
+                            continue;
+                        auto& p2 = pb->symbol.as<ParameterSymbol>();
+                        if (!p2.isOverridden())
+                            continue;
+                        auto* in2 = p2.getInitializer();
+                        if (!in2)
+                            continue;
+                        auto& x2 = stripImplicitConv(*in2);
+                        if (x2.kind == ExpressionKind::NamedValue &&
+                            &x2.as<NamedValueExpression>().symbol == ps)
+                            r = true;
+                    }
+                }
+                else if (mem.kind == SymbolKind::GenerateBlock) {
+                    auto& gb = mem.as<GenerateBlockSymbol>();
+                    if (!gb.isUninstantiated)
+                        walk(gb);
+                }
+                else if (mem.kind == SymbolKind::GenerateBlockArray) {
+                    for (auto* ge : mem.as<GenerateBlockArraySymbol>().entries)
+                        if (ge)
+                            walk(*ge);
+                }
+            }
+        };
+        walk(*sc);
+        return r;
+    };
     for (auto& st : memLeftStamps) {
         // § patLeftoverCopyShared236 — one copy per caller element per stamp.
         std::map<const UHDM::any*, UHDM::constant*> cp236;
         // § patLeftoverOpCopy242 — one copy per caller element per stamp.
         std::map<const UHDM::any*, UHDM::expr*> op242;
+        // § leftoverRefBareOnBail714 — the copies law 570 typed for this
+        // stamp, with their member index.
+        std::vector<std::pair<UHDM::constant*, size_t>> cp714;
         for (size_t i = 0; i < st.srcParam.size() && i < st.values.size(); i++) {
             if (!st.srcParam[i])
                 continue;
@@ -8897,11 +9020,16 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
                         rt570->VpiParent(c151);
                         rt570->Actual_typespec(const_cast<UHDM::typespec*>(mts570));
                         c151->Typespec(rt570);
+                        cp714.push_back({c151, i});
                         lawTrace(570, "§ leftoverSrcMemberTs570", st.srcMember[i]);
                     } else
                         lawTrace(570, "§ leftoverSrcMemberTs570", "abstain " + st.srcMember[i]);
                 }
                 st.values[i] = c151;
+                // § caseBReadSharesLeftover714 — the copy, for the case-B
+                // rebuild's member reads (ModuleEmit.cpp).
+                if (lawOn(714, "R11U714_CASEBLEFT_OFF"))
+                    leftCopy714()[o151] = c151;
                 lawTrace(151, "D");
             }
             // § patLeftoverOpCopy242 (r11u242; FuncStructVal d/t #7975 /
@@ -8949,6 +9077,7 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
                 lawTrace(242, "patLeftoverOpCopy242", st.names[i]);
             }
         }
+        bool bail714 = false;
         // § r10fsv3 S2 UNREDUCIBLE COMPUTED MEMBER.  A computed member's
         // leftover is a re-encoded slice of the folded value ONLY while
         // ExprEval could actually reduce the body's RHS.  It cannot when the
@@ -8979,6 +9108,130 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
             if (bit != bodyAsgRhsObj.end() && bit->second) {
                 st.values[i] = (UHDM::expr*)bit->second;
                 bodyRhsStamps167.insert(st.values[i]);
+                bail714 = true;
+            }
+        }
+        // § leftoverRefBareOnBail714 (r11u714) — when the builder's body
+        // leaves a member UNREDUCED (the § r10fsv3 S2 arm above: an operation
+        // over a formal member whose caller element did not fold), the
+        // parameter's value is not assembled, and a declaration RANGE of the
+        // module that reads a member of it (`output logic [Cfg.XLEN-1:0]`)
+        // is reduced by re-evaluating the call there: the leftover golden
+        // stamps is the clone of the caller's element that reduction made,
+        // parented at the reduced copy of the range bound's operation (an
+        // operation with no parent; its other operands cloned), so its
+        // reference computes no full name.  Golden
+        // StructParamFuncBodyFieldCompare `XLEN` 30:23 under the unparented
+        // 39:19; tools/probe/r11u714repro: B/c02 against B/c01 (a body that
+        // folds every member keeps the pattern's element, `cfg_pkg`), P/v2
+        // (a net range) against P/v3 (a read in a continuous assignment)
+        // and P/v4 (no read).  The LAST such range in source order wins
+        // (P/v5 against P/v6: two net ranges swapped; the last evaluation
+        // writes the member's slot).  A
+        // range bound that is not an operation over the member read and
+        // constants abstains.  Switch R11U714_LEFTBAREBAIL_OFF.
+        if (bail714 && !cp714.empty() && st.owner &&
+            lawOn(714, "R11U714_LEFTBAREBAIL_OFF")) {
+            for (auto& [c714, i714] : cp714) {
+                if (i714 >= st.names.size())
+                    continue;
+                // § leftoverLastOwnerDef714v — the deciding stamp's owner
+                const slang::ast::ParameterSymbol* own714v = st.owner;
+                std::string f714v;
+                uint32_t l0714v = 0, l1714v = 0;
+                bool span714v = false;
+                if (!last714v.empty() && i714 < st.srcParam.size() && i714 < st.srcMember.size())
+                    if (auto lw = last714v.find({st.srcParam[i714], st.srcMember[i714]});
+                        lw != last714v.end()) {
+                        own714v = lw->second;
+                        span714v = defSpan714v(own714v, f714v, l0714v, l1714v);
+                        if (!span714v) {
+                            lawTrace(714, "§ leftoverLastOwnerDef714v", "abstain nodef");
+                            continue;
+                        }
+                        if (fixOn(714, "R11V714_RELAY_OFF") && relays714v(own714v)) {
+                            lawTrace(714, "§ leftoverRelayAbstain714v",
+                                     std::string(own714v->name));
+                            continue;
+                        }
+                    }
+                const std::string hp714 =
+                    std::string(own714v->name) + "." + st.names[i714];
+                const UHDM::operation* best714 = nullptr;
+                for (auto& kv714 : s.AllObjects()) {
+                    auto* o714 = (const UHDM::BaseClass*)kv714.first;
+                    if (!o714 || o714->UhdmType() != UHDM::uhdmoperation ||
+                        !o714->VpiParent() ||
+                        o714->VpiParent()->UhdmType() != UHDM::uhdmrange)
+                        continue;
+                    auto* op714 = (const UHDM::operation*)o714;
+                    auto* ov714 = op714->Operands();
+                    if (!ov714)
+                        continue;
+                    bool reads714 = false, ok714 = true;
+                    for (auto* x714 : *ov714) {
+                        if (x714 && x714->UhdmType() == UHDM::uhdmhier_path &&
+                            ((const UHDM::hier_path*)x714)->VpiName() == hp714)
+                            reads714 = true;
+                        else if (!x714 || x714->UhdmType() != UHDM::uhdmconstant)
+                            ok714 = false;
+                    }
+                    if (!reads714 || !ok714 || op714->VpiLineNo() <= 0)
+                        continue;
+                    // § leftoverLastOwnerDef714v — inside that definition
+                    if (span714v && (op714->VpiFile() != f714v ||
+                                     (uint32_t)op714->VpiLineNo() < l0714v ||
+                                     (uint32_t)op714->VpiLineNo() > l1714v))
+                        continue;
+                    // a member's range of a struct type is not a
+                    // declaration's (SPFBFC `it_t`'s members at 43/44)
+                    bool mem714 = false;
+                    for (auto* q714 = o714->VpiParent(); q714 && !mem714;
+                         q714 = q714->VpiParent())
+                        mem714 = q714->UhdmType() == UHDM::uhdmtypespec_member;
+                    if (mem714)
+                        continue;
+                    if (!best714 ||
+                        std::make_pair(op714->VpiLineNo(), op714->VpiColumnNo()) >
+                            std::make_pair(best714->VpiLineNo(), best714->VpiColumnNo()))
+                        best714 = op714;
+                }
+                if (!best714) {
+                    lawTrace(714, "§ leftoverRefBareOnBail714", "abstain no-range " + hp714);
+                    continue;
+                }
+                auto* nop714 = s.MakeOperation();
+                nop714->VpiOpType(best714->VpiOpType());
+                nop714->VpiFile(best714->VpiFile());
+                nop714->VpiLineNo(best714->VpiLineNo());
+                nop714->VpiColumnNo(best714->VpiColumnNo());
+                nop714->VpiEndLineNo(best714->VpiEndLineNo());
+                nop714->VpiEndColumnNo(best714->VpiEndColumnNo());
+                auto* nov714 = s.MakeAnyVec();
+                for (auto* x714 : *best714->Operands()) {
+                    if (x714->UhdmType() == UHDM::uhdmhier_path) {
+                        nov714->push_back(c714);
+                        continue;
+                    }
+                    auto* k0 = (const UHDM::constant*)x714;
+                    auto* k714 = s.MakeConstant();
+                    k714->VpiValue(k0->VpiValue());
+                    k714->VpiDecompile(k0->VpiDecompile());
+                    k714->VpiSize(k0->VpiSize());
+                    k714->VpiConstType(k0->VpiConstType());
+                    k714->VpiFile(k0->VpiFile());
+                    k714->VpiLineNo(k0->VpiLineNo());
+                    k714->VpiColumnNo(k0->VpiColumnNo());
+                    k714->VpiEndLineNo(k0->VpiEndLineNo());
+                    k714->VpiEndColumnNo(k0->VpiEndColumnNo());
+                    k714->VpiParent(nop714);
+                    nov714->push_back(k714);
+                }
+                nop714->Operands(nov714);
+                c714->VpiParent(nop714);
+                if (auto* r714 = c714->Typespec())
+                    r714->VpiFullName("");
+                lawTrace(714, "§ leftoverRefBareOnBail714", hp714);
             }
         }
         // § pkgStructFuncAssembleBin — the PACKAGE holder's two extra
@@ -50215,8 +50468,23 @@ static bool funcCfgPatSized195(const slang::ast::ParameterSymbol& ps) {
         auto& si = stripImplicitConv(*in);
         auto pk = p.getType().getCanonicalType().kind;
         if (si.kind == ExpressionKind::Call && !si.as<CallExpression>().isSystemCall() &&
-            (pk == SymbolKind::PackedStructType || pk == SymbolKind::UnpackedStructType))
+            (pk == SymbolKind::PackedStructType || pk == SymbolKind::UnpackedStructType)) {
+            // § funcCfgPatAnyBody714 (r11u714) — the evaluator gate does not
+            // hold on Surelog v1.96: a builder body ExprEval cannot carry to
+            // a value (an operation over a 1024-bit member, a comparison, a
+            // branch, a loop) lists the same bare pattern reference and the
+            // struct copy named through the parameter as a straight copy
+            // (golden tools/probe/r11u714repro/cases/E: e01 e02 e04 e05 e06
+            // e08 e09 against e03; r11u109repro/grid/f1 b01-b04;
+            // StructParamFuncBodyFieldCompare).  Switch
+            // R11U714_FCPANYBODY_OFF.
+            if (lawOn(714, "R11U714_FCPANYBODY_OFF")) {
+                if (!straightCopyBody195(si.as<CallExpression>()))
+                    lawTrace(714, "§ funcCfgPatAnyBody714", std::string(p.name));
+                return 1;
+            }
             return straightCopyBody195(si.as<CallExpression>()) ? 1 : -1;
+        }
         int r = 0;
         si.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
             if (r == 0 && nv.symbol.kind == SymbolKind::Parameter)

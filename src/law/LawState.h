@@ -2929,4 +2929,14 @@ inline std::vector<PvMemberRead711>& pvMemberRead711() {
     return v;
 }
 
+// ---- pass 714 ----
+// § caseBReadSharesLeftover714 (ParamEmit.cpp, the leftover drain of
+// § patLeftoverOrphanCopy151, fills; ModuleEmit.cpp, the case-B member read
+// of § spVoidCastCaseB109's deferred rebuild, reads): the caller pattern
+// element a stamp read, and the leftover copy the drain made of it.
+inline std::map<const UHDM::any*, UHDM::expr*>& leftCopy714() {
+    static std::map<const UHDM::any*, UHDM::expr*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

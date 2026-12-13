@@ -24837,8 +24837,45 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 if (int cb = caseB109(e)) {
                     if (cb < 0)
                         return nullptr;
-                    if (e.kind == ExpressionKind::MemberAccess)
-                        return caseBElem109(e);
+                    if (e.kind == ExpressionKind::MemberAccess) {
+                        auto* el109 = caseBElem109(e);
+                        // § caseBReadSharesLeftover714 (r11u714) — the read
+                        // is reduced through the struct_var's member, whose
+                        // value is the builder's LEFTOVER (the stamped copy
+                        // the drain makes of this element), not the caller's
+                        // listed element: golden StructParamFuncBodyFieldCompare
+                        // types the `Cfg.XLEN` operand of INT's pattern with
+                        // the leftover's ref_typespec (the source member's
+                        // int).  This rebuild is deferred past the drain
+                        // that made the copy.  Switch R11U714_CASEBLEFT_OFF.
+                        // A whole-member setter (the pattern's own operand)
+                        // is resized below: it keeps the element.
+                        const bool top714 =
+                            par && par->UhdmType() == UHDM::uhdmoperation &&
+                            ((UHDM::operation*)par)->VpiOpType() == vpiAssignmentPatternOp;
+                        // § caseBLeftElabAbstain714v (v11u714) — not in the
+                        // --elabuhdm view: there golden binds the LAST
+                        // instance's read to the one stamped leftover and
+                        // gives a generate-block instance read before it a
+                        // copy of its own (v11u714repro X7 against X10, k03:
+                        // the read of `G[0].u2` after `u0` made a second
+                        // unparented operation golden lacks).  Switch
+                        // R11V714_CASEBELAB_OFF.
+                        const bool elab714v =
+                            elabUhdmView121 && fixOn(714, "R11V714_CASEBELAB_OFF");
+                        if (elab714v && el109 && !top714)
+                            lawTrace(714, "§ caseBLeftElabAbstain714v",
+                                     std::string(e.as<MemberAccessExpression>().member.name));
+                        if (el109 && !top714 && !elab714v &&
+                            lawOn(714, "R11U714_CASEBLEFT_OFF"))
+                            if (auto lc714 = leftCopy714().find(el109);
+                                lc714 != leftCopy714().end() && lc714->second) {
+                                lawTrace(714, "§ caseBReadSharesLeftover714",
+                                         std::string(e.as<MemberAccessExpression>().member.name));
+                                return lc714->second;
+                            }
+                        return el109;
+                    }
                     if (e.kind != ExpressionKind::BinaryOp)
                         return nullptr;
                     auto& be = e.as<BinaryExpression>();
