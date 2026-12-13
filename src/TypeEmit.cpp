@@ -1064,6 +1064,26 @@ static int defGenRoute161(const UHDM::BaseClass* parent) {
                         p->VpiParent()->UhdmType() == UHDM::uhdmgen_for)
                            ? 1
                            : 0;
+            // § defGenLpPathSel708 (r11u708) — the right side of a
+            // definition-view generate-block parameter is a
+            // `constant_param_expression`, a constant_primary position like
+            // the generate condition: compileSelectExpression's SEL writer
+            // (the base at the next component's token, a selected field
+            // spanning its name through the brackets, named through the
+            // path, its index named under it).  Golden tools/probe/
+            // r11u708repro/cases/H h01-h07, h09, h10 (a generate-for and a
+            // generate-if block, a package or a module parameter base, a
+            // genvar or literal index, two selects, the path under an
+            // operation in h08) against the module-level parameter (C c03,
+            // another writer, abstains) and the continuous assignment's
+            // right side (CFC, unchanged).  ModuleEmit sets the flag around
+            // that one emitSyntaxExpr call.  Switch R11U708_GENLPSEL_OFF.
+            case UHDM::uhdmparam_assign:
+                if (thru255 || !defGenLpPath708() ||
+                    !lawOn(708, "R11U708_GENLPSEL_OFF"))
+                    return 0;
+                lawTrace(708, "§ defGenLpPathSel708");
+                return 1;
             default:
                 return 0;
         }
@@ -38777,6 +38797,15 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                 ir->VpiFullName(syntaxRefPrefix + "." + dispRaw +
                                                 "." + idx);
                             }
+                            // § defGenLpPathSel708 — on a generate-block
+                            // parameter's right side the index hangs at its
+                            // select (golden H h01, the stamped row); a
+                            // second select (`[g][1]`, golden's var_select,
+                            // H h07) abstains.
+                            if (sel161 && defGenLpPath708() &&
+                                pname.find('[', rb) == std::string::npos &&
+                                lawOn(708, "R11U708_GENLPSEL_OFF"))
+                                ir->VpiParent(bs);
                         }
                         elems->push_back(bs);
                         if (i == 0)
@@ -39104,6 +39133,19 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 auto* fe = (UHDM::expr*)elems->front();
                 hp->VpiEndLineNo(fe->VpiEndLineNo());
                 hp->VpiEndColumnNo(fe->VpiEndColumnNo());
+            }
+            // § defGenLpPathSel708 — a PACKAGE-qualified base: golden's path
+            // ends after the package qualifier (`pkgabc::` 13:33-13:41 in H
+            // h09, `pk::` 13:33-13:37 in h04; a module parameter base keeps
+            // the whole path, h02).
+            if (sel161 && defGenLpPath708() && !parts.empty() &&
+                lawOn(708, "R11U708_GENLPSEL_OFF")) {
+                auto q708 = parts[0].first.find("::");
+                if (q708 != std::string::npos) {
+                    setLoc(hp, SourceRange(syn.sourceRange().start(),
+                                           at183(parts[0].second + q708 + 2)));
+                    lawTrace(708, "§ defGenLpPathSel708", "pkg span " + raw);
+                }
             }
             hp->Path_elems(elems);
             return hp;

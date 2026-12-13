@@ -74,6 +74,48 @@ static bool wholeSysCall671v(const slang::syntax::ExpressionSyntax* e) {
            e->as<slang::syntax::InvocationExpressionSyntax>().left->kind ==
                slang::syntax::SyntaxKind::SystemName;
 }
+// § genLpPkgTdNamedBareAbstains708v (verifier of pass 708) — whether a
+// package typedef is named OUTSIDE its package by its bare name (a NamedType
+// whose name is an IdentifierName: the typedef reached through an import).
+// Golden then locates the package's typedef object at that use (the first
+// `row_t` written in the module) and every later deep clone of it carries
+// that location; ours keeps the listing object unlocated.  Golden pair
+// tests/probe/v11u708repro/cases/U/u07 (`import q2::*;` with `q2::row_t`:
+// the clone unlocated, as r11u708's E e01) against tools/probe/v11u708repro/
+// cases/U/u02 (the same with `row_t`: the clone at the use's token, the
+// definition view an unsupported_typespec); a bare use elsewhere in the
+// design locates the clone of a qualified use too (u10).
+// § genLpNamedDimsTdClone708 and § genLpElemSelMemberClone708 abstain where
+// it holds.
+static bool pkgTdNamedBare708v(slang::ast::Compilation& comp,
+                               const slang::ast::TypeAliasType& ta) {
+    auto* ps = ta.getParentScope();
+    if (!ps || ps->asSymbol().kind != slang::ast::SymbolKind::Package)
+        return false;
+    const std::string_view pkg = ps->asSymbol().name, nm = ta.name;
+    std::function<bool(const slang::syntax::SyntaxNode*, bool)> walk =
+        [&](const slang::syntax::SyntaxNode* n, bool inPkg) -> bool {
+        if (!n)
+            return false;
+        if (n->kind == slang::syntax::SyntaxKind::PackageDeclaration)
+            inPkg = n->as<slang::syntax::ModuleDeclarationSyntax>().header->name.valueText() ==
+                    pkg;
+        if (!inPkg && n->kind == slang::syntax::SyntaxKind::NamedType) {
+            const slang::syntax::NameSyntax* nn = n->as<slang::syntax::NamedTypeSyntax>().name.get();
+            if (nn && nn->kind == slang::syntax::SyntaxKind::IdentifierName &&
+                nn->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText() == nm)
+                return true;
+        }
+        for (size_t i = 0; i < n->getChildCount(); ++i)
+            if (walk(n->childNode(i), inPkg))
+                return true;
+        return false;
+    };
+    for (auto& tr : comp.getSyntaxTrees())
+        if (tr && walk(&tr->root(), false))
+            return true;
+    return false;
+}
 // § genNdaFirstOperandOnly671v (verifier fix, R11V671_NDAFIRST_OFF; grid
 // tools/probe/v11u671repro/cases/NX, NF) — golden binds a block net in the
 // block's net-declaration initializer only at the FIRST operand: the bare
@@ -53610,6 +53652,7 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         // gen localparam resolves to an int_typespec spanning the FULL
         // parameter declaration (3rd sighting of the untyped->int rule).
         UHDM::typespec* its = nullptr;
+        UHDM::typespec* ndLcrt708 = nullptr;  // § genLpNamedDimsTdClone708
         if (rng430) {
             auto* it430 = s.MakeInt_typespec();
             auto* rv430 = s.MakeRangeVec();
@@ -53651,8 +53694,93 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             addUntypedParamValueRange(s, it9, gl.crt);
             its = it9;
         }
-        else
-            its = makeParamTs(*gl.ps, gl.typedLp);
+        else {
+            // § genLpNamedDimsTdClone708 (r11u708) — a generate-block
+            // parameter declared with a PACKAGE typedef of a packed array of
+            // another typedef (§ pkgNamedDimsTdNoLawSCopy695's L, `typedef
+            // ut_e [0:2] row_t`) is typed, in the elaborated generate scope,
+            // by a deep clone of L: no location (L's listing object has
+            // none), its element chain cloned under it, where ours built a
+            // located copy over the shared element.  Its param_assign value
+            // reads L itself.  Golden tools/probe/r11u708repro/cases E: e01
+            // (generate-for), e06 (generate-if), e07 (a continuous assignment
+            // reads it: the bare value clone stays) against e03 (a vector
+            // typedef `flat_t`) and e04 (`ut_e`), equal on the base and
+            // untouched.  A module-level parameter (e02) is another writer
+            // and abstains.  Switch R11U708_GENLPNAMEDDIMS_OFF.
+            const TypeAliasType* nd708 = nullptr;
+            // A whole struct member value (`q2::IMPL.UnitTypes`, cases A
+            // a14, B b02) is typed by golden at the member's own typespec
+            // (6:5): abstains.
+            const bool wholeMem708 =
+                gl.ps->getInitializer() &&
+                stripImplicitConv(*gl.ps->getInitializer()).kind ==
+                    ExpressionKind::MemberAccess;
+            if (gl.typedLp && !wholeMem708 && lawOn(708, "R11U708_GENLPNAMEDDIMS_OFF"))
+                if (auto dt708 = gl.ps->getDeclaredType())
+                    if (dt708->getType().kind == SymbolKind::TypeAlias)
+                        nd708 = &dt708->getType().as<TypeAliasType>();
+            UHDM::typespec* ndL708 = nullptr;
+            if (nd708 && nd708->getParentScope() &&
+                nd708->getParentScope()->asSymbol().kind == SymbolKind::Package)
+                if (auto f708 = typedefTs.find(nd708);
+                    f708 != typedefTs.end() && namedDimsL695().count(f708->second))
+                    ndL708 = f708->second;
+            // § genLpPkgTdNamedBareAbstains708v — L named bare outside its
+            // package: golden's clone is located at that use; abstains.
+            // Switch R11V708_NDUNQUAL_OFF.
+            if (ndL708 && fixOn(708, "R11V708_NDUNQUAL_OFF") && pkgTdNamedBare708v(comp, *nd708)) {
+                lawTrace(708, "§ genLpPkgTdNamedBareAbstains708v", std::string(gl.ps->name));
+                ndL708 = nullptr;
+            }
+            if (ndL708) {
+                UHDM::ElaboratorContext ctx708(&s, false, /*muteErrors=*/true);
+                its = (UHDM::typespec*)UHDM::clone_tree(ndL708, &ctx708);
+                // § genLpNdCloneRefNames708v (verifier of pass 708) — every
+                // reference inside the clone is named by the elaborated
+                // parameter's path: `<param>.<L name>` under L's copy and
+                // its unnamed element, `<param>.<L name>.<elem name>` under
+                // a named element (golden u07, e01: `work@top.gg[0].UT.
+                // q2::row_t`, `...q2::row_t.ut_e`; ours kept the listing's
+                // `q2::q2::row_t` and `ut_e`, STRICT_NOTEQUAL fullname on u07).
+                // Switch R11V708_NDREFNAME_OFF.
+                if (its && gl.rt && !gl.rt->VpiFullName().empty() &&
+                    fixOn(708, "R11V708_NDREFNAME_OFF")) {
+                    std::function<void(UHDM::typespec*, const std::string&, int)> nm708v =
+                        [&](UHDM::typespec* t, const std::string& pre, int d) {
+                            if (!t || d > 8)
+                                return;
+                            const std::string full =
+                                t->VpiName().empty() ? pre : pre + "." + std::string(t->VpiName());
+                            auto fix708v = [&](UHDM::ref_typespec* r) {
+                                if (!r)
+                                    return;
+                                r->VpiFullName(full);
+                                auto* a = (UHDM::typespec*)r->Actual_typespec();
+                                if (a && a->VpiParent() == r)
+                                    nm708v(a, full, d + 1);
+                            };
+                            fix708v(t->Typedef_alias());
+                            if (t->UhdmType() == UHDM::uhdmlogic_typespec)
+                                fix708v(((UHDM::logic_typespec*)t)->Elem_typespec());
+                            else if (t->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                                fix708v(((UHDM::packed_array_typespec*)t)->Elem_typespec());
+                        };
+                    nm708v(its, std::string(gl.rt->VpiFullName()), 0);
+                }
+                // The value reads L, except a select of an element
+                // (`q2::IMPL.M[g]`): golden types that value by the array's
+                // element object (the stamped_gen_param row, B b01: `row_t`),
+                // which this pass does not build; it keeps its road.
+                if (its && !(gl.ps->getInitializer() &&
+                             stripImplicitConv(*gl.ps->getInitializer()).kind ==
+                                 ExpressionKind::ElementSelect))
+                    ndLcrt708 = ndL708;
+                lawTrace(708, "§ genLpNamedDimsTdClone708", std::string(gl.ps->name));
+            }
+            if (!its)
+                its = makeParamTs(*gl.ps, gl.typedLp);
+        }
         // § genLpTsFoldBounds — a localparam declared INSIDE a generate scope
         // carries FOLDED packed-range bounds: Surelog compiles the generate
         // body after the loop is unrolled, so every enclosing-instance
@@ -53940,6 +54068,131 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             }
         }
         (void)bare9;
+        // § genLpElemSelMemberClone708 (r11u708) — the elaborated value of a
+        // generate-block parameter that SELECTS AN ELEMENT of a package
+        // struct parameter's member (`q2::IMPL.UnitTypes[grp]`, member
+        // `row_t [0:1] UnitTypes`, row_t § pkgNamedDimsTdNoLawSCopy695's L)
+        // is typed by golden at the ELEMENT of a fresh copy of that member:
+        // per evaluation Surelog's reduceExpr deep-clones the struct's
+        // typespec_member (unlisted, parented at the struct), its
+        // packed-array typespec and the element, the element's copy of L
+        // named by the bare typedef name (`row_t`).  Golden: the
+        // stamped_gen_param row (one chain per generate iteration),
+        // tools/probe/r11u708repro/cases K and B.  Abstains when the
+        // element is not L (a vector typedef, k02 k03; a struct or enum,
+        // k04 k05; a logic row, b04), on a whole member (b02, a14), a
+        // select of a select (b13), a multi-dimensional member (b12), a
+        // package parameter array base (b09) and a module parameter struct
+        // base (h02).  Switch R11U708_ELEMSELCLONE_OFF.
+        if (gl.crt && !gl.crt->Actual_typespec() && gl.ps && gl.ps->getInitializer() &&
+            lawOn(708, "R11U708_ELEMSELCLONE_OFF")) {
+            auto& ie708 = stripImplicitConv(*gl.ps->getInitializer());
+            const MemberAccessExpression* ma708 = nullptr;
+            const TypeAliasType* ta708 = nullptr;
+            if (ie708.kind == ExpressionKind::ElementSelect) {
+                auto& bv708 = stripImplicitConv(ie708.as<ElementSelectExpression>().value());
+                auto& bt708 = bv708.type->getCanonicalType();
+                if (bv708.kind == ExpressionKind::MemberAccess &&
+                    bt708.kind == SymbolKind::PackedArrayType) {
+                    auto& et708 = bt708.as<PackedArrayType>().elementType;
+                    // The struct is a PACKAGE parameter (`q2::IMPL`); a
+                    // module parameter base (H h02 `MI.UnitTypes[g]`)
+                    // abstains: an older divergence decides that cell first.
+                    auto& sv708 = stripImplicitConv(bv708.as<MemberAccessExpression>().value());
+                    const Symbol* sym708 = sv708.getSymbolReference();
+                    const bool pkgPar708 =
+                        sym708 && sym708->kind == SymbolKind::Parameter &&
+                        sym708->getParentScope() &&
+                        sym708->getParentScope()->asSymbol().kind == SymbolKind::Package;
+                    // § genLpElemSelQualBaseOnly708v (verifier of pass 708)
+                    // — golden builds the fresh member chain only when the
+                    // struct parameter is written package-qualified
+                    // (`q2::IMPL.M[g]`); through a wildcard import
+                    // (`IMPL.M[g]`) it builds none (the member's copies stay
+                    // at the base's count).  Pair tools/probe/v11u708repro/
+                    // cases/U u08 against u09.  Switch R11V708_ESUNQUAL_OFF.
+                    bool qual708v = true;
+                    if (pkgPar708 && fixOn(708, "R11V708_ESUNQUAL_OFF")) {
+                        qual708v = false;
+                        if (auto* dsx708v = gl.ps->getSyntax();
+                            dsx708v && dsx708v->kind == syntax::SyntaxKind::Declarator)
+                            if (auto* in708v = dsx708v->as<syntax::DeclaratorSyntax>().initializer)
+                                qual708v = in708v->expr->getFirstToken().valueText() ==
+                                           sym708->getParentScope()->asSymbol().name;
+                        if (!qual708v)
+                            lawTrace(708, "§ genLpElemSelQualBaseOnly708v", std::string(gl.ps->name));
+                    }
+                    // § genLpPkgTdNamedBareAbstains708v — L named bare outside
+                    // its package.  Switch R11V708_NDUNQUAL_OFF.
+                    const bool bare708v =
+                        et708.kind == SymbolKind::TypeAlias && pkgPar708 && qual708v &&
+                        fixOn(708, "R11V708_NDUNQUAL_OFF") &&
+                        pkgTdNamedBare708v(comp, et708.as<TypeAliasType>());
+                    if (et708.kind == SymbolKind::TypeAlias && pkgPar708 && qual708v && !bare708v) {
+                        ma708 = &bv708.as<MemberAccessExpression>();
+                        ta708 = &et708.as<TypeAliasType>();
+                    }
+                }
+            }
+            const Type* st708 = ma708 ? ma708->value().type.get() : nullptr;
+            UHDM::struct_typespec* sts708 = nullptr;
+            if (st708 && st708->kind == SymbolKind::TypeAlias)
+                if (auto g708 = pkgTopTypedefTs.find((const void*)&st708->as<TypeAliasType>());
+                    g708 != pkgTopTypedefTs.end() && g708->second &&
+                    g708->second->UhdmType() == UHDM::uhdmstruct_typespec)
+                    sts708 = (UHDM::struct_typespec*)g708->second;
+            UHDM::typespec_member* m708 = nullptr;
+            if (sts708 && sts708->Members())
+                for (auto* mm708 : *sts708->Members())
+                    if (mm708->VpiName() == ma708->member.name) { m708 = mm708; break; }
+            auto elemOf708 = [](UHDM::typespec_member* m) -> UHDM::typespec* {
+                auto* t = (m && m->Typespec()) ? m->Typespec()->Actual_typespec() : nullptr;
+                UHDM::ref_typespec* er = nullptr;
+                if (t && t->UhdmType() == UHDM::uhdmlogic_typespec)
+                    er = ((UHDM::logic_typespec*)t)->Elem_typespec();
+                else if (t && t->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                    er = ((UHDM::packed_array_typespec*)t)->Elem_typespec();
+                return er ? (UHDM::typespec*)er->Actual_typespec() : nullptr;
+            };
+            auto* e0708 = elemOf708(m708);
+            if (e0708 && namedDimsL695().count(e0708)) {
+                UHDM::ElaboratorContext ctx708(&s, false, /*muteErrors=*/true);
+                auto* mc708 = (UHDM::typespec_member*)UHDM::clone_tree(m708, &ctx708);
+                if (mc708) {
+                    mc708->VpiParent(sts708);
+                    if (auto* e708 = elemOf708(mc708); e708 && e708 != e0708) {
+                        // Every typedef copy in the cloned element chain is
+                        // named by its bare name (golden: `row_t`, and the
+                        // alias target `ut_e` under it, where the listing
+                        // reads `q2::ut_e`).
+                        std::function<void(UHDM::typespec*, int)> bare708 =
+                            [&](UHDM::typespec* t, int d) {
+                                if (!t || d > 8)
+                                    return;
+                                std::string n708(t->VpiName());
+                                if (auto q = n708.rfind("::"); q != std::string::npos)
+                                    t->VpiName(n708.substr(q + 2));
+                                if (auto* al = t->Typedef_alias())
+                                    bare708((UHDM::typespec*)al->Actual_typespec(), d + 1);
+                                UHDM::ref_typespec* er = nullptr;
+                                if (t->UhdmType() == UHDM::uhdmlogic_typespec)
+                                    er = ((UHDM::logic_typespec*)t)->Elem_typespec();
+                                else if (t->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                                    er = ((UHDM::packed_array_typespec*)t)->Elem_typespec();
+                                if (er)
+                                    bare708((UHDM::typespec*)er->Actual_typespec(), d + 1);
+                            };
+                        bare708(e708, 0);
+                        e708->VpiName(std::string(ta708->name));
+                        gl.crt->Actual_typespec(e708);
+                        lawTrace(708, "§ genLpElemSelMemberClone708", std::string(ta708->name));
+                    }
+                }
+            }
+        }
+        // § genLpNamedDimsTdClone708 — the value reads L itself.
+        if (ndLcrt708 && gl.crt && !gl.crt->Actual_typespec())
+            gl.crt->Actual_typespec(ndLcrt708);
         if (its) {
             gl.rt->Actual_typespec(its);
             its->VpiParent(gl.rt);
@@ -82902,8 +83155,43 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             elt9->Ranges(prv9);
                         its2 = elt9;
                     }
-                    else if (psym)
-                        its2 = makeParamTs(*psym, typedP2);
+                    else if (psym) {
+                        // § genLpNamedDimsTdClone708 — the DEFINITION view's
+                        // generate-block parameter binds L itself (golden E
+                        // e01, e06: the unlocated listing object under its
+                        // package), not a located copy.
+                        if (auto dt708 = psym->getDeclaredType();
+                            dt708 && dt708->getType().kind == SymbolKind::TypeAlias &&
+                            lawOn(708, "R11U708_GENLPNAMEDDIMS_OFF")) {
+                            auto& ta708 = dt708->getType().as<TypeAliasType>();
+                            // § genLpPkgTdNamedBareAbstains708v (switch
+                            // R11V708_NDUNQUAL_OFF): golden's definition view
+                            // writes an unsupported_typespec for a bare use
+                            // (u02); abstains.
+                            // § genLpDefWholeMemAbstains708v (switch
+                            // R11V708_DEFWHOLEMEM_OFF): a whole struct member
+                            // value (`q2::IMPL.UnitTypes`, A a14, B b02) is
+                            // typed in golden's definition view by the
+                            // member's own typespec (6:5), as the elaborated
+                            // view already abstains for; abstains here too.
+                            const bool wm708v =
+                                fixOn(708, "R11V708_DEFWHOLEMEM_OFF") && psym->getInitializer() &&
+                                stripImplicitConv(*psym->getInitializer()).kind ==
+                                    ExpressionKind::MemberAccess;
+                            if (ta708.getParentScope() &&
+                                ta708.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                                !wm708v &&
+                                !(fixOn(708, "R11V708_NDUNQUAL_OFF") &&
+                                  pkgTdNamedBare708v(comp, ta708)))
+                                if (auto f708 = typedefTs.find(&ta708);
+                                    f708 != typedefTs.end() && namedDimsL695().count(f708->second)) {
+                                    its2 = f708->second;
+                                    lawTrace(708, "§ genLpNamedDimsTdClone708", "def " + pname);
+                                }
+                        }
+                        if (!its2)
+                            its2 = makeParamTs(*psym, typedP2);
+                    }
                     // § defGenLpNoBlockListed430 — with no symbol the
                     // typespec is read from the declaration's type syntax:
                     // `int` an int_typespec at the keyword, signed; a packed
@@ -83113,7 +83401,11 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         // § defGenLpConstCallTernary690v (TypeEmit.cpp)
                         const bool savedDGC690v = defGenLpCall690v();
                         defGenLpCall690v() = call690;
+                        // § defGenLpPathSel708 (TypeEmit.cpp defGenRoute161)
+                        const bool savedPath708 = defGenLpPath708();
+                        defGenLpPath708() = true;
                         auto* rc2 = emitSyntaxExpr(*dcl->initializer->expr, pa2);
+                        defGenLpPath708() = savedPath708;
                         defGenLpCall690v() = savedDGC690v;
                         boundCallNameSpan = savedBCN690;
                         caseCallOuter509v() = savedCCO690;
@@ -83158,6 +83450,11 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 lawTrace(690, "§ defGenLpConstCall690",
                                          branchPrefix + "." + pname);
                             }
+                            // § defGenLpPathSel708 — a PATH right side keeps
+                            // its param_assign parent (golden H h01-h07).
+                            else if (rc2->UhdmType() == UHDM::uhdmhier_path &&
+                                     lawOn(708, "R11U708_GENLPSEL_OFF"))
+                                ((UHDM::expr*)rc2)->VpiParent(pa2);
                             else if (rc2->UhdmType() != UHDM::uhdmoperation)
                                 ((UHDM::expr*)rc2)->VpiParent(nullptr);
                             // § genLpSysCallArgName239

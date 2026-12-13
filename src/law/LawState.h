@@ -2899,4 +2899,20 @@ inline std::unordered_set<const UHDM::any*>& retDecLitConst709v() {
     return v;
 }
 
+// ---- pass 708 ----
+// § defGenLpPathSel708 (ModuleEmit.cpp sets it around the right side of a
+// definition-view generate-block parameter; TypeEmit.cpp defGenRoute161
+// reads it): that right side is written by the SEL path writer.
+inline bool& defGenLpPath708() {
+    static bool b = false;
+    return b;
+}
+// § phantomKeepsAsmImportConstOnce708v (ParamEmit.cpp): the definitions (and
+// parameter names) § phantomKeepsAsmImportConst708 already fired for; a later
+// instance of the definition abstains (golden keeps one import copy).
+inline std::set<std::string>& phOrphanDone708v() {
+    static std::set<std::string> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

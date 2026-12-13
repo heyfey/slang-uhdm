@@ -2731,8 +2731,8 @@ sp_write_first,default,CMP_EQUAL,,,equal
 sp_write_first,testflags,CMP_EQUAL,,,equal
 src_lhs_attr,default,CMP_EQUAL,,,equal
 src_lhs_attr,testflags,CMP_EQUAL,,,equal
-stamped_gen_param,default,CMP_NOTEQUAL,decompile:,,
-stamped_gen_param,testflags,CMP_NOTEQUAL,decompile:,,
+stamped_gen_param,default,CMP_EQUAL,,,equal
+stamped_gen_param,testflags,CMP_EQUAL,,,equal
 static_cast_simple,default,CMP_EQUAL,,,equal
 static_cast_simple,testflags,CMP_EQUAL,,,equal
 StreamOp,default,CMP_EQUAL,,,equal

@@ -39946,6 +39946,13 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         UHDM::param_assign* ph547 = phs547[phi547];
         const UHDM::any* orhs = own547 ? own547->Rhs() : nullptr;
         bool ok547 = false;
+        // § phantomKeepsAsmImportConstOnce708v (verifier of pass 708) — the
+        // definition and name of this phantom: § phantomKeepsAsmImportConst708
+        // fires for the first instance of a definition only.
+        std::string odk708v;
+        if (body.asSymbol().kind == SymbolKind::InstanceBody)
+            odk708v = std::string(body.asSymbol().as<InstanceBodySymbol>().getDefinition().name) +
+                      "." + std::string(up547->VpiName());
         if (kept643 && orhs && ph547->Rhs()) {
             // § phantomKeepsImportUnderNamedParent643: the import's Rhs stays
             ok547 = (orhs->UhdmType() == UHDM::uhdmconstant &&
@@ -39954,6 +39961,103 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // a kept pattern: golden's typespec reference under it has no
             // parent and no full name (Surelog shares the package's), ours
             // names it (residue PS p30, STRICT_NOTEQUAL fullname)
+        }
+        // § phantomKeepsAsmImportConst708 (r11u708) — the own parameter's
+        // default READS THE SHADOWED IMPORT ITSELF (`import p::*;
+        // #(parameter cfg_t CFG = p::CFG)`) and that import is a
+        // function-built struct the package assembled to one packed BIN
+        // constant (§ asmEncFollowsRef's R1 base): golden's phantom keeps
+        // the import's constant (its span, its `<w>'b` decompile, its
+        // typespec) and the own parameter reads that same value in both
+        // views.  The pristine path cloned the own Rhs, still R1's
+        // unfolded func_call here, into the phantom, which also hid the
+        // base's constant from R1's drain (it reads the name's elaborated
+        // param_assign), so both stayed calls.  Pair tools/probe/
+        // r11u708repro/cases/F f09 (shadowing import, moves) against f11
+        // (own parameter of another name, already equal) and f08 (no
+        // import); abstains when the default names another parameter of
+        // the package (f13) or the import's Rhs is not a BIN constant.
+        // Switch R11U708_PHASMCONST_OFF.
+        else if (orhs && ph547->Rhs() &&
+                 orhs->UhdmType() != UHDM::uhdmconstant &&
+                 ph547->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+                 ((const UHDM::constant*)ph547->Rhs())->VpiConstType() == vpiBinaryConst &&
+                 ph547->Lhs() && ph547->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                 [&]() {
+                     auto* pl708 = (const UHDM::parameter*)ph547->Lhs();
+                     for (auto& ar708 : asmRefPa) {
+                         if (ar708.pa != own547 || !ar708.base ||
+                             ar708.base->name != pl708->VpiName())
+                             continue;
+                         auto* bs708 = ar708.base->getParentScope();
+                         if (bs708 && bs708->asSymbol().kind == SymbolKind::Package &&
+                             bs708->asSymbol().name == pl708->VpiImported())
+                             return true;
+                     }
+                     return false;
+                 }() &&
+                 lawOn(708, "R11U708_PHASMCONST_OFF") &&
+                 // § phantomKeepsAsmImportConstOnce708v: golden keeps ONE
+                 // import copy (under its unparented param_assign) per
+                 // definition however many instances (F f17: three
+                 // instances, one copy); ours keeps the copy of every
+                 // instance the law fires in, parented at that instance
+                 // (keys above golden's and the base's).  A later instance
+                 // of the definition abstains (residue: golden keeps the
+                 // import's constant there too).  Switch R11V708_PHONCE_OFF.
+                 !(fixOn(708, "R11V708_PHONCE_OFF") && !odk708v.empty() &&
+                   phOrphanDone708v().count(odk708v))) {
+            if (fixOn(708, "R11V708_PHONCE_OFF") && !odk708v.empty())
+                phOrphanDone708v().insert(odk708v);
+            ok547 = true;
+            lawTrace(708, "§ phantomKeepsAsmImportConst708",
+                     prefix + " " + std::string(up547->VpiName()));
+            // § phantomImportCopyOrphanPa708v (verifier of pass 708) — the
+            // import copy the phantom no longer reads stays, in golden, the
+            // Lhs of an unparented param_assign at the phantom's span whose
+            // Rhs is a constant of the import's bits (decompile without the
+            // size prefix, an unnamed typespec reference), the copy itself
+            // without a full name (golden tests/probe/v11u708repro/cases/P/
+            // p03: `param_assign 22:25 ^-`, `parameter 'UserCfg' 22:25
+            // ^param_assign`); ours left it at the module with its full
+            // name.  Switch R11V708_PHORPHAN_OFF.
+            if (fixOn(708, "R11V708_PHORPHAN_OFF") && up547->VpiParent() == m) {
+                auto* opa708v = s.MakeParam_assign();
+                opa708v->VpiFile(std::string(ph547->VpiFile()));
+                opa708v->VpiLineNo(ph547->VpiLineNo());
+                opa708v->VpiColumnNo(ph547->VpiColumnNo());
+                opa708v->VpiEndLineNo(ph547->VpiEndLineNo());
+                opa708v->VpiEndColumnNo(ph547->VpiEndColumnNo());
+                auto* ic708v = (const UHDM::constant*)ph547->Rhs();
+                auto* oc708v = s.MakeConstant();
+                oc708v->VpiParent(opa708v);
+                oc708v->VpiFile(std::string(ic708v->VpiFile()));
+                oc708v->VpiLineNo(ic708v->VpiLineNo());
+                oc708v->VpiColumnNo(ic708v->VpiColumnNo());
+                oc708v->VpiEndLineNo(ic708v->VpiEndLineNo());
+                oc708v->VpiEndColumnNo(ic708v->VpiEndColumnNo());
+                oc708v->VpiValue(std::string(ic708v->VpiValue()));
+                std::string bits708v(ic708v->VpiValue());
+                if (bits708v.rfind("BIN:", 0) == 0)
+                    bits708v = bits708v.substr(4);
+                oc708v->VpiDecompile(bits708v);
+                oc708v->VpiSize(ic708v->VpiSize());
+                oc708v->VpiConstType(ic708v->VpiConstType());
+                if (ic708v->Typespec() && ic708v->Typespec()->Actual_typespec()) {
+                    auto* ort708v = s.MakeRef_typespec();
+                    ort708v->VpiParent(oc708v);
+                    ort708v->Actual_typespec(
+                        (UHDM::typespec*)ic708v->Typespec()->Actual_typespec());
+                    oc708v->Typespec(ort708v);
+                }
+                opa708v->Rhs(oc708v);
+                opa708v->Lhs(up547);
+                up547->VpiParent(opa708v);
+                up547->VpiFullName("");
+                if (auto* urt708v = up547->Typespec())
+                    urt708v->VpiFullName(std::string(up547->VpiName()));
+                lawTrace(708, "§ phantomImportCopyOrphanPa708v", prefix);
+            }
         }
         else if (orhs && ph547->Rhs()) {
             if (orhs->UhdmType() == UHDM::uhdmconstant &&
