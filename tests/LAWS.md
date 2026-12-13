@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4619. Cases in the gate: 53982, tied to one law 52721, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3917;
+Laws with a commit on this branch: 3927;
 laws with cases in the gate: 3464.
 
 ## 1. Laws
@@ -8886,7 +8886,7 @@ laws with cases in the gate: 3464.
 - cases in the evidence (tools/probe/): r11u430repro/cases/GL/gl02/dut.sv r11u430repro/cases/GL/gl09/dut.sv r11u430repro/cases/GL/gl10/dut.sv r11u430repro/cases/GL/gl12/dut.sv v11u430repro/cases/VG/vg07/dut.sv v11u430repro/cases/VG/vg11/dut.sv v11u430repro/cases/VG/vg15/dut.sv
 
 ### `defGenLpPathSel708`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: r11u708repro (verified by v11u708repro)
 - switches: R11U708_ELEMSELCLONE_OFF R11U708_GENLPNAMEDDIMS_OFF R11U708_GENLPSEL_OFF R11U708_PHASMCONST_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(5)
@@ -15044,7 +15044,7 @@ laws with cases in the gate: 3464.
 - also mentioned by: r10earl46repro r10earl47repro
 
 ### `genLpDefWholeMemAbstains708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - switches: R11U708_OFF R11V708_DEFWHOLEMEM_OFF R11V708_ESUNQUAL_OFF R11V708_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -15052,7 +15052,7 @@ laws with cases in the gate: 3464.
 - cases in the evidence (tools/probe/): v11u708repro/cases/P/p00/dut.sv? v11u708repro/cases/P/p01/dut.sv? v11u708repro/cases/P/p02/dut.sv? v11u708repro/cases/P/p04/dut.sv? v11u708repro/cases/P/p06/dut.sv? v11u708repro/cases/S/m01/dut.sv? v11u708repro/cases/S/m03/dut.sv? v11u708repro/cases/S/m04/dut.sv? v11u708repro/cases/U/u02/dut.sv? v11u708repro/cases/U/u05/dut.sv? v11u708repro/cases/U/u08/dut.sv? v11u708repro/cases/U/u09/dut.sv? v11u708repro/cases/U/u10/dut.sv? v11u708repro/cases/U/u11/dut.sv? v11u708repro/landing/m01_elem_select_three_iters_two_members/dut.sv? v11u708repro/landing/m02_imports_module_param_iface/dut.sv? v11u708repro/landing/m03_genif_module_level_two_instances/dut.sv? v11u708repro/landing/m04_phantom_own_param_overrides/dut.sv?
 
 ### `genLpElemSelMemberClone708`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: r11u708repro (verified by v11u708repro)
 - switches: R11U708_ELEMSELCLONE_OFF R11U708_GENLPNAMEDDIMS_OFF R11U708_GENLPSEL_OFF R11U708_PHASMCONST_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -15060,7 +15060,7 @@ laws with cases in the gate: 3464.
 - cases in the evidence (tools/probe/): r11u708repro/cases/A/a01/dut.sv? r11u708repro/cases/A/a02/dut.sv? r11u708repro/cases/A/a03/dut.sv? r11u708repro/cases/A/a04/dut.sv? r11u708repro/cases/A/a05/dut.sv? r11u708repro/cases/A/a06/dut.sv? r11u708repro/cases/A/a07/dut.sv? r11u708repro/cases/A/a08/dut.sv? r11u708repro/cases/A/a09/dut.sv? r11u708repro/cases/A/a10/dut.sv? r11u708repro/cases/A/a11/dut.sv? r11u708repro/cases/A/a12/dut.sv? r11u708repro/cases/A/a13/dut.sv? r11u708repro/cases/A/a14/dut.sv? r11u708repro/cases/A/a15/dut.sv? r11u708repro/cases/A/a16/dut.sv? r11u708repro/cases/B/b01/dut.sv? r11u708repro/cases/B/b02/dut.sv? r11u708repro/cases/B/b03/dut.sv? r11u708repro/cases/B/b04/dut.sv? r11u708repro/cases/B/b05/dut.sv? r11u708repro/cases/B/b06/dut.sv? r11u708repro/cases/B/b08/dut.sv? r11u708repro/cases/B/b09/dut.sv? r11u708repro/cases/B/b10/dut.sv? r11u708repro/cases/B/b11/dut.sv? r11u708repro/cases/B/b12/dut.sv? r11u708repro/cases/B/b13/dut.sv? r11u708repro/cases/C/c01/dut.sv? r11u708repro/cases/C/c02/dut.sv? r11u708repro/cases/C/c03/dut.sv? r11u708repro/cases/C/c04/dut.sv? r11u708repro/cases/C/c05/dut.sv? r11u708repro/cases/C/c06/dut.sv? r11u708repro/cases/C/c07/dut.sv? r11u708repro/cases/C/c08/dut.sv? r11u708repro/cases/D/d01/dut.sv? r11u708repro/cases/D/d02/dut.sv? r11u708repro/cases/D/d03/dut.sv? r11u708repro/cases/D/d04/dut.sv? r11u708repro/cases/D/d05/dut.sv? r11u708repro/cases/D/d06/dut.sv? r11u708repro/cases/E/e01/dut.sv? r11u708repro/cases/E/e02/dut.sv? r11u708repro/cases/E/e03/dut.sv? r11u708repro/cases/E/e04/dut.sv? r11u708repro/cases/E/e05/dut.sv? r11u708repro/cases/E/e06/dut.sv? r11u708repro/cases/E/e07/dut.sv? r11u708repro/cases/E/e08/dut.sv? r11u708repro/cases/E/e09/dut.sv? r11u708repro/cases/E/e10/dut.sv? r11u708repro/cases/E/e11/dut.sv? r11u708repro/cases/F/f01/dut.sv? r11u708repro/cases/F/f02/dut.sv? r11u708repro/cases/F/f03/dut.sv? r11u708repro/cases/F/f04/dut.sv? r11u708repro/cases/F/f05/dut.sv? r11u708repro/cases/F/f06/dut.sv? r11u708repro/cases/F/f07/dut.sv? r11u708repro/cases/F/f08/dut.sv? r11u708repro/cases/F/f09/dut.sv? r11u708repro/cases/F/f10/dut.sv? r11u708repro/cases/F/f11/dut.sv? r11u708repro/cases/F/f12/dut.sv? r11u708repro/cases/F/f13/dut.sv? r11u708repro/cases/F/f14/dut.sv? r11u708repro/cases/F/f15/dut.sv? r11u708repro/cases/F/f16/dut.sv? r11u708repro/cases/F/f17/dut.sv? r11u708repro/cases/F/f18/dut.sv? r11u708repro/cases/H/h01/dut.sv? r11u708repro/cases/H/h02/dut.sv? r11u708repro/cases/H/h03/dut.sv? r11u708repro/cases/H/h04/dut.sv? r11u708repro/cases/H/h05/dut.sv? r11u708repro/cases/H/h06/dut.sv? r11u708repro/cases/H/h07/dut.sv? r11u708repro/cases/H/h08/dut.sv? r11u708repro/cases/H/h09/dut.sv? r11u708repro/cases/H/h10/dut.sv? r11u708repro/cases/H/h11/dut.sv? r11u708repro/cases/H/h12/dut.sv? r11u708repro/cases/H/h13/dut.sv? r11u708repro/cases/H/h14/dut.sv? r11u708repro/cases/K/k01/dut.sv? r11u708repro/cases/K/k02/dut.sv? r11u708repro/cases/K/k03/dut.sv? r11u708repro/cases/K/k04/dut.sv? r11u708repro/cases/K/k05/dut.sv? r11u708repro/cases/K/k06/dut.sv? r11u708repro/cases/K/k07/dut.sv? r11u708repro/cases/K/k08/dut.sv? v11u708repro/cases/P/p00/dut.sv? v11u708repro/cases/P/p01/dut.sv? v11u708repro/cases/P/p02/dut.sv? v11u708repro/cases/P/p04/dut.sv? v11u708repro/cases/P/p06/dut.sv? v11u708repro/cases/S/m01/dut.sv? v11u708repro/cases/S/m03/dut.sv? v11u708repro/cases/S/m04/dut.sv? v11u708repro/cases/U/u02/dut.sv? v11u708repro/cases/U/u05/dut.sv? v11u708repro/cases/U/u08/dut.sv? v11u708repro/cases/U/u09/dut.sv? v11u708repro/cases/U/u10/dut.sv? v11u708repro/cases/U/u11/dut.sv? v11u708repro/landing/m01_elem_select_three_iters_two_members/dut.sv? v11u708repro/landing/m02_imports_module_param_iface/dut.sv? v11u708repro/landing/m03_genif_module_level_two_instances/dut.sv? v11u708repro/landing/m04_phantom_own_param_overrides/dut.sv?
 
 ### `genLpElemSelQualBaseOnly708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - switches: R11V708_DEFWHOLEMEM_OFF R11V708_ESUNQUAL_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15146,7 +15146,7 @@ laws with cases in the gate: 3464.
 - also mentioned by: r11u198repro r11u204verify
 
 ### `genLpNamedDimsTdClone708`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: r11u708repro (verified by v11u708repro)
 - switches: R11U708_ELEMSELCLONE_OFF R11U708_GENLPNAMEDDIMS_OFF R11U708_GENLPSEL_OFF R11U708_PHASMCONST_OFF R11V708_NDUNQUAL_OFF
 - source: src/ModuleEmit.cpp(7)
@@ -15154,7 +15154,7 @@ laws with cases in the gate: 3464.
 - cases in the evidence (tools/probe/): r11u708repro/cases/A/a01/dut.sv? r11u708repro/cases/A/a02/dut.sv? r11u708repro/cases/A/a03/dut.sv? r11u708repro/cases/A/a04/dut.sv? r11u708repro/cases/A/a05/dut.sv? r11u708repro/cases/A/a06/dut.sv? r11u708repro/cases/A/a07/dut.sv? r11u708repro/cases/A/a08/dut.sv? r11u708repro/cases/A/a09/dut.sv? r11u708repro/cases/A/a10/dut.sv? r11u708repro/cases/A/a11/dut.sv? r11u708repro/cases/A/a12/dut.sv? r11u708repro/cases/A/a13/dut.sv? r11u708repro/cases/A/a14/dut.sv? r11u708repro/cases/A/a15/dut.sv? r11u708repro/cases/A/a16/dut.sv? r11u708repro/cases/B/b01/dut.sv? r11u708repro/cases/B/b02/dut.sv? r11u708repro/cases/B/b03/dut.sv? r11u708repro/cases/B/b04/dut.sv? r11u708repro/cases/B/b05/dut.sv? r11u708repro/cases/B/b06/dut.sv? r11u708repro/cases/B/b08/dut.sv? r11u708repro/cases/B/b09/dut.sv? r11u708repro/cases/B/b10/dut.sv? r11u708repro/cases/B/b11/dut.sv? r11u708repro/cases/B/b12/dut.sv? r11u708repro/cases/B/b13/dut.sv? r11u708repro/cases/C/c01/dut.sv? r11u708repro/cases/C/c02/dut.sv? r11u708repro/cases/C/c03/dut.sv? r11u708repro/cases/C/c04/dut.sv? r11u708repro/cases/C/c05/dut.sv? r11u708repro/cases/C/c06/dut.sv? r11u708repro/cases/C/c07/dut.sv? r11u708repro/cases/C/c08/dut.sv? r11u708repro/cases/D/d01/dut.sv? r11u708repro/cases/D/d02/dut.sv? r11u708repro/cases/D/d03/dut.sv? r11u708repro/cases/D/d04/dut.sv? r11u708repro/cases/D/d05/dut.sv? r11u708repro/cases/D/d06/dut.sv? r11u708repro/cases/E/e01/dut.sv? r11u708repro/cases/E/e02/dut.sv? r11u708repro/cases/E/e03/dut.sv? r11u708repro/cases/E/e04/dut.sv? r11u708repro/cases/E/e05/dut.sv? r11u708repro/cases/E/e06/dut.sv? r11u708repro/cases/E/e07/dut.sv? r11u708repro/cases/E/e08/dut.sv? r11u708repro/cases/E/e09/dut.sv? r11u708repro/cases/E/e10/dut.sv? r11u708repro/cases/E/e11/dut.sv? r11u708repro/cases/F/f01/dut.sv? r11u708repro/cases/F/f02/dut.sv? r11u708repro/cases/F/f03/dut.sv? r11u708repro/cases/F/f04/dut.sv? r11u708repro/cases/F/f05/dut.sv? r11u708repro/cases/F/f06/dut.sv? r11u708repro/cases/F/f07/dut.sv? r11u708repro/cases/F/f08/dut.sv? r11u708repro/cases/F/f09/dut.sv? r11u708repro/cases/F/f10/dut.sv? r11u708repro/cases/F/f11/dut.sv? r11u708repro/cases/F/f12/dut.sv? r11u708repro/cases/F/f13/dut.sv? r11u708repro/cases/F/f14/dut.sv? r11u708repro/cases/F/f15/dut.sv? r11u708repro/cases/F/f16/dut.sv? r11u708repro/cases/F/f17/dut.sv? r11u708repro/cases/F/f18/dut.sv? r11u708repro/cases/H/h01/dut.sv? r11u708repro/cases/H/h02/dut.sv? r11u708repro/cases/H/h03/dut.sv? r11u708repro/cases/H/h04/dut.sv? r11u708repro/cases/H/h05/dut.sv? r11u708repro/cases/H/h06/dut.sv? r11u708repro/cases/H/h07/dut.sv? r11u708repro/cases/H/h08/dut.sv? r11u708repro/cases/H/h09/dut.sv? r11u708repro/cases/H/h10/dut.sv? r11u708repro/cases/H/h11/dut.sv? r11u708repro/cases/H/h12/dut.sv? r11u708repro/cases/H/h13/dut.sv? r11u708repro/cases/H/h14/dut.sv? r11u708repro/cases/K/k01/dut.sv? r11u708repro/cases/K/k02/dut.sv? r11u708repro/cases/K/k03/dut.sv? r11u708repro/cases/K/k04/dut.sv? r11u708repro/cases/K/k05/dut.sv? r11u708repro/cases/K/k06/dut.sv? r11u708repro/cases/K/k07/dut.sv? r11u708repro/cases/K/k08/dut.sv? v11u708repro/cases/P/p00/dut.sv? v11u708repro/cases/P/p01/dut.sv? v11u708repro/cases/P/p02/dut.sv? v11u708repro/cases/P/p04/dut.sv? v11u708repro/cases/P/p06/dut.sv? v11u708repro/cases/S/m01/dut.sv? v11u708repro/cases/S/m03/dut.sv? v11u708repro/cases/S/m04/dut.sv? v11u708repro/cases/U/u02/dut.sv? v11u708repro/cases/U/u05/dut.sv? v11u708repro/cases/U/u08/dut.sv? v11u708repro/cases/U/u09/dut.sv? v11u708repro/cases/U/u10/dut.sv? v11u708repro/cases/U/u11/dut.sv? v11u708repro/landing/m01_elem_select_three_iters_two_members/dut.sv? v11u708repro/landing/m02_imports_module_param_iface/dut.sv? v11u708repro/landing/m03_genif_module_level_two_instances/dut.sv? v11u708repro/landing/m04_phantom_own_param_overrides/dut.sv?
 
 ### `genLpNdCloneRefNames708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - source: src/ModuleEmit.cpp(1)
 - cases in the gate (tests/probe/): v11u708repro/cases/U/u07
@@ -15202,7 +15202,7 @@ laws with cases in the gate: 3464.
 - also mentioned by: r11u246repro
 
 ### `genLpPkgTdNamedBareAbstains708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - switches: R11V708_NDUNQUAL_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -26516,14 +26516,14 @@ laws with cases in the gate: 3464.
 - also mentioned by: r11u217verify
 
 ### `phantomImportCopyOrphanPa708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - source: src/ParamEmit.cpp(2)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u708repro/cases/P/p00/dut.sv? v11u708repro/cases/P/p01/dut.sv? v11u708repro/cases/P/p02/dut.sv? v11u708repro/cases/P/p04/dut.sv? v11u708repro/cases/P/p06/dut.sv? v11u708repro/cases/S/m01/dut.sv? v11u708repro/cases/S/m03/dut.sv? v11u708repro/cases/S/m04/dut.sv? v11u708repro/cases/U/u02/dut.sv? v11u708repro/cases/U/u05/dut.sv? v11u708repro/cases/U/u08/dut.sv? v11u708repro/cases/U/u09/dut.sv? v11u708repro/cases/U/u10/dut.sv? v11u708repro/cases/U/u11/dut.sv? v11u708repro/landing/m01_elem_select_three_iters_two_members/dut.sv? v11u708repro/landing/m02_imports_module_param_iface/dut.sv? v11u708repro/landing/m03_genif_module_level_two_instances/dut.sv? v11u708repro/landing/m04_phantom_own_param_overrides/dut.sv?
 
 ### `phantomKeepsAsmImportConst708`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: r11u708repro (verified by v11u708repro)
 - switches: R11U708_ELEMSELCLONE_OFF R11U708_GENLPNAMEDDIMS_OFF R11U708_GENLPSEL_OFF R11U708_PHASMCONST_OFF
 - source: src/ParamEmit.cpp(3)
@@ -26531,7 +26531,7 @@ laws with cases in the gate: 3464.
 - cases in the evidence (tools/probe/): r11u708repro/cases/A/a01/dut.sv? r11u708repro/cases/A/a02/dut.sv? r11u708repro/cases/A/a03/dut.sv? r11u708repro/cases/A/a04/dut.sv? r11u708repro/cases/A/a05/dut.sv? r11u708repro/cases/A/a06/dut.sv? r11u708repro/cases/A/a07/dut.sv? r11u708repro/cases/A/a08/dut.sv? r11u708repro/cases/A/a09/dut.sv? r11u708repro/cases/A/a10/dut.sv? r11u708repro/cases/A/a11/dut.sv? r11u708repro/cases/A/a12/dut.sv? r11u708repro/cases/A/a13/dut.sv? r11u708repro/cases/A/a14/dut.sv? r11u708repro/cases/A/a15/dut.sv? r11u708repro/cases/A/a16/dut.sv? r11u708repro/cases/B/b01/dut.sv? r11u708repro/cases/B/b02/dut.sv? r11u708repro/cases/B/b03/dut.sv? r11u708repro/cases/B/b04/dut.sv? r11u708repro/cases/B/b05/dut.sv? r11u708repro/cases/B/b06/dut.sv? r11u708repro/cases/B/b08/dut.sv? r11u708repro/cases/B/b09/dut.sv? r11u708repro/cases/B/b10/dut.sv? r11u708repro/cases/B/b11/dut.sv? r11u708repro/cases/B/b12/dut.sv? r11u708repro/cases/B/b13/dut.sv? r11u708repro/cases/C/c01/dut.sv? r11u708repro/cases/C/c02/dut.sv? r11u708repro/cases/C/c03/dut.sv? r11u708repro/cases/C/c04/dut.sv? r11u708repro/cases/C/c05/dut.sv? r11u708repro/cases/C/c06/dut.sv? r11u708repro/cases/C/c07/dut.sv? r11u708repro/cases/C/c08/dut.sv? r11u708repro/cases/D/d01/dut.sv? r11u708repro/cases/D/d02/dut.sv? r11u708repro/cases/D/d03/dut.sv? r11u708repro/cases/D/d04/dut.sv? r11u708repro/cases/D/d05/dut.sv? r11u708repro/cases/D/d06/dut.sv? r11u708repro/cases/E/e01/dut.sv? r11u708repro/cases/E/e02/dut.sv? r11u708repro/cases/E/e03/dut.sv? r11u708repro/cases/E/e04/dut.sv? r11u708repro/cases/E/e05/dut.sv? r11u708repro/cases/E/e06/dut.sv? r11u708repro/cases/E/e07/dut.sv? r11u708repro/cases/E/e08/dut.sv? r11u708repro/cases/E/e09/dut.sv? r11u708repro/cases/E/e10/dut.sv? r11u708repro/cases/E/e11/dut.sv? r11u708repro/cases/F/f01/dut.sv? r11u708repro/cases/F/f02/dut.sv? r11u708repro/cases/F/f03/dut.sv? r11u708repro/cases/F/f04/dut.sv? r11u708repro/cases/F/f05/dut.sv? r11u708repro/cases/F/f06/dut.sv? r11u708repro/cases/F/f07/dut.sv? r11u708repro/cases/F/f08/dut.sv? r11u708repro/cases/F/f09/dut.sv? r11u708repro/cases/F/f10/dut.sv? r11u708repro/cases/F/f11/dut.sv? r11u708repro/cases/F/f12/dut.sv? r11u708repro/cases/F/f13/dut.sv? r11u708repro/cases/F/f14/dut.sv? r11u708repro/cases/F/f15/dut.sv? r11u708repro/cases/F/f16/dut.sv? r11u708repro/cases/F/f17/dut.sv? r11u708repro/cases/F/f18/dut.sv? r11u708repro/cases/H/h01/dut.sv? r11u708repro/cases/H/h02/dut.sv? r11u708repro/cases/H/h03/dut.sv? r11u708repro/cases/H/h04/dut.sv? r11u708repro/cases/H/h05/dut.sv? r11u708repro/cases/H/h06/dut.sv? r11u708repro/cases/H/h07/dut.sv? r11u708repro/cases/H/h08/dut.sv? r11u708repro/cases/H/h09/dut.sv? r11u708repro/cases/H/h10/dut.sv? r11u708repro/cases/H/h11/dut.sv? r11u708repro/cases/H/h12/dut.sv? r11u708repro/cases/H/h13/dut.sv? r11u708repro/cases/H/h14/dut.sv? r11u708repro/cases/K/k01/dut.sv? r11u708repro/cases/K/k02/dut.sv? r11u708repro/cases/K/k03/dut.sv? r11u708repro/cases/K/k04/dut.sv? r11u708repro/cases/K/k05/dut.sv? r11u708repro/cases/K/k06/dut.sv? r11u708repro/cases/K/k07/dut.sv? r11u708repro/cases/K/k08/dut.sv? v11u708repro/cases/P/p00/dut.sv? v11u708repro/cases/P/p01/dut.sv? v11u708repro/cases/P/p02/dut.sv? v11u708repro/cases/P/p04/dut.sv? v11u708repro/cases/P/p06/dut.sv? v11u708repro/cases/S/m01/dut.sv? v11u708repro/cases/S/m03/dut.sv? v11u708repro/cases/S/m04/dut.sv? v11u708repro/cases/U/u02/dut.sv? v11u708repro/cases/U/u05/dut.sv? v11u708repro/cases/U/u08/dut.sv? v11u708repro/cases/U/u09/dut.sv? v11u708repro/cases/U/u10/dut.sv? v11u708repro/cases/U/u11/dut.sv? v11u708repro/landing/m01_elem_select_three_iters_two_members/dut.sv? v11u708repro/landing/m02_imports_module_param_iface/dut.sv? v11u708repro/landing/m03_genif_module_level_two_instances/dut.sv? v11u708repro/landing/m04_phantom_own_param_overrides/dut.sv?
 
 ### `phantomKeepsAsmImportConstOnce708v`
-- commits: none on this branch
+- commits: 369a8de8c
 - pass: - (verified by v11u708repro)
 - source: src/ParamEmit.cpp(2)
 - cases in the gate (tests/probe/): none
