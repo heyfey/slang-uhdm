@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4651. Cases in the gate: 54207, tied to one law 52946, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3954;
+Laws with a commit on this branch: 3959;
 laws with cases in the gate: 3490.
 
 ## 1. Laws
@@ -6403,7 +6403,7 @@ laws with cases in the gate: 3490.
 - cases in the evidence (tools/probe/): r11u220repro/cases/IA/i05/dut.sv r11u220repro/cases/NW/w02/dut.sv? r11u220repro/cases/NW/w03/dut.sv? r11u220repro/cases/NW/w04/dut.sv? r11u220repro/cases/SL/s37/dut.sv? r11u220repro/cases/TN/n04/dut.sv? r11u220repro/cases/TN/n08/dut.sv? r11u220repro/cases/TN/n10/dut.sv? r11u226verify/cases/E/e21_clone_idx_two_pkgs/dut.sv
 
 ### `cloneKeepsParent716v`
-- commits: none on this branch
+- commits: b81f74e52
 - pass: - (verified by v11u716repro)
 - switches: R11V716_CLONEKEEPPARENT_OFF R11V716_TDELEM_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -11609,7 +11609,7 @@ laws with cases in the gate: 3490.
 - cases in the evidence (tools/probe/): v11u646repro/cases/C/op_mul/dut.sv? v11u646repro/cases/C/override/dut.sv? v11u646repro/cases/C/range_bound/dut.sv? v11u646repro/cases/E/alias_of_arr/dut.sv? v11u646repro/cases/E/m_anon_struct_var/dut.sv? v11u646repro/cases/E/m_import_other/dut.sv? v11u646repro/cases/E/m_unpacked_struct/dut.sv? v11u646repro/cases/E/mod_fn_arg/dut.sv? v11u646repro/cases/E/param_bare_import/dut.sv? v11u646repro/cases/E/param_lp_ports/dut.sv? v11u646repro/cases/E/param_opbound/dut.sv? v11u646repro/cases/E/pkg_fn_arg/dut.sv? v11u646repro/cases/E/pkg_fn_local/dut.sv? v11u646repro/cases/E/pkg_fn_ret/dut.sv? v11u646repro/cases/E/pkg_net/dut.sv? v11u646repro/cases/E/pkg_var/dut.sv? v11u646repro/cases/E/s_pkg_var/dut.sv? v11u646repro/cases/E/second_pkg_use/dut.sv? v11u646repro/cases/E/second_pkg_var/dut.sv? v11u646repro/cases/R/lit_d_based/dut.sv? v11u646repro/cases/R/lit_fill0/dut.sv? v11u646repro/cases/R/pkgfn_two_mods/dut.sv? v11u646repro/cases/S/or/dut.sv? v11u646repro/cases/S/postinc/dut.sv? v11u646repro/cases/S/sub_loop/dut.sv? v11u646repro/landing/Q_q1_plain_package_enum/dut.sv? v11u646repro/landing/T_t1_untaken_arm_typed/dut.sv? v11u646repro/landing/T_t2_taken_arm_typed/dut.sv? v11u646repro/landing/W_w1_variable_select/dut.sv? v11u646repro/landing/W_w2_constant_select/dut.sv? v11u646repro/landing/Z_z1_enum_element/dut.sv? v11u646repro/landing/Z_z2_logic_vector_element/dut.sv? v11u646repro/landing/e01_enum_with_explicit_values/dut.sv? v11u646repro/landing/e02_enum_with_a_name_range/dut.sv? v11u646repro/landing/e03_range_not_from_zero/dut.sv? v11u646repro/landing/e04_two_packages_same_names/dut.sv? v11u646repro/landing/e05_struct_with_the_member_as_port_type/dut.sv? v11u646repro/landing/e06_typedef_used_in_two_modules/dut.sv? v11u646repro/landing/e07_inline_enum_in_the_array_typedef/dut.sv? v11u646repro/landing/e08_package_parameter_of_the_element_enum/dut.sv? v11u646repro/landing/e09_struct_with_the_member_in_an_array_typedef/dut.sv? v11u646repro/landing/e10_enum_with_int_base/dut.sv? v11u646repro/landing/e11_module_function_returns_the_typedef/dut.sv? v11u646repro/landing/h01_non_ansi_function_arguments/dut.sv? v11u646repro/landing/h02_function_declared_after_the_parameter/dut.sv? v11u646repro/landing/h03_literal_in_a_nested_block/dut.sv? v11u646repro/landing/h04_two_unused_arguments/dut.sv? v11u646repro/landing/h05_case_before_the_return/dut.sv? v11u646repro/landing/h06_two_functions_two_parameters/dut.sv? v11u646repro/landing/h07_child_instantiated_twice/dut.sv? v11u646repro/landing/h08_package_function_port_list_parameter/dut.sv? v11u646repro/landing/h09_literal_return_read_by_a_sum/dut.sv? v11u646repro/landing/h10_compound_store_read_by_a_sum/dut.sv? v11u646repro/landing/h11_chain_of_localparams_over_the_call/dut.sv? v11u646repro/landing/h12_sum_of_two_call_parameters/dut.sv? v11u646repro/landing/h13_call_with_an_argument/dut.sv? v11u646repro/landing/h14_unpacked_array_parameter_of_calls/dut.sv? v11u646repro/landing/h15_call_as_a_range_bound/dut.sv?
 
 ### `enumArrParamClone716`
-- commits: none on this branch
+- commits: b81f74e52
 - pass: r11u716repro (verified by v11u716repro)
 - switches: R11U716_ENUMARRCLONE_OFF
 - source: src/ParamEmit.cpp(4) src/UhdmExporter.cpp(1)
@@ -11617,7 +11617,7 @@ laws with cases in the gate: 3490.
 - cases in the evidence (tools/probe/): r11u716repro/cases/A/a03_logicvec_elem_pattern/dut.sv? r11u716repro/cases/A/a04_bare_import/dut.sv? r11u716repro/cases/A/a05_module_typedef/dut.sv? r11u716repro/cases/A/a14_override_and_default/dut.sv? r11u716repro/cases/A/a17_replication/dut.sv? r11u716repro/cases/A/a18_interface/dut.sv? r11u716repro/cases/A/a20_override_by_param/dut.sv? r11u716repro/cases/A/a23_override/dut.sv? r11u716repro/cases/A/a25_type_key/dut.sv? r11u716repro/cases/A/a26_param_key/dut.sv? r11u716repro/cases/A/a27_elem_select_zero/dut.sv? r11u716repro/cases/A/a28_one_bit_one_elem/dut.sv? r11u716repro/cases/A/a30_sized_key/dut.sv? r11u716repro/cases/A/a32_expr_key/dut.sv? r11u716repro/cases/A/a34_genfor_localparam/dut.sv? r11u716repro/cases/A/a35_genif_localparam/dut.sv? r11u716repro/cases/A/a39_two_dim/dut.sv? r11u716repro/cases/A/a40_package_home/dut.sv? r11u716repro/cases/B/b01_local_struct_arr/dut.sv? r11u716repro/cases/B/b02_pkg_struct_arr/dut.sv? r11u716repro/cases/B/b03_local_vec_arr/dut.sv? r11u716repro/cases/B/b04_alias_struct_arr/dut.sv? r11u716repro/cases/B/b05_local_struct_arr_unread/dut.sv? v11u716repro/cases/V/c02_mat/dut.sv? v11u716repro/cases/V/c03_mat2/dut.sv? v11u716repro/cases/V/c04_s/dut.sv? v11u716repro/cases/V/f01_asc/dut.sv? v11u716repro/cases/V/h01_default/dut.sv? v11u716repro/cases/V/h02_override/dut.sv? v11u716repro/cases/V/k01_RL/dut.sv? v11u716repro/cases/V/k07_R_Q2/dut.sv? v11u716repro/cases/V/m01_two_packages_relay_override/dut.sv? v11u716repro/cases/V/m02_int_base_one_elem_alias/dut.sv? v11u716repro/cases/V/m03_array_of_array_struct_member/dut.sv? v11u716repro/cases/V/m04_param_from_param_localparams/dut.sv? v11u716repro/cases/V/o01_override/dut.sv? v11u716repro/cases/V/p02_logic_elem_lit/dut.sv? v11u716repro/cases/V/p04_logic_default/dut.sv? v11u716repro/cases/V/p08_replication/dut.sv? v11u716repro/cases/V/q01_td_elem_nested/dut.sv? v11u716repro/cases/V/q02_2d_nested/dut.sv? v11u716repro/cases/V/q03_td_elem_flat/dut.sv? v11u716repro/cases/V/q04_2d_flat/dut.sv? v11u716repro/cases/V/r01_reuse/dut.sv? v11u716repro/cases/V/r05_unpacked/dut.sv? v11u716repro/cases/V/r08_pkgparam/dut.sv? v11u716repro/cases/V/r11_cond/dut.sv? v11u716repro/landing/m01_two_packages_relay_override/dut.sv? v11u716repro/landing/m02_int_base_one_elem_alias/dut.sv? v11u716repro/landing/m03_array_of_array_struct_member/dut.sv? v11u716repro/landing/m04_param_from_param_localparams/dut.sv?
 
 ### `enumArrPatBin716`
-- commits: none on this branch
+- commits: b81f74e52
 - pass: r11u716repro (verified by v11u716repro)
 - switches: R11U716_ENUMARRBIN_OFF R11V716_CLONEKEEPPARENT_OFF
 - source: src/ParamEmit.cpp(2)
@@ -23893,7 +23893,7 @@ laws with cases in the gate: 3490.
 - also mentioned by: r11u242repro r11u244repro r11u246repro v11u244repro v11u246repro
 
 ### `nestedPatAbstains716v`
-- commits: none on this branch
+- commits: b81f74e52
 - pass: - (verified by v11u716repro)
 - switches: R11V716_NESTEDPAT_OFF R11V716_TDELEM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -33943,7 +33943,7 @@ laws with cases in the gate: 3490.
 - cases in the evidence (tools/probe/): none
 
 ### `tdArrElemAbstains716v`
-- commits: none on this branch
+- commits: b81f74e52
 - pass: - (verified by v11u716repro)
 - switches: R11V716_CLONEKEEPPARENT_OFF R11V716_NESTEDPAT_OFF R11V716_TDELEM_OFF
 - source: src/ParamEmit.cpp(1)
