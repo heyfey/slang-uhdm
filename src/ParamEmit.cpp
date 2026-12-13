@@ -28444,6 +28444,198 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         break;
                                     }
                                 }
+                            // § patConcatOneBitOpFold707 (r11u707,
+                            // R11U707_ONEBITCAT_OFF) — RULE 4's "an operation
+                            // element keeps the concat" holds for an operator
+                            // whose fold is 64 bits wide, not for one whose
+                            // fold is ONE bit.  Since UHDM f680f99 (#1169)
+                            // ExprEval::reduceExpr sizes the logical (! && ||)
+                            // and reduction (& ~& | ~| ^ ~^) folds at 1, and
+                            // reduceCompOp already did so for == != < <= > >=
+                            // (templates/ExprEval.cpp 4751-4760, 4999-5036,
+                            // 5183-5338); the vpiConcatOp arm (5649) then takes
+                            // the 1-bit UINT (only a 64-bit INT/UINT aborts it)
+                            // and the concat folds like one of references and
+                            // literals.  Golden grid tools/probe/r11u707repro
+                            // cases/oc: `{A && B, 1'b1, 1'b0, 1'b1, 1'b1}`
+                            // folds to BIN:01011, `{A & B, ...}` (bitwise,
+                            // 64-bit fold) and `{A === B, ...}` (no arm) keep
+                            // the operation.  Every operation element must be
+                            // such an operator over literals, integral
+                            // parameter references and further such operators;
+                            // anything else (arithmetic, `~`, `?:`, a select,
+                            // a member read, a call) abstains (residues
+                            // cases/oc a12 a15 a16 a20).
+                            if (opElem9 && lawOn(707, "R11U707_ONEBITCAT_OFF")) {
+                                // § oneBitFoldValueSafe707v (v11u707,
+                                // R11V707_VALUESAFE_OFF) — the fold writes
+                                // golden's VALUE only where Surelog's 64-bit
+                                // evaluator agrees with the LRM; elsewhere the
+                                // law abstains (RULE 4's operation stays).
+                                // Measured on golden (tools/probe/v11u707repro):
+                                // an X or Z leaf anywhere in the concat (golden
+                                // keeps `1'bx && A`, but folds `^4'b1x01`,
+                                // `1'bx == 1'b1` and a bare `1'bx` element to
+                                // known bits the LRM reads as x); an operand
+                                // wider than 64 bits (golden keeps `|W`, `!W`,
+                                // `W && B`; `Q65 > 65'h1` reads 0); a signed
+                                // negative or a 64-bit operand with bit 63 set
+                                // under a comparison
+                                // (reduceCompOp compares int64 values:
+                                // `SN == 4'b1000`, `I == 32'hFFFFFFFF`,
+                                // `SB < 1'b1`, `R > 64'h1` with bit 63 set read
+                                // the other bit), a signed negative operand of
+                                // `^` or `~^` (the 64-bit loop reads the sign
+                                // extension: `^R` of a 3-bit -1 reads 0);
+                                // `|` over more than 32 bits and `~&` at any
+                                // width but 32 (ExprEval.cpp vpiUnaryOrOp and
+                                // vpiUnaryNandOp loop over bits 0..31 only:
+                                // `|33'h1_0000_0000` reads 0, `~&4'b1111`
+                                // reads 1).
+                                const bool vs707v =
+                                    fixOn(707, "R11V707_VALUESAFE_OFF");
+                                auto known707v = [&](const Expression& e) {
+                                    ConstantValue v = tryEval557(ectx, e);
+                                    return v && v.isInteger() &&
+                                           !v.integer().hasUnknown();
+                                };
+                                auto nonNeg707v =
+                                    [&](const Expression& e0,
+                                        bool cmp) -> bool {
+                                    auto& e = stripImplicitConv(e0);
+                                    ConstantValue v = tryEval557(ectx, e);
+                                    if (!v || !v.isInteger() ||
+                                        v.integer().hasUnknown())
+                                        return false;
+                                    const slang::SVInt& iv = v.integer();
+                                    uint32_t w = iv.getBitWidth();
+                                    if (w == 0 || w > 64)
+                                        return false;
+                                    if (iv.isSigned() &&
+                                        iv[(int32_t)w - 1] == slang::logic_t(1))
+                                        return false;
+                                    if (cmp && w == 64 &&
+                                        iv[63] == slang::logic_t(1))
+                                        return false;
+                                    return true;
+                                };
+                                auto opndW707v = [&](const Expression& e0) {
+                                    auto& e = stripImplicitConv(e0);
+                                    return e.type ? (uint64_t)e.type
+                                                        ->getBitWidth()
+                                                  : (uint64_t)0;
+                                };
+                                std::function<bool(const Expression&, bool)>
+                                    ob707 = [&](const Expression& x0,
+                                                bool leafOk) -> bool {
+                                    auto& x = stripImplicitConv(x0);
+                                    if (vs707v && x.type &&
+                                        x.type->getBitWidth() > 64)
+                                        return false;
+                                    switch (x.kind) {
+                                    case ExpressionKind::IntegerLiteral:
+                                        return leafOk &&
+                                               (!vs707v || known707v(x));
+                                    case ExpressionKind::NamedValue: {
+                                        auto& sy = x.as<NamedValueExpression>()
+                                                       .symbol;
+                                        return leafOk &&
+                                               sy.kind ==
+                                                   SymbolKind::Parameter &&
+                                               x.type && x.type->isIntegral() &&
+                                               (!vs707v || known707v(x));
+                                    }
+                                    case ExpressionKind::UnaryOp: {
+                                        auto& u = x.as<UnaryExpression>();
+                                        switch (u.op) {
+                                        case UnaryOperator::LogicalNot:
+                                            return ob707(u.operand(), true);
+                                        case UnaryOperator::BitwiseAnd:
+                                        case UnaryOperator::BitwiseOr:
+                                        case UnaryOperator::BitwiseXor:
+                                        case UnaryOperator::BitwiseNand:
+                                        case UnaryOperator::BitwiseNor:
+                                        case UnaryOperator::BitwiseXnor:
+                                            if (vs707v) {
+                                                if ((u.op ==
+                                                         UnaryOperator::
+                                                             BitwiseXor ||
+                                                     u.op ==
+                                                         UnaryOperator::
+                                                             BitwiseXnor) &&
+                                                    !nonNeg707v(u.operand(),
+                                                                false))
+                                                    return false;
+                                                if (u.op ==
+                                                        UnaryOperator::
+                                                            BitwiseOr &&
+                                                    opndW707v(u.operand()) > 32)
+                                                    return false;
+                                                if (u.op ==
+                                                        UnaryOperator::
+                                                            BitwiseNand &&
+                                                    opndW707v(u.operand()) != 32)
+                                                    return false;
+                                            }
+                                            return ob707(u.operand(), true);
+                                        default:
+                                            return false;
+                                        }
+                                    }
+                                    case ExpressionKind::BinaryOp: {
+                                        auto& b = x.as<BinaryExpression>();
+                                        switch (b.op) {
+                                        case BinaryOperator::LogicalAnd:
+                                        case BinaryOperator::LogicalOr:
+                                            return ob707(b.left(), true) &&
+                                                   ob707(b.right(), true);
+                                        case BinaryOperator::Equality:
+                                        case BinaryOperator::Inequality:
+                                        case BinaryOperator::LessThan:
+                                        case BinaryOperator::LessThanEqual:
+                                        case BinaryOperator::GreaterThan:
+                                        case BinaryOperator::GreaterThanEqual:
+                                            if (vs707v &&
+                                                (!nonNeg707v(b.left(), true) ||
+                                                 !nonNeg707v(b.right(), true)))
+                                                return false;
+                                            return ob707(b.left(), true) &&
+                                                   ob707(b.right(), true);
+                                        default:
+                                            return false;
+                                        }
+                                    }
+                                    default:
+                                        return false;
+                                    }
+                                };
+                                bool all707 = true;
+                                for (auto* el9 :
+                                     cc9.as<ConcatenationExpression>()
+                                         .operands()) {
+                                    auto k7 = stripImplicitConv(*el9).kind;
+                                    if ((k7 == ExpressionKind::BinaryOp ||
+                                         k7 == ExpressionKind::UnaryOp ||
+                                         k7 == ExpressionKind::ConditionalOp) &&
+                                        !ob707(*el9, false)) {
+                                        all707 = false;
+                                        break;
+                                    }
+                                }
+                                if (all707 && vs707v && !known707v(cc9)) {
+                                    all707 = false;
+                                    lawTrace(707, "§ oneBitFoldValueSafe707v",
+                                             std::string("abstain unknown ") +
+                                                 std::string(ps.name) + "." +
+                                                 std::string(fld.name));
+                                }
+                                if (all707) {
+                                    opElem9 = false;
+                                    lawTrace(707, "§ patConcatOneBitOpFold707",
+                                             std::string(ps.name) + "." +
+                                                 std::string(fld.name));
+                                }
+                            }
                             if (opElem9) {
                                 auto* cop9 = s.MakeOperation();
                                 cop9->VpiOpType(33);
@@ -28572,6 +28764,44 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     bits8 += (uvm[i8] == slang::logic_t(1))
                                                  ? '1'
                                                  : '0';
+                                // § patConcatOwnWidthBits707 (r11u707,
+                                // R11U707_CATOWNBITS_OFF) — the value string is
+                                // the CONCAT's own bits, one run per operand at
+                                // the operand's own width (ExprEval.cpp 5649:
+                                // `cval += ...`, `csize += size`), and only the
+                                // size is the member's (adjustOpSize sets
+                                // VpiSize, never the value).  Golden grid
+                                // cases/cw: `{A, B, 1'b1, 1'b1}` into a 5-bit
+                                // member is BIN:0111 at size 5 (w01), five
+                                // operands BIN:01110 (w02), six BIN:011101
+                                // (w03), `{4'hA, 2'b01}` into 8 bits BIN:101001
+                                // (w08).  Ours re-encoded at the member width.
+                                if (lawOn(707, "R11U707_CATOWNBITS_OFF")) {
+                                    ConstantValue cw707 = tryEval557(
+                                        ectx, stripImplicitConv(*se));
+                                    if (cw707 && cw707.isInteger() &&
+                                        !cw707.integer().hasUnknown()) {
+                                        const slang::SVInt& v707 =
+                                            cw707.integer();
+                                        int32_t n707 =
+                                            (int32_t)v707.getBitWidth();
+                                        if (n707 > 0 && n707 != w8) {
+                                            std::string b707;
+                                            for (int32_t i7 = n707 - 1; i7 >= 0;
+                                                 i7--)
+                                                b707 += (v707[i7] ==
+                                                         slang::logic_t(1))
+                                                            ? '1'
+                                                            : '0';
+                                            bits8 = b707;
+                                            lawTrace(707,
+                                                     "§ patConcatOwnWidthBits707",
+                                                     std::string(ps.name) + "." +
+                                                         std::string(fld.name) +
+                                                         " " + b707);
+                                        }
+                                    }
+                                }
                                 c2->VpiSize(w8);
                                 c2->VpiValue("BIN:" + bits8);
                                 c2->VpiConstType(vpiBinaryConst);

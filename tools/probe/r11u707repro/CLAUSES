@@ -1,0 +1,22 @@
+# Pass 707: clauses of each law (law | B pair or A abstention | clause | cases)
+patConcatOneBitOpFold707 | B | a concat element that is a logical operator (&&) folds; a bitwise binary operator (&) keeps RULE 4's operation | tests/probe/r11u707repro/cases/oc/a01_logand | tests/probe/r11u707repro/cases/oc/a14_bitand_keeps
+patConcatOneBitOpFold707 | B | a reduction operator (^V) folds; the bitwise binary xor (A ^ B) keeps the operation | tests/probe/r11u707repro/cases/oc/a06_redxor | tests/probe/r11u707repro/cases/oc/a13_bitxor_keeps
+patConcatOneBitOpFold707 | B | the operator set: logical or, logical not, reduction or, and, nor, equality, inequality, less-than each fold, against bitwise and which keeps | tests/probe/r11u707repro/cases/oc/a02_logor | tests/probe/r11u707repro/cases/oc/a14_bitand_keeps
+patConcatOneBitOpFold707 | B | operands of the operator may be further one-bit operators (a logical and over a logical or) | tests/probe/r11u707repro/cases/oc/a18_nested | tests/probe/r11u707repro/cases/oc/a01_logand
+patConcatOneBitOpFold707 | B | leaves are literals and integral parameter references, typed bit, int or untyped, local or package (bare and qualified) | tests/probe/r11u707repro/cases/oc/t09_int_params | tests/probe/r11u707repro/cases/oc/t05_pkg_params_import_qualified
+patConcatOneBitOpFold707 | B | named and positional patterns alike | tests/probe/r11u707repro/cases/oc/t12_positional | tests/probe/r11u707repro/cases/oc/b01_two_ops_4_into_5
+patConcatOneBitOpFold707 | A | case equality (===) has no reduceExpr arm; golden keeps the operation, the cell differs elsewhere | tools/probe/r11u707repro/cases/oc/a11_caseeq
+patConcatOneBitOpFold707 | A | ~A, A + B and A ? B : A fold in golden at an operand-dependent width; not taken | tools/probe/r11u707repro/cases/oc/a12_bitnot | tools/probe/r11u707repro/cases/oc/a15_add
+patConcatOneBitOpFold707 | A | a conditional element folds in golden; not taken | tools/probe/r11u707repro/cases/oc/a16_cond
+patConcatOneBitOpFold707 | A | a part-select operand (V[2:1] == 2'b10) folds in golden; not taken | tools/probe/r11u707repro/cases/oc/a20_partsel_eq
+patConcatOneBitOpFold707 | A | a struct parameter inside a generate block does not reach this flatten; golden folds there too | tools/probe/r11u707repro/cases/oc/t07_generate
+patConcatOneBitOpFold707 | A | the package's own listing of the pattern (golden folds at the concat's width) is another site | tools/probe/r11u707repro/cases/oc/t04_pkg_param_def_view
+patConcatOneBitOpFold707 | A | cells that fold right with the law but stay unequal on other struct-copy differences: overridden instances, parameter copies, an unpacked array of structs | tools/probe/r11u707repro/cases/oc/t06_three_inst_override | tools/probe/r11u707repro/cases/oc/t08_param_copies
+patConcatOneBitOpFold707 | A | an unpacked array of struct patterns | tools/probe/r11u707repro/cases/oc/t11_unpacked_array
+patConcatOwnWidthBits707 | B | the concat is narrower than the member: the value string is the concat's own bits (BIN:0111 at size 5); at equal width nothing changes | tests/probe/r11u707repro/cases/cw/w01_4_into_5 | tests/probe/r11u707repro/cases/cw/w02_5_into_5
+patConcatOwnWidthBits707 | B | the concat is wider than the member: all of the concat's bits are kept (BIN:011101 at size 5) | tests/probe/r11u707repro/cases/cw/w03_6_into_5 | tests/probe/r11u707repro/cases/cw/w02_5_into_5
+patConcatOwnWidthBits707 | B | leading zero bits of the concat are kept, not dropped | tests/probe/r11u707repro/cases/cw/w09_leading_zeros | tests/probe/r11u707repro/cases/cw/w01_4_into_5
+patConcatOwnWidthBits707 | B | operand forms: a vector parameter, a sized literal, hex literals, an 8-bit member | tests/probe/r11u707repro/cases/cw/w04_vec_param | tests/probe/r11u707repro/cases/cw/w08_hex_6_into_8
+patConcatOwnWidthBits707 | B | literal-only concat | tests/probe/r11u707repro/cases/cw/w05_lit_3_into_5 | tests/probe/r11u707repro/cases/cw/w12_both_members
+patConcatOwnWidthBits707 | A | a concat of parameter references only: RULE 3 writes a member typespec golden writes only when another parameter reads the member (r01 against r03); the value is right, the typespec is not taken | tools/probe/r11u707repro/cases/cw/w07_all_refs_4_into_5 | tools/probe/r11u707repro/cases/cw/r01_all_refs_5_into_5
+patConcatOwnWidthBits707 | A | the member-read case of RULE 3 (golden writes the typespec) | tools/probe/r11u707repro/cases/cw/r03_all_refs_member_read
