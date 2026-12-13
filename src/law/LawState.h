@@ -2972,4 +2972,15 @@ inline std::vector<FoldLocalTd718>& foldLocalTd718() {
     return v;
 }
 
+// ---- pass 717 ----
+// § unitExplicitImportTfListed717 (ModuleEmit.cpp, the generate-block site;
+// listed design-final in UhdmExporter.cpp): every elaborated gen_scope with
+// the compilation-unit explicitly imported subroutines that reach its
+// module, in creation order.
+inline std::vector<std::pair<UHDM::gen_scope*, std::vector<UHDM::task_func*>>>&
+genScopeUnitTf717() {
+    static std::vector<std::pair<UHDM::gen_scope*, std::vector<UHDM::task_func*>>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

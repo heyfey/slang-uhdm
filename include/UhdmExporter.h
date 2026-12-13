@@ -7163,6 +7163,11 @@ private:
     /// The COMPILATION-UNIT-scope wildcard imports of the whole design, in
     /// source order.  These — and only these — feed `design->vpiTaskFunc`.
     std::vector<const slang::ast::PackageSymbol*> unitScopeWildcardImports();
+    // § unitExplicitImportTfListed717 (ModuleEmit.cpp): the subroutines the
+    // compilation-unit EXPLICIT imports name, in import order -- those that
+    // reach `body`'s definition, or every one when `body` is null.
+    std::vector<UHDM::task_func*> unitExplicitImportTfs717(
+        const slang::ast::InstanceBodySymbol* body);
     /// § classInheritsContainerImports23 — a CLASS inherits the whole content
     /// of every package imported by its CONTAINER (the package / module /
     /// compilation unit it is declared in) into its OWN vpiTaskFunc,

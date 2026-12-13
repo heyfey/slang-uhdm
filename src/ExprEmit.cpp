@@ -17464,6 +17464,108 @@ static const char* ppUnTok92(slang::ast::UnaryOperator op) {
     return nullptr;
 }
 
+// § psBoundCallNameSpan717 (r11u717, R11U717_PSBOUNDCALL_OFF; grid
+// tools/probe/r11u717repro/cases/C, CLAUSES) -- A USER FUNCTION CALL IN A
+// PART-SELECT BOUND IS LOCATED AT ITS NAME.  Golden spans the call
+// `iw(SW)` of `r[iw(SW)-1:0]` at `iw` alone, in a procedural or continuous
+// right side, a procedural left side, a subroutine body, a generate block
+// and a member path alike (c01-c05, c08, c12-c15, c18, c22, c24, c33):
+// either bound of a `[a:b]` range (c30) and the WIDTH of an indexed part
+// select (c09, c32), through operators, parentheses, a unary, a
+// concatenation and a conditional's predicate or false branch (c26, c27,
+// c29, c21).  The BASE of an indexed part select (c16, c17, c31), a bit
+// select index (c07), a conditional's TRUE branch (c20) and a call inside
+// another call's argument (c23) keep the whole call.  Returns true when the
+// call's syntax stands in such a bound position.
+static bool psBoundCallPos717(const syntax::SyntaxNode* call, bool simpleOnly = false);
+static bool psBoundCallNameSpan717(const syntax::SyntaxNode* call) {
+    static const bool on717 = lawOn(717, "R11U717_PSBOUNDCALL_OFF");
+    return on717 && psBoundCallPos717(call);
+}
+// § gsBndCallArgTsParent717v (v11u717): the argument `arg` stands directly in
+// the argument list of an UNQUALIFIED call that § gsBoundCallArgFolds717
+// claims (a call in a part-select bound, the simple-only form).
+static bool gsBndCallArgFold717v(const syntax::SyntaxNode* arg) {
+    if (!arg || !lawOn(717, "R11U717_GSBNDCALLARG_OFF"))
+        return false;
+    // a call argument parses as a property expression: IdentifierName <
+    // SimpleSequenceExpr < SimplePropertyExpr < OrderedArgument; an operand
+    // of the argument (`iw(SW+1)`, r11u717 s15, C g02: golden parents those
+    // copies alike) sits under operators and parentheses first
+    const syntax::SyntaxNode* p = arg->parent;
+    while (p && (p->kind == syntax::SyntaxKind::SimpleSequenceExpr ||
+                 p->kind == syntax::SyntaxKind::SimplePropertyExpr ||
+                 p->kind == syntax::SyntaxKind::ParenthesizedExpression ||
+                 syntax::BinaryExpressionSyntax::isKind(p->kind) ||
+                 syntax::PrefixUnaryExpressionSyntax::isKind(p->kind)))
+        p = p->parent;
+    if (!p || p->kind != syntax::SyntaxKind::OrderedArgument)
+        return false;
+    p = p->parent;
+    if (!p || p->kind != syntax::SyntaxKind::ArgumentList)
+        return false;
+    const syntax::SyntaxNode* inv = p->parent;
+    if (!inv || inv->kind != syntax::SyntaxKind::InvocationExpression)
+        return false;
+    const syntax::SyntaxNode* left = inv->as<syntax::InvocationExpressionSyntax>().left.get();
+    if (left && left->kind == syntax::SyntaxKind::ScopedName)
+        return false;
+    return psBoundCallPos717(inv, true);
+}
+static bool psBoundCallPos717(const syntax::SyntaxNode* call, bool simpleOnly) {
+    if (!call || call->kind != syntax::SyntaxKind::InvocationExpression)
+        return false;
+    const syntax::SyntaxNode* c = call;
+    for (const syntax::SyntaxNode* p = c->parent; p; c = p, p = p->parent) {
+        const auto k = p->kind;
+        if (k == syntax::SyntaxKind::SimpleRangeSelect)
+            return true;
+        if (k == syntax::SyntaxKind::AscendingRangeSelect ||
+            k == syntax::SyntaxKind::DescendingRangeSelect)
+        {
+            if (p->as<syntax::RangeSelectSyntax>().right.get() != c)
+                return false;
+            if (!simpleOnly)
+                return true;
+            // simpleOnly: the width of an indexed select counts only on a
+            // dotted member path (`r.a[31 -: f(P)]`).
+            const syntax::SyntaxNode* es1 = p->parent;
+            const syntax::SyntaxNode* es = es1 ? (const syntax::SyntaxNode*)es1->parent : nullptr;
+            if (!es)
+                return false;
+            // `r.a[31 -: f(P)]` parses as a dotted ScopedName whose last
+            // part is the IdentifierSelectName holding the select
+            if (es->kind == syntax::SyntaxKind::IdentifierSelectName) {
+                const syntax::SyntaxNode* sn = es->parent;
+                return sn && sn->kind == syntax::SyntaxKind::ScopedName &&
+                       sn->as<syntax::ScopedNameSyntax>().separator.kind ==
+                           slang::parsing::TokenKind::Dot;
+            }
+            if (es->kind != syntax::SyntaxKind::ElementSelectExpression)
+                return false;
+            const syntax::SyntaxNode* lv = es->as<syntax::ElementSelectExpressionSyntax>().left;
+            if (lv->kind == syntax::SyntaxKind::MemberAccessExpression)
+                return true;
+            return lv->kind == syntax::SyntaxKind::ScopedName &&
+                   lv->as<syntax::ScopedNameSyntax>().separator.kind == slang::parsing::TokenKind::Dot;
+        }
+        if (k == syntax::SyntaxKind::ConditionalExpression) {
+            if (p->as<syntax::ConditionalExpressionSyntax>().left.get() == c)
+                return false;
+            continue;
+        }
+        if (k == syntax::SyntaxKind::ParenthesizedExpression ||
+            k == syntax::SyntaxKind::ConcatenationExpression ||
+            k == syntax::SyntaxKind::ConditionalPattern ||
+            k == syntax::SyntaxKind::ConditionalPredicate ||
+            syntax::BinaryExpressionSyntax::isKind(k) ||
+            syntax::PrefixUnaryExpressionSyntax::isKind(k))
+            continue;
+        return false;
+    }
+    return false;
+}
+
 // § hpVsParenBoundPretty453 (r11u453) — A DOTTED PATH'S TRAILING VAR_SELECT
 // WHOSE RANGE BOUNDS ARE WRITTEN IN PARENTHESES OR WITH `**` IS NAMED FROM
 // THE BOUND OBJECTS, the var_select twin of § hierSelParenBoundPretty417:
@@ -42873,6 +42975,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                         if (ipsOpnd578 && !its->VpiParent())
                             its->VpiParent(rt);
+                        // § gsBndCallArgTsParent717v (v11u717,
+                        // R11V717_GSFOLDTSPAR_OFF; grid
+                        // tools/probe/v11u717repro/cases/C, the master's q01)
+                        // -- the declared typespec copy of a fold that
+                        // § gsBoundCallArgFolds717 makes (the argument of an
+                        // unqualified call in a part-select bound) is parented
+                        // at the constant's ref_typespec: golden q01 lists ten
+                        // `int_typespec 23:14 ^ref_typespec`, one per fold
+                        // (C g01-g13 the same), where the law left each copy
+                        // without a parent.  A qualified call's fold (the
+                        // base's arm, r11u717 s19) is not claimed.
+                        if (declTs9 && !its->VpiParent() && callArgDepth > 0 &&
+                            qualCallArg20 && gsBndCallArgFold717v(expr.syntax) &&
+                            fixOn(717, "R11V717_GSFOLDTSPAR_OFF")) {
+                            its->VpiParent(rt);
+                            lawTrace(717, "§ gsBndCallArgTsParent717v", std::string(psym.name));
+                        }
                         rt->Actual_typespec(its);
                         c->Typespec(rt);
                         return c;
@@ -55648,8 +55767,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (hpIdxCall184)
                         lawTrace(184, "HPIDXCALL");
                 }
+                // § psBoundCallNameSpan717 (decode at the helper).
+                const bool psBound717 = psBoundCallNameSpan717(expr.syntax);
+                if (psBound717)
+                    lawTrace(717, "§ psBoundCallNameSpan717", std::string(sub.name));
                 if (((inParamInit || inLhs || rdCall181) && !procLvCall181) ||
-                    hpIdxCall184 || idxCall310 || lvRoot312) {
+                    hpIdxCall184 || idxCall310 || lvRoot312 || psBound717) {
                     setLoc(fc, nameSpan(expr.sourceRange.start(), sub.name));
                 }
                 else
@@ -55746,6 +55869,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // true branch keep the package token).  Grid
                         // tools/probe/r11u310repro/cases/QC.  Switch
                         // R11U310_QUALCALLSPAN_OFF.
+                        // § psBoundCallNameSpan717 -- a package-qualified
+                        // call in a part-select bound spans its qualifier
+                        // with the `::` (golden c25 `mp::` 8:21-25).
+                        if (psBound717 && raw.rfind(q + "::", 0) == 0)
+                            return nameSpan(st, q + "::");
                         if (qualIdx310 && raw.rfind(q + "::", 0) == 0) {
                             static const bool onQ310 = lawOn(310, "R11U310_QUALCALLSPAN_OFF");
                             lawTrace(310, onQ310 ? "QUALCALLSPAN" : "QUALCALLSPAN_OFF", q + "::");
@@ -56107,6 +56235,30 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     qualCallArg20 =
                         qsyn20 &&
                         qsyn20->kind == syntax::SyntaxKind::ScopedName;
+                }
+                // § gsBoundCallArgFolds717 (r11u717, R11U717_GSBNDCALLARG_OFF;
+                // grid tools/probe/r11u717repro/cases/S, CLAUSES) -- in a
+                // generate-scope process or continuous assignment, the
+                // argument of a call standing in a bound of a `[a:b]` PART
+                // SELECT (through operators, as § psBoundCallNameSpan717
+                // walks) folds a module parameter as a qualified call's
+                // argument does: golden s01, s06, s07, s09, s12, s15 write
+                // the parameter's constant at its param_assign, where the
+                // call as a bit-select index (s03), an indexed part select's
+                // base (s13), a conditional's true branch (s14), a whole
+                // right side (s02) or an operand (s04) keeps the reference.
+                // The width of an indexed select folds on a dotted member
+                // path (the row `r_q.ar.addr[31 -: idx_width(StrbW)]`).
+                // Abstentions: the width of `+:` on a plain variable (s16,
+                // golden folds at the param_assign where this fold reaches
+                // the select-base arm and writes another shape) and a
+                // continuous assignment in a generate block (s05, s17: not a
+                // process, not claimed).
+                if (!qualCallArg20 && inGenScopeProc && !currentSubSym &&
+                    psBoundCallPos717(expr.syntax, true) &&
+                    lawOn(717, "R11U717_GSBNDCALLARG_OFF")) {
+                    qualCallArg20 = true;
+                    lawTrace(717, "§ gsBoundCallArgFolds717", std::string(call.getSubroutineName()));
                 }
                 // NOTE § classInBodyBareCallArgStmtOnly53 — GATE: inside an
                 // IN-BODY class method (curSubClassScope9 && !curSubOob9) the
@@ -61045,6 +61197,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 setLoc(sc, SourceRange(expr.sourceRange.start(),
                                        expr.sourceRange.start() + name.size()));
             auto* args = s.MakeAnyVec();
+            // § gsBoundCallArgFolds717 -- a system call in a part-select
+            // bound folds its argument too (grid cases/S s12).
+            const bool savedQCA717 = qualCallArg20;
+            if (!qualCallArg20 && inGenScopeProc && !currentSubSym &&
+                psBoundCallPos717(expr.syntax, true) &&
+                lawOn(717, "R11U717_GSBNDCALLARG_OFF")) {
+                qualCallArg20 = true;
+                lawTrace(717, "§ gsBoundCallArgFolds717", name);
+            }
             callArgDepth++;
             sysCallArgDepth22++;  // § genCaSysCallArgBinds22
             for (auto arg : call.arguments()) {
@@ -61265,6 +61426,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
             callArgDepth--;
             sysCallArgDepth22--;  // § genCaSysCallArgBinds22
+            qualCallArg20 = savedQCA717;
             if (!args->empty())
                 sc->Tf_call_args(args);
             return sc;
@@ -64220,11 +64382,48 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         if (raw417.find_first_of("()") != std::string::npos ||
                             raw417.find("**") != std::string::npos) {
                             std::string l417, r417;
-                            const bool lp417 = ppIdxText92(rs.left(), &pf9, 0, l417);
-                            const bool rp417 =
+                            bool lp417 = ppIdxText92(rs.left(), &pf9, 0, l417);
+                            bool rp417 =
                                 wf9.ok || ppIdxText92(rs.right(), &pf9, 0, r417);
-                            if (lp417 && rp417 && !l417.empty() &&
-                                (wf9.ok || !r417.empty())) {
+                            // § hierSelCallBoundEmpty717 (r11u717,
+                            // R11U717_HSCALLBND_OFF; grid
+                            // tools/probe/r11u717repro/cases/C) -- a bound
+                            // that IS a function call, user or system,
+                            // renders EMPTY (a func_call or sys_func_call
+                            // has no prettyPrint row, the `[ - 1:0]` of a
+                            // call under an operation): golden names
+                            // `r.addr[31 -: iw(SW)]` `r.addr[31-:]` (c03,
+                            // c05), `r.addr[iw(SW):0]` `[:0]` (c34),
+                            // `r.addr[$clog2(SW):0]` `[:0]` (c40), where the
+                            // guard below kept the raw text.
+                            auto userCall717 = [&](const Expression& x) {
+                                const Expression& e717 = stripConv92(x);
+                                return e717.kind == ExpressionKind::Call;
+                            };
+                            static const bool on717 = lawOn(717, "R11U717_HSCALLBND_OFF");
+                            // a bound that is a SYSTEM call renders empty
+                            // too, whatever the raw-text printer wrote
+                            auto sysCall717 = [&](const Expression& x) {
+                                const Expression& e717 = stripConv92(x);
+                                return e717.kind == ExpressionKind::Call &&
+                                       e717.as<CallExpression>().isSystemCall();
+                            };
+                            if (on717 && sysCall717(rs.left())) {
+                                lp417 = true;
+                                l417.clear();
+                            }
+                            if (on717 && !wf9.ok && sysCall717(rs.right())) {
+                                rp417 = true;
+                                r417.clear();
+                            }
+                            const bool lCall717 =
+                                on717 && lp417 && l417.empty() && userCall717(rs.left());
+                            const bool rCall717 = on717 && !wf9.ok && rp417 &&
+                                                  r417.empty() && userCall717(rs.right());
+                            if (lCall717 || rCall717)
+                                lawTrace(717, "§ hierSelCallBoundEmpty717", dotted);
+                            if (lp417 && rp417 && (!l417.empty() || lCall717) &&
+                                (wf9.ok || !r417.empty() || rCall717)) {
                                 const char* mid417 =
                                     rs.getSelectionKind() == RangeSelectionKind::IndexedUp
                                         ? "+:"

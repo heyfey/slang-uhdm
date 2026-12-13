@@ -5717,6 +5717,32 @@ static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm)
                     return false;
                 ctx.createLocal(lv, v ? std::move(v) : lv->getType().getDefaultValue());
             }
+            // § evalLoopOuterIndexRuns717 (r11u717, R11U717_LOOPOUTERIDX_OFF;
+            // grid tools/probe/r11u717repro/cases/E, CLAUSES) -- a loop whose
+            // initializer assigns a local declared OUTSIDE the loop
+            // (`integer j; ... for (j = 0; j < 8; j = j + 1)`) runs its body
+            // exactly as a loop-declared index does: golden keeps the call
+            // when the condition holds on entry (k01, k03) and folds it when
+            // it does not (k02, k04); the frame had no slot for `j`, so the
+            // initializer failed and the body went unclaimed.
+            static const bool outer717 = lawOn(717, "R11U717_LOOPOUTERIDX_OFF");
+            if (outer717)
+                for (auto* ie : fl.initializers) {
+                    auto& a717 = stripImplicitConv(*ie);
+                    if (a717.kind != ExpressionKind::Assignment)
+                        continue;
+                    auto& l717 = stripImplicitConv(a717.as<AssignmentExpression>().left());
+                    if (l717.kind != ExpressionKind::NamedValue)
+                        continue;
+                    auto& sy717 = l717.as<NamedValueExpression>().symbol;
+                    if (sy717.kind == SymbolKind::Variable && isOwnVar(sy717) &&
+                        !own.count(&sy717) &&
+                        !ctx.findLocal(&sy717.as<VariableSymbol>())) {
+                        auto& vs717 = sy717.as<VariableSymbol>();
+                        ctx.createLocal(&vs717, vs717.getType().getDefaultValue());
+                        lawTrace(717, "§ evalLoopOuterIndexRuns717", std::string(sy717.name));
+                    }
+                }
             for (auto* ie : fl.initializers)
                 if (!ie->eval(ctx))
                     return false;
@@ -5777,6 +5803,34 @@ static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm)
                 for (auto& c : cs.conditions)
                     if (c.expr && (modFn || pkgFn))
                         scanParam(*c.expr, modFn ? "M" : "P");
+                // § evalIfCondParamSelKeeps717 (r11u717,
+                // R11U717_IFPARAMSEL_OFF; grid tools/probe/r11u717repro/
+                // cases/E, CLAUSES) -- an if condition of a MODULE function
+                // that reads a SELECT of a parameter of the function's own
+                // scope, wherever it stands in the condition (`if (Q[j])`,
+                // `if (!Q[2])`, `if (Q[2] && k[0])`, an int parameter's
+                // `W[0]`), keeps the call: golden j01, j02, j05, j07, j09,
+                // j10, j13 keep it, where the same condition over the bare
+                // int parameter folds (`if (W)`, j06: the pair j13 / j06).
+                // A bare vector parameter (`if (Q)`, j04: golden keeps) is
+                // not claimed.
+                const bool pre717 = hit != nullptr;
+                if (!hit && modFn && lawOn(717, "R11U717_IFPARAMSEL_OFF"))
+                    for (auto& c : cs.conditions)
+                        if (c.expr && !hit)
+                            c.expr->visit(makeVisitor(
+                                [&](auto& v, const ElementSelectExpression& es) {
+                                    if (!hit && ownParam287v(es))
+                                        hit = "M";
+                                    v.visitDefault(es);
+                                },
+                                [&](auto& v, const RangeSelectExpression& rs) {
+                                    if (!hit && ownParam287v(rs))
+                                        hit = "M";
+                                    v.visitDefault(rs);
+                                }));
+                if (hit && !pre717)
+                    lawTrace(717, "§ evalIfCondParamSelKeeps717", std::string(sub.name));
                 return;   // branches: not claimed
             }
             case StatementKind::ForLoop: {
@@ -17025,6 +17079,58 @@ std::vector<UHDM::task_func*> UhdmExporter::materializedPkgTfGroup(
 // rule (§ collectMaterializedPkgs) there is no same-file restriction here:
 // Scoreboard's design lists uvm_pkg although its only module is in the other
 // file.
+// § unitExplicitImportTfListed717 (r11u717, R11U717_UNITEXPTF_OFF; grid
+// tools/probe/r11u717repro/cases/U, CLAUSES) -- A COMPILATION-UNIT EXPLICIT
+// IMPORT OF A PACKAGE SUBROUTINE (`import mp::iw;` at file scope) LISTS THAT
+// ONE SUBROUTINE as a file-scope wildcard import lists its package's group:
+// in the design's vpiTaskFunc (u01 called, u03 not called), ahead of the
+// own subroutines of every module definition and instance of the same file
+// (u03, u12 a sub-module, u16 own `mf` after it) and of every generate
+// scope of those instances, nested and conditional alike (u06, u09, u13,
+// u14; u15 own `lf` after it).  Only the named subroutine: the package's
+// other subroutines and its parameters are not listed (u10 lists iw and jw
+// for two items).  A module-scope explicit import is already listed and
+// reaches no generate scope (u05, u08 equal).
+std::vector<UHDM::task_func*> UhdmExporter::unitExplicitImportTfs717(
+    const InstanceBodySymbol* body) {
+    std::vector<UHDM::task_func*> out;
+    static const bool on717 = lawOn(717, "R11U717_UNITEXPTF_OFF");
+    if (!on717)
+        return out;
+    auto take = [&](const Symbol& m) {
+        if (m.kind != SymbolKind::ExplicitImport)
+            return;
+        auto* is = m.as<ExplicitImportSymbol>().importedSymbol();
+        if (!is || is->kind != SymbolKind::Subroutine)
+            return;
+        auto* ps = is->getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::Package)
+            return;
+        auto sit = subMap.find(is);
+        if (sit == subMap.end() || !sit->second.tf)
+            return;
+        UHDM::task_func* tf = sit->second.tf;
+        if (auto eit = pkgElabSubTf.find(is); eit != pkgElabSubTf.end() && eit->second)
+            tf = eit->second;
+        if (std::find(out.begin(), out.end(), tf) == out.end())
+            out.push_back(tf);
+    };
+    if (!body) {
+        for (auto* cu : comp.getCompilationUnits())
+            for (auto& m : cu->members())
+                take(m);
+        return out;
+    }
+    SourceLocation defLoc = body->getDefinition().location;
+    if (auto* ps = body->getDefinition().getParentScope();
+        ps && ps->asSymbol().kind == SymbolKind::CompilationUnit)
+        for (auto& m : ps->members())
+            if (m.kind == SymbolKind::ExplicitImport &&
+                unitImpReachesDef477(comp, m.location, defLoc, "explicit717"))
+                take(m);
+    return out;
+}
+
 std::vector<const PackageSymbol*> UhdmExporter::unitScopeWildcardImports() {
     std::vector<const PackageSymbol*> out;
     std::vector<std::pair<slang::SourceLocation, const PackageSymbol*>> hits;
@@ -20760,6 +20866,19 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                 hoist9.push_back(tf9);
             }
         }
+        // § unitExplicitImportTfListed717 -- the explicitly imported
+        // subroutine joins the hoist, after the wildcard groups.
+        if (m->UhdmType() == UHDM::uhdmmodule_inst)
+            for (auto* tf717 : unitExplicitImportTfs717(&body)) {
+                if (std::find(hoist9.begin(), hoist9.end(), tf717) != hoist9.end())
+                    continue;
+                if (auto hs717 = tfHomeSub9.find(tf717);
+                    hs717 != tfHomeSub9.end() && !haveSub9.insert(hs717->second).second)
+                    continue;
+                hoist9.push_back(tf717);
+                lawTrace(717, "§ unitExplicitImportTfListed717",
+                         std::string(m->VpiFullName()) + " " + std::string(tf717->VpiName()));
+            }
         if (!hoist9.empty()) {
             auto* v9 = m->Task_funcs();
             if (!v9) {
@@ -41181,6 +41300,17 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         auto* gs = s.MakeGen_scope();
         gs->VpiFullName(fullName);
         gs->VpiParent(gsa);
+        // § unitExplicitImportTfListed717 -- recorded here, listed
+        // design-final ahead of the scope's own subroutines.
+        for (const Scope* up717 = blk.getParentScope(); up717;
+             up717 = up717->asSymbol().getParentScope())
+            if (up717->asSymbol().kind == SymbolKind::InstanceBody) {
+                auto tfs717 = unitExplicitImportTfs717(
+                    &up717->asSymbol().as<InstanceBodySymbol>());
+                if (!tfs717.empty())
+                    genScopeUnitTf717().push_back({gs, std::move(tfs717)});
+                break;
+            }
         if (auto syn = blk.getSyntax()) {
             setLoc(gsa, syn->sourceRange());
             setLoc(gs, syn->sourceRange());

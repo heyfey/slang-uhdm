@@ -913,12 +913,12 @@ func_concat_lhs_return,default,CMP_EQUAL,,,equal
 func_concat_lhs_return,testflags,CMP_EQUAL,,,equal
 func_cond_accum_return,default,CMP_EQUAL,,,equal
 func_cond_accum_return,testflags,CMP_EQUAL,,,equal
-func_const_eval_packed_param_bit,default,CMP_NOTEQUAL,decompile:,,
-func_const_eval_packed_param_bit,testflags,CMP_NOTEQUAL,decompile:,,
+func_const_eval_packed_param_bit,default,CMP_EQUAL,,,equal
+func_const_eval_packed_param_bit,testflags,CMP_EQUAL,,,equal
 func_const_ifelse_local_select,default,CMP_EQUAL,,,equal
 func_const_ifelse_local_select,testflags,CMP_EQUAL,,,equal
-func_const_table_packed_elem_select,default,CMP_NOTEQUAL,decompile:,,
-func_const_table_packed_elem_select,testflags,CMP_NOTEQUAL,decompile:,,
+func_const_table_packed_elem_select,default,CMP_EQUAL,,,equal
+func_const_table_packed_elem_select,testflags,CMP_EQUAL,,,equal
 func_decl_section_parameter,default,CMP_EQUAL,,,equal
 func_decl_section_parameter,testflags,CMP_EQUAL,,,equal
 func_default_arg_outer_scope,default,SLANG_REJECT,third_party/uhdm2rtlil/test/func_default_arg_outer_scope/dut.sv:8:52: error: reference to non-constant variable 'x' is not allowed in a cons,,
@@ -1235,8 +1235,8 @@ genscope_loop_var_final_value,default,CMP_EQUAL,,,equal
 genscope_loop_var_final_value,testflags,CMP_EQUAL,,,equal
 genscope_mem_access,default,CMP_EQUAL,,,equal
 genscope_mem_access,testflags,CMP_EQUAL,,,equal
-genscope_member_partsel_func_bound,default,CMP_NOTEQUAL,decompile:,,
-genscope_member_partsel_func_bound,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_member_partsel_func_bound,default,CMP_EQUAL,,,equal
+genscope_member_partsel_func_bound,testflags,CMP_EQUAL,,,equal
 genscope_memory_byte_enable_write,default,CMP_EQUAL,,,equal
 genscope_memory_byte_enable_write,testflags,CMP_EQUAL,,,equal
 genscope_memory_dyn_index,default,CMP_EQUAL,,,equal

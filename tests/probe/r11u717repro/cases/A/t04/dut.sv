@@ -1,0 +1,10 @@
+package p;
+  parameter int W = 8;
+  typedef logic [$bits(W)-1:0] t_t;
+  function automatic logic f(t_t s);
+    return s[0];
+  endfunction
+endpackage
+module top (input logic [31:0] s, output logic b);
+  assign b = p::f(s);
+endmodule

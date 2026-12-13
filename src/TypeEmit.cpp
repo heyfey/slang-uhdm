@@ -19197,6 +19197,7 @@ UHDM::typespec* UhdmExporter::bareScalarTdCopyOf(const UHDM::typespec* src,
 UHDM::typespec* UhdmExporter::bareScalarTdCopyOfFresh16(
     const UHDM::typespec* src) {
     UHDM::typespec* cp = nullptr;
+    static const bool lawSSysArg717 = lawOn(717, "R11U717_LAWSSYSARG_OFF");
     // § pkgTdCloneRefNoBind18, the LAW-S half.  The copy normally SHARES the
     // listing object's range vector, which is right whenever that range is
     // folded — every view but the typedef's home package DEF listing.  There
@@ -19216,6 +19217,17 @@ UHDM::typespec* UhdmExporter::bareScalarTdCopyOfFresh16(
             if (n->UhdmType() == UHDM::uhdmoperation)
                 if (auto* os = ((const UHDM::operation*)n)->Operands())
                     for (auto* o : *os)
+                        if (walk(o, d + 1))
+                            return true;
+            // § lawSCopySysArgClone717 (r11u717, R11U717_LAWSSYSARG_OFF;
+            // grid tools/probe/r11u717repro, CLAUSES) -- a bound reference
+            // inside a SYSTEM CALL's argument (`[$clog2(W)-1:0]`) is a
+            // bound-carrying range too: golden's per-declaration copy of a
+            // subroutine body local owns the range, the call and an
+            // unbound argument reference, as it owns `W-1`'s operation.
+            if (n->UhdmType() == UHDM::uhdmsys_func_call && lawSSysArg717)
+                if (auto* as = ((const UHDM::sys_func_call*)n)->Tf_call_args())
+                    for (auto* o : *as)
                         if (walk(o, d + 1))
                             return true;
             return false;
@@ -19257,6 +19269,63 @@ UHDM::typespec* UhdmExporter::bareScalarTdCopyOfFresh16(
                 o->Operands(v);
             }
             return o;
+        }
+        // § lawSCopySysArgClone717 -- the call is the copy's own, over its
+        // cloned (unbound) arguments.
+        if (e->UhdmType() == UHDM::uhdmsys_func_call && lawSSysArg717) {
+            auto* f0 = (const UHDM::sys_func_call*)e;
+            auto* f = s.MakeSys_func_call();
+            f->VpiName(f0->VpiName());
+            f->VpiParent(par);
+            f->VpiFile(f0->VpiFile());
+            f->VpiLineNo(f0->VpiLineNo());
+            f->VpiColumnNo(f0->VpiColumnNo());
+            f->VpiEndLineNo(f0->VpiEndLineNo());
+            f->VpiEndColumnNo(f0->VpiEndColumnNo());
+            if (auto* as = f0->Tf_call_args()) {
+                auto* v = s.MakeAnyVec();
+                for (auto* x : *as)
+                    if (auto* c = cloneB18((const UHDM::expr*)x, f))
+                        v->push_back(c);
+                f->Tf_call_args(v);
+                // § lawSCopySysArgName717v (v11u717, R11V717_LAWSARGNAME_OFF;
+                // grid tools/probe/v11u717repro/cases/L, A) -- golden names
+                // the copied argument reference by the copy's BARE typedef
+                // name, `t_t.W` (a07, a08, a10, a12, a14; cnt_t.LW in L
+                // l01-l04 and the master's q02), where the clone above kept
+                // the package listing's `p::p::t_t::W`.  The strict
+                // comparator does not reach the name (the copy has no
+                // parent), the dump does.  Only the system-call arm of this
+                // pass: an operation's reference (`[W-1:0]`, law 18) keeps
+                // the base's name (L l05, l06: golden `cnt_t.LW` there too,
+                // a residue of law 18, not claimed).
+                static const bool nm717v = fixOn(717, "R11V717_LAWSARGNAME_OFF");
+                std::string qn717(src->VpiName());
+                const auto cc717 = qn717.rfind("::");
+                if (nm717v && cc717 != std::string::npos) {
+                    const std::string bare717 = qn717.substr(cc717 + 2);
+                    std::function<void(UHDM::any*)> nm =
+                        [&](UHDM::any* x) {
+                            if (!x)
+                                return;
+                            if (x->UhdmType() == UHDM::uhdmref_obj) {
+                                auto* r = (UHDM::ref_obj*)x;
+                                r->VpiFullName(bare717 + "." + std::string(r->VpiName()));
+                                lawTrace(717, "§ lawSCopySysArgName717v",
+                                         std::string(r->VpiFullName()));
+                            }
+                            else if (x->UhdmType() == UHDM::uhdmoperation) {
+                                if (auto* os = ((UHDM::operation*)x)->Operands())
+                                    for (auto* o : *os)
+                                        nm(o);
+                            }
+                        };
+                    for (auto* x : *v)
+                        nm(x);
+                }
+            }
+            lawTrace(717, "§ lawSCopySysArgClone717", std::string(f0->VpiName()));
+            return f;
         }
         return (UHDM::expr*)e;  // constants and anything else are shared
     };
@@ -36483,6 +36552,26 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                                     r9->VpiName(argName);
                                     r9->VpiParent(sfc);
                                     setLoc(r9, argSpan);
+                                    // § tdCloneSysArgNoBind717 (r11u717,
+                                    // R11U717_TDCLONESYSARG_OFF; grid
+                                    // tools/probe/r11u717repro, CLAUSES) --
+                                    // the argument of a system call in a
+                                    // bound of a PER-DECLARATION clone of a
+                                    // package typedef (a subroutine formal's
+                                    // named twin) stays DANGLING, as an
+                                    // operand of the same bound does
+                                    // (pkgTdCloneRefNoBind18): Surelog
+                                    // re-mints the typedef's range tree into
+                                    // the clone without resolving it, so
+                                    // golden's `$clog2(W)` argument in the
+                                    // clone has no actual while the typedef
+                                    // listing's own binds W's constant.
+                                    if (tdCloneRefNoBind18 &&
+                                        lawOn(717, "R11U717_TDCLONESYSARG_OFF")) {
+                                        lawTrace(717, "§ tdCloneSysArgNoBind717", argName);
+                                        args->push_back(r9);
+                                        continue;
+                                    }
                                     if (auto ci9 = pkgParamConst.find(psy9);
                                         ci9 != pkgParamConst.end())
                                         r9->Actual_group(ci9->second);

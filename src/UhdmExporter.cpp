@@ -24962,6 +24962,43 @@ UHDM::design* UhdmExporter::exportDesign() {
         }
     }
 
+    // § unitExplicitImportTfListed717 (ModuleEmit.cpp) -- the design and
+    // every recorded generate scope list the compilation-unit explicitly
+    // imported subroutines: the design after its own and the wildcard
+    // groups, a generate scope ahead of its own.
+    {
+        auto dtf717 = unitExplicitImportTfs717(nullptr);
+        if (!dtf717.empty()) {
+            auto* dv717 = d->Task_funcs();
+            if (!dv717) {
+                dv717 = s.MakeTask_funcVec();
+                d->Task_funcs(dv717);
+            }
+            for (auto* tf717 : dtf717)
+                if (std::find(dv717->begin(), dv717->end(), tf717) == dv717->end()) {
+                    dv717->push_back(tf717);
+                    lawTrace(717, "§ unitExplicitImportTfListed717",
+                             "design " + std::string(tf717->VpiName()));
+                }
+        }
+        for (auto& [gs717, tfs717] : genScopeUnitTf717()) {
+            auto* gv717 = gs717->Task_funcs();
+            if (!gv717) {
+                gv717 = s.MakeTask_funcVec();
+                gs717->Task_funcs(gv717);
+            }
+            std::vector<UHDM::task_func*> lead717;
+            for (auto* tf717 : tfs717)
+                if (std::find(gv717->begin(), gv717->end(), tf717) == gv717->end())
+                    lead717.push_back(tf717);
+            if (lead717.empty())
+                continue;
+            gv717->insert(gv717->begin(), lead717.begin(), lead717.end());
+            lawTrace(717, "§ unitExplicitImportTfListed717",
+                     std::string(gs717->VpiFullName()));
+        }
+        genScopeUnitTf717().clear();
+    }
     s.MakeUhdmHandle(UHDM::uhdmdesign, d);
     // $bits(SIGNAL) typespec-bound arg refs bind their DEF nets (deferred:
     // the def param pre-pass ran before the nets existed).

@@ -10800,6 +10800,8 @@ void UhdmExporter::drainPaAsmMemberSlice() {
 // signed INT, a PART/BIT-SELECT body folds BIN at the SELECT's own width,
 // everything else UINT.
 enum class ConstCallEnc { Uint, BoolBin, ConcatBin, Int, SelBin };
+// § pkgCallUintEnc717 (defined after constCallEncoding).
+static bool pkgCallUint717(const Expression& init);
 
 // § selCallBin.  ExprEval's part_select / indexed_part_select / bit_select arms
 // (UHDM templates/ExprEval.cpp ~4865 / ~4903 / reduceBitSelect ~1840) are the
@@ -11818,6 +11820,59 @@ static ConstCallEnc constCallEncoding(const SubroutineSymbol& sub,
         v.visitDefault(r);
     }));
     return enc;
+}
+
+// § pkgCallUintEnc717 -- the initializer is a direct user call (implicit
+// conversions stripped) whose body classifies UINT.
+static bool pkgCallUint717(const Expression& init) {
+    static const bool on717 = lawOn(717, "R11U717_PKGCALLUINT_OFF");
+    if (!on717)
+        return false;
+    auto& e = stripImplicitConv(init);
+    if (e.kind != ExpressionKind::Call || e.as<CallExpression>().isSystemCall())
+        return false;
+    auto sp = std::get_if<const SubroutineSymbol*>(&e.as<CallExpression>().subroutine);
+    if (!sp || !*sp)
+        return false;
+    // a body that calls another USER subroutine abstains: golden folds
+    // EvalFuncNamed's `simple_func = simple_minus(...)` INT
+    bool userCall = false;
+    (*sp)->getBody().visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+        if (!ce.isSystemCall())
+            userCall = true;
+        v.visitDefault(ce);
+    }));
+    if (userCall)
+        return false;
+    // § pkgCallUintLitSys717v (v11u717, R11V717_PKGLITSYS_OFF; grid
+    // tools/probe/v11u717repro/cases/R) -- a body that holds a SIZED literal
+    // or a system call other than `$clog2` / `$bits` abstains (the base's
+    // INT stays): golden hands a returned `32'd8` back as the literal itself
+    // (R b16: DEC:8, vpiConstType 1; the law wrote UINT, the order-free
+    // distance rose 44 -> 46), where an unsized `8` is UINT (b02), and it
+    // keeps `$countones(n)` unreduced (b08: a sys_func_call, no constant).
+    static const bool ls717v = fixOn(717, "R11V717_PKGLITSYS_OFF");
+    if (ls717v) {
+        bool other = false;
+        (*sp)->getBody().visit(makeVisitor(
+            [&](auto& v, const CallExpression& ce) {
+                if (ce.isSystemCall() && ce.getSubroutineName() != "$clog2" &&
+                    ce.getSubroutineName() != "$bits")
+                    other = true;
+                v.visitDefault(ce);
+            },
+            [&](auto&, const IntegerLiteral& il) {
+                if (!il.isDeclaredUnsized)
+                    other = true;
+            }));
+        if (other) {
+            lawTrace(717, "§ pkgCallUintLitSys717v", std::string((*sp)->name));
+            return false;
+        }
+    }
+    int32_t w = 0;
+    bool by = false;
+    return constCallEncoding(**sp, &w, true, &by) == ConstCallEnc::Uint;
 }
 
 // ---------------------------------------------------------------------------
@@ -17231,6 +17286,24 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                            ((pkgElabComputed || importedComputed9) &&
                             iv.isSigned() && defaultInit &&
                             containsUserCall(*defaultInit));
+                // § pkgCallUintEnc717 (r11u717, R11U717_PKGCALLUINT_OFF;
+                // grid tools/probe/r11u717repro/cases/R, CLAUSES) -- the
+                // ELABORATED PACKAGE fold of a parameter initialized by a
+                // direct user call takes the CALL's encoding, not the
+                // parameter's signedness: a body returning `$clog2(value)`,
+                // a ternary of `1` and `$clog2`, or a `logic [7:0]` return
+                // folds UINT under an `int` parameter (golden r01, r02, r03,
+                // r06, r08, r09, r14, r16), where `value - 16` returned as
+                // `int` or `integer` folds INT (r04, r05).  A module's
+                // materialized import copy of that parameter is the same
+                // reduced symbol and folds alike in both views (r01).  The
+                // module parameter of the same call is already UINT (r12,
+                // r15).  A negative value keeps INT.
+                if (neg && (pkgElabComputed || importedComputed9) && defaultInit &&
+                    !iv.isNegative() && pkgCallUint717(*defaultInit)) {
+                    neg = false;
+                    lawTrace(717, "§ pkgCallUintEnc717", prefix + std::string(ps.name));
+                }
                 std::string digits = iv.toString(LiteralBase::Decimal, false);
                 std::string value = (neg ? "INT:" : "UINT:") + digits;
                 // Based-literal initializers keep their base encoding — a
@@ -25281,6 +25354,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     std::string digits =
                         iv2.toString(LiteralBase::Decimal, false);
                     bool sgn2 = iv2.isSigned();
+                    // § pkgCallUintEnc717 -- the Rhs constant too.
+                    if (sgn2 && !iv2.isNegative() &&
+                        pkgCallUint717(*init)) {
+                        sgn2 = false;
+                        lawTrace(717, "§ pkgCallUintEnc717 rhs", prefix + std::string(ps.name));
+                    }
                     auto* c = s.MakeConstant();
                     c->VpiDecompile(digits);
                     c->VpiSize(32);
