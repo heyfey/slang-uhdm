@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4585. Cases in the gate: 53563, tied to one law 52302, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3886;
+Laws with a commit on this branch: 3893;
 laws with cases in the gate: 3437.
 
 ## 1. Laws
@@ -15104,7 +15104,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): r11u239repro/cases/GL/b08/dut.sv v11u239repro/cases/GL/s02/dut.sv v11u239repro/cases/GL/s03/dut.sv
 
 ### `genLpTableSelElemTs704`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: r11u704repro (verified by v11u704repro)
 - switches: R11U704_GENLPSELTS_OFF R11U704_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15450,7 +15450,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): v11u632repro/cases/F/f02_genif_task/dut.sv? v11u632repro/cases/F/f04_genif_localparam/dut.sv? v11u632repro/cases/F/f09_typedef_formal/dut.sv? v11u632repro/cases/F/f10_iface_genfor/dut.sv? v11u632repro/cases/F/f11_pkg_qualified/dut.sv? v11u632repro/cases/F/f12_imported/dut.sv? v11u632repro/cases/F/f14_unpacked_formal/dut.sv? v11u632repro/cases/F/f18_formal_and_local/dut.sv? v11u632repro/cases/F/f20_ref_formal/dut.sv? v11u632repro/cases/F2/f26_iface_genif_else_nodir/dut.sv? v11u632repro/cases/F2/f27_genif_formal_halfwidth_local/dut.sv? v11u632repro/cases/G/g03_top_both_bare/dut.sv? v11u632repro/cases/G/g07_genif_gen_localparam/dut.sv? v11u632repro/cases/G/g08_genif_pkg_qualified/dut.sv? v11u632repro/cases/G/g13_genif_psel_in_concat/dut.sv? v11u632repro/cases/G/g15_genif_hex_literal_op/dut.sv? v11u632repro/cases/G/g19_genif_inst_array/dut.sv? v11u632repro/cases/K/k01_genif_local_op/dut.sv? v11u632repro/cases/K/k02_genfor_local_from_genvar/dut.sv? v11u632repro/cases/K/k03_genif_local_and_module_param/dut.sv? v11u632repro/cases/K/k04_genif_shadow_bare/dut.sv? v11u632repro/cases/K/k05_genfor_genvar_block_localparam/dut.sv? v11u632repro/cases/W/w13_funccall_later/dut.sv? v11u632repro/cases/W/w17_literal_in_concat_x/dut.sv? v11u632repro/cases/W/w18_string_in_concat/dut.sv? v11u632repro/cases/W/w21_three_deep_multi/dut.sv? v11u632repro/cases/W/w22_inst_array/dut.sv? v11u632repro/cases/W/w23_ifc_inst_concat/dut.sv? v11u632repro/cases/W/w24_udp_concat/dut.sv? v11u632repro/cases/W/w25_gate_concat/dut.sv? v11u632repro/cases/W/w27_bitsel_param_index/dut.sv? v11u632repro/cases/W/w28_hier_elem/dut.sv? v11u632repro/cases/W2/w31_funccall_named_ctl/dut.sv? v11u632repro/cases/X/x01_d2_two/dut.sv? v11u632repro/cases/X/x02_d3_two/dut.sv? v11u632repro/cases/X/x03_d2_one/dut.sv? v11u632repro/cases/X/x07_d2_two_bitsel/dut.sv? v11u632repro/cases/X/x09_d2_three/dut.sv? v11u632repro/cases/Y/y02_d2_one_first/dut.sv? v11u632repro/cases/Y/y04_d1_first_concat_alone/dut.sv? v11u632repro/landing/f01_formal_two_params/dut.sv? v11u632repro/landing/f02_formal_ascending/dut.sv? v11u632repro/landing/f03_formal_signed/dut.sv? v11u632repro/landing/f04_formal_localparam/dut.sv? v11u632repro/landing/f05_formal_pkg_qualified/dut.sv? v11u632repro/landing/f06_formal_and_body_local/dut.sv? v11u632repro/landing/f07_formal_literal_range/dut.sv? v11u632repro/landing/f08_genfor_formal/dut.sv? v11u632repro/landing/g01_both_bounds_params/dut.sv? v11u632repro/landing/g02_bound_localparam_of_param/dut.sv? v11u632repro/landing/g03_bound_pkg_qualified/dut.sv? v11u632repro/landing/g04_bound_imported/dut.sv? v11u632repro/landing/g05_bound_literal/dut.sv? v11u632repro/landing/g06_child_override_in_gen/dut.sv? v11u632repro/landing/g07_bound_op_with_literal/dut.sv? v11u632repro/landing/g08_two_children_uniquified/dut.sv? v11u632repro/landing/g09_nested_gen_and_top/dut.sv? v11u632repro/landing/s01_literal_sized_in_concat/dut.sv? v11u632repro/landing/s02_literal_xdigit_in_concat/dut.sv? v11u632repro/landing/s03_string_in_concat/dut.sv? v11u632repro/landing/s04_output_concat_first/dut.sv? v11u632repro/landing/s05_param_child_override/dut.sv? v11u632repro/landing/s06_param_child_positional/dut.sv? v11u632repro/landing/s07_concat_of_params/dut.sv? v11u632repro/landing/s08_replication_first/dut.sv? v11u632repro/landing/s09_concat_with_pkgless_cast/dut.sv? v11u632repro/landing/s10_non_ansi_looking_two_concats/dut.sv? v11u632repro/landing/s11_instance_array/dut.sv? v11u632repro/landing/s12_udp_instance/dut.sv? v11u632repro/landing/s13_two_instances_one_named/dut.sv? v11u632repro/landing/x629_gen_outer/dut.sv? v11u632repro/landing/x629_gen_shadow/dut.sv?
 
 ### `genReadScopedPortStaysNet704`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: r11u704repro (verified by v11u704repro)
 - switches: R11U704_GENREADNET_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -24504,7 +24504,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): r11u568repro/cases/B/b01/dut.sv? r11u568repro/cases/B/b02/dut.sv? r11u568repro/cases/B/b03/dut.sv? r11u568repro/cases/B/b05/dut.sv? r11u568repro/cases/B/b06/dut.sv? r11u568repro/cases/B/b07/dut.sv? r11u568repro/cases/B/b08/dut.sv? r11u568repro/cases/B/b09/dut.sv? r11u568repro/cases/B/b10/dut.sv? r11u568repro/cases/B/b15/dut.sv? r11u568repro/cases/B/b16/dut.sv? r11u568repro/cases/R/r01/dut.sv? r11u568repro/cases/R/r02/dut.sv? r11u568repro/cases/R/r03/dut.sv?
 
 ### `ovBitsCallOfOwnInstance704v`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: - (verified by v11u704repro)
 - switches: R11U704_OFF R11V704_OVBITSARRNET_OFF R11V704_OVBITSIDXPAR_OFF R11V704_OVBITSINST_OFF R11V704_OVBITSSHAPE_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1) src/TypeEmit.cpp(2)
@@ -24512,7 +24512,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `ovBitsIndexParentLastOnly704v`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: - (verified by v11u704repro)
 - switches: R11U704_OFF R11V704_OVBITSARRNET_OFF R11V704_OVBITSIDXPAR_OFF R11V704_OVBITSINST_OFF R11V704_OVBITSSHAPE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -24520,7 +24520,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `ovBitsRootArrayNet704v`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: - (verified by v11u704repro)
 - switches: R11U704_OFF R11V704_OVBITSARRNET_OFF R11V704_OVBITSIDXPAR_OFF R11V704_OVBITSINST_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -24528,7 +24528,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `ovBitsRootSelectNamed704v`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: - (verified by v11u704repro)
 - switches: R11U704_OFF R11V704_OVBITSIDXPAR_OFF R11V704_OVBITSINST_OFF R11V704_OVBITSSHAPE_OFF
 - source: src/ParamEmit.cpp(2)
@@ -24536,7 +24536,7 @@ laws with cases in the gate: 3437.
 - cases in the evidence (tools/probe/): v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `ovBitsSelectMemberUnvalued704`
-- commits: none on this branch
+- commits: 3899ab843
 - pass: r11u704repro (verified by v11u704repro)
 - switches: R11U704_OFF R11U704_OVBITSSELMEM_OFF
 - source: src/ParamEmit.cpp(5) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(2)
