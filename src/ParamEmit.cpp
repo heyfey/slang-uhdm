@@ -28675,6 +28675,9 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // wide fold otherwise mints a BOGUS UINT:0 constant (int64
                 // overflow of a >64b decimal) — the gate removes it.
                 bool structWidePkg = false;
+                // § pkgElabEnumArrPatTagged730v (below): this package
+                // elaborated listing keeps the tagged tree by that law.
+                bool pkgElabTagged730v = false;
                 // § modDefReExportPat (see below): this module DEF import row
                 // is a clone of a re-exporting package's listing that kept the
                 // tagged_pattern tree, so the flat walk must not run on it.
@@ -29036,6 +29039,58 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         evalFuncWholeReads26(*ps.getParentScope(), ps)) {
                         structWidePkg = false;
                         structNoScopedRefPkg = false;
+                    }
+                    // § pkgElabEnumArrPatTagged730v (v11u730,
+                    // R11V730_PKGELABTAGGED_OFF) — the package's ELABORATED
+                    // listing of a struct parameter one of whose members is a
+                    // packed array of an enum set by a pattern keeps the
+                    // definition's tagged tree even when the parameter is read
+                    // as `pkg::NAME` or member-selected (golden v/Q q1, q2:
+                    // the tagged tree, the member operation sized; q2c, the
+                    // same member set by a literal: flat).  The scoped and
+                    // member-select rules above flattened it (the base folded
+                    // the member, elabEnumArrMemberPatKept730 then wrote its
+                    // kept pattern there: m02's surplus constants).  The
+                    // other pattern-valued members (a vector's rows q2v, a
+                    // nested struct q2n) show the same in golden and are not
+                    // this law's (residue, the base's flat form).
+                    if (structPat && inPackage && topView && !structWidePkg &&
+                        pe0 && lawOn(730, "R11U730_ELABENUMARRPAT_OFF") &&
+                        fixOn(730, "R11V730_PKGELABTAGGED_OFF")) {
+                        auto enumArrPat730v = [](const Type& ft, const Expression& v) {
+                            auto& sv = stripImplicitConv(v);
+                            if (sv.kind != ExpressionKind::StructuredAssignmentPattern &&
+                                sv.kind != ExpressionKind::SimpleAssignmentPattern)
+                                return false;
+                            const Type* t = &ft.getCanonicalType();
+                            if (t->kind != SymbolKind::PackedArrayType)
+                                return false;
+                            while (t->kind == SymbolKind::PackedArrayType)
+                                t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+                            return t->isEnum();
+                        };
+                        bool hit730v = false;
+                        if (pctS.kind == SymbolKind::PackedStructType) {
+                            auto& fs730v = pctS.as<PackedStructType>();
+                            if (pe0->kind == ExpressionKind::StructuredAssignmentPattern) {
+                                for (auto& ms : pe0->as<StructuredAssignmentPatternExpression>()
+                                                    .memberSetters)
+                                    if (ms.member && ms.member->kind == SymbolKind::Field &&
+                                        enumArrPat730v(ms.member->as<FieldSymbol>().getType(),
+                                                       *ms.expr))
+                                        hit730v = true;
+                            }
+                            // a positional struct pattern: not measured
+                            // (golden's elaborated listing there is another
+                            // form); the base's flat walk stands.
+                            (void)fs730v;
+                        }
+                        if (hit730v) {
+                            structWidePkg = true;
+                            structNoScopedRefPkg = true;
+                            pkgElabTagged730v = true;
+                            lawTrace(730, "§ pkgElabEnumArrPatTagged730v", std::string(ps.name));
+                        }
                     }
                     // § modDefImportPkgSelFlat60 (r11u60) — THE IMPORT-COPY
                     // FACE of § unpackedPkgPatFlat49 / § pkgScopeMemberSelect49.
@@ -29881,6 +29936,103 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     .memberSetters.empty() &&
                                 seN.as<StructuredAssignmentPatternExpression>()
                                         .defaultSetter != nullptr;
+                            // § elabEnumArrMemberPatKept730 (r11u730,
+                            // R11U730_ELABENUMARRPAT_OFF) — a member typed as
+                            // a packed array whose innermost element is an
+                            // ENUM keeps its pattern (positional or default
+                            // rows) as a nested op75 sized at the member
+                            // width, its default tagged_patterns kept, as the
+                            // vector default above (golden c3/g1, g2, g3, h1
+                            // against the base's UINT fold).
+                            bool enumArr730 = false;
+                            // § keptEnumArrDefaultOnly730v (v11u730,
+                            // R11V730_KEPTDEFONLY_OFF): a member set by one
+                            // `'{default: E}` (the vector default above
+                            // already keeps it) folds its enum name too
+                            // (golden v/Y y1 against the base's ref_obj).
+                            if ((!vecPat9 ||
+                                 fixOn(730, "R11V730_KEPTDEFONLY_OFF")) &&
+                                fct.kind == SymbolKind::PackedArrayType &&
+                                (seN.kind == ExpressionKind::
+                                                 StructuredAssignmentPattern ||
+                                 seN.kind == ExpressionKind::
+                                                 SimpleAssignmentPattern)) {
+                                const Type* el730 = &fct;
+                                while (el730->kind == SymbolKind::PackedArrayType)
+                                    el730 = &el730->as<PackedArrayType>()
+                                                 .elementType.getCanonicalType();
+                                // § keptEnumArrAbstain730v (v11u730): the
+                                // kept pattern abstains (the base's fold
+                                // stands) where golden writes another
+                                // form: in a PACKAGE listing's flat walk
+                                // (R11V730_KEPTPKGFLAT_OFF; golden keeps
+                                // the definition tree there, v/A2 a15);
+                                // an enum with no written base type
+                                // (R11V730_KEPTIMPLBASE_OFF; golden's
+                                // constants at another size, v/A a05); a
+                                // leaf that is not a bare enum name, a
+                                // cast or a parameter (R11V730_KEPTLEAF_OFF;
+                                // golden reduces it to UINT 64 / the
+                                // member's literal, v/A a07).
+                                bool abst730v = false;
+                                if (el730->isEnum()) {
+                                    if (inPackage &&
+                                        fixOn(730, "R11V730_KEPTPKGFLAT_OFF"))
+                                        abst730v = true;
+                                    auto* es730v = el730->getSyntax();
+                                    if (es730v &&
+                                        es730v->kind == syntax::SyntaxKind::EnumType &&
+                                        !es730v->as<syntax::EnumTypeSyntax>().baseType &&
+                                        fixOn(730, "R11V730_KEPTIMPLBASE_OFF"))
+                                        abst730v = true;
+                                    std::function<bool(const Expression&)> leaves730v =
+                                        [&](const Expression& x0) -> bool {
+                                        auto& x = stripImplicitConv(x0);
+                                        if (x.kind == ExpressionKind::NamedValue)
+                                            return x.as<NamedValueExpression>()
+                                                       .symbol.kind ==
+                                                   SymbolKind::EnumValue;
+                                        if (x.kind ==
+                                            ExpressionKind::SimpleAssignmentPattern) {
+                                            for (auto* e : x.as<SimpleAssignmentPatternExpression>()
+                                                               .elements())
+                                                if (!leaves730v(*e))
+                                                    return false;
+                                            return true;
+                                        }
+                                        if (x.kind ==
+                                            ExpressionKind::StructuredAssignmentPattern) {
+                                            auto& sx = x.as<StructuredAssignmentPatternExpression>();
+                                            // index keys: not measured
+                                            if (!sx.memberSetters.empty() ||
+                                                !sx.typeSetters.empty() ||
+                                                !sx.indexSetters.empty())
+                                                return false;
+                                            // a nested pattern default is bound
+                                            // against no type: read the
+                                            // expanded elements
+                                            for (auto* e : sx.elements())
+                                                if (!leaves730v(*e))
+                                                    return false;
+                                            return true;
+                                        }
+                                        return false;
+                                    };
+                                    if (!leaves730v(seN) &&
+                                        fixOn(730, "R11V730_KEPTLEAF_OFF"))
+                                        abst730v = true;
+                                    if (abst730v)
+                                        lawTrace(730, "§ keptEnumArrAbstain730v",
+                                                 std::string(fld.name));
+                                }
+                                if (el730->isEnum() && !abst730v &&
+                                    lawOn(730, "R11U730_ELABENUMARRPAT_OFF")) {
+                                    vecPat9 = true;
+                                    enumArr730 = true;
+                                    lawTrace(730, "§ elabEnumArrMemberPatKept730",
+                                             std::string(fld.name));
+                                }
+                            }
                             if ((seN.kind ==
                                      ExpressionKind::StructuredAssignmentPattern ||
                                  seN.kind ==
@@ -29904,7 +30056,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 // recurses adjustOpSize into a member op.
                                 bool savedPatK = inAssignPattern;
                                 inAssignPattern = true;
+                                const bool savedEA730 = elabEnumArrPat730();
+                                elabEnumArrPat730() = enumArr730;
                                 auto* ne = emitExpr(seN, op2, prefix, netMap);
+                                elabEnumArrPat730() = savedEA730;
                                 inAssignPattern = savedPatK;
                                 pkgEnumSubstPat = savedPES;
                                 reemitting = savedRe;
@@ -29916,7 +30071,22 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     // instance-scoped fullname (Surelog,
                                     // iface_wholestruct_param). A plain DEFAULT
                                     // fold leaves both bare (iface_cfg_mem).
-                                    if (vecPat9 &&
+                                    // § keptMemberSizeBail730v (v11u730,
+                                    // R11V730_KEPTSIZEBAIL_OFF) — a kept
+                                    // enum-array member AFTER the first
+                                    // pattern-valued member is never
+                                    // resized (expandPatternAssignment's
+                                    // bail, nestBailK above): golden's op
+                                    // carries no size there (v/W w2 `C`
+                                    // then `D`, against w1 `D` alone).
+                                    const bool bail730v =
+                                        enumArr730 && nestBailK >= 0 &&
+                                        fiK9 > nestBailK &&
+                                        fixOn(730, "R11V730_KEPTSIZEBAIL_OFF");
+                                    if (bail730v)
+                                        lawTrace(730, "§ keptMemberSizeBail730v",
+                                                 std::string(fld.name));
+                                    if (vecPat9 && !bail730v &&
                                         ne->UhdmType() == UHDM::uhdmoperation)
                                         ((UHDM::operation*)ne)
                                             ->VpiSize((int32_t)fld.getType()
@@ -33661,6 +33831,17 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     lawOn(236, "R11U236_PKGDEFSHARE_OFF");
                 pkgDefPatShareScope236() = &body;
                 pkgDefListing586() = inPackage && !topView && !isImported;
+                // § pkgElabScopedFoldAbstain730v (LawState.h)
+                pkgElabScopedNonStruct730v() =
+                    inPackage && topView && !isImported &&
+                    !ps.getType().getCanonicalType().isStruct() &&
+                    ps.getParentScope() &&
+                    hasScopedPkgRef(ps.getParentScope()->asSymbol().name, ps.name) &&
+                    fixOn(730, "R11V730_PKGELABSCOPED_OFF");
+                // § pkgElabEnumArrPatTagged730v (LawState.h)
+                pkgElabTaggedStruct730v() =
+                    pkgElabTagged730v ? (const void*)&ps.getType().getCanonicalType()
+                                      : nullptr;
                 // § pkgTopWidePatReplTsName210: the elaborated package
                 // listing of a wide struct-pattern parameter.
                 // Only a parameter some other scope reads by its qualified
@@ -35078,6 +35259,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 pkgDefPatShare236() = false;
                 pkgDefPatShareScope236() = nullptr;
                 pkgDefListing586() = false;
+                pkgElabScopedNonStruct730v() = false;
+                pkgElabTaggedStruct730v() = nullptr;
                 pkgTopWidePat210().clear();
                 pkgPatNoExpand34 = false;
                 paramInitDef = false;
@@ -60107,6 +60290,72 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             if (!topView)
                 continue;
             auto& pat = ct.as<PackedArrayType>();
+            // § pkgEnumArrayTdMultiDim730 (r11u730,
+            // R11U730_ENUMARRMULTIDIM_OFF) — an enum array typedef written
+            // with SEVERAL packed dimensions on the bare element name
+            // (`typedef e_t [0:4][0:1] f_t;`) is one packed_array_typespec
+            // carrying every dimension in source order, its alias twin the
+            // same, and both Elem references bind the enum (Surelog's
+            // compileTypespec pushes one range per paPacked_dimension of the
+            // one named type, CompileType.cpp:2303-2313).  The arm below
+            // wrote the first dimension alone and no Elem at all.  Each
+            // further dimension is written with literal bounds only; a bound
+            // that is an expression abstains (the first dimension's reduce,
+            // pkgAggArrBoundReduce658, was measured on one dimension; golden
+            // g/mb3).  A struct element (g/mb4) is not this law's: the arm
+            // is the enum one of pkgEnumArrayTdAgg646.
+            std::vector<const PackedArrayType*> dims730;
+            const Type* inner730 = nullptr;
+            if (enumArr646 && lawOn(730, "R11U730_ENUMARRMULTIDIM_OFF")) {
+                const Type* t730 = &pat.elementType;
+                while (t730->kind == SymbolKind::PackedArrayType) {
+                    dims730.push_back(&t730->as<PackedArrayType>());
+                    t730 = &dims730.back()->elementType;
+                }
+                auto db730 = namedTypeDimBounds(typeSyn);
+                bool lit730 = db730.size() == dims730.size() + 1;
+                for (size_t k730 = 1; lit730 && k730 < db730.size(); k730++)
+                    for (auto* b730 : {db730[k730].first, db730[k730].second})
+                        if (!b730 || b730->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                            lit730 = false;
+                if (!dims730.empty() && lit730 && t730->kind == SymbolKind::TypeAlias) {
+                    inner730 = t730;
+                    lawTrace(730, "§ pkgEnumArrayTdMultiDim730",
+                             std::string(ta.name) + " dims=" +
+                                 std::to_string(dims730.size() + 1));
+                }
+                else
+                    dims730.clear();
+            }
+            // One range per further dimension, located at its bracket group.
+            auto more730 = [&](UHDM::any* own, UHDM::VectorOfrange* rv730,
+                               const std::vector<DimSpan>& sp730) {
+                for (size_t k730 = 0; k730 < dims730.size(); k730++) {
+                    auto* r730 = s.MakeRange();
+                    r730->VpiParent(own);
+                    const DimSpan* ds730 =
+                        k730 + 1 < sp730.size() ? &sp730[k730 + 1] : nullptr;
+                    if (ds730)
+                        setLoc(r730, ds730->range);
+                    auto mk730 = [&](int64_t v, const SourceRange* lc) {
+                        auto* c = s.MakeConstant();
+                        std::string d = std::to_string(v);
+                        c->VpiDecompile(d);
+                        c->VpiSize(64);
+                        c->VpiValue("UINT:" + d);
+                        c->VpiConstType(vpiUIntConst);
+                        c->VpiParent(r730);
+                        if (lc)
+                            setLoc(c, *lc);
+                        return c;
+                    };
+                    r730->Left_expr(mk730(dims730[k730]->range.left,
+                                          ds730 ? &ds730->left : nullptr));
+                    r730->Right_expr(mk730(dims730[k730]->range.right,
+                                           ds730 ? &ds730->right : nullptr));
+                    rv730->push_back(r730);
+                }
+            };
             std::string dblName = prefix + prefix + std::string(ta.name);
             auto* outer = s.MakePacked_array_typespec();
             outer->VpiParent(up);
@@ -60234,6 +60483,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 clr9->Right_expr(cr658);
                 auto* clrv9 = s.MakeRangeVec();
                 clrv9->push_back(clr9);
+                more730(cl, clrv9, clSp9);  // § pkgEnumArrayTdMultiDim730
                 cl->Ranges(clrv9);
             }
             auto* art = s.MakeRef_typespec();
@@ -60300,10 +60550,11 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 r->Right_expr(or658);
             }
             rvec->push_back(r);
+            more730(outer, rvec, oSp124);  // § pkgEnumArrayTdMultiDim730
             outer->Ranges(rvec);
             // Element ref -> the shared element typedef ts (by alias Type, or
             // canonical match).
-            const Type* elAl = &pat.elementType;
+            const Type* elAl = inner730 ? inner730 : &pat.elementType;
             UHDM::typespec* ets2 = nullptr;
             if (auto tit = typedefTs.find(elAl); tit != typedefTs.end())
                 ets2 = tit->second;

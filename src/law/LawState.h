@@ -3220,4 +3220,33 @@ inline std::map<std::pair<const void*, std::string>, UHDM::constant*>& multiSelS
     return v;
 }
 
+// ---------------------------------------------------------------- pass 730
+// § elabEnumArrMemberPatKept730 (r11u730, R11U730_ELABENUMARRPAT_OFF): set
+// while the elaborated flat walk of a struct parameter emits the kept pattern
+// of a packed-array-of-enum member; the enum names inside it are the enum
+// members' literal constants (positional parented at the operation, default
+// at the tagged_pattern), in a module's own parameter as in a copy.
+inline bool& elabEnumArrPat730() {
+    static bool v = false;
+    return v;
+}
+// § pkgElabScopedFoldAbstain730v (v11u730, R11V730_PKGELABSCOPED_OFF): set
+// while the package's ELABORATED listing emits a parameter of a non-struct
+// type that some scope reads as `pkg::NAME` (golden folds that listing's
+// value to one constant; the base keeps an operation there): the enum fold
+// of pkgPosPatOperandReduce730 / pkgDefaultEnumReduce730 abstains in it.
+inline bool& pkgElabScopedNonStruct730v() {
+    static bool v = false;
+    return v;
+}
+// § pkgElabEnumArrPatTagged730v (v11u730, R11V730_PKGELABTAGGED_OFF): the
+// canonical struct type of the package parameter whose ELABORATED listing
+// keeps the tagged tree by that law (null otherwise): golden's reduce there
+// parents each member value constant at the outer operation and sizes the
+// member's pattern operation at the member width (v/A2 a13u CFG2).
+inline const void*& pkgElabTaggedStruct730v() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

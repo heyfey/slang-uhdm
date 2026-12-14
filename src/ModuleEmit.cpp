@@ -64574,6 +64574,38 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             topView && ((noParamSubst && exprValueUnavailable(ae.right())) ||
                         exprPatNoFold(ae.right()) ||
                         exprElabParamUnreduced(ae.right()));
+        // § elabEnumArrMemberPatKept730 (r11u730, R11U730_ELABENUMARRPAT_OFF)
+        // — a whole read of a struct parameter's member whose elaborated
+        // value golden keeps as a pattern (a packed array of an enum set by a
+        // pattern) has no value to fold with: the elaborated cont_assign is
+        // the definition's (golden c3/g1, g2, h1, h6 cell `assign o = P.U`).
+        // Under --elabuhdm golden folds the read of a PACKAGE parameter (an
+        // unlocated BIN constant, c3/g3, h1, l9 in the second mode) and keeps
+        // the module's own (c3/g1, h5): the package read abstains there.
+        const bool pkgRead730 = [&] {
+            const Expression* x = &stripImplicitConv(ae.right());
+            while (x->kind == ExpressionKind::MemberAccess)
+                x = &stripImplicitConv(x->as<MemberAccessExpression>().value());
+            if (x->kind != ExpressionKind::NamedValue)
+                return false;
+            auto* sc = x->as<NamedValueExpression>().symbol.getParentScope();
+            return sc && sc->asSymbol().kind == SymbolKind::Package;
+        }();
+        if (topView && structParamSetter && spsMemberTy55 && !elabReadNoValue9 &&
+            !(elabUhdmView121 && pkgRead730)) {
+            auto& sk730 = stripImplicitConv(*structParamSetter).kind;
+            const Type* el730 = &spsMemberTy55->getCanonicalType();
+            const bool arr730 = el730->kind == SymbolKind::PackedArrayType;
+            while (el730->kind == SymbolKind::PackedArrayType)
+                el730 = &el730->as<PackedArrayType>().elementType.getCanonicalType();
+            if (arr730 && el730->isEnum() &&
+                (sk730 == ExpressionKind::SimpleAssignmentPattern ||
+                 sk730 == ExpressionKind::StructuredAssignmentPattern) &&
+                lawOn(730, "R11U730_ELABENUMARRPAT_OFF")) {
+                elabReadNoValue9 = true;
+                lawTrace(730, "§ elabEnumArrMemberPatKept730 ca", prefix);
+            }
+        }
         if (elabReadNoValue9) {
             ovParamRhs = nullptr;
             typedParamRhs = nullptr;

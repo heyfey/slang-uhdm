@@ -2600,6 +2600,219 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
 // The alias of such a copy (one binder only) whose stored name is a member
 // chain name for this member takes the member ref's final name and its
 // separator.  Switch R11U458_MEMBALIASNAME_OFF.
+// § structCopyEnumArrMemberDeep730 (r11u730, R11U730_STRUCTCOPYDEEP_OFF) —
+// a COPY of a struct typedef (a struct_typespec hung at a reference or a
+// parameter, not a listing) whose member binds a package's packed-array-of-
+// enum typedef listing binds, in golden, its own deep copy of that typedef
+// under the member's reference (clone_tree's uniquifying ref_typespec copy):
+// the typedef copy keeps the BARE name (`f_t`), its alias reference binds a
+// nameless copy of the twin, and the element reference of each binds its own
+// copy of the enum, whose base reference binds its own copy of the base
+// vector.  The element and alias references are named `<member ref>.<f_t>`,
+// the enum's base reference `<member ref>.<f_t>.<enum>`.  Golden: per struct
+// copy two packed-array, two enum and two vector copies (cells c3 g2, h1,
+// l3, l4: 4, 4, 6, 8 struct copies with 9, 9, 13, 17 packed arrays).  Ours
+// bound the shared package listing (uhdm-cmp's first divergence of
+// default_pattern_enum_elem_rows).
+static UHDM::typespec* deepCopyLogic730(UHDM::Serializer& s, const UHDM::typespec* src,
+                                         UHDM::any* parent) {
+    UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+    auto* cp = (UHDM::typespec*)UHDM::clone_tree(src, &ctx);
+    if (!cp || cp == src)
+        return nullptr;
+    cp->VpiParent(parent);
+    return cp;
+}
+static void cpLoc730(UHDM::BaseClass* d, const UHDM::BaseClass* s0) {
+    d->VpiFile(s0->VpiFile());
+    d->VpiLineNo(s0->VpiLineNo());
+    d->VpiColumnNo(s0->VpiColumnNo());
+    d->VpiEndLineNo(s0->VpiEndLineNo());
+    d->VpiEndColumnNo(s0->VpiEndColumnNo());
+}
+static UHDM::enum_typespec* deepCopyEnum730(UHDM::Serializer& s, const UHDM::enum_typespec* src,
+                                            UHDM::any* parent, const std::string& refName) {
+    auto* e = s.MakeEnum_typespec();
+    e->VpiParent(parent);
+    e->VpiName(src->VpiName());
+    e->Instance(const_cast<UHDM::instance*>(src->Instance()));
+    cpLoc730(e, src);
+    if (auto* cs = src->Enum_consts()) {
+        auto* v = s.MakeEnum_constVec();
+        for (auto* c : *cs) {
+            auto* n = s.MakeEnum_const();
+            n->VpiParent(e);
+            n->VpiName(c->VpiName());
+            n->VpiValue(c->VpiValue());
+            n->VpiDecompile(c->VpiDecompile());
+            n->VpiSize(c->VpiSize());
+            cpLoc730(n, c);
+            v->push_back(n);
+        }
+        e->Enum_consts(v);
+    }
+    if (auto* br = src->Base_typespec(); br && br->Actual_typespec()) {
+        auto* nr = s.MakeRef_typespec();
+        nr->VpiParent(e);
+        nr->VpiFullName(refName + "." + std::string(src->VpiName()));
+        nr->Actual_typespec(deepCopyLogic730(s, br->Actual_typespec(), nr));
+        e->Base_typespec(nr);
+    }
+    return e;
+}
+static UHDM::packed_array_typespec* deepCopyPa730(UHDM::Serializer& s,
+                                                 const UHDM::packed_array_typespec* src,
+                                                 UHDM::any* parent, const std::string& refName,
+                                                 bool named) {
+    auto* p = s.MakePacked_array_typespec();
+    p->VpiParent(parent);
+    if (named) {
+        std::string n(src->VpiName());
+        auto q = n.rfind("::");
+        p->VpiName(q == std::string::npos ? n : n.substr(q + 2));
+    }
+    p->Instance(const_cast<UHDM::instance*>(src->Instance()));
+    cpLoc730(p, src);
+    if (auto* rs = src->Ranges()) {
+        UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+        auto* v = s.MakeRangeVec();
+        for (auto* r : *rs) {
+            auto* nr = (UHDM::range*)UHDM::clone_tree(r, &ctx);
+            nr->VpiParent(p);
+            v->push_back(nr);
+        }
+        p->Ranges(v);
+    }
+    if (auto* er = src->Elem_typespec(); er && er->Actual_typespec() &&
+                                         er->Actual_typespec()->UhdmType() ==
+                                             UHDM::uhdmenum_typespec) {
+        auto* nr = s.MakeRef_typespec();
+        nr->VpiParent(p);
+        nr->VpiFullName(refName);
+        nr->Actual_typespec(deepCopyEnum730(
+            s, (const UHDM::enum_typespec*)er->Actual_typespec(), nr, refName));
+        p->Elem_typespec(nr);
+    }
+    if (named)
+        if (auto* ar = src->Typedef_alias(); ar && ar->Actual_typespec() &&
+                                             ar->Actual_typespec()->UhdmType() ==
+                                                 UHDM::uhdmpacked_array_typespec) {
+            auto* nr = s.MakeRef_typespec();
+            nr->VpiParent(p);
+            nr->VpiFullName(refName);
+            nr->Actual_typespec(deepCopyPa730(
+                s, (const UHDM::packed_array_typespec*)ar->Actual_typespec(), nr, refName,
+                false));
+            p->Typedef_alias(nr);
+        }
+    return p;
+}
+static void elabScopes730(const UHDM::any* o, std::set<const UHDM::any*>& out) {
+    if (!o || !out.insert(o).second)
+        return;
+    if (o->UhdmType() == UHDM::uhdmmodule_inst) {
+        auto* m = (const UHDM::module_inst*)o;
+        if (m->Modules())
+            for (auto* c : *m->Modules())
+                elabScopes730(c, out);
+        if (m->Gen_scope_arrays())
+            for (auto* g : *m->Gen_scope_arrays())
+                elabScopes730(g, out);
+    }
+    else if (o->UhdmType() == UHDM::uhdmgen_scope_array) {
+        auto* ga = (const UHDM::gen_scope_array*)o;
+        if (ga->Gen_scopes())
+            for (auto* g : *ga->Gen_scopes())
+                elabScopes730(g, out);
+    }
+    else if (o->UhdmType() == UHDM::uhdmgen_scope) {
+        auto* g = (const UHDM::gen_scope*)o;
+        if (g->Modules())
+            for (auto* c : *g->Modules())
+                elabScopes730(c, out);
+        if (g->Gen_scope_arrays())
+            for (auto* c : *g->Gen_scope_arrays())
+                elabScopes730(c, out);
+    }
+}
+static void structCopyEnumArrMemberDeep730(UHDM::Serializer& s) {
+    if (!lawOn(730, "R11U730_STRUCTCOPYDEEP_OFF"))
+        return;
+    // A struct copy read by a scope's OWN parameter (not an import copy)
+    // takes the typedef copy under its QUALIFIED name (`pack::f_t`), its
+    // references named `<member ref>.pack::f_t` (golden t/t1 the definition
+    // view; c3 h5, g1 and default_pattern_enum_elem_rows, where golden's
+    // elaborated parameter reaches that chain).  The elaborated scopes are
+    // collected for the trace only.
+    std::set<const UHDM::any*> elab730;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (const UHDM::any*)kv.first;
+        if (o && o->UhdmType() == UHDM::uhdmdesign) {
+            auto* d = (const UHDM::design*)o;
+            if (d->TopModules())
+                for (auto* m : *d->TopModules())
+                    elabScopes730(m, elab730);
+        }
+    }
+    std::vector<std::pair<UHDM::typespec_member*, bool>> todo;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (UHDM::any*)kv.first;
+        if (!o || o->UhdmType() != UHDM::uhdmstruct_typespec)
+            continue;
+        auto* st = (UHDM::struct_typespec*)o;
+        auto* p = st->VpiParent();
+        if (!p || (p->UhdmType() != UHDM::uhdmref_typespec &&
+                   p->UhdmType() != UHDM::uhdmparameter) ||
+            !st->Members())
+            continue;
+        bool qual730 = false;
+        {
+            const UHDM::any* own = p->UhdmType() == UHDM::uhdmref_typespec
+                                       ? p->VpiParent()
+                                       : p;
+            if (own && own->UhdmType() == UHDM::uhdmparameter &&
+                ((const UHDM::parameter*)own)->VpiImported().empty()) {
+                qual730 = true;
+                lawTrace(730, "§ structCopyEnumArrMemberDeep730 own",
+                         std::string(own->VpiName()) +
+                             (elab730.count(own->VpiParent()) ? " elab" : " def"));
+            }
+        }
+        for (auto* tm : *st->Members()) {
+            auto* rt = tm ? tm->Typespec() : nullptr;
+            auto* a = rt ? rt->Actual_typespec() : nullptr;
+            if (!a || a->UhdmType() != UHDM::uhdmpacked_array_typespec)
+                continue;
+            auto* ap = a->VpiParent();
+            auto* pa = (const UHDM::packed_array_typespec*)a;
+            // A listing (the package's, or the importing scope's after the
+            // import write), never a copy already hung at a reference.
+            if (!ap || ap->UhdmType() == UHDM::uhdmref_typespec ||
+                !a->Instance() || a->Instance()->UhdmType() != UHDM::uhdmpackage ||
+                !pa->Elem_typespec() ||
+                !pa->Elem_typespec()->Actual_typespec() ||
+                pa->Elem_typespec()->Actual_typespec()->UhdmType() !=
+                    UHDM::uhdmenum_typespec ||
+                !pa->Typedef_alias())
+                continue;
+            todo.push_back({tm, qual730});
+        }
+    }
+    for (auto& [tm, qual] : todo) {
+        auto* rt = tm->Typespec();
+        auto* src = (const UHDM::packed_array_typespec*)rt->Actual_typespec();
+        std::string bare(src->VpiName());
+        if (auto q = bare.rfind("::"); q != std::string::npos && !qual)
+            bare = bare.substr(q + 2);
+        const std::string refName = std::string(rt->VpiFullName()) + "." + bare;
+        auto* cp = deepCopyPa730(s, src, rt, refName, true);
+        if (qual)
+            cp->VpiName(bare);
+        rt->Actual_typespec(cp);
+        lawTrace(730, "§ structCopyEnumArrMemberDeep730", refName);
+    }
+}
+
 static void aggCopyNames458(UHDM::Serializer& s) {
     const bool lawB = lawOn(458, "R11U458_SUBRCOPYNAME_OFF");
     const bool lawA = lawOn(458, "R11U458_MEMBALIASNAME_OFF");
@@ -36903,6 +37116,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         // § subrAggCopyNamesByChain458 / § memberAliasFollowsMemberName458
         // (r11u458) — design-final (law and decode at the function).
         aggCopyNames458(s);
+        structCopyEnumArrMemberDeep730(s);
         // § clsScopedRangeKept474 (TypeEmit, its NAME half) — design-final.
         clsScopedRangeNames474();
         // § enumBaseInstFollowsEnum462 (r11u462, uvm_use_models_pipelined_

@@ -68689,7 +68689,83 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             bool run544 = true;
             bool wide544 = false;  // R11V544_WIDEOP_OFF
             for (auto el : ap.elements()) {
-                if (auto* e = emitExpr(*el, op, prefix, netMap)) {
+                // § pkgPosPatOperandReduce730 (r11u730,
+                // R11U730_PKGPOSPAT_OFF) — a POSITIONAL operand of a pattern
+                // in a PACKAGE parameter's initializer that is a bare name of
+                // an enum constant or of a parameter of the same package is
+                // the reduced value, as a keyed member value already is:
+                // Surelog compiles every operand of a package's pattern with
+                // Reduce::Yes (CompileExpression.cpp:4751-4755, :4797-4800),
+                // so an enum constant becomes an unparented constant in the
+                // enum member's own literal form (both package listings; in
+                // an importing module's copy it is parented at the
+                // operation) and a parameter the clone of its value, parented
+                // at the parameter's param_assign (the keyed member's
+                // pkgPatParamRefCloneRhs568 road; the definition listing
+                // only: the elaborated listing sizes the clone by the
+                // parameter's type, not modelled, and abstains; a parameter
+                // of an enum type abstains too: golden writes the enum
+                // member's literal form there, c1/b8).  A pattern of an
+                // unpacked array type abstains (golden g/pa9, g/da8: another
+                // shape).  A module's
+                // own pattern keeps the reference (golden g/pa2).  An enum
+                // with no written base type abstains (golden folds it at size
+                // 64, g/pc1).
+                UHDM::any* pre730 = nullptr;
+                const bool savedPV730 = inPatternValue;
+                // elabEnumArrMemberPatKept730: the same fold inside the kept
+                // pattern of a packed-array-of-enum member in an elaborated
+                // listing (a module's own parameter too).
+                if (!reemitting &&
+                    !ap.type->getCanonicalType().isUnpackedArray() &&
+                    (elabEnumArrPat730() ||
+                     ((paramInitPkg || importedParamClone) &&
+                      // § pkgElabScopedFoldAbstain730v (LawState.h)
+                      !pkgElabScopedNonStruct730v() &&
+                      lawOn(730, "R11U730_PKGPOSPAT_OFF")))) {
+                    auto& ev730 = stripImplicitConv(*el);
+                    if (ev730.kind == ExpressionKind::NamedValue) {
+                        auto& sy730 = ev730.as<NamedValueExpression>().symbol;
+                        if (sy730.kind == SymbolKind::EnumValue &&
+                            !enumBaseIsImplicit(sy730)) {
+                            if (auto* ec730 = enumMemberSubstConst(sy730)) {
+                                setLoc(ec730, el->sourceRange);
+                                pre730 = ec730;
+                                lawTrace(730, "§ pkgPosPatOperandReduce730",
+                                         "enum " + std::string(sy730.name));
+                            }
+                        }
+                        else if (sy730.kind == SymbolKind::Parameter &&
+                                 paramInitPkg && pkgDefListing586() &&
+                                 !sy730.as<ParameterSymbol>()
+                                      .getType()
+                                      .getCanonicalType()
+                                      .isEnum()) {
+                            inPatternValue = true;
+                            lawTrace(730, "§ pkgPosPatOperandReduce730",
+                                     "param " + std::string(sy730.name));
+                        }
+                    }
+                }
+                UHDM::any* e730 =
+                    pre730 ? pre730 : emitExpr(*el, op, prefix, netMap);
+                // The parameter's clone keeps the parent its source has (the
+                // referenced parameter's param_assign) through the operand
+                // stamps below, as golden's clone_tree copy does.
+                const UHDM::BaseClass* par730 = nullptr;
+                if (inPatternValue && !savedPV730 && e730 &&
+                    e730->UhdmType() == UHDM::uhdmconstant &&
+                    ((UHDM::constant*)e730)->VpiParent() &&
+                    ((UHDM::constant*)e730)->VpiParent()->UhdmType() ==
+                        UHDM::uhdmparam_assign)
+                    par730 = ((UHDM::constant*)e730)->VpiParent();
+                // An importing module's copy of the pattern parents the
+                // enum's constant at the operation (golden h1 def listing).
+                if (pre730 && ((importedParamClone && !paramInitPkg) ||
+                               elabEnumArrPat730()))
+                    par730 = op;
+                inPatternValue = savedPV730;
+                if (auto* e = e730) {
                     // Re-emitted OUTERMOST patterns size their FIRST operand;
                     // NESTED patterns ('{'{0,..},..}) keep every element 64.
                     if (reemitting) {
@@ -68912,6 +68988,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                     if (!patOpReduces544(*el) || wide544) run544 = false;  // § patOpSizeRun544
+                    if (par730)
+                        ((UHDM::constant*)e)->VpiParent(
+                            (UHDM::BaseClass*)par730);
                     operands->push_back(e);
                 }
             }
@@ -71715,6 +71794,49 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ((UHDM::constant*)e)->VpiParent(tp);
                         lawTrace(694, "§ topPatValueParent694", "mod " + prefix);
                     }
+                    // § impCloneMemberPatParent730: the import copy's
+                    // definition listing parents a member value kept as a
+                    // pattern operation at the tagged_pattern, as it does a
+                    // constant (above); the package's own listing and the
+                    // elaborated views keep the operation (golden c3 g2, h1,
+                    // l1).  Residue: a module parameter's default that names
+                    // a package parameter (l/l5 `P = pack::D`) is not this
+                    // arm's copy; its operation stays at the outer operation.
+                    if (paramInitDef && importedParamClone && !paramInitPkg &&
+                        e->UhdmType() == UHDM::uhdmoperation &&
+                        // a pattern only: a concatenation stays at the
+                        // operation (golden k1 `addr: {A, B}`)
+                        ((UHDM::operation*)e)->VpiOpType() == vpiAssignmentPatternOp &&
+                        ((UHDM::operation*)e)->VpiParent() == op &&
+                        lawOn(730, "R11U730_IMPCLONEOPPARENT_OFF")) {
+                        ((UHDM::operation*)e)->VpiParent(tp);
+                        lawTrace(730, "§ impCloneMemberPatParent730", prefix);
+                    }
+                    // § pkgElabEnumArrPatTagged730v (ParamEmit.cpp): the
+                    // package's elaborated listing it keeps tagged parents a
+                    // member value constant at the outer operation and sizes
+                    // a member's pattern operation at the member width, as
+                    // golden's in-place reduce does (v/A2 a13u CFG2 against
+                    // the definition listing).  The parameter's own struct
+                    // members only (a nested struct's setters are not).
+                    if (paramInitPkg && pkgElabTaggedStruct730v() &&
+                        setter.member && setter.member->kind == SymbolKind::Field &&
+                        setter.member->getParentScope() &&
+                        (const void*)&setter.member->getParentScope()->asSymbol() ==
+                            pkgElabTaggedStruct730v()) {
+                        if (e->UhdmType() == UHDM::uhdmconstant &&
+                            !((UHDM::constant*)e)->VpiParent())
+                            ((UHDM::constant*)e)->VpiParent(op);
+                        else if (e->UhdmType() == UHDM::uhdmoperation &&
+                                 ((UHDM::operation*)e)->VpiOpType() ==
+                                     vpiAssignmentPatternOp)
+                            ((UHDM::operation*)e)->VpiSize((int32_t)setter.member
+                                                               ->as<FieldSymbol>()
+                                                               .getType()
+                                                               .getBitWidth());
+                        lawTrace(730, "§ pkgElabEnumArrPatTagged730v",
+                                 std::string(setter.member->name));
+                    }
                     tp->Pattern((UHDM::expr*)e);
                 }
                 suppressConstParent = savedS2;
@@ -71985,6 +72107,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     UHDM::any* subst523 = pkgPatParamSubst523(*ap.defaultSetter, prefix, netMap);
                     if (!subst523)
                         subst523 = ownPatParamSubst545(*ap.defaultSetter);
+                    // § pkgDefaultEnumReduce730 (r11u730,
+                    // R11U730_PKGDEFENUM_OFF) — the `default:` value of a
+                    // pattern in a PACKAGE parameter's initializer (both
+                    // package listings, and an importing module's copy of
+                    // it) that is a bare enum constant is the enum member's
+                    // own literal form, as a keyed member value already is
+                    // (pkgEnumFold6): Surelog's tagged arm reduces the value
+                    // through getValue (CompileExpression.cpp:4885-4893)
+                    // whatever the key.  A module's own pattern keeps the
+                    // reference.
+                    bool enum730 = false;
+                    if (!subst523 &&
+                        !ap.type->getCanonicalType().isUnpackedArray() &&
+                        (elabEnumArrPat730() ||
+                         ((paramInitPkg || importedParamClone || pkgEnumSubstPat) &&
+                          // § pkgElabScopedFoldAbstain730v (LawState.h)
+                          !pkgElabScopedNonStruct730v() &&
+                          lawOn(730, "R11U730_PKGDEFENUM_OFF")))) {
+                        auto& dv730 = stripImplicitConv(*ap.defaultSetter);
+                        if (dv730.kind == ExpressionKind::NamedValue &&
+                            !enumBaseIsImplicit(
+                                dv730.as<NamedValueExpression>().symbol))
+                            if (auto* dc730 = enumMemberSubstConst(
+                                    dv730.as<NamedValueExpression>().symbol)) {
+                                setLoc(dc730, ap.defaultSetter->sourceRange);
+                                subst523 = dc730;
+                                enum730 = true;
+                                lawTrace(730, "§ pkgDefaultEnumReduce730", prefix);
+                            }
+                    }
                     if (auto* e = subst523 ? subst523
                                            : emitExpr(*ap.defaultSetter, op, prefix, netMap)) {
                         if (dvSyn147)
@@ -71995,7 +72147,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 });
                         // PKG def pattern constants size at INT width
                         // (Surelog).
-                        if (!paramInitDef && prefix.size() >= 2 &&
+                        if (enum730) {
+                        }
+                        else if (!paramInitDef && prefix.size() >= 2 &&
                             prefix.compare(prefix.size() - 2, 2, "::") == 0 &&
                             ((UHDM::any*)e)->UhdmType() == UHDM::uhdmconstant)
                             ((UHDM::constant*)e)->VpiSize(32);
@@ -72065,6 +72219,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             ((UHDM::constant*)e)->VpiParent(tp);
                             lawTrace(694, "§ topPatValueParent694", "moddef " + prefix);
                         }
+                        // pkgDefaultEnumReduce730: an importing module's
+                        // copies (definition and elaborated) parent the enum
+                        // member's constant at the tagged_pattern, as every
+                        // copied member value (golden g/da1, g/da10).
+                        if (enum730 && !paramInitPkg &&
+                            !((UHDM::constant*)e)->VpiParent())
+                            ((UHDM::constant*)e)->VpiParent(tp);
                         tp->Pattern((UHDM::expr*)e);
                     }
                     suppressConstParent = sup0;
@@ -72092,6 +72253,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     rt->VpiFullName(tsPfx9);
                     rt->VpiParent(tp);
                     rt->Actual_typespec(sts);
+                    // § elabEnumArrTagTsParent730: the elaborated walk's kept
+                    // member pattern is golden's clone, whose tag typespec
+                    // hangs at the reference (golden c3 g1: the elaborated
+                    // copies' `default` string_typespecs under
+                    // ref_typespec(work@dut)).
+                    if (elabEnumArrPat730() &&
+                        lawOn(730, "R11U730_ELABTAGTSPARENT_OFF"))
+                        sts->VpiParent(rt);
                     tp->Typespec(rt);
                     operands->push_back(tp);
                 }

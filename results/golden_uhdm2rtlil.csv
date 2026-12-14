@@ -553,8 +553,8 @@ DeclarationInFor,default,CMP_EQUAL,,,equal
 DeclarationInFor,testflags,CMP_EQUAL,,,equal
 def_ctx_struct_param,default,CMP_EQUAL,,,equal
 def_ctx_struct_param,testflags,CMP_EQUAL,,,equal
-default_pattern_enum_elem_rows,default,CMP_NOTEQUAL,decompile:,,
-default_pattern_enum_elem_rows,testflags,CMP_NOTEQUAL,decompile:,,
+default_pattern_enum_elem_rows,default,CMP_EQUAL,,,equal
+default_pattern_enum_elem_rows,testflags,CMP_EQUAL,,,equal
 defvalue,default,CMP_EQUAL,,,equal
 defvalue,testflags,CMP_EQUAL,,,equal
 dff_different_styles,default,CMP_EQUAL,,,equal
