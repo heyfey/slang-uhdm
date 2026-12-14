@@ -1103,7 +1103,7 @@ packed_array_reset_loop,IDENTICAL,OK,OK,8,8,,
 packed_array_struct,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_array_struct_port_sel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_dim_index_is_part_select,IDENTICAL,OK,OK,28,28,,
-packed_func_formal_elem_width,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 7 common constant assignments match
+packed_func_formal_elem_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 packed_inner_index_oor,SLANG_REJECT,,,,,,
 packed_multi_index_dyn_write,IDENTICAL,OK,OK,620,620,,
 packed_param_array_elem_if_arm,IDENTICAL,OK,OK,2,2,,

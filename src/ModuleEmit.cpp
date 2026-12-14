@@ -5957,6 +5957,387 @@ static bool r287EvalKeeps(const slang::ast::Expression& rhs, const char* site,
           std::string(site) + " " + scope + " arm=" + (arm ? arm : "?"));
     return true;
 }
+// § caBitTableCallRunLastSel727 (r11u727, R11U727_BITCALLRUN_OFF; grid
+// tools/probe/r11u727repro/cases/A, CLAUSES) -- the body of the table
+// builder of caBitTableCallWordFold579 as golden's evalFunc RUNS it.  The
+// older law reads a straight-line body whose last write is a select write
+// with a literal index; golden folds the element select just the same when
+// the body branches or loops (`while`, `for`, `if` / `else`) and when the
+// select write's index is a variable (a01 to a06): what decides is the write
+// to the returned local that the run executes LAST (a07b: a whole write
+// standing last in the source but not executed folds; a08: the same write
+// executed keeps).  Golden keeps the call where evalFunc stops: a parameter
+// of the function's own scope read under an operator anywhere the run goes
+// (evalFuncUnreducedOperandKeepsCall287, `for (i = 0; i < N; ...)`: a09
+// keeps, a10 with `i < 5` folds), and where a write to the returned local
+// reads a packed-array formal whose actual is a parameter (a11 `l[1] =
+// a[0]` keeps, a12 `l[1] = 16'd3` folds).  The run uses slang's evaluator
+// statement by statement in one frame; any other statement kind, a
+// condition that does not evaluate, or more than 100000 steps abstains;
+// so does a module some instance of which overrides a parameter (cases/A
+// n3d, nd3, m02: golden's answer for one instance follows another's) and,
+// with the older law, a generate scope (m06).
+// Returns the returned local when the law holds, else nullptr.
+static const slang::ast::VariableSymbol* bitCallRunLastSel727(
+    const slang::ast::CallExpression& call, const slang::ast::SubroutineSymbol& sub,
+    bool& parRead) {
+    using namespace slang::ast;
+    parRead = false;
+    if (!lawOn(727, "R11U727_BITCALLRUN_OFF"))
+        return nullptr;
+    const char* arm287 = nullptr;
+    const bool poison727 = r287EvalPoison(call, &arm287);
+    auto fs = sub.getArguments();
+    auto as = call.arguments();
+    if (fs.size() != as.size())
+        return nullptr;
+    // formals of a packed-array type whose actual is a parameter
+    std::set<const Symbol*> parFormal;
+    for (size_t i = 0; i < fs.size(); i++) {
+        if (!as[i])
+            return nullptr;
+        auto& a = stripImplicitConv(*as[i]);
+        if (fs[i]->getType().getCanonicalType().kind == SymbolKind::PackedArrayType &&
+            a.kind == ExpressionKind::NamedValue &&
+            a.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+            parFormal.insert(fs[i]);
+    }
+    EvalContext ctx(sub);
+    ctx.flags |= rc557(sub, &call); // requireConstantEval557
+    std::vector<slang::ConstantValue> av;
+    for (auto* a : as) {
+        slang::ConstantValue v = a->eval(ctx);
+        if (!v)
+            return nullptr;
+        av.emplace_back(std::move(v));
+    }
+    if (!ctx.pushFrame(sub, call.sourceRange.start(), LookupLocation::max))
+        return nullptr;
+    for (size_t i = 0; i < fs.size(); i++)
+        ctx.createLocal(fs[i], av[i]);
+    if (sub.returnValVar)
+        ctx.createLocal(sub.returnValVar);
+    long steps = 0;
+    bool bad = false;
+    const VariableSymbol* ret = nullptr;
+    std::map<const Symbol*, bool> lastSel;   // the last executed write: a select?
+    std::set<const Symbol*> readsPar;        // locals written from a parameter formal
+    enum Flow { Normal, Brk, Cont, Ret, Undec };
+    // § runValueForms727v (v11u727, R11V727_RUNVALUE_OFF; grid
+    // tools/probe/v11u727repro/cases/A t01-t26) -- golden's evalFunc
+    // computes a subtraction, a negation and `$signed` without the LRM's
+    // width wrap and stores the negative number it gets into an element as
+    // 0 (t02 `l[0] = -16'd3`, t03 `16'd0 - 16'd3`, t20 `a - 10` of an int
+    // local, t21 `n - 10`, t22 `16'(n) - 16'd10`, t24 through a 16-bit
+    // local, t26 `$signed(16'hFFFD)`: golden 0, the LRM FFFD / FFFA / FFFF),
+    // where a cast wraps first (t18 `16'(-3)`, t11 `16'(-n)` fold golden's
+    // FFFD / FFFC) and a positive difference is right (t16, t23); an x or z
+    // literal written keeps the call (t09 `16'bx`, t17 `'x` keep; t12
+    // `16'b0` folds; t19 the same write not executed folds); an element
+    // wider than 64 bits by value keeps it (t05, t06 keep; t10 a 65-bit
+    // element of small values folds).  The run abstains on each: a
+    // subtraction, negation or `$signed` outside a cast whose value is
+    // negative in the unbounded integers, in any expression it evaluates;
+    // an x/z literal in a right side it executes; a returned element whose
+    // value needs more than 64 bits.
+    const bool val727v = fixOn(727, "R11V727_RUNVALUE_OFF");
+    auto sideEff727v = [&](const Expression& x) {
+        bool se = false;
+        x.visit(makeVisitor(
+            [&](auto&, const AssignmentExpression&) { se = true; },
+            [&](auto& v, const UnaryExpression& u) {
+                if (u.op == UnaryOperator::Preincrement || u.op == UnaryOperator::Predecrement ||
+                    u.op == UnaryOperator::Postincrement || u.op == UnaryOperator::Postdecrement)
+                    se = true;
+                v.visitDefault(u);
+            }));
+        return se;
+    };
+    auto wideNeg727v = [&](const slang::SVInt& a0, const slang::SVInt& b0) {
+        // a0 < b0 as unbounded integers (each operand by its own signedness)
+        slang::bitwidth_t w = std::max(a0.getBitWidth(), b0.getBitWidth()) + 2;
+        slang::SVInt a = a0.extend(w, a0.isSigned());
+        slang::SVInt b = b0.extend(w, b0.isSigned());
+        a.setSigned(true);
+        b.setSigned(true);
+        return (bool)(a < b);
+    };
+    auto negPoison727v = [&](const Expression& x0) -> bool {
+        if (!val727v)
+            return false;
+        bool hit = false;
+        auto ev = [&](const Expression& o, slang::SVInt& out) {
+            if (sideEff727v(o))
+                return false;
+            slang::ConstantValue cv = o.eval(ctx);
+            if (!cv.isInteger() || cv.integer().hasUnknown())
+                return false;
+            out = cv.integer();
+            return true;
+        };
+        x0.visit(makeVisitor(
+            [&](auto& v, const ConversionExpression& c) {
+                if (c.isImplicit())
+                    v.visitDefault(c);
+            },
+            [&](auto& v, const BinaryExpression& b) {
+                if (!hit && b.op == BinaryOperator::Subtract) {
+                    slang::SVInt l0, r0;
+                    if (!ev(b.left(), l0) || !ev(b.right(), r0) || wideNeg727v(l0, r0))
+                        hit = true;
+                }
+                v.visitDefault(b);
+            },
+            [&](auto& v, const UnaryExpression& u) {
+                if (!hit && u.op == UnaryOperator::Minus) {
+                    slang::SVInt o0;
+                    if (!ev(u.operand(), o0) ||
+                        wideNeg727v(slang::SVInt(o0.getBitWidth(), 0, o0.isSigned()), o0))
+                        hit = true;
+                }
+                v.visitDefault(u);
+            },
+            [&](auto& v, const CallExpression& c) {
+                if (!hit && c.isSystemCall() && c.getSubroutineName() == "$signed")
+                    hit = true;
+                v.visitDefault(c);
+            }));
+        return hit;
+    };
+    auto xzLit727v = [&](const Expression& x0) -> bool {
+        if (!val727v)
+            return false;
+        bool hit = false;
+        x0.visit(makeVisitor(
+            [&](auto&, const IntegerLiteral& il) {
+                if (il.getValue().hasUnknown())
+                    hit = true;
+            },
+            [&](auto&, const UnbasedUnsizedIntegerLiteral& ul) {
+                if (ul.getLiteralValue().isUnknown())
+                    hit = true;
+            }));
+        return hit;
+    };
+    auto truth = [&](const Expression& e, bool& t) {
+        if (negPoison727v(e))
+            return false;
+        slang::ConstantValue v = e.eval(ctx);
+        if (!v.isInteger() || v.integer().hasUnknown())
+            return false;
+        t = (bool)(v.integer() != 0);
+        return true;
+    };
+    auto doExpr = [&](const Expression& e0) -> Flow {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind == ExpressionKind::Assignment && val727v) {
+            auto& ax0 = e.as<AssignmentExpression>();
+            // a compound assignment's right side is `lvalue op rhs`: read rhs
+            const Expression* r0 = &stripImplicitConv(ax0.right());
+            if (ax0.isCompound()) {
+                if (r0->kind == ExpressionKind::BinaryOp)
+                    r0 = &r0->as<BinaryExpression>().right();
+                else
+                    bad = true;   // a shape the run does not know
+            }
+            if (negPoison727v(*r0) || xzLit727v(*r0))
+                bad = true;
+            if (ax0.isCompound() && *ax0.op == BinaryOperator::Subtract) {
+                slang::ConstantValue lv = ax0.left().eval(ctx);
+                slang::ConstantValue rv = r0->eval(ctx);
+                if (!lv.isInteger() || !rv.isInteger() ||
+                    wideNeg727v(lv.integer(), rv.integer()))
+                    bad = true;
+            }
+        }
+        if (e.kind == ExpressionKind::Assignment) {
+            auto& ax = e.as<AssignmentExpression>();
+            const Expression* l = &stripImplicitConv(ax.left());
+            bool sel = false;
+            int depth727v = 0;
+            bool range727v = false;
+            while (l->kind == ExpressionKind::ElementSelect ||
+                   l->kind == ExpressionKind::RangeSelect) {
+                sel = true;
+                depth727v++;
+                if (l->kind == ExpressionKind::RangeSelect)
+                    range727v = true;
+                l = l->kind == ExpressionKind::ElementSelect
+                        ? &stripImplicitConv(l->as<ElementSelectExpression>().value())
+                        : &stripImplicitConv(l->as<RangeSelectExpression>().value());
+            }
+            // § runWriteForm727v (v11u727, R11V727_RUNWRITEFORM_OFF; grid
+            // tools/probe/v11u727repro/cases) -- golden's evalFunc does not
+            // give the LRM's table for every write form the run executes:
+            // a part select of an element as the last write keeps the call
+            // (cases/S s05 `l[2][7:0] = ...` keeps where s05b `l[2] = ...`
+            // folds; s07 an indexed part select keeps), a bit of an element
+            // folds to `BIN:1` of size 16 (s10), a compound assignment to an
+            // element folds without the operator into element 0 (s01 `l[1]
+            // += 16'd3` reads T[0] = 3; r17 in a loop reads 14, 0, 0), a
+            // concatenation left side folds the wrong halves (r32).  The run
+            // abstains on every such write: a select of a select, a part
+            // select, a compound assignment through a select, a left side
+            // that is not a variable or a select of one.
+            if (fixOn(727, "R11V727_RUNWRITEFORM_OFF") &&
+                (depth727v > 1 || range727v || (ax.isCompound() && sel) ||
+                 l->kind != ExpressionKind::NamedValue))
+                bad = true;
+            if (l->kind == ExpressionKind::NamedValue) {
+                auto* ls = &l->as<NamedValueExpression>().symbol;
+                lastSel[ls] = sel;
+                ax.right().visit(makeVisitor([&](auto&, const NamedValueExpression& nv) {
+                    if (parFormal.count(&nv.symbol))
+                        readsPar.insert(ls);
+                }));
+            }
+        }
+        (void)e0.eval(ctx);
+        return Normal;
+    };
+    std::function<Flow(const Statement&)> run = [&](const Statement& st) -> Flow {
+        if (++steps > 100000)
+            return Undec;
+        switch (st.kind) {
+            case StatementKind::Empty:
+                return Normal;
+            case StatementKind::Block:
+                return run(st.as<BlockStatement>().body);
+            case StatementKind::List:
+                for (auto* it : st.as<StatementList>().list) {
+                    Flow f = run(*it);
+                    if (f != Normal)
+                        return f;
+                }
+                return Normal;
+            case StatementKind::VariableDeclaration: {
+                auto& vs = st.as<VariableDeclStatement>().symbol;
+                if (auto* ie = vs.getInitializer()) {
+                    if (negPoison727v(*ie) || xzLit727v(*ie))  // § runValueForms727v
+                        bad = true;
+                    slang::ConstantValue v = ie->eval(ctx);
+                    if (!v)
+                        return Undec;
+                    ctx.createLocal(&vs, std::move(v));
+                }
+                else
+                    ctx.createLocal(&vs);
+                return Normal;
+            }
+            case StatementKind::ExpressionStatement:
+                return doExpr(st.as<ExpressionStatement>().expr);
+            case StatementKind::Conditional: {
+                auto& cs = st.as<ConditionalStatement>();
+                if (cs.conditions.size() != 1 || cs.conditions[0].pattern)
+                    return Undec;
+                bool t = false;
+                if (!truth(*cs.conditions[0].expr, t))
+                    return Undec;
+                if (t)
+                    return run(cs.ifTrue);
+                return cs.ifFalse ? run(*cs.ifFalse) : Normal;
+            }
+            case StatementKind::ForLoop: {
+                auto& fl = st.as<ForLoopStatement>();
+                for (auto* lv : fl.loopVars) {
+                    auto* ie = lv->getInitializer();
+                    slang::ConstantValue v = ie ? ie->eval(ctx) : slang::ConstantValue();
+                    if (ie && !v)
+                        return Undec;
+                    ctx.createLocal(lv, v ? std::move(v) : lv->getType().getDefaultValue());
+                }
+                for (auto* ie : fl.initializers)
+                    doExpr(*ie);
+                for (;;) {
+                    if (++steps > 100000)
+                        return Undec;
+                    if (fl.stopExpr) {
+                        bool t = false;
+                        if (!truth(*fl.stopExpr, t))
+                            return Undec;
+                        if (!t)
+                            break;
+                    }
+                    Flow f = run(fl.body);
+                    if (f == Brk)
+                        break;
+                    // § runForContinue727v (v11u727, R11V727_RUNFORCONT_OFF)
+                    // -- a `continue` executed in a `for` body: Surelog does
+                    // not finish on it (v11u727 cases r16: killed at 6 GB in
+                    // evalFunc, both modes), so golden has no answer there;
+                    // the run abstains.
+                    if (f == Cont && fixOn(727, "R11V727_RUNFORCONT_OFF")) {
+                        bad = true;
+                        return Undec;
+                    }
+                    if (f != Normal && f != Cont)
+                        return f;
+                    for (auto* se : fl.steps)
+                        doExpr(*se);
+                }
+                return Normal;
+            }
+            case StatementKind::WhileLoop: {
+                auto& wl = st.as<WhileLoopStatement>();
+                for (;;) {
+                    if (++steps > 100000)
+                        return Undec;
+                    bool t = false;
+                    if (!truth(wl.cond, t))
+                        return Undec;
+                    if (!t)
+                        break;
+                    Flow f = run(wl.body);
+                    if (f == Brk)
+                        break;
+                    if (f != Normal && f != Cont)
+                        return f;
+                }
+                return Normal;
+            }
+            case StatementKind::Break:
+                return Brk;
+            case StatementKind::Continue:
+                return Cont;
+            case StatementKind::Return: {
+                auto* re = st.as<ReturnStatement>().expr;
+                const Expression* r = re ? &stripImplicitConv(*re) : nullptr;
+                if (!r || r->kind != ExpressionKind::NamedValue ||
+                    r->as<NamedValueExpression>().symbol.kind != SymbolKind::Variable) {
+                    bad = true;
+                    return Undec;
+                }
+                ret = &r->as<NamedValueExpression>().symbol.as<VariableSymbol>();
+                return Ret;
+            }
+            default:
+                return Undec;
+        }
+    };
+    Flow f = run(body557(sub));
+    // § runValueForms727v -- a returned element wider than 64 bits by value
+    if (val727v && f == Ret && ret) {
+        auto& rt727 = ret->getType().getCanonicalType();
+        const slang::ConstantValue* rv727 = ctx.findLocal(ret);
+        if (rt727.kind == SymbolKind::PackedArrayType && rv727 && rv727->isInteger()) {
+            auto ew = (int32_t)rt727.as<PackedArrayType>().elementType.getBitWidth();
+            const slang::SVInt& tv = rv727->integer();
+            for (int32_t lo = 0; ew > 64 && lo + ew <= (int32_t)tv.getBitWidth(); lo += ew)
+                if (tv.slice(lo + ew - 1, lo).getActiveBits() > 64)
+                    bad = true;
+        }
+        else
+            bad = true;
+    }
+    ctx.popFrame();
+    if (f != Ret || bad || !ret)
+        return nullptr;
+    parRead = readsPar.count(ret) != 0;
+    auto it = lastSel.find(ret);
+    if (poison727 || it == lastSel.end() || !it->second || parRead)
+        return nullptr;
+    return ret;
+}
 // § callFoldFlowKind660 (src/ParamEmit.cpp): 1 INT, 0 UINT, -1 no answer.
 int callFoldFlowKind660(const slang::ast::CallExpression& call);
 // § omittedDefaultBound660 — a default built from literals only (integer
@@ -62064,6 +62445,53 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                  lw.as<ElementSelectExpression>().selector().kind ==
                                      ExpressionKind::IntegerLiteral;
                     }
+                }
+                // § caBitTableCallRunLastSel727 -- the run decides in place of
+                // the straight-line reading (the decode at the helper).
+                if (lawOn(727, "R11U727_BITCALLRUN_OFF")) {
+                    bool par727 = false;
+                    auto* r727 = bitCallRunLastSel727(
+                        stripImplicitConv(*tp579->getInitializer()).as<CallExpression>(),
+                        *sub579, par727);
+                    bool s727 = r727 && r727->getType().isMatching(tp579->getType());
+                    // ...where no instance of the definition overrides a
+                    // parameter: golden's answer for one instance then
+                    // follows another's (cases/A n3d `child #(.N(3)) u1;
+                    // child u2;` keeps both, nd3 the reverse order folds
+                    // both, n03 keeps, n07 folds): a widened fold abstains.
+                    if (s727 && !sel579) {
+                        auto* bs727 = tp579->getParentScope();
+                        const DefinitionSymbol* df727 =
+                            bs727 && bs727->asSymbol().kind == SymbolKind::InstanceBody
+                                ? &bs727->asSymbol().as<InstanceBodySymbol>().getDefinition()
+                                : nullptr;
+                        bool ov727 = !df727;
+                        if (df727)
+                            comp.getRoot().visit(makeVisitor([&](auto& v,
+                                                                 const InstanceSymbol& is) {
+                                if (ov727)
+                                    return;
+                                if (&is.body.getDefinition() == df727)
+                                    for (auto& pm : is.body.members())
+                                        if (pm.kind == SymbolKind::Parameter &&
+                                            isOverriddenParam(pm.as<ParameterSymbol>()))
+                                            ov727 = true;
+                                v.visitDefault(is);
+                            }));
+                        if (ov727)
+                            s727 = false;
+                    }
+                    // the straight-line reading of the older law stands,
+                    // but for a write of the returned local that reads a
+                    // packed formal bound to a parameter (a11 keeps, a12
+                    // folds)
+                    if (sel579)
+                        s727 = !par727;
+                    if (s727 != sel579)
+                        lawTrace(727, "§ caBitTableCallRunLastSel727",
+                                 prefix + " " + std::string(tp579->name) +
+                                     (s727 ? " folds" : " keeps"));
+                    sel579 = s727;
                 }
                 if (sel579) {
                     ASTContext x579(comp.getRoot(), LookupLocation::max);

@@ -59,6 +59,7 @@ void arrConnWholeSweep662(UHDM::Serializer&, UHDM::design*);  // § arrayElemWri
 void tfSigningLeftoverSweep664v(UHDM::Serializer&, UHDM::design*);  // § tfSigningUnreachedCopyRefErased664v (TaskFuncEmit.cpp, v11u664)
 void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
 void unsizedRefUnbind722();  // § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmit.cpp, r11u722)
+void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprEmit.cpp, v11u727)
 }
 
 using namespace slang;
@@ -3303,6 +3304,10 @@ static int realMain(int argc, char** argv) {
     // recorded references of an unsized-clone cell lose the binding to their
     // scope's own variable that the elaborator wrote.
     slang_uhdm::unsizedRefUnbind722();
+    // § genPatCastNoParent727v (src/ExprEmit.cpp): the folded cast
+    // constants of § genPatSizeCastFolds727 lose the parent UHDM's
+    // elaborator gave them.
+    slang_uhdm::genPatCastUnparent727v(design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

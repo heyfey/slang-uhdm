@@ -2207,8 +2207,8 @@ packed_array_struct_port_sel,default,CMP_EQUAL,,,equal
 packed_array_struct_port_sel,testflags,CMP_EQUAL,,,equal
 packed_dim_index_is_part_select,default,CMP_EQUAL,,,equal
 packed_dim_index_is_part_select,testflags,CMP_EQUAL,,,equal
-packed_func_formal_elem_width,default,CMP_NOTEQUAL,decompile:,,
-packed_func_formal_elem_width,testflags,CMP_NOTEQUAL,decompile:,,
+packed_func_formal_elem_width,default,CMP_EQUAL,,,equal
+packed_func_formal_elem_width,testflags,CMP_EQUAL,,,equal
 packed_inner_index_oor,default,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
 packed_inner_index_oor,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
 packed_multi_index_dyn_write,default,CMP_EQUAL,,,equal
@@ -2769,8 +2769,8 @@ struct_array_elem_field_read,default,CMP_EQUAL,,,equal
 struct_array_elem_field_read,testflags,CMP_EQUAL,,,equal
 struct_array_elem_member_elem_write,default,CMP_EQUAL,,,equal
 struct_array_elem_member_elem_write,testflags,CMP_EQUAL,,,equal
-struct_array_elem_pattern_assign,default,CMP_NOTEQUAL,decompile:,,
-struct_array_elem_pattern_assign,testflags,CMP_NOTEQUAL,decompile:,,
+struct_array_elem_pattern_assign,default,CMP_EQUAL,,,equal
+struct_array_elem_pattern_assign,testflags,CMP_EQUAL,,,equal
 struct_array_indexed_write,default,CMP_EQUAL,,,equal
 struct_array_indexed_write,testflags,CMP_EQUAL,,,equal
 struct_array_member_cond_write,default,CMP_EQUAL,,,equal

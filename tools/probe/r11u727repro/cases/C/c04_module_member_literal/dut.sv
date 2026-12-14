@@ -1,0 +1,9 @@
+module dut (input logic x, input logic [2:0] y, input logic [3:0] hv, output logic [5:0] o, output logic [1:0] o1);
+  typedef struct packed { logic h; logic [1:0] i; logic [2:0] a; } pick_t;
+  localparam int P = 2;
+  pick_t pick [4];
+  logic [1:0] q [4];
+  assign pick[1] = '{h: x, i: 2'(3), a: y};
+  assign o = pick[1];
+  assign o1 = q[1];
+endmodule

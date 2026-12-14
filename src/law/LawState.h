@@ -3082,4 +3082,13 @@ inline std::vector<std::pair<UHDM::operation*, std::string>>& structArrKeptOps72
     return v;
 }
 
+// ---- pass 727 ----
+// § genPatCastNoParent727v (ExprEmit.cpp, genPatSizeCastFolds727 records;
+// genPatCastUnparent727v drains before the save, uhdm_main.cpp): the folded
+// cast constants; compared by address only, during a walk of the design.
+inline std::unordered_set<const void*>& genPatCast727v() {
+    static std::unordered_set<const void*> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

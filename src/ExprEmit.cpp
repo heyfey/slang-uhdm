@@ -47210,6 +47210,74 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
             if (conv.isImplicit())
                 return emitExpr(conv.operand(), parent, prefix, netMap);
+            // § genPatSizeCastFolds727 (r11u727, R11U727_GENPATCAST_OFF; grid
+            // tools/probe/r11u727repro/cases/C, CLAUSES) -- in an ELABORATED
+            // generate-scope continuous assignment, a size cast `W'(e)`
+            // written as a member of the right side's assignment pattern,
+            // whose operand reads only genvars and literals, is golden's
+            // folded constant: size W, `UINT:<the W low bits>`, no
+            // decompile, no typespec, no parent, at the cast's span
+            // (struct_array_elem_pattern_assign `2'(k)`; golden c01 named and
+            // c02 positional members fold, c03 the same cast as a whole
+            // right side keeps the base's fold, c04 a module-level pattern
+            // member keeps the cast).  Abstains: a parameter in the operand
+            // (c05: golden INT, signed, typed), a cast under an operator
+            // (c06: golden INT with a decompile), a cast to a type.
+            if (inGenScopeCaRhs && parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                ((const UHDM::operation*)parent)->VpiOpType() == vpiAssignmentPatternOp &&
+                expr.syntax && expr.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                expr.type && expr.type->isIntegral() && lawOn(727, "R11U727_GENPATCAST_OFF")) {
+                auto& cx727 = expr.syntax->as<syntax::CastExpressionSyntax>();
+                bool size727 = cx727.left &&
+                               cx727.left->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                bool gvOnly727 = true;
+                conv.operand().visit(makeVisitor(
+                    [&](auto& v, const NamedValueExpression& nv) {
+                        if (nv.symbol.kind != SymbolKind::Parameter ||
+                            !nv.symbol.as<ParameterSymbol>().isFromGenvar())
+                            gvOnly727 = false;
+                    },
+                    [&](auto& v, const CallExpression&) { gvOnly727 = false; },
+                    [&](auto& v, const HierarchicalValueExpression&) { gvOnly727 = false; },
+                    // § genPatCastWideLiteral727v (v11u727,
+                    // R11V727_CASTWIDELIT_OFF; grid
+                    // tools/probe/v11u727repro/cases/C) -- a literal wider
+                    // than 64 bits in the operand: golden keeps the cast
+                    // operation (p_lit65 `65'(65'h1 + k)` keeps, p_lit64
+                    // `65'(64'h1 + k)` folds; op_big65u)
+                    [&](auto& v, const IntegerLiteral& il) {
+                        if (il.getValue().getBitWidth() > 64 &&
+                            fixOn(727, "R11V727_CASTWIDELIT_OFF"))
+                            gvOnly727 = false;
+                    }));
+                const uint32_t w727 = (uint32_t)expr.type->getBitWidth();
+                if (size727 && gvOnly727 && w727 > 0) {
+                    ASTContext x727(comp.getRoot(), LookupLocation::max);
+                    ConstantValue v727 = tryEval557(x727, expr);
+                    if (v727 && v727.isInteger() && !v727.integer().hasUnknown()) {
+                        slang::SVInt iv727 = v727.integer();
+                        iv727.setSigned(false);
+                        if (auto u727 = iv727.as<uint64_t>()) {
+                            auto* c727 = s.MakeConstant();
+                            c727->VpiValue("UINT:" + std::to_string(*u727));
+                            c727->VpiSize((int32_t)w727);
+                            c727->VpiConstType(vpiUIntConst);
+                            setLoc(c727, expr.sourceRange);
+                            // § genPatCastNoParent727v (v11u727,
+                            // R11V727_CASTNOPARENT_OFF): golden's folded
+                            // constant has no parent in either listing;
+                            // UHDM's elaborator parents a shared constant at
+                            // the clone (cases v11u727 C *_e, r11u717 g05
+                            // elab); genPatCastUnparent727v clears it.
+                            if (fixOn(727, "R11V727_CASTNOPARENT_OFF"))
+                                genPatCast727v().insert(c727);
+                            lawTrace(727, "§ genPatSizeCastFolds727",
+                                     prefix + " " + std::to_string(*u727));
+                            return c727;
+                        }
+                    }
+                }
+            }
             // Nested casts (int'($clog2(X)'(X))) lose the INNER conversion's
             // syntax; the outer emission passes it down via castSynOverride.
             const syntax::SyntaxNode* effCastSyn = expr.syntax;
@@ -75323,5 +75391,32 @@ void connIpsReplacedSweep622(UHDM::Serializer& s, UHDM::design* d) {
             s.Erase(o);
     }
     mint.clear();
+}
+
+// The drain of § genPatCastNoParent727v (v11u727), run before the save
+// (uhdm_main.cpp), after UHDM's elaborator: every folded cast constant of §
+// genPatSizeCastFolds727 that a walk of the design reaches loses the parent
+// the elaborator's clone gave it (golden: none, both listings).
+namespace {
+class Unparent727v final : public UHDM::UhdmListener {
+  public:
+    size_t n = 0;
+    void enterAny(const UHDM::any* const o) override {
+        if (o->UhdmType() == UHDM::uhdmconstant && o->VpiParent() &&
+            genPatCast727v().count(o)) {
+            const_cast<UHDM::any*>(o)->VpiParent(nullptr);
+            n++;
+        }
+    }
+};
+}  // namespace
+void genPatCastUnparent727v(UHDM::design* d) {
+    if (genPatCast727v().empty() || !d)
+        return;
+    Unparent727v u;
+    u.listenAny(d);
+    if (u.n)
+        lawTrace(727, "§ genPatCastNoParent727v", std::to_string(u.n));
+    genPatCast727v().clear();
 }
 }  // namespace slang_uhdm

@@ -25881,6 +25881,199 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Elab param_assign Rhs ts refs -> the def parameter's FINAL typespec.
     // Dead last: every deferred def-view typespec rebind is done by now.
     drainShareDefParamTs();
+    // § defParamArgFormalTs727 (r11u727, R11U727_DEFPARGTS_OFF; grid
+    // tools/probe/r11u727repro/cases/B, CLAUSES) -- in the DEFINITION
+    // listing, a parameter passed by bare name to a module function whose
+    // call is the whole initializer of a body parameter takes the function
+    // formal's typespec, when both the consumer and the passed parameter are
+    // of a packed type with two or more packed dimensions: evalFunc binds
+    // the actual by `exparg->Typespec()->Actual_typespec(tps)`
+    // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp, evalFunc
+    // "set args"), and the value reduceExpr hands back for such a parameter
+    // in the definition is the parameter itself.  evalFunc runs on the
+    // consumer only where a continuous assignment reads it by an element
+    // select (module or generate scope, under an operator too): golden b01
+    // rebinds, cases/B b18 (the consumer unread), b19 (read whole), b20
+    // (read in always_comb), b21 (a select of the select), b22 (read by a
+    // parameter) keep the own typespec.  Golden b01 (rebinds) / b02 (the
+    // consumer `bit [79:0]`: keeps), b03 / b04 (the passed parameter
+    // `bit [63:0]`: keeps), b03 / b06 (a package function: keeps), b03 /
+    // b07 (the consumer in a generate block: keeps); the last call in
+    // source order wins (b08).  The elaborated listing keeps the
+    // parameter's own typespec (elabRhsOwnTsNotDefFormal276 reads the
+    // formal there).  It runs after drainShareDefParamTs: an elaborated
+    // param_assign Rhs that shares the definition's typespec keeps the
+    // parameter's OWN object (golden b16, a parameter valued by a literal:
+    // the own typespec stays in the file).  Abstains: a call under an
+    // operator (b09: golden rebinds too), a header consumer.
+    if (lawOn(727, "R11U727_DEFPARGTS_OFF")) {
+        using namespace slang::ast;
+        auto twoDim727 = [](const Type& t0) {
+            auto& t = t0.getCanonicalType();
+            return t.kind == SymbolKind::PackedArrayType &&
+                   t.as<PackedArrayType>().elementType.getCanonicalType().kind ==
+                       SymbolKind::PackedArrayType;
+        };
+        for (auto& [name727, inst727] : defs) {
+            if (useInterfacePath(*inst727))
+                continue;
+            auto dit727 = defMap.find(&inst727->getDefinition());
+            if (dit727 == defMap.end() || !dit727->second.mod ||
+                dit727->second.mod->UhdmType() != UHDM::uhdmmodule_inst)
+                continue;
+            auto* dm727 = (UHDM::module_inst*)dit727->second.mod;
+            if (!dm727->Parameters() || !dm727->Task_funcs())
+                continue;
+            const Scope& body727 = inst727->body;
+            // the consumers a continuous assignment reads by one element
+            // select (module or generate scope; golden g5: a whole read, a
+            // select of the select, a procedural read, a net initializer
+            // and a parameter's initializer leave the own typespec)
+            std::set<const Symbol*> rd727;
+            // § defParamArgConstSelLastRead727v (v11u727,
+            // R11V727_PARGTSREAD_OFF; grid tools/probe/v11u727repro/cases/B)
+            // -- golden's rebinding follows the continuous assignment that
+            // reads the consumer LAST in source order, not the consumer
+            // declared last (x01 / x02 with the reads `A[0]` then `B[1]`
+            // bind B's formal whichever is declared first; x19 / x20 with
+            // the reads swapped bind A's), and only a select whose index is
+            // constant runs evalFunc (x15 `A[k]` of a port keeps the own
+            // typespec; x21 `A[K]`, x23 `A[K + 1]`, x22 a genvar index
+            // rebind).  `seq` holds the consumers in read order.
+            const bool rdFix727 = fixOn(727, "R11V727_PARGTSREAD_OFF");
+            std::vector<const Symbol*> seq727;
+            struct Sel727 : public ASTVisitor<Sel727, VisitFlags::Expressions> {
+                std::set<const Symbol*>* out = nullptr;
+                std::vector<const Symbol*>* seq = nullptr;
+                bool constIdx = false;
+                std::set<const Expression*> nested;
+                static bool constSel(const Expression& x) {
+                    bool ok = true;
+                    x.visit(makeVisitor(
+                        [&](auto&, const NamedValueExpression& nv) {
+                            if (nv.symbol.kind != SymbolKind::Parameter)
+                                ok = false;
+                        },
+                        [&](auto&, const HierarchicalValueExpression&) { ok = false; },
+                        [&](auto&, const CallExpression& c) {
+                            if (!c.isSystemCall())
+                                ok = false;
+                        }));
+                    return ok;
+                }
+                void handle(const ElementSelectExpression& e) {
+                    auto& v = stripImplicitConv(e.value());
+                    if (v.kind == ExpressionKind::ElementSelect ||
+                        v.kind == ExpressionKind::RangeSelect)
+                        nested.insert(&v);
+                    else if (v.kind == ExpressionKind::NamedValue && !nested.count(&e) &&
+                             (!constIdx || constSel(e.selector()))) {
+                        out->insert(&v.as<NamedValueExpression>().symbol);
+                        if (seq)
+                            seq->push_back(&v.as<NamedValueExpression>().symbol);
+                    }
+                    visitDefault(e);
+                }
+                void handle(const RangeSelectExpression& e) {
+                    auto& v = stripImplicitConv(e.value());
+                    if (v.kind == ExpressionKind::ElementSelect)
+                        nested.insert(&v);
+                    visitDefault(e);
+                }
+            };
+            std::function<void(const Scope&, int)> walk727 = [&](const Scope& sc, int dep) {
+                if (dep > 64)
+                    return;
+                for (auto& m : sc.members()) {
+                    if (m.kind == SymbolKind::ContinuousAssign) {
+                        auto& ae = m.as<ContinuousAssignSymbol>().getAssignment();
+                        if (ae.kind != ExpressionKind::Assignment)
+                            continue;
+                        Sel727 v;
+                        v.out = &rd727;
+                        v.seq = &seq727;
+                        v.constIdx = rdFix727;
+                        ae.as<AssignmentExpression>().right().visit(v);
+                    } else if (m.kind == SymbolKind::GenerateBlock) {
+                        if (!m.as<GenerateBlockSymbol>().isUninstantiated)
+                            walk727(m.as<GenerateBlockSymbol>(), dep + 1);
+                    } else if (m.kind == SymbolKind::GenerateBlockArray) {
+                        for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                            if (e && !e->isUninstantiated)
+                                walk727(*e, dep + 1);
+                    }
+                }
+            };
+            walk727(body727, 0);
+            std::vector<const Symbol*> cons727;
+            if (rdFix727)
+                cons727 = seq727;
+            else
+                for (auto& mem : body727.members())
+                    cons727.push_back(&mem);
+            for (auto* memp : cons727) {
+                auto& mem = *memp;
+                if (mem.kind != SymbolKind::Parameter || mem.getParentScope() != &body727)
+                    continue;
+                auto& q = mem.as<ParameterSymbol>();
+                if (q.isPortParam() || !twoDim727(q.getType()) || !q.getInitializer() ||
+                    !rd727.count(&q))
+                    continue;
+                auto& ie = stripImplicitConv(*q.getInitializer());
+                if (ie.kind != ExpressionKind::Call || ie.as<CallExpression>().isSystemCall())
+                    continue;
+                auto& ce = ie.as<CallExpression>();
+                auto sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+                if (!sp || !*sp || (*sp)->getParentScope() != &body727)
+                    continue;
+                const UHDM::function* fn727 = nullptr;
+                for (auto* tf : *dm727->Task_funcs())
+                    if (tf && tf->UhdmType() == UHDM::uhdmfunction &&
+                        tf->VpiName() == (*sp)->name)
+                        fn727 = (const UHDM::function*)tf;
+                if (!fn727 || !fn727->Io_decls())
+                    continue;
+                auto as = ce.arguments();
+                for (size_t i = 0; i < as.size() && i < fn727->Io_decls()->size(); i++) {
+                    if (!as[i])
+                        continue;
+                    auto& a = stripImplicitConv(*as[i]);
+                    if (a.kind != ExpressionKind::NamedValue)
+                        continue;
+                    // § defParamArgTypedefFormal727v (v11u727,
+                    // R11V727_PARGTSTYPEDEF_OFF) -- a formal declared by a
+                    // typedef: golden binds a typespec of the typedef's
+                    // name at the formal's own span (x05 `g(tab_t s)`:
+                    // golden 4:40, the io_decl's here the typedef's 2:11);
+                    // the law abstains.
+                    if (i < (*sp)->getArguments().size() &&
+                        (*sp)->getArguments()[i]->getType().kind == SymbolKind::TypeAlias &&
+                        fixOn(727, "R11V727_PARGTSTYPEDEF_OFF"))
+                        continue;
+                    auto& ps = a.as<NamedValueExpression>().symbol;
+                    if (ps.kind != SymbolKind::Parameter || ps.getParentScope() != &body727 ||
+                        !twoDim727(ps.as<ParameterSymbol>().getType()))
+                        continue;
+                    auto* io = fn727->Io_decls()->at(i);
+                    auto* fts = io && io->Typespec() ? io->Typespec()->Actual_typespec() : nullptr;
+                    if (!fts)
+                        continue;
+                    for (auto* dp : *dm727->Parameters()) {
+                        if (dp->UhdmType() != UHDM::uhdmparameter || dp->VpiName() != ps.name ||
+                            !((UHDM::parameter*)dp)->VpiImported().empty())
+                            continue;
+                        if (auto* rt = ((UHDM::parameter*)dp)->Typespec()) {
+                            rt->Actual_typespec(fts);
+                            lawTrace(727, "§ defParamArgFormalTs727",
+                                     name727 + " " + std::string(ps.name) + " <- " +
+                                         std::string((*sp)->name));
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
     // § unitImportCopyValueFollowsPkg214 (r11u214, map 13 N0691 / N0692:
     // Scoreboard d's `UVM_LARGE_STRING` / `UVM_SMALL_STRING` in the design
     // listing, golden `INT:115199` / `INT:959`, ours `UINT:`) — the design
