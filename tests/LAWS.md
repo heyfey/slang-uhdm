@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4741. Cases in the gate: 55269, tied to one law 54008, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4037;
+Laws with a commit on this branch: 4048;
 laws with cases in the gate: 3560.
 
 ## 1. Laws
@@ -15466,7 +15466,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): none
 
 ### `genLpOpFoldInt32Size726`
-- commits: none on this branch
+- commits: c34171562
 - pass: r11u726repro (verified by v11u726repro)
 - switches: R11U726_LPOPSIZE_OFF R11U726_OPSEL_OFF R11U726_RELAYOP_OFF R11U726_TERNOP_OFF R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -21368,7 +21368,7 @@ laws with cases in the gate: 3560.
 - also mentioned by: r11u153verify
 
 ### `lpOpSizeOperators726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -25085,7 +25085,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u647repro/landing/X_x1_name_index/dut.sv? v11u647repro/landing/X_x2_op_index/dut.sv? v11u647repro/landing/Y_y1_block_localparam/dut.sv? v11u647repro/landing/Y_y2_module_param/dut.sv? v11u647repro/landing/c01_nested_package_struct/dut.sv? v11u647repro/landing/c02_member_typedef_of_another_package/dut.sv? v11u647repro/landing/c03_three_instances_one_override/dut.sv? v11u647repro/landing/c04_child_two_levels_down/dut.sv? v11u647repro/landing/c05_header_import_bare_override/dut.sv? v11u647repro/landing/c06_non_ansi_ports/dut.sv? v11u647repro/landing/c07_type_parameter_without_default/dut.sv? v11u647repro/landing/c08_two_scalar_typedefs_and_a_bit/dut.sv? v11u647repro/landing/g01_typedefs_in_package_qualified/dut.sv? v11u647repro/landing/g02_typedefs_in_package_imported/dut.sv? v11u647repro/landing/g03_typedefs_in_module_body_variable/dut.sv? v11u647repro/landing/g04_ascending_member_range/dut.sv? v11u647repro/landing/g05_loop_from_zero_plus/dut.sv? v11u647repro/landing/g06_descending_loop/dut.sv? v11u647repro/landing/g07_loop_step_two/dut.sv? v11u647repro/landing/g08_two_genvars_nested/dut.sv? v11u647repro/landing/g09_genvar_minus_parameter/dut.sv? v11u647repro/landing/g10_parameter_first_three_leaves/dut.sv? v11u647repro/landing/g11_literal_first/dut.sv? v11u647repro/landing/g12_sized_literal/dut.sv? v11u647repro/landing/g13_hex_literal/dut.sv? v11u647repro/landing/g14_two_instances_parameter_loop/dut.sv? v11u647repro/landing/g15_three_level_hierarchy/dut.sv? v11u647repro/landing/g16_member_is_union/dut.sv? v11u647repro/landing/g17_path_depth_four/dut.sv? v11u647repro/landing/g18_two_paths_one_assignment/dut.sv? v11u647repro/landing/g19_unnamed_loop_block/dut.sv? v11u647repro/residue/VA/a01b_unary_only/dut.sv? v11u647repro/residue/VA/a02_paren/dut.sv? v11u647repro/residue/VA/a04_func/dut.sv? v11u647repro/residue/VA/a05_sysfn/dut.sv? v11u647repro/residue/VA/a06_cond/dut.sv? v11u647repro/residue/VA/a07_param_only/dut.sv? v11u647repro/residue/VA/a09_genvar_param/dut.sv? v11u647repro/residue/VA/a10_shift/dut.sv? v11u647repro/residue/VA/a11_mod/dut.sv? v11u647repro/residue/VA/a13_xor/dut.sv? v11u647repro/residue/VA/a14_and/dut.sv? v11u647repro/residue/VA/a23_lhs/dut.sv? v11u647repro/residue/VA/a28_if_gen/dut.sv? v11u647repro/residue/VA/a29_case_gen/dut.sv? v11u647repro/residue/VA/a31_portconn/dut.sv? v11u647repro/residue/VA/a34_base_unpacked/dut.sv? v11u647repro/residue/VA/a35_two_inst/dut.sv? v11u647repro/residue/VA/a37_interface/dut.sv? v11u647repro/residue/VB/b03_ifgen_param/dut.sv? v11u647repro/residue/VB/b04_genfor_always_param/dut.sv? v11u647repro/residue/VB/b05_modlevel_portconn_param/dut.sv? v11u647repro/residue/VB/b11_genfor_portconn_signal/dut.sv? v11u647repro/residue/VB/b12_genfor_param_ctrl_fill/dut.sv? v11u647repro/residue/VB/b13_lhs_fill/dut.sv? v11u647repro/residue/VB/b14_lhs_rhs_fill/dut.sv? v11u647repro/residue/VB/b15_lhs_ctrl/dut.sv? v11u647repro/residue/VK/k04_child_out/dut.sv? v11u647repro/residue/VK/k05_task_out/dut.sv? v11u647repro/residue/VK/k06_partial_ca/dut.sv? v11u647repro/residue/VK/k09_unpacked_port/dut.sv? v11u647repro/residue/VK/k10_unused_body/dut.sv? v11u647repro/residue/VK/k14_func_arg_ret/dut.sv? v11u647repro/residue/VK/k19_alias_of_alias/dut.sv? v11u647repro/residue/VK/k24_struct_alias_ovr/dut.sv? v11u647repro/residue/VK/k26_relay/dut.sv? v11u647repro/residue/VK/k30_localparam_of_T/dut.sv? v11u647repro/residue/VK/k32_mod_struct_holds_pkg/dut.sv? v11u647repro/residue/VK/k33_interface_tp/dut.sv? v11u647repro/residue/VL/l01_modlevel_lhs_param/dut.sv? v11u647repro/residue/VL/l02_modlevel_lhs_param_oprhs/dut.sv? v11u647repro/residue/VL/l03_genfor_lhs_always/dut.sv? v11u647repro/residue/VP/p11_concat/dut.sv? v11u647repro/residue/VP/p12_repl/dut.sv? v11u647repro/residue/VP/p24_eq_fill_unsized/dut.sv?
 
 ### `opSelLiteralLeaf726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -25993,7 +25993,7 @@ laws with cases in the gate: 3560.
 - also mentioned by: r11u170verify
 
 ### `paramOpOperandSel726`
-- commits: none on this branch
+- commits: c34171562
 - pass: r11u726repro (verified by v11u726repro)
 - switches: R11U726_LPOPSIZE_OFF R11U726_OPSEL_OFF R11U726_RELAYOP_OFF R11U726_TERNOP_OFF R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -31900,7 +31900,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u691repro/cases/RO/o02_positional_second/dut.sv? v11u691repro/cases/RO/o03_positional_first/dut.sv? v11u691repro/cases/RO/o10_relay_in_genfor_positional_mix/dut.sv? v11u691repro/cases/RS/r01_struct_default/dut.sv? v11u691repro/cases/RS/r02_enum_default/dut.sv? v11u691repro/cases/SF/s01_case_arm_store/dut.sv? v11u691repro/cases/SF/s02_other_pkg_typedef/dut.sv? v11u691repro/cases/SF/s06_param_init_call/dut.sv? v11u691repro/cases/SF/s07_mod_fn_imported_td_two_inst/dut.sv? v11u691repro/cases/SF/s08_if_else_store_genfor/dut.sv? v11u691repro/landing/m01_first_instance_by_source_order/dut.sv? v11u691repro/landing/m02_definition_order_and_instance_array/dut.sv? v11u691repro/landing/m03_two_tops/dut.sv? v11u691repro/landing/m04_type_parameter_relays/dut.sv? v11u691repro/landing/m05_literals_stored_in_typedef_locals/dut.sv? v11u691repro/landing/m06_generate_before_direct_two_definitions/dut.sv? v11u691repro/landing/m07_two_tops_generate_top_first/dut.sv?
 
 ### `relayCopyParentPa726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(1)
@@ -31908,7 +31908,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u726repro/cases/A/v04/dut.sv? v11u726repro/cases/A/v06/dut.sv? v11u726repro/cases/A/v08/dut.sv? v11u726repro/cases/A/v09/dut.sv? v11u726repro/cases/A/v10/dut.sv? v11u726repro/cases/A/v11/dut.sv? v11u726repro/cases/A/v12/dut.sv? v11u726repro/cases/M/d01/dut.sv? v11u726repro/cases/M/d02/dut.sv? v11u726repro/cases/M/d03/dut.sv? v11u726repro/cases/M/d04/dut.sv? v11u726repro/cases/R/r05/dut.sv? v11u726repro/cases/R/r12/dut.sv? v11u726repro/cases/R/r13/dut.sv? v11u726repro/cases/R/r14/dut.sv? v11u726repro/cases/R/r15/dut.sv? v11u726repro/cases/R/r16/dut.sv? v11u726repro/cases/R/r17/dut.sv? v11u726repro/cases/R/r18/dut.sv? v11u726repro/cases/R/r19/dut.sv? v11u726repro/cases/R/r21/dut.sv? v11u726repro/cases/R/r22/dut.sv? v11u726repro/cases/R/r23/dut.sv? v11u726repro/cases/S/s01/dut.sv? v11u726repro/cases/S/s02/dut.sv? v11u726repro/cases/S/s03/dut.sv? v11u726repro/cases/S/s04/dut.sv? v11u726repro/cases/S/s05/dut.sv? v11u726repro/cases/S/s06/dut.sv? v11u726repro/cases/S/s07/dut.sv? v11u726repro/cases/S/s08/dut.sv? v11u726repro/landing/d01_select_positions_and_shared_operands/dut.sv? v11u726repro/landing/d02_generate_localparam_operators/dut.sv? v11u726repro/landing/d03_relay_levels_and_forms/dut.sv? v11u726repro/landing/d04_ternary_default_arms/dut.sv?
 
 ### `relayFlatSourceFolds726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(2)
@@ -31916,7 +31916,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u726repro/cases/A/v04/dut.sv? v11u726repro/cases/A/v06/dut.sv? v11u726repro/cases/A/v08/dut.sv? v11u726repro/cases/A/v09/dut.sv? v11u726repro/cases/A/v10/dut.sv? v11u726repro/cases/A/v11/dut.sv? v11u726repro/cases/A/v12/dut.sv? v11u726repro/cases/M/d01/dut.sv? v11u726repro/cases/M/d02/dut.sv? v11u726repro/cases/M/d03/dut.sv? v11u726repro/cases/M/d04/dut.sv? v11u726repro/cases/R/r05/dut.sv? v11u726repro/cases/R/r12/dut.sv? v11u726repro/cases/R/r13/dut.sv? v11u726repro/cases/R/r14/dut.sv? v11u726repro/cases/R/r15/dut.sv? v11u726repro/cases/R/r16/dut.sv? v11u726repro/cases/R/r17/dut.sv? v11u726repro/cases/R/r18/dut.sv? v11u726repro/cases/R/r19/dut.sv? v11u726repro/cases/R/r21/dut.sv? v11u726repro/cases/R/r22/dut.sv? v11u726repro/cases/R/r23/dut.sv? v11u726repro/cases/S/s01/dut.sv? v11u726repro/cases/S/s02/dut.sv? v11u726repro/cases/S/s03/dut.sv? v11u726repro/cases/S/s04/dut.sv? v11u726repro/cases/S/s05/dut.sv? v11u726repro/cases/S/s06/dut.sv? v11u726repro/cases/S/s07/dut.sv? v11u726repro/cases/S/s08/dut.sv? v11u726repro/landing/d01_select_positions_and_shared_operands/dut.sv? v11u726repro/landing/d02_generate_localparam_operators/dut.sv? v11u726repro/landing/d03_relay_levels_and_forms/dut.sv? v11u726repro/landing/d04_ternary_default_arms/dut.sv?
 
 ### `relayGenChildKeepsFold726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11U726_OFF R11V726_LPOPS_OFF R11V726_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(2)
@@ -31924,7 +31924,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u726repro/cases/A/v04/dut.sv? v11u726repro/cases/A/v06/dut.sv? v11u726repro/cases/A/v08/dut.sv? v11u726repro/cases/A/v09/dut.sv? v11u726repro/cases/A/v10/dut.sv? v11u726repro/cases/A/v11/dut.sv? v11u726repro/cases/A/v12/dut.sv? v11u726repro/cases/M/d01/dut.sv? v11u726repro/cases/M/d02/dut.sv? v11u726repro/cases/M/d03/dut.sv? v11u726repro/cases/M/d04/dut.sv? v11u726repro/cases/R/r05/dut.sv? v11u726repro/cases/R/r12/dut.sv? v11u726repro/cases/R/r13/dut.sv? v11u726repro/cases/R/r14/dut.sv? v11u726repro/cases/R/r15/dut.sv? v11u726repro/cases/R/r16/dut.sv? v11u726repro/cases/R/r17/dut.sv? v11u726repro/cases/R/r18/dut.sv? v11u726repro/cases/R/r19/dut.sv? v11u726repro/cases/R/r21/dut.sv? v11u726repro/cases/R/r22/dut.sv? v11u726repro/cases/R/r23/dut.sv? v11u726repro/cases/S/s01/dut.sv? v11u726repro/cases/S/s02/dut.sv? v11u726repro/cases/S/s03/dut.sv? v11u726repro/cases/S/s04/dut.sv? v11u726repro/cases/S/s05/dut.sv? v11u726repro/cases/S/s06/dut.sv? v11u726repro/cases/S/s07/dut.sv? v11u726repro/cases/S/s08/dut.sv? v11u726repro/landing/d01_select_positions_and_shared_operands/dut.sv? v11u726repro/landing/d02_generate_localparam_operators/dut.sv? v11u726repro/landing/d03_relay_levels_and_forms/dut.sv? v11u726repro/landing/d04_ternary_default_arms/dut.sv?
 
 ### `relayOpValueCopy726`
-- commits: none on this branch
+- commits: c34171562
 - pass: r11u726repro (verified by v11u726repro)
 - switches: R11U726_LPOPSIZE_OFF R11U726_OPSEL_OFF R11U726_RELAYOP_OFF R11U726_TERNOP_OFF R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(5)
@@ -31940,7 +31940,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u698repro/cases/FN/f02_intf_typeparam/dut.sv? v11u698repro/cases/FN/f03_pkg_class_spec/dut.sv? v11u698repro/cases/FN/f04_two_formals/dut.sv? v11u698repro/cases/FN/f05_nested_class/dut.sv? v11u698repro/cases/FN/f07_class_value_and_type/dut.sv? v11u698repro/cases/MC/mc_t01_clone_parent_mixed/dut.sv? v11u698repro/cases/MC/mc_t02_relay_chain_mixed/dut.sv? v11u698repro/cases/MC/mc_t03_class_spec_args/dut.sv? v11u698repro/cases/MC/mc_t04_class_dyn_typedefs/dut.sv? v11u698repro/cases/RH/r12_named_vs_positional/dut.sv? v11u698repro/cases/RH/r12b_relay_positional/dut.sv? v11u698repro/cases/SA/lv_v4_builtin_and_td/dut.sv? v11u698repro/cases/SA/s03_int_then_td/dut.sv? v11u698repro/cases/SA/s04_queue_td_elem/dut.sv? v11u698repro/cases/SA/s04b_queue_int_elem/dut.sv? v11u698repro/cases/SA/s05_dyn_td_elem/dut.sv? v11u698repro/cases/SA/s06_fixed_td_elem/dut.sv? v11u698repro/cases/SA/s06b_fixed_int_elem/dut.sv? v11u698repro/cases/SA/s07_td_of_td/dut.sv? v11u698repro/cases/SA/s08_vec_td_elem/dut.sv? v11u698repro/cases/SA/s09_two_classes/dut.sv? v11u698repro/cases/SA/s13_v4_nopair/dut.sv? v11u698repro/cases/SA/s14_v4_nost/dut.sv? v11u698repro/cases/SA/s15_s03b_names/dut.sv? v11u698repro/cases/SA/s16_s15_byte/dut.sv? v11u698repro/cases/SA/s18_s15_x_t_spelled_twice/dut.sv? v11u698repro/cases/SP/e01_cls_int_elem_same_td/dut.sv? v11u698repro/cases/SP/e02_pkg_int_elem_same_td/dut.sv? v11u698repro/cases/SP/e03_cls_enum_elem/dut.sv? v11u698repro/cases/SP/e05_cls_td_of_td_elem/dut.sv? v11u698repro/cases/SP/e06_cls_handle_elem/dut.sv? v11u698repro/cases/SP/e07_cls_dyn2/dut.sv? v11u698repro/cases/SP/e11_pkgcls_td_elem/dut.sv? v11u698repro/cases/SP/e12_cls_vec_same_td/dut.sv? v11u698repro/cases/SP/e13_cls_dyn_of_queue/dut.sv? v11u698repro/cases/SP/e14_cls_elem_from_pkg/dut.sv? v11u698repro/cases/SP/e16_cls_param_cls_int/dut.sv? v11u698repro/cases/SP/e17_cls_localparam_dim/dut.sv? v11u698repro/cases/SP/e20_foreach_assoc_int/dut.sv? v11u698repro/cases/SP/e21_foreach_assoc_cls/dut.sv? v11u698repro/cases/SP/e22_foreach_queue/dut.sv? v11u698repro/cases/SP/e25_extern_foreach_assoc_cls/dut.sv? v11u698repro/cases/SP/e26_extern_foreach_assoc_int/dut.sv? v11u698repro/cases/SP/e27_extern_foreach_queue/dut.sv? v11u698repro/landing/t01_clone_parent_mixed/dut.sv? v11u698repro/landing/t02_relay_chain_mixed/dut.sv? v11u698repro/landing/t03_class_spec_args/dut.sv? v11u698repro/landing/t04_class_dyn_typedefs/dut.sv? v11u698repro/landing/v1_same_arg_twice/dut.sv? v11u698repro/landing/v2_queue_of_td_arg/dut.sv? v11u698repro/landing/v3_two_param_class/dut.sv? v11u698repro/landing/v4_builtin_and_td/dut.sv? v11u698repro/landing/v5_one_spec_two_uses/dut.sv?
 
 ### `relayPositionalReorders726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(2)
@@ -34926,7 +34926,7 @@ laws with cases in the gate: 3560.
 - also mentioned by: r11u537repro
 
 ### `ternArmOwnKeepsParent726v`
-- commits: none on this branch
+- commits: c34171562
 - pass: - (verified by v11u726repro)
 - switches: R11U726_OFF R11V726_LPOPS_OFF R11V726_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(1)
@@ -34934,7 +34934,7 @@ laws with cases in the gate: 3560.
 - cases in the evidence (tools/probe/): v11u726repro/cases/A/v04/dut.sv? v11u726repro/cases/A/v06/dut.sv? v11u726repro/cases/A/v08/dut.sv? v11u726repro/cases/A/v09/dut.sv? v11u726repro/cases/A/v10/dut.sv? v11u726repro/cases/A/v11/dut.sv? v11u726repro/cases/A/v12/dut.sv? v11u726repro/cases/M/d01/dut.sv? v11u726repro/cases/M/d02/dut.sv? v11u726repro/cases/M/d03/dut.sv? v11u726repro/cases/M/d04/dut.sv? v11u726repro/cases/R/r05/dut.sv? v11u726repro/cases/R/r12/dut.sv? v11u726repro/cases/R/r13/dut.sv? v11u726repro/cases/R/r14/dut.sv? v11u726repro/cases/R/r15/dut.sv? v11u726repro/cases/R/r16/dut.sv? v11u726repro/cases/R/r17/dut.sv? v11u726repro/cases/R/r18/dut.sv? v11u726repro/cases/R/r19/dut.sv? v11u726repro/cases/R/r21/dut.sv? v11u726repro/cases/R/r22/dut.sv? v11u726repro/cases/R/r23/dut.sv? v11u726repro/cases/S/s01/dut.sv? v11u726repro/cases/S/s02/dut.sv? v11u726repro/cases/S/s03/dut.sv? v11u726repro/cases/S/s04/dut.sv? v11u726repro/cases/S/s05/dut.sv? v11u726repro/cases/S/s06/dut.sv? v11u726repro/cases/S/s07/dut.sv? v11u726repro/cases/S/s08/dut.sv? v11u726repro/landing/d01_select_positions_and_shared_operands/dut.sv? v11u726repro/landing/d02_generate_localparam_operators/dut.sv? v11u726repro/landing/d03_relay_levels_and_forms/dut.sv? v11u726repro/landing/d04_ternary_default_arms/dut.sv?
 
 ### `ternDefaultOpShare726`
-- commits: none on this branch
+- commits: c34171562
 - pass: r11u726repro (verified by v11u726repro)
 - switches: R11U726_LPOPSIZE_OFF R11U726_OPSEL_OFF R11U726_RELAYOP_OFF R11U726_TERNOP_OFF R11V726_LPOPS_OFF R11V726_OPSELLIT_OFF R11V726_RELAYFLAT_OFF R11V726_RELAYGEN_OFF R11V726_RELAYPAR_OFF R11V726_RELAYPOS_OFF R11V726_TERNPAR_OFF
 - source: src/ParamEmit.cpp(2)
