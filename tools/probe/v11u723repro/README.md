@@ -266,3 +266,12 @@ a generate block: golden writes INT there, the base reads
 CMP_NOTEQUAL and the landing binary STRICT_EQUAL in both modes);
 the row's own golden was not read at these 18 constants before
 the landing (its dump runs for more than an hour).
+
+### The row's own golden, read after the landing
+
+The dumps of the Tnoc row (Surelog suite, default mode) finished
+after the landing: golden holds 18 constants at 75:65 to 75:77 of
+tnoc_packet_deserializer.sv, each `INT:1`, `vpiSize:64`,
+`vpiDecompile:1`, `vpiConstType:7`; the landing database holds the
+same 18 constants with the same four fields. On this row
+§ boundCallLeafSubInt723 writes golden's bytes.
