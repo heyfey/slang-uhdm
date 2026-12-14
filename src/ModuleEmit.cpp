@@ -36466,6 +36466,153 @@ static UHDM::constant* adjSize545(UHDM::Serializer& s, UHDM::constant* c,
     return c;
 }
 
+// § paramOpOperandSel726 (r11u726, R11U726_OPSEL_OFF; grid
+// tools/probe/r11u726repro/cases/A) — an element select of TWO or more
+// constant indices (a var_select) of a packed parameter whose ELABORATED value
+// is a kept concatenation operation (a concatenation of concatenations: the
+// value no reduce folds to a constant) is, in the elaborated view, the
+// concatenation's operand itself: UHDM's ExprEval (v1.96 templates/ExprEval.cpp
+// concatElementPosition, the var_select arm) walks the operation one
+// dimension per index, position `left - index` of the descending range as
+// written, mirrored when the operation is vpiReordered, and hands back the
+// operand object, which writeCont_assign parents at the reading cell.
+// Golden pairs: a01 (value an operation, folds) / a15 (the same literal as an
+// override, value a constant: the select stays); a11 (two indices) / a10 (one
+// index, the definition's cell shared).  Abstains: an ascending range (a12,
+// golden reads the inner dimension mirrored: not the LRM's element), a
+// select that reaches an operation (a16) or goes past an operand (a bit of
+// it), an index golden cannot read as a constant.  Returns the operand or
+// nullptr.
+static UHDM::any* paramOpOperandSel726(
+    Compilation& comp, const Expression& rhsE, const UHDM::instance* inst) {
+    auto& sel = stripImplicitConv(rhsE);
+    if (sel.kind != ExpressionKind::ElementSelect)
+        return nullptr;
+    std::vector<const Expression*> idx;  // innermost first
+    const Expression* cur = &sel;
+    while (cur->kind == ExpressionKind::ElementSelect) {
+        auto& es = cur->as<ElementSelectExpression>();
+        idx.push_back(&es.selector());
+        cur = &stripImplicitConv(es.value());
+    }
+    if (idx.size() < 2 || cur->kind != ExpressionKind::NamedValue)
+        return nullptr;
+    auto& sym = cur->as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter || !inst || !inst->Param_assigns())
+        return nullptr;
+    // the instance's own parameter (a generate-block localparam abstains)
+    if (!sym.getParentScope() ||
+        sym.getParentScope()->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    // abstains on a relay `.P(P)` into a child that stands in a generate
+    // block of its parent (b07: golden shares the parent's operation across
+    // the generated children, and the operand object's parent is the last
+    // reader of all of them; our children write one copy each)
+    if (auto* pi726 = sym.getParentScope()->asSymbol().as<InstanceBodySymbol>().parentInstance;
+        pi726 && pi726->getParentScope() &&
+        pi726->getParentScope()->asSymbol().kind != SymbolKind::InstanceBody)
+        if (auto* in726 = sym.as<ParameterSymbol>().getInitializer()) {
+            auto& r726 = stripImplicitConv(*in726);
+            if (r726.kind == ExpressionKind::NamedValue &&
+                r726.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                r726.as<NamedValueExpression>().symbol.getParentScope() != sym.getParentScope())
+                return nullptr;
+        }
+    // the value this instance's elaborated listing writes for it
+    UHDM::any* val = nullptr;
+    for (auto* pa : *inst->Param_assigns())
+        if (pa && pa->Lhs() && pa->Lhs()->VpiName() == sym.name)
+            val = (UHDM::any*)pa->Rhs();
+    if (!val || val->UhdmType() != UHDM::uhdmoperation)
+        return nullptr;
+    std::reverse(idx.begin(), idx.end());  // outermost first
+    UHDM::any* node = val;
+    const Type* t = &sym.getType().getCanonicalType();
+    ASTContext cx(comp.getRoot(), LookupLocation::max);
+    std::vector<size_t> src726v;  // the written position reached at each level
+    for (auto* ie : idx) {
+        if (!node || node->UhdmType() != UHDM::uhdmoperation ||
+            t->kind != SymbolKind::PackedArrayType)
+            return nullptr;
+        auto* op = (UHDM::operation*)node;
+        if (op->VpiOpType() != vpiConcatOp || !op->Operands())
+            return nullptr;
+        auto rng = t->as<PackedArrayType>().range;
+        if (rng.left < rng.right)
+            return nullptr;
+        const int64_t n = (int64_t)op->Operands()->size();
+        if ((int64_t)rng.width() != n)
+            return nullptr;
+        ConstantValue cv = tryEval557(cx, *ie);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+            return nullptr;
+        auto iv = cv.integer().as<int64_t>();
+        if (!iv)
+            return nullptr;
+        int64_t pos = (int64_t)rng.left - *iv;
+        if (pos < 0 || pos >= n)
+            return nullptr;
+        src726v.push_back((size_t)pos);
+        if (op->VpiReordered())
+            pos = n - 1 - pos;
+        node = (*op->Operands())[pos];
+        t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+    }
+    if (!node || node->UhdmType() != UHDM::uhdmconstant)
+        return nullptr;
+    // § opSelLiteralLeaf726v (VERIFIER FIX, v11u726repro, R11V726_OPSELLIT_OFF)
+    // — the element the indices reach must be WRITTEN as a literal in the
+    // concatenation the value comes from (followed through parameter names
+    // and taken ternary arms).  An element written as a parameter name
+    // (`{K, 3'b101, K}`) is a `ref_obj` in golden's value and golden's
+    // cont_assign holds K's own value constant (g/A v08 against v09, the
+    // index one apart; master cell d01 r1); our value holds a constant at
+    // the name's span, which the law would move to the cont_assign.  An
+    // element under a replication or an operator, or a level that is not a
+    // written concatenation, abstains too.
+    if (fixOn(726, "R11V726_OPSELLIT_OFF")) {
+        const Expression* x = sym.as<ParameterSymbol>().getInitializer();
+        for (int k = 0; x && k < 32; k++) {
+            auto& y = stripImplicitConv(*x);
+            const Symbol* r = nullptr;
+            if (y.kind == ExpressionKind::NamedValue)
+                r = &y.as<NamedValueExpression>().symbol;
+            else if (y.kind == ExpressionKind::HierarchicalValue)
+                r = &y.as<HierarchicalValueExpression>().symbol;
+            if (r) {
+                x = r->kind == SymbolKind::Parameter
+                        ? r->as<ParameterSymbol>().getInitializer()
+                        : nullptr;
+                continue;
+            }
+            if (y.kind == ExpressionKind::ConditionalOp) {
+                auto& co = y.as<ConditionalExpression>();
+                if (co.conditions.size() != 1 || co.conditions[0].pattern)
+                    return nullptr;
+                ConstantValue c = tryEval557(cx, *co.conditions[0].expr);
+                if (!c || !c.isInteger() || c.integer().hasUnknown())
+                    return nullptr;
+                x = c.integer().as<uint64_t>().value_or(0) != 0 ? &co.left()
+                                                                 : &co.right();
+                continue;
+            }
+            x = &y;
+            break;
+        }
+        for (size_t sp : src726v) {
+            if (!x || x->kind != ExpressionKind::Concatenation)
+                return nullptr;
+            auto ops = x->as<ConcatenationExpression>().operands();
+            if (sp >= ops.size())
+                return nullptr;
+            x = &stripImplicitConv(*ops[sp]);
+        }
+        if (!x || x->kind != ExpressionKind::IntegerLiteral)
+            return nullptr;
+    }
+    return node;
+}
+
 // Surelog folds an UNPACKED-ARRAY param element-select (P[i][j][k]) to the
 // leaf value, anchored at the SOURCE pattern-leaf element's span and parented
 // at the cont_assign (claiming the pattern's own leaf). Walk the param's elab
@@ -42648,6 +42795,94 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             sd = i128dec18(mv18);
                         c2->VpiDecompile(sd);
                         c2->VpiSize((int32_t)ps.getType().getBitWidth());
+                        // § genLpOpFoldInt32Size726 (r11u726,
+                        // R11U726_LPOPSIZE_OFF; grid
+                        // tools/probe/r11u726repro/cases/C) — a generate-block
+                        // localparam declared WITHOUT a data type, range or
+                        // signing whose initializer is a unary or binary
+                        // operator expression folds to a constant of size 32
+                        // whatever the operands' width (Surelog's
+                        // ExprEval::reduceExpr hands the operator's int64
+                        // result back as an integer constant of 32 bits; the
+                        // untyped declaration has no typespec to adjust it
+                        // to).  Golden pairs: c01 `P[0] + P[1] + P[2]` (32) /
+                        // c04 `P[0]` (1); c01 / c16 `[1:0] L` (2); c01 / c08
+                        // `bit [1:0] L` (2); c12 `~P[0]`, c10 `-`, c11 `&&`,
+                        // c06 `|`, c09 and c15 40-bit operands (32 each);
+                        // c13 a conditional (3) and c14 a concatenation (2)
+                        // keep their width.  The value's encoding (INT for a
+                        // sum of sized literals, c05 c09 c15) is not this law.
+                        if (lawOn(726, "R11U726_LPOPSIZE_OFF") && ps.getInitializer()) {
+                            auto k726 = stripImplicitConv(*ps.getInitializer()).kind;
+                            bool untyped726 = false;
+                            if (auto dt726 = ps.getDeclaredType())
+                                if (auto ts726 = dt726->getTypeSyntax())
+                                    if (ts726->kind == syntax::SyntaxKind::ImplicitType) {
+                                        auto& it726 =
+                                            ts726->as<syntax::ImplicitTypeSyntax>();
+                                        untyped726 = it726.dimensions.empty() &&
+                                                     !it726.signing.valid();
+                                    }
+                            // § lpOpSizeOperators726v (VERIFIER FIX,
+                            // v11u726repro, R11V726_LPOPS_OFF) — the operators
+                            // golden folds at size 32, measured one by one
+                            // (g/S s01): + - * / % & | ^ && || >> >>> ** and
+                            // unary - ~ ! & | ^ ~& ~|.  Not these: the
+                            // relational and equality operators fold at size 1
+                            // (g/S s03 against s02 `A + B`, one token apart);
+                            // === !== ==? !=? ~^ and unary + are not folded by
+                            // golden (the operation stays, s06); << and <<<
+                            // fold to a value that is not the LRM's (9 << 2 of a
+                            // 4-bit operand: golden 36, s04); an initializer
+                            // wider than 32 bits folds to its low 32 bits
+                            // (s05); -> <-> and unary ~^ are not measured.  The
+                            // law abstains on all of them.
+                            bool op726v = true;
+                            if (fixOn(726, "R11V726_LPOPS_OFF")) {
+                                auto& ie726v = stripImplicitConv(*ps.getInitializer());
+                                op726v = ps.getType().getBitWidth() <= 32;
+                                if (ie726v.kind == ExpressionKind::BinaryOp)
+                                    switch (ie726v.as<BinaryExpression>().op) {
+                                        case BinaryOperator::Add:
+                                        case BinaryOperator::Subtract:
+                                        case BinaryOperator::Multiply:
+                                        case BinaryOperator::Divide:
+                                        case BinaryOperator::Mod:
+                                        case BinaryOperator::BinaryAnd:
+                                        case BinaryOperator::BinaryOr:
+                                        case BinaryOperator::BinaryXor:
+                                        case BinaryOperator::LogicalAnd:
+                                        case BinaryOperator::LogicalOr:
+                                        case BinaryOperator::LogicalShiftRight:
+                                        case BinaryOperator::ArithmeticShiftRight:
+                                        case BinaryOperator::Power:
+                                            break;
+                                        default:
+                                            op726v = false;
+                                    }
+                                else if (ie726v.kind == ExpressionKind::UnaryOp)
+                                    switch (ie726v.as<UnaryExpression>().op) {
+                                        case UnaryOperator::Minus:
+                                        case UnaryOperator::BitwiseNot:
+                                        case UnaryOperator::BitwiseAnd:
+                                        case UnaryOperator::BitwiseOr:
+                                        case UnaryOperator::BitwiseXor:
+                                        case UnaryOperator::BitwiseNand:
+                                        case UnaryOperator::BitwiseNor:
+                                        case UnaryOperator::LogicalNot:
+                                            break;
+                                        default:
+                                            op726v = false;
+                                    }
+                            }
+                            if (untyped726 && op726v &&
+                                (k726 == ExpressionKind::BinaryOp ||
+                                 k726 == ExpressionKind::UnaryOp)) {
+                                c2->VpiSize(32);
+                                lawTrace(726, "§ genLpOpFoldInt32Size726",
+                                         fullName + "." + std::string(ps.name));
+                            }
+                        }
                         // Folds encode INT when ANY sibling instance of this
                         // gen-array localparam is negative (gen_test4 PREV =
                         // i-1: foo[0] is -1 so ALL fold INT); otherwise UINT
@@ -46292,6 +46527,15 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             }
                     }
             }
+            // § paramOpOperandSel726 — the generate-scope cell (a01 a03 a07
+            // a14: golden the operand of the parameter's kept concatenation).
+            if (!rhs && lawOn(726, "R11U726_OPSEL_OFF"))
+                if (auto* od726 =
+                        paramOpOperandSel726(comp, ae.right(), m)) {
+                    od726->VpiParent(ca);
+                    rhs = od726;
+                    lawTrace(726, "§ paramOpOperandSel726", fullName + " genscope");
+                }
             if (!rhs) {
                 // A gen CA RHS mixing params with NEVER-WRITTEN const-init
                 // module vars folds fully to a LOC-LESS BIN constant at the
@@ -61605,6 +61849,14 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // § packedTableElemFold516: the elaborated cell is the fold, never
         // the definition's shared bit_select (the law's site below)
         bool tableSel516 = false;
+        // § paramOpOperandSel726 — the module-body cell (a02 a11): the
+        // elaborated view writes its own cell, the Rhs the operand of the
+        // parameter's kept concatenation (installed below, after the
+        // re-emission).
+        UHDM::any* opSel726 = nullptr;
+        if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(726, "R11U726_OPSEL_OFF"))
+            opSel726 = paramOpOperandSel726(comp, ae.right(), m);
         {
             auto& rc = stripImplicitConv(ae.right());
             const Expression* selBase = &rc;
@@ -64718,7 +64970,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             bareLetShare645 || bitsTpShare540 || bitsLitShare682 ||
             (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
-            !dlyParamFresh164 &&
+            !dlyParamFresh164 && !opSel726 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
               !selEnumFold653 &&
               !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
@@ -70400,6 +70652,13 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
                 };
             share639(rhs, defInfo->contAssigns[myIdx]->Rhs(), false);
+        }
+        // § paramOpOperandSel726 — install the operand (the cell is fresh:
+        // shareCell301 above refused it).
+        if (opSel726 && rhs) {
+            opSel726->VpiParent(ca);
+            rhs = opSel726;
+            lawTrace(726, "§ paramOpOperandSel726", prefix + " module");
         }
         if (rhs)
             ca->Rhs((UHDM::expr*)rhs);

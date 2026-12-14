@@ -3091,4 +3091,22 @@ inline std::unordered_set<const void*>& genPatCast727v() {
     return s;
 }
 
+// ---- pass 726 ----
+// § relayOpValueCopy726 (ParamEmit.cpp deepCopyConcat726 records; the end of
+// drainShareDefParamTs re-binds): (copy, source) typespec references of a
+// copied concatenation, the copy taking the source's final target.
+inline std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>>&
+relayRt726() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>> v;
+    return v;
+}
+// § relayGenChildKeepsFold726v (v11u726, ParamEmit.cpp): the formals whose
+// elaborated value § relayOpValueCopy726 made (a copy of the parent's kept
+// concatenation); a further relay of one of them that the law does not take
+// keeps the base's fold.
+inline std::set<const void*>& relayCopied726v() {
+    static std::set<const void*> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

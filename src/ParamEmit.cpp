@@ -3945,6 +3945,71 @@ static void mdimPatternReorderRec(
             mdimPatternReorderRec((UHDM::operation*)o, rs, level + 1);
 }
 
+// § relayOpValueCopy726 — a deep copy of a kept
+// concatenation (operations and constants only; nullptr on anything else):
+// every field the comparators read, the location, the operand order and the
+// vpiReordered mark; each copy parented at its copied owner (the top one at
+// `parent`), each typespec reference a fresh one with the same name and
+// target.
+// The copies' typespec references are recorded in relayRt726 (LawState.h)
+// and re-bound at the end of drainShareDefParamTs.
+static UHDM::any* deepCopyConcat726(UHDM::Serializer& s, const UHDM::any* so,
+                                    UHDM::any* parent) {
+    auto cpRt = [&](const UHDM::ref_typespec* srt, UHDM::any* own) {
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(own);
+        rt->VpiName(srt->VpiName());
+        rt->VpiFullName(srt->VpiFullName());
+        rt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
+        relayRt726().emplace_back(rt, srt);
+        return rt;
+    };
+    auto loc = [&](UHDM::any* d) {
+        d->VpiFile(so->VpiFile());
+        d->VpiLineNo(so->VpiLineNo());
+        d->VpiColumnNo(so->VpiColumnNo());
+        d->VpiEndLineNo(so->VpiEndLineNo());
+        d->VpiEndColumnNo(so->VpiEndColumnNo());
+    };
+    if (so->UhdmType() == UHDM::uhdmconstant) {
+        auto* sc = (const UHDM::constant*)so;
+        auto* c = s.MakeConstant();
+        c->VpiValue(sc->VpiValue());
+        c->VpiDecompile(sc->VpiDecompile());
+        c->VpiSize(sc->VpiSize());
+        c->VpiConstType(sc->VpiConstType());
+        loc(c);
+        c->VpiParent(parent);
+        if (auto* crt = sc->Typespec())
+            c->Typespec(cpRt(crt, c));
+        return c;
+    }
+    if (so->UhdmType() != UHDM::uhdmoperation)
+        return nullptr;
+    auto* sop = (const UHDM::operation*)so;
+    auto* op = s.MakeOperation();
+    op->VpiOpType(sop->VpiOpType());
+    op->VpiReordered(sop->VpiReordered());
+    op->VpiFlattened(sop->VpiFlattened());
+    op->VpiDecompile(sop->VpiDecompile());
+    op->VpiSize(sop->VpiSize());
+    loc(op);
+    op->VpiParent(parent);
+    if (auto* ort = sop->Typespec())
+        op->Typespec(cpRt(ort, op));
+    if (auto* sops = sop->Operands()) {
+        auto* nops = s.MakeAnyVec();
+        for (auto* o : *sops) {
+            auto* no = o ? deepCopyConcat726(s, o, op) : nullptr;
+            if (!no)
+                return nullptr;
+            nops->push_back(no);
+        }
+        op->Operands(nops);
+    }
+    return op;
+}
+
 // Whether the OUTERMOST packed range of a parameter's type runs downwards
 // ([1:0]) — Surelog's CompileHelper::isDecreasingRange, which decides whether
 // an elab pattern/concat Rhs gets its operands reversed.
@@ -21874,6 +21939,163 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         cat722.clear();
                 }
             }
+            // § relayOpValueCopy726 (r11u726, R11U726_RELAYOP_OFF; grid
+            // tools/probe/r11u726repro/cases/B, CLAUSES) — an override actual
+            // that is the BARE NAME of a parameter of the parent instance
+            // (`c #(.P(P))`), the child standing directly in the parent's
+            // body, whose elaborated value in the parent's listing is a kept
+            // concatenation: the child's value is a deep copy of THAT
+            // operation, not the parameter's declaration initializer
+            // re-emitted (Surelog's getComplexValue path clones the parent's
+            // complex value): every level keeps the source's operand order
+            // and vpiReordered mark, each copied object is parented at its
+            // copied owner, the top operation keeps the source's parent and
+            // stands at the actual's span.  Golden pairs b01 (the parent's
+            // value its reordered default: the reordered copy) / b04 (the
+            // parent overridden by a literal, its value a constant: the
+            // child folds, unchanged); b02 (the parent's value an override by
+            // a package parameter: our base re-emitted the parent's '0
+            // default).  Abstains on a child in a generate block of the
+            // parent (b07: golden shares the parent's operation itself).
+            if (ovUnreduced9 && topView && boundInit &&
+                lawOn(726, "R11U726_RELAYOP_OFF")) {
+                auto& ra726 = stripImplicitConv(*boundInit);
+                auto* pinst726 =
+                    body.asSymbol().kind == SymbolKind::InstanceBody
+                        ? body.asSymbol().as<InstanceBodySymbol>().parentInstance
+                        : nullptr;
+                const UHDM::any* sv726 = nullptr;
+                UHDM::any* spa726v = nullptr;  // the source's param_assign
+                // § relayPositionalReorders726v (VERIFIER FIX, v11u726repro,
+                // R11V726_RELAYPOS_OFF) — a POSITIONAL actual `c #(P)`:
+                // golden's copy is reordered for the formal's ranges at every
+                // level whose range decreases (g/R r13 against r12
+                // `c #(.P(P))`, one line apart, the source an import copy
+                // that is not reordered: golden re1 at all three levels
+                // against re0); a source that is already reordered stays as
+                // it is (g/R r02 against r01, both golden re1).
+                bool positional726v = false;
+                if (fixOn(726, "R11V726_RELAYPOS_OFF") && ra726.syntax)
+                    for (const syntax::SyntaxNode* up726v = ra726.syntax->parent; up726v;
+                         up726v = up726v->parent) {
+                        if (up726v->kind == syntax::SyntaxKind::NamedParamAssignment)
+                            break;
+                        if (up726v->kind == syntax::SyntaxKind::OrderedParamAssignment) {
+                            positional726v = true;
+                            break;
+                        }
+                        if (up726v->kind == syntax::SyntaxKind::ParameterValueAssignment)
+                            break;
+                    }
+                if (pinst726 && ra726.kind == ExpressionKind::NamedValue &&
+                    ra726.syntax &&
+                    ra726.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                    &ra726.as<NamedValueExpression>().symbol ==
+                        (const Symbol*)ovUnreduced9 &&
+                    pinst726->getParentScope() &&
+                    pinst726->getParentScope()->asSymbol().kind ==
+                        SymbolKind::InstanceBody &&
+                    ovUnreduced9->getParentScope() == pinst726->getParentScope())
+                    if (auto it726 = elabParamPa.find(ovUnreduced9);
+                        it726 != elabParamPa.end() && it726->second) {
+                        sv726 = it726->second->Rhs();
+                        spa726v = it726->second;
+                    }
+                // § relayCopyParentPa726v (VERIFIER FIX, v11u726repro,
+                // R11V726_RELAYPAR_OFF) — the copy's top operation is
+                // parented at the param_assign of the relayed parameter
+                // (golden d03 two levels: the leaf's copy under mid2's
+                // param_assign, mid2's copy under mid1's; g/R r03), not at
+                // the source operation's own parent (one level up when the
+                // source is itself a copy).
+                UHDM::any* cpar726v =
+                    (spa726v && fixOn(726, "R11V726_RELAYPAR_OFF"))
+                        ? spa726v
+                        : (sv726 ? (UHDM::any*)sv726->VpiParent() : nullptr);
+                // § relayFlatSourceFolds726v (VERIFIER FIX, v11u726repro,
+                // R11V726_RELAYFLAT_OFF) — a source concatenation none of
+                // whose operands is itself a concatenation: golden folds the
+                // child's value to a constant (g/R r23, a struct formal, the
+                // source `{9'h0AA, 9'h155}`: golden the constant at the
+                // formal's default span; r22, the same formal, the source a
+                // nested concatenation: golden the copy); the law abstains and
+                // the base's bytes stand (r21 = v11u722 va23).
+                bool flat726v = false;
+                if (sv726 && sv726->UhdmType() == UHDM::uhdmoperation &&
+                    fixOn(726, "R11V726_RELAYFLAT_OFF")) {
+                    flat726v = true;
+                    if (auto* os726v = ((const UHDM::operation*)sv726)->Operands())
+                        for (auto* o726v : *os726v)
+                            if (o726v && o726v->UhdmType() == UHDM::uhdmoperation &&
+                                ((const UHDM::operation*)o726v)->VpiOpType() == vpiConcatOp)
+                                flat726v = false;
+                    if (flat726v)
+                        lawTrace(726, "§ relayFlatSourceFolds726v",
+                                 prefix + " " + std::string(ps.name));
+                }
+                if (sv726 && !flat726v && sv726->UhdmType() == UHDM::uhdmoperation &&
+                    ((const UHDM::operation*)sv726)->VpiOpType() == vpiConcatOp)
+                    if (auto* nv726 = deepCopyConcat726(s, sv726, cpar726v)) {
+                        // an untyped formal `parameter P = 0` takes the copy
+                        // as it is (g/R r14 golden re0; r17, the same formal
+                        // typed `bit [17:0]`, re1 at the top level)
+                        bool untyped726v = false;
+                        if (auto dt726v = ps.getDeclaredType())
+                            if (auto ts726v = dt726v->getTypeSyntax())
+                                if (ts726v->kind == syntax::SyntaxKind::ImplicitType)
+                                    untyped726v =
+                                        ts726v->as<syntax::ImplicitTypeSyntax>()
+                                            .dimensions.empty();
+                        if (positional726v && !untyped726v) {  // § relayPositionalReorders726v
+                            std::vector<std::pair<int64_t, int64_t>> rs726v;
+                            for (const Type* t726v = &ps.getType().getCanonicalType();
+                                 t726v->kind == SymbolKind::PackedArrayType;
+                                 t726v = &t726v->as<PackedArrayType>()
+                                              .elementType.getCanonicalType()) {
+                                auto r726v = t726v->as<PackedArrayType>().range;
+                                rs726v.emplace_back((int64_t)r726v.left,
+                                                    (int64_t)r726v.right);
+                            }
+                            mdimPatternReorderRec((UHDM::operation*)nv726, rs726v, 0);
+                        }
+                        nv726->VpiFile(fullFilePath(ra726.sourceRange.start()));
+                        setLoc(nv726, ra726.sourceRange);
+                        // the copy's typespec reference is named by the
+                        // parent instance (golden OverriddenTableSelect
+                        // m_override, whose own value's reference is named
+                        // by top)
+                        if (auto* nrt726 = ((UHDM::operation*)nv726)->Typespec()) {
+                            std::string pp726 = prefix;
+                            if (auto d726 = pp726.rfind('.'); d726 != std::string::npos)
+                                pp726.resize(d726);
+                            ((UHDM::ref_typespec*)nrt726)->VpiFullName(pp726);
+                        }
+                        pa->Rhs((UHDM::expr*)nv726);
+                        passigns->push_back(pa);
+                        if (prt)
+                            pendingParamTs.push_back(
+                                {&ps, up, prt, nullptr, typedParam});
+                        lawTrace(726, "§ relayOpValueCopy726",
+                                 prefix + " " + std::string(ps.name));
+                        relayCopied726v().insert(&ps);
+                        continue;
+                    }
+            }
+            // § relayGenChildKeepsFold726v (VERIFIER FIX, v11u726repro,
+            // R11V726_RELAYGEN_OFF) — a relay of a parameter whose value
+            // § relayOpValueCopy726 made, that the law does not take (a
+            // child in a generate block of its parent, a positional
+            // actual): the copy made the parent's value an operation, and
+            // this road would substitute the parent's initializer, a bare
+            // name, as a `ref_obj` neither golden (the parent's operation
+            // itself, master cell d03 `gb.ingen`, g/R r05) nor the base (the
+            // fold) writes; the base's fold stands.
+            if (ovUnreduced9 && fixOn(726, "R11V726_RELAYGEN_OFF") &&
+                relayCopied726v().count(ovUnreduced9)) {
+                lawTrace(726, "§ relayGenChildKeepsFold726v",
+                         prefix + " " + std::string(ps.name));
+                ovUnreduced9 = nullptr;
+            }
             if (ovUnreduced9) {
                 // The substituted tree lives in the OVERRIDING (parent)
                 // instance's scope, so it is emitted with that prefix.
@@ -38824,6 +39046,83 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
                 else
                     ovParent538(pa, pst538);
+            }
+        }
+        // § ternDefaultOpShare726 (r11u726, R11U726_TERNOP_OFF; grid
+        // tools/probe/r11u726repro/cases/D, CLAUSES) — a parameter of two or
+        // more written packed dimensions, not overridden, whose default is a
+        // ternary whose taken arm is the bare name of a parameter the
+        // instance lists with a kept concatenation (an import copy of a
+        // package parameter): the elaborated value is THAT operation object,
+        // shared with the arm parameter's own param_assign, reordered for the
+        // parameter's ranges (Surelog's reorderAssignmentPattern at the
+        // vpiConditionOp arm, every level whose range decreases), parented at
+        // this param_assign.  Golden pairs d01 (S=1, arm TB) / d02 (S=0, arm
+        // TA): the taken arm's object either way; d04 (`P = TB` without a
+        // ternary) keeps its ref_obj, unchanged.  Abstains on an arm that is
+        // not a bare name (d03, literal arms: not measured further).
+        if (topView && !defViewOrig9 && !inPackage && !isImported && !funcScope &&
+            !overridden && pa->Rhs() && ps.getInitializer() &&
+            writtenPackedDimCount(ps) >= 2 && lawOn(726, "R11U726_TERNOP_OFF")) {
+            auto& te726 = stripImplicitConv(*ps.getInitializer());
+            const Symbol* arm726 = nullptr;
+            if (te726.kind == ExpressionKind::ConditionalOp) {
+                auto& co726 = te726.as<ConditionalExpression>();
+                if (co726.conditions.size() == 1 && !co726.conditions[0].pattern) {
+                    ASTContext cx726(comp.getRoot(), LookupLocation::max);
+                    ConstantValue pv726 = tryEval557(cx726, *co726.conditions[0].expr);
+                    if (pv726 && pv726.isInteger() && !pv726.integer().hasUnknown()) {
+                        auto& a726 = stripImplicitConv(
+                            pv726.integer().as<uint64_t>().value_or(0) != 0
+                                ? co726.left()
+                                : co726.right());
+                        if (a726.kind == ExpressionKind::NamedValue && a726.syntax &&
+                            a726.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                            a726.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::Parameter)
+                            arm726 = &a726.as<NamedValueExpression>().symbol;
+                    }
+                }
+            }
+            UHDM::param_assign* apa726 = nullptr;
+            if (arm726)
+                if (auto it726 = elabParamPa.find(arm726);
+                    it726 != elabParamPa.end() && it726->second &&
+                    it726->second != pa)
+                    apa726 = it726->second;
+            // the arm's param_assign must be this instance's own listing
+            bool own726 = false;
+            if (apa726 && passigns)
+                for (auto* q726 : *passigns)
+                    if (q726 == apa726)
+                        own726 = true;
+            auto* aop726 = own726 ? (UHDM::any*)apa726->Rhs() : nullptr;
+            if (aop726 && aop726->UhdmType() == UHDM::uhdmoperation &&
+                ((UHDM::operation*)aop726)->VpiOpType() == vpiConcatOp &&
+                !((UHDM::operation*)aop726)->VpiReordered()) {
+                std::vector<std::pair<int64_t, int64_t>> rs726;
+                for (const Type* t726 = &ps.getType();
+                     t726->kind == SymbolKind::PackedArrayType;
+                     t726 = &t726->as<PackedArrayType>().elementType) {
+                    auto r726 = t726->as<PackedArrayType>().range;
+                    rs726.emplace_back((int64_t)r726.left, (int64_t)r726.right);
+                }
+                mdimPatternReorderRec((UHDM::operation*)aop726, rs726, 0);
+                // § ternArmOwnKeepsParent726v (VERIFIER FIX, v11u726repro,
+                // R11V726_TERNPAR_OFF) — golden re-parents the taken arm's
+                // operation at this param_assign only when the arm names a
+                // PACKAGE parameter (the instance's import copy, g/T t01);
+                // an arm naming the module's own overridden parameter is
+                // shared and reordered but keeps its parent (g/T t02, one
+                // token apart: golden's parent is not this param_assign;
+                // master cell d04 a3 `ownarm_p`).
+                if (!fixOn(726, "R11V726_TERNPAR_OFF") ||
+                    (arm726->getParentScope() &&
+                     arm726->getParentScope()->asSymbol().kind == SymbolKind::Package))
+                    aop726->VpiParent(pa);
+                pa->Rhs((UHDM::expr*)aop726);
+                lawTrace(726, "§ ternDefaultOpShare726",
+                         prefix + " " + std::string(ps.name));
             }
         }
         passigns->push_back(pa);
@@ -55907,6 +56206,12 @@ void UhdmExporter::drainShareDefParamTs() {
         lawTrace(423, "caseItemPkgFoldTsLate423", "STAMP " + r423.name + " " + r423.rtName);
     }
     ciLateTs423().clear();
+    // § relayOpValueCopy726 — a copied typespec reference takes its
+    // source's FINAL target (the source is bound late, by the passes above).
+    for (auto& [d726, s726] : relayRt726())
+        if (d726 && s726 && s726->Actual_typespec())
+            d726->Actual_typespec((UHDM::typespec*)s726->Actual_typespec());
+    relayRt726().clear();
 }
 
 // Deferred DEF-view aggregate-typedef param ts: bind the SHARED named typedef
