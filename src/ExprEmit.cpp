@@ -36401,7 +36401,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                      ckP == SymbolKind::PackedUnionType ||
                      ckP == SymbolKind::UnpackedUnionType)) {
                     if (auto* pini = psym.getInitializer()) {
+                        // § callArgPatParamClone728 / § pkgPatCopyConcatFold728:
+                        // a package parameter's initializer inlined here.
+                        // Only a qualified name (`p::D`): read bare through
+                        // an import golden keeps a ref_obj there (J j03), the
+                        // law abstains.
+                        const bool inl728 =
+                            psym.getParentScope() &&
+                            psym.getParentScope()->asSymbol().kind ==
+                                SymbolKind::Package &&
+                            expr.syntax &&
+                            expr.syntax->kind == syntax::SyntaxKind::ScopedName;
+                        const void* savedSym728 = pkgInitInlineSym728();
+                        if (inl728) {
+                            pkgInitInline728()++;
+                            pkgInitInlineSym728() = &psym;
+                        }
                         auto* folded = emitExpr(*pini, parent, prefix, netMap);
+                        if (inl728) {
+                            pkgInitInline728()--;
+                            pkgInitInlineSym728() = savedSym728;
+                        }
                         if (folded) {
                             // § aggFoldReanchorFile177v (r11u177, the second
                             // verification of pass 168) — the re-anchored fold
@@ -56893,6 +56913,185 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             ac->VpiValue("BIN:" + digits);
                         }
                     }
+                    // § callArgPatParamClone728 (r11u728, R11U728_ARGPATCLONE_OFF;
+                    // grid tools/probe/r11u728repro/cases/B) — the call Surelog
+                    // keeps as a PACKAGE parameter's value (a builder that
+                    // writes a member of its result, § pkgElabCallFoldWide526's
+                    // abstention) is the elaborated value: compileTfCallArguments
+                    // compiles each actual with the package's Reduce::Yes
+                    // (Surelog src/DesignCompile/CompileHelper.cpp:5027-5120),
+                    // so a BARE actual naming a struct-pattern parameter of the
+                    // package is replaced by a clone of that parameter's
+                    // elaborated value (the flat assignment-pattern operation,
+                    // one operand per member in member order, the members'
+                    // folded constants) located at the actual and parented at
+                    // the parameter's param_assign; evalFunc then stamps the
+                    // formal's typespec on it (UHDM templates/ExprEval.cpp
+                    // :8940-8958) and every member the body reads through the
+                    // formal or writes through the result carries its member
+                    // typespec.  Golden writes it in the package's ELABORATED
+                    // listing and in every module copy of the parameter's value
+                    // (definition and elaborated listings: b01, b06, b11, b12,
+                    // b13); the package's definition listing keeps the ref_obj
+                    // (b01) and a qualified actual `p::C` keeps it too (b02).
+                    // Abstains on a positional pattern, a member value that is
+                    // not a constant, a module's own call (b09, b10: the base
+                    // folds the whole call).
+                    bool clone728 = false;
+                    if (a && a->UhdmType() == UHDM::uhdmref_obj && isFunc &&
+                        inParamInit && !currentTf && !currentSubSym &&
+                        callArgDepth == 1 &&
+                        ((pkgEmitTopView && paramInitPkg && curPkgEmitSym) ||
+                         (pkgInitInline728() > 0 && [&] {
+                             // a module copy: only of a call the package's
+                             // own elaborated listing keeps (golden a04: a
+                             // call the package folds is a constant in the
+                             // copies too)
+                             auto h = pkgHolderPa715v().find(pkgInitInlineSym728());
+                             return h != pkgHolderPa715v().end() && h->second &&
+                                    h->second->Rhs() &&
+                                    h->second->Rhs()->UhdmType() ==
+                                        UHDM::uhdmfunc_call;
+                         }())) &&
+                        lawOn(728, "R11U728_ARGPATCLONE_OFF") &&
+                        // § callArgCloneOneFormal728v (v11u728,
+                        // R11V728_ARGCOUNT_OFF; residue
+                        // tools/probe/v11u728repro/cases/C/c03) — a function
+                        // of two struct formals (`g(C, E)`): golden writes the
+                        // second actual as a pattern of tagged_patterns, not
+                        // the flat clone; the law abstains on a call of more
+                        // than one formal (c01, one formal, against c03).
+                        (sub.getArguments().size() == 1 ||
+                         !fixOn(728, "R11V728_ARGCOUNT_OFF"))) {
+                        auto& av728 = stripImplicitConv(*arg);
+                        const ParameterSymbol* ap728 = nullptr;
+                        if (av728.kind == ExpressionKind::NamedValue && av728.syntax &&
+                            av728.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                            av728.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::Parameter)
+                            ap728 = &av728.as<NamedValueExpression>()
+                                         .symbol.as<ParameterSymbol>();
+                        const Scope* ah728 = ap728 ? ap728->getParentScope() : nullptr;
+                        const Expression* ai728 = ap728 ? ap728->getInitializer() : nullptr;
+                        const UHDM::operation* so728 = nullptr;
+                        UHDM::param_assign* spa728 = nullptr;
+                        if (ah728 && ah728->asSymbol().kind == SymbolKind::Package &&
+                            ai728 &&
+                            (pkgInitInline728() > 0 ||
+                             &ah728->asSymbol() == (const Symbol*)curPkgEmitSym) &&
+                            stripImplicitConv(*ai728).kind ==
+                                ExpressionKind::StructuredAssignmentPattern &&
+                            ap728->getType().getCanonicalType().kind ==
+                                SymbolKind::PackedStructType)
+                            if (auto h728 = pkgHolderPa715v().find((const void*)ap728);
+                                h728 != pkgHolderPa715v().end() && h728->second &&
+                                h728->second->Rhs() &&
+                                h728->second->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                                ((const UHDM::operation*)h728->second->Rhs())->VpiOpType() ==
+                                    vpiAssignmentPatternOp) {
+                                so728 = (const UHDM::operation*)h728->second->Rhs();
+                                spa728 = h728->second;
+                            }
+                        // the member value constants, in member order
+                        std::vector<std::pair<std::string, const UHDM::constant*>> mv728;
+                        bool ok728 = so728 && so728->Operands();
+                        if (ok728) {
+                            auto& st728 = ap728->getType()
+                                              .getCanonicalType()
+                                              .as<PackedStructType>();
+                            for (auto& fd728 : st728.membersOfType<FieldSymbol>()) {
+                                const UHDM::constant* hit728 = nullptr;
+                                for (auto* o728 : *so728->Operands()) {
+                                    if (o728->UhdmType() != UHDM::uhdmtagged_pattern)
+                                        continue;
+                                    auto* tp728 = (const UHDM::tagged_pattern*)o728;
+                                    auto* rt728 = tp728->Typespec();
+                                    auto* ts728 = rt728 ? rt728->Actual_typespec() : nullptr;
+                                    if (!ts728 || ts728->VpiName() != fd728.name)
+                                        continue;
+                                    if (tp728->Pattern() &&
+                                        tp728->Pattern()->UhdmType() == UHDM::uhdmconstant)
+                                        hit728 = (const UHDM::constant*)tp728->Pattern();
+                                    break;
+                                }
+                                if (!hit728) {
+                                    ok728 = false;
+                                    break;
+                                }
+                                mv728.push_back({std::string(fd728.name), hit728});
+                            }
+                            ok728 = ok728 && !mv728.empty() &&
+                                    mv728.size() == so728->Operands()->size();
+                        }
+                        if (ok728) {
+                            // the members the body reads through the formal or
+                            // writes through the result
+                            std::set<std::string> touched728;
+                            auto fargs728 = sub.getArguments();
+                            const Symbol* fs728 =
+                                argIdx < fargs728.size() ? fargs728[argIdx] : nullptr;
+                            const Symbol* rv728 = sub.returnValVar;
+                            body557(sub).visit(makeVisitor(
+                                [&](auto& v728, const MemberAccessExpression& ma728) {
+                                    auto& mb728 = stripImplicitConv(ma728.value());
+                                    if (mb728.kind == ExpressionKind::NamedValue) {
+                                        auto* ms728 =
+                                            &mb728.as<NamedValueExpression>().symbol;
+                                        if ((fs728 && ms728 == fs728) ||
+                                            (rv728 && ms728 == rv728))
+                                            touched728.insert(std::string(ma728.member.name));
+                                    }
+                                    v728.visitDefault(ma728);
+                                }));
+                            std::string sn728 = prefix;
+                            if (sn728.size() >= 2 &&
+                                sn728.compare(sn728.size() - 2, 2, "::") == 0)
+                                sn728.resize(sn728.size() - 2);
+                            auto* op728 = s.MakeOperation();
+                            op728->VpiOpType(vpiAssignmentPatternOp);
+                            setLoc(op728, arg->sourceRange);
+                            // the package listing parents it at the
+                            // parameter's param_assign, a module copy at the call
+                            if (pkgInitInline728() > 0)
+                                op728->VpiParent((UHDM::any*)fc);
+                            else
+                                op728->VpiParent(spa728);
+                            auto* ort728 = s.MakeRef_typespec();
+                            ort728->VpiFullName(sn728);
+                            ort728->VpiParent(op728);
+                            op728->Typespec(ort728);
+                            argCloneTs728().push_back(
+                                {ort728, (UHDM::func_call*)fc, argIdx, std::string()});
+                            auto* ops728 = s.MakeAnyVec();
+                            for (auto& [mn728, sc728] : mv728) {
+                                auto* c728 = s.MakeConstant();
+                                c728->VpiValue(std::string(sc728->VpiValue()));
+                                c728->VpiDecompile(std::string(sc728->VpiDecompile()));
+                                c728->VpiSize(sc728->VpiSize());
+                                c728->VpiConstType(sc728->VpiConstType());
+                                c728->VpiFile(sc728->VpiFile());
+                                c728->VpiLineNo(sc728->VpiLineNo());
+                                c728->VpiColumnNo(sc728->VpiColumnNo());
+                                c728->VpiEndLineNo(sc728->VpiEndLineNo());
+                                c728->VpiEndColumnNo(sc728->VpiEndColumnNo());
+                                c728->VpiParent(op728);
+                                if (touched728.count(mn728)) {
+                                    auto* mrt728 = s.MakeRef_typespec();
+                                    mrt728->VpiFullName(sn728);
+                                    mrt728->VpiParent(c728);
+                                    c728->Typespec(mrt728);
+                                    argCloneTs728().push_back(
+                                        {mrt728, (UHDM::func_call*)fc, argIdx, mn728});
+                                }
+                                ops728->push_back(c728);
+                            }
+                            op728->Operands(ops728);
+                            lawTrace(728, "§ callArgPatParamClone728",
+                                     prefix + " " + std::string(ap728->name));
+                            a = op728;
+                            clone728 = true;
+                        }
+                    }
                     // The ELAB view of a param-init func_call Surelog keeps
                     // SYMBOLIC still has its actuals FOLDED (elaboration
                     // substitutes param refs by value, and evalFunc's arg
@@ -56912,6 +57111,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     bool satArrFold5 = false;
                     if (inParamInit && !paramInitDef && !paramInitPkg &&
                         isFunc && !currentTf && callArgDepth == 1 && a &&
+                        !clone728 &&  // § callArgPatParamClone728
                         a->UhdmType() == UHDM::uhdmref_obj) {
                         auto& ba9 = stripImplicitConv(*arg);
                         if (ba9.kind == ExpressionKind::NamedValue &&
@@ -58255,6 +58455,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                        : (subLocalRefArg48 && !pkgRetTopExpr8 &&
                                           !evalLocal614);
                         const bool stampCond48 =
+                            !clone728 &&  // § callArgPatParamClone728 stamps its own
                             isFunc && !inProcessEmit && !inGenScopeProc &&
                             !defGenProcessEmit &&
                             !caCondReduceStop &&
@@ -62877,6 +63078,154 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // hier_path name sites (arm b1_sites o1/o4,
                             // `z.g[{1'b0,k[0]}][3]`, is THIS site).
                             std::string ci29e = concatIdxText(**it2);
+                            // § hpSelIdxSelectDecompile728 (r11u728,
+                            // R11U728_HPSELIDX_OFF; grid
+                            // tools/probe/r11u728repro/cases/D) — the path
+                            // whose last element is a var_select (two or more
+                            // indices after a member) is named by Surelog's
+                            // decompile of each index: an index that is itself
+                            // a select of a name renders as that select's own
+                            // index text, the name dropped (`j[2:0]` -> `2:0`,
+                            // `j[1 +: 3]` -> `1+:3`, `j[1]` -> `1`), and an
+                            // operation over such range selects renders through
+                            // the prettyPrint table of § hpIdxOpPrettyPrint92
+                            // (`j[2:0] + 1` -> `2:0 + 1`), at any index position
+                            // (golden d01, d03, d06, d07, d08; a struct signal
+                            // d04; a procedural read d10) against the plain name
+                            // index of d02 and the single-index path of d05
+                            // (bit_select element, equal on the base).  An
+                            // operation over a bit select abstains (not
+                            // measured).
+                            std::string hs728;
+                            auto hpSelIdx728 = [&](const Expression& x0,
+                                                   std::string& o728) -> bool {
+                                auto oneLvl = [](const Expression& x) {
+                                    auto& y = stripImplicitConv(x);
+                                    if (y.kind == ExpressionKind::ElementSelect)
+                                        return stripImplicitConv(
+                                                   y.as<ElementSelectExpression>().value())
+                                                   .kind == ExpressionKind::NamedValue;
+                                    if (y.kind == ExpressionKind::RangeSelect)
+                                        return stripImplicitConv(
+                                                   y.as<RangeSelectExpression>().value())
+                                                   .kind == ExpressionKind::NamedValue;
+                                    return false;
+                                };
+                                // -1: a select that is not a one-level range
+                                // select of a name; else the count of them
+                                std::function<int(const Expression&)> opSel =
+                                    [&](const Expression& x) -> int {
+                                    auto& y = stripImplicitConv(x);
+                                    if (y.kind == ExpressionKind::BinaryOp) {
+                                        int l = opSel(y.as<BinaryExpression>().left());
+                                        int r = opSel(y.as<BinaryExpression>().right());
+                                        return (l < 0 || r < 0) ? -1 : l + r;
+                                    }
+                                    if (y.kind == ExpressionKind::RangeSelect)
+                                        return oneLvl(y) ? 1 : -1;
+                                    if (y.kind == ExpressionKind::ElementSelect ||
+                                        y.kind == ExpressionKind::MemberAccess)
+                                        return -1;
+                                    return 0;
+                                };
+                                auto& x = stripImplicitConv(x0);
+                                bool ok = false;
+                                if (x.kind == ExpressionKind::ElementSelect && oneLvl(x))
+                                    ok = ppIdxText92(x.as<ElementSelectExpression>().selector(),
+                                                     nullptr, 0, o728);
+                                else if (x.kind == ExpressionKind::RangeSelect && oneLvl(x))
+                                    ok = ppIdxText92(x, nullptr, 0, o728);
+                                else if (x.kind == ExpressionKind::BinaryOp && opSel(x) > 0)
+                                    ok = ppIdxText92(x, nullptr, 0, o728);
+                                return ok && !o728.empty();
+                            };
+                            // § hpSelIdxFoldedInst728v (v11u728,
+                            // R11V728_HPINSTFOLD_OFF; pair
+                            // tests/probe/v11u728repro/cases/H/h11 against
+                            // tools/probe/v11u728repro/cases/H/h12) — where an
+                            // instance gives the root parameter a PATTERN
+                            // value, golden's elaborated instance holds no
+                            // hier_path for the read (it folds it, the rule of
+                            // § caMemberMultiSelWholeFold728), while ours keeps
+                            // the cell wherever that law abstains and the
+                            // elaborator clones the definition's hier_path,
+                            // name and all, into the instance (master's h02
+                            // instance b, h03, r11u728 I i04): a name golden
+                            // does not write there.  The law abstains for the
+                            // module when any instance's value of the root
+                            // parameter is a pattern (followed through
+                            // parameter names); a CALL-valued parameter (h11,
+                            // h02 instance a) and a port (h21) keep the name.
+                            // (evaluated only where the law would rename)
+                            auto instFoldOf728v = [&]() -> bool {
+                                bool instFold728v = false;
+                                if (bnv.symbol.kind != SymbolKind::Parameter ||
+                                    !fixOn(728, "R11V728_HPINSTFOLD_OFF"))
+                                    return false;
+                                auto patVal = [&](const Symbol* ps0) {
+                                    for (int hop = 0; hop < 16 && ps0 &&
+                                                      ps0->kind == SymbolKind::Parameter;
+                                         hop++) {
+                                        auto* ini0 =
+                                            ps0->as<ParameterSymbol>().getInitializer();
+                                        if (!ini0)
+                                            return false;
+                                        auto& ie0 = stripImplicitConv(*ini0);
+                                        if (ie0.kind == ExpressionKind::NamedValue) {
+                                            ps0 = &ie0.as<NamedValueExpression>().symbol;
+                                            continue;
+                                        }
+                                        return ie0.kind ==
+                                                   ExpressionKind::StructuredAssignmentPattern ||
+                                               ie0.kind ==
+                                                   ExpressionKind::SimpleAssignmentPattern ||
+                                               ie0.kind ==
+                                                   ExpressionKind::ReplicatedAssignmentPattern;
+                                    }
+                                    return false;
+                                };
+                                const Scope* ps1 = bnv.symbol.getParentScope();
+                                const DefinitionSymbol* def1 =
+                                    ps1 && ps1->asSymbol().kind == SymbolKind::InstanceBody
+                                        ? &ps1->asSymbol().as<InstanceBodySymbol>().getDefinition()
+                                        : nullptr;
+                                if (!def1)
+                                    instFold728v = patVal(&bnv.symbol);
+                                else {
+                                    std::function<void(const Scope&)> walk1 =
+                                        [&](const Scope& sc) {
+                                            for (auto& mm : sc.members()) {
+                                                if (instFold728v)
+                                                    return;
+                                                if (mm.kind == SymbolKind::Instance) {
+                                                    auto& ib = mm.as<InstanceSymbol>().body;
+                                                    if (&ib.getDefinition() == def1)
+                                                        if (auto* f1 = ib.find(bnv.symbol.name);
+                                                            f1 && patVal(f1))
+                                                            instFold728v = true;
+                                                    walk1(ib);
+                                                }
+                                                else if (mm.kind == SymbolKind::GenerateBlock)
+                                                    walk1(mm.as<GenerateBlockSymbol>());
+                                                else if (mm.kind == SymbolKind::GenerateBlockArray)
+                                                    walk1(mm.as<GenerateBlockArraySymbol>());
+                                                else if (mm.kind == SymbolKind::InstanceArray)
+                                                    walk1(mm.as<InstanceArraySymbol>());
+                                            }
+                                        };
+                                    walk1(comp.getRoot());
+                                }
+                                if (instFold728v)
+                                    lawTrace(728, "§ hpSelIdxFoldedInst728v", dotted);
+                                return instFold728v;
+                            };
+                            if (ci29e.empty() && lawOn(728, "R11U728_HPSELIDX_OFF") &&
+                                hpSelIdx728(**it2, hs728) && !instFoldOf728v()) {
+                                lawTrace(728, "§ hpSelIdxSelectDecompile728",
+                                         dotted + "[" + hs728 + "]");
+                                dotted += "[" + hs728 + "]";
+                                continue;
+                            }
                             dotted += "[" +
                                       (ci29e.empty() ? rawText((*it2)->sourceRange)
                                                      : ci29e) +

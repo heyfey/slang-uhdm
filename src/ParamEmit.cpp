@@ -968,6 +968,26 @@ static bool callWritesResultPart526(const slang::ast::Expression& init) {
 // stored return value: one statement besides declarations, `f = '{...};` or
 // `return '{...};` (UHDM templates/ExprEval.cpp:8705-8717, evalFunc folds that
 // pattern over the bound formals with foldPatternToConstant, :2702-2719).
+// § pkgPatCopyConcatFold728 — the package struct-pattern parameter a module
+// parameter's default reads by name (qualified or through an import).
+static const slang::ast::ParameterSymbol* copyCatSrc728(const slang::ast::Expression& init) {
+    namespace sa = slang::ast;
+    auto& e = slang_uhdm::stripImplicitConv(init);
+    if (e.kind != sa::ExpressionKind::NamedValue)
+        return nullptr;
+    auto& sym = e.as<sa::NamedValueExpression>().symbol;
+    if (sym.kind != sa::SymbolKind::Parameter)
+        return nullptr;
+    auto& ps = sym.as<sa::ParameterSymbol>();
+    auto* home = ps.getParentScope();
+    auto* pi = ps.getInitializer();
+    if (!home || home->asSymbol().kind != sa::SymbolKind::Package || !pi ||
+        slang_uhdm::stripImplicitConv(*pi).kind !=
+            sa::ExpressionKind::StructuredAssignmentPattern ||
+        ps.getType().getCanonicalType().kind != sa::SymbolKind::PackedStructType)
+        return nullptr;
+    return &ps;
+}
 static bool callReturnsPattern573(const slang::ast::Expression& init) {
     namespace sa = slang::ast;
     auto& e = slang_uhdm::stripImplicitConv(init);
@@ -34128,7 +34148,53 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     ovDefaultTree694v() = savedOD694v;
                     paramRhsView163() = savedRV163;
                     patSubstElab = savedPSE9;
-                    paramRhsDefView = savedPRD9; if (impCopyConcat111On() && !inPackage && isImported && rhs && concatBearing54(*init)) dropEnumActuals111(rhs); if (pkgPatCatFold114On() && (inPackage || isImported) && rhs && emitInit9 && !ps.getType().getCanonicalType().isUnpackedArray()) pkgPatCatFold114(rhs, *emitInit9, ps.getParentScope(), [&](SourceRange r114) { std::array<uint32_t, 4> k114{}; locLineCol(r114.start(), k114[0], k114[1]); locLineCol(r114.end(), k114[2], k114[3]); return k114; }, [&](UHDM::operation* o114, const std::string& b114) { auto* c114 = s.MakeConstant(); if (!o114->VpiFile().empty()) c114->VpiFile(std::string(o114->VpiFile())); c114->VpiLineNo(o114->VpiLineNo()); c114->VpiColumnNo(o114->VpiColumnNo()); c114->VpiEndLineNo(o114->VpiEndLineNo()); c114->VpiEndColumnNo(o114->VpiEndColumnNo()); c114->VpiSize((int32_t)b114.size()); c114->VpiValue("BIN:" + b114); c114->VpiConstType(vpiBinaryConst); return c114; }); // § pkgPatCatMemberFold114 (EmitHelpers.h)
+                    paramRhsDefView = savedPRD9;
+                    // § pkgPatCopyConcatFold728 (r11u728,
+                    // R11U728_COPYCATFOLD_OFF; grid
+                    // tools/probe/r11u728repro/cases/C) — a module's
+                    // DEFINITION listing of a parameter whose default reads a
+                    // package struct-pattern parameter (`p::C`, or `C` through
+                    // an import) holds a copy of the package's ELABORATED value
+                    // (CompileExpression.cpp:1075, getComplexValue): a member
+                    // value written as a concatenation of sized literals is the
+                    // BIN constant § pkgPatCatMemberFold114 writes in the
+                    // package and import listings (golden c01, c03 against the
+                    // literal member of c02, equal on the base).  The
+                    // elaborated module listing already holds it.  Abstains
+                    // where pkgPatCatFold114 declines (an unsized or
+                    // non-literal leaf) and on a replication (c05: golden
+                    // writes a decompiled constant with a typespec there).
+                    if (!inPackage && !isImported && !topView && rhs && emitInit9 &&
+                        !ps.getType().getCanonicalType().isUnpackedArray() &&
+                        lawOn(728, "R11U728_COPYCATFOLD_OFF"))
+                        if (auto* cs728 = copyCatSrc728(*emitInit9)) {
+                            std::set<const UHDM::any*> made728;
+                            int n728 = pkgPatCatFold114(rhs, *cs728->getInitializer(), cs728->getParentScope(), [&](SourceRange r114) { std::array<uint32_t, 4> k114{}; locLineCol(r114.start(), k114[0], k114[1]); locLineCol(r114.end(), k114[2], k114[3]); return k114; }, [&](UHDM::operation* o114, const std::string& b114) { auto* c114 = s.MakeConstant(); if (!o114->VpiFile().empty()) c114->VpiFile(std::string(o114->VpiFile())); c114->VpiLineNo(o114->VpiLineNo()); c114->VpiColumnNo(o114->VpiColumnNo()); c114->VpiEndLineNo(o114->VpiEndLineNo()); c114->VpiEndColumnNo(o114->VpiEndColumnNo()); c114->VpiSize((int32_t)b114.size()); c114->VpiValue("BIN:" + b114); c114->VpiConstType(vpiBinaryConst); made728.insert(c114); return c114; });
+                            // golden parents the module copy's constant at the
+                            // tagged_pattern that holds it (c01)
+                            std::function<void(UHDM::any*)> par728 = [&](UHDM::any* x) {
+                                if (!x)
+                                    return;
+                                if (x->UhdmType() == UHDM::uhdmtagged_pattern) {
+                                    auto* tp = (UHDM::tagged_pattern*)x;
+                                    if (made728.count(tp->Pattern()))
+                                        ((UHDM::any*)tp->Pattern())->VpiParent(tp);
+                                    else
+                                        par728((UHDM::any*)tp->Pattern());
+                                }
+                                else if (x->UhdmType() == UHDM::uhdmoperation &&
+                                         ((UHDM::operation*)x)->Operands())
+                                    for (auto* o : *((UHDM::operation*)x)->Operands())
+                                        par728(o);
+                            };
+                            if (n728)
+                                par728(rhs);
+                            if (n728)
+                                lawTrace(728, "§ pkgPatCopyConcatFold728",
+                                         prefix + " " + std::string(ps.name) + " " +
+                                             std::to_string(n728));
+                        }
+                    if (impCopyConcat111On() && !inPackage && isImported && rhs && concatBearing54(*init)) dropEnumActuals111(rhs); if (pkgPatCatFold114On() && (inPackage || isImported) && rhs && emitInit9 && !ps.getType().getCanonicalType().isUnpackedArray()) pkgPatCatFold114(rhs, *emitInit9, ps.getParentScope(), [&](SourceRange r114) { std::array<uint32_t, 4> k114{}; locLineCol(r114.start(), k114[0], k114[1]); locLineCol(r114.end(), k114[2], k114[3]); return k114; }, [&](UHDM::operation* o114, const std::string& b114) { auto* c114 = s.MakeConstant(); if (!o114->VpiFile().empty()) c114->VpiFile(std::string(o114->VpiFile())); c114->VpiLineNo(o114->VpiLineNo()); c114->VpiColumnNo(o114->VpiColumnNo()); c114->VpiEndLineNo(o114->VpiEndLineNo()); c114->VpiEndColumnNo(o114->VpiEndColumnNo()); c114->VpiSize((int32_t)b114.size()); c114->VpiValue("BIN:" + b114); c114->VpiConstType(vpiBinaryConst); return c114; }); // § pkgPatCatMemberFold114 (EmitHelpers.h)
                     // § shadowedImportParamFold — a DEF-view module parameter
                     // Rhs naming a module-scope parameter that a wildcard
                     // import ALSO declares reads the PACKAGE member's value in

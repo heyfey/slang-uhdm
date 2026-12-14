@@ -29064,6 +29064,60 @@ UHDM::design* UhdmExporter::exportDesign() {
     // nothing.  ParamEmit.cpp carries the law, the Surelog decode, the golden
     // grid and the four abstentions.
     drainPaNameCopySrc38();
+    // § callArgPatParamClone728 (design-final: every function's io_decl
+    // typespec is bound): the argument clone's reference onto the formal's
+    // typespec, and each touched member constant's onto the member's
+    // typespec in that struct (ExprEmit.cpp records them).
+    if (!argCloneTs728().empty()) {
+        for (auto& e728 : argCloneTs728()) {
+            auto* f728 = e728.fc ? e728.fc->Function() : nullptr;
+            if (!e728.rt || !f728 || !f728->Io_decls() ||
+                e728.idx >= f728->Io_decls()->size())
+                continue;
+            auto* irt728 = f728->Io_decls()->at(e728.idx)->Typespec();
+            auto* ats728 = irt728 ? irt728->Actual_typespec() : nullptr;
+            if (!ats728)
+                continue;
+            if (e728.member.empty()) {
+                e728.rt->Actual_typespec(ats728);
+                continue;
+            }
+            if (ats728->UhdmType() != UHDM::uhdmstruct_typespec ||
+                !((UHDM::struct_typespec*)ats728)->Members())
+                continue;
+            for (auto* tm728 : *((UHDM::struct_typespec*)ats728)->Members())
+                if (tm728 && tm728->VpiName() == e728.member) {
+                    if (auto* mrt728 = tm728->Typespec())
+                        e728.rt->Actual_typespec(
+                            (UHDM::typespec*)mrt728->Actual_typespec());
+                    break;
+                }
+        }
+        argCloneTs728().clear();
+    }
+    // § caMemberMultiSelWholeFold728 (design-final: every instance's
+    // parameter typespec is bound): the folded constant's reference onto the
+    // member's typespec in the parameter's struct typespec.
+    if (!memberTs728().empty()) {
+        for (auto& e728 : memberTs728()) {
+            auto* prt728 = e728.param ? e728.param->Typespec() : nullptr;
+            const UHDM::typespec* t728 = prt728 ? prt728->Actual_typespec() : nullptr;
+            for (size_t k = 0; t728 && k < e728.path.size(); k++) {
+                const UHDM::typespec* nx = nullptr;
+                if (t728->UhdmType() == UHDM::uhdmstruct_typespec &&
+                    ((const UHDM::struct_typespec*)t728)->Members())
+                    for (auto* tm : *((const UHDM::struct_typespec*)t728)->Members())
+                        if (tm && tm->VpiName() == e728.path[k]) {
+                            nx = tm->Typespec() ? tm->Typespec()->Actual_typespec() : nullptr;
+                            break;
+                        }
+                t728 = nx;
+            }
+            if (e728.rt && t728)
+                e728.rt->Actual_typespec((UHDM::typespec*)t728);
+        }
+        memberTs728().clear();
+    }
     // § cloneViaProviderTopClone476's late half (TypeEmit): after
     // § cloneForIncBindsHomeVar238's design-final home binding, a clone that
     // reaches the home through a provider package binds the provider's twin.

@@ -3171,4 +3171,53 @@ inline std::set<const void*>& relayCopied726v() {
     return s;
 }
 
+// ---- pass 728 ----
+// § callArgPatParamClone728 / § pkgPatCopyConcatFold728 (ExprEmit.cpp: the
+// module-side inlining arm of a package struct parameter's initializer
+// raises it; the call-argument loop and the tagged member emission read
+// it): the depth of package-parameter initializers being inlined into a
+// module's parameter listing.
+inline int& pkgInitInline728() {
+    static int v = 0;
+    return v;
+}
+// ... and the package parameter whose initializer is being inlined.
+inline const void*& pkgInitInlineSym728() {
+    static const void* v = nullptr;
+    return v;
+}
+// § callArgPatParamClone728 (ExprEmit.cpp records, ModuleEmit.cpp binds in
+// the write phase next to pendingCallArgTs): a reference of the argument
+// clone onto the formal's typespec (member empty) or onto the typespec of
+// the formal's struct member `member`.
+struct ArgCloneTs728 {
+    UHDM::ref_typespec* rt = nullptr;
+    UHDM::func_call* fc = nullptr;
+    size_t idx = 0;
+    std::string member;
+};
+inline std::vector<ArgCloneTs728>& argCloneTs728() {
+    static std::vector<ArgCloneTs728> v;
+    return v;
+}
+// § caMemberMultiSelWholeFold728 (ModuleEmit.cpp records, binds in the write
+// phase): the folded constant's reference onto the typespec of the member
+// `path` of the parameter `param`'s struct typespec.
+struct MemberTs728 {
+    UHDM::ref_typespec* rt = nullptr;
+    const UHDM::parameter* param = nullptr;
+    std::vector<std::string> path;
+};
+inline std::vector<MemberTs728>& memberTs728() {
+    static std::vector<MemberTs728> v;
+    return v;
+}
+// § caMemberMultiSelWholeFold728: the one folded constant per (module
+// instance, member path) every later read of the member in that instance
+// shares (golden I i01).
+inline std::map<std::pair<const void*, std::string>, UHDM::constant*>& multiSelShared728() {
+    static std::map<std::pair<const void*, std::string>, UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

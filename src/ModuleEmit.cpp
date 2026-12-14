@@ -63091,6 +63091,236 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
         }
+        // § caMemberMultiSelWholeFold728 (r11u728, R11U728_MULTISELFOLD_OFF;
+        // grid tools/probe/r11u728repro/cases/F) — two or more selects after
+        // a struct parameter's member (`P.t[2][5]`, `P.t[i][j]`,
+        // `P.t[2][5:4]`) make the hier_path's last element a var_select, and
+        // decodeHierPath pushes an index into its walk only for a bit_select
+        // element (Surelog third_party/UHDM/templates/ExprEval.cpp, the
+        // `the_path` loop of decodeHierPath): the walk returns the WHOLE
+        // member value, whatever the indices are, runtime ones included
+        // (golden f12, D d01).  hierarchicalSelector hands back a copy of the
+        // member's constant typed by the member, at the member value's span;
+        // writeCont_assign's reduce arm (UhdmWriter.cpp:2255-2290) installs it
+        // in a fresh cell after adjustSize (CompileHelper.cpp:4518ff), whose
+        // BIN arm reads the constant's own typespec: a LOGIC member wider than
+        // the Lhs keeps its low Lhs-width bits with a bare-bit decompile (f01,
+        // f05, f06, f08, f09), a Lhs at least as wide (f10) or a 2-state
+        // member (f11) keeps the constant whole; a HEX literal member takes
+        // adjustSize's last arm: its digits and decompile at the Lhs's width
+        // (f02 size 1, f13 size 64; D d01).  The elaborated view of a module
+        // instance only, a plain-name Lhs.  Abstains: another member constant
+        // (DEC, OCT, wider than 64 bits, x / z digits), one select (f03: an
+        // unlocated word, another arm), a call-valued parameter (the walk is
+        // opaque: § caMemberBitSelFold579 rules there, f07), a member of a
+        // named type (its typespec kind not measured), an int-typed Lhs.
+        struct MultiSel728 {
+            const UHDM::constant* mc = nullptr;   // the member's constant
+            const UHDM::parameter* param = nullptr;  // the parameter
+            std::vector<std::string> path;        // the member path
+            std::string bits, dec;
+            int32_t hexSize = 0;  // a HEX member: its digits at this size
+            int32_t lhsW = 0;     // the Lhs's width
+            bool logicTrunc = false;  // a logic member: adjustSize truncates
+        } ms728;
+        if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            memberPs579.empty() && memberBs579.empty() &&
+            stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+            lawOn(728, "R11U728_MULTISELFOLD_OFF")) {
+            const Expression* x728 = &stripImplicitConv(ae.right());
+            int nsel728 = 0;
+            while (x728->kind == ExpressionKind::ElementSelect ||
+                   x728->kind == ExpressionKind::RangeSelect) {
+                nsel728++;
+                x728 = &stripImplicitConv(
+                    x728->kind == ExpressionKind::ElementSelect
+                        ? x728->as<ElementSelectExpression>().value()
+                        : x728->as<RangeSelectExpression>().value());
+            }
+            std::vector<const FieldSymbol*> path728;
+            const ParameterSymbol* p728 =
+                nsel728 >= 2 ? memberPath579(*x728, path728) : nullptr;
+            const UHDM::constant* mc728 =
+                p728 ? walk579(paRhs579(p728->name), path728) : nullptr;
+            if (mc728 && (sliced579 || opaque579))
+                mc728 = nullptr;
+            std::string_view mv728 = mc728 ? mc728->VpiValue() : std::string_view();
+            bool bin728 = mc728 && mv728.rfind("BIN:", 0) == 0 &&
+                          mc728->VpiSize() > 0 && mc728->VpiSize() <= 64 &&
+                          (int32_t)mv728.size() - 4 == mc728->VpiSize() &&
+                          mv728.find_first_not_of("01", 4) == std::string_view::npos;
+            // a HEX literal member (golden f02, D d01): adjustSize's last arm
+            // keeps its digits and decompile and gives it the Lhs's width
+            const bool hex728 = mc728 && !bin728 && mv728.rfind("HEX:", 0) == 0 &&
+                                mc728->VpiConstType() == vpiHexConst &&
+                                mc728->VpiSize() > 0 && mc728->VpiSize() <= 64 &&
+                                mv728.size() > 4 &&
+                                mv728.find_first_not_of("0123456789abcdefABCDEF", 4) ==
+                                    std::string_view::npos;
+            if (hex728)
+                bin728 = true;
+            // the parameter's own object (its typespec is bound in the write
+            // phase: the member's typespec is read there)
+            const UHDM::parameter* up728 = nullptr;
+            if (bin728 && m->Parameters())
+                for (auto* pp : *m->Parameters())
+                    if (pp && pp->VpiName() == p728->name &&
+                        pp->UhdmType() == UHDM::uhdmparameter) {
+                        up728 = (const UHDM::parameter*)pp;
+                        break;
+                    }
+            // the member's written type: `logic` / `reg` with packed dims is
+            // a logic_typespec (adjustSize truncates), `bit` a bit_typespec
+            // (kept whole); a named type abstains (not measured)
+            int kw728 = 0;  // 1 logic / reg, 2 bit
+            if (bin728 && !path728.empty())
+                if (auto* d728 = path728.back()->getSyntax();
+                    d728 && d728->parent &&
+                    d728->parent->kind == syntax::SyntaxKind::StructUnionMember) {
+                    const syntax::DataTypeSyntax* ts728 =
+                        d728->parent->as<syntax::StructUnionMemberSyntax>().type;
+                    if (ts728 && (ts728->kind == syntax::SyntaxKind::LogicType ||
+                                  ts728->kind == syntax::SyntaxKind::RegType))
+                        kw728 = 1;
+                    else if (ts728 && ts728->kind == syntax::SyntaxKind::BitType)
+                        kw728 = 2;
+                }
+            const Type* lt728 = ae.left().type;
+            bool lhsOk728 = lt728 && lt728->isIntegral() &&
+                            lt728->getCanonicalType().kind != SymbolKind::PredefinedIntegerType;
+            if (p728 && !(bin728 && up728 && up728->Typespec() && kw728 && lhsOk728))
+                lawTrace(728, "caMemberMultiSelWholeFold728 ABSTAIN",
+                         prefix + " " + std::string(p728->name) + " walk=" +
+                             (mc728 ? "c" : "-") + " bin=" + (bin728 ? "1" : "0") +
+                             " param=" + (up728 ? "1" : "0") + " kw=" +
+                             std::to_string(kw728) + " lhs=" + (lhsOk728 ? "1" : "0"));
+            if (bin728 && up728 && up728->Typespec() && kw728 && lhsOk728) {
+                ms728.bits = std::string(mv728.substr(4));
+                ms728.dec = std::string(mc728->VpiDecompile());
+                int32_t lw728 = (int32_t)lt728->getBitWidth();
+                ms728.lhsW = lw728;
+                ms728.logicTrunc = kw728 == 1;
+                if (hex728) {
+                    ms728.hexSize = lw728;
+                }
+                else if (kw728 == 1 && (int32_t)ms728.bits.size() > lw728) {
+                    ms728.bits = ms728.bits.substr(ms728.bits.size() - (size_t)lw728);
+                    ms728.dec = ms728.bits;
+                }
+                ms728.mc = mc728;
+                ms728.param = up728;
+                for (auto* f728 : path728)
+                    ms728.path.push_back(std::string(f728->name));
+            }
+        }
+        // § multiSelLrmValue728v (v11u728, R11V728_LRMVALUE_OFF; grid
+        // tools/probe/v11u728repro/cases/V) — golden's constant is the WHOLE
+        // member whatever the indices select (V v02: `K.Tab[2][0]` of
+        // {8'hA5, 8'h3C, 8'hF0, 8'h0F} is BIN:1, the LRM's bit 0 of 8'h3C is
+        // 0; v06 a runtime index is a constant too), ONE object shared by
+        // every such read of the member in the instance and sized by each in
+        // turn (v10).  Where that object, read at its own size, is not the
+        // LRM value (7.4.5, 11.5.1, 10.7) of EVERY such read of the instance
+        // as its assignment takes it, the law abstains for the member in the
+        // whole instance and the base's bytes stay: a runtime index (v06,
+        // v07), selected bits that differ from the member's low bits (v02,
+        // v05, v12, v22), a left side wider than the value (v13, v23), a
+        // 2-state member kept whole (v30, v32), HEX digits that do not fit
+        // the size (v20, the rule pass 725's verifier holds), a second read whose
+        // value differs (v10).  Fires on v01, v04, v11, v14, v21, v31.
+        if (ms728.mc && fixOn(728, "R11V728_LRMVALUE_OFF")) {
+            const bool hexM = ms728.hexSize > 0;
+            std::string_view mv = ms728.mc->VpiValue();
+            std::string dig(mv.substr(4));  // the member's digits or bits
+            int32_t size = hexM ? 0 : (int32_t)dig.size();
+            bool ok = true, first = true;
+            std::vector<SVInt> lrm;
+            for (auto* cm : caOrder) {
+                const Expression* a0 = &cm->as<ContinuousAssignSymbol>().getAssignment();
+                if (a0->kind == ExpressionKind::Invalid && a0->as<InvalidExpression>().child &&
+                    a0->as<InvalidExpression>().child->kind == ExpressionKind::Assignment)
+                    a0 = a0->as<InvalidExpression>().child;
+                if (a0->kind != ExpressionKind::Assignment)
+                    continue;
+                auto& a = a0->as<AssignmentExpression>();
+                const Expression* x = &stripImplicitConv(a.right());
+                int ns = 0;
+                while (x->kind == ExpressionKind::ElementSelect ||
+                       x->kind == ExpressionKind::RangeSelect) {
+                    ns++;
+                    x = &stripImplicitConv(x->kind == ExpressionKind::ElementSelect
+                                               ? x->as<ElementSelectExpression>().value()
+                                               : x->as<RangeSelectExpression>().value());
+                }
+                std::vector<const FieldSymbol*> pth;
+                const ParameterSymbol* ps = ns >= 2 ? memberPath579(*x, pth) : nullptr;
+                if (!ps || ps->name != ms728.param->VpiName() || pth.size() != ms728.path.size())
+                    continue;
+                bool same = true;
+                for (size_t k = 0; k < pth.size(); k++)
+                    if (pth[k]->name != ms728.path[k])
+                        same = false;
+                if (!same)
+                    continue;
+                // a read of the member: its Lhs, its LRM value
+                const Type* lt = a.left().type;
+                if (stripImplicitConv(a.left()).kind != ExpressionKind::NamedValue || !lt ||
+                    !lt->isIntegral() ||
+                    lt->getCanonicalType().kind == SymbolKind::PredefinedIntegerType) {
+                    ok = false;
+                    break;
+                }
+                int32_t lw = (int32_t)lt->getBitWidth();
+                ASTContext cx(comp.getRoot(), LookupLocation::max);
+                ConstantValue cv = tryEval557(cx, a.right());
+                if (!cv || !cv.isInteger() || cv.integer().hasUnknown()) {
+                    ok = false;
+                    break;
+                }
+                lrm.push_back(cv.integer());
+                lrm.back().setSigned(false);  // the bits, as the BIN reads them
+                // golden's object as this read leaves it (the fold's arms)
+                if (hexM)
+                    size = lw;
+                else if (ms728.logicTrunc && size > lw) {
+                    dig = dig.substr(dig.size() - (size_t)lw);
+                    size = lw;
+                }
+                first = false;
+            }
+            uint64_t gv = 0;
+            if (ok && !first) {
+                if (hexM) {
+                    size_t k = dig.find_first_not_of('0');
+                    int need = 0;
+                    if (k != std::string::npos) {
+                        uint64_t d0 = std::strtoull(dig.substr(k, 1).c_str(), nullptr, 16);
+                        int b = 0;
+                        while (d0) {
+                            b++;
+                            d0 >>= 1;
+                        }
+                        need = 4 * (int)(dig.size() - k - 1) + b;
+                    }
+                    if (need > size || dig.size() > 16)
+                        ok = false;
+                    else
+                        gv = dig.empty() ? 0 : std::strtoull(dig.c_str(), nullptr, 16);
+                }
+                else
+                    gv = dig.empty() ? 0 : std::strtoull(dig.c_str(), nullptr, 2);
+            }
+            for (size_t k = 0; ok && k < lrm.size(); k++) {
+                auto v = lrm[k].as<uint64_t>();
+                if (!v || *v != gv)
+                    ok = false;
+            }
+            if (!ok || first) {
+                lawTrace(728, "§ multiSelLrmValue728v",
+                         "abstain " + prefix + " " + std::string(ms728.param->VpiName()));
+                ms728 = MultiSel728{};
+            }
+        }
         // § caBitTableCallWordFold579 (r11u579, R11U579_BITCALLWORD_OFF; grid
         // tests/probe/r11u579repro/cases/B) — an element select of a 2-state
         // two-dimensional table `bit [N-1:0][W-1:0] P = f(..)`.  The
@@ -65525,7 +65755,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
               !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
               !paramPartSelRhs && !structParamSetter && memberPs579.empty() &&
-              memberBs579.empty() && bitCallWord579.empty())));
+              memberBs579.empty() && bitCallWord579.empty() &&
+              !ms728.mc /* § caMemberMultiSelWholeFold728 */)));
         // § caInsideRhsClonesCell301 — the cell this branch would share is
         // cloned instead (the law at insideRhs301).
         const bool insideClone301 = shareCell301 && insideRhs301;
@@ -67256,6 +67487,75 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
             c579->VpiEndColumnNo((bsSliced579 ? 0 : memberBsAt579->VpiColumnNo()) + 1);
             rhs = c579;
+        }
+        // § caMemberMultiSelWholeFold728 — the fold (the rule and its decode
+        // are at the predicate, next to § caMemberBitSelFold579's).
+        // A later read of the same member in the same instance shares the
+        // first read's constant: adjustSize works on it in place (the logic
+        // arm truncates further, the last arm takes the new Lhs's width) and
+        // writeCont_assign re-parents it at the later cell (golden I i01).
+        UHDM::constant* sh728 = nullptr;
+        std::pair<const void*, std::string> shKey728;
+        if (!rhs && topView && ms728.mc) {
+            std::string k728(ms728.param ? ms728.param->VpiName() : std::string_view());
+            for (auto& p728 : ms728.path)
+                k728 += "." + p728;
+            shKey728 = {(const void*)m, k728};
+            if (auto it728 = multiSelShared728().find(shKey728);
+                it728 != multiSelShared728().end())
+                sh728 = it728->second;
+        }
+        if (!rhs && topView && ms728.mc && sh728) {
+            if (ms728.hexSize > 0)
+                sh728->VpiSize(ms728.hexSize);
+            else if (ms728.logicTrunc && sh728->VpiSize() > ms728.lhsW &&
+                     sh728->VpiValue().rfind("BIN:", 0) == 0) {
+                std::string b728(sh728->VpiValue().substr(4));
+                if ((int32_t)b728.size() > ms728.lhsW)
+                    b728 = b728.substr(b728.size() - (size_t)ms728.lhsW);
+                sh728->VpiValue("BIN:" + b728);
+                sh728->VpiDecompile(b728);
+                sh728->VpiSize((int32_t)b728.size());
+            }
+            sh728->VpiParent(ca);
+            lawTrace(728, "§ caMemberMultiSelWholeFold728", prefix + " shared");
+            rhs = sh728;
+        }
+        if (!rhs && topView && ms728.mc) {
+            {
+                const UHDM::constant* mc728 = ms728.mc;
+                const std::string& bits728 = ms728.bits;
+                const std::string& dec728 = ms728.dec;
+                auto* c728 = s.MakeConstant();
+                if (ms728.hexSize > 0) {
+                    c728->VpiValue("HEX:" + bits728);
+                    if (!dec728.empty())
+                        c728->VpiDecompile(dec728);
+                    c728->VpiSize(ms728.hexSize);
+                    c728->VpiConstType(vpiHexConst);
+                }
+                else {
+                c728->VpiValue("BIN:" + bits728);
+                if (!dec728.empty())
+                    c728->VpiDecompile(dec728);
+                c728->VpiSize((int32_t)bits728.size());
+                c728->VpiConstType(vpiBinaryConst);
+                }
+                c728->VpiParent(ca);
+                c728->VpiFile(mc728->VpiFile());
+                c728->VpiLineNo(mc728->VpiLineNo());
+                c728->VpiColumnNo(mc728->VpiColumnNo());
+                c728->VpiEndLineNo(mc728->VpiEndLineNo());
+                c728->VpiEndColumnNo(mc728->VpiEndColumnNo());
+                auto* rt728 = s.MakeRef_typespec();
+                rt728->VpiFullName(prefix);
+                rt728->VpiParent(c728);
+                c728->Typespec(rt728);
+                memberTs728().push_back({rt728, ms728.param, ms728.path});
+                multiSelShared728()[shKey728] = c728;
+                lawTrace(728, "§ caMemberMultiSelWholeFold728", prefix + " " + bits728);
+                rhs = c728;
+            }
         }
         // § caBitTableCallWordFold579 — the fold (decode at the predicate).
         if (!rhs && topView && !bitCallWord579.empty()) {
