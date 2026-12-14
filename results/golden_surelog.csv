@@ -1567,8 +1567,8 @@ StructParamFuncBodyFieldCompare,default,CMP_EQUAL,,,equal
 StructParamFuncBodyFieldCompare,testflags,CMP_EQUAL,,,equal
 StructParamMemberCast,default,CMP_EQUAL,,,equal
 StructParamMemberCast,testflags,CMP_EQUAL,,,equal
-StructParamPatternChildOverride,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
-StructParamPatternChildOverride,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
+StructParamPatternChildOverride,default,CMP_EQUAL,,,equal
+StructParamPatternChildOverride,testflags,CMP_EQUAL,,,equal
 StructParamPatternInitCast,default,CMP_EQUAL,,,equal
 StructParamPatternInitCast,testflags,CMP_EQUAL,,,equal
 StructPatternCompare,default,CMP_NOTEQUAL,decompile:,,

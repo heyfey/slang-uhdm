@@ -16250,7 +16250,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
          lawOn(167, "R11U167_TPSTRUCTSPAN_OFF"))) {
         auto& ib167 = body.asSymbol().as<InstanceBodySymbol>();
         const syntax::SyntaxNode* bsyn167 = ib167.getSyntax();
-        std::map<std::string_view, int> idCount167, idInSub167;
+        std::map<std::string_view, int> idCount167, idInSub167, idInOvr731;
         bool counted167 = false;
         for (auto& mem167 : body.members()) {
             if (mem167.kind != SymbolKind::TypeParameter)
@@ -16284,28 +16284,55 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 continue;
             if (!counted167) {
                 counted167 = true;
-                std::function<void(const syntax::SyntaxNode&, bool)> walk167 =
-                    [&](const syntax::SyntaxNode& n, bool inSub) {
+                std::function<void(const syntax::SyntaxNode&, bool, bool)> walk167 =
+                    [&](const syntax::SyntaxNode& n, bool inSub, bool inOvr) {
                         inSub = inSub ||
                                 n.kind == syntax::SyntaxKind::FunctionDeclaration ||
                                 n.kind == syntax::SyntaxKind::TaskDeclaration;
+                        inOvr = inOvr ||
+                                n.kind == syntax::SyntaxKind::ParameterValueAssignment;
                         for (size_t i = 0, c = n.getChildCount(); i < c; i++) {
                             if (auto* ch = n.childNode(i))
-                                walk167(*ch, inSub);
+                                walk167(*ch, inSub, inOvr);
                             else if (auto t = n.childToken(i))
                                 if (t.kind == parsing::TokenKind::Identifier) {
                                     idCount167[t.valueText()]++;
                                     if (inSub)
                                         idInSub167[t.valueText()]++;
+                                    if (inOvr)
+                                        idInOvr731[t.valueText()]++;
                                 }
                         }
                     };
-                walk167(*bsyn167, false);
+                walk167(*bsyn167, false, false);
             }
             // The parent half needs a type named nowhere but at its own
             // declaration and as the declared type of those value
             // parameters; the span half needs a value parameter.
-            bool only167 = idCount167[tp167.name] == 1 + (int)vps167.size();
+            // § tpOvrArgNotAUse731 (r11u731, R11U731_OVRARGNOTUSE_OFF) — a
+            // name read inside an instance's parameter value assignment
+            // (`child #(.it_t(T))`, `#(T)`, `#(.W($bits(T)))`) is not a use
+            // that moves the struct: Surelog compiles the override against
+            // the child's type parameter (its own copy, parented there) and
+            // never re-parents the defining module's object, so golden keeps
+            // the struct at the last value parameter declared with the type
+            // (StructParamPatternChildOverride `work@top.INT.S_SW`; grid
+            // tools/probe/r11u731repro/cases/C c01, c03, c07 against c02 `T v;`
+            // in the same line) or at the type parameter when there is none
+            // (c06).  Ours abstained on every such name: the struct stayed
+            // unparented and its member references bare (`S_SW`).
+            // The definition listing only: the elaborated listing's object
+            // is the one the override hands on (tpRelayAnonDfltStructParent709
+            // re-parents it at the child's type parameter: golden c06
+            // `work@top.dut.it_t.a`), and the elaborated type parameter
+            // reads the definition's object, which this entry parents.
+            int ovr731 = 0;
+            if (!topView && lawOn(731, "R11U731_OVRARGNOTUSE_OFF")) {
+                ovr731 = idInOvr731[tp167.name];
+                if (ovr731)
+                    lawTrace(731, "§ tpOvrArgNotAUse731", std::string(tp167.name));
+            }
+            bool only167 = idCount167[tp167.name] - ovr731 == 1 + (int)vps167.size();
             if (!only167 && vps167.empty())
                 continue;
             // A subroutine naming the type relocates the shared struct to
@@ -52234,6 +52261,38 @@ void UhdmExporter::mintParamOpClones(size_t lo, size_t hi) {
         rhsRt->Actual_typespec(opClone);
         opClone->VpiParent(rhsRt); spOpTsFoldAt106(s, rhsRt, opClone, tsPs->getType(), *ps);
         opCloneRelocSpan163(*tsPs, opClone, pkgTopTypedefTs);  // § paramOpCloneRelocatedSpan163
+        // § tpOvrAnonCopyAtKeyword731 (r11u731, R11U731_OVRCOPYKW_OFF) — the
+        // elaborated pattern copy of a value parameter declared with an
+        // OVERRIDDEN type parameter whose type in force is an anonymous
+        // struct or union written as a type parameter's default (the
+        // instantiating module's `localparam type T = struct packed {..}`,
+        // `child #(.it_t(T), .INT(P))`) spans that aggregate's `struct`
+        // keyword, as every other copy of the default does (pass 146's and
+        // pass 167's span); ours spanned the whole struct, the span a
+        // TYPEDEF's copy keeps (golden: tools/probe/r11u731repro/cases/D d01
+        // `5:23-5:29` against d02 `typedef struct packed {..} T;` whose
+        // copies span the typedef's type, the same line).
+        if (opClone && opClone->VpiName().empty() &&
+            (opClone->UhdmType() == UHDM::uhdmstruct_typespec ||
+             opClone->UhdmType() == UHDM::uhdmunion_typespec) &&
+            lawOn(731, "R11U731_OVRCOPYKW_OFF"))
+            if (auto d731 = tsPs->getDeclaredType();
+                d731 && d731->getType().kind == SymbolKind::TypeAlias)
+                if (auto* tp731 = typeParamOfAlias(d731->getType().as<TypeAliasType>());
+                    tp731 && tp731->isOverridden())
+                    if (auto* ss731 = pct.getSyntax();
+                        ss731 && (ss731->kind == syntax::SyntaxKind::StructType ||
+                                  ss731->kind == syntax::SyntaxKind::UnionType)) {
+                        bool dflt731 = false;
+                        for (const syntax::SyntaxNode* q = ss731->parent; q && !dflt731;
+                             q = q->parent)
+                            dflt731 = q->kind == syntax::SyntaxKind::TypeParameterDeclaration;
+                        auto kw731 = ss731->as<syntax::StructUnionTypeSyntax>().keyword.range();
+                        if (dflt731 && kw731.start() == ss731->sourceRange().start()) {
+                            lawTrace(731, "§ tpOvrAnonCopyAtKeyword731", std::string(tsPs->name));
+                            setLoc(opClone, kw731);
+                        }
+                    }
         if (bare195) {
             tr195PE("funcCfgPatOpRefBare195");
             opClone->VpiParent(prt);
@@ -56164,6 +56223,12 @@ void UhdmExporter::drainShareDefParamTs() {
         };
         std::set<std::pair<UHDM::scope*, std::string>> done167;
         std::set<UHDM::typespec*> parented167;
+        // § tpStructOneObjectAllParams731v: each value parameter's copy and
+        // the one object every reader of the copy reads instead (the value
+        // parameter's own reference, and a constant initializer's in both
+        // listings: golden tools/probe/v11u731repro/cases/W w06, `union
+        // packed`, `localparam T P = 8'd1`).
+        std::map<UHDM::typespec*, UHDM::typespec*> oneObj731;
         for (auto& e : uses167) {
             if (!done167.insert({e.m, e.tp}).second)
                 continue;
@@ -56178,10 +56243,62 @@ void UhdmExporter::drainShareDefParamTs() {
             UHDM::any* owner = e.vps.empty()
                                    ? findP167(dit->second, e.tp, UHDM::uhdmtype_parameter)
                                    : findP167(dit->second, e.vps.back(), UHDM::uhdmparameter);
+            // § tpStructSkipsUnpackedArrayParam731v (v11u731,
+            // R11V731_ARRVP_OFF) — a value parameter declared as an UNPACKED
+            // array of the type (`localparam T Q [2]`) reads the struct
+            // through its array typespec and does not take it: golden keeps
+            // it at the last value parameter declared with the bare type, at
+            // the type parameter when there is none.  Pairs (golden differs):
+            // tools/probe/v11u731repro/cases/W w03 `T P [2]` (at `T`) against
+            // tests/probe/v11u731repro/cases/W w01 `T P` (at `P`); W w04
+            // `T P; T J [2]` (at `P`) against w02 `T P; T J` (at `J`).  Ours
+            // had it at the array parameter (the master's cell k03, n4).
+            if (!e.vps.empty() && lawFixOn(731, "R11V731_ARRVP_OFF")) {
+                UHDM::any* own731 = nullptr;
+                for (auto it = e.vps.rbegin(); it != e.vps.rend() && !own731; ++it)
+                    if (auto* vp = findP167(dit->second, *it, UHDM::uhdmparameter))
+                        if (auto* vrt = ((UHDM::parameter*)vp)->Typespec();
+                            !vrt || !vrt->Actual_typespec() ||
+                            vrt->Actual_typespec()->UhdmType() != UHDM::uhdmarray_typespec)
+                            own731 = vp;
+                if (!own731)
+                    own731 = findP167(dit->second, e.tp, UHDM::uhdmtype_parameter);
+                if (own731 != owner) {
+                    lawTrace(731, "§ tpStructSkipsUnpackedArrayParam731v", e.tp);
+                    owner = own731;
+                }
+            }
             // Unparented (a body `localparam type`), or parented at its own
             // type_parameter (a parameter-port-list `parameter type`).
             static const bool parOn167 = lawOn(167, "R11U167_TPSTRUCTUSE_OFF");
             static const bool spanOn167 = lawOn(167, "R11U167_TPSTRUCTSPAN_OFF");
+            // § tpStructOneObjectAllParams731v (v11u731, R11V731_ONEOBJ_OFF)
+            // — the type parameter and EVERY value parameter declared with
+            // it read the type parameter's one object in the definition
+            // listing, and so does every other reader of a value parameter's
+            // copy (a constant initializer's reference): golden binds
+            // `type_parameter T`, `parameter P` and `parameter J` to the same
+            // struct, wherever it is parented (StructParamPatternChildOverride:
+            // one struct at INT read by it_t and INT; the master's cell k04
+            // `pa`: one at OTHER read by it_t, INT and OTHER, none at INT;
+            // also where a net `T v;` takes it or a cast names the type).
+            // Ours gave each
+            // value parameter a copy of its own (one surplus struct per value
+            // parameter, the earlier ones naming their members
+            // `work@pa.INT.S_SW` where golden reads `work@pa.OTHER.S_SW`);
+            // the copies are read by nothing else afterwards and leave with
+            // the collection.  The elaborated listing keeps a copy per value
+            // parameter, as golden does.  Pair (golden differs): the cases
+            // tests/probe/v11u731repro/cases/W w01 (one value parameter: P
+            // reads the object at P) against w02 (a second, J: P reads the
+            // object at J).  A subroutine naming the type keeps pass 167's
+            // abstention (tools/probe/v11u731repro/cases/W w08), and an object
+            // pass 167's parent half leaves without a parent abstains: golden
+            // parents it at P where the body casts to the type
+            // (tools/probe/v11u731repro/cases/W w13; the rebinding alone would
+            // trade the base's copy at P for the unparented object) and at
+            // the net (W w05, which pass 273's law parents after this drain).
+            // The rebinding is below, after pass 167's parent half.
             if (parOn167 && e.onlyParams && owner &&
                 (!agg->VpiParent() || agg->VpiParent() == tpo) &&
                 parented167.insert(agg).second) {
@@ -56229,6 +56346,19 @@ void UhdmExporter::drainShareDefParamTs() {
                                 }
                     }
             }
+            // § tpStructOneObjectAllParams731v: the rebinding (stated above).
+            if (!e.topView && agg->VpiParent() && lawFixOn(731, "R11V731_ONEOBJ_OFF"))
+                for (auto& vn : e.vps)
+                    if (auto* vp = findP167(e.m, vn, UHDM::uhdmparameter))
+                        if (auto* vrt = ((UHDM::parameter*)vp)->Typespec())
+                            if (auto* c = vrt->Actual_typespec();
+                                c && c != agg && isAgg167(c) &&
+                                c->UhdmType() == agg->UhdmType() &&
+                                c->VpiLineNo() == agg->VpiLineNo() &&
+                                c->VpiColumnNo() == agg->VpiColumnNo()) {
+                                lawTrace(731, "§ tpStructOneObjectAllParams731v", vn);
+                                oneObj731[c] = agg;
+                            }
             // § tpAnonStructCopySpanAtKeyword167 — the value parameters'
             // copies and their param_assign pattern copies are Surelog's one
             // object: they keep the type parameter's span (its `struct`
@@ -56267,6 +56397,14 @@ void UhdmExporter::drainShareDefParamTs() {
                                     relocate(ort->Actual_typespec());
             }
         }
+        if (!oneObj731.empty())
+            for (auto& kv731 : s.AllObjects())
+                if (auto* o731 = (UHDM::any*)kv731.first;
+                    o731 && o731->UhdmType() == UHDM::uhdmref_typespec)
+                    if (auto* r731 = (UHDM::ref_typespec*)o731; r731->Actual_typespec())
+                        if (auto it731 = oneObj731.find(r731->Actual_typespec());
+                            it731 != oneObj731.end())
+                            r731->Actual_typespec(it731->second);
         uses167.clear();
     }
     // § elabPkgQualRefRhsPkgTs278 — the drain (the law is in
