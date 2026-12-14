@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4694. Cases in the gate: 54888, tied to one law 53627, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3992;
+Laws with a commit on this branch: 4001;
 laws with cases in the gate: 3528.
 
 ## 1. Laws
@@ -14276,7 +14276,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): r11u282repro/cases/N/rep_q7_for/dut.sv r11u282repro/cases/N/rep_q7_if/dut.sv
 
 ### `genCaReplElemSelectKeepsOp722v`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: - (verified by v11u722repro)
 - switches: R11U722_OFF R11V722_ASSERTACT_OFF R11V722_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -14284,7 +14284,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
 ### `genCaReplOperandWidth722`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: r11u722repro (verified by v11u722repro)
 - switches: R11U722_GENASSERTREF_OFF R11U722_GENINITREF_OFF R11U722_OFF R11U722_OVCATBIN_OFF R11U722_REPLOPND_OFF R11U722_UNSIZEDRHSREF_OFF R11V722_ASSERTACT_OFF R11V722_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -14498,7 +14498,7 @@ laws with cases in the gate: 3528.
 - also mentioned by: r11u204verify
 
 ### `genCaUnsizedCloneOwnRefsUnbound722`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: r11u722repro (verified by v11u722repro)
 - switches: R11U722_GENASSERTREF_OFF R11U722_GENINITREF_OFF R11U722_OFF R11U722_OVCATBIN_OFF R11U722_REPLOPND_OFF R11U722_UNSIZEDRHSREF_OFF R11V722_ASSERTACT_OFF R11V722_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ModuleEmit.cpp(4) uhdm_main.cpp(2)
@@ -15055,7 +15055,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): r11u466repro/cases/GP/gp04/dut.sv v11u466repro/cases/VG/vg03/dut.sv v11u466repro/cases/VG/vg04/dut.sv v11u466repro/cases/VG/vg08/dut.sv
 
 ### `genInitialParamRef722`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: r11u722repro (verified by v11u722repro)
 - switches: R11U722_GENASSERTREF_OFF R11U722_GENINITREF_OFF R11U722_OFF R11U722_OVCATBIN_OFF R11U722_REPLOPND_OFF R11U722_UNSIZEDRHSREF_OFF R11V722_ASSERTACT_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ExprEmit.cpp(2) src/ModuleEmit.cpp(1)
@@ -15576,7 +15576,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): r11u525repro/cases/G/g04_gen_alias/dut.sv v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e03_three_dims/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `genProcAssertActionParamRef722v`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: - (verified by v11u722repro)
 - switches: R11V722_ASSERTACT_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/StmtEmit.cpp(4)
@@ -15584,7 +15584,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w02/dut.sv v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
 ### `genProcAssertParamRef722`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: r11u722repro (verified by v11u722repro)
 - switches: R11U722_GENASSERTREF_OFF R11U722_GENINITREF_OFF R11U722_OVCATBIN_OFF R11U722_REPLOPND_OFF R11U722_UNSIZEDRHSREF_OFF R11V722_ASSERTACT_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ExprEmit.cpp(2) src/StmtEmit.cpp(4)
@@ -25015,7 +25015,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): r11u704repro/cases/OB/c_plus/dut.sv r11u704repro/cases/OB/c_reader/dut.sv v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `ovCatParamFoldsBin722`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: r11u722repro (verified by v11u722repro)
 - switches: R11U722_GENASSERTREF_OFF R11U722_GENINITREF_OFF R11U722_OVCATBIN_OFF R11U722_REPLOPND_OFF R11U722_UNSIZEDRHSREF_OFF R11V722_ASSERTACT_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ParamEmit.cpp(5)
@@ -25023,7 +25023,7 @@ laws with cases in the gate: 3528.
 - cases in the evidence (tools/probe/): r11u722repro/cases/A/a04/dut.sv? r11u722repro/cases/A/a30/dut.sv? r11u722repro/cases/A/a33/dut.sv? r11u722repro/cases/A/a41/dut.sv? r11u722repro/cases/C/c02/dut.sv? r11u722repro/cases/C/c04/dut.sv? r11u722repro/cases/C/c05/dut.sv? r11u722repro/cases/C/c07/dut.sv? r11u722repro/cases/C/c08/dut.sv? r11u722repro/cases/C/c09/dut.sv? r11u722repro/cases/D/d02/dut.sv? r11u722repro/cases/D/d05/dut.sv? r11u722repro/cases/D/d06/dut.sv? r11u722repro/cases/D/d08/dut.sv? r11u722repro/cases/D/d09/dut.sv? r11u722repro/cases/D/d12/dut.sv? r11u722repro/cases/D/d21/dut.sv? r11u722repro/cases/D/d24/dut.sv? r11u722repro/cases/D/d25/dut.sv? r11u722repro/cases/D/d31/dut.sv? r11u722repro/cases/E/e01/dut.sv? r11u722repro/cases/E/e02/dut.sv? r11u722repro/cases/E/e03/dut.sv? r11u722repro/cases/E/e04/dut.sv? r11u722repro/cases/E/e05/dut.sv? r11u722repro/cases/E/e06/dut.sv? r11u722repro/cases/E/e07/dut.sv? r11u722repro/cases/F/f10/dut.sv? v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
 ### `ovCatSelectKeepsOp722v`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: - (verified by v11u722repro)
 - switches: R11U722_OFF R11V722_ASSERTACT_OFF R11V722_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ParamEmit.cpp(1)
@@ -39439,7 +39439,7 @@ laws with cases in the gate: 3528.
 - also mentioned by: r11u222map r11u226verify v11u228repro
 
 ### `unsizedRefUnboundAtSite722v`
-- commits: none on this branch
+- commits: 63f8dd3ac
 - pass: - (verified by v11u722repro)
 - switches: R11U722_OFF R11V722_ASSERTACT_OFF R11V722_OFF R11V722_OVCATSEL_OFF R11V722_REPLSEL_OFF R11V722_UNSZSITE_OFF
 - source: src/ModuleEmit.cpp(4)
