@@ -19,6 +19,12 @@
 #include "law/LawState.h"
 namespace slang_uhdm {
 
+// § unpTdParamNamedClone733 — the listing shape of unitAssocTdMultiDim406
+// (src/TypeEmit.cpp).
+extern bool g406MultiDim;
+bool multiDimTdShape406(const slang::ast::TypeAliasType& ta);
+// § unpTdCloneShape733v — defined below unpTdParamAlias733.
+bool unpTdCloneShape733v(const slang::ast::TypeAliasType& ta);
 // § tpOvrTdCloneKeepsDefRange617 — defined in src/TypeEmit.cpp.
 UHDM::VectorOfrange* tdDefRangeCopy617(UHDM::Serializer& s,
                                        const UHDM::VectorOfrange* src,
@@ -18776,6 +18782,99 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     if (auto* dsyn0 = ps.getSyntax())
                         defParamArrayTs.emplace(dsyn0, paramArrayTs);
             }
+            // § unpTdParamNamedClone733 (r11u733, R11U733_UNPTDCLONE_OFF;
+            // grid tools/probe/r11u733repro/cases/B, uhdm2rtlil
+            // func_unpacked_table_param) — a MODULE parameter declared with
+            // the bare name of a typedef of the module's own that is an
+            // unpacked array (`typedef int t_t [4]; localparam t_t P`) is
+            // typed like the vector-typedef arm of makeParamTs: by a NAMED
+            // clone of the typedef's listing (the typedef's name and span,
+            // its ranges and element), whose Typedef_alias ref
+            // `<param>.<typedef>` reaches the listing; the parameter itself
+            // carries no vpiSize and no vpiSigned (golden b01 b02 b03 b04
+            // b06; the declarator form `int P [4]`, b05, keeps the base's
+            // unnamed array_typespec).  The clone is parented at the
+            // parameter in the definition view and at its ref_typespec in
+            // the elaborated one.  Abstains: a package typedef (b07) and a
+            // `$unit` one (b08), a typedef whose element is a struct (b09),
+            // an imported or overridden parameter.
+            if (!inPackage && !isImported && m->UhdmType() == UHDM::uhdmmodule_inst) {
+                const TypeAliasType* ta733 = unpTdParamAlias733(ps);
+                auto* home733 = ta733 ? ta733->getParentScope() : nullptr;
+                UHDM::typespec* lst733 = nullptr;
+                if (ta733) {
+                    if (auto t733 = typedefTs.find(ta733); t733 != typedefTs.end())
+                        lst733 = t733->second;
+                    else if (auto dit733 = defMap.find(&home733->asSymbol()
+                                                            .as<InstanceBodySymbol>()
+                                                            .getDefinition());
+                             dit733 != defMap.end())
+                        for (auto* td733 : dit733->second.typedefs)
+                            if (td733->VpiName() == ta733->name) {
+                                lst733 = td733;
+                                break;
+                            }
+                }
+                if (lst733 && lst733->UhdmType() == UHDM::uhdmarray_typespec) {
+                    // the listing's own shape (unitAssocTdMultiDim406 for
+                    // two or more written dimensions), inner references
+                    // named `<param>.<typedef>`
+                    g406MultiDim = multiDimTdShape406(*ta733) &&
+                                   lawOn(406, "R11U406_TDMULTIDIM_OFF");
+                    auto* cl733 = buildUnpackedArrayTypedefTs(
+                        *ta733, afull + "." + std::string(ta733->name), /*cloneForm=*/true);
+                    g406MultiDim = false;
+                    if (cl733 && cl733->UhdmType() == UHDM::uhdmarray_typespec) {
+                        auto* ca733 = (UHDM::array_typespec*)cl733;
+                        auto* al733 = s.MakeRef_typespec();
+                        al733->VpiFullName(afull + "." + std::string(ta733->name));
+                        al733->VpiParent(ca733);
+                        al733->Actual_typespec(lst733);
+                        // the elaborated view's alias reaches the
+                        // elaborator's own copy of the target: a clone with
+                        // no alias, its references named
+                        // `<param>.<typedef>.<typedef>` (golden
+                        // func_unpacked_table_param `work@dut.PERM.
+                        // perm_lists_t.perm_lists_t`); the definition's
+                        // reaches the listing
+                        if (topView) {
+                            g406MultiDim = multiDimTdShape406(*ta733) &&
+                                           lawOn(406, "R11U406_TDMULTIDIM_OFF");
+                            auto* in733 = buildUnpackedArrayTypedefTs(
+                                *ta733,
+                                afull + "." + std::string(ta733->name) + "." +
+                                    std::string(ta733->name),
+                                /*cloneForm=*/true);
+                            g406MultiDim = false;
+                            if (in733) {
+                                in733->VpiName(ta733->name);
+                                // the copy keeps the listing's instance
+                                in733->Instance(lst733->Instance());
+                                in733->VpiParent(al733);
+                                al733->Actual_typespec(in733);
+                            }
+                        }
+                        ca733->Typedef_alias(al733);
+                        ca733->VpiName(ta733->name);
+                        ca733->Instance(nullptr);
+                        up->VpiSize(0);
+                        up->VpiSigned(false);
+                        up->Ranges(nullptr);
+                        if (topView) {
+                            ca733->VpiParent(art);
+                            art->Actual_typespec(ca733);
+                            paramArrTs = [ca733]() { return ca733; };
+                        }
+                        else {
+                            ca733->VpiParent(up);
+                            art->Actual_typespec(ca733);
+                            paramArrayTs = ca733;
+                        }
+                        lawTrace(733, "§ unpTdParamNamedClone733",
+                                 afull + (topView ? " elab" : " def"));
+                    }
+                }
+            }
         }
         params->push_back(up);
         if (occ9 && !aoOcc451.empty() && aoOcc451.count(occ9))
@@ -35861,9 +35960,52 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         def151 = it151->second;
                                         lawTrace(151, "G2");
                                     }
+                            // § unpTdParamNamedClone733 — the elaborated
+                            // pattern's own typespec of a parameter typed by
+                            // a module's unpacked-array typedef is a named
+                            // clone too (golden B b01: `<inst>.t_t` names its
+                            // element and alias references), and its alias
+                            // reaches a second clone of the typedef, with no
+                            // alias of its own, named `<inst>.t_t.t_t` within
+                            // (the elaborator's copy of the alias target).
+                            UHDM::array_typespec* pat733 = nullptr;
+                            if (!def151 && !isImported && !pkgOwnedArr102 &&
+                                m->UhdmType() == UHDM::uhdmmodule_inst)
+                                if (auto* ta733 = unpTdParamAlias733(ps)) {
+                                    const bool md733 = multiDimTdShape406(*ta733) &&
+                                                       lawOn(406, "R11U406_TDMULTIDIM_OFF");
+                                    const std::string q733 =
+                                        tsPrefix + "." + std::string(ta733->name);
+                                    g406MultiDim = md733;
+                                    auto* o733 = buildUnpackedArrayTypedefTs(*ta733, q733, true);
+                                    g406MultiDim = md733;
+                                    auto* i733 = o733 ? buildUnpackedArrayTypedefTs(
+                                                            *ta733,
+                                                            q733 + "." + std::string(ta733->name),
+                                                            true)
+                                                      : nullptr;
+                                    g406MultiDim = false;
+                                    if (o733 && i733) {
+                                        auto* al733 = s.MakeRef_typespec();
+                                        al733->VpiFullName(q733);
+                                        al733->VpiParent(o733);
+                                        al733->Actual_typespec(i733);
+                                        i733->VpiParent(al733);
+                                        i733->VpiName(ta733->name);
+                                        i733->Instance(nullptr);
+                                        o733->Typedef_alias(al733);
+                                        o733->VpiName(ta733->name);
+                                        o733->Instance(nullptr);
+                                        o733->VpiParent(rt);
+                                        pat733 = o733;
+                                        lawTrace(733, "§ unpTdParamNamedClone733",
+                                                 tsPrefix + " pattern " + std::string(ps.name));
+                                    }
+                                }
                             bool savedOvPat680v = ovPatRhs680v();
                             ovPatRhs680v() = ovArrAct529;
-                            rt->Actual_typespec(def151 ? def151
+                            rt->Actual_typespec(pat733 ? pat733
+                                                : def151 ? def151
                                                        : makeUnpackedArrayParamTs(
                                 ps, tsPrefix, rt, nullptr, true, tsPrefix));
                             ovPatRhs680v() = savedOvPat680v;
@@ -47607,6 +47749,92 @@ static bool typeOnlySysCall9(const CallExpression& ce) {
         "$left",       "$right",      "$increment",  "$dimensions",
         "$unpacked_dimensions"};
     return kTypeOnly.count(std::string(ce.getSubroutineName())) != 0;
+}
+
+// § unpTdParamNamedClone733 — the typedef whose named clone types the
+// parameter: the parameter is not overridden and is declared with the bare
+// name (no dimensions of its own) of a typedef of the module's own body that
+// is an unpacked array of an integral, non-aggregate element.  Null when the
+// law does not apply.
+const TypeAliasType* UhdmExporter::unpTdParamAlias733(const ParameterSymbol& ps) {
+    if (!lawOn(733, "R11U733_UNPTDCLONE_OFF") || isOverriddenParam(ps))
+        return nullptr;
+    auto d = ps.getDeclaredType();
+    if (!d || d->getType().kind != SymbolKind::TypeAlias)
+        return nullptr;
+    auto& ta = d->getType().as<TypeAliasType>();
+    if (ta.getCanonicalType().kind != SymbolKind::FixedSizeUnpackedArrayType)
+        return nullptr;
+    auto dsy = ps.getSyntax();
+    if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator ||
+        !dsy->as<syntax::DeclaratorSyntax>().dimensions.empty())
+        return nullptr;
+    const Type* el = &ta.getCanonicalType();
+    while (el->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        el = &el->as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType();
+    if (!el->isIntegral() || el->isStruct() || el->isUnion())
+        return nullptr;
+    auto* home = ta.getParentScope();
+    if (!home || home->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    // § unpTdCloneShape733v — the verifier's shape bounds of the clone
+    if (!unpTdCloneShape733v(ta) && fixOn(733, "R11V733_CLONESHAPE_OFF")) {
+        lawTrace(733, "§ unpTdCloneShape733v", std::string(ta.name) + " abstain");
+        return nullptr;
+    }
+    return &ta;
+}
+
+// § unpTdCloneShape733v (v11u733, R11V733_CLONESHAPE_OFF; pairs in
+// tools/probe/v11u733repro/CLAUSES) — the verifier's bounds of
+// § unpTdParamNamedClone733 and § multiDimTdRetTwin733: both build the
+// typedef's listing shape again (buildUnpackedArrayTypedefTs), which is
+// golden's only where the typedef is written
+//   - with its own unpacked dimensions, not as an alias of another typedef
+//     (`typedef tab_t alias_t`: golden types the parameter by the alias's
+//     listing itself, no clone; cases X x03 / x04, x01 / x02);
+//   - over a KEYWORD element (int, byte, logic [7:0], ...): a typedef-name
+//     or enum element (`typedef b_t t_t [3]`, `typedef enum ... t_t [3]`)
+//     takes no clone in golden (W w15 / w12, w14), and its return twin is
+//     not the listing shape (T t05 / t02, t03);
+//   - with each dimension a size that is a literal or a simple name, or a
+//     range of two literals: a size or bound written as an expression
+//     (`[W*2]`, `[N+1]`, `[0:N-1]`) is kept as that expression in golden's
+//     clones and twins, where the listing builder folds it to a constant
+//     (X x10 / x16, x14 / x13; the base's listing has the same fold).
+bool unpTdCloneShape733v(const TypeAliasType& ta) {
+    const Type* t = &ta.targetType.getType();
+    if (t->kind == SymbolKind::TypeAlias)
+        return false;
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+    while (t->kind == SymbolKind::PackedArrayType)
+        t = &t->as<PackedArrayType>().elementType;
+    if (t->kind != SymbolKind::PredefinedIntegerType && t->kind != SymbolKind::ScalarType)
+        return false;
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    for (auto* ds : syn->as<syntax::TypedefDeclarationSyntax>().dimensions) {
+        auto* sp = ds ? ds->specifier : nullptr;
+        if (!sp || sp->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            return false;
+        auto& sel = *sp->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+        if (auto* bs = sel.as_if<syntax::BitSelectSyntax>()) {
+            if (bs->expr->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                bs->expr->kind != syntax::SyntaxKind::IdentifierName)
+                return false;
+        }
+        else if (auto* rs = sel.as_if<syntax::RangeSelectSyntax>()) {
+            if (sel.kind != syntax::SyntaxKind::SimpleRangeSelect ||
+                rs->left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
+                rs->right->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                return false;
+        }
+        else
+            return false;
+    }
+    return true;
 }
 
 bool UhdmExporter::srlgParamCallUnvalued(const ParameterSymbol& ps) {

@@ -54,8 +54,8 @@ Compatibility matrix below.
 | uhdm2rtlil | 1699 | 1591 | 1565 | 98.4% |
 | sv-tests | 2346 | 1959 | 1791 | 91.4% |
 | uhdm2rtlil downstream synthesis | 1699 | 1595 | 1588 | 99.6% |
-| probe cases, `uhdm-cmp` | 55562 | 55562 | 54950 | 98.9% |
-| probe cases, strict | 55562 | 55562 | 52744 | 94.9% |
+| probe cases, `uhdm-cmp` | 55628 | 55628 | 55016 | 98.9% |
+| probe cases, strict | 55628 | 55628 | 52810 | 94.9% |
 
 Counts of the default mode, measured at the commit that recorded the
 baselines of this pin set. The strict comparator compares the object every

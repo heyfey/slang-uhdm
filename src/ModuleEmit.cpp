@@ -47042,7 +47042,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     uselBase->as<NamedValueExpression>()
                             .symbol.getType()
                             .getCanonicalType()
-                            .kind == SymbolKind::FixedSizeUnpackedArrayType)
+                            .kind == SymbolKind::FixedSizeUnpackedArrayType &&
+                    // § unvaluedTableSelKeeps733 — the generate-scope site
+                    // (golden a01 `assign q[i] = P[0][i]` in `g[k]`)
+                    !(unvaluedTableSel733(ae.right()) &&
+                      (lawTrace(733, "§ unvaluedTableSelKeeps733", fullName + " genscope"), true)))
                     if (auto* fc = tryFoldConst(ae.right())) {
                         rhs = fc;
                         // Surelog's reduced element CLAIMS the pattern
@@ -49283,6 +49287,43 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             }
             if (rhs)
                 ca->Rhs((UHDM::expr*)rhs);
+            // § keptSelIdxParent733v (v11u733, R11V733_IDXPARENT_OFF; pair
+            // tools/probe/v11u733repro/cases/Z z02 / z03) — a select kept by
+            // § unvaluedTableSelKeeps733 in a generate scope: a parameter read in
+            // its index (`T[NR-1][i]`, `T[Z][i]`) is the clone of the
+            // parameter's value Surelog's compileExpression hands back, and
+            // the operation (or the select) that takes it as an operand
+            // parents it there (golden z02: the constant `1` at 12:21 under
+            // the operation `NR-1`; z04: under the var_select).  Ours left
+            // it at the param_assign the clone was minted under.
+            if (rhs && (rhs->UhdmType() == UHDM::uhdmvar_select ||
+                        rhs->UhdmType() == UHDM::uhdmbit_select) &&
+                unvaluedTableSel733(ae.right()) && fixOn(733, "R11V733_IDXPARENT_OFF")) {
+                std::function<void(UHDM::any*, UHDM::any*)> idx733 =
+                    [&](UHDM::any* e, UHDM::any* holder) {
+                        if (!e)
+                            return;
+                        if (e->UhdmType() == UHDM::uhdmconstant) {
+                            if (e->VpiParent() &&
+                                e->VpiParent()->UhdmType() == UHDM::uhdmparam_assign) {
+                                e->VpiParent(holder);
+                                lawTrace(733, "§ keptSelIdxParent733v", fullName);
+                            }
+                        }
+                        else if (e->UhdmType() == UHDM::uhdmoperation) {
+                            if (auto* ops = ((UHDM::operation*)e)->Operands())
+                                for (auto* o : *ops)
+                                    idx733(o, e);
+                        }
+                    };
+                if (rhs->UhdmType() == UHDM::uhdmvar_select) {
+                    if (auto* ix = ((UHDM::var_select*)rhs)->Exprs())
+                        for (auto* x : *ix)
+                            idx733(x, rhs);
+                }
+                else
+                    idx733(const_cast<UHDM::expr*>(((UHDM::bit_select*)rhs)->VpiIndex()), rhs);
+            }
             // A BARE-decimal literal Rhs sizes at the LHS type width when
             // the LHS is a 2-state typed var (assign out = 42 -> 32) —
             // Surelog.
@@ -60376,6 +60417,38 @@ static int realCondRead631(const Expression& e0, bool* truth = nullptr) {
     return 1;
 }
 
+// § unvaluedTableSelKeeps733 — the reader both continuous-assignment sites
+// share (module scope in emitContAssigns, generate scope beside the
+// unpacked-parameter element fold): the whole right side is an element
+// select of an unpacked-array parameter, not overridden, initialized by a
+// call of a user function, and Surelog leaves that call unvalued (two or more
+// unpacked dimensions, or srlgParamCallUnvalued).
+const ParameterSymbol* UhdmExporter::unvaluedTableSel733(const Expression& rhs) {
+    if (!lawOn(733, "R11U733_UNVALSEL_OFF"))
+        return nullptr;
+    const Expression* r = &stripImplicitConv(rhs);
+    if (r->kind != ExpressionKind::ElementSelect)
+        return nullptr;
+    while (r->kind == ExpressionKind::ElementSelect)
+        r = &stripImplicitConv(r->as<ElementSelectExpression>().value());
+    if (r->kind != ExpressionKind::NamedValue ||
+        r->as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+        return nullptr;
+    auto& ps = r->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+    auto& pt = ps.getType().getCanonicalType();
+    if (pt.kind != SymbolKind::FixedSizeUnpackedArrayType || isOverriddenParam(ps))
+        return nullptr;
+    auto* in = ps.getInitializer();
+    if (!in || stripImplicitConv(*in).kind != ExpressionKind::Call ||
+        stripImplicitConv(*in).as<CallExpression>().isSystemCall())
+        return nullptr;
+    if (pt.as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType().kind ==
+            SymbolKind::FixedSizeUnpackedArrayType ||
+        srlgParamCallUnvalued(ps))
+        return &ps;
+    return nullptr;
+}
+
 static bool caRealCondKeeps631On() {
     static const bool on = lawOn(631, "R11U631_REALCOND_OFF");
     return on;
@@ -64570,10 +64643,19 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // param, read by `assign x = PARAM`), where golden keeps the plain
         // `ref_obj (work@Mod2.mod1.PARAM)` — the row went
         // CMP_EQUAL -> CMP_NOTEQUAL `decompile:` and dump match -> differ.
+        // § unvaluedTableSelKeeps733 — and so does an element select of an
+        // unpacked-array parameter Surelog leaves unvalued (a call it keeps):
+        // golden's elaborated module lists the definition's cont_assign
+        // (grid A a04, C c09).
+        const ParameterSymbol* unval733 =
+            topView ? unvaluedTableSel733(ae.right()) : nullptr;
+        if (unval733)
+            lawTrace(733, "§ unvaluedTableSelKeeps733",
+                     prefix + " shared " + std::string(unval733->name));
         bool elabReadNoValue9 =
             topView && ((noParamSubst && exprValueUnavailable(ae.right())) ||
                         exprPatNoFold(ae.right()) ||
-                        exprElabParamUnreduced(ae.right()));
+                        exprElabParamUnreduced(ae.right()) || unval733);
         // § elabEnumArrMemberPatKept730 (r11u730, R11U730_ELABENUMARRPAT_OFF)
         // — a whole read of a struct parameter's member whose elaborated
         // value golden keeps as a pattern (a packed array of an enum set by a
@@ -65771,6 +65853,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             lawTrace(645, "§ bareLetReadIsName645", prefix + " elab share");
         const bool shareCell301 =
             bareLetShare645 || bitsTpShare540 || bitsLitShare682 ||
+            // § unvaluedTableSelKeeps733 — the definition's cell (A a04)
+            (unval733 && shareWithDef && defInfo && myIdx < defInfo->contAssigns.size()) ||
             (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
             !dlyParamFresh164 && !opSel726 &&
@@ -69994,6 +70078,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 paramConcat = true;  // keep the operation
                 lawTrace(631, "§ caRealCondKeeps631", prefix + " keep");
             }
+            // § unvaluedTableSelKeeps733 (r11u733, R11U733_UNVALSEL_OFF;
+            // grid tools/probe/r11u733repro/cases/A and C, uhdm2rtlil
+            // func_unpacked_table_param) — an elaborated continuous
+            // assignment whose whole right side is an element select of an
+            // UNPACKED-ARRAY parameter initialized by a call of a user
+            // function Surelog leaves unvalued keeps the select: golden's
+            // param_assign keeps the func_call, the parameter has no value
+            // and reduceExpr leaves `P[0][i]` a var_select (`P[i]` a
+            // bit_select).  Surelog leaves the call unvalued when the
+            // parameter's type has two or more unpacked dimensions (golden
+            // a01 keeps, a03 `[4]` folds) and where srlgParamCallUnvalued
+            // says so (a body parameter: c04 keeps, a03 folds).  An
+            // initializer that is not a call folds (a12), and so does an
+            // overridden parameter (not measured: abstains).
+            if (!paramConcat && topView)
+                if (auto* p733 = unvaluedTableSel733(ae.right())) {
+                    paramConcat = true;  // keep the select
+                    lawTrace(733, "§ unvaluedTableSelKeeps733",
+                             prefix + " " + std::string(p733->name));
+                }
             rhs = (topView && !paramConcat &&
                    stripImplicitConv(ae.right()).kind !=
                        ExpressionKind::UnbasedUnsizedIntegerLiteral &&

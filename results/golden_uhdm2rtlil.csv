@@ -1081,8 +1081,8 @@ func_unpacked_local_elem_partsel,default,CMP_EQUAL,,,equal
 func_unpacked_local_elem_partsel,testflags,CMP_EQUAL,,,equal
 func_unpacked_table_arg_bit_accum,default,CMP_EQUAL,,,equal
 func_unpacked_table_arg_bit_accum,testflags,CMP_EQUAL,,,equal
-func_unpacked_table_param,default,CMP_NOTEQUAL,decompile:,,
-func_unpacked_table_param,testflags,CMP_NOTEQUAL,decompile:,,
+func_unpacked_table_param,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+func_unpacked_table_param,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
 func_unused_local_undriven,default,CMP_EQUAL,,,equal
 func_unused_local_undriven,testflags,CMP_EQUAL,,,equal
 func_upto,default,CMP_EQUAL,,,equal

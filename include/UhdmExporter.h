@@ -2016,6 +2016,12 @@ private:
     bool funcParamCallSeen9 = false;
     std::map<const slang::ast::Symbol*, bool> funcParamUnvalued9;
     bool srlgParamCallUnvalued(const slang::ast::ParameterSymbol& ps);
+    // § unvaluedTableSelKeeps733 (ModuleEmit.cpp): the parameter an element
+    // select reads when Surelog leaves it unvalued, else null.
+    const slang::ast::ParameterSymbol* unvaluedTableSel733(const slang::ast::Expression& rhs);
+    // § unpTdParamNamedClone733 (ParamEmit.cpp): the module typedef whose
+    // named clone types an unpacked-array parameter, else null.
+    const slang::ast::TypeAliasType* unpTdParamAlias733(const slang::ast::ParameterSymbol& ps);
     bool srlgGenIfCondUnvalued(const slang::syntax::SyntaxNode* n0,
                                const slang::ast::Scope* look0);
     // § genIfUnvaluedFuncParam7's REACH, CUT BY THE VERIFIER (r10vrgg7).  The

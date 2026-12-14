@@ -58096,6 +58096,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             lawTrace(500, "defParamKeptSysCallArgBare500", prefix);
                             paramInitLit9 = true;
                         }
+                        // § tableCallArgBare733 (r11u733, R11U733_TABLEARG_OFF;
+                        // pair tools/probe/r11u733repro/cases/C c04 / c06) —
+                        // the ELABORATED parameter initializer call of a
+                        // function whose return type has two or more unpacked
+                        // dimensions keeps its literal actual bare: golden
+                        // c06 (`t_t [1][4]`) writes the kept func_call's
+                        // actual with no typespec where c04 (`t_t [4]`, the
+                        // call kept for its body parameter) stamps the
+                        // formal's.  Only an integer LITERAL actual: a
+                        // parameter actual (A a14 `f(S)`) keeps the
+                        // typespec golden writes for it.
+                        if (!paramInitLit9 && inParamInit && !currentTf && !paramInitDef &&
+                            a->UhdmType() == UHDM::uhdmconstant && call.type &&
+                            argIdx < call.arguments().size() &&
+                            stripImplicitConv(*call.arguments()[argIdx]).kind ==
+                                ExpressionKind::IntegerLiteral &&
+                            call.type->getCanonicalType().kind ==
+                                SymbolKind::FixedSizeUnpackedArrayType &&
+                            call.type->getCanonicalType()
+                                    .as<FixedSizeUnpackedArrayType>()
+                                    .elementType.getCanonicalType()
+                                    .kind == SymbolKind::FixedSizeUnpackedArrayType &&
+                            lawOn(733, "R11U733_TABLEARG_OFF")) {
+                            lawTrace(733, "§ tableCallArgBare733", prefix);
+                            paramInitLit9 = true;
+                        }
                         // A call inside a GEN-SCOPE process is a procedural
                         // call exactly like a module-level one and binds no
                         // formal typespec onto its actuals.  Surelog draws no

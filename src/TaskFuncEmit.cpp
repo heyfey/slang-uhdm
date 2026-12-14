@@ -23,6 +23,12 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § multiDimTdRetTwin733 — the listing shape of unitAssocTdMultiDim406
+// (TypeEmit.cpp).
+extern bool g406MultiDim;
+bool multiDimTdShape406(const slang::ast::TypeAliasType& ta);
+// § unpTdCloneShape733v (ParamEmit.cpp) — the verifier's shape bounds.
+bool unpTdCloneShape733v(const slang::ast::TypeAliasType& ta);
 // § importedPkgTwinKeepsBinding672v — true when an import item names the
 // package `pkg` (`import pkg::*;`, `import pkg::<any member>;`) inside a
 // module or an interface, or at compilation-unit scope; an import inside a
@@ -5835,9 +5841,38 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             lawTrace(204, "queueTwinKeepsElem204v", std::string(rdt.name));
                         }
                     }
+                    // § multiDimTdRetTwin733 (r11u733, R11U733_RETTWIN406_OFF;
+                    // golden tools/probe/r11u733repro/cases/A a01 against
+                    // a03) — the return twin of a MODULE-body typedef with
+                    // two or more written unpacked dimensions has the
+                    // listing's unitAssocTdMultiDim406 shape: it spans
+                    // through the FIRST dimension's `]` and carries one range
+                    // per written dimension (golden a01 `t_t [1][4]`: 2:11 to
+                    // 2:31, two ranges, the int element), where the base
+                    // spanned through the last `]` with the outer range only.
+                    // A package, `$unit` or class typedef is not measured and
+                    // keeps the base's twin.
+                    bool twin733 = false;
+                    if (!cl9 && retAlias->getParentScope() &&
+                        retAlias->getParentScope()->asSymbol().kind ==
+                            SymbolKind::InstanceBody &&
+                        multiDimTdShape406(*retAlias) &&
+                        lawOn(406, "R11U406_TDMULTIDIM_OFF") &&
+                        lawOn(733, "R11U733_RETTWIN406_OFF") &&
+                        // § unpTdCloneShape733v — keyword element, plain
+                        // dimensions (T t05 / t02, X x07)
+                        (unpTdCloneShape733v(*retAlias) ||
+                         !fixOn(733, "R11V733_CLONESHAPE_OFF"))) {
+                        g406MultiDim = true;
+                        twin733 = true;
+                    }
                     if (!cl9)
                         cl9 = buildUnpackedArrayTypedefTs(
                             *retAlias, std::string(rdt.name), /*cloneForm=*/true);
+                    if (twin733) {
+                        g406MultiDim = false;
+                        lawTrace(733, "§ multiDimTdRetTwin733", std::string(rdt.name));
+                    }
                     cl9->VpiName(rdt.name);
                     // § dynTdRetTwinNoAlias251 (r11u251, R11U251_RETTWINALIAS_OFF;
                     // cases tools/probe/r11u251repro/cases/RT, SimpleUVM

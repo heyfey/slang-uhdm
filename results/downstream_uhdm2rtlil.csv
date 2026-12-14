@@ -540,7 +540,7 @@ func_typename_ret,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_unbound_module_param_ref,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_unpacked_local_elem_partsel,IDENTICAL,OK,OK,17,17,,
 func_unpacked_table_arg_bit_accum,IDENTICAL,OK,OK,110,110,,
-func_unpacked_table_param,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 24 common constant assignments match
+func_unpacked_table_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_unused_local_undriven,IDENTICAL,OK,OK,3,3,,
 func_upto,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 func_varsel_trailing_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
