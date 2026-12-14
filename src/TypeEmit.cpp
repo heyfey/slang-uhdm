@@ -8098,9 +8098,45 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     tit9 != typedefTs.end() &&
                     tit9->second->UhdmType() == UHDM::uhdmlogic_typespec) {
                     auto* lts = s.MakeLogic_typespec();
-                    setLoc(lts, range);
+                    // § scopedVecTdPortTsShared719 (r11u719,
+                    // R11U719_SCOPEDVECPORTTS_OFF) — a PORT written
+                    // `pkg::T [d] x`, T a package vector typedef: golden's
+                    // port typespec (definition and elaborated views) has
+                    // no location and its element binds the package's
+                    // listing itself, not law portVecTdElemClone18's
+                    // per-declaration clone (the imported spelling `T [d] x`
+                    // keeps both).  Recorded here, read by that pass.
+                    bool scoped719 = false;
+                    // (the definition view of a non-top module builds the
+                    // port's typespec without the port symbol: the port is
+                    // read off the declaration's syntax)
+                    auto portDecl719 = [&]() {
+                        if (portCtx)
+                            return true;
+                        for (auto* q719 = declSymbol.getSyntax(); q719; q719 = q719->parent)
+                            if (q719->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+                                q719->kind == syntax::SyntaxKind::PortDeclaration)
+                                return true;
+                        return false;
+                    };
+                    if (portDecl719() && lawOn(719, "R11U719_SCOPEDVECPORTTS_OFF"))
+                        if (auto* tsy719 = declared->getTypeSyntax();
+                            tsy719 && tsy719->kind == syntax::SyntaxKind::NamedType &&
+                            tsy719->as<syntax::NamedTypeSyntax>().name->kind ==
+                                syntax::SyntaxKind::ScopedName)
+                            if (auto* ps719 = et9.as<TypeAliasType>().getParentScope();
+                                ps719 && ps719->asSymbol().kind == SymbolKind::Package)
+                                scoped719 = true;
+                    if (scoped719) {
+                        lawTrace(719, "§ scopedVecTdPortTsShared719",
+                                 std::string(declSymbol.name));
+                    }
+                    else
+                        setLoc(lts, range);
                     auto* ert9 = s.MakeRef_typespec();
                     ert9->VpiParent(lts);
+                    if (scoped719)
+                        scopedVecPortTs719().insert(ert9);
                     // A FILE-LEVEL ($unit) element typedef mints a per-USE
                     // named clone (Typedef_alias -> the shared design ts);
                     // module-local element typedefs share directly (Surelog:
@@ -24818,7 +24854,9 @@ void UhdmExporter::bareScalarTypedefVarTs() {
         else if (auto* pt18 = dynamic_cast<UHDM::port*>(o)) {
             auto* prt18 = pt18->Typespec();
             auto* pat18 = prt18 ? prt18->Actual_typespec() : nullptr;
-            if (pat18 && pat18->UhdmType() == UHDM::uhdmlogic_typespec)
+            if (pat18 && pat18->UhdmType() == UHDM::uhdmlogic_typespec &&
+                !scopedVecPortTs719().count(
+                    ((UHDM::logic_typespec*)pat18)->Elem_typespec()))  // § scopedVecTdPortTsShared719
                 rebindQualElem18(
                     ((UHDM::logic_typespec*)pat18)->Elem_typespec(),
                     // § elabVecPortTdElemBare101 — the view is read off the

@@ -3012,4 +3012,28 @@ boundLeafLast720v() {
     return v;
 }
 
+// ---- pass 719 ----
+// § unitAliasTdAtBaseClone719 (UhdmExporter.cpp: recorded at the $unit
+// typedef and nettype listings, applied design-final in sync587): a $unit
+// listing whose written type names a struct or union typedef, the syntax of
+// the typedef at the end of the alias chain, and the listing's own name.
+struct UnitAlias719 {
+    UHDM::typespec* ts = nullptr;
+    const void* baseSyn = nullptr;
+    std::string name;
+    // § unitNettypeOfNettype719v: the nettype a $unit nettype is declared
+    // over (`nettype n1_t n2_t;`), empty otherwise.
+    std::string baseNet;
+};
+inline std::vector<UnitAlias719>& unitAlias719() {
+    static std::vector<UnitAlias719> v;
+    return v;
+}
+// § scopedVecTdPortTsShared719: the port wrappers of a `pkg::T [d]` port
+// (no location, element bound to the listing).
+inline std::set<const void*>& scopedVecPortTs719() {
+    static std::set<const void*> s;
+    return s;
+}
+
 }  // namespace slang_uhdm

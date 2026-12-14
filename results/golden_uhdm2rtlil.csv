@@ -851,8 +851,8 @@ foreach_nettype_none,default,CMP_EQUAL,,,equal
 foreach_nettype_none,testflags,CMP_EQUAL,,,equal
 foreach_struct_member_array,default,CMP_EQUAL,,,equal
 foreach_struct_member_array,testflags,CMP_EQUAL,,,equal
-foreach_typeparam_packed_array_elems,default,CMP_NOTEQUAL,decompile:,,
-foreach_typeparam_packed_array_elems,testflags,CMP_NOTEQUAL,decompile:,,
+foreach_typeparam_packed_array_elems,default,CMP_EQUAL,,,equal
+foreach_typeparam_packed_array_elems,testflags,CMP_EQUAL,,,equal
 Forever,default,CMP_EQUAL,,,equal
 Forever,testflags,CMP_EQUAL,,,equal
 forgen01,default,CMP_EQUAL,,,equal

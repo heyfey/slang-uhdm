@@ -23674,6 +23674,22 @@ static void pvMemberReadPatTs711(const InstanceSymbol& cinst, UHDM::interface_in
         pvMemberRead711().push_back(std::move(rec));
 }
 
+// § unitAliasTdAtBaseClone719 — the listing of the $unit nettype a net is
+// declared with, when the law recorded one (a nettype naming a struct or
+// union typedef); null otherwise.
+static UHDM::typespec* unitNettypeListing719(const NetSymbol& n) {
+    auto& nt = n.netType;
+    if (nt.isBuiltIn())
+        return nullptr;
+    auto* ps = nt.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::CompilationUnit)
+        return nullptr;
+    for (auto& ua : unitAlias719())
+        if (ua.name == nt.name)
+            return ua.ts;
+    return nullptr;
+}
+
 // § elabParamRebindFirstBySource691 — the first instance of each definition
 // declaration in source order, depth first (filled when a top is emitted).
 static std::map<const void*, const InstanceSymbol*>& firstInstBySrc691() {
@@ -25778,6 +25794,20 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 }
             }
         }
+        // § unitAliasTdAtBaseClone719 — a net declared with a $unit nettype
+        // whose data type names a struct or union typedef binds the
+        // nettype's own listing (the copy, golden `narrowTsum`), not the
+        // named typedef's.
+        // § unitNettypeArrayAbstain719v (v11u719, R11V719_NTARRAY_OFF) — not
+        // for a net with UNPACKED dimensions (`n1_t a [2]`): its typespec is
+        // the array's, and replacing it re-parented the copy at the
+        // element's struct_var (v11u719 U/u36, golden's copy stays at the
+        // design); the base's binding is kept there.
+        if (it.sym->kind == SymbolKind::Net && lawOn(719, "R11U719_UNITALIASTD_OFF") &&
+            !(it.sym->as<NetSymbol>().getType().isUnpackedArray() &&
+              fixOn(719, "R11V719_NTARRAY_OFF")))
+            if (auto* nt719 = unitNettypeListing719(it.sym->as<NetSymbol>()))
+                ts = nt719;
         // An ANONYMOUS packed-struct signal (no typedef, no initializer)
         // gets a per-instance elab CLONE: instance-scoped member refs, span
         // over the `struct` keyword only, parented at the struct_net.
@@ -26651,6 +26681,62 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     vars->push_back(pav8);
                     continue;
                 }
+                // § scopedVecTdPortPaVar719 (r11u719,
+                // R11U719_SCOPEDVECPORT_OFF) — the scoped-spelling variable
+                // rule of law pkgScopedPortAnyDirVar77 (a `pkg::T` port is a
+                // variable in every direction: the isNet ladder's
+                // Class_scope arm) holds with packed dimensions WRITTEN
+                // after the name (`input p::data_t [1:0] d`), T a vector
+                // typedef: golden's elaborated port is a packed_array_var
+                // (the written range, a logic_var element) bound to the
+                // per-variable named copy of T, as the same declaration in
+                // a module body is (emitVectorTypedefArrayVar).  The base
+                // left a logic_net.  Pairs in tools/probe/r11u719repro/CLAUSES.
+                // A PACKAGE typedef only: `$unit::T [d]` stays the logic_var
+                // golden writes with the dims dropped (case e16, residue).
+                auto pkgLeaf719 = [&]() {
+                    const Type* l719 = &it.sym->getDeclaredType()->getType();
+                    while (l719->kind == SymbolKind::PackedArrayType)
+                        l719 = &l719->as<PackedArrayType>().elementType;
+                    auto* ps719 = l719->kind == SymbolKind::TypeAlias
+                                      ? l719->as<TypeAliasType>().getParentScope()
+                                      : nullptr;
+                    if (!ps719 || ps719->asSymbol().kind != SymbolKind::Package)
+                        return false;
+                    // § scopedVecLeafRanged719v (v11u719,
+                    // R11V719_VECLEAF_OFF) — the leaf typedef is WRITTEN as
+                    // a ranged integer vector (`typedef logic [7:0] T`):
+                    // an alias of another typedef (`typedef byte8 T`,
+                    // golden a logic_var with the dims dropped bound to
+                    // the listing, v11u719 P/p05 against p01) and a
+                    // scalar (`typedef logic T`, golden's element binds
+                    // the listing, not a named copy, P/p03) are left to
+                    // the base.
+                    if (fixOn(719, "R11V719_VECLEAF_OFF")) {
+                        auto* sy719 = l719->as<TypeAliasType>().getSyntax();
+                        if (!sy719 || sy719->kind != syntax::SyntaxKind::TypedefDeclaration)
+                            return false;
+                        const syntax::DataTypeSyntax& ty719 =
+                            *sy719->as<syntax::TypedefDeclarationSyntax>().type;
+                        if (!syntax::IntegerTypeSyntax::isKind(ty719.kind) ||
+                            ty719.as<syntax::IntegerTypeSyntax>().dimensions.empty())
+                            return false;
+                        lawTrace(719, "§ scopedVecLeafRanged719v", std::string(it.sym->name));
+                    }
+                    return true;
+                };
+                if (paScoped88 && paElemTs88 == nullptr && it.port && pkgLeaf719() &&
+                    lawOn(719, "R11U719_SCOPEDVECPORT_OFF"))
+                    if (auto* vav719 =
+                            emitVectorTypedefArrayVar(*it.sym, name, fullName, m)) {
+                        lawTrace(719, "§ scopedVecTdPortPaVar719", fullName);
+                        if (it.port && !it.bodyDecl)
+                            setLocNamed(vav719, *it.port);
+                        topNets[it.sym] = vav719;
+                        sigOrder.emplace_back(it.sym, vav719);
+                        vars->push_back(vav719);
+                        continue;
+                    }
             }
             // A BARE body declaration whose type is written SCOPED
             // (`pkg::Struct [N-1:0] a;` — no `var`, no net keyword)
@@ -34639,6 +34725,18 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     pts = makeTypespec(*internal, nullptr, &ps);
                     elabPortBoundScope109 = svPbs109;
                 }
+                // § unitNettypePortTd719v — the elaborated twin: an
+                // instance's port of a $unit nettype binds the nettype's
+                // copy (v11u719 U/u16, golden `n1_t` under work@top.c0.i).
+                if (internal->kind == SymbolKind::Net && pts &&
+                    !internal->as<NetSymbol>().getType().isUnpackedArray() &&
+                    lawOn(719, "R11U719_UNITALIASTD_OFF") &&
+                    fixOn(719, "R11V719_NTPORT_OFF"))
+                    if (auto* nt719 = unitNettypeListing719(internal->as<NetSymbol>());
+                        nt719 && nt719 != pts) {
+                        pts = nt719;
+                        lawTrace(719, "§ unitNettypePortTd719v elab", std::string(ps.name));
+                    }
                 rt->Actual_typespec(pts);
             }
             p->Typespec(rt);
@@ -50448,6 +50546,15 @@ void UhdmExporter::drainElabPortTs(const DefinitionSymbol* def) {
         elabInstanceTs = pe.elabTs;
         tfContext = pe.tfCtx;
         pe.rt->Actual_typespec(makeTypespec(*pe.internal, nullptr, pe.ps));
+        // § unitNettypePortTd719v — the deferred twin (the last instance of
+        // a definition; v11u719 U/u16 c1, U/u34 g[1]).
+        if (pe.internal->kind == SymbolKind::Net && pe.rt->Actual_typespec() &&
+            !pe.internal->as<NetSymbol>().getType().isUnpackedArray() &&
+            lawOn(719, "R11U719_UNITALIASTD_OFF") && fixOn(719, "R11V719_NTPORT_OFF"))
+            if (auto* nt719 = unitNettypeListing719(pe.internal->as<NetSymbol>())) {
+                pe.rt->Actual_typespec(nt719);
+                lawTrace(719, "§ unitNettypePortTd719v deferred", std::string(pe.internal->name));
+            }
         currentScope = savedScope;
         elabInstanceTs = savedElab;
         tfContext = savedTf;
@@ -50507,6 +50614,17 @@ static bool unbindRangeRefs589(UHDM::any* o) {
 }
 
 void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
+    // § unitAliasTdAtBaseClone719 — the definition net of a $unit nettype
+    // binds the nettype's listing (the elaborated twin is in emitInstance).
+    if (pn.sym && pn.rt && pn.sym->kind == SymbolKind::Net &&
+        lawOn(719, "R11U719_UNITALIASTD_OFF") &&
+        !(pn.sym->as<NetSymbol>().getType().isUnpackedArray() &&
+          fixOn(719, "R11V719_NTARRAY_OFF")))  // § unitNettypeArrayAbstain719v
+        if (auto* nt719 = unitNettypeListing719(pn.sym->as<NetSymbol>())) {
+            pn.rt->Actual_typespec(nt719);
+            lawTrace(719, "§ unitAliasTdAtBaseClone719 def net", std::string(pn.sym->name));
+            return;
+        }
     UHDM::typespec* ts = nullptr;
     // § defNetTypedefEndWrite134 (r11u134) — writeNets' end-only populate
     // (§ defNetEndOnlyLoc130's mechanism) lands on a NAMED aggregate typedef
@@ -55719,6 +55837,21 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                     ats->Elem_typespec(ert);
                     ts = ats;
                 }
+                // § unitNettypePortTd719v (v11u719, R11V719_NTPORT_OFF) — a
+                // port whose net is declared with a $unit nettype that
+                // § unitAliasTdAtBaseClone719 lists as its own copy: the
+                // port's vpiTypedef binds that copy in both views, as the
+                // net does (golden v11u719 U/u16 `n1_t`; the base bound the
+                // data type's listing, which the base had renamed to the
+                // nettype).
+                if (internal->kind == SymbolKind::Net && ts &&
+                    ts->UhdmType() != UHDM::uhdmarray_typespec &&
+                    lawOn(719, "R11U719_UNITALIASTD_OFF") && fixOn(719, "R11V719_NTPORT_OFF"))
+                    if (auto* nt719 = unitNettypeListing719(internal->as<NetSymbol>());
+                        nt719 && nt719 != ts) {
+                        ts = nt719;
+                        lawTrace(719, "§ unitNettypePortTd719v", std::string(ps.name));
+                    }
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiFullName(prefix + "." + std::string(ps.name));
                 rt->VpiParent(p);

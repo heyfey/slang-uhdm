@@ -18676,6 +18676,36 @@ static bool ownedTree651v(const UHDM::any* o, const UHDM::any* par,
     return true;
 }
 
+UHDM::typespec* aliasCloneMemberTd690(UHDM::Serializer& s, const UHDM::typespec* t,
+                                      const UHDM::ref_typespec* rt);  // TypeEmit.cpp
+// § unitAliasTdAtBaseClone719 — the typedef declaration at the end of an
+// alias chain (`typedef T a_t;`, `typedef a_t b_t;`) whose own written type
+// is a struct or union body; null when the chain ends anywhere else.
+static const void* unitAliasChainEnd719(const Type& t) {
+    const Type* cur = &t;
+    for (int k = 0; k < 16; ++k) {
+        if (cur->kind != SymbolKind::TypeAlias)
+            return nullptr;
+        auto& a = cur->as<TypeAliasType>();
+        auto* sy = a.getSyntax();
+        if (!sy || sy->kind != syntax::SyntaxKind::TypedefDeclaration)
+            return nullptr;
+        auto& td = sy->as<syntax::TypedefDeclarationSyntax>();
+        if (!td.dimensions.empty())
+            return nullptr;
+        if (td.type->kind == syntax::SyntaxKind::NamedType &&
+            a.targetType.getType().kind == SymbolKind::TypeAlias) {
+            cur = &a.targetType.getType();
+            continue;
+        }
+        if (td.type->kind != syntax::SyntaxKind::StructType &&
+            td.type->kind != syntax::SyntaxKind::UnionType)
+            return nullptr;
+        return sy;
+    }
+    return nullptr;
+}
+
 UHDM::design* UhdmExporter::exportDesign() {
     // § rootBufferRankOrder608 (LawState.h): rank the buffers in the syntax
     // trees' order before anything compares an include-expanded key.
@@ -23231,6 +23261,17 @@ UHDM::design* UhdmExporter::exportDesign() {
                 // (DotMultirange).
                 if (comp.getRoot().topInstances.size() > 1)
                     ts->VpiParent((UHDM::BaseClass*)d);
+                // § unitAliasTdAtBaseClone719 — record a $unit alias of a
+                // struct or union typedef (law at sync587).
+                if ((ts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                     ts->UhdmType() == UHDM::uhdmunion_typespec) &&
+                    ta.targetType.getType().kind == SymbolKind::TypeAlias && typeSyn &&
+                    typeSyn->kind == syntax::SyntaxKind::NamedType &&
+                    lawOn(719, "R11U719_UNITALIASTD_OFF"))
+                    if (unitAliasChainEnd719(ta.targetType.getType()))
+                        unitAlias719().push_back(
+                            {ts, (const void*)ta.targetType.getType().getSyntax(),
+                             std::string(ta.name)});
                 typedefTs[&ta] = ts;
                 byName[std::string(ta.name)] = ts;
                 declLoc9[std::string(ta.name)] = ta.location;
@@ -23255,8 +23296,54 @@ UHDM::design* UhdmExporter::exportDesign() {
                     if (syn->kind == syntax::SyntaxKind::NetTypeDeclaration)
                         dtSyn = syn->as<syntax::NetTypeDeclarationSyntax>().type;
                 auto* ts = makeTypespec(nt, dtSyn);
+                // § unitAliasTdAtBaseClone719 — a nettype whose data type
+                // names a struct or union typedef lists its own copy (the
+                // shared listing a package typedef answers is not renamed;
+                // a class-scope name is not a logic stand-in); the law at
+                // sync587 makes it the clone of the named typedef.
+                const void* nt719 = nullptr;
+                if (dtSyn && dtSyn->kind == syntax::SyntaxKind::NamedType &&
+                    lawOn(719, "R11U719_UNITALIASTD_OFF"))
+                    if ((nt719 = unitAliasChainEnd719(nt.getDataType()))) {
+                        auto& c719 = nt.getDataType().getCanonicalType();
+                        if (c719.kind == SymbolKind::PackedStructType)
+                            ts = buildStructTs(c719.as<PackedStructType>(), true,
+                                               std::string(nt.name));
+                        else if (c719.kind == SymbolKind::UnpackedStructType)
+                            ts = buildStructTs(c719.as<UnpackedStructType>(), false,
+                                               std::string(nt.name));
+                        else if (c719.kind == SymbolKind::PackedUnionType)
+                            ts = buildUnionTs(c719.as<PackedUnionType>(), true,
+                                              std::string(nt.name));
+                        else if (c719.kind == SymbolKind::UnpackedUnionType)
+                            ts = buildUnionTs(c719.as<UnpackedUnionType>(), false,
+                                              std::string(nt.name));
+                        else
+                            nt719 = nullptr;
+                    }
                 if (!ts)
                     continue;
+                if (nt719) {
+                    // § unitNettypeOfNettype719v (v11u719, R11V719_NTNT_OFF)
+                    // — a nettype declared over another nettype records it:
+                    // golden's vpiTypedefAlias binds that nettype's copy,
+                    // not the data type at the end of the chain (v11u719
+                    // U/u15 `n2_t` -> `n1_t`).
+                    std::string bn719;
+                    if (fixOn(719, "R11V719_NTNT_OFF") &&
+                        dtSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::IdentifierName)
+                        if (auto* sc719 = nt.getParentScope()) {
+                            auto nm719 = dtSyn->as<syntax::NamedTypeSyntax>()
+                                             .name->as<syntax::IdentifierNameSyntax>()
+                                             .identifier.valueText();
+                            if (auto* f719 = sc719->find(nm719);
+                                f719 && f719->kind == SymbolKind::NetType)
+                                bn719 = std::string(nm719);
+                        }
+                    unitAlias719().push_back({ts, (const void*)nt.getDataType().getSyntax(),
+                                              std::string(nt.name), bn719});
+                }
                 ts->VpiName(nt.name);
                 ts->VpiParent(d);
                 ts->Instance((UHDM::instance*)(UHDM::BaseClass*)d);
@@ -36924,6 +37011,177 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (decl587->Actual_typespec() &&
                 decl587->Actual_typespec() != rt587->Actual_typespec())
                 rt587->Actual_typespec(const_cast<UHDM::typespec*>(decl587->Actual_typespec()));
+        // § unitAliasTdAtBaseClone719 (r11u719, R11U719_UNITALIASTD_OFF;
+        // grid tools/probe/r11u719repro, CLAUSES) -- a $unit typedef whose
+        // written type names a struct or union typedef (`typedef T a_t;`,
+        // `typedef pk::T a_t;`, `typedef C::T a_t;`) and a $unit nettype whose
+        // data type does (`nettype T n_t;`) are Surelog's clone_tree of the
+        // named typedef's listing object (compileTypedef / the nettype's
+        // DummyType binding in ElaborationStep::bindTypedefs_): golden lists
+        // the copy at the BASE's span (as the base reads it at the end of
+        // compilation, a formal's re-stamp included), with a vpiTypedefAlias
+        // reference named like the copy and bound to the base's listing, the
+        // base's vpiInstance where it has one, and members cloned from the
+        // base's (the member type hangs off the copy's member reference;
+        // references in it are named by the copy's chain).  Ours spanned the
+        // written name, had no alias reference, parented the member types at
+        // the members, folded a class parameter in a member's bound and a
+        // nettype of a package typedef renamed the package's own listing.
+        // The law modAliasTdAtBaseClone484 twin for $unit.  Design-final, so
+        // the base's moved span is read.
+        if (lawOn(719, "R11U719_UNITALIASTD_OFF")) {
+            for (auto& ua : unitAlias719()) {
+                std::vector<UHDM::typespec*> cand;
+                for (auto& [sy719, t719] : typedefTs)
+                    if (sy719 && t719 && t719 != ua.ts &&
+                        (const void*)sy719->getSyntax() == ua.baseSyn &&
+                        t719->UhdmType() == ua.ts->UhdmType() &&
+                        std::find(cand.begin(), cand.end(), t719) == cand.end())
+                        cand.push_back(t719);
+                if (cand.size() != 1) {
+                    lawTrace(719, "§ unitAliasTdAtBaseClone719 abstain",
+                             ua.name + " bases=" + std::to_string(cand.size()));
+                    continue;
+                }
+                auto* b719 = cand.front();
+                // a PACKAGE typedef: the clone is of the elaborated
+                // package's listing (its bounds folded), as a module alias
+                // of one reads (law modAliasPkgBaseTopView484v)
+                for (auto& [sy719, t719] : typedefTs)
+                    if (t719 == b719 && sy719->getParentScope() &&
+                        sy719->getParentScope()->asSymbol().kind == SymbolKind::Package)
+                        if (auto tt719 = pkgTopTypedefTs.find((const void*)sy719);
+                            tt719 != pkgTopTypedefTs.end() && tt719->second &&
+                            tt719->second->UhdmType() == b719->UhdmType()) {
+                            b719 = tt719->second;
+                            break;
+                        }
+                UHDM::ElaboratorContext ctx719(&s, false, /*muteErrors=*/true);
+                auto* cl719 = (UHDM::typespec*)UHDM::clone_tree(b719, &ctx719);
+                if (!cl719 || cl719 == b719)
+                    continue;
+                const bool st719 = ua.ts->UhdmType() == UHDM::uhdmstruct_typespec;
+                auto* mm719 = st719 ? ((UHDM::struct_typespec*)cl719)->Members()
+                                    : ((UHDM::union_typespec*)cl719)->Members();
+                if (st719)
+                    ((UHDM::struct_typespec*)ua.ts)->Members(mm719);
+                else
+                    ((UHDM::union_typespec*)ua.ts)->Members(mm719);
+                std::function<void(const UHDM::any*, const std::string&, int)> ren719 =
+                    [&](const UHDM::any* o, const std::string& pre, int dep) {
+                        if (!o || dep > 32)
+                            return;
+                        switch (o->UhdmType()) {
+                        case UHDM::uhdmref_obj:
+                            if (!((const UHDM::ref_obj*)o)->VpiFullName().empty())
+                                ((UHDM::ref_obj*)o)->VpiFullName(
+                                    pre + "." + std::string(((const UHDM::ref_obj*)o)->VpiName()));
+                            return;
+                        case UHDM::uhdmoperation:
+                            if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                                for (auto* x : *ops)
+                                    ren719(x, pre, dep + 1);
+                            return;
+                        case UHDM::uhdmrange:
+                            ren719(((const UHDM::range*)o)->Left_expr(), pre, dep + 1);
+                            ren719(((const UHDM::range*)o)->Right_expr(), pre, dep + 1);
+                            return;
+                        case UHDM::uhdmlogic_typespec:
+                            if (auto* rg = ((const UHDM::logic_typespec*)o)->Ranges())
+                                for (auto* r : *rg)
+                                    ren719(r, pre, dep + 1);
+                            return;
+                        case UHDM::uhdmbit_typespec:
+                            if (auto* rg = ((const UHDM::bit_typespec*)o)->Ranges())
+                                for (auto* r : *rg)
+                                    ren719(r, pre, dep + 1);
+                            return;
+                        // § unitAliasNestedMemberName719v (v11u719,
+                        // R11V719_NESTREN_OFF) — an ANONYMOUS struct or union
+                        // member type is cloned with the copy, and golden
+                        // names its member references by the alias chain
+                        // (`a1_t.s.x`, v11u719 U/u19; the base kept the
+                        // base's `us_t.s.x`).
+                        case UHDM::uhdmstruct_typespec:
+                        case UHDM::uhdmunion_typespec: {
+                            // the copy only: clone_tree parents it at the
+                            // member's reference (the base's at its member)
+                            if (!((const UHDM::typespec*)o)->VpiName().empty() ||
+                                !o->VpiParent() ||
+                                o->VpiParent()->UhdmType() != UHDM::uhdmref_typespec ||
+                                !fixOn(719, "R11V719_NESTREN_OFF"))
+                                return;
+                            auto* nm = o->UhdmType() == UHDM::uhdmstruct_typespec
+                                           ? ((const UHDM::struct_typespec*)o)->Members()
+                                           : ((const UHDM::union_typespec*)o)->Members();
+                            if (nm)
+                                for (auto* x : *nm)
+                                    if (x && x->Typespec()) {
+                                        auto* xr = (UHDM::ref_typespec*)x->Typespec();
+                                        std::string xn = pre + "." + std::string(x->VpiName());
+                                        xr->VpiFullName(xn);
+                                        ren719(xr->Actual_typespec(), xn, dep + 1);
+                                    }
+                            return;
+                        }
+                        default:
+                            return;
+                        }
+                    };
+                if (mm719)
+                    for (auto* m719 : *mm719) {
+                        if (!m719)
+                            continue;
+                        m719->VpiParent(ua.ts);
+                        if (auto* rt719 = (UHDM::ref_typespec*)m719->Typespec()) {
+                            std::string rn719 = ua.name + "." + std::string(m719->VpiName());
+                            rt719->VpiFullName(rn719);
+                            ren719(rt719->Actual_typespec(), rn719, 0);
+                            // a NAMED member type (an enum, a typedef) is
+                            // law aliasCloneMemberTdClone690's copy of the
+                            // base member's type, as in a module alias
+                            const UHDM::typespec* bt719 = nullptr;
+                            auto* bm719 = st719 ? ((UHDM::struct_typespec*)b719)->Members()
+                                                : ((UHDM::union_typespec*)b719)->Members();
+                            if (bm719)
+                                for (auto* x719 : *bm719)
+                                    if (x719 && x719->VpiName() == m719->VpiName() &&
+                                        x719->Typespec())
+                                        bt719 = x719->Typespec()->Actual_typespec();
+                            if (bt719 && !bt719->VpiName().empty())
+                                if (auto* c690 = aliasCloneMemberTd690(s, bt719, rt719))
+                                    rt719->Actual_typespec(c690);
+                        }
+                    }
+                ua.ts->VpiFile(b719->VpiFile());
+                ua.ts->VpiLineNo(b719->VpiLineNo());
+                ua.ts->VpiColumnNo(b719->VpiColumnNo());
+                ua.ts->VpiEndLineNo(b719->VpiEndLineNo());
+                ua.ts->VpiEndColumnNo(b719->VpiEndColumnNo());
+                auto* al719 = s.MakeRef_typespec();
+                al719->VpiParent(ua.ts);
+                al719->VpiFullName(ua.name);
+                al719->Actual_typespec(b719);
+                // § unitNettypeOfNettype719v — the alias of a nettype over a
+                // nettype binds that nettype's copy (recorded above).
+                if (!ua.baseNet.empty())
+                    for (auto& ub719 : unitAlias719())
+                        if (ub719.name == ua.baseNet && ub719.ts && ub719.ts != ua.ts &&
+                            ub719.ts->UhdmType() == ua.ts->UhdmType()) {
+                            al719->Actual_typespec(ub719.ts);
+                            lawTrace(719, "§ unitNettypeOfNettype719v", ua.name);
+                            break;
+                        }
+                if (st719)
+                    ((UHDM::struct_typespec*)ua.ts)->Typedef_alias(al719);
+                else
+                    ((UHDM::union_typespec*)ua.ts)->Typedef_alias(al719);
+                if (b719->Instance())
+                    ua.ts->Instance((UHDM::instance*)b719->Instance());
+                lawTrace(719, "§ unitAliasTdAtBaseClone719", ua.name);
+            }
+            unitAlias719().clear();
+        }
         // § ifacePortReadMovesParamValue604 — last, on every return path.
         ifacePortReadMovesParamValue604(d587);
         // § aliasCloneMemberFinalLoc690v (v11u690, R11V690_ALIASCLONELOC_OFF;
@@ -37855,6 +38113,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         // the class method.
         const Writer* lastCls176 = nullptr;
         const Writer* lastPkg176 = nullptr;
+        bool cls719sel = false;  // § clsAggTfArgLastWriter719
         if (clsOrder176) {
             auto clsName176 = [](const syntax::SyntaxNode* c) -> std::string_view {
                 if (!c || c->kind != syntax::SyntaxKind::ClassDeclaration)
@@ -37942,6 +38201,42 @@ UHDM::design* UhdmExporter::exportDesign() {
         }
         else if (const Writer* c299 = unitEnumClsWriter299(td, ws)) {
             last = c299;
+        }
+        // § clsAggTfArgLastWriter719 (law text at the aggregate decline
+        // below) — the writers are the formals of the typedef's OWN class
+        // (an in-body method or an `extern` prototype); a formal of another
+        // class (a derived class, a nested class) or of an out-of-body
+        // definition does not move it in golden and is not counted.
+        else if (const Writer* c719 = [&]() -> const Writer* {
+                     if (!aggTd176.count(td) || !lawOn(719, "R11U719_CLSAGGARG_OFF"))
+                         return nullptr;
+                     auto* ps719 = td->getParentScope();
+                     if (!ps719 || ps719->asSymbol().kind != SymbolKind::ClassType)
+                         return nullptr;
+                     auto* csyn719 = ps719->asSymbol().getSyntax();
+                     if (!csyn719)
+                         return nullptr;
+                     // written as a struct or union body: an alias of
+                     // another typedef (`typedef T T2;`) is a clone the
+                     // formal does not move (golden keeps T's span)
+                     auto* tsy719 = td->getSyntax();
+                     if (!tsy719 || tsy719->kind != syntax::SyntaxKind::TypedefDeclaration)
+                         return nullptr;
+                     auto tk719 = tsy719->as<syntax::TypedefDeclarationSyntax>().type->kind;
+                     if (tk719 != syntax::SyntaxKind::StructType &&
+                         tk719 != syntax::SyntaxKind::UnionType)
+                         return nullptr;
+                     const Writer* b719 = nullptr;
+                     for (auto& w : ws)
+                         if (w.container == csyn719 &&
+                             (!b719 ||
+                              (w.tok.start().buffer() == b719->tok.start().buffer() &&
+                               b719->tok.start() < w.tok.start())))
+                             b719 = &w;
+                     return b719;
+                 }()) {
+            last = c719;
+            cls719sel = true;
         }
         else {
             for (auto& w : ws)
@@ -38205,9 +38500,23 @@ UHDM::design* UhdmExporter::exportDesign() {
         }
         // § tfArgQualOutsideWriter176 — an aggregate moves only for an
         // outside last writer (grid fa/f14 keeps the inside case unmoved).
-        if (aggTd176.count(td) && (!outside || !qual176))
+        // § clsAggTfArgLastWriter719 (r11u719, R11U719_CLSAGGARG_OFF; grid
+        // tools/probe/r11u719repro, CLAUSES) — the CLASS twin of
+        // law modAggTfArgLastWriter155: a struct or union typedef (packed or
+        // unpacked) declared in a class and named bare by a formal of that
+        // class's own methods is relocated to that formal's type token, the
+        // last formal in source order winning (compileTfPortList's
+        // populateCoreMembers(type, type, ts) on the typedef's shared object;
+        // golden `T` 6:32-6:33 for `static function T Tsum(input T driver)`,
+        // where ours kept the declaration's `struct {...}` span; a return
+        // type, a property and a package typedef do not move it).  The
+        // writers are the class's own formals (the selection above).
+        const bool cls719 = cls719sel && !outside;
+        if (cls719)
+            lawTrace(719, "§ clsAggTfArgLastWriter719", std::string(td->name));
+        if (aggTd176.count(td) && (!outside || !qual176) && !cls719)
             continue;
-        if (aggTd176.count(td))
+        if (aggTd176.count(td) && !cls719)
             lawTrace(176, "QUALAGG", std::string(td->name));
         if (auto it = typedefTs.find(td); it != typedefTs.end() && !outside) {
             // § modEnumTfArgCloneFollows299 — the module enum's declaration

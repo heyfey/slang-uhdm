@@ -253,8 +253,8 @@ Checker,default,SLANG_REJECT,third_party/Surelog/tests/Checker/dut.sv:10:3: erro
 Checker,testflags,SLANG_REJECT,third_party/Surelog/tests/Checker/dut.sv:10:3: error: use of undeclared identifier 'coverage_level',,
 CheckerInst,default,CMP_EQUAL,,,equal
 CheckerInst,testflags,CMP_EQUAL,,,equal
-ClassAliasScopeType,default,CMP_NOTEQUAL,decompile:,,
-ClassAliasScopeType,testflags,CMP_NOTEQUAL,decompile:,,
+ClassAliasScopeType,default,CMP_EQUAL,,,equal
+ClassAliasScopeType,testflags,CMP_EQUAL,,,equal
 ClassCons,default,SLANG_REJECT,third_party/Surelog/tests/ClassCons/top.sv:55:4: error: use of undeclared identifier 'D_PKG_UNDEF',,
 ClassCons,testflags,SLANG_REJECT,third_party/Surelog/tests/ClassCons/top.sv:55:4: error: use of undeclared identifier 'D_PKG_UNDEF',,
 ClassCovergroupSample,default,CMP_EQUAL,,,equal
