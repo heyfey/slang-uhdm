@@ -1224,7 +1224,7 @@ pkg_localparam_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pkg_longint_param_wide,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pkg_nested_struct_param_width,IDENTICAL,OK,OK,66,66,,
 pkg_packed2d_localparam_elem_addr_decode,IDENTICAL,OK,OK,28,28,,
-pkg_param_cast_width,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in UHDM import
+pkg_param_cast_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pkg_param_elem_select,IDENTICAL,OK,OK,18,18,,
 pkg_param_table_varselect_partsel,IDENTICAL,OK,OK,32,32,,
 pkg_pattern_param_func_actual_width,IDENTICAL,OK,OK,3,3,,

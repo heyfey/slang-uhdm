@@ -3274,4 +3274,15 @@ portCopyRt732() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 735
+// § uarPatElemPkgRefKept735 (r11u735, R11U735_UARPATREF_OFF): the element
+// expression (implicit conversions stripped) an assignment pattern of an
+// UNPACKED-ARRAY type is emitting right now (null otherwise); a struct-typed
+// package parameter read as exactly that element in a module parameter's
+// definition-view default stays a ref_obj.
+inline const void*& uarPatElem735() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

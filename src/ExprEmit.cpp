@@ -36395,7 +36395,58 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     setLoc(ref, expr.sourceRange);
                     return ref;
                 }
-                if (inParamInit && !paramInitPkg &&
+                // § uarPatElemPkgRefKept735 (r11u735, R11U735_UARPATREF_OFF;
+                // grid tools/probe/r11u735repro/cases/E) — the inline below
+                // is Surelog's substitution of a parameter default that IS
+                // the package parameter (golden e02 `L = p::C`: the pattern
+                // copy at the reference).  Read as an ELEMENT of an
+                // unpacked-array parameter's pattern (`'{p::C}`, e01; two
+                // elements e03, two dimensions e12, a module that is the
+                // top e07) golden's definition listing keeps the reference:
+                // `ref_obj p::C` bound to the package parameter at the
+                // qualifier, or bare `C` through an import (e05); a member
+                // of a struct parameter's pattern is substituted (e11).
+                // The struct arm below writes both shapes.
+                const bool uarRef735 =
+                    inParamInit && !paramInitPkg && paramRhsDefView &&
+                    uarPatElem735() == (const void*)&expr &&
+                    psym.getParentScope() &&
+                    psym.getParentScope()->asSymbol().kind ==
+                        SymbolKind::Package &&
+                    (ckP == SymbolKind::PackedStructType ||
+                     ckP == SymbolKind::PackedUnionType) &&
+                    lawOn(735, "R11U735_UARPATREF_OFF") &&
+                    // § uarRefValueForm735v (v11u735, R11V735_REFFORM_OFF;
+                    // grid tools/probe/v11u735repro/cases/V) — golden keeps
+                    // the reference by the FORM of the package parameter's
+                    // value, not by its type: a member pattern (v2), a name
+                    // (v4, v9), a cast (v5, v6) or a concatenation (v7)
+                    // keep it; a literal (v1, v3) and a sum (v8) are
+                    // substituted, a struct as a union alike.  Another
+                    // form abstains (substituted, the base's).
+                    [&] {
+                        if (!fixOn(735, "R11V735_REFFORM_OFF"))
+                            return true;
+                        auto* pi = psym.getInitializer();
+                        if (!pi)
+                            return false;
+                        switch (stripImplicitConv(*pi).kind) {
+                            case ExpressionKind::StructuredAssignmentPattern:
+                            case ExpressionKind::SimpleAssignmentPattern:
+                            case ExpressionKind::NamedValue:
+                            case ExpressionKind::Conversion:
+                            case ExpressionKind::Concatenation:
+                                return true;
+                            default:
+                                lawTrace(735, "§ uarRefValueForm735v",
+                                         "substitute " + std::string(psym.name));
+                                return false;
+                        }
+                    }();
+                if (uarRef735)
+                    lawTrace(735, "§ uarPatElemPkgRefKept735",
+                             prefix + " " + std::string(nv.symbol.name));
+                if (inParamInit && !paramInitPkg && !uarRef735 &&
                     (ckP == SymbolKind::PackedStructType ||
                      ckP == SymbolKind::UnpackedStructType ||
                      ckP == SymbolKind::PackedUnionType ||
@@ -68818,8 +68869,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                 }
+                // § uarPatElemPkgRefKept735 (LawState.h): mark the element
+                // of an unpacked-array pattern for the NamedValue arm.
+                const void* savedUe735 = uarPatElem735();
+                uarPatElem735() = ap.type->getCanonicalType().isUnpackedArray()
+                                      ? (const void*)&stripImplicitConv(*el)
+                                      : nullptr;
                 UHDM::any* e730 =
                     pre730 ? pre730 : emitExpr(*el, op, prefix, netMap);
+                uarPatElem735() = savedUe735;
                 // The parameter's clone keeps the parent its source has (the
                 // referenced parameter's param_assign) through the operand
                 // stamps below, as golden's clone_tree copy does.

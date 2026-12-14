@@ -33569,6 +33569,85 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         stripImplicitConv(*init).kind ==
                             ExpressionKind::SimpleAssignmentPattern;
                 }
+                // § uarPkgElemOpSized735 (r11u735, R11U735_PKGOPSIZE_OFF;
+                // grids tools/probe/r11u735repro/cases/A, E, F) — a module
+                // parameter of an unpacked array of a packed struct whose
+                // default holds `pkg::P` as an element (`'{p::C}`) is
+                // elaborated over the package's ELABORATED listing of P
+                // itself: Surelog's substitution hands that listing's
+                // pattern to the elaboration, which sizes every member
+                // value of the pattern that is an operation and not a
+                // nested pattern at its own width (golden a01 / f02 the
+                // cast `256'({A, B})` 256, f05 `4'(B)` 4 in an 8-bit
+                // member, f01 a concatenation, f03 an addition; the
+                // definition listing stays unsized).  A cast inside a
+                // nested member pattern is not sized (f04); a scalar
+                // parameter `L = p::C` takes a copy and sizes nothing
+                // (a02, e02); a read through an import names the module's
+                // copy (e05); a struct parameter's member pattern
+                // abstains (e11, golden sizes it too).
+                if (!rhs && topView && !inPackage && !overridden &&
+                    structArrShape9 && lawOn(735, "R11U735_PKGOPSIZE_OFF")) {
+                    std::function<void(const Expression&)> sz735 =
+                        [&](const Expression& e0) {
+                            auto& e = stripImplicitConv(e0);
+                            if (e.kind == ExpressionKind::SimpleAssignmentPattern) {
+                                for (auto* el :
+                                     e.as<SimpleAssignmentPatternExpression>().elements())
+                                    sz735(*el);
+                                return;
+                            }
+                            if (e.kind != ExpressionKind::NamedValue || !e.syntax ||
+                                e.syntax->kind != syntax::SyntaxKind::ScopedName)
+                                return;
+                            auto& sy = e.as<NamedValueExpression>().symbol;
+                            if (sy.kind != SymbolKind::Parameter || !sy.getParentScope() ||
+                                sy.getParentScope()->asSymbol().kind != SymbolKind::Package)
+                                return;
+                            auto* pi = sy.as<ParameterSymbol>().getInitializer();
+                            if (!pi || stripImplicitConv(*pi).kind !=
+                                           ExpressionKind::StructuredAssignmentPattern)
+                                return;
+                            auto it = pkgParamDefRhs.find(&sy);
+                            if (it == pkgParamDefRhs.end() || !it->second ||
+                                it->second->UhdmType() != UHDM::uhdmoperation)
+                                return;
+                            auto* top = (UHDM::operation*)it->second;
+                            if (top->VpiOpType() != vpiAssignmentPatternOp ||
+                                !top->Operands())
+                                return;
+                            auto& pe = stripImplicitConv(*pi)
+                                           .as<StructuredAssignmentPatternExpression>();
+                            for (auto& ms : pe.memberSetters) {
+                                if (!ms.member || !ms.expr)
+                                    continue;
+                                auto& me = stripImplicitConv(*ms.expr);
+                                if (!me.type || me.type->getBitWidth() == 0)
+                                    continue;
+                                for (auto* o : *top->Operands()) {
+                                    if (o->UhdmType() != UHDM::uhdmtagged_pattern)
+                                        continue;
+                                    auto* tp = (UHDM::tagged_pattern*)o;
+                                    if (!tp->Typespec() || !tp->Typespec()->Actual_typespec() ||
+                                        tp->Typespec()->Actual_typespec()->VpiName() !=
+                                            ms.member->name)
+                                        continue;
+                                    auto* pv = (UHDM::any*)tp->Pattern();
+                                    if (pv && pv->UhdmType() == UHDM::uhdmoperation &&
+                                        ((UHDM::operation*)pv)->VpiOpType() !=
+                                            vpiAssignmentPatternOp &&
+                                        ((UHDM::operation*)pv)->VpiSize() == 0) {
+                                        ((UHDM::operation*)pv)
+                                            ->VpiSize((int32_t)me.type->getBitWidth());
+                                        lawTrace(735, "§ uarPkgElemOpSized735",
+                                                 std::string(sy.name) + "." +
+                                                     std::string(ms.member->name));
+                                    }
+                                }
+                            }
+                        };
+                    sz735(*init);
+                }
                 if (!rhs && topView && !inPackage && hasParamArrTs &&
                     structArrShape9) {
                     std::string pfxA = prefix;
@@ -48074,6 +48153,345 @@ UHDM::operation* UhdmExporter::foldUnpackedStructArrayPattern(
     for (auto* el : apA.elements()) {
         auto& ee = stripImplicitConv(*el);
         auto& ect = elemA.getCanonicalType();
+        // § uarPkgElemFlatten735 (r11u735, R11U735_PKGFLAT_OFF; grids
+        // tools/probe/r11u735repro/cases/A, E) — the one element is a
+        // package struct parameter read by its qualified name (`'{p::C}`):
+        // flattenPatternAssignments descends into the substituted value (the
+        // package's ELABORATED listing of C, ExprEval.cpp:1046-1057) and
+        // NetlistElaboration.cpp:426-431 hands its operands to the
+        // elaborated Rhs: the members of C in the struct's field order, the
+        // tags stripped, every leaf a clone of that listing's value (a cast
+        // keeps the width § uarPkgElemOpSized735 gave it), a nested member
+        // pattern an operation over its own members typed by the member's
+        // struct (golden a01, e01, the row's session_cfg).  A read through
+        // an import abstains (e05: golden reads the module's copy).
+        if (ee.kind == ExpressionKind::NamedValue && !connFold && ee.syntax &&
+            ee.syntax->kind == syntax::SyntaxKind::ScopedName &&
+            ect.kind == SymbolKind::PackedStructType &&
+            ee.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+            lawOn(735, "R11U735_PKGFLAT_OFF")) {
+            auto& sy735 = ee.as<NamedValueExpression>().symbol;
+            auto* pi735 = sy735.as<ParameterSymbol>().getInitializer();
+            auto it735 = pkgParamDefRhs.find(&sy735);
+            if (sy735.getParentScope() &&
+                sy735.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                pi735 &&
+                stripImplicitConv(*pi735).kind ==
+                    ExpressionKind::StructuredAssignmentPattern &&
+                it735 != pkgParamDefRhs.end() && it735->second &&
+                it735->second->UhdmType() == UHDM::uhdmoperation) {
+                UHDM::ElaboratorContext ctx735(&s, false, /*muteErrors=*/true);
+                std::function<void(UHDM::any*)> fixTs735 = [&](UHDM::any* o) {
+                    if (!o)
+                        return;
+                    if (o->UhdmType() == UHDM::uhdmoperation) {
+                        auto* oo = (UHDM::operation*)o;
+                        if (oo->Typespec())
+                            oo->Typespec()->VpiFullName(tsFullName);
+                        if (oo->Operands())
+                            for (auto* x : *oo->Operands())
+                                fixTs735(x);
+                    }
+                    else if (o->UhdmType() == UHDM::uhdmconstant) {
+                        auto* co = (UHDM::constant*)o;
+                        if (co->Typespec())
+                            co->Typespec()->VpiFullName(tsFullName);
+                    }
+                };
+                // The clones copy the package listing as we wrote it: where
+                // that listing holds a constant for a member the source
+                // writes as an operation (a cast of a parameter, an
+                // arithmetic operation: our listing folds what golden's
+                // keeps when the operand is wider than 64 bits, f03 f04 f07
+                // f09), the leaf is the member's source expression instead
+                // (golden's elaborated leaf is the operation); an operation
+                // over values of at most 64 bits golden folds as we do, at
+                // the operation's own width (f05 `4'(B)`, f10); a literal, a
+                // name and a concatenation are constants in golden's listing
+                // too and are cloned.
+                auto opForm735 = [](const Expression* x) {
+                    if (!x)
+                        return false;
+                    switch (stripImplicitConv(*x).kind) {
+                        case ExpressionKind::IntegerLiteral:
+                        case ExpressionKind::RealLiteral:
+                        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                        case ExpressionKind::StringLiteral:
+                        case ExpressionKind::NamedValue:
+                        // golden's listing folds a concatenation (f01)
+                        case ExpressionKind::Concatenation:
+                            return false;
+                        default:
+                            return true;
+                    }
+                };
+                // Surelog's reduceExpr folds an operation whose values all
+                // fit 64 bits; one over a wider value stays an operation.
+                std::function<bool(const Expression&)> wide735 =
+                    [&](const Expression& x0) -> bool {
+                    auto& x = stripImplicitConv(x0);
+                    if (x.type && x.type->getBitWidth() > 64)
+                        return true;
+                    switch (x.kind) {
+                        case ExpressionKind::Conversion:
+                            return wide735(x.as<ConversionExpression>().operand());
+                        case ExpressionKind::BinaryOp:
+                            return wide735(x.as<BinaryExpression>().left()) ||
+                                   wide735(x.as<BinaryExpression>().right());
+                        case ExpressionKind::UnaryOp:
+                            return wide735(x.as<UnaryExpression>().operand());
+                        case ExpressionKind::Concatenation:
+                            for (auto* o : x.as<ConcatenationExpression>().operands())
+                                if (wide735(*o))
+                                    return true;
+                            return false;
+                        case ExpressionKind::IntegerLiteral:
+                        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                        case ExpressionKind::NamedValue:
+                            return false;
+                        default:
+                            return true;
+                    }
+                };
+                std::function<UHDM::any*(UHDM::any*, const Expression*, const Type&,
+                                         UHDM::any*)>
+                    flat735 = [&](UHDM::any* src, const Expression* sx, const Type& ft,
+                                  UHDM::any* par) -> UHDM::any* {
+                    if (!src || !sx)
+                        return nullptr;
+                    auto& ctf = ft.getCanonicalType();
+                    // § pkgFlatNamedMember735v (v11u735, R11V735_FLATNAME_OFF;
+                    // grid tools/probe/v11u735repro/cases/K) — a member whose
+                    // value is the NAME of another package struct parameter
+                    // (`sub: SUBC`, k1) is flattened as well: golden's leaf is
+                    // an operation typed by the member's struct over SUBC's
+                    // members in field order (SUBC's own spans, tags
+                    // stripped), at the span of the name; the clone of our
+                    // listing's ref_obj was an object golden does not write
+                    // (k1 against the literal pattern of k1b).  A name whose
+                    // value is not a member pattern abstains.
+                    if (ctf.kind == SymbolKind::PackedStructType &&
+                        stripImplicitConv(*sx).kind == ExpressionKind::NamedValue &&
+                        fixOn(735, "R11V735_FLATNAME_OFF")) {
+                        auto& nx = stripImplicitConv(*sx);
+                        auto& nsy = nx.as<NamedValueExpression>().symbol;
+                        if (nsy.kind == SymbolKind::Parameter && nsy.getParentScope() &&
+                            nsy.getParentScope()->asSymbol().kind == SymbolKind::Package) {
+                            auto* ni = nsy.as<ParameterSymbol>().getInitializer();
+                            auto nit = pkgParamDefRhs.find(&nsy);
+                            if (!ni ||
+                                stripImplicitConv(*ni).kind !=
+                                    ExpressionKind::StructuredAssignmentPattern ||
+                                nit == pkgParamDefRhs.end() || !nit->second ||
+                                nit->second->UhdmType() != UHDM::uhdmoperation ||
+                                ((UHDM::operation*)nit->second)->VpiOpType() !=
+                                    vpiAssignmentPatternOp) {
+                                lawTrace(735, "§ pkgFlatNamedMember735v",
+                                         "abstain " + std::string(nsy.name));
+                                return nullptr;
+                            }
+                            auto* nr = flat735(nit->second, ni, ft, par);
+                            if (!nr)
+                                return nullptr;
+                            setLoc(nr, nx.sourceRange);
+                            lawTrace(735, "§ pkgFlatNamedMember735v", std::string(nsy.name));
+                            return nr;
+                        }
+                    }
+                    if (src->UhdmType() == UHDM::uhdmoperation &&
+                        ((UHDM::operation*)src)->VpiOpType() == vpiAssignmentPatternOp) {
+                        if (ctf.kind != SymbolKind::PackedStructType ||
+                            stripImplicitConv(*sx).kind !=
+                                ExpressionKind::StructuredAssignmentPattern)
+                            return nullptr;
+                        auto& sap = stripImplicitConv(*sx)
+                                        .as<StructuredAssignmentPatternExpression>();
+                        auto* sop = (UHDM::operation*)src;
+                        if (!sop->Operands())
+                            return nullptr;
+                        std::map<std::string, UHDM::any*> byName;
+                        UHDM::any* dflt = nullptr;
+                        for (auto* o : *sop->Operands()) {
+                            if (o->UhdmType() != UHDM::uhdmtagged_pattern)
+                                return nullptr;
+                            auto* tp = (UHDM::tagged_pattern*)o;
+                            if (!tp->Typespec() || !tp->Typespec()->Actual_typespec())
+                                return nullptr;
+                            std::string nm(tp->Typespec()->Actual_typespec()->VpiName());
+                            if (nm == "default")
+                                dflt = (UHDM::any*)tp->Pattern();
+                            else
+                                byName[nm] = (UHDM::any*)tp->Pattern();
+                        }
+                        auto* op = s.MakeOperation();
+                        op->VpiOpType(vpiAssignmentPatternOp);
+                        op->VpiParent(par);
+                        op->VpiFile(sop->VpiFile());
+                        op->VpiLineNo(sop->VpiLineNo());
+                        op->VpiColumnNo(sop->VpiColumnNo());
+                        op->VpiEndLineNo(sop->VpiEndLineNo());
+                        op->VpiEndColumnNo(sop->VpiEndColumnNo());
+                        if (auto* sts = lookupStructTs(ft)) {
+                            auto* rt = s.MakeRef_typespec();
+                            if (!nestedPatOpTsNoParent151On())
+                                rt->VpiParent(op);
+                            rt->Actual_typespec(sts);
+                            op->Typespec(rt);
+                        }
+                        auto* opn = s.MakeAnyVec();
+                        for (auto& f2 : ctf.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+                            auto bi = byName.find(std::string(f2.name));
+                            UHDM::any* v = bi != byName.end() ? bi->second : dflt;
+                            const Expression* vx = sap.defaultSetter;
+                            for (auto& ms : sap.memberSetters)
+                                if (ms.member == &f2)
+                                    vx = ms.expr;
+                            auto* fv = flat735(v, vx, f2.getType(), op);
+                            if (!fv)
+                                return nullptr;
+                            opn->push_back(fv);
+                        }
+                        op->Operands(opn);
+                        return op;
+                    }
+                    // § pkgFlatLeafForm735v (v11u735, R11V735_FLATLEAF_OFF;
+                    // grids tools/probe/v11u735repro/cases/K and the pass's F)
+                    // — a leaf is cloned from our listing only where that
+                    // listing holds golden's value; elsewhere the element
+                    // abstains (the base's elaborated value stays):
+                    //  - our listing keeps an operation over values of at
+                    //    most 64 bits that golden folds (k4 `{HALF'(HI), LO}`);
+                    //  - a folded narrow operation other than a cast (f10
+                    //    `8'(B) + 8'd1`: golden INT, our listing UINT), or a
+                    //    cast whose listing constant is its operand's (k6
+                    //    `signed'(LO)` at LO's span, against f05 `4'(B)` at
+                    //    the cast's span);
+                    //  - a wide member is the source expression only for a
+                    //    cast, a binary or a unary operation (f03 f04 f07
+                    //    f09); another form abstains (k5 `{2{LO}}`, which
+                    //    the implementer's width walk read as wide and wrote
+                    //    as a replication with an unparented count);
+                    //  - the folded cast's size is the cast's own width, not
+                    //    the member's (f05 4 in an 8-bit member: the
+                    //    implicit conversion to the member stripped).
+                    const bool leaf735v = fixOn(735, "R11V735_FLATLEAF_OFF");
+                    const Expression& sxs735 = stripImplicitConv(*sx);
+                    if (leaf735v && src->UhdmType() == UHDM::uhdmoperation &&
+                        !wide735(*sx)) {
+                        lawTrace(735, "§ pkgFlatLeafForm735v", "abstain narrow op");
+                        return nullptr;
+                    }
+                    const bool folded735 =
+                        src->UhdmType() == UHDM::uhdmconstant && opForm735(sx);
+                    if (leaf735v && folded735) {
+                        bool ok735v = false;
+                        if (wide735(*sx))
+                            ok735v = sxs735.kind == ExpressionKind::Conversion ||
+                                     sxs735.kind == ExpressionKind::BinaryOp ||
+                                     sxs735.kind == ExpressionKind::UnaryOp;
+                        else if (sxs735.kind == ExpressionKind::Conversion) {
+                            uint32_t l0 = 0, c0 = 0;
+                            locLineCol(sxs735.sourceRange.start(), l0, c0);
+                            ok735v = (int)l0 == src->VpiLineNo() &&
+                                     (int)c0 == src->VpiColumnNo();
+                        }
+                        if (!ok735v) {
+                            lawTrace(735, "§ pkgFlatLeafForm735v", "abstain folded form");
+                            return nullptr;
+                        }
+                    }
+                    if (folded735 && wide735(*sx)) {
+                        lawTrace(735, "PKGFLAT735_SRCLEAF", "folded listing member");
+                        auto* lx = emitExpr(*sx, par, prefix, netMap);
+                        if (lx)
+                            lx->VpiParent(par);
+                        return lx;
+                    }
+                    auto* c = (UHDM::any*)UHDM::clone_tree(src, &ctx735);
+                    if (!c)
+                        return nullptr;
+                    c->VpiParent(par);
+                    // golden folds the operation (no value wider than 64
+                    // bits) at its own width: f05 `4'(B)` 4 in an 8-bit member
+                    {
+                        const Expression* wx735 = leaf735v ? &sxs735 : sx;
+                        if (folded735 && wx735->type && wx735->type->getBitWidth() > 0)
+                            ((UHDM::constant*)c)->VpiSize((int)wx735->type->getBitWidth());
+                    }
+                    fixTs735(c);
+                    return c;
+                };
+                auto* top735 = (UHDM::operation*)it735->second;
+                UHDM::any* f735 = top735->VpiOpType() == vpiAssignmentPatternOp
+                                      ? flat735(top735, pi735, elemA, aop)
+                                      : nullptr;
+                // § pkgFlatNarrowElemOp735v (v11u735, R11V735_FLATNARROW_OFF;
+                // grid tools/probe/v11u735repro/cases/WD) — golden splices the
+                // members into the array's pattern only when a member is
+                // wider than 64 bits (w7 `[64:0]` against w8 `[63:0]`) or is a
+                // struct given by a member pattern (w3 against w2); when every
+                // member is at most 64 bits and none is a struct, the element
+                // is ONE operation over the members (tags stripped) at the
+                // package pattern's span, sized by the struct, its
+                // ref_typespec parented and named like the array's (w2, w4
+                // a narrow cast, w5, w6, w8, the master's q04 `[0:0]`).  A
+                // struct member written otherwise (a cast, a literal) abstains
+                // unless another member is wide (not measured).
+                if (f735 && f735->UhdmType() == UHDM::uhdmoperation &&
+                    ((UHDM::operation*)f735)->Operands() &&
+                    fixOn(735, "R11V735_FLATNARROW_OFF")) {
+                    bool wideM = false, nestM = false, oddM = false;
+                    auto& sapN = stripImplicitConv(*pi735)
+                                     .as<StructuredAssignmentPatternExpression>();
+                    for (auto& fN : ect.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+                        if (fN.getType().getBitWidth() > 64)
+                            wideM = true;
+                        if (fN.getType().getCanonicalType().kind != SymbolKind::PackedStructType &&
+                            fN.getType().getCanonicalType().kind != SymbolKind::PackedUnionType)
+                            continue;
+                        const Expression* vN = sapN.defaultSetter;
+                        for (auto& ms : sapN.memberSetters)
+                            if (ms.member == &fN)
+                                vN = ms.expr;
+                        auto kN = vN ? stripImplicitConv(*vN).kind : ExpressionKind::Invalid;
+                        if (kN == ExpressionKind::StructuredAssignmentPattern ||
+                            kN == ExpressionKind::NamedValue)
+                            nestM = true;
+                        else
+                            oddM = true;
+                    }
+                    // a wide member splices whatever the struct members hold
+                    // (the pass's f09 `s: 8'(A)`)
+                    if (oddM && !wideM) {
+                        lawTrace(735, "§ pkgFlatNarrowElemOp735v", "abstain " + std::string(sy735.name));
+                        f735 = nullptr;
+                    }
+                    else if (!wideM && !nestM) {
+                        auto* eo = (UHDM::operation*)f735;
+                        eo->VpiParent(aop);
+                        eo->VpiSize((int)ect.getBitWidth());
+                        if (auto* rt = eo->Typespec()) {
+                            rt->VpiParent(eo);
+                            rt->VpiFullName(tsFullName);
+                        }
+                        aopn->push_back(eo);
+                        lawTrace(735, "§ pkgFlatNarrowElemOp735v",
+                                 tsFullName + " " + std::string(sy735.name));
+                        continue;
+                    }
+                }
+                if (f735 && f735->UhdmType() == UHDM::uhdmoperation &&
+                    ((UHDM::operation*)f735)->Operands()) {
+                    for (auto* x : *((UHDM::operation*)f735)->Operands()) {
+                        x->VpiParent(aop);
+                        aopn->push_back(x);
+                    }
+                    lawTrace(735, "§ uarPkgElemFlatten735",
+                             tsFullName + " " + std::string(sy735.name));
+                    continue;
+                }
+            }
+        }
         if (ee.kind != ExpressionKind::StructuredAssignmentPattern ||
             ect.kind != SymbolKind::PackedStructType) {
             ok = false;

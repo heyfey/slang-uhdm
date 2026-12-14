@@ -2449,8 +2449,8 @@ pkg_nested_struct_param_width,default,CMP_EQUAL,,,equal
 pkg_nested_struct_param_width,testflags,CMP_EQUAL,,,equal
 pkg_packed2d_localparam_elem_addr_decode,default,CMP_EQUAL,,,equal
 pkg_packed2d_localparam_elem_addr_decode,testflags,CMP_EQUAL,,,equal
-pkg_param_cast_width,default,CMP_NOTEQUAL,decompile:,,
-pkg_param_cast_width,testflags,CMP_NOTEQUAL,decompile:,,
+pkg_param_cast_width,default,CMP_EQUAL,,,equal
+pkg_param_cast_width,testflags,CMP_EQUAL,,,equal
 pkg_param_elem_select,default,CMP_EQUAL,,,equal
 pkg_param_elem_select,testflags,CMP_EQUAL,,,equal
 pkg_param_table_varselect_partsel,default,CMP_EQUAL,,,equal

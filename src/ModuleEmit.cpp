@@ -62720,6 +62720,43 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     if (bsym.getType().getCanonicalType().kind ==
                         SymbolKind::FixedSizeUnpackedArrayType)
                         unpackedParamSel = true;
+                    // § uarSelPatLeafKeepsCell735 (r11u735,
+                    // R11U735_UARSELPAT_OFF; grid
+                    // tools/probe/r11u735repro/cases/D) — UHDM's reduceExpr
+                    // reads an element select of an unpacked-array parameter
+                    // out of the parameter's value, and the element it
+                    // reaches is the written one: a constant leaf folds (the
+                    // law above), but an element written as an assignment
+                    // pattern (a struct element `'{m: ..}`, d03; a 2-D packed
+                    // element `'{a, b}`, d04), or as a parameter whose value
+                    // is one (`'{p::C}`, d05), does not reduce to a constant,
+                    // and writeCont_assign keeps the definition's cell in the
+                    // elaborated module (golden: the shared bit_select).  A
+                    // literal element of the same struct type folds (d02),
+                    // as does a parameter read whose value is a literal
+                    // (d06).  An overridden parameter abstains (its value is
+                    // the actual's, not read here).
+                    if (unpackedParamSel && topView &&
+                        !isOverriddenParam(bsym.as<ParameterSymbol>()) &&
+                        lawOn(735, "R11U735_UARSELPAT_OFF")) {
+                        const Expression* lf735 = unpackedParamPatternLeaf(rc);
+                        for (int d735 = 0; lf735 && d735 < 8 &&
+                                           lf735->kind == ExpressionKind::NamedValue;
+                             d735++) {
+                            auto& ls735 = lf735->as<NamedValueExpression>().symbol;
+                            if (ls735.kind != SymbolKind::Parameter)
+                                break;
+                            auto* li735 = ls735.as<ParameterSymbol>().getInitializer();
+                            lf735 = li735 ? &stripImplicitConv(*li735) : nullptr;
+                        }
+                        if (lf735 &&
+                            (lf735->kind == ExpressionKind::SimpleAssignmentPattern ||
+                             lf735->kind == ExpressionKind::StructuredAssignmentPattern)) {
+                            unpackedParamSel = false;
+                            lawTrace(735, "§ uarSelPatLeafKeepsCell735",
+                                     prefix + " " + std::string(bsym.name));
+                        }
+                    }
                     if (auto sc0 = bsym.getParentScope();
                         sc0 && sc0->asSymbol().kind == SymbolKind::Package)
                         pkgParamSel = &bsym.as<ParameterSymbol>();
