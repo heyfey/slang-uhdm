@@ -68202,8 +68202,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 bool pkgConstHeaded9 =
                     paramInitPkg && !operands->empty() &&
                     (*operands)[0]->UhdmType() != UHDM::uhdmref_obj;
+                // § structLevelOrder721 (r11u721,
+                // R11U721_STRUCTLEVELORDER_OFF): Surelog's
+                // reorderAssignmentPattern (CompileExpression.cpp:8111)
+                // reverses a level only when the parameter's typespec has a
+                // DESCENDING range at that level.  A struct or union level has
+                // no range, so its pattern keeps source order; and the level
+                // of a packed array of structs or unions reverses only when
+                // its range descends (golden s01 against s02, s07).
+                bool keep721 = false;
+                if (!paramInitPkg && lawOn(721, "R11U721_STRUCTLEVELORDER_OFF")) {
+                    auto& ct721 = expr.type->getCanonicalType();
+                    if (wasInPattern && (ct721.kind == SymbolKind::PackedStructType ||
+                                         ct721.kind == SymbolKind::PackedUnionType))
+                        keep721 = true;
+                    else if (ct721.kind == SymbolKind::PackedArrayType) {
+                        const Type* e721 = &ct721;
+                        while (e721->getCanonicalType().kind == SymbolKind::PackedArrayType)
+                            e721 = &e721->getCanonicalType().as<PackedArrayType>().elementType;
+                        auto ek721 = e721->getCanonicalType().kind;
+                        auto r721 = ct721.as<PackedArrayType>().range;
+                        if ((ek721 == SymbolKind::PackedStructType ||
+                             ek721 == SymbolKind::PackedUnionType) &&
+                            r721.left < r721.right)
+                            keep721 = true;
+                    }
+                    if (keep721)
+                        lawTrace(721, "§ structLevelOrder721", rawText(expr.sourceRange));
+                }
                 if ((!isUnpackedArr || descUnpacked) &&
-                    operands->size() > 1 && !pkgConstHeaded9) {
+                    operands->size() > 1 && !pkgConstHeaded9 && !keep721) {
                     std::reverse(operands->begin(), operands->end());
                     op->VpiReordered(1);
                 }
@@ -68229,7 +68257,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // ParameterPackedArray) must not run there.  vn.sv PAT /
                     // FLT / DFL: golden prints no size field on any of the
                     // six package-listing ops.
-                    if (!nestedOps9 && !wasInPattern && !paramInitPkg)
+                    // § structLevelOrder721: a packed array of structs or
+                    // unions keeps its value as the cloned operation
+                    // (expandPatternAssignment folds an element only when it
+                    // is an enum or a vector), so a flat pattern of it takes
+                    // no size and its constants keep the operation as their
+                    // parent (golden s03).
+                    bool aggFlat721 = false;
+                    if (!nestedOps9 && !wasInPattern && !paramInitPkg &&
+                        lawOn(721, "R11U721_STRUCTLEVELORDER_OFF")) {
+                        auto& ct721 = expr.type->getCanonicalType();
+                        if (ct721.kind == SymbolKind::PackedArrayType) {
+                            auto ek721 = ct721.as<PackedArrayType>()
+                                             .elementType.getCanonicalType()
+                                             .kind;
+                            aggFlat721 = ek721 == SymbolKind::PackedStructType ||
+                                         ek721 == SymbolKind::PackedUnionType;
+                        }
+                    }
+                    if (aggFlat721) {
+                        for (auto* o721 : *operands)
+                            if (o721->UhdmType() == UHDM::uhdmconstant &&
+                                !o721->VpiParent())
+                                o721->VpiParent(op);
+                        lawTrace(721, "§ structLevelOrder721", "flat " + rawText(expr.sourceRange));
+                    }
+                    else if (!nestedOps9 && !wasInPattern && !paramInitPkg)
                         op->VpiSize(1);
                     // § pkgNestedPatElabNoExpandSize34 (r11u34) — ...and the
                     // NESTED-operand stamp below is the same package/module
@@ -68281,12 +68334,37 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 tot9 = full495 / n495;
                             }
                         }
+                        // § structLevelOrder721: over a struct or union
+                        // element the stamp is the element's width at every
+                        // depth (golden v07 `pair_t [1:0][1:0]`: 8, where
+                        // the count rule gives a row's 16).
+                        if (pct9.kind == SymbolKind::PackedArrayType &&
+                            lawOn(721, "R11U721_STRUCTLEVELORDER_OFF")) {
+                            const Type* le721 = &pct9;
+                            while (le721->getCanonicalType().kind == SymbolKind::PackedArrayType)
+                                le721 = &le721->getCanonicalType().as<PackedArrayType>().elementType;
+                            auto& lc721 = le721->getCanonicalType();
+                            if ((lc721.kind == SymbolKind::PackedStructType ||
+                                 lc721.kind == SymbolKind::PackedUnionType) &&
+                                lc721.getBitWidth() > 0 && tot9 != (int32_t)lc721.getBitWidth()) {
+                                lawTrace(721, "§ structLevelOrder721",
+                                         "size " + std::to_string(tot9) + " -> " +
+                                             std::to_string(lc721.getBitWidth()));
+                                tot9 = (int32_t)lc721.getBitWidth();
+                            }
+                        }
                         if (tot9 >= 1) {
                             if (operands->front()->UhdmType() ==
                                 UHDM::uhdmoperation)
                                 ((UHDM::expr*)operands->front())
                                     ->VpiSize(tot9);
-                            if (operands->back()->UhdmType() ==
+                            // § structLevelOrder721: an ascending level that
+                            // keeps source order sizes its first operand only
+                            // (golden s02 against s01: Surelog's adjustOpSize
+                            // stamps the first operand, and a reversed level
+                            // is expanded again with its other end first).
+                            if (!keep721 &&
+                                operands->back()->UhdmType() ==
                                 UHDM::uhdmoperation)
                                 ((UHDM::expr*)operands->back())
                                     ->VpiSize(tot9);

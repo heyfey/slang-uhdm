@@ -1204,7 +1204,7 @@ PartSelectOfPartSelectedBitSelect,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 past_assert,IDENTICAL,OK,OK,3,3,,
 pattern_default_packed,IDENTICAL,OK,OK,1,1,,
 pattern_field_param_default,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-pattern_index_key_struct_array,DIVERGENT,OK,OK,1,1,nohier il synth,   This indicates a serious bug in <work>/pattern_index_key_struct_array/equiv/pattern_index_key_struct_array - the desi
+pattern_index_key_struct_array,IDENTICAL,OK,OK,1,1,,
 PatternAsFunctionArgument,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 PatternAsParameterOfInstance,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 PatternAssignmentOfStructParam,IDENTICAL,NO_GATES,NO_GATES,0,0,,

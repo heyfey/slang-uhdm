@@ -2409,8 +2409,8 @@ pattern_default_packed,default,CMP_EQUAL,,,equal
 pattern_default_packed,testflags,CMP_EQUAL,,,equal
 pattern_field_param_default,default,CMP_EQUAL,,,equal
 pattern_field_param_default,testflags,CMP_EQUAL,,,equal
-pattern_index_key_struct_array,default,CMP_NOTEQUAL,decompile:,,
-pattern_index_key_struct_array,testflags,CMP_NOTEQUAL,decompile:,,
+pattern_index_key_struct_array,default,CMP_EQUAL,,,equal
+pattern_index_key_struct_array,testflags,CMP_EQUAL,,,equal
 PatternAsFunctionArgument,default,CMP_EQUAL,,,equal
 PatternAsFunctionArgument,testflags,CMP_EQUAL,,,equal
 PatternAsParameterOfInstance,default,CMP_EQUAL,,,equal

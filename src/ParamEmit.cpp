@@ -73,6 +73,101 @@ static void impCopyTagTsAtRef694(UHDM::any* e, int depth = 0) {
     }
     impCopyTagTsAtRef694((UHDM::any*)tp->Pattern(), depth + 1);
 }
+// § unpStructPatCloneChain721 (r11u721, R11U721_UNPSTRUCTCHAIN_OFF) — the
+// elaborated value of a module's unpacked-array parameter over a struct or
+// union is Surelog's clone_tree of the definition's pattern operation: every
+// key's typespec (a member key's string_typespec, an index key's
+// integer_typespec) hangs at the key's ref_typespec; the element pattern of an
+// INDEX key (`'{0: '{x: .., y: ..}}`) is cloned under its tagged_pattern, so
+// the element operation's parent is the tagged_pattern and the member keys'
+// references take the index key's reference name (`work@dut.0`).  Golden t01,
+// t03 (keyed) and t04 (positional), v08 (two unpacked dimensions), v11 (a
+// union element: the key's constant value is parented at its tagged_pattern).
+// An index key nested under another index key keeps its operation's parent
+// (no case measured that shape).
+static void unpStructPatCloneChain721(UHDM::any* e, const std::string* keyName,
+                                      int depth = 0) {
+    if (!e || depth > 64)
+        return;
+    if (e->UhdmType() == UHDM::uhdmoperation) {
+        if (auto* ops = ((UHDM::operation*)e)->Operands())
+            for (auto* o : *ops)
+                unpStructPatCloneChain721(o, keyName, depth + 1);
+        return;
+    }
+    if (e->UhdmType() != UHDM::uhdmtagged_pattern)
+        return;
+    auto* tp = (UHDM::tagged_pattern*)e;
+    auto* rt = tp->Typespec();
+    auto* ts = rt ? (UHDM::typespec*)rt->Actual_typespec() : nullptr;
+    if (ts && (ts->UhdmType() == UHDM::uhdmstring_typespec ||
+               ts->UhdmType() == UHDM::uhdminteger_typespec) &&
+        (ts->VpiParent() == tp || !ts->VpiParent()))
+        ts->VpiParent(rt);
+    if (rt && keyName)
+        rt->VpiFullName(*keyName);
+    auto* p = (UHDM::any*)tp->Pattern();
+    // A cloned key's value is parented at its tagged_pattern (golden v11).
+    if (p && p->UhdmType() == UHDM::uhdmconstant && !p->VpiParent())
+        p->VpiParent(tp);
+    // § tagPatCloneParent721v (v11u721, R11V721_TAGCHAIN_OFF): clone_tree
+    // parents EVERY tagged_pattern's cloned pattern at the tagged_pattern,
+    // a member key's nested pattern too (cell Y/y02 NST `p: '{x: .., y: ..}`:
+    // golden's elaborated operation 17:40 ^tagged_pattern, the definition's
+    // ^operation; pair N/n05 nested pattern against N/n06 literal); only an
+    // index key renames the member keys under it.
+    if (p && p->UhdmType() == UHDM::uhdmoperation && ts &&
+        ts->UhdmType() == UHDM::uhdmstring_typespec &&
+        fixOn(721, "R11V721_TAGCHAIN_OFF")) {
+        p->VpiParent(tp);
+        // § tagPatLeafUnparented721v (v11u721, R11V721_TAGLEAF_OFF): in that
+        // clone a member's positional pattern (`v: '{4'd1, 4'd2}` over a
+        // `logic [1:0][3:0] v`) lists its constant operands with no parent
+        // (cells N/n05 packed and N/n07 unpacked against N/n06, N/n08 where
+        // the value is a literal; the definition keeps them at the
+        // operation).
+        if (fixOn(721, "R11V721_TAGLEAF_OFF"))
+            if (auto* ops = ((UHDM::operation*)p)->Operands())
+                for (auto* o : *ops)
+                    if (o && o->UhdmType() == UHDM::uhdmconstant && o->VpiParent() == p) {
+                        o->VpiParent(nullptr);
+                        lawTrace(721, "§ tagPatLeafUnparented721v", "leaf");
+                    }
+    }
+    if (p && p->UhdmType() == UHDM::uhdmoperation && ts &&
+        ts->UhdmType() == UHDM::uhdminteger_typespec && !keyName) {
+        p->VpiParent(tp);
+        std::string kn(rt->VpiFullName());
+        lawTrace(721, "§ unpStructPatCloneChain721", kn);
+        unpStructPatCloneChain721(p, &kn, depth + 1);
+        return;
+    }
+    unpStructPatCloneChain721(p, keyName, depth + 1);
+}
+
+static bool unpStructLocal721(const slang::ast::ParameterSymbol& ps) {
+    using namespace slang::ast;
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody ||
+        sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return false;
+    if (ps.getType().getCanonicalType().kind != SymbolKind::FixedSizeUnpackedArrayType)
+        return false;
+    auto d = ps.getDeclaredType();
+    if (!d)
+        return false;
+    const Type* t = &d->getType();
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+    if (t->kind != SymbolKind::TypeAlias || t->as<TypeAliasType>().getParentScope() != sc)
+        return false;
+    auto k = t->getCanonicalType().kind;
+    if (k != SymbolKind::PackedStructType && k != SymbolKind::PackedUnionType)
+        return false;
+    return lawOn(721, "R11U721_UNPSTRUCTCHAIN_OFF");
+}
+
 static bool tpOvrWrittenBare620(const slang::ast::TypeParameterSymbol& tp) {
     using namespace slang::ast;
     auto* sc = tp.getParentScope();
@@ -1148,6 +1243,248 @@ static const TypeAliasType* namedPackedDimParamAlias(const ParameterSymbol& ps,
     if (nDims)
         *nDims = nd;
     return &el->as<TypeAliasType>();
+}
+
+// § structArrPatKept721 (r11u721, R11U721_STRUCTARRPAT_OFF): the parameter is
+// written `T [r]` over a packed STRUCT or UNION typedef (Surelog's
+// packed_array_typespec over the struct) and its initializer is an assignment
+// pattern: CompileHelper::expandPatternAssignment folds a packed_array only
+// over an enum element, so the elaborated value is the pattern operation.
+static bool structArrPatKept721(const ParameterSymbol& ps, const Expression& init) {
+    if (!lawOn(721, "R11U721_STRUCTARRPAT_OFF"))
+        return false;
+    // A module's parameter only: an interface's keeps the base's fold (its
+    // listing is built on another path; golden v04 differs earlier).
+    auto* sc721 = ps.getParentScope();
+    if (!sc721 || sc721->asSymbol().kind != SymbolKind::InstanceBody ||
+        sc721->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return false;
+    auto* ea = namedPackedDimParamAlias(ps);
+    if (!ea)
+        return false;
+    auto ek = ea->getCanonicalType().kind;
+    if (ek != SymbolKind::PackedStructType && ek != SymbolKind::PackedUnionType)
+        return false;
+    // An alias of another typedef (`typedef p::s_t rule_t; rule_t [1:0] P`)
+    // abstains: golden binds the alias's struct listing with the packed
+    // dimensions dropped (cases R r01, r03), a shape of its own.
+    if (ea->targetType.getType().kind == SymbolKind::TypeAlias)
+        return false;
+    // ...and so does a typedef of another scope (a package's, imported or
+    // qualified): golden's copies carry the package's instance there (probe
+    // v11u152 KP/p06, R/r02), a shape this law does not write.
+    if (ea->getParentScope() != ps.getParentScope())
+        return false;
+    auto k = stripImplicitConv(init).kind;
+    return k == ExpressionKind::SimpleAssignmentPattern ||
+           k == ExpressionKind::StructuredAssignmentPattern;
+}
+
+// § structArrElabCopy721 (r11u721, R11U721_STRUCTARRCOPY_OFF): a MODULE
+// parameter written `T [r]` over a packed struct or union typedef.  Surelog's
+// elaborated parameter binds clone_tree of its packed_array_typespec with
+// uniquifyTypespec: the element struct is copied too, its member references
+// named `<copy's element reference>.<struct name>.<member>`, and a kept
+// pattern operation's reference binds a second such copy named by the
+// instance.
+// § locTdPackedArrParamTs721 (r11u721, R11U721_LOCTDARRTS_OFF): the element
+// listing of an array parameter over a typedef declared in its own module is
+// the definition's struct, union or enum listing in every view.  A uniquified
+// instance body owns its own alias symbols, so the listing is found through
+// the definition by the alias's name (golden s06: both instances' copies
+// element the definition's struct; t04: the elaborated unpacked array's
+// element is the struct, not a fresh logic typespec).
+template <class DefMapT>
+static UHDM::typespec* defLocalAggTd721(const DefMapT& defMap, const Type& alias) {
+    if (alias.kind != SymbolKind::TypeAlias || !lawOn(721, "R11U721_LOCTDARRTS_OFF"))
+        return nullptr;
+    auto* sc = alias.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    auto it = defMap.find(&sc->asSymbol().as<InstanceBodySymbol>().getDefinition());
+    if (it == defMap.end())
+        return nullptr;
+    for (auto* td : it->second.typedefs)
+        if (td && td->VpiName() == alias.name &&
+            (td->UhdmType() == UHDM::uhdmstruct_typespec ||
+             td->UhdmType() == UHDM::uhdmunion_typespec ||
+             td->UhdmType() == UHDM::uhdmenum_typespec))
+            return td;
+    return nullptr;
+}
+
+// § structArrElabCopy721 — in a copy every member's typespec hangs at the
+// member's reference (ref_typespec::DeepCopy parents the cloned actual at the
+// cloned reference); a union copy came out of buildUnionTs with its member
+// typespecs at the members (golden s03, v11).
+static void memberTsAtRef721(UHDM::typespec* cp) {
+    const UHDM::VectorOftypespec_member* mv = nullptr;
+    if (cp->UhdmType() == UHDM::uhdmunion_typespec)
+        mv = ((UHDM::union_typespec*)cp)->Members();
+    else if (cp->UhdmType() == UHDM::uhdmstruct_typespec)
+        mv = ((UHDM::struct_typespec*)cp)->Members();
+    if (!mv)
+        return;
+    for (auto* tm : *mv)
+        if (auto* rt = tm ? tm->Typespec() : nullptr)
+            if (auto* at = (UHDM::typespec*)rt->Actual_typespec(); at && at->VpiParent() == tm)
+                at->VpiParent(rt);
+}
+
+// § copyUnreducedMember721v (v11u721, R11V721_COPYUNRED_OFF) — a copy of
+// § structArrElabCopy721 / § unpStructPatCloneChain721 is golden's clone_tree
+// of the definition's struct listing: a member written with a module vector
+// typedef whose range reads a parameter (`typedef logic [W-1:0] w_t;
+// struct packed { w_t x; ... }`) keeps the listing's UNREDUCED member clone
+// (`W-1` stays an operation in every instance, W overridden or not), its
+// references renamed through the copy's member reference, and its alias binds
+// a clone of the module's typedef object (named `<alias ref>.w_t.W`; the
+// parameter's copy keeps that object's instance, the operation's copy has
+// none).  The buildStructTs clone folded the range at the instance's value and
+// aliased the shared fold twin, which golden never writes (v11u721
+// cells W/w01 against W/w09: the same struct over `logic [3:0] w_t`, where
+// the fold and the operation are the same constants).
+static void renameRefsUnder721v(UHDM::any* root, const std::string& oldPfx,
+                                const std::string& newPfx, const std::string* tdSeg) {
+    struct Rn final : public UHDM::UhdmListener {
+        const UHDM::any* root = nullptr;
+        std::string oldPfx, newPfx;
+        const std::string* tdSeg = nullptr;
+        bool inside(const UHDM::any* o) const {
+            for (int n = 0; o && n < 512; ++n, o = o->VpiParent())
+                if (o == root)
+                    return true;
+            return false;
+        }
+        std::string map(std::string_view f) const {
+            std::string s(f);
+            if (tdSeg) {
+                auto p = s.rfind("." + *tdSeg + ".");
+                return p == std::string::npos ? s : newPfx + s.substr(p);
+            }
+            if (!oldPfx.empty() && s.compare(0, oldPfx.size(), oldPfx) == 0)
+                return newPfx + s.substr(oldPfx.size());
+            return s;
+        }
+        void enterAny(const UHDM::any* const o) override {
+            if (!inside(o)) {
+                visited.insert(o);
+                return;
+            }
+            if (o->UhdmType() == UHDM::uhdmref_typespec)
+                ((UHDM::ref_typespec*)o)->VpiFullName(map(((UHDM::ref_typespec*)o)->VpiFullName()));
+            else if (o->UhdmType() == UHDM::uhdmref_obj)
+                ((UHDM::ref_obj*)o)->VpiFullName(map(((UHDM::ref_obj*)o)->VpiFullName()));
+        }
+    };
+    Rn w;
+    w.root = root;
+    w.oldPfx = oldPfx;
+    w.newPfx = newPfx;
+    w.tdSeg = tdSeg;
+    w.listenAny(root);
+}
+
+static void copyUnreducedMembers721v(UHDM::Serializer& s, UHDM::typespec* cp,
+                                     const UHDM::typespec* listing, bool opCtx) {
+    if (!cp || !listing || !fixOn(721, "R11V721_COPYUNRED_OFF"))
+        return;
+    auto members = [](const UHDM::typespec* t) -> const UHDM::VectorOftypespec_member* {
+        if (t->UhdmType() == UHDM::uhdmstruct_typespec)
+            return ((const UHDM::struct_typespec*)t)->Members();
+        if (t->UhdmType() == UHDM::uhdmunion_typespec)
+            return ((const UHDM::union_typespec*)t)->Members();
+        return nullptr;
+    };
+    auto* cm = members(cp);
+    auto* lm = members(listing);
+    if (!cm || !lm)
+        return;
+    for (auto* tm : *cm) {
+        auto* crt = tm ? tm->Typespec() : nullptr;
+        if (!crt)
+            continue;
+        const UHDM::typespec_member* ltm = nullptr;
+        for (auto* x : *lm)
+            if (x && x->VpiName() == tm->VpiName()) {
+                ltm = x;
+                break;
+            }
+        auto* lrt = ltm ? ltm->Typespec() : nullptr;
+        auto* lts = lrt ? (const UHDM::typespec*)lrt->Actual_typespec() : nullptr;
+        if (!lts || lts->UhdmType() != UHDM::uhdmlogic_typespec || lts->VpiParent() != ltm)
+            continue;
+        auto* lal = lts->Typedef_alias();
+        auto* lsh = lal ? (UHDM::typespec*)lal->Actual_typespec() : nullptr;
+        if (!lsh)
+            continue;
+        bool unred = false;
+        if (auto* rv = ((const UHDM::logic_typespec*)lts)->Ranges())
+            for (auto* r : *rv)
+                if (r)
+                    for (auto* e : {r->Left_expr(), r->Right_expr()})
+                        if (e && e->UhdmType() != UHDM::uhdmconstant)
+                            unred = true;
+        if (!unred)
+            continue;
+        UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+        auto* cl = (UHDM::typespec*)UHDM::clone_tree(lts, &ctx);
+        if (!cl || cl == lts)
+            continue;
+        cl->VpiParent(crt);
+        crt->Actual_typespec(cl);
+        if (auto* cal = cl->Typedef_alias())
+            cal->VpiParent(cl);
+        renameRefsUnder721v(cl, std::string(lrt->VpiFullName()),
+                            std::string(crt->VpiFullName()), nullptr);
+        if (auto* cal = cl->Typedef_alias()) {
+            cal->VpiFullName(std::string(crt->VpiFullName()) + "." + std::string(lsh->VpiName()));
+            UHDM::typespec* ash = (UHDM::typespec*)cal->Actual_typespec();
+            if (ash == lsh) {
+                UHDM::ElaboratorContext ctx2(&s, false, /*muteErrors=*/true);
+                ash = (UHDM::typespec*)UHDM::clone_tree(lsh, &ctx2);
+                if (ash == lsh)
+                    ash = nullptr;
+            }
+            // (clone_tree may have cloned the alias's actual already, with
+            // names computed from the listing's chain.)
+            if (ash) {
+                ash->VpiParent(cal);
+                ash->Instance(opCtx ? nullptr : lsh->Instance());
+                cal->Actual_typespec(ash);
+                const std::string seg(lsh->VpiName());
+                renameRefsUnder721v(ash, std::string(), std::string(cal->VpiFullName()), &seg);
+            }
+        }
+        lawTrace(721, "§ copyUnreducedMember721v",
+                 std::string(crt->VpiFullName()) + (opCtx ? " op" : " param"));
+    }
+}
+
+static bool structArrElab721(const ParameterSymbol& ps) {
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody ||
+        sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return false;
+    auto* ea = namedPackedDimParamAlias(ps);
+    if (!ea)
+        return false;
+    auto ek = ea->getCanonicalType().kind;
+    if (ek != SymbolKind::PackedStructType && ek != SymbolKind::PackedUnionType)
+        return false;
+    // An alias of another typedef (`typedef p::s_t rule_t; rule_t [1:0] P`)
+    // abstains: golden binds the alias's struct listing with the packed
+    // dimensions dropped (cases R r01, r03), a shape of its own.
+    if (ea->targetType.getType().kind == SymbolKind::TypeAlias)
+        return false;
+    // ...and so does a typedef of another scope (a package's, imported or
+    // qualified): golden's copies carry the package's instance there (probe
+    // v11u152 KP/p06, R/r02), a shape this law does not write.
+    if (ea->getParentScope() != ps.getParentScope())
+        return false;
+    return lawOn(721, "R11U721_STRUCTARRCOPY_OFF");
 }
 
 // adjustSize's `orig_size == -1` tail (EmitHelpers slAdjustBinConst) applied
@@ -25912,6 +26249,15 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                      }
                              return false;
                          }()) &&
+                         // § structArrPatKept721 (r11u721,
+                         // R11U721_STRUCTARRPAT_OFF): a module parameter
+                         // written `T [r]` over a struct or union typedef
+                         // keeps its assignment pattern in the elaborated
+                         // listing (Surelog types it by a packed_array
+                         // typespec whose element is the struct, and
+                         // CompileHelper::expandPatternAssignment folds a
+                         // packed_array only over an ENUM element).
+                         !(topView && !inPackage && structArrPatKept721(ps, *init)) &&
                          // An assignment pattern reduces to a constant ONLY
                          // against a packed-VECTOR target.  Surelog's
                          // expandPatternAssignment collapses '{...} for
@@ -34696,6 +35042,43 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // element-selects this array param can adopt its operand.
                     if (unpackedArrayOp)
                         elabArrayPatternOp[&ps] = opr;
+                    // § unpStructPatCloneChain721: a module's unpacked array
+                    // of a struct or union typedef declared in the module.
+                    // Its operation carries a reference to the parameter's
+                    // typespec whether the elements are positional or keyed
+                    // by index (golden t01, t03; the positional form already
+                    // had it).
+                    // § unpStructOvrAbstain721v (v11u721,
+                    // R11V721_UNPOVR_OFF): an instance that OVERRIDES the
+                    // parameter mints no reference of its own.  Golden's
+                    // override operation binds an array copy it already
+                    // holds (cell O/o05: no array or struct copy of its own,
+                    // 18 objects fewer than the mint), where the base writes
+                    // no reference at all; the clone chain still holds (the
+                    // member keys' string_typespecs at their references).
+                    const bool ovr721v =
+                        overridden && fixOn(721, "R11V721_UNPOVR_OFF");
+                    if (ovr721v)
+                        lawTrace(721, "§ unpStructOvrAbstain721v", std::string(ps.name));
+                    if (!inPackage && !defViewOrig9 && unpStructLocal721(ps)) {
+                        if (!ovr721v && !opr->Typespec() && !rhsRt) {
+                            auto* rt721 = s.MakeRef_typespec();
+                            std::string pfx721 = prefix;
+                            if (pfx721.size() >= 2 &&
+                                pfx721.compare(pfx721.size() - 2, 2, "::") == 0)
+                                pfx721.resize(pfx721.size() - 2);
+                            rt721->VpiFullName(pfx721);
+                            rt721->VpiParent(opr);
+                            opr->Typespec(rt721);
+                            bool savedOc721 = paramOpCloneCtx;
+                            paramOpCloneCtx = true;
+                            rt721->Actual_typespec(makeUnpackedArrayParamTs(
+                                ps, pfx721, rt721, nullptr, true, pfx721));
+                            paramOpCloneCtx = savedOc721;
+                            lawTrace(721, "§ unpStructPatCloneChain721", "opTs " + std::string(ps.name));
+                        }
+                        unpStructPatCloneChain721(opr, nullptr);
+                    }
                 }
             }
             if (rhs) {
@@ -45401,6 +45784,11 @@ UHDM::array_typespec* UhdmExporter::makeUnpackedArrayParamTs(
                     elemTs = bareScalarTdCopyOf(vit->second, true);
                     recImportElem9 = importedParamElemClone16;
                 }
+        // § locTdPackedArrParamTs721 — a second instance's body owns its
+        // own alias (golden v03: every instance's array elements the
+        // definition's struct).
+        if (!elemTs && leafD->kind == SymbolKind::TypeAlias)
+            elemTs = defLocalAggTd721(defMap, *leafD);
     }
     if (elemTs) {
         // shared typedef keeps its own parent/loc
@@ -45741,6 +46129,43 @@ UHDM::array_typespec* UhdmExporter::makeUnpackedArrayParamTs(
     auto* ert = s.MakeRef_typespec();
     ert->VpiFullName(elemFull);
     ert->VpiParent(ats);
+    // § unpStructPatCloneChain721 — an elaborated copy of a module's unpacked
+    // array over its own struct or union typedef carries its own copy of the
+    // element struct, its member references named `<element ref>.<struct>.
+    // <member>`; the parameter's copy keeps the listing's instance, the
+    // pattern operation's copy has none (golden u03, t04: as
+    // § structArrElabCopy721 for the packed form).
+    if (elabClone && elemTs &&
+        (elemTs->UhdmType() == UHDM::uhdmstruct_typespec ||
+         elemTs->UhdmType() == UHDM::uhdmunion_typespec) &&
+        unpStructLocal721(ps) && lawOn(721, "R11U721_UNPSTRUCTCOPY_OFF")) {
+        auto& ect721 = leaf->getCanonicalType();
+        const std::string ms721 = elemFull + "." + std::string(elemTs->VpiName());
+        bool savedMr721 = structCloneMemberRefParent;
+        structCloneMemberRefParent = true;
+        UHDM::typespec* cp721 =
+            ect721.kind == SymbolKind::PackedStructType
+                ? (UHDM::typespec*)buildStructTs(ect721.as<PackedStructType>(), true, ms721)
+            : ect721.kind == SymbolKind::PackedUnionType
+                ? (UHDM::typespec*)buildUnionTs(ect721.as<PackedUnionType>(), true, ms721)
+                : nullptr;
+        structCloneMemberRefParent = savedMr721;
+        if (cp721) {
+            cp721->VpiName(elemTs->VpiName());
+            cp721->VpiFile(elemTs->VpiFile());
+            cp721->VpiLineNo(elemTs->VpiLineNo());
+            cp721->VpiColumnNo(elemTs->VpiColumnNo());
+            cp721->VpiEndLineNo(elemTs->VpiEndLineNo());
+            cp721->VpiEndColumnNo(elemTs->VpiEndColumnNo());
+            if (!paramOpCloneCtx)
+                cp721->Instance(elemTs->Instance());
+            cp721->VpiParent(ert);
+            memberTsAtRef721(cp721);
+            copyUnreducedMembers721v(s, cp721, elemTs, paramOpCloneCtx);
+            lawTrace(721, "§ unpStructPatCloneChain721", "copy " + ms721);
+            elemTs = cp721;
+        }
+    }
     ert->Actual_typespec(elemTs);
     ats->Elem_typespec(ert);
     if (recImportElem9)
@@ -48724,6 +49149,13 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     if (auto t9 = typedefTs.find((const Symbol*)elAlias9);
                         t9 != typedefTs.end())
                         elemTs9 = t9->second;
+                // § locTdPackedArrParamTs721: a uniquified instance body
+                // owns its own alias symbols; its element is the
+                // definition's typedef listing, found by name (as the
+                // vector-typedef arm below does; golden s06: every instance's
+                // copy elements the struct of the definition).
+                if (!elemTs9)
+                    elemTs9 = defLocalAggTd721(defMap, *elAlias9);
                 if (elemTs9) {
                     auto* pts9 = s.MakePacked_array_typespec();
                     auto dimsB9 = namedTypeDimBounds(tsyn);
@@ -48915,6 +49347,44 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                             lawTrace(240, "pkgImpPackedArrElemCopy240_kind",
                                   syntaxRefPrefix + " " +
                                       std::string(elemTs9->VpiName()));
+                    }
+                    // § structArrElabCopy721: an elaborated copy (the
+                    // parameter's own, or its kept pattern's) carries its
+                    // own copy of the element struct, named through the
+                    // element reference.
+                    if (paramPatchCtx699v() && structArrElab721(ps) &&
+                        (elemTs9->UhdmType() == UHDM::uhdmstruct_typespec ||
+                         elemTs9->UhdmType() == UHDM::uhdmunion_typespec)) {
+                        auto& ect721 = elAlias9->getCanonicalType();
+                        const std::string ms721 =
+                            syntaxRefPrefix + "." + std::string(elemTs9->VpiName());
+                        bool savedMr721 = structCloneMemberRefParent;
+                        structCloneMemberRefParent = true;
+                        UHDM::typespec* cp721 =
+                            ect721.kind == SymbolKind::PackedStructType
+                                ? (UHDM::typespec*)buildStructTs(
+                                      ect721.as<PackedStructType>(), true, ms721)
+                                : (UHDM::typespec*)buildUnionTs(
+                                      ect721.as<PackedUnionType>(), true, ms721);
+                        structCloneMemberRefParent = savedMr721;
+                        if (cp721) {
+                            cp721->VpiName(elemTs9->VpiName());
+                            cp721->VpiFile(elemTs9->VpiFile());
+                            cp721->VpiLineNo(elemTs9->VpiLineNo());
+                            cp721->VpiColumnNo(elemTs9->VpiColumnNo());
+                            cp721->VpiEndLineNo(elemTs9->VpiEndLineNo());
+                            cp721->VpiEndColumnNo(elemTs9->VpiEndColumnNo());
+                            // The parameter's own copy keeps the
+                            // listing's instance; the pattern operation's
+                            // copy has none (golden s01, both views).
+                            if (!paramOpCloneCtx)
+                                cp721->Instance(elemTs9->Instance());
+                            cp721->VpiParent(ert9);
+                            memberTsAtRef721(cp721);
+                            copyUnreducedMembers721v(s, cp721, elemTs9, paramOpCloneCtx);
+                            lawTrace(721, "§ structArrElabCopy721", ms721);
+                            elemTs9 = cp721;
+                        }
                     }
                     ert9->Actual_typespec(elemTs9);
                     pts9->Elem_typespec(ert9);
@@ -49556,7 +50026,26 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
     // the whole declaration like every other untyped int one.)
     bool untypedReal9 = !typedParam && !timeLitUntyped9 &&
                         ps.getType().getCanonicalType().isFloating();
-    if (!stringParam && !sharedAggTs && !untypedReal9 && !f3Unloc284)
+    // § qualStructArrUnloc721 (r11u721, R11U721_QUALARRUNLOC_OFF): the
+    // packed_array_typespec of a parameter written `pkg::T [r]` over a
+    // package struct or union is unlocated in every view (golden r02: the
+    // definition's, the elaborated parameter's and the kept pattern's copy
+    // all read 0:0), where the same shape over the module's own `T [r]` is
+    // located at the type (s01).
+    bool qualArrUnloc721 = false;
+    if (its && its->UhdmType() == UHDM::uhdmpacked_array_typespec &&
+        lawOn(721, "R11U721_QUALARRUNLOC_OFF"))
+        if (auto* ea721 = namedPackedDimParamAlias(ps);
+            ea721 && (ea721->getCanonicalType().kind == SymbolKind::PackedStructType ||
+                      ea721->getCanonicalType().kind == SymbolKind::PackedUnionType))
+            if (auto* ts721 = ps.getDeclaredType()->getTypeSyntax();
+                ts721 && ts721->kind == syntax::SyntaxKind::NamedType &&
+                ts721->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName) {
+                qualArrUnloc721 = true;
+                lawTrace(721, "§ qualStructArrUnloc721", std::string(ps.name));
+            }
+    if (!stringParam && !sharedAggTs && !untypedReal9 && !f3Unloc284 && !qualArrUnloc721)
         setLoc(its, tr);
     // (r11u183's law paramAggTdLastWriter183 is NOT landed: the law modAggTfArgCloneFollows180
     // (TypeEmit.cpp, R11U180_MODAGGCLONE_OFF) already gives this copy the
@@ -51323,11 +51812,15 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                             SymbolKind::PackedStructType ||
                         ps->getType().getCanonicalType().kind ==
                             SymbolKind::PackedUnionType;
+        // § structArrElabCopy721: a module parameter `T [r]` over a struct
+        // or union typedef whose pattern stays an operation (law
+        // § structArrPatKept721) mints the operation's own copy here too.
+        const bool arrAgg721 = !aggParam && structArrElab721(*ps);
         UHDM::typespec* opClone = nullptr;
         if (auto oit = paramOpClones.find(rhsRt);
             rhsRt && oit != paramOpClones.end())
             opClone = oit->second; // minted at elaboration (mintParamOpClones)
-        else if (aggParam && rhsRt && rhsRt->VpiParent() &&
+        else if ((aggParam || arrAgg721) && rhsRt && rhsRt->VpiParent() &&
                  rhsRt->VpiParent()->UhdmType() == UHDM::uhdmoperation &&
                  !elabOpTsAgg618v().count(rhsRt)) {  // § elabParamOpTsAnyType618 (v11u618)
             std::string full(prt->VpiFullName());
@@ -51346,6 +51839,23 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
             rhsRt->Actual_typespec(opClone);
             opClone->VpiParent(rhsRt); spOpTsFoldAt106(s, rhsRt, opClone, ps->getType(), *ps);
             opCloneRelocSpan163(*ps, opClone, pkgTopTypedefTs);  // § paramOpCloneRelocatedSpan163
+            // § structArrElabCopy721: the kept operation is Surelog's
+            // clone_tree of the definition's, so each member key's
+            // string_typespec hangs at the key's reference (as in
+            // § impCopyTagTsAtRef694's import copy).
+            if (arrAgg721)
+                impCopyTagTsAtRef694(rhsRt->VpiParent());
+            // § pkdPatCloneChain721v (v11u721, R11V721_PKDCHAIN_OFF): the kept
+            // PACKED operation is the same clone_tree as the unpacked one of
+            // § unpStructPatCloneChain721: an index key's element operation
+            // hangs at its tagged_pattern, the member keys under it take the
+            // key's reference name and the key's integer_typespec hangs at
+            // the key's reference (cell Y/y02 MIX `'{2: '{x: ..}, ..}`, pair
+            // P/p04_desc_keyed against P/p00_desc_named).
+            if (arrAgg721 && fixOn(721, "R11V721_PKDCHAIN_OFF")) {
+                lawTrace(721, "§ pkdPatCloneChain721v", std::string(ps->name));
+                unpStructPatCloneChain721(rhsRt->VpiParent(), nullptr);
+            }
             if (bare195) {
                 tr195PE("funcCfgPatOpRefBare195");
                 opClone->VpiParent(prt);

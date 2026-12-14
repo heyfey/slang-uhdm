@@ -6950,6 +6950,35 @@ static bool paramTypedByLocalTypedef(const Scope& body) {
         if (!dt)
             continue;
         auto& ty = dt->getType();
+        // § locTdPackedArrParamTs721 (r11u721, R11U721_LOCTDARRTS_OFF): a
+        // parameter written with packed dimensions on the name of one of the
+        // body's own aggregate typedefs (`pair_t [1:0] PKD`) names it too:
+        // Surelog compiles the typedef before the parameter, and the
+        // parameter's packed_array_typespec takes the typedef's listing
+        // object as its element (golden b01: elem -> struct_typespec pair_t
+        // of the module; the base found no listing and wrote int_typespec).
+        // ...and so does an unpacked array of one (`pair_t TBD [1:0]`,
+        // golden t04: the definition's array_typespec elements the struct,
+        // where the base, compiling the parameter first, minted a
+        // logic_typespec at the type name).
+        if ((ty.kind == SymbolKind::PackedArrayType ||
+             ty.kind == SymbolKind::FixedSizeUnpackedArrayType) &&
+            lawOn(721, "R11U721_LOCTDARRTS_OFF")) {
+            const Type* el = &ty;
+            while (el->kind == SymbolKind::PackedArrayType ||
+                   el->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                el = el->kind == SymbolKind::PackedArrayType
+                         ? &el->as<PackedArrayType>().elementType
+                         : &el->as<FixedSizeUnpackedArrayType>().elementType;
+            if (el->kind == SymbolKind::TypeAlias &&
+                el->as<TypeAliasType>().getParentScope() == &body &&
+                el->as<TypeAliasType>().targetType.getType().kind != SymbolKind::TypeAlias) {
+                auto ek = el->getCanonicalType().kind;
+                if (ek == SymbolKind::PackedStructType || ek == SymbolKind::PackedUnionType ||
+                    ek == SymbolKind::EnumType)
+                    return true;
+            }
+        }
         if (ty.kind != SymbolKind::TypeAlias)
             continue;
         if (ty.as<TypeAliasType>().getParentScope() == &body)

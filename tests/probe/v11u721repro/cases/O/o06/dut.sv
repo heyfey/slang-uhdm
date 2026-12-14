@@ -1,0 +1,8 @@
+module tbl (input logic sel, output logic [3:0] a);
+  typedef struct packed { logic [3:0] x; logic [3:0] y; } pair_t;
+  parameter pair_t UPD [1:0] = '{'{x: 4'd13, y: 4'd14}, '{x: 4'd15, y: 4'd0}};
+  assign a = UPD[sel].y;
+endmodule
+module top (input logic sel, output logic [3:0] o);
+  tbl u3 (.sel(sel), .a(o));
+endmodule
