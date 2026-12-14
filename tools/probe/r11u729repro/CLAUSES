@@ -1,0 +1,41 @@
+# The verifier (tools/probe/v11u729repro/CLAUSES) replaced the pairs of ovPatTsNeedsContAssignRead729 and
+# foldIndexReadTsCopy729 and the narrower-left-side abstention of defaultFillLeafReadShares729.
+namedBasePackedDimsLocalIsRefVar729 | B | the typedef's written base is a named typedef with packed dimensions (a keyword base with the same dimensions is a logic_var) | tools/probe/r11u729repro/cases/B/b1 | tools/probe/r11u729repro/cases/B/b12
+namedBasePackedDimsLocalIsRefVar729 | B | the local is declared in a module function (a generate-scope function keeps the variable) | tools/probe/r11u729repro/cases/B/b1 | tools/probe/r11u729repro/cases/B/b10
+namedBasePackedDimsLocalIsRefVar729 | A | an enum element typedef (golden ref_var with the enum listing bound, not written here) | tools/probe/r11u729repro/cases/B/b6
+namedBasePackedDimsLocalIsRefVar729 | A | a local of a module process (always block) | tools/probe/r11u729repro/cases/B/b7
+namedBasePackedDimsLocalIsRefVar729 | B | the module wire is written only when the function body holds a for loop (none in a straight body) | tools/probe/r11u729repro/cases/N/n1 | tools/probe/r11u729repro/cases/A/a1
+namedBasePackedDimsLocalIsRefVar729 | B | the wire stands at the first reference outside the loop (a reference before the loop, not the return) | tools/probe/r11u729repro/cases/N/n2 | tools/probe/r11u729repro/cases/N/n1
+namedBasePackedDimsLocalIsRefVar729 | B | an if statement in the body counts as the loop does (a straight body writes none) | tools/probe/r11u729repro/cases/N/n4 | tools/probe/r11u729repro/cases/A/a1
+namedBasePackedDimsLocalIsRefVar729 | B | a begin block in the body counts as the loop does (a straight body writes none) | tools/probe/r11u729repro/cases/N/n3 | tools/probe/r11u729repro/cases/A/a1
+namedBasePackedDimsLocalIsRefVar729 | A | a while, repeat, case or foreach statement in the body (golden n6 writes the wire for a while loop too; not written here, no wire) | tools/probe/r11u729repro/cases/N/n6
+forInitStampFirstOfName729 | B | a later for loop declares its variable under a name an earlier loop of the same run declared | tests/probe/r11u729repro/cases/C/c1 | tests/probe/r11u729repro/cases/C/c2
+forInitStampFirstOfName729 | B | no enclosing local of the same name is visible (an enclosing local keeps its own typespec) | tests/probe/r11u729repro/cases/C/c10 | tests/probe/r11u729repro/cases/C/c11
+forInitStampFirstOfName729 | A | the function is not evaluated (a call of a process, a call golden does not fold) | tests/probe/r11u729repro/cases/C/c4 | tests/probe/r11u729repro/cases/C/c9
+defaultFillNestedIntArray729 | B | the element type is the int keyword (a logic [31:0] element is not expanded) | tests/probe/r11u729repro/cases/D/d19 | tools/probe/r11u729repro/cases/D/d20
+defaultFillNestedIntArray729 | B | the element type is the int keyword (an integer element is not expanded) | tests/probe/r11u729repro/cases/D/d19 | tools/probe/r11u729repro/cases/D/d21
+defaultFillNestedIntArray729 | B | a concatenation of sized literals is one BIN constant of its bits (a literal keeps its own form) | tests/probe/r11u729repro/cases/D/d16 | tests/probe/r11u729repro/cases/D/d19
+defaultFillNestedIntArray729 | A | the default is a fill literal `'1` or a negated literal | tools/probe/r11u729repro/cases/D/d8 | tools/probe/r11u729repro/cases/D/d9
+defaultFillNestedIntArray729 | A | instances that override a parameter the range reads, or the array itself (golden writes the overridden param_assign and its typespec otherwise) | tools/probe/r11u729repro/cases/D/d17
+namedElemTypedefOneDimFolds729 | B | the parameter's typedef is one written dimension over a named element typedef (a keyword two-dimensional vector keeps the call) | tools/probe/r11u729repro/cases/E/e1 | tools/probe/r11u729repro/cases/E/e2
+namedElemTypedefOneDimFolds729 | A | an enum element typedef | tools/probe/r11u729repro/cases/E/e7
+paramRootSelIndexReadsParams729 | B | the call is run from a parameter initializer (a continuous assignment's call stops at the parameter read) | tests/probe/r11u729repro/cases/G/g03 | tools/probe/r11u729repro/cases/G/g04
+paramRootSelIndexReadsParams729 | B | the select index reads a parameter (a loop-variable index already went on) | tests/probe/r11u729repro/cases/G/g01 | tests/probe/r11u729repro/cases/G/g02
+paramRootSelIndexReadsParams729 | A | a generate-block parameter's call | tools/probe/r11u729repro/cases/G/g06
+namedElemParamCopy729 | B | the typedef is one packed dimension over a named element typedef (a keyword two-dimensional vector keeps the alias clone) | tools/probe/r11u729repro/cases/H/h03 | tools/probe/r11u729repro/cases/H/h02
+namedElemParamCopy729 | A | a whole read of the parameter in a continuous assignment (golden types the constant by an unbound logic_typespec of the outer range only, not written) | tools/probe/r11u729repro/cases/H/h01
+namedElemParamCopy729 | A | a generate-block parameter | tools/probe/r11u729repro/cases/H/h05
+paramRootSelIndexReadsParams729 | A | an indexed part select whose bounds read a parameter (Surelog suite Func128Bits: golden names nothing in the return copy) | tools/probe/r11u729repro/cases/G/g07
+namedElemTdElemAliasClone729 | B | the element typedef is written with a keyword (an element typedef over another typedef is bound itself, no clone) | tools/probe/r11u729repro/cases/M/m1 | tools/probe/r11u729repro/cases/M/m4
+namedElemTdElemAliasClone729 | B | one clone per typedef declaration (two typedefs over the element write two) | tests/probe/r11u729repro/cases/M/m5 | tests/probe/r11u729repro/cases/M/m7
+namedElemTdElemAliasClone729 | A | a bit element (golden writes a packed_array_typespec there, not written here) | tools/probe/r11u729repro/cases/M/m8
+namedElemTdRetSharesTd729 | B | the return typedef is one packed dimension over a named element (a keyword two-dimensional vector typedef keeps the alias clone) | tests/probe/r11u729repro/cases/R/r3 | tests/probe/r11u729repro/cases/L/k2
+namedElemDefParamSharesTd729 | B | the parameter's typedef is one packed dimension over a named element (a keyword two-dimensional vector typedef keeps the alias clone) | tests/probe/r11u729repro/cases/R/r3 | tests/probe/r11u729repro/cases/L/k2
+foldIndexReadTsCopy729 | B | a continuous assignment selects the parameter by a non-constant index (a whole read writes no copy) | tests/probe/r11u729repro/cases/R/r0 | tests/probe/r11u729repro/cases/R/r2
+defaultFillLeafReadShares729 | B | a sized literal's leaf is held itself (an unsized literal's leaf is copied at its span) | tests/probe/r11u729repro/cases/D/d7 | tests/probe/r11u729repro/cases/D/d6
+defaultFillRangeOvStamp729 | B | an unpacked dimension names a parameter the instance overrides (constant dimensions take no stamp) | tests/probe/r11u729repro/cases/V/v2 | tests/probe/r11u729repro/cases/V/v3
+defaultFillRangeOvStamp729 | B | the instance overrides the named parameter (no override, no stamp) | tests/probe/r11u729repro/cases/V/v1 | tests/probe/r11u729repro/cases/V/v4
+defaultFillRangeOvStamp729 | B | the element is int (a byte element keeps the pattern and takes no stamp) | tests/probe/r11u729repro/cases/V/v17 | tools/probe/r11u729repro/cases/V/v18
+defaultFillRangeOvStamp729 | B | the pattern holds only the default key (an index key beside it keeps the pattern, no stamp) | tests/probe/r11u729repro/cases/V/v2 | tools/probe/r11u729repro/cases/V/v11
+ovPatFirstRowSize729 | B | over a descending dimension the size stays on the first written row, now last (ascending: the first operand) | tools/probe/r11u729repro/cases/V/v33 | tests/probe/r11u729repro/cases/V/v35
+ovPat2DBindsParamTs729 | B | two unpacked dimensions (one dimension keeps a copy of its own) | tools/probe/r11u729repro/cases/V/v36 | tools/probe/r11u529repro/cases/HP/h07

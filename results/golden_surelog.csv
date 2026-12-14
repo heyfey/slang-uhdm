@@ -1291,8 +1291,8 @@ ParamTypespec,default,CMP_EQUAL,,,equal
 ParamTypespec,testflags,CMP_EQUAL,,,equal
 ParamTypespec2,default,CMP_EQUAL,,,equal
 ParamTypespec2,testflags,CMP_EQUAL,,,equal
-ParamUnpacked2DDefault,default,CMP_NOTEQUAL,decompile:,,
-ParamUnpacked2DDefault,testflags,CMP_NOTEQUAL,decompile:,,
+ParamUnpacked2DDefault,default,CMP_EQUAL,,,equal
+ParamUnpacked2DDefault,testflags,CMP_EQUAL,,,equal
 ParamUnpackedStructArrayDefault,default,SLANG_REJECT,third_party/Surelog/tests/ParamUnpackedStructArrayDefault/dut.sv:23:44: error: assignment pattern does not cover all elements of type 'logic,,
 ParamUnpackedStructArrayDefault,testflags,SLANG_REJECT,third_party/Surelog/tests/ParamUnpackedStructArrayDefault/dut.sv:23:44: error: assignment pattern does not cover all elements of type 'logic,,
 ParamUnsignedLiteralSignext,default,CMP_EQUAL,,,equal

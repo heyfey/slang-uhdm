@@ -3285,4 +3285,39 @@ inline const void*& uarPatElem735() {
     return v;
 }
 
+// ---- pass 729 ----
+// § defaultFillNestedIntArray729 (ParamEmit.cpp): per elaborated parameter
+// symbol, the one leaf constant of its expanded default and the number of
+// unpacked dimensions; § defaultFillLeafReadShares729 (ModuleEmit.cpp) hands
+// it to the continuous assignment that reads one element.
+struct DefFillLeaf729 {
+    UHDM::constant* leaf = nullptr;
+    size_t dims = 0;
+};
+inline std::map<const void*, DefFillLeaf729>& defFillLeaf729() {
+    static std::map<const void*, DefFillLeaf729> m;
+    return m;
+}
+// § foldIndexReadTsCopy729 (TaskFuncEmit.cpp): each typedef copy the law
+// wrote and the elaborated scope it was written for; uhdm_main.cpp reduces
+// its bounds after UhdmAdjuster (--elabuhdm), which its walk does not reach.
+inline std::vector<std::pair<UHDM::typespec*, const UHDM::any*>>& foldTsCopy729() {
+    static std::vector<std::pair<UHDM::typespec*, const UHDM::any*>> v;
+    return v;
+}
+// § ovPat2DBindsParamTs729 (ParamEmit.cpp): the override tree's reference and
+// its param_assign; uhdm_main.cpp binds the first to the actual of the
+// assignment's parameter once the exporter's drains have minted it.
+inline std::vector<std::pair<UHDM::ref_typespec*, UHDM::param_assign*>>& ovPat2DTs729() {
+    static std::vector<std::pair<UHDM::ref_typespec*, UHDM::param_assign*>> v;
+    return v;
+}
+// § widerThanFirstKeepsCall729v (ParamEmit.cpp, v11u729): per function (its
+// declaration syntax), the bit width of the parameter of the first
+// elaborated instance whose call § namedElemTypedefOneDimFolds729 reached.
+inline std::map<const void*, uint64_t>& firstFoldWidth729v() {
+    static std::map<const void*, uint64_t> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

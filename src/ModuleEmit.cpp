@@ -71975,6 +71975,106 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             rhs = opSel726;
             lawTrace(726, "§ paramOpOperandSel726", prefix + " module");
         }
+        // § defaultFillLeafReadShares729 (r11u729, R11U729_FILLLEAFREAD_OFF) —
+        // a continuous assignment reading ONE element of a parameter that
+        // § defaultFillNestedIntArray729 expanded (`assign o = P[0][1];`) holds
+        // the expansion's one leaf constant itself, re-parented there:
+        // writeCont_assign reduces the select to the element object and
+        // adjustSize returns it in place at an equal width (UhdmWriter.cpp
+        // writeCont_assign; CompileHelper.cpp adjustSize), as § binParamContShares710
+        // for a BIN parameter.  Golden r11u729 D d04, d05, d07, d14 (one
+        // reader); a narrower left side abstains (adjustSize resizes the
+        // shared object), and so does a select that is not every dimension.
+        if (rhs && rhs->UhdmType() == UHDM::uhdmconstant && rhs->VpiLineNo() == 0 &&
+            assign.kind == ExpressionKind::Assignment && !defFillLeaf729().empty()) {
+            auto& ae729 = assign.as<AssignmentExpression>();
+            const Expression* x729 = &stripImplicitConv(ae729.right());
+            size_t n729 = 0;
+            bool ok729 = true;
+            while (x729->kind == ExpressionKind::ElementSelect) {
+                auto& es729 = x729->as<ElementSelectExpression>();
+                if (!es729.selector().getConstant())
+                    ok729 = false;
+                ++n729;
+                x729 = &es729.value();
+            }
+            if (ok729 && x729->kind == ExpressionKind::NamedValue)
+                if (auto it729 = defFillLeaf729().find(
+                        (const void*)&x729->as<NamedValueExpression>().symbol);
+                    it729 != defFillLeaf729().end() && it729->second.leaf &&
+                    it729->second.dims == n729 &&
+                    ((int64_t)ae729.left().type->getBitWidth() ==
+                         (int64_t)it729->second.leaf->VpiSize() ||
+                     // § fillLeafReadResizes729v (v11u729,
+                     // R11V729_LEAFRESIZE_OFF): a left side of another width
+                     // (not a predefined integer type) takes the leaf as
+                     // writeCont_assign's adjustSize leaves it (CompileHelper
+                     // adjustSize): an unsized literal's copy and a BIN, HEX
+                     // or OCT leaf take the left side's size, a BIN leaf
+                     // wider than it keeps its low bits (value and
+                     // decompile) and one narrower keeps its size, a DEC
+                     // leaf stays as it is.  Golden v11u729 Q: q01 q05 BIN,
+                     // q02 q04 UINT, q03 DEC, q09 HEX at 16 bits; q10 BIN
+                     // and q11 UINT at 64 bits.
+                     (!ae729.left().type->getCanonicalType().isPredefinedInteger() &&
+                      ae729.left().type->getBitWidth() > 0 &&
+                      fixOn(729, "R11V729_LEAFRESIZE_OFF"))) &&
+                    lawOn(729, "R11U729_FILLLEAFREAD_OFF")) {
+                    const int32_t lw729 = (int32_t)ae729.left().type->getBitWidth();
+                    auto* lf729 = it729->second.leaf;
+                    const bool rs729 = lw729 != lf729->VpiSize();
+                    if (it729->second.leaf->VpiValue().rfind("UINT:", 0) == 0) {
+                        // an unsized literal's leaf (UINT) is copied at its
+                        // span, the expansion's leaf keeping no parent
+                        // (golden D/d2 V/v2); a sized literal's or a
+                        // concatenation's is held itself (D/d4 D/d7)
+                        auto* lf = it729->second.leaf;
+                        auto* c = s.MakeConstant();
+                        c->VpiDecompile(lf->VpiDecompile());
+                        c->VpiSize(lf->VpiSize());
+                        c->VpiValue(lf->VpiValue());
+                        c->VpiConstType(lf->VpiConstType());
+                        c->VpiFile(lf->VpiFile());
+                        c->VpiLineNo(lf->VpiLineNo());
+                        c->VpiColumnNo(lf->VpiColumnNo());
+                        c->VpiEndLineNo(lf->VpiEndLineNo());
+                        c->VpiEndColumnNo(lf->VpiEndColumnNo());
+                        c->VpiParent(ca);
+                        rhs = c;
+                        if (rs729) {  // § fillLeafReadResizes729v: masked
+                            uint64_t u729 = std::strtoull(
+                                std::string(lf729->VpiValue().substr(5)).c_str(), nullptr, 10);
+                            if (lw729 < 64)
+                                u729 &= (((uint64_t)1 << lw729) - 1);
+                            c->VpiValue("UINT:" + std::to_string(u729));
+                            c->VpiDecompile(std::to_string(u729));
+                            c->VpiSize(lw729);
+                        }
+                    }
+                    else {
+                        rhs = it729->second.leaf;
+                        it729->second.leaf->VpiParent(ca);
+                        if (rs729 && lf729->VpiConstType() != vpiDecConst) {
+                            // § fillLeafReadResizes729v
+                            if (lf729->VpiConstType() == vpiBinaryConst &&
+                                lf729->VpiSize() > lw729) {
+                                std::string b729(lf729->VpiValue().substr(4));
+                                if (b729.size() > (size_t)(lf729->VpiSize() - lw729))
+                                    b729.erase(0, lf729->VpiSize() - lw729);
+                                lf729->VpiValue("BIN:" + b729);
+                                lf729->VpiDecompile(b729);
+                            }
+                            // (a BIN leaf narrower than the left side keeps
+                            // its size, golden Q q10)
+                            if (lf729->VpiConstType() != vpiBinaryConst ||
+                                lf729->VpiSize() > lw729)
+                                lf729->VpiSize(lw729);
+                        }
+                    }
+                    lawTrace(729, "§ defaultFillLeafReadShares729",
+                             std::string(x729->as<NamedValueExpression>().symbol.name));
+                }
+        }
         if (rhs)
             ca->Rhs((UHDM::expr*)rhs);
         // A $signed/$unsigned sys_func_call carries a result typespec (= the

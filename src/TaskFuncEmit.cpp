@@ -2293,7 +2293,27 @@ static bool ownNamedAliasLocalIsRefVar484(const slang::ast::Symbol& fmv,
     // the base is itself a typedef (not a class, a type parameter or an
     // interface): only those reach getSimpleVarFromTypespec in golden's
     // resolved listings, and only those were measured
-    const Type& tgt = ta.targetType.getType();
+    const Type* tgtp = &ta.targetType.getType();
+    // § namedBasePackedDimsLocalIsRefVar729 (r11u729,
+    // R11U729_PACKEDALIASLOCAL_OFF; rows ParamUnpacked2DDefault,
+    // param_2d_unpacked_default_map: `typedef ent_t [2**IdWidth-1:0] map_t;`
+    // and the function local `map_t ret = '0;`) -- the typedef's written base
+    // is a named typedef WITH packed dimensions (`typedef ent_t [3:0] map_t;`,
+    // `typedef pk::ent_t [3:0] map_t;`, two dimensions alike): compileTypedef
+    // takes the same DummyType branch for a named base whatever dimensions
+    // follow it, so the local falls to compileVariable's final `ref_var` arm
+    // (CompileType.cpp:421) exactly as for the bare alias of § 484.  Golden
+    // pairs tools/probe/r11u729repro/CLAUSES: a named base with packed
+    // dimensions is a `ref_var`, a keyword base with the same dimensions
+    // (`logic [3:0][3:0]`) a `logic_var`; every other clause of § 484 (the
+    // home, the generate-block and class abstentions, the import shadow)
+    // stays as measured there.
+    if (tgtp->kind == SymbolKind::PackedArrayType &&
+        lawOn(729, "R11U729_PACKEDALIASLOCAL_OFF")) {
+        while (tgtp->kind == SymbolKind::PackedArrayType)
+            tgtp = &tgtp->as<PackedArrayType>().elementType;
+    }
+    const Type& tgt = *tgtp;
     if (tgt.kind != SymbolKind::TypeAlias)
         return false;
     auto* tgs = tgt.as<TypeAliasType>().getSyntax();
@@ -5516,6 +5536,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // typedef site) with a Typedef_alias ref; the return var anchors
             // at the return-type token.
             bool typedefRetClone = false;
+            bool retShareTd729 = false;  // § namedElemTdRetSharesTd729
             bool pkgUnitRet9 = false;
             // § unitTdRetVarAtTypeToken245 (below, where the span is set).
             bool unitRet245 = false;
@@ -5658,6 +5679,37 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 }
                 else if (retBase && pkgUnitRet9) {
                     ts = retBase;
+                }
+                // § namedElemTdRetSharesTd729 (r11u729,
+                // R11U729_RETSHARETD_OFF; rows ParamUnpacked2DDefault,
+                // param_2d_unpacked_default_map) — A FUNCTION RETURNING A
+                // MODULE TYPEDEF WRITTEN AS PACKED DIMENSIONS OVER ANOTHER
+                // TYPEDEF (`typedef ent_t [N:0] map_t; function map_t f`)
+                // BINDS THE TYPEDEF ITSELF, not § modTdRetCloneSymbolic20's
+                // alias clone: Surelog's typedef arm of
+                // compileDatastructureTypespec returns a TypeDef's own
+                // typespec once it is set, and only the SimpleType arm (a
+                // keyword vector) clones (CompileType.cpp).  Golden r11u729
+                // M m01 (one dimension), m02 (two), m03 (a scalar element),
+                // m04 (an element typedef over a typedef), m09 (a symbolic
+                // bound), against K k02 `typedef logic [15:0][3:0] map_t`,
+                // which keeps the clone.
+                else if (retBase && retAlias &&
+                         retBase->UhdmType() == UHDM::uhdmlogic_typespec &&
+                         [&]() {
+                             const Type* t729 = &retAlias->targetType.getType();
+                             if (t729->kind != SymbolKind::PackedArrayType)
+                                 return false;
+                             while (t729->kind == SymbolKind::PackedArrayType)
+                                 t729 = &t729->as<PackedArrayType>().elementType;
+                             auto* sc729 = retAlias->getParentScope();
+                             return t729->kind == SymbolKind::TypeAlias && sc729 &&
+                                    sc729->asSymbol().kind == SymbolKind::InstanceBody;
+                         }() &&
+                         lawOn(729, "R11U729_RETSHARETD_OFF")) {
+                    ts = retBase;
+                    retShareTd729 = true;
+                    lawTrace(729, "§ namedElemTdRetSharesTd729", std::string(rdt.name));
                 }
                 else if (retBase &&
                          retBase->UhdmType() == UHDM::uhdmlogic_typespec) {
@@ -6345,7 +6397,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             if (ts->UhdmType() == UHDM::uhdmstruct_typespec ||
                 ts->UhdmType() == UHDM::uhdmenum_typespec ||
                 ts->UhdmType() == UHDM::uhdmarray_typespec || unionRet237 ||
-                typedefRetClone || pkgUnitRet9 || unitRetLoc245) {
+                typedefRetClone || pkgUnitRet9 || unitRetLoc245 ||
+                retShareTd729 /* the variable keeps the return type's span */) {
                 if (auto* rsyn = retTypeSyn175(sub)) {
                     auto rr9 = rsyn->sourceRange();
                     std::string rw9 = rawText(rr9);
@@ -13186,14 +13239,33 @@ struct Emu497 {
                 if (lawOn(559, "R11U559_SELROOT_OFF") && !f.invalid && val710) {
                     const Expression* r = &stripImplicitConv(ae.left());
                     bool known = true;
+                    // § paramRootSelIndexReadsParams729 (r11u729,
+                    // R11U729_SELIDXPARAM_OFF) — AN INDEX OF A SELECT WRITE
+                    // IN A CALL RUN FROM A PARAMETER INITIALIZER READS
+                    // PARAMETERS.  setValueInInstance reduces the index with
+                    // reduceExpr, whose ref_obj arm reaches the same getValue
+                    // functor § paramRootCondReads575 reads for a condition:
+                    // `ret[IdMap[i][0]] = IdMap[i][1]` writes its element and
+                    // the run goes on (the index names stay set), so the
+                    // parameter folds to the BIN form the select write left
+                    // (golden tests/probe/r11u729repro/cases G g01 against
+                    // g02, the index a literal; this pass's README).
+                    static const bool selIdx729 = lawOn(729, "R11U729_SELIDXPARAM_OFF");
+                    const bool ip729 = selIdx729 && condParams575();
                     while (known) {
                         if (r->kind == ExpressionKind::ElementSelect) {
                             auto& es = r->as<slang::ast::ElementSelectExpression>();
-                            known = eval(f, es.selector()).has_value();
+                            known = eval(f, es.selector(), ip729).has_value();
+                            if (ip729 && known && !eval(f, es.selector()).has_value())
+                                lawTrace(729, "§ paramRootSelIndexReadsParams729", "index");
                             r = &stripImplicitConv(es.value());
                         }
                         else if (r->kind == ExpressionKind::RangeSelect) {
                             auto& rs = r->as<slang::ast::RangeSelectExpression>();
+                            // a part select abstains (Surelog suite
+                            // Func128Bits `r[i * W +: W] = v`: golden's
+                            // return copy leaves its range names empty, a
+                            // form not written here)
                             known = eval(f, rs.left()).has_value() &&
                                     eval(f, rs.right()).has_value();
                             r = &stripImplicitConv(rs.value());
@@ -15276,10 +15348,59 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     return true;
             return false;
         };
+        // § forInitStampFirstOfName729 (r11u729, R11U729_FORINITFIRST_OFF;
+        // row ParamUnpacked2DDefault, param_2d_unpacked_default_map: the
+        // second `for (int unsigned i = 0; ...)` of build_map) -- evalFunc
+        // EMPLACES a declared for-init variable's typespec into local_vars
+        // under its NAME (ExprEval.cpp:8596-8616) and never removes it, and
+        // the stamp of `i = 0` is local_vars[name] (setValueInInstance), so a
+        // later loop variable of a name already present is stamped with the
+        // FIRST entry's typespec: an enclosing declared variable of that name
+        // (emplaced on entry of its block or subroutine), else the first
+        // for-init variable of that name in evaluation order.  Pairs
+        // tools/probe/r11u729repro/CLAUSES: a second loop variable named as
+        // the first takes the first's int_typespec, named otherwise its own;
+        // an enclosing local of the same name gives its own typespec.  Only a
+        // run's evaluated constants are stamped (a function called in an
+        // always_comb keeps its own, as before).
+        std::map<std::string, const UHDM::typespec*> forInitFirst729;
+        static const bool forInitOn729 = lawOn(729, "R11U729_FORINITFIRST_OFF");
+        auto forInitDecl729 = [](const UHDM::assignment* as) -> const UHDM::variables* {
+            auto* l = as->Lhs();
+            auto* p = as->VpiParent();
+            if (!l || !p || p->UhdmType() != UHDM::uhdmfor_stmt)
+                return nullptr;
+            if (l->UhdmType() == UHDM::uhdmref_obj || l->UhdmType() == UHDM::uhdmref_var)
+                return nullptr;
+            auto* v = dynamic_cast<const UHDM::variables*>(l);
+            if (!v || !v->Typespec())
+                return nullptr;
+            auto* fs = (const UHDM::for_stmt*)p;
+            bool init = fs->VpiForInitStmt() == as;
+            if (!init && fs->VpiForInitStmts())
+                for (auto* st : *fs->VpiForInitStmts())
+                    if (st == as)
+                        init = true;
+            return init ? v : nullptr;
+        };
         w.on = [&](const UHDM::any* o) {
             clone521.clear();
             if (!inside(o))
                 return;
+            const UHDM::typespec* forInitTs729 = nullptr;
+            if (forInitOn729 && o->UhdmType() == UHDM::uhdmassignment)
+                if (auto* fv = forInitDecl729((const UHDM::assignment*)o)) {
+                    const std::string nm(fv->VpiName());
+                    if (auto* enc = byName(o, nm))
+                        forInitTs729 = enc;
+                    else
+                        forInitTs729 =
+                            forInitFirst729.emplace(nm, tsOfVar(fv)).first->second;
+                    lawTrace(729, "§ forInitStampFirstOfName729",
+                             std::string(tf->VpiFullName()) + " " + nm + " " +
+                                 std::to_string(o->VpiLineNo()) + " first " +
+                                 std::to_string(forInitTs729 ? forInitTs729->VpiLineNo() : 0));
+                }
             if (o->UhdmType() == UHDM::uhdmassignment) {
                 auto* as = (const UHDM::assignment*)o;
                 auto* r = as->Rhs();
@@ -15341,6 +15462,8 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 else if (l && l->UhdmType() == UHDM::uhdmvar_select &&
                          lawOn(521, "R11U521_VARSELLHS_OFF"))
                     ts = byName(as, l->VpiName());
+                else if (forInitTs729)
+                    ts = forInitTs729;  // § forInitStampFirstOfName729
                 else
                     ts = tsOfVar(l);
                 const UHDM::ref_typespec* had691 =
@@ -16221,6 +16344,185 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 }
             }
         }
+        // § foldIndexReadTsCopy729 (r11u729, R11U729_FOLDTSCOPY_OFF; rows
+        // ParamUnpacked2DDefault, param_2d_unpacked_default_map) — AN
+        // ELABORATED PARAMETER FOLDED FROM ONE CALL, TYPED BY A MODULE
+        // TYPEDEF WRITTEN AS PACKED DIMENSIONS OVER ANOTHER TYPEDEF, AND READ
+        // BY A SELECT WITH A VARIABLE INDEX (`localparam map_t T = f(); assign
+        // o = T[i];`) KEEPS ITS CONSTANT UNDER A COPY OF THE TYPEDEF, not the
+        // typedef itself (§ typedParamFoldTs519's binding).  Golden's
+        // parameter constant binds `map_t` under a reference held by an
+        // unparented constant of the same value (bare bits as its decompile,
+        // the constant the call handed back), and that copy has no instance,
+        // its names under the bare `map_t` (`map_t`, `map_t.ent_t`, a bound's
+        // `map_t.W`), its element a copy of the element alias clone whose
+        // alias binds a copy of the element typedef, neither with an
+        // instance.  One per parameter and instance, not per reader (golden
+        // r11u729 S: s01 one reader, s02 two readers of one parameter: one;
+        // s04 two parameters: two; s06, s07, s08 one, two, three instances;
+        // s09 an overridden instance: two; s10 an always_comb reader).
+        // Clauses: a constant index (s03), a whole read (s05's second
+        // parameter), a value that is no call (s12) and a keyword vector
+        // typedef (s13) keep the base's binding; a reader inside a function
+        // abstains.
+        if (!foldsT519.empty() && lawOn(729, "R11U729_FOLDTSCOPY_OFF"))
+            for (auto& [pa, sc] : elabPas515) {
+                auto* lhs = pa->Lhs();
+                auto* r = pa->Rhs();
+                if (!lhs || !r || r->UhdmType() != UHDM::uhdmconstant ||
+                    lhs->UhdmType() != UHDM::uhdmparameter)
+                    continue;
+                if (!foldsT519.count(std::make_pair(
+                        Key{std::string(lhs->VpiFile()), lhs->VpiLineNo(), lhs->VpiColumnNo(), 0, 0},
+                        std::string(((const UHDM::scope*)sc)->VpiFullName()))))
+                    continue;
+                auto* c = (UHDM::constant*)r;
+                auto* rt = (UHDM::ref_typespec*)c->Typespec();
+                auto* act = rt ? (const UHDM::typespec*)rt->Actual_typespec() : nullptr;
+                if (!act || act->UhdmType() != UHDM::uhdmlogic_typespec || !act->Instance() ||
+                    act->VpiName().empty())
+                    continue;
+                auto* lt = (const UHDM::logic_typespec*)act;
+                auto* ler = lt->Elem_typespec();
+                auto* ac = ler ? (const UHDM::typespec*)ler->Actual_typespec() : nullptr;
+                if (!ac || ac->UhdmType() != UHDM::uhdmlogic_typespec || ac->VpiParent() ||
+                    ac->Instance() || !((const UHDM::logic_typespec*)ac)->Typedef_alias())
+                    continue;
+                auto* base = (const UHDM::typespec*)((const UHDM::logic_typespec*)ac)
+                                 ->Typedef_alias()
+                                 ->Actual_typespec();
+                if (!base || base->UhdmType() != UHDM::uhdmlogic_typespec)
+                    continue;
+                struct Rd729 final : public UHDM::UhdmListener {
+                    const UHDM::any* scope = nullptr;
+                    std::string name, full;
+                    bool found = false;
+                    void enterAny(const UHDM::any* const o) override {
+                        if (found || o->UhdmType() != UHDM::uhdmbit_select)
+                            return;
+                        auto* b = (const UHDM::bit_select*)o;
+                        if (b->VpiName() != name || !b->VpiIndex() ||
+                            b->VpiIndex()->UhdmType() == UHDM::uhdmconstant)
+                            return;
+                        const UHDM::any* p = b->VpiParent();
+                        for (; p; p = p->VpiParent()) {
+                            auto k = p->UhdmType();
+                            if (k == UHDM::uhdmmodule_inst || k == UHDM::uhdmgen_scope ||
+                                k == UHDM::uhdmfunction || k == UHDM::uhdmtask ||
+                                k == UHDM::uhdminterface_inst)
+                                break;
+                        }
+                        // (the elaborated scope's continuous assignment may be
+                        // the definition's own object: the walk from the scope
+                        // and the full name decide, a subroutine abstains)
+                        if (p && p->UhdmType() != UHDM::uhdmfunction &&
+                            p->UhdmType() != UHDM::uhdmtask)
+                            found = true;
+                    }
+                } rd;
+                rd.scope = sc;
+                rd.name = std::string(lhs->VpiName());
+                rd.full = std::string(((const UHDM::parameter*)lhs)->VpiFullName());
+                // the scope's own continuous assignments and processes (a
+                // nested instance or scope is not walked)
+                {
+                    const UHDM::VectorOfcont_assign* cav = nullptr;
+                    const UHDM::VectorOfprocess_stmt* prv = nullptr;
+                    if (sc->UhdmType() == UHDM::uhdmmodule_inst) {
+                        cav = ((const UHDM::module_inst*)sc)->Cont_assigns();
+                        prv = ((const UHDM::module_inst*)sc)->Process();
+                    }
+                    else if (sc->UhdmType() == UHDM::uhdmgen_scope) {
+                        cav = ((const UHDM::gen_scope*)sc)->Cont_assigns();
+                        prv = ((const UHDM::gen_scope*)sc)->Process();
+                    }
+                    if (cav)
+                        for (auto* ca : *cav)
+                            rd.listenAny(ca);
+                    if (prv)
+                        for (auto* pr : *prv)
+                            rd.listenAny(pr);
+                }
+                if (!rd.found)
+                    continue;
+                const std::string tn(act->VpiName());
+                const std::string oldPfx(ler->VpiFullName());
+                // the constant the call handed back
+                auto* c0 = s.MakeConstant();
+                c0->VpiValue(std::string(c->VpiValue()));
+                c0->VpiSize(c->VpiSize());
+                c0->VpiConstType(c->VpiConstType());
+                std::string dec(c->VpiDecompile());
+                if (auto q = dec.find("'b"); q != std::string::npos && c->VpiConstType() == vpiBinaryConst)
+                    dec = dec.substr(q + 2);
+                c0->VpiDecompile(dec);
+                c0->VpiFile(c->VpiFile());
+                c0->VpiLineNo(c->VpiLineNo());
+                c0->VpiColumnNo(c->VpiColumnNo());
+                c0->VpiEndLineNo(c->VpiEndLineNo());
+                c0->VpiEndColumnNo(c->VpiEndColumnNo());
+                auto* r0 = s.MakeRef_typespec();
+                r0->VpiParent(c0);
+                c0->Typespec(r0);
+                auto copyTs = [&](const UHDM::typespec* from, UHDM::any* parent) {
+                    auto* t = s.MakeLogic_typespec();
+                    t->VpiName(std::string(from->VpiName()));
+                    t->VpiFile(from->VpiFile());
+                    t->VpiLineNo(from->VpiLineNo());
+                    t->VpiColumnNo(from->VpiColumnNo());
+                    t->VpiEndLineNo(from->VpiEndLineNo());
+                    t->VpiEndColumnNo(from->VpiEndColumnNo());
+                    t->VpiParent(parent);
+                    if (auto* rs = ((const UHDM::logic_typespec*)from)->Ranges()) {
+                        auto* rv = s.MakeRangeVec();
+                        for (auto* rg : *rs) {
+                            UHDM::ElaboratorContext ec(&s, false, /*muteErrors=*/true);
+                            auto* rc = (UHDM::range*)UHDM::clone_tree(rg, &ec);
+                            if (!rc)
+                                continue;
+                            rc->VpiParent(t);
+                            rv->push_back(rc);
+                        }
+                        t->Ranges(rv);
+                    }
+                    return t;
+                };
+                auto* t0 = copyTs(act, r0);
+                r0->Actual_typespec(t0);
+                // the bound's references take the bare typedef name
+                struct Rn729 final : public UHDM::UhdmListener {
+                    std::string oldPfx, newPfx;
+                    void enterAny(const UHDM::any* const o) override {
+                        if (o->UhdmType() != UHDM::uhdmref_obj)
+                            return;
+                        auto* ro = (UHDM::ref_obj*)o;
+                        std::string f(ro->VpiFullName());
+                        if (!oldPfx.empty() && f.compare(0, oldPfx.size(), oldPfx) == 0)
+                            ro->VpiFullName(newPfx + f.substr(oldPfx.size()));
+                    }
+                } rn;
+                rn.oldPfx = oldPfx;
+                rn.newPfx = tn;
+                if (t0->Ranges())
+                    for (auto* rg : *t0->Ranges())
+                        rn.listenAny(rg);
+                auto* er = s.MakeRef_typespec();
+                er->VpiFullName(tn);
+                er->VpiParent(t0);
+                auto* e1 = copyTs(base, er);
+                er->Actual_typespec(e1);
+                t0->Elem_typespec(er);
+                auto* ar = s.MakeRef_typespec();
+                ar->VpiFullName(tn + "." + std::string(base->VpiName()));
+                ar->VpiParent(e1);
+                auto* e2 = copyTs(base, ar);
+                ar->Actual_typespec(e2);
+                e1->Typedef_alias(ar);
+                rt->Actual_typespec(t0);
+                foldTsCopy729().emplace_back(t0, sc);
+                lawTrace(729, "§ foldIndexReadTsCopy729",
+                         std::string(((const UHDM::parameter*)lhs)->VpiFullName()));
+            }
     }
     lawTrace(497, "§ evalFuncLocalLitTs497", "keys " + std::to_string(keys.size()) +
                                                  " stamped " + std::to_string(n497) +

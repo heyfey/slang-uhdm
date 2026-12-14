@@ -3985,6 +3985,243 @@ static int packedDimCount(const Type& t) {
     return n;
 }
 
+// § namedElemTypedefOneDimFolds729 (r11u729, R11U729_NAMEDELEMDIM_OFF; rows
+// ParamUnpacked2DDefault, param_2d_unpacked_default_map: `localparam map_t
+// IdTable = build_map();` with `typedef ent_t [2**IdWidth-1:0] map_t;`) --
+// isMultidimensional reads the Ranges() of the parameter's OWN typespec, and
+// a typedef written over a NAMED vector typedef (`typedef ent_t [N:0] map_t;`)
+// is a logic_typespec with ONE range and an elem_typespec naming `ent_t`, so
+// it is not multidimensional and the elaborated call folds, where slang's
+// canonical type counts two packed dimensions.  Pair
+// tools/probe/r11u729repro/CLAUSES: `ent_t [3:0]` folds, `logic [3:0][3:0]`
+// keeps the func_call.  True only for exactly one packed dimension written
+// over a named typedef element (through aliases of the parameter's type).
+static bool namedElemOneWrittenDim729(const Type& t) {
+    const Type* p = &t;
+    for (int k = 0; k < 16 && p->kind == SymbolKind::TypeAlias; ++k)
+        p = &p->as<TypeAliasType>().targetType.getType();
+    if (p->kind != SymbolKind::PackedArrayType)
+        return false;
+    const Type& el = p->as<PackedArrayType>().elementType;
+    if (el.kind != SymbolKind::TypeAlias)
+        return false;
+    if (!lawOn(729, "R11U729_NAMEDELEMDIM_OFF"))
+        return false;
+    lawTrace(729, "§ namedElemTypedefOneDimFolds729", std::string(t.name));
+    return true;
+}
+
+// § unexpandedFillReadKeepsCall729v (v11u729, R11V729_FILLREADCALL_OFF) — the
+// call § namedElemTypedefOneDimFolds729 lets fold STAYS A CALL when its
+// function reads a parameter of the instance whose value is a `'{default: v}`
+// pattern over an element that is not `int`: Surelog expands such a value
+// only for an `int` element (§ defaultFillNestedIntArray729), so the
+// evaluator meets the unexpanded pattern and gives up.  Golden pairs
+// tools/probe/v11u729repro/cases/K: k01 `int unsigned` against k02
+// `logic [31:0]` (a select index), k14 against k13 (a select value), k08
+// against k07 (one dimension), k03 an explicit pattern folds, k06 an unread
+// parameter folds, k09 byte, k10 integer, k11 bit, k12 shortint keep the call,
+// k17 a typedef of int folds; k15 the instance overriding the parameter with
+// an explicit pattern folds where the default one keeps the call.
+static bool callReadsUnexpandedFill729v(const Expression& init) {
+    auto& ic = stripImplicitConv(init);
+    if (ic.kind != ExpressionKind::Call || ic.as<CallExpression>().isSystemCall())
+        return false;
+    auto sp = std::get_if<const SubroutineSymbol*>(&ic.as<CallExpression>().subroutine);
+    if (!sp || !*sp || !fixOn(729, "R11V729_FILLREADCALL_OFF"))
+        return false;
+    bool hit = false;
+    // (only the statements the run takes: an `if` or a `case` whose
+    // condition reads nothing but the call's arguments, parameters and
+    // literals is decided with the arguments' values, golden j01: `case
+    // (sel)` keeps only the call whose branch reads the pattern; any other
+    // condition counts both ways)
+    auto& call = ic.as<CallExpression>();
+    auto fs = (*sp)->getArguments();
+    auto as = call.arguments();
+    EvalContext ctx(**sp);
+    std::vector<ConstantValue> vals;
+    bool framed = fs.size() == as.size();
+    for (size_t i = 0; framed && i < as.size(); i++) {
+        ConstantValue v = as[i] ? as[i]->eval(ctx) : ConstantValue();
+        if (!v)
+            framed = false;
+        vals.emplace_back(std::move(v));
+    }
+    framed = framed && ctx.pushFrame(**sp, call.sourceRange.start(), LookupLocation::max);
+    if (framed)
+        for (size_t i = 0; i < fs.size(); i++)
+            ctx.createLocal(fs[i], vals[i]);
+    std::set<const Symbol*> args(fs.begin(), fs.end());
+    auto decided = [&](const Expression& e, ConstantValue& out) {
+        if (!framed)
+            return false;
+        bool ok = true;
+        e.visit(makeVisitor(
+            [&](auto& v, const NamedValueExpression& n) {
+                if (!args.count(&n.symbol) && n.symbol.kind != SymbolKind::Parameter &&
+                    n.symbol.kind != SymbolKind::EnumValue)
+                    ok = false;
+                v.visitDefault(n);
+            },
+            [&](auto&, const CallExpression&) { ok = false; }));
+        if (!ok)
+            return false;
+        out = e.eval(ctx);
+        return out.isInteger() && !out.integer().hasUnknown();
+    };
+    auto readsAny = [&](const auto& node) {
+        const bool was = hit;
+        node.visit(makeVisitor([&](auto& v, const NamedValueExpression& n) {
+            if (!hit && n.symbol.kind == SymbolKind::Parameter) {
+            auto& p = n.symbol.as<ParameterSymbol>();
+            const Type* et = &p.getType().getCanonicalType();
+            bool arr = false;
+            while (et->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                arr = true;
+                et = &et->as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType();
+            }
+            const bool intEl = et->kind == SymbolKind::PredefinedIntegerType &&
+                               et->as<PredefinedIntegerType>().integerKind ==
+                                   PredefinedIntegerType::Int;
+            // (an override's `'{default: v}` is never expanded: k18 against
+            // k19, an `int unsigned` element overridden by a default
+            // pattern keeps the call, by an explicit one folds)
+            if (auto* pi = p.getInitializer(); pi && arr && (!intEl || isOverriddenParam(p))) {
+                auto& pe = stripImplicitConv(*pi);
+                if (pe.kind == ExpressionKind::StructuredAssignmentPattern &&
+                    pe.as<StructuredAssignmentPatternExpression>().defaultSetter)
+                    hit = true;
+            }
+            // § nestedFillReadKeepsCall729v (R11V729_NESTEDFILL_OFF) — and
+            // so does an `int` element whose `'{default: v}` value is itself
+            // a `'{default: v}` pattern: Surelog folds the call to an
+            // all-zero table there (golden v11u729 S s1 against K k01, the
+            // nested against the flat default; the LRM gives the run's
+            // value), a value the fold must not write, so the call stays
+            if (auto* pi = p.getInitializer(); pi && arr && !hit &&
+                fixOn(729, "R11V729_NESTEDFILL_OFF")) {
+                auto& pe = stripImplicitConv(*pi);
+                if (pe.kind == ExpressionKind::StructuredAssignmentPattern)
+                    // (slang binds such a default setter against no type:
+                    // its syntax is the test)
+                    if (auto* ds = pe.as<StructuredAssignmentPatternExpression>().defaultSetter;
+                        ds && ds->syntax &&
+                        ds->syntax->kind == syntax::SyntaxKind::AssignmentPatternExpression)
+                        hit = true;
+            }
+        }
+        v.visitDefault(n);
+        }));
+        const bool now = hit;
+        hit = was || now;
+        return now;
+    };
+    std::function<bool(const Statement&)> walk = [&](const Statement& st) -> bool {
+        switch (st.kind) {
+            case StatementKind::List:
+                for (auto* x : st.as<StatementList>().list)
+                    if (x && walk(*x))
+                        return true;
+                return false;
+            case StatementKind::Block:
+                return walk(st.as<BlockStatement>().body);
+            case StatementKind::ForLoop: {
+                auto& fl = st.as<ForLoopStatement>();
+                for (auto* e : fl.initializers)
+                    if (e && readsAny(*e))
+                        return true;
+                for (auto* lv : fl.loopVars)
+                    if (auto* li = lv ? lv->getInitializer() : nullptr; li && readsAny(*li))
+                        return true;
+                if (fl.stopExpr && readsAny(*fl.stopExpr))
+                    return true;
+                for (auto* e : fl.steps)
+                    if (e && readsAny(*e))
+                        return true;
+                return walk(fl.body);
+            }
+            case StatementKind::Conditional: {
+                auto& c = st.as<ConditionalStatement>();
+                ConstantValue v;
+                if (c.conditions.size() == 1 && !c.conditions[0].pattern &&
+                    !readsAny(*c.conditions[0].expr) && decided(*c.conditions[0].expr, v))
+                    return v.isTrue() ? walk(c.ifTrue) : (c.ifFalse && walk(*c.ifFalse));
+                return readsAny(st);
+            }
+            case StatementKind::Case: {
+                auto& c = st.as<CaseStatement>();
+                ConstantValue v;
+                if (c.condition == CaseStatementCondition::Normal && !readsAny(c.expr) &&
+                    decided(c.expr, v) && v.integer().as<uint64_t>()) {
+                    const uint64_t sel = *v.integer().as<uint64_t>();
+                    bool undec = false;
+                    for (auto& g : c.items) {
+                        for (auto* e : g.expressions) {
+                            ConstantValue iv;
+                            if (!e || !decided(*e, iv) || !iv.integer().as<uint64_t>()) {
+                                undec = true;
+                                break;
+                            }
+                            if (*iv.integer().as<uint64_t>() == sel)
+                                return walk(*g.stmt);
+                        }
+                        if (undec)
+                            break;
+                    }
+                    // § caseDefaultKeepsCall729v (R11V729_CASEDEFAULT_OFF) —
+                    // a run that takes a case's `default` item: Surelog's
+                    // fold does not run it (golden v11u729 S s2, `default:
+                    // ret[3] = 3` folds to an all-zero table; j01 TH), so
+                    // the call stays rather than write a value golden lacks
+                    if (!undec && c.defaultCase && fixOn(729, "R11V729_CASEDEFAULT_OFF")) {
+                        lawTrace(729, "§ caseDefaultKeepsCall729v", "");
+                        hit = true;
+                        return true;
+                    }
+                    if (!undec)
+                        return c.defaultCase && walk(*c.defaultCase);
+                }
+                return readsAny(st);
+            }
+            default:
+                return readsAny(st);
+        }
+    };
+    walk((*sp)->getBody());
+    if (framed)
+        ctx.popFrame();
+    if (hit)
+        lawTrace(729, "§ unexpandedFillReadKeepsCall729v", "");
+    return hit;
+}
+
+// § widerThanFirstKeepsCall729v (v11u729, R11V729_WIDERFIRST_OFF) — of the
+// elaborated instances of one module, the call § namedElemTypedefOneDimFolds729
+// lets fold stays a call in every instance whose parameter is WIDER than in
+// the first instance that evaluated it (Surelog's evaluator keeps the first
+// instance's sizes of the function's typedef).  Golden v11u729 X: x1 (W 2, 2)
+// both fold, x2 (2, 3) the second keeps the call, x3 (3, 2) both fold, x5
+// (2, 3, 2) only the second keeps it, x7 (3, 4), x8 (3, 2, 4) the wider one
+// keeps it, x9 (1, 3, 2) both later ones, x11 (3, 2, 3) none: the first
+// instance's width, not the smallest so far; x10 the same through a generate
+// block.  (The keyword-vector fold of the base, X xb1, does the same in golden
+// and is not touched here.)
+static bool widerThanFirstKeepsCall729v(const ParameterSymbol& ps, const Expression& init) {
+    auto& ic = stripImplicitConv(init);
+    if (ic.kind != ExpressionKind::Call || ic.as<CallExpression>().isSystemCall())
+        return false;
+    auto sp = std::get_if<const SubroutineSymbol*>(&ic.as<CallExpression>().subroutine);
+    if (!sp || !*sp || !(*sp)->getSyntax() || !fixOn(729, "R11V729_WIDERFIRST_OFF"))
+        return false;
+    const uint64_t w = ps.getType().getBitWidth();
+    auto [it, fresh] = firstFoldWidth729v().emplace((const void*)(*sp)->getSyntax(), w);
+    if (fresh || w <= it->second)
+        return false;
+    lawTrace(729, "§ widerThanFirstKeepsCall729v", std::string(ps.name));
+    return true;
+}
+
 // § ovCatParamFoldsBin722 — the bits of a concatenation or replication as
 // Surelog's evaluator builds them: every operand at its OWN width (a literal
 // at its written size, an `int` parameter at 32), a nested concatenation or
@@ -26268,11 +26505,196 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                               ps, tsPfx8, rt8, nullptr, true,
                                               tsPfx8));
                             ae8->Typespec(rt8);
+                            // § defaultFillLeafReadShares729 holds for the
+                            // one-dimensional fill too (golden V/v2 V/v12:
+                            // `assign o = P[0];` holds the leaf at 1:82).
+                            if (share145 && c140 && int153 &&
+                                uel8->getCanonicalType().isPredefinedInteger() &&
+                                lawOn(729, "R11U729_FILLLEAFREAD1_OFF"))
+                                defFillLeaf729()[(const void*)&ps] = {c140, 1};
                         }
                         rhs = ae8;
                     }
                 }
             }
+            // § defaultFillNestedIntArray729 (r11u729,
+            // R11U729_DEFFILLNESTED_OFF; rows ParamUnpacked2DDefault,
+            // param_2d_unpacked_default_map: `parameter int unsigned
+            // IdMap [MapEntries-1:0][0:1] = '{default: {32'b0, 32'b0}}`) -- a
+            // module parameter written with the `int` keyword and TWO OR MORE
+            // unpacked dimensions on its declarator, whose default is
+            // `'{default: v}`, is expanded by Surelog over EVERY unpacked
+            // dimension (CompileHelper.cpp:3746-3790, baseType int_typespec:
+            // `build(d)` nests one array_expr per dimension) in the
+            // elaborated view: the outer array_expr parented at the
+            // param_assign and typed by the definition's array_typespec, the
+            // inner ones bare, and every leaf the ONE constant of `v`
+            // (unparented), Surelog's own constant of the value resized to
+            // the element's 32 bits when wider (`if (ncsize < c->VpiSize())
+            // c->VpiSize(ncsize)`: the value string is kept, so
+            // `{32'b0, 32'b0}` stays a 64-digit BIN of size 32).  Pairs
+            // tools/probe/r11u729repro/CLAUSES: an `int` element nests, a
+            // `logic [31:0]` element keeps the tagged pattern; the value
+            // forms an unsized literal (UINT, size 32), a sized literal (its
+            // own form, `32'd5` DEC:5) and a concatenation of sized literals
+            // (BIN of its bits, no decompile).  Abstains (residue cases): a
+            // negative value, any other value form, a typedef'd element or
+            // row, an overridden instance, a package or imported copy.
+            if (!rhs && topView && !inPackage && !isImported && !overridden &&
+                lawOn(729, "R11U729_DEFFILLNESTED_OFF")) {
+                std::vector<uint32_t> dims729;
+                const Type* et729 = &ps.getType();
+                while (et729->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                    auto& ua = et729->as<FixedSizeUnpackedArrayType>();
+                    dims729.push_back((uint32_t)ua.range.width());
+                    et729 = &ua.elementType;
+                }
+                const slang::syntax::SyntaxNode* tsyn729 =
+                    ps.getDeclaredType() ? ps.getDeclaredType()->getTypeSyntax() : nullptr;
+                const bool intKw729 =
+                    tsyn729 && tsyn729->kind == slang::syntax::SyntaxKind::IntType &&
+                    et729->kind == SymbolKind::PredefinedIntegerType &&
+                    et729->as<PredefinedIntegerType>().integerKind ==
+                        PredefinedIntegerType::Int;
+                const Expression* dexp729 = nullptr;
+                if (auto& dp = stripImplicitConv(*init);
+                    dp.kind == ExpressionKind::StructuredAssignmentPattern) {
+                    auto& sap = dp.as<StructuredAssignmentPatternExpression>();
+                    if (sap.defaultSetter && sap.memberSetters.empty() &&
+                        sap.typeSetters.empty() && sap.indexSetters.empty())
+                        dexp729 = &stripImplicitConv(*sap.defaultSetter);
+                }
+                UHDM::constant* c729 = nullptr;
+                if (dims729.size() >= 2 && intKw729 && dexp729) {
+                    if (dexp729->kind == ExpressionKind::IntegerLiteral) {
+                        bool sfcp = forceConstParent;
+                        forceConstParent = true;
+                        auto* e729 = emitExpr(*dexp729, pa, prefix, netMap);
+                        forceConstParent = sfcp;
+                        if (e729 && e729->UhdmType() == UHDM::uhdmconstant) {
+                            c729 = (UHDM::constant*)e729;
+                            if (c729->VpiSize() > 32)
+                                c729->VpiSize(32);
+                        }
+                    }
+                    else if (dexp729->kind == ExpressionKind::Concatenation) {
+                        std::string bits729;
+                        bool ok729 = true;
+                        for (auto* op : dexp729->as<ConcatenationExpression>().operands()) {
+                            auto& o = stripImplicitConv(*op);
+                            if (o.kind != ExpressionKind::IntegerLiteral ||
+                                o.as<IntegerLiteral>().isDeclaredUnsized) {
+                                ok729 = false;
+                                break;
+                            }
+                            auto v = o.as<IntegerLiteral>().getValue();
+                            if (v.hasUnknown()) {
+                                ok729 = false;
+                                break;
+                            }
+                            const size_t w = v.getBitWidth();
+                            std::string one = v.toString(LiteralBase::Binary, false);
+                            if (one.size() < w)
+                                one.insert(0, w - one.size(), '0');
+                            bits729 += one;
+                        }
+                        if (ok729 && !bits729.empty()) {
+                            c729 = s.MakeConstant();
+                            c729->VpiSize((int32_t)std::min<size_t>(32, bits729.size()));
+                            c729->VpiValue("BIN:" + bits729);
+                            c729->VpiConstType(vpiBinaryConst);
+                            setLoc(c729, dexp729->sourceRange);
+                        }
+                    }
+                }
+                if (c729) {
+                    c729->VpiParent(nullptr);
+                    std::function<UHDM::any*(size_t)> build729 =
+                        [&](size_t d) -> UHDM::any* {
+                        if (d == dims729.size())
+                            return c729;
+                        auto* a = s.MakeArray_expr();
+                        auto* xv = s.MakeExprVec();
+                        for (uint32_t i = 0; i < dims729[d]; i++)
+                            xv->push_back((UHDM::expr*)build729(d + 1));
+                        a->Exprs(xv);
+                        return a;
+                    };
+                    auto* ae729 = (UHDM::array_expr*)build729(0);
+                    ae729->VpiParent(pa);
+                    auto* rt729 = s.MakeRef_typespec();
+                    std::string tsPfx729 = prefix;
+                    if (tsPfx729.size() >= 2 &&
+                        tsPfx729.compare(tsPfx729.size() - 2, 2, "::") == 0)
+                        tsPfx729.resize(tsPfx729.size() - 2);
+                    rt729->VpiFullName(tsPfx729);
+                    rt729->VpiParent(ae729);
+                    UHDM::array_typespec* shared729 = nullptr;
+                    if (auto* dsyn = ps.getSyntax())
+                        if (auto it = defParamArrayTs.find(dsyn); it != defParamArrayTs.end())
+                            shared729 = it->second;
+                    rt729->Actual_typespec(
+                        shared729 ? shared729
+                                  : makeUnpackedArrayParamTs(ps, tsPfx729, rt729, nullptr,
+                                                             true, tsPfx729));
+                    ae729->Typespec(rt729);
+                    lawTrace(729, "§ defaultFillNestedIntArray729", prefix + std::string(ps.name));
+                    defFillLeaf729()[(const void*)&ps] = {c729, dims729.size()};
+                    rhs = ae729;
+                }
+            }
+            // § defaultFillRangeOvStamp729 (r11u729,
+            // R11U729_FILLOVSTAMP_OFF; grid tools/probe/r11u729repro/cases/V)
+            // -- the elaborated row of a parameter whose `'{default: v}` value
+            // Surelog expands into an array_expr (an `int` element, one or
+            // more unpacked dimensions) is stamped vpiOverriden when an
+            // unpacked dimension of its declarator names a parameter this
+            // instance overrides, though the array itself is not overridden
+            // (NetlistElaboration.cpp:707-727 asks isOverloaded of the
+            // parameter's typespec, whose range keeps the overridden name on
+            // that path).  Golden: V/v2 stamped against V/v3 (constant
+            // dimensions), V/v4 (no override), V/v18 (a byte element keeps
+            // the pattern), V/v11 (an index key beside the default).
+            if (rhs && rhs->UhdmType() == UHDM::uhdmarray_expr && topView &&
+                !inPackage && !isImported && !overridden && !cliOv &&
+                lawOn(729, "R11U729_FILLOVSTAMP_OFF"))
+                if (auto* dsyn = ps.getSyntax();
+                    dsyn && dsyn->kind == syntax::SyntaxKind::Declarator &&
+                    [&] {
+                        // the innermost element is `int` (Surelog expands only
+                        // that; ours writes an array_expr for other integral
+                        // elements too, which golden keeps as the pattern)
+                        const Type* et = &ps.getType().getCanonicalType();
+                        while (et->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                            et = &et->as<FixedSizeUnpackedArrayType>()
+                                      .elementType.getCanonicalType();
+                        return et->kind == SymbolKind::PredefinedIntegerType &&
+                               et->as<PredefinedIntegerType>().integerKind ==
+                                   PredefinedIntegerType::Int;
+                    }()) {
+                    bool ov = false;
+                    std::function<void(const syntax::SyntaxNode&)> scan =
+                        [&](const syntax::SyntaxNode& sn) {
+                            if (sn.kind == syntax::SyntaxKind::IdentifierName) {
+                                auto nm = sn.as<syntax::IdentifierNameSyntax>()
+                                              .identifier.valueText();
+                                if (auto* hit = body.find(std::string(nm));
+                                    hit && hit->kind == SymbolKind::Parameter &&
+                                    isOverriddenParam(*hit))
+                                    ov = true;
+                            }
+                            for (size_t i = 0; i < sn.getChildCount(); i++)
+                                if (auto* cn = sn.childNode(i))
+                                    scan(*cn);
+                        };
+                    for (auto dim : dsyn->as<syntax::DeclaratorSyntax>().dimensions)
+                        scan(*dim);
+                    if (ov) {
+                        pa->VpiOverriden(true);
+                        lawTrace(729, "§ defaultFillRangeOvStamp729",
+                                 prefix + std::string(ps.name));
+                    }
+                }
             // A MATERIALIZED IMPORTED param whose home default is an explicit
             // TYPE cast folds identically in BOTH module views: the folded
             // constant keeps the cast's whole span and a ts ref to its own
@@ -33888,7 +34310,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // still does not.  This is Surelog's
                 // CompileHelper::isMultidimensional gate (packedDimCount).
                 if (!rhs && topView && !inPackage &&
-                    packedDimCount(ps.getType()) < 2) {
+                    (packedDimCount(ps.getType()) < 2 ||
+                     (namedElemOneWrittenDim729(ps.getType()) &&
+                      !callReadsUnexpandedFill729v(*init) &&
+                      !widerThanFirstKeepsCall729v(ps, *init)))) {
                     auto& icc9 = stripImplicitConv(*init);
                     const SubroutineSymbol* csub9 = nullptr;
                     if (icc9.kind == ExpressionKind::Call &&
@@ -36447,12 +36872,150 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // compiled at the instantiation, untyped (golden HP h02
                     // `[2]`, h09 `[0:1]`), except over a DESCENDING
                     // dimension (`[1:0]`, h06, h07), where golden types it.
+                    // § ovPatTsNeedsContAssignRead729 (r11u729,
+                    // R11U729_OVPATTSREAD_OFF; grid
+                    // tools/probe/r11u729repro/cases/V) -- over a descending
+                    // dimension the tree is typed only when a continuous
+                    // assignment of the instance (a net declaration's and
+                    // one in a generate block included) reads the
+                    // parameter.  Golden: V/v29 (no reader: untyped) against
+                    // V/v33 (an assign reads it: typed); V/v22 (an
+                    // always_comb reader), V/v20 (a function reader), V/v30
+                    // (a localparam reader): untyped; V/v31 (a net
+                    // declaration reader), V/v32 (a generate-block reader):
+                    // typed.
+                    bool ovNoCaRead729 = false;
+                    // § ovPatCopyReaderKeepsCopy729v (v11u729,
+                    // R11V729_COPYREADER_OFF): a generate-block parameter or
+                    // a port connection that reads the parameter (cpRd729v)
+                    // keeps the base's copy for the tree, whatever else reads
+                    // it (golden v11u729 W w07 against w08, w11, w23 w25 w26)
+                    bool cpRd729v = false;
+                    if (ovArrAct529 && lawOn(729, "R11U729_OVPATTSREAD_OFF")) {
+                        bool rd729 = false;
+                        auto reads729 = [&](const Expression& e) {
+                            e.visit(makeVisitor(
+                                [&](auto& v, const NamedValueExpression& n) {
+                                    if (&n.symbol == &ps)
+                                        rd729 = true;
+                                    v.visitDefault(n);
+                                }));
+                        };
+                        const bool cpOn729v = fixOn(729, "R11V729_COPYREADER_OFF");
+                        auto readsCp729v = [&](const Expression& e) {
+                            const bool was = rd729;
+                            rd729 = false;
+                            reads729(e);
+                            if (rd729 && cpOn729v)
+                                cpRd729v = true;
+                            rd729 = rd729 || was;
+                        };
+                        std::function<void(const Scope&)> walk729 =
+                            [&](const Scope& sc) {
+                                for (auto& m : sc.members()) {
+                                    if (rd729 && (cpRd729v || !cpOn729v))
+                                        return;
+                                    // § ovPatPortReadTypes729v (v11u729,
+                                    // R11V729_PORTREAD_OFF): a port
+                                    // connection of a child instance reads
+                                    // it as an assignment does (golden W w11
+                                    // typed against w11b; the base's form)
+                                    if (m.kind == SymbolKind::Instance &&
+                                        fixOn(729, "R11V729_PORTREAD_OFF")) {
+                                        for (auto* pc729 :
+                                             m.as<InstanceSymbol>().getPortConnections())
+                                            if (auto* pe729 = pc729->getExpression())
+                                                readsCp729v(*pe729);
+                                    }
+                                    else if (m.kind == SymbolKind::ContinuousAssign)
+                                        reads729(m.as<ContinuousAssignSymbol>()
+                                                     .getAssignment());
+                                    else if (m.kind == SymbolKind::Net) {
+                                        if (auto* ni = m.as<NetSymbol>().getInitializer())
+                                            reads729(*ni);
+                                    }
+                                    // a generate block's parameter counts (V/v38),
+                                    // the module's own does not (V/v30)
+                                    else if (m.kind == SymbolKind::Parameter &&
+                                             &sc != &body) {
+                                        if (auto* pi = m.as<ParameterSymbol>()
+                                                           .getInitializer())
+                                            readsCp729v(*pi);
+                                    }
+                                    else if (m.kind == SymbolKind::GenerateBlock) {
+                                        auto& gb = m.as<GenerateBlockSymbol>();
+                                        if (!gb.isUninstantiated)
+                                            walk729(gb);
+                                    }
+                                    else if (m.kind == SymbolKind::GenerateBlockArray) {
+                                        for (auto* e :
+                                             m.as<GenerateBlockArraySymbol>().entries)
+                                            if (!e->isUninstantiated)
+                                                walk729(*e);
+                                    }
+                                }
+                            };
+                        walk729(body);
+                        if (!rd729) {
+                            ovNoCaRead729 = true;
+                            lawTrace(729, "§ ovPatTsNeedsContAssignRead729",
+                                     prefix + std::string(ps.name));
+                        }
+                    }
+                    // § ovPatFirstRowSize729 (r11u729,
+                    // R11U729_OVPATROWSIZE_OFF) -- of the row patterns of
+                    // such an override (a parameter with two or more
+                    // unpacked dimensions), only the FIRST WRITTEN row
+                    // carries a size; reordered over a descending dimension
+                    // it stands last, and the row that now stands first
+                    // carries none.  Golden V/v7 V/v34 (descending, reordered:
+                    // the size on `'{5, 1}` only) and V/v35 (ascending: the
+                    // first operand, as the base already wrote).
+                    if (ovArrAct529 &&
+                        opr->VpiOpType() == vpiAssignmentPatternOp &&
+                        ps.getType().getCanonicalType()
+                                .as<FixedSizeUnpackedArrayType>()
+                                .elementType.getCanonicalType()
+                                .kind == SymbolKind::FixedSizeUnpackedArrayType &&
+                        lawOn(729, "R11U729_OVPATROWSIZE_OFF"))
+                        if (auto* ops729 = opr->Operands()) {
+                            UHDM::operation* first729 = nullptr;
+                            int sz729 = 0;
+                            for (auto* o : *ops729) {
+                                if (o->UhdmType() != UHDM::uhdmoperation ||
+                                    ((UHDM::operation*)o)->VpiOpType() !=
+                                        vpiAssignmentPatternOp)
+                                    continue;
+                                auto* io = (UHDM::operation*)o;
+                                if (io->VpiSize() != 0)
+                                    sz729 = io->VpiSize();
+                                if (!first729 ||
+                                    std::make_pair(io->VpiLineNo(), io->VpiColumnNo()) <
+                                        std::make_pair(first729->VpiLineNo(),
+                                                       first729->VpiColumnNo()))
+                                    first729 = io;
+                            }
+                            if (first729 && sz729 != 0)
+                                for (auto* o : *ops729) {
+                                    if (o->UhdmType() != UHDM::uhdmoperation ||
+                                        ((UHDM::operation*)o)->VpiOpType() !=
+                                            vpiAssignmentPatternOp)
+                                        continue;
+                                    auto* io = (UHDM::operation*)o;
+                                    const int want = io == first729 ? sz729 : 0;
+                                    if (io->VpiSize() != want) {
+                                        io->VpiSize(want);
+                                        lawTrace(729, "§ ovPatFirstRowSize729",
+                                                 prefix + std::string(ps.name));
+                                    }
+                                }
+                        }
                     const bool ovUntyped529 =
-                        ovArrAct529 && [&] {
+                        ovArrAct529 && (ovNoCaRead729 || [&] {
                             auto& c529 = ps.getType().getCanonicalType();
                             auto& r529 = c529.as<FixedSizeUnpackedArrayType>().range;
                             return r529.left <= r529.right;
-                        }();
+                        }());
                     if ((anyUnknown || packedArrayOp ||
                          (!leak114 && unpackedArrayTs9 && !ovUntyped529) ||
                          (!leak114 && importedConcatOp) || structOp || lazyTernary9 ||
@@ -36469,7 +37032,25 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rt->VpiFullName(tsPrefix);
                         rt->VpiParent(opr);
                         opr->Typespec(rt);
-                        if (unpackedArrayTs9 || unpArrConcatTs9) {
+                        // § ovPat2DBindsParamTs729 (r11u729,
+                        // R11U729_OVPAT2DTS_OFF) -- the typed override tree
+                        // of a parameter with two or more unpacked
+                        // dimensions binds the elaborated parameter's own
+                        // array typespec (golden V/v33 V/v36 V/v37), where a
+                        // one-dimensional one keeps a copy of its own
+                        // (r11u529 HP h06 h07).
+                        const bool ovShare729 =
+                            ovArrAct529 && unpackedArrayTs9 &&
+                            ps.getType().getCanonicalType()
+                                    .as<FixedSizeUnpackedArrayType>()
+                                    .elementType.getCanonicalType()
+                                    .kind == SymbolKind::FixedSizeUnpackedArrayType &&
+                            !cpRd729v /* § ovPatCopyReaderKeepsCopy729v */ &&
+                            lawOn(729, "R11U729_OVPAT2DTS_OFF");
+                        if (ovShare729)
+                            lawTrace(729, "§ ovPat2DBindsParamTs729",
+                                     prefix + std::string(ps.name));
+                        if ((unpackedArrayTs9 || unpArrConcatTs9) && !ovShare729) {
                             // The OP's clone names its element ref by the
                             // holding ref_typespec's own fullname (the
                             // instance prefix), not the parameter's.
@@ -36613,6 +37194,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             rhsOpArrayTsSubFold102 = savedRhsFold102;
                             importedParamElemClone16 = savedIpc96;
                         }
+                        else if (ovShare729)
+                            ovPat2DTs729().emplace_back(rt, pa);
                         else
                             rhsRt = rt;
                     }
@@ -50890,6 +51473,93 @@ static bool f3ParamCopyDeep284(UHDM::Serializer& s, UHDM::logic_typespec* cp) {
     return true;
 }
 
+// § namedElemParamCopy729 (r11u729, R11U729_NAMEDELEMCOPY_OFF) — A MODULE
+// PARAMETER TYPED BY A TYPEDEF WHOSE TYPE IS ONE PACKED DIMENSION OVER A NAMED
+// ELEMENT TYPEDEF (`typedef logic [3:0] ent_t; typedef ent_t [N:0] map_t;
+// localparam map_t P = ...`) IS TYPED BY A COPY OF THE TYPEDEF'S LISTING, NOT
+// BY AN ALIAS CLONE.  Surelog compiles `ent_t [N:0]` as a logic_typespec with
+// an element (CompileType.cpp, the packed dimensions over a named type) and
+// the elaborated parameter binds a uniquified clone of it: the copy keeps the
+// listing's instance and range (a symbolic bound stays an operation, its
+// names under `<param>.map_t`), its element reference `<param>.map_t` binds a
+// copy of the element typedef with no instance whose alias
+// `<param>.map_t.ent_t` binds a second copy that keeps the instance.  The
+// definition of a module written below the top (uhdm2rtlil
+// param_2d_unpacked_default_map `work@remap.IdTable`) binds the same form;
+// golden's copy has no alias reference there either (cases H h03 against
+// h02, the element a keyword vector `logic [15:0][3:0]`, which keeps the
+// alias clone; this pass's README).
+static void namedElemParamCopy729(UHDM::Serializer& s, const TypeAliasType& ta,
+                                  const ParameterSymbol& ps, UHDM::typespec* listing,
+                                  UHDM::typespec* cl, UHDM::ref_typespec* art) {
+    // (the definition view's copy of a top module's parameter is the object a
+    // folded call's constant binds, golden f9; where nothing reads it, h01,
+    // it stands unbound as the base's alias clone did: residue H/h01)
+    if (!listing || !cl || !art || listing->UhdmType() != UHDM::uhdmlogic_typespec ||
+        cl->UhdmType() != UHDM::uhdmlogic_typespec)
+        return;
+    const Type& tgt = ta.targetType.getType();
+    if (tgt.kind != SymbolKind::PackedArrayType ||
+        tgt.as<PackedArrayType>().elementType.kind != SymbolKind::TypeAlias)
+        return;
+    auto* psc = ps.getParentScope();
+    auto* tsc = ta.getParentScope();
+    if (!psc || psc->asSymbol().kind != SymbolKind::InstanceBody || !tsc ||
+        tsc->asSymbol().kind != SymbolKind::InstanceBody)
+        return;
+    auto* lt = (UHDM::logic_typespec*)listing;
+    auto* ler = lt->Elem_typespec();
+    auto* el = ler ? (UHDM::typespec*)ler->Actual_typespec() : nullptr;
+    // (§ namedElemTdElemAliasClone729: the listing's element is the alias
+    // clone; the copies are made of the typedef it aliases)
+    if (el && el->UhdmType() == UHDM::uhdmlogic_typespec && !el->VpiParent() &&
+        !el->Instance() && ((UHDM::logic_typespec*)el)->Typedef_alias())
+        if (auto* ba729 = ((UHDM::logic_typespec*)el)->Typedef_alias()->Actual_typespec())
+            el = (UHDM::typespec*)ba729;
+    if (!el || el->UhdmType() != UHDM::uhdmlogic_typespec || el->VpiName().empty() ||
+        ((UHDM::logic_typespec*)el)->Typedef_alias() || !lt->Ranges() || lt->Ranges()->empty())
+        return;
+    if (!lawOn(729, "R11U729_NAMEDELEMCOPY_OFF"))
+        return;
+    auto* q = (UHDM::logic_typespec*)cl;
+    const std::string nm(art->VpiFullName());
+    q->Typedef_alias(nullptr);
+    q->Instance((UHDM::instance*)lt->Instance());
+    auto* rv = s.MakeRangeVec();
+    for (auto* r : *lt->Ranges()) {
+        UHDM::ElaboratorContext c(&s, false, /*muteErrors=*/true);
+        auto* rc = (UHDM::range*)UHDM::clone_tree(r, &c);
+        if (!rc || rc == r)
+            return;
+        rc->VpiParent(q);
+        rv->push_back(rc);
+    }
+    q->Ranges(rv);
+    renameRefsUnder721v(q, std::string(ler->VpiFullName()), nm, nullptr);
+    UHDM::ElaboratorContext c1(&s, false, /*muteErrors=*/true);
+    auto* e1 = (UHDM::logic_typespec*)UHDM::clone_tree(el, &c1);
+    UHDM::ElaboratorContext c2(&s, false, /*muteErrors=*/true);
+    auto* e2 = (UHDM::logic_typespec*)UHDM::clone_tree(el, &c2);
+    if (!e1 || !e2 || e1 == el || e2 == el)
+        return;
+    for (auto* e : {e1, e2})
+        if (e->Ranges())
+            for (auto* r : *e->Ranges())
+                r->VpiParent(e);
+    auto* ar = s.MakeRef_typespec();
+    ar->VpiFullName(nm + "." + std::string(el->VpiName()));
+    ar->VpiParent(e1);
+    ar->Actual_typespec(e2);
+    e2->VpiParent(ar);
+    e2->Instance((UHDM::instance*)el->Instance());
+    e1->Instance(nullptr);
+    e1->Typedef_alias(ar);
+    e1->VpiParent(art);
+    art->Actual_typespec(e1);
+    q->Elem_typespec(art);
+    lawTrace(729, "§ namedElemParamCopy729", nm);
+}
+
 UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedParam,
                                           bool parentBounds) {
     // § paramCopyCloneShape699v (TypeEmit.cpp anonMemberArrayListing699):
@@ -51865,6 +52535,13 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     ((UHDM::logic_typespec*)cl)->Typedef_alias(art);
                     cl->VpiName(taSym.name);
                     its = cl;
+                    // § namedElemCopyBareAbstains729v (v11u729,
+                    // R11V729_BARECOPY_OFF): with no reference prefix (the
+                    // clone named by the bare typedef, A a5's select-read
+                    // literal) golden writes no such copy; the base's alias
+                    // clone stays
+                    if (!syntaxRefPrefix.empty() || !fixOn(729, "R11V729_BARECOPY_OFF"))
+                        namedElemParamCopy729(s, taSym, ps, sharedTd, cl, art);
                     // § pkgEnumArrayTdAgg646 — written qualified, the
                     // elaborated instance's parameter is typed by a COPY of
                     // the package listing named `pkg::T` (r11u111's face 1;
@@ -58866,9 +59543,34 @@ void UhdmExporter::drainDefParamTs() {
                     its = tit0->second;
                     sharedTs = true;
                 }
+            // § namedElemDefParamSharesTd729 (r11u729,
+            // R11U729_DEFPARAMSHARE_OFF; rows ParamUnpacked2DDefault,
+            // param_2d_unpacked_default_map) — IN THE DEFINITION VIEW a
+            // module parameter typed by a module typedef written as packed
+            // dimensions over another typedef (`typedef ent_t [N:0] map_t;
+            // localparam map_t P`) binds the TYPEDEF ITSELF, as every
+            // non-vector typedef does; the elaborated view keeps
+            // § namedElemParamCopy729's copy.  Golden r11u729 M m01, m02,
+            // m03, m04, m09, m12 (a literal value, no call), the row's
+            // `work@remap.IdTable` below the top; against K k02 `typedef logic
+            // [15:0][3:0] map_t`, which keeps its alias clone.
+            bool share729 = false;
+            if (vectorAlias && !pd.inPackage && dt0.kind == SymbolKind::TypeAlias &&
+                dt0.as<TypeAliasType>().targetType.getType().kind ==
+                    SymbolKind::PackedArrayType) {
+                const Type* t729 = &dt0.as<TypeAliasType>().targetType.getType();
+                while (t729->kind == SymbolKind::PackedArrayType)
+                    t729 = &t729->as<PackedArrayType>().elementType;
+                auto* sc729 = dt0.as<TypeAliasType>().getParentScope();
+                share729 = t729->kind == SymbolKind::TypeAlias && sc729 &&
+                           sc729->asSymbol().kind == SymbolKind::InstanceBody &&
+                           lawOn(729, "R11U729_DEFPARAMSHARE_OFF");
+                if (share729)
+                    lawTrace(729, "§ namedElemDefParamSharesTd729", std::string(pd.ps->name));
+            }
             if (!its && !importAliasEnum0 && !importAggCopy0)
                 if (auto tit = typedefTs.find(&dt0);
-                    tit != typedefTs.end() && !vectorAlias && !bareAggPkgTd &&
+                    tit != typedefTs.end() && (!vectorAlias || share729) && !bareAggPkgTd &&
                     !scalarTdClone187) {
                     its = tit->second;
                     sharedTs = true;

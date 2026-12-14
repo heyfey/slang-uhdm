@@ -33820,6 +33820,61 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
         // § enumAliasClone161 — the clone keeps the target's Instance.
         if (aliasTgt161 && aliasTgt161->Instance())
             ((UHDM::typespec*)ts)->Instance((UHDM::instance*)aliasTgt161->Instance());
+        // § namedElemTdElemAliasClone729 (r11u729, R11U729_TDELEMCLONE_OFF;
+        // rows ParamUnpacked2DDefault, param_2d_unpacked_default_map) — A
+        // MODULE TYPEDEF WRITTEN AS PACKED DIMENSIONS OVER ANOTHER MODULE
+        // TYPEDEF (`typedef logic [3:0] ent_t; typedef ent_t [N:0] map_t;`)
+        // BINDS ITS ELEMENT TO AN ALIAS CLONE OF THAT TYPEDEF, not to the
+        // typedef itself: Surelog resolves the element name through the
+        // SimpleType arm of compileDatastructureTypespec (CompileType.cpp,
+        // `clone_tree(result)` + `Typedef_alias -> result`), so the element is
+        // an unparented copy with no instance whose alias `ent_t` binds the
+        // listing.  One per typedef declaration (golden r11u729 M m07: two
+        // typedefs over `ent_t`, two clones), in every view.  Clauses
+        // (tools/probe/r11u729repro/CLAUSES): an element typedef written with
+        // a keyword type clones (M m01, m02 two dimensions, m03 a scalar
+        // `logic`), one written over another typedef shares it (m04); a net
+        // `ent_t [3:0] v` is the base's (m06).
+        if (ts && ts->UhdmType() == UHDM::uhdmlogic_typespec &&
+            ta.targetType.getType().kind == SymbolKind::PackedArrayType) {
+            const Type* e729 = &ta.targetType.getType();
+            while (e729->kind == SymbolKind::PackedArrayType)
+                e729 = &e729->as<PackedArrayType>().elementType;
+            const TypeAliasType* ea729 =
+                e729->kind == SymbolKind::TypeAlias ? &e729->as<TypeAliasType>() : nullptr;
+            const syntax::SyntaxNode* es729 = nullptr;
+            if (ea729)
+                if (auto* sy729 = ea729->getSyntax();
+                    sy729 && sy729->kind == syntax::SyntaxKind::TypedefDeclaration)
+                    es729 = sy729->as<syntax::TypedefDeclarationSyntax>().type;
+            auto* er729 = ((UHDM::logic_typespec*)ts)->Elem_typespec();
+            auto* el729 = er729 ? (UHDM::typespec*)er729->Actual_typespec() : nullptr;
+            auto eit729 = ea729 ? typedefTs.find(ea729) : typedefTs.end();
+            if (ea729 && es729 && syntax::IntegerTypeSyntax::isKind(es729->kind) &&
+                ea729->getParentScope() &&
+                ea729->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+                eit729 != typedefTs.end() && el729 && el729 == eit729->second &&
+                el729->UhdmType() == UHDM::uhdmlogic_typespec &&
+                !((UHDM::logic_typespec*)el729)->Typedef_alias() &&
+                lawOn(729, "R11U729_TDELEMCLONE_OFF")) {
+                UHDM::ElaboratorContext c729(&s, false, /*muteErrors=*/true);
+                auto* cl729 = (UHDM::logic_typespec*)UHDM::clone_tree(el729, &c729);
+                if (cl729 && cl729 != el729) {
+                    cl729->VpiParent(nullptr);
+                    cl729->Instance(nullptr);
+                    if (cl729->Ranges())
+                        for (auto* r729 : *cl729->Ranges())
+                            r729->VpiParent(cl729);
+                    auto* al729 = s.MakeRef_typespec();
+                    al729->VpiFullName(std::string(el729->VpiName()));
+                    al729->VpiParent(cl729);
+                    al729->Actual_typespec(el729);
+                    cl729->Typedef_alias(al729);
+                    er729->Actual_typespec(cl729);
+                    lawTrace(729, "§ namedElemTdElemAliasClone729", std::string(ta.name));
+                }
+            }
+        }
         typedefTs[&ta] = ts;
         // § defBodyTypedefSiteShare62 — record the SAME object under the
         // typedef's declaration syntax node, which every specialization of

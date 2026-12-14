@@ -1081,8 +1081,8 @@ func_unpacked_local_elem_partsel,default,CMP_EQUAL,,,equal
 func_unpacked_local_elem_partsel,testflags,CMP_EQUAL,,,equal
 func_unpacked_table_arg_bit_accum,default,CMP_EQUAL,,,equal
 func_unpacked_table_arg_bit_accum,testflags,CMP_EQUAL,,,equal
-func_unpacked_table_param,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-func_unpacked_table_param,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+func_unpacked_table_param,default,CMP_EQUAL,,,equal
+func_unpacked_table_param,testflags,CMP_EQUAL,,,equal
 func_unused_local_undriven,default,CMP_EQUAL,,,equal
 func_unused_local_undriven,testflags,CMP_EQUAL,,,equal
 func_upto,default,CMP_EQUAL,,,equal
@@ -2251,8 +2251,8 @@ packed_typeparam_elem_three_levels,default,CMP_EQUAL,,,equal
 packed_typeparam_elem_three_levels,testflags,CMP_EQUAL,,,equal
 PackedArray,default,CMP_EQUAL,,,equal
 PackedArray,testflags,CMP_EQUAL,,,equal
-param_2d_unpacked_default_map,default,CMP_NOTEQUAL,decompile:,,
-param_2d_unpacked_default_map,testflags,CMP_NOTEQUAL,decompile:,,
+param_2d_unpacked_default_map,default,CMP_EQUAL,,,equal
+param_2d_unpacked_default_map,testflags,CMP_EQUAL,,,equal
 param_array_wildcard,default,CMP_EQUAL,,,equal
 param_array_wildcard,testflags,CMP_EQUAL,,,equal
 param_bitselect_oob,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,

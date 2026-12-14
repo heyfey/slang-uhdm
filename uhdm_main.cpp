@@ -1834,6 +1834,16 @@ static int realMain(int argc, char** argv) {
     if (elabUhdm == true)
         exporter.setElabUhdmView121();
     UHDM::design* design = exporter.exportDesign();
+    // § ovPat2DBindsParamTs729 — the override tree of a parameter with two or
+    // more unpacked dimensions binds the elaborated parameter's own array
+    // typespec, which the exporter's deferred drains mint after the tree.
+    for (auto& [rt729, pa729] : slang_uhdm::ovPat2DTs729())
+        if (auto* l729 = pa729 ? pa729->Lhs() : nullptr;
+            l729 && l729->UhdmType() == UHDM::uhdmparameter)
+            if (auto* prt729 = ((const UHDM::parameter*)l729)->Typespec())
+                if (auto* a729 = prt729->Actual_typespec())
+                    rt729->Actual_typespec(const_cast<UHDM::typespec*>(a729));
+    slang_uhdm::ovPat2DTs729().clear();
 
     // § genCaCastFoldDefaultView119 (r10earl119) — the DEFAULT-view half of
     // § genCaCastFoldAdjustSize106.  Surelog folds and `adjustSize`s a
@@ -2451,6 +2461,54 @@ static int realMain(int argc, char** argv) {
             }
             UHDM::UhdmAdjuster adjuster(&serializer, design);
             adjuster.listenDesigns(designs);
+            // § foldIndexReadTsCopy729 — the typedef copy a folded parameter's
+            // constant binds is reached by no walk from its own parent (an
+            // unparented constant), so UhdmAdjuster never left its bound's
+            // operations; golden's copy has them reduced as leaveOperation
+            // reduces every operation under another operation (the reduced
+            // operand an unparented constant: `2**W` -> INT:16 in `2**W-1`,
+            // golden r11u729 R r00 and the row's --elabuhdm view).
+            for (auto& [t729, sc729] : slang_uhdm::foldTsCopy729()) {
+                auto* lt729 = t729 && t729->UhdmType() == UHDM::uhdmlogic_typespec
+                                  ? (UHDM::logic_typespec*)t729
+                                  : nullptr;
+                if (!lt729 || !lt729->Ranges())
+                    continue;
+                std::function<void(UHDM::any*)> red729 = [&](UHDM::any* e) {
+                    if (!e || e->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    auto* op = (UHDM::operation*)e;
+                    if (op->Operands())
+                        for (size_t i = 0; i < op->Operands()->size(); ++i)
+                            red729((*op->Operands())[i]);
+                    auto* par = (UHDM::any*)op->VpiParent();
+                    if (!par || par->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    bool inv729 = false;
+                    UHDM::ExprEval ev729(true);
+                    ev729.reduceExceptions({vpiAssignmentPatternOp, vpiMultiAssignmentPatternOp,
+                                            vpiConcatOp, vpiMultiConcatOp, vpiBitNegOp});
+                    UHDM::expr* tmp = ev729.reduceExpr(op, inv729, sc729, par, true);
+                    if (inv729 || !tmp || tmp->UhdmType() != UHDM::uhdmconstant)
+                        return;
+                    tmp->VpiFile(op->VpiFile());
+                    tmp->VpiLineNo(op->VpiLineNo());
+                    tmp->VpiColumnNo(op->VpiColumnNo());
+                    tmp->VpiEndLineNo(op->VpiEndLineNo());
+                    tmp->VpiEndColumnNo(op->VpiEndColumnNo());
+                    if (auto* ov = ((UHDM::operation*)par)->Operands())
+                        for (auto& o : *ov)
+                            if (o == e) {
+                                o = tmp;
+                                break;
+                            }
+                };
+                for (auto* rg : *lt729->Ranges()) {
+                    red729((UHDM::any*)rg->Left_expr());
+                    red729((UHDM::any*)rg->Right_expr());
+                }
+            }
+            slang_uhdm::foldTsCopy729().clear();
             for (auto& h : held639)
                 h.first->Typespec(h.second);
             if (adjGc617) {

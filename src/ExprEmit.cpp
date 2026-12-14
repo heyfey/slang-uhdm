@@ -44578,6 +44578,64 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                               stmtInstCallArgDepth481v > 0) &&
                              stmtCallArgDepth481 > 0)) &&
                            blkLocalSameCtrlDepth57(nv.symbol))) &&
+                        // § namedBasePackedDimsLocalIsRefVar729: the ref_var
+                        // of a local typed by `typedef ent_t [N:0] map_t`
+                        // takes a wire only when the function's body holds a
+                        // `for` loop, an `if` or a `begin` block, and then at
+                        // the first reference outside them (golden r11u729 N
+                        // n1 n3 n4: at `return ret`, n2: at `ret = 0` before
+                        // the loop, n5 two instances;
+                        // a1 b1, no such statement: no wire at all).  Any
+                        // other local of this typedef takes none.
+                        ![&]() {
+                            auto& vt729 = nv.symbol.as<ValueSymbol>().getType();
+                            if (vt729.kind != SymbolKind::TypeAlias)
+                                return false;
+                            // a named element under the packed dimensions
+                            // (a keyword vector `typedef logic [3:0] T` is
+                            // § 481's own: r11u481 RN rn50)
+                            const Type* el729 = &vt729.as<TypeAliasType>().targetType.getType();
+                            if (el729->kind != SymbolKind::PackedArrayType)
+                                return false;
+                            while (el729->kind == SymbolKind::PackedArrayType)
+                                el729 = &el729->as<PackedArrayType>().elementType;
+                            if (el729->kind != SymbolKind::TypeAlias ||
+                                !lawOn(729, "R11U729_PACKEDALIASLOCAL_OFF"))
+                                return false;
+                            auto* ps729 = nv.symbol.getParentScope();
+                            if (!ps729 || ps729->asSymbol().kind != SymbolKind::Subroutine)
+                                return true;
+                            auto* fsyn729 = ps729->asSymbol().getSyntax();
+                            if (!fsyn729 || !expr.syntax)
+                                return true;
+                            auto blk729 = [](syntax::SyntaxKind k) {
+                                return k == syntax::SyntaxKind::ForLoopStatement ||
+                                       k == syntax::SyntaxKind::ConditionalStatement ||
+                                       k == syntax::SyntaxKind::SequentialBlockStatement;
+                            };
+                            const syntax::SyntaxNode* p729 = expr.syntax;
+                            for (p729 = p729->parent; p729 && p729 != fsyn729; p729 = p729->parent)
+                                if (blk729(p729->kind))
+                                    return true;   // inside a loop or block
+                            bool has729 = false;
+                            std::function<void(const syntax::SyntaxNode&)> scan729 =
+                                [&](const syntax::SyntaxNode& n) {
+                                    if (has729)
+                                        return;
+                                    if (blk729(n.kind)) {
+                                        has729 = true;
+                                        return;
+                                    }
+                                    for (size_t i = 0; i < n.getChildCount(); ++i)
+                                        if (auto* c = n.childNode(i))
+                                            scan729(*c);
+                                };
+                            scan729(*fsyn729);
+                            if (has729)
+                                lawTrace(729, "§ namedBasePackedDimsLocalIsRefVar729",
+                                         "wire " + std::string(nv.symbol.name));
+                            return !has729;
+                        }() &&
                         lawOn(481, "R11U481_REFVARNET_OFF")) {
                         const Scope* body481 = nv.symbol.getParentScope();
                         while (body481 &&
