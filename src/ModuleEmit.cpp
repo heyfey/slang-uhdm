@@ -31,6 +31,93 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § portParamKeptPatCopy732 — a deep copy of a kept assignment-pattern
+// operation (operations, tagged patterns and constants; nullptr on any other
+// node, the law then abstains): every field the comparators read, the
+// location, the operand order and the vpiReordered mark; each copy parented
+// at its copied owner (the top one at `parent`); each typespec reference a
+// fresh one named `rtName`, bound to the source reference's target (golden
+// shares the tag string_typespecs and the struct with the source).
+static UHDM::any* keptPatCopy732(UHDM::Serializer& s, const UHDM::any* so,
+                                 UHDM::any* parent, const std::string& rtName) {
+    auto cpRt = [&](const UHDM::ref_typespec* srt, UHDM::any* own) {
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(own);
+        rt->VpiFullName(rtName);
+        rt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
+        portCopyRt732().emplace_back(rt, srt);
+        return rt;
+    };
+    auto loc = [&](UHDM::any* d) {
+        d->VpiFile(so->VpiFile());
+        d->VpiLineNo(so->VpiLineNo());
+        d->VpiColumnNo(so->VpiColumnNo());
+        d->VpiEndLineNo(so->VpiEndLineNo());
+        d->VpiEndColumnNo(so->VpiEndColumnNo());
+    };
+    if (!so)
+        return nullptr;
+    if (so->UhdmType() == UHDM::uhdmconstant) {
+        auto* sc = (const UHDM::constant*)so;
+        auto* c = s.MakeConstant();
+        c->VpiValue(sc->VpiValue());
+        c->VpiDecompile(sc->VpiDecompile());
+        c->VpiSize(sc->VpiSize());
+        c->VpiConstType(sc->VpiConstType());
+        loc(c);
+        c->VpiParent(parent);
+        if (auto* crt = sc->Typespec())
+            c->Typespec(cpRt(crt, c));
+        return c;
+    }
+    if (so->UhdmType() == UHDM::uhdmtagged_pattern) {
+        auto* st = (const UHDM::tagged_pattern*)so;
+        auto* t = s.MakeTagged_pattern();
+        loc(t);
+        t->VpiParent(parent);
+        t->VpiName(st->VpiName());
+        if (auto* srt = st->Typespec())
+            t->Typespec(cpRt(srt, t));
+        if (st->Pattern()) {
+            auto* pc = keptPatCopy732(s, st->Pattern(), t, rtName);
+            if (!pc)
+                return nullptr;
+            t->Pattern(pc);
+        }
+        return t;
+    }
+    if (so->UhdmType() != UHDM::uhdmoperation)
+        return nullptr;
+    auto* sop = (const UHDM::operation*)so;
+    // § portCopyPlainLeaves732v (v11u732, R11V732_EXPRLEAF_OFF) — an
+    // operation other than an assignment pattern (`32'd1 + 32'd2` as a
+    // member) is folded in golden's copy (a constant at the operation's first
+    // operand, cases v11u732repro F f15_expr_member_port), not copied: the
+    // law abstains there.
+    if (sop->VpiOpType() != vpiAssignmentPatternOp && fixOn(732, "R11V732_EXPRLEAF_OFF"))
+        return nullptr;
+    auto* op = s.MakeOperation();
+    op->VpiOpType(sop->VpiOpType());
+    op->VpiReordered(sop->VpiReordered());
+    op->VpiFlattened(sop->VpiFlattened());
+    op->VpiDecompile(sop->VpiDecompile());
+    op->VpiSize(sop->VpiSize());
+    loc(op);
+    op->VpiParent(parent);
+    if (auto* ort = sop->Typespec())
+        op->Typespec(cpRt(ort, op));
+    if (auto* sops = sop->Operands()) {
+        auto* ov = s.MakeAnyVec();
+        for (auto* o : *sops) {
+            auto* c = keptPatCopy732(s, o, op, rtName);
+            if (!c)
+                return nullptr;
+            ov->push_back(c);
+        }
+        op->Operands(ov);
+    }
+    return op;
+}
 // § typeOpNameTakesDeclTs564 (TypeEmit.cpp)
 const slang::ast::Symbol* typeOpReferent564(const slang::ast::Symbol& decl,
                                             const slang::syntax::SyntaxNode* tsyn);
@@ -1165,6 +1252,19 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
             // the reduced constant sits at the bound's FIRST token (golden
             // b16 `N-1` -> INT:2 at 2:13-2:14)
             setLoc(c, b->getFirstToken().range());
+            // § tpArrBoundScopedHead732 — the wrap's copy of the bound: a
+            // SCOPED left operand (`pkg::N-1`, `Cfg.N-1`) is located at the
+            // whole name (golden b07 4:52-4:58, b06 4:94-4:99), not at its
+            // first token.
+            if (slang::syntax::BinaryExpressionSyntax::isKind(b->kind))
+                if (const slang::syntax::ExpressionSyntax* l732 =
+                        b->as<slang::syntax::BinaryExpressionSyntax>().left;
+                    l732 && l732->kind == slang::syntax::SyntaxKind::ScopedName &&
+                    lawOn(732, "R11U732_TPSCOPEDHEAD_OFF")) {
+                    setLoc(c, l732->sourceRange());
+                    lawTrace(732, "§ tpArrBoundScopedHead732",
+                             "wrap " + std::string(rawText(l732->sourceRange())));
+                }
             return c;
         };
         r->Left_expr(bound(rs.left, dims[i].left));
@@ -32692,6 +32792,142 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 }
                             }
                         }
+                    }
+                    // § portParamKeptPatCopy732 (r11u732,
+                    // R11U732_PORTPATCOPY_OFF; grid tools/probe/r11u732repro/
+                    // cases/p, CLAUSES) — in the ELABORATED connection, an
+                    // actual that is the bare name of a parameter of the
+                    // module body holding the instantiation, whose elaborated
+                    // value is a kept assignment-pattern operation, is a copy
+                    // of that operation: Surelog's high_conn compiles the
+                    // actual with Reduce::Yes and its parameter arm clone_trees
+                    // the param_assign Rhs (CompileExpression.cpp), relocated
+                    // at the reference, every typespec reference of the copy
+                    // named by the connection (`<parent>.<inst>.<formal>`) and
+                    // bound to the source's target (golden p02 a scalar struct
+                    // localparam, the row struct_alias_array_pattern a packed
+                    // array over a typedef alias; the definition listing keeps
+                    // the ref_obj).  Abstains when the value is not such an
+                    // operation (a folded constant: p03 golden a constant of
+                    // its own; a kept concatenation: unmeasured), on a
+                    // package-qualified or imported name and on a parameter of
+                    // a generate block or of a package (pkgParamObj's arm
+                    // above holds those).
+                    if (!h && lawOn(732, "R11U732_PORTPATCOPY_OFF")) {
+                        auto& cs732 = stripImplicitConv(*expr);
+                        const ParameterSymbol* pp732 = nullptr;
+                        // § portCopyParenName732v (v11u732,
+                        // R11V732_PARENCONN_OFF) — a parenthesized name
+                        // `.i((P))` is the name: golden's copy stands at the
+                        // inner name (cases v11u732repro Q q10_paren against
+                        // q01_named; ours wrote a ref_obj neither golden nor
+                        // the base has, the 723 fold being lifted).
+                        const syntax::SyntaxNode* nm732v = cs732.syntax;
+                        if (nm732v && fixOn(732, "R11V732_PARENCONN_OFF"))
+                            while (nm732v &&
+                                   nm732v->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                nm732v = nm732v->as<syntax::ParenthesizedExpressionSyntax>()
+                                             .expression;
+                        if (cs732.kind == ExpressionKind::NamedValue && nm732v &&
+                            nm732v->kind == syntax::SyntaxKind::IdentifierName &&
+                            cs732.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::Parameter)
+                            pp732 = &cs732.as<NamedValueExpression>()
+                                         .symbol.as<ParameterSymbol>();
+                        // § portCopyNamedOnly732v (v11u732,
+                        // R11V732_POSCONN_OFF) — a POSITIONAL connection
+                        // `ch c1 (P, o)` takes no copy: golden's high conn is
+                        // the ref_obj bound to the parameter (cases
+                        // v11u732repro Q q02_positional against q01_named;
+                        // the master's cell n02 `cdirect u6 (A, o[6])`, the
+                        // one copy above golden's count).
+                        if (pp732 && cs732.syntax && fixOn(732, "R11V732_POSCONN_OFF")) {
+                            const syntax::SyntaxNode* up732v = cs732.syntax->parent;
+                            while (up732v &&
+                                   (up732v->kind == syntax::SyntaxKind::ParenthesizedExpression ||
+                                    up732v->kind == syntax::SyntaxKind::SimpleSequenceExpr ||
+                                    up732v->kind == syntax::SyntaxKind::SimplePropertyExpr))
+                                up732v = up732v->parent;
+                            if (!up732v ||
+                                up732v->kind != syntax::SyntaxKind::NamedPortConnection) {
+                                lawTrace(732, "§ portCopyNamedOnly732v", std::string(inst.name));
+                                pp732 = nullptr;
+                            }
+                        }
+                        // Abstentions (golden pairs, cases/p): a struct
+                        // declared in a module body (p15 golden a folded
+                        // constant / p18 a compilation-unit struct: the
+                        // copy); a SCALAR struct pattern with positional
+                        // members (p12 golden the ref_obj / p02 named: the
+                        // copy; p16 positional members under an array: the
+                        // copy).
+                        if (pp732) {
+                            const Type* et732 = &pp732->getType().getCanonicalType();
+                            bool arr732 = false;
+                            while (et732->kind == SymbolKind::PackedArrayType) {
+                                arr732 = true;
+                                et732 = &et732->as<PackedArrayType>()
+                                             .elementType.getCanonicalType();
+                            }
+                            auto* esc732 = et732->getParentScope();
+                            if (esc732 && esc732->asSymbol().kind == SymbolKind::InstanceBody)
+                                pp732 = nullptr;
+                            else if (!arr732 && et732->kind == SymbolKind::PackedStructType) {
+                                // the written value (slang's parameter
+                                // builder sets an override's as the
+                                // initializer)
+                                const syntax::ExpressionSyntax* iv732 = nullptr;
+                                iv732 = pp732->getDeclaredType()->getInitializerSyntax();
+                                bool named732 = false;
+                                if (iv732 &&
+                                    iv732->kind == syntax::SyntaxKind::AssignmentPatternExpression)
+                                    named732 =
+                                        iv732->as<syntax::AssignmentPatternExpressionSyntax>()
+                                            .pattern->kind ==
+                                        syntax::SyntaxKind::StructuredAssignmentPattern;
+                                if (!named732)
+                                    pp732 = nullptr;
+                                // § portCopyScalarStructPort732v (v11u732,
+                                // R11V732_FLATPORT_OFF) — a SCALAR struct
+                                // parameter connected to a port that is not
+                                // of an aggregate type (`input logic [15:0]
+                                // i`) is folded by golden to a constant at the
+                                // port's width (cases v11u732repro P
+                                // p01_struct_named against p06_struct_port):
+                                // no copy, the base's bytes.
+                                const Type& pt732v = ps.getType().getCanonicalType();
+                                if (pp732 && !pt732v.isStruct() && !pt732v.isUnion() &&
+                                    fixOn(732, "R11V732_FLATPORT_OFF")) {
+                                    lawTrace(732, "§ portCopyScalarStructPort732v",
+                                             std::string(inst.name));
+                                    pp732 = nullptr;
+                                }
+                            }
+                        }
+                        if (pp732 && pp732->getParentScope() &&
+                            pp732->getParentScope() == connInst.getParentScope() &&
+                            pp732->getParentScope()->asSymbol().kind ==
+                                SymbolKind::InstanceBody)
+                            if (auto it732 = elabParamPa.find(pp732);
+                                it732 != elabParamPa.end() && it732->second &&
+                                it732->second->Rhs() &&
+                                it732->second->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                                ((const UHDM::operation*)it732->second->Rhs())->VpiOpType() ==
+                                    vpiAssignmentPatternOp) {
+                                std::string cfn732 = hcPrefix + "." +
+                                                     std::string(inst.name) + "." +
+                                                     std::string(ps.name);
+                                if (auto* cp732 = keptPatCopy732(s, it732->second->Rhs(), p,
+                                                                 cfn732)) {
+                                    cp732->VpiFile(fullFilePath(cs732.sourceRange.start()));
+                                    setLoc(cp732, cs732.sourceRange);
+                                    if (nm732v && nm732v != cs732.syntax)  // § portCopyParenName732v
+                                        setLoc(cp732, nm732v->sourceRange());
+                                    h = cp732;
+                                    lawTrace(732, "§ portParamKeptPatCopy732",
+                                             cfn732 + " " + std::string(pp732->name));
+                                }
+                            }
                     }
                     // ...UNLESS the replicated operand is a STRUCT-typed
                     // PARAMETER: Surelog's elaboration cannot reduce an

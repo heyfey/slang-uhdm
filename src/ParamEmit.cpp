@@ -1317,6 +1317,33 @@ static bool structArrPatKept721(const ParameterSymbol& ps, const Expression& ini
            k == ExpressionKind::StructuredAssignmentPattern;
 }
 
+// § aliasDimParamTsListing732 (r11u732, R11U732_ALIASDIMTS_OFF; grid
+// tools/probe/r11u732repro/cases/a, CLAUSES) — a MODULE parameter written
+// `A [r]` where A is a typedef of that module that aliases another named
+// typedef of a struct, union or enum (`typedef pkg::s_t r_t; localparam r_t
+// [1:0] P`) is typed by A's own typedef listing, the packed dimensions
+// dropped, in the definition and in the elaborated listing; the elaborated
+// value's kept operation is typed by it too (golden a01: `struct_typespec
+// (r_t)` where the base wrote an int_typespec in the definition and a
+// packed_array_typespec in the elaborated view; the same declaration over
+// the package typedef itself, a03, or over the module's own struct, a04,
+// keeps the packed_array_typespec).  Surelog's compileTypespec for a
+// typedef name with packed dimensions over an alias returns the alias's
+// typespec without building the array (pass 721's structArrPatKept721
+// abstains on exactly this shape).  Returns the alias, or null.
+static const TypeAliasType* aliasDimParam732(const ParameterSymbol& ps) {
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody ||
+        sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return nullptr;
+    auto* ea = namedPackedDimParamAlias(ps);
+    if (!ea || ea->targetType.getType().kind != SymbolKind::TypeAlias ||
+        ea->getParentScope() != sc)
+        return nullptr;
+    return ea;
+}
+
 // § structArrElabCopy721 (r11u721, R11U721_STRUCTARRCOPY_OFF): a MODULE
 // parameter written `T [r]` over a packed struct or union typedef.  Surelog's
 // elaborated parameter binds clone_tree of its packed_array_typespec with
@@ -1606,6 +1633,90 @@ static bool readByParamOrPort723v(const Scope& sc, const ParameterSymbol& ps,
         }
     }
     return false;
+}
+// § aliasDimKeptPatShape732 — the readers pass 723's readers abstention
+// abstains on, less a WHOLE port connection of an instance standing directly
+// in the parameter's own module body (§ portParamKeptPatCopy732 copies the
+// kept operation there).  True when another reader remains: a parameter
+// override or a relay anywhere, a port connection in a generate block.
+static bool readByNonBodyPort732(const Scope& sc, const ParameterSymbol& ps,
+                                 int depth = 0) {
+    if (depth > 32)
+        return false;
+    auto inst732 = [&](const InstanceSymbol& in, bool body) {
+        if (!body)
+            for (auto* pc : in.getPortConnections())
+                if (pc)
+                    if (auto* ex = pc->getExpression(); ex && bareSym723v(*ex, &ps))
+                        return true;
+        for (auto* pb : in.body.getParameters())
+            if (pb && pb->symbol.kind == SymbolKind::Parameter)
+                if (auto* in2 = pb->symbol.as<ParameterSymbol>().getInitializer();
+                    in2 && refsSym723v(*in2, &ps))
+                    return true;
+        return false;
+    };
+    for (auto& m : sc.members()) {
+        switch (m.kind) {
+            case SymbolKind::Parameter:
+                if (&m != &ps)
+                    if (auto* in = m.as<ParameterSymbol>().getInitializer();
+                        in && bareSym723v(*in, &ps))
+                        return true;
+                break;
+            case SymbolKind::Instance:
+                if (inst732(m.as<InstanceSymbol>(), depth == 0))
+                    return true;
+                break;
+            case SymbolKind::InstanceArray:
+                for (auto* el : m.as<InstanceArraySymbol>().elements)
+                    if (el && el->kind == SymbolKind::Instance &&
+                        inst732(el->as<InstanceSymbol>(), false))
+                        return true;
+                break;
+            case SymbolKind::GenerateBlock:
+                if (!m.as<GenerateBlockSymbol>().isUninstantiated &&
+                    readByNonBodyPort732(m.as<GenerateBlockSymbol>(), ps, depth + 1))
+                    return true;
+                break;
+            case SymbolKind::GenerateBlockArray:
+                for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated &&
+                        readByNonBodyPort732(*e, ps, depth + 1))
+                        return true;
+                break;
+            default:
+                break;
+        }
+    }
+    return false;
+}
+// § portCopyPlainLeaves732v (v11u732, R11V732_EXPRLEAF_OFF) — the lift of
+// pass 723's readers abstention holds only where § portParamKeptPatCopy732
+// can copy the kept operation: every leaf of the written pattern a literal or
+// an enum constant.  Golden folds an operation leaf in the connection's copy
+// (cases v11u732repro F f15_expr_member_port against f01_row_port), which the
+// copy does not reproduce; there the parameter keeps the 723 fold (the base).
+static bool patLeavesPlain732v(const Expression& e0, int depth = 0) {
+    if (depth > 16)
+        return false;
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::SimpleAssignmentPattern:
+        case ExpressionKind::StructuredAssignmentPattern:
+        case ExpressionKind::ReplicatedAssignmentPattern:
+            for (auto* x : static_cast<const AssignmentPatternExpressionBase&>(e).elements())
+                if (!x || !patLeavesPlain732v(*x, depth + 1))
+                    return false;
+            return true;
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+            return true;
+        case ExpressionKind::NamedValue:
+            return e.as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue;
+        default:
+            return false;
+    }
 }
 
 // adjustSize's `orig_size == -1` tail (EmitHelpers slAdjustBinConst) applied
@@ -15547,6 +15658,111 @@ static bool tpCaVarWhole637(const Scope& body, const TypeParameterSymbol& tps) {
     scan(body);
     return hit;
 }
+// § tpAliasCaUnparented732v (v11u732, R11V732_TPALIASCA_OFF) — whether a
+// continuous assignment of the instance (module body or generate block)
+// writes WHOLE a variable of the body declared as a PACKED ARRAY of `tps`
+// (`T [1:0] tv; assign tv = ..;`); a scalar `T tv` does not count (golden
+// keeps the type parameter's copy parented there, case V2
+// w09_var_scalar_asg_port).
+static bool tpCaVarPackedArr732v(const Scope& body, const TypeParameterSymbol& tps) {
+    if (body.asSymbol().kind != SymbolKind::InstanceBody ||
+        body.asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return false;
+    const Type* ta = &tps.getTypeAlias();
+    bool hit = false;
+    std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+        for (auto& cm : sc.members()) {
+            if (hit)
+                return;
+            if (cm.kind == SymbolKind::GenerateBlock) {
+                if (!cm.as<GenerateBlockSymbol>().isUninstantiated)
+                    scan(cm.as<GenerateBlockSymbol>());
+                continue;
+            }
+            if (cm.kind == SymbolKind::GenerateBlockArray) {
+                for (auto* e : cm.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated)
+                        scan(*e);
+                continue;
+            }
+            if (cm.kind != SymbolKind::ContinuousAssign)
+                continue;
+            auto& ae = cm.as<ContinuousAssignSymbol>().getAssignment();
+            if (ae.kind != ExpressionKind::Assignment)
+                continue;
+            auto& lhs = ae.as<AssignmentExpression>().left();
+            if (lhs.kind != ExpressionKind::NamedValue)
+                continue;
+            auto& ls = lhs.as<NamedValueExpression>().symbol;
+            if (ls.getParentScope() != &body || ls.kind != SymbolKind::Variable)
+                continue;
+            const Type* lt = &ls.as<ValueSymbol>().getType();
+            if (lt->kind != SymbolKind::PackedArrayType)
+                continue;
+            while (lt->kind == SymbolKind::PackedArrayType)
+                lt = &lt->as<PackedArrayType>().elementType;
+            if (lt == ta)
+                hit = true;
+        }
+    };
+    scan(body);
+    return hit;
+}
+// § tpAliasVecCopyAtTp732v (v11u732, R11V732_TPVECCOPY_OFF) — the type
+// parameter's own copy of a package vector typedef: name, span and package of
+// the source, its own ranges (constant bounds only; anything else abstains),
+// parented at the parameter.
+static UHDM::logic_typespec* vecCopyAtTp732v(UHDM::Serializer& s,
+                                             const UHDM::logic_typespec* src,
+                                             UHDM::any* tp, UHDM::instance* home) {
+    if (!src || !home || src->Typedef_alias() || src->Elem_typespec() || src->Index_typespec())
+        return nullptr;
+    auto loc = [&](UHDM::any* d, const UHDM::any* o) {
+        d->VpiFile(o->VpiFile());
+        d->VpiLineNo(o->VpiLineNo());
+        d->VpiColumnNo(o->VpiColumnNo());
+        d->VpiEndLineNo(o->VpiEndLineNo());
+        d->VpiEndColumnNo(o->VpiEndColumnNo());
+    };
+    if (auto* rs = src->Ranges())
+        for (auto* r : *rs)
+            if (!r || !r->Left_expr() || !r->Right_expr() ||
+                r->Left_expr()->UhdmType() != UHDM::uhdmconstant ||
+                r->Right_expr()->UhdmType() != UHDM::uhdmconstant)
+                return nullptr;
+    auto* c = s.MakeLogic_typespec();
+    c->VpiName(src->VpiName());
+    loc(c, src);
+    c->Instance(home);
+    c->VpiSigned(src->VpiSigned());
+    c->VpiVector(src->VpiVector());
+    c->VpiParent(tp);
+    if (auto* rs = src->Ranges()) {
+        auto* rv = s.MakeRangeVec();
+        for (auto* r : *rs) {
+            auto* nr = s.MakeRange();
+            loc(nr, r);
+            nr->VpiParent(c);
+            auto cc = [&](const UHDM::any* e) {
+                auto* sc = (const UHDM::constant*)e;
+                auto* k = s.MakeConstant();
+                k->VpiValue(sc->VpiValue());
+                k->VpiDecompile(sc->VpiDecompile());
+                k->VpiSize(sc->VpiSize());
+                k->VpiConstType(sc->VpiConstType());
+                loc(k, sc);
+                k->VpiParent(nr);
+                return k;
+            };
+            nr->Left_expr(cc(r->Left_expr()));
+            nr->Right_expr(cc(r->Right_expr()));
+            rv->push_back(nr);
+        }
+        c->Ranges(rv);
+    }
+    return c;
+}
 
 // § tpAggCloneIfaceAbstains637v (v11u637, R11V637_IFCABSTAIN_OFF) — the
 // type parameter of an INTERFACE abstains from both laws of pass 637: the
@@ -16195,6 +16411,113 @@ void impLeftoverGc649v(UHDM::Serializer& s, UHDM::design* d) {
         lawTrace(649, "§ impLeftoverGc649v", UHDM::UhdmName(o->UhdmType()));
         s.Erase((UHDM::BaseClass*)o);
     }
+}
+
+// § tpOvrAliasSeeThrough732 (r11u732, R11U732_TPALIAS_OFF; grid
+// tools/probe/r11u732repro/cases/t, cases tests/probe/r11u732repro/cases/t)
+// — an ELABORATED type parameter overridden by a typedef that is a bare
+// alias of another named typedef (`typedef pkg::s_t r_t; child #(.T(r_t))`)
+// is bound as the override naming the target typedef would be
+// (`child #(.T(pkg::s_t))`): golden's elaborated listing of the alias cell
+// is the direct cell's, object for object (pairs t01/t02 a package struct,
+// t04/t10 a package vector, t09/t11 a package enum, t05/t14 a module struct,
+// t06/t15 a wildcard-imported struct, t08/t13 two instances, t07/t12 a
+// scalar port; Surelog's elabTypeParameter_ resolves the override's
+// typespec, whose typedef alias it skips: the copy is the target's, named
+// by it).  The alias walk stops at a type parameter (a relay is the chain
+// arm's ground) and at an alias with dimensions (its target is no alias).
+static const TypeAliasType& tpOvrAliasSeeThrough732(const TypeAliasType& ta,
+                                                    const std::string& who) {
+    if (!lawOn(732, "R11U732_TPALIAS_OFF") || typeParamOfAlias(ta))
+        return ta;
+    const TypeAliasType* cur = &ta;
+    for (int d = 0; d < 16; ++d) {
+        // only a MODULE's alias is seen through: a package alias keeps its
+        // own name (tests/probe/r11u620repro/cases/P p15_alias_enum,
+        // S s22_alias_struct_net: golden `pk::e_t` over `pk::b_t`)
+        if (!cur->getParentScope() ||
+            cur->getParentScope()->asSymbol().kind != SymbolKind::InstanceBody)
+            break;
+        auto* syn = cur->getSyntax();
+        if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+            break;
+        auto& tsyn = syn->as<syntax::TypedefDeclarationSyntax>();
+        if (!tsyn.dimensions.empty() || !tsyn.type ||
+            tsyn.type->kind != syntax::SyntaxKind::NamedType)
+            break;
+        auto& nx = cur->targetType.getType();
+        if (nx.kind != SymbolKind::TypeAlias || typeParamOfAlias(nx.as<TypeAliasType>()))
+            break;
+        // a typedef of an INTERFACE (`typedef types.t t` through an
+        // interface port) is not seen through: golden's copy at the type
+        // parameter shares the interface's member typespecs, ours would
+        // copy them per instance (row Tnoc, case t24)
+        if (auto* nsc = nx.getParentScope();
+            nsc && nsc->asSymbol().kind == SymbolKind::InstanceBody &&
+            nsc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                DefinitionKind::Interface)
+            break;
+        cur = &nx.as<TypeAliasType>();
+    }
+    // ...and abstains when the walk ends on a package ALIAS of another
+    // typedef (golden t23 lists a bare copy of the package alias at the
+    // type parameter, not modelled)
+    if (cur != &ta)
+        if (auto* syn = cur->getSyntax();
+            syn && syn->kind == syntax::SyntaxKind::TypedefDeclaration &&
+            syn->as<syntax::TypedefDeclarationSyntax>().dimensions.empty() &&
+            cur->targetType.getType().kind == SymbolKind::TypeAlias)
+            return ta;
+    if (cur != &ta)
+        lawTrace(732, "§ tpOvrAliasSeeThrough732", who + " " + std::string(cur->name));
+    return *cur;
+}
+
+// § tpTypedefAbstains732v (v11u732, R11V732_TPTYPEDEF_OFF) — a typedef of the
+// module (or of its generate blocks) built over the type parameter (`typedef
+// T [1:0] arr_t;`): the definition listing's typedef reads the instance's
+// listing of the parameter, so the copy § tpOvrAliasSeeThrough732 hands the
+// parameter (pass 647's deep copy) adds its member typespecs to the
+// definition's typedef, objects neither golden nor the base has (case
+// v11u732repro V v06_typedef_packed; golden's listing at the parameter is the
+// one of V v01_var_packed).  The law abstains there.
+static bool tpTypedefOfTp732v(const Scope& body, const TypeParameterSymbol& tps) {
+    const Type* ta = &tps.getTypeAlias();
+    bool hit = false;
+    std::function<void(const Scope&)> scan = [&](const Scope& sc) {
+        for (auto& cm : sc.members()) {
+            if (hit)
+                return;
+            if (cm.kind == SymbolKind::GenerateBlock) {
+                if (!cm.as<GenerateBlockSymbol>().isUninstantiated)
+                    scan(cm.as<GenerateBlockSymbol>());
+                continue;
+            }
+            if (cm.kind == SymbolKind::GenerateBlockArray) {
+                for (auto* e : cm.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated)
+                        scan(*e);
+                continue;
+            }
+            if (cm.kind != SymbolKind::TypeAlias || &cm == (const Symbol*)ta)
+                continue;
+            const Type* t = &cm.as<TypeAliasType>().targetType.getType();
+            for (int d = 0; d < 16 && t; ++d) {
+                if (t == ta) {
+                    hit = true;
+                    break;
+                }
+                if (t->kind == SymbolKind::PackedArrayType)
+                    t = &t->as<PackedArrayType>().elementType;
+                else if (t->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                    t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+                else
+                    break;
+            }
+        }
+    };
+    scan(body);
+    return hit;
 }
 
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
@@ -26873,8 +27196,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                      return false;
                                  }
                              }
+                             // § aliasDimKeptPatShape732 (r11u732,
+                             // R11U732_ALIASPAT_OFF): over a typedef alias
+                             // (aliasDimParam732's shape) a whole port
+                             // connection in the module body is no reason to
+                             // abstain: § portParamKeptPatCopy732 copies the
+                             // kept operation there (golden the row
+                             // struct_alias_array_pattern, cases p/p04).
                              if (fixOn(723, "R11V723_READERS_OFF") &&
-                                 readByParamOrPort723v(body, ps)) {
+                                 readByParamOrPort723v(body, ps) &&
+                                 !(aliasDimParam732(ps) &&
+                                   lawOn(732, "R11U732_ALIASPAT_OFF") &&
+                                   !readByNonBodyPort732(body, ps) &&
+                                   (!fixOn(732, "R11V732_EXPRLEAF_OFF") ||
+                                    patLeavesPlain732v(si723)))) {
                                  lawTrace(723, "§ structArrReadersAbstain723v",
                                           std::string(ps.name));
                                  return false;
@@ -35332,6 +35667,47 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     impCopyTagTsAtRef694((UHDM::any*)rhs);
                     lawTrace(723, "§ elabStructArrPatKept723 tagref", std::string(ps.name));
                 }
+                // § aliasDimKeptPatShape732 (r11u732, R11U732_ALIASPAT_OFF;
+                // grid tools/probe/r11u732repro/cases/a, CLAUSES) — the kept
+                // operation of a parameter over a typedef alias with packed
+                // dimensions (aliasDimParam732) is typed by the alias's
+                // STRUCT (§ aliasDimParamTsListing732), and Surelog matches
+                // the element patterns against that struct's members: the
+                // operands stay in source order (no reversal for the
+                // descending range) and the first element carries the FIRST
+                // MEMBER's width, the others no size (golden a01 8 of a
+                // 8+8 struct, a09 4 of 4+12, a10 4 of 4+4+8, a11 three
+                // elements, a14 positional element patterns; the same
+                // declaration over the package typedef itself, a03, is the
+                // reversed operation with the element width on both ends).
+                if (!isImported && !inPackage && topView && rhs && !importedParamClone &&
+                    rhs->UhdmType() == UHDM::uhdmoperation &&
+                    ((UHDM::operation*)rhs)->VpiOpType() == vpiAssignmentPatternOp)
+                    if (auto* ea732 = aliasDimParam732(ps);
+                        ea732 && ea732->getCanonicalType().kind == SymbolKind::PackedStructType &&
+                        lawOn(732, "R11U732_ALIASPAT_OFF")) {
+                        auto* op732 = (UHDM::operation*)rhs;
+                        int32_t w732 = 0;
+                        for (auto& f732 : ea732->getCanonicalType()
+                                              .as<PackedStructType>()
+                                              .membersOfType<FieldSymbol>()) {
+                            w732 = (int32_t)f732.getType().getBitWidth();
+                            break;
+                        }
+                        if (auto* ov732 = op732->Operands(); ov732 && w732 > 0) {
+                            if (op732->VpiReordered()) {
+                                std::reverse(ov732->begin(), ov732->end());
+                                op732->VpiReordered(false);
+                            }
+                            bool first732 = true;
+                            for (auto* o732 : *ov732)
+                                if (o732 && o732->UhdmType() == UHDM::uhdmoperation) {
+                                    ((UHDM::operation*)o732)->VpiSize(first732 ? w732 : 0);
+                                    first732 = false;
+                                }
+                            lawTrace(732, "§ aliasDimKeptPatShape732", std::string(ps.name));
+                        }
+                    }
                 if (structArrKept723 && isImported && !inPackage && rhs &&
                     rhs->UhdmType() == UHDM::uhdmoperation) {
                     auto* op723 = (UHDM::operation*)rhs;
@@ -40005,6 +40381,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                      (pkgRefFold || elabFormalTs9 || replFoldTs9) ? nullptr
                                                                   : rhsRt,
                      typedParam});
+                // § aliasDimParamTsListing732 (elaborated view)
+                if (auto* ea732 = aliasDimParam732(ps);
+                    ea732 && lawOn(732, "R11U732_ALIASDIMTS_OFF")) {
+                    aliasDimTs732().push_back({prt, pa, (const void*)ea732});
+                    lawTrace(732, "§ aliasDimParamTsListing732", "elab " + joinPath(prefix, ps.name));
+                }
             }
             else if (deferAggTs) {
                 // § impTdParamCaFoldTs471: remember a module's typedef-typed
@@ -40221,6 +40603,13 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rhsRt->Actual_typespec(its);
                 }
                 prt->Actual_typespec(its);
+                // § aliasDimParamTsListing732 (definition view)
+                if (!topView && !inPackage && !isImported)
+                    if (auto* ea732 = aliasDimParam732(ps);
+                        ea732 && lawOn(732, "R11U732_ALIASDIMTS_OFF")) {
+                        aliasDimTs732().push_back({prt, nullptr, (const void*)ea732});
+                        lawTrace(732, "§ aliasDimParamTsListing732", "def " + joinPath(prefix, ps.name));
+                    }
                 // An untyped import's param-ref int_typespec is parented at its
                 // ref_typespec (Surelog); typed/ranged params handle this via the
                 // VpiParent(up) rule below.
@@ -40832,7 +41221,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // An elab type_parameter resolved to a TYPEDEF carries its OWN
             // bare-named CLONE of the typedef ts (parented at the type
             // param), not the shared module typedef object (Surelog).
-            auto& ta9 = tpOvrNamedDimsAlias111(tps) ? *tpOvrNamedDimsAlias111(tps) : tps.targetType.getType().as<TypeAliasType>();
+            auto& ta9 = tpOvrNamedDimsAlias111(tps)
+                            ? *tpOvrNamedDimsAlias111(tps)
+                            : (tpTypedefOfTp732v(body, tps) &&
+                               fixOn(732, "R11V732_TPTYPEDEF_OFF"))
+                                  ? tps.targetType.getType().as<TypeAliasType>()
+                                  : tpOvrAliasSeeThrough732(
+                                        tps.targetType.getType().as<TypeAliasType>(),
+                                        joinPath(prefix, tps.name));
             // ...unless the override names ANOTHER TYPE PARAMETER
             // (`mid #(.TP0(TPTOP))`, and the same one re-passed a level down).
             // slang models a `parameter type T` as a TypeAliasType of the same
@@ -41601,6 +41997,50 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             }
             else if (!its)
                 its = makeTypespec(tps);
+            // § tpAliasCaUnparented732v and § tpAliasVecCopyAtTp732v (v11u732)
+            // — two fixes of § tpOvrAliasSeeThrough732's listing, where the
+            // walk reached another typedef than the override's.
+            if (its && !tpOvrNamedDimsAlias111(tps) &&
+                (const void*)&ta9 != (const void*)&tps.targetType.getType()) {
+                // A continuous assignment of the instance writing WHOLE a
+                // variable typed by a PACKED ARRAY of the parameter leaves
+                // golden's struct / union copy unparented, its references
+                // named through the copy alone (cases v11u732repro V2
+                // w03_var_packed_asg_port against V v01_var_packed, no
+                // assignment, and against w09_var_scalar_asg_port, a scalar
+                // variable: both parented at the type parameter).
+                if ((its->UhdmType() == UHDM::uhdmstruct_typespec ||
+                     its->UhdmType() == UHDM::uhdmunion_typespec) &&
+                    its->VpiParent() == tp && tpCaVarPackedArr732v(body, tps) &&
+                    fixOn(732, "R11V732_TPALIASCA_OFF")) {
+                    lawTrace(732, "§ tpAliasCaUnparented732v", joinPath(prefix, tps.name));
+                    aggUnparent637(its);
+                }
+                // A package VECTOR typedef reached through the module's alias
+                // is listed as golden's own copy at the type parameter, with
+                // its own range (cases r11u732repro t04_alias_vec_tp and
+                // t22_alias_vec_tp_two, one copy per instance), where ours
+                // shared pass 620's bare clone without a parent.
+                else if (its->UhdmType() == UHDM::uhdmlogic_typespec && !its->VpiParent() &&
+                         fixOn(732, "R11V732_TPVECCOPY_OFF")) {
+                    // ...instanced at the typedef's package (the elaborated
+                    // one, as golden's every cross-package link); a typedef
+                    // outside a package abstains.
+                    UHDM::instance* home732v = nullptr;
+                    if (auto* hs732v = ta9.getParentScope();
+                        hs732v && hs732v->asSymbol().kind == SymbolKind::Package) {
+                        const void* hk732v = &hs732v->asSymbol();
+                        if (auto it = pkgTopMap.find(hk732v); it != pkgTopMap.end())
+                            home732v = (UHDM::instance*)it->second;
+                        else if (auto it2 = pkgDefMap.find(hk732v); it2 != pkgDefMap.end())
+                            home732v = (UHDM::instance*)it2->second;
+                    }
+                    if (auto* vc732 = vecCopyAtTp732v(s, (UHDM::logic_typespec*)its, tp, home732v)) {
+                        lawTrace(732, "§ tpAliasVecCopyAtTp732v", joinPath(prefix, tps.name));
+                        its = vc732;
+                    }
+                }
+            }
         }
         else {
             // § elabTpDefaultDefNamed163 — the same naming for the
@@ -56955,6 +57395,25 @@ void UhdmExporter::drainShareDefParamTs() {
         if (d726 && s726 && s726->Actual_typespec())
             d726->Actual_typespec((UHDM::typespec*)s726->Actual_typespec());
     relayRt726().clear();
+    // § aliasDimParamTsListing732 — the parameter's reference and its kept
+    // operation's reference bind the alias's definition listing.
+    for (auto& r732 : aliasDimTs732()) {
+        auto* l732 = defLocalAggTd721(defMap, *(const TypeAliasType*)r732.alias);
+        if (!l732 || !r732.rt)
+            continue;
+        r732.rt->Actual_typespec(l732);
+        if (r732.pa && r732.pa->Rhs() && r732.pa->Rhs()->UhdmType() == UHDM::uhdmoperation)
+            if (auto* ort732 = ((UHDM::operation*)r732.pa->Rhs())->Typespec())
+                ort732->Actual_typespec(l732);
+        lawTrace(732, "§ aliasDimParamTsListing732", "bind " + std::string(l732->VpiName()));
+    }
+    aliasDimTs732().clear();
+    // § portParamKeptPatCopy732 — a connection's copy takes its source's
+    // final target (bound late, by the loop above among others).
+    for (auto& [d732, s732] : portCopyRt732())
+        if (d732 && s732 && s732->Actual_typespec())
+            d732->Actual_typespec((UHDM::typespec*)s732->Actual_typespec());
+    portCopyRt732().clear();
 }
 
 // Deferred DEF-view aggregate-typedef param ts: bind the SHARED named typedef

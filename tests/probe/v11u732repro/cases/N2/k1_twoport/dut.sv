@@ -1,0 +1,12 @@
+package ps;
+  typedef struct packed { int unsigned N; int unsigned M; } cfg_t;
+  typedef struct packed { logic [7:0] a; } s_t;
+endpackage
+module m #(parameter ps::cfg_t Cfg = '{N: 4, M: 2}, parameter type T = logic)
+  (input T [Cfg.N-1:0] a_i, input T [Cfg.N-1:0][Cfg.M-1:0] i_i, output logic [63:0] o);
+  assign o = 64'(a_i) ^ 64'(i_i);
+endmodule
+module dut (input logic [63:0] x, output logic [63:0] o);
+  typedef ps::s_t sa_t;
+  m #(.T(sa_t)) u0 (.a_i(x[31:0]), .i_i(x), .o(o));
+endmodule

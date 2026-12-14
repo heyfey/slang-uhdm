@@ -2757,8 +2757,8 @@ struct_3d_packed_array,default,CMP_EQUAL,,,equal
 struct_3d_packed_array,testflags,CMP_EQUAL,,,equal
 struct_access,default,CMP_EQUAL,,,equal
 struct_access,testflags,CMP_EQUAL,,,equal
-struct_alias_array_pattern,default,CMP_NOTEQUAL,decompile:,,
-struct_alias_array_pattern,testflags,CMP_NOTEQUAL,decompile:,,
+struct_alias_array_pattern,default,CMP_EQUAL,,,equal
+struct_alias_array_pattern,testflags,CMP_EQUAL,,,equal
 struct_array,default,CMP_EQUAL,,,equal
 struct_array,testflags,CMP_EQUAL,,,equal
 struct_array_2d_elem_member_field,default,CMP_EQUAL,,,equal

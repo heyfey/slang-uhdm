@@ -45729,6 +45729,21 @@ UHDM::packed_array_var* UhdmExporter::emitVectorTypedefArrayVar(
                     lawTrace(196, "tpArrBoundAtLeftOperand196",
                              std::string(rawText(lop196->sourceRange())));
                 }
+                // § tpArrBoundScopedHead732 (r11u732,
+                // R11U732_TPSCOPEDHEAD_OFF; grid tools/probe/r11u732repro/
+                // cases/b, CLAUSES) — a SCOPED left operand, a package
+                // parameter `pkg::N` or a member select of a parameter
+                // `Cfg.N` (slang parses both as one ScopedName), is located
+                // at the whole name in golden, as the rule above locates
+                // any left operand (golden b07 `pkg::N-1` at `pkg::N`, b06
+                // `Cfg.N-1` at `Cfg.N`), where the base kept the first
+                // token; a plain name is unchanged (b05 `N-1`).
+                if (lop196 && lop196->kind == syntax::SyntaxKind::ScopedName &&
+                    lawOn(732, "R11U732_TPSCOPEDHEAD_OFF")) {
+                    setLoc(c, lop196->sourceRange());
+                    lawTrace(732, "§ tpArrBoundScopedHead732",
+                             std::string(rawText(lop196->sourceRange())));
+                }
             }
             return c;
         };
@@ -46067,6 +46082,21 @@ UHDM::packed_array_var* UhdmExporter::emitTypeParamArrayVar(
                     lawOn(196, "R11U196_TPARRBOUND_OFF")) {
                     setLoc(c, lop196->sourceRange());
                     lawTrace(196, "tpArrBoundAtLeftOperand196",
+                             std::string(rawText(lop196->sourceRange())));
+                }
+                // § tpArrBoundScopedHead732 (r11u732,
+                // R11U732_TPSCOPEDHEAD_OFF; grid tools/probe/r11u732repro/
+                // cases/b, CLAUSES) — a SCOPED left operand, a package
+                // parameter `pkg::N` or a member select of a parameter
+                // `Cfg.N` (slang parses both as one ScopedName), is located
+                // at the whole name in golden, as the rule above locates
+                // any left operand (golden b07 `pkg::N-1` at `pkg::N`, b06
+                // `Cfg.N-1` at `Cfg.N`), where the base kept the first
+                // token; a plain name is unchanged (b05 `N-1`).
+                if (lop196 && lop196->kind == syntax::SyntaxKind::ScopedName &&
+                    lawOn(732, "R11U732_TPSCOPEDHEAD_OFF")) {
+                    setLoc(c, lop196->sourceRange());
+                    lawTrace(732, "§ tpArrBoundScopedHead732",
                              std::string(rawText(lop196->sourceRange())));
                 }
             }
@@ -46451,6 +46481,54 @@ UHDM::packed_array_var* UhdmExporter::emitPackedStructArrayVar(const Symbol& sym
                         c->VpiSize(sz648);
                         setLoc(c, dimFoldSpan79(*bs648));
                         lawTrace(648, "§ pavBinBoundFold648", std::string(sym.name) + " " + digits);
+                    }
+                    // § dottedHeadBoundAtHead732 (r11u732,
+                    // R11U732_DOTHEAD_OFF; grid tools/probe/r11u732repro/
+                    // cases/b, CLAUSES) — a bound `P.m - <digits>` or
+                    // `P.m + <digits>` whose head is a member select of a
+                    // parameter folds, as `N - 1` does (the arm above), at
+                    // the HEAD's span (the first child of Surelog's
+                    // left-deep expression node), INT for the subtraction
+                    // (reduceExpr's vpiSubOp arm) and the encoding kept for
+                    // the addition: golden b11 (`Cfg.N-1`: INT:1 at
+                    // `Cfg.N`) / b12 (`N-1`, the arm above; the same span
+                    // rule), b10 (`Cfg.N+0`: UINT at `Cfg.N`); the base
+                    // wrote UINT over the whole bound text on the dotted
+                    // head.  The head's root must name a parameter.
+                    else if (lawOn(732, "R11U732_DOTHEAD_OFF")) {
+                        std::string raw732(rawText(*loc));
+                        size_t op732 = raw732.find_first_of("+-");
+                        bool ok732 = op732 != std::string::npos && op732 > 0 &&
+                                     op732 + 1 < raw732.size() &&
+                                     (isalpha((unsigned char)raw732[0]) || raw732[0] == '_');
+                        size_t dot732 = std::string::npos;
+                        for (size_t q = 0; ok732 && q < op732; q++) {
+                            char ch = raw732[q];
+                            if (ch == '.') {
+                                if (q == 0 || q + 1 >= op732 || raw732[q - 1] == '.')
+                                    ok732 = false;
+                                else if (dot732 == std::string::npos)
+                                    dot732 = q;
+                            }
+                            else if (!(isalnum((unsigned char)ch) || ch == '_'))
+                                ok732 = false;
+                        }
+                        for (size_t q = op732 + 1; ok732 && q < raw732.size(); q++)
+                            if (!isdigit((unsigned char)raw732[q]))
+                                ok732 = false;
+                        if (ok732 && dot732 != std::string::npos && sym.getParentScope()) {
+                            const Symbol* root732 = Lookup::unqualified(
+                                *sym.getParentScope(), raw732.substr(0, dot732));
+                            if (root732 && root732->kind == SymbolKind::Parameter) {
+                                c->VpiEndColumnNo(c->VpiColumnNo() + (int32_t)op732);
+                                if (raw732[op732] == '-') {
+                                    c->VpiValue("INT:" + digits);
+                                    c->VpiConstType(vpiIntConst);
+                                }
+                                lawTrace(732, "§ dottedHeadBoundAtHead732",
+                                         std::string(sym.name) + " " + raw732);
+                            }
+                        }
                     }
                 }
             }

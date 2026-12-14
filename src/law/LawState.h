@@ -3249,4 +3249,29 @@ inline const void*& pkgElabTaggedStruct730v() {
     return v;
 }
 
+// ---- pass 732 ----
+// § aliasDimParamTsListing732 (ParamEmit.cpp records at the parameter's
+// typespec reference, both views; the end of drainShareDefParamTs binds):
+// the parameter's reference, its param_assign (whose kept operation's
+// reference binds too, null when none), the element alias (a
+// TypeAliasType) whose definition listing is the target.
+struct AliasDimTs732 {
+    UHDM::ref_typespec* rt = nullptr;
+    UHDM::param_assign* pa = nullptr;
+    const void* alias = nullptr;
+};
+inline std::vector<AliasDimTs732>& aliasDimTs732() {
+    static std::vector<AliasDimTs732> v;
+    return v;
+}
+// § portParamKeptPatCopy732 (ModuleEmit.cpp keptPatCopy732 records; the end
+// of drainShareDefParamTs re-binds, after aliasDimTs732): (copy, source)
+// typespec references of a connection's copy of a kept operation, the copy
+// taking the source's final target.
+inline std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>>&
+portCopyRt732() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const UHDM::ref_typespec*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
