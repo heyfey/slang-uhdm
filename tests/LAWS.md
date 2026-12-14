@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4676. Cases in the gate: 54533, tied to one law 53272, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3974;
+Laws with a commit on this branch: 3983;
 laws with cases in the gate: 3512.
 
 ## 1. Laws
@@ -17507,7 +17507,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): r11u595repro/cases/P/f01_int_ic/dut.sv? r11u595repro/cases/P/f01_int_vc/dut.sv? r11u595repro/cases/P/f02_logic_ic/dut.sv? r11u595repro/cases/P/f03_scoped_ic/dut.sv? r11u595repro/cases/P/f03_scoped_vc/dut.sv? r11u595repro/cases/P/f06_icscoped_in_vc/dut.sv? r11u595repro/cases/R/r02_virtual_ret/dut.sv? r11u595repro/cases/S/s04_unit_vc/dut.sv? v11u595repro/cases/I/c05_extends_impl_base_after/dut.sv? v11u595repro/cases/I/c10_mod_param_impl/dut.sv? v11u595repro/cases/L/a07_attr/dut.sv? v11u595repro/cases/L/a11_scoped_only/dut.sv? v11u595repro/cases/M/b05_typedef_param/dut.sv? v11u595repro/cases/M/b06_classret/dut.sv? v11u595repro/cases/Q/j04_iface_one_spec/dut.sv? v11u595repro/cases/Q/j09_iface_param_member/dut.sv? v11u595repro/cases/R/e04_ret_typedef_of_typedef/dut.sv? v11u595repro/cases/S/h03_pkg_full_scope/dut.sv? v11u595repro/cases/S/h04_pkg_tdtd/dut.sv? v11u595repro/cases/S/h05_pkg_var_cast/dut.sv? v11u595repro/cases/S/h06_pkg_param_ic/dut.sv? v11u595repro/cases/S/k02_tdtd/dut.sv? v11u595repro/cases/S/k03_tdtd_inclass/dut.sv? v11u595repro/cases/S/k04_enum/dut.sv? v11u595repro/cases/S/k06_tdtd_logic/dut.sv? v11u595repro/cases/S/k08_typeref/dut.sv? v11u595repro/cases/T/m02_param_iface_in_mod_noimpl/dut.sv? v11u595repro/cases/T/m05_attr_virtual/dut.sv? v11u595repro/cases/T/m06_scoped_only_virtual/dut.sv? v11u595repro/cases/T/m07_classret_virtual/dut.sv? v11u595repro/cases/T/m08_typedef_param_virtual/dut.sv? v11u595repro/cases/T/m10_ret_tdtd_virtual/dut.sv? v11u595repro/cases/T/m12_iface_one_spec_nomember/dut.sv? v11u595repro/cases/T/m15_c05_no_implements/dut.sv? v11u595repro/cases/T/m16_mod_param_member/dut.sv? v11u595repro/cases/T/m17_iface_plain_class_W/dut.sv? v11u595repro/cases/T/m18_iface_param_member_noover/dut.sv? v11u595repro/cases/U/u01_tdtd_iface/dut.sv? v11u595repro/cases/U/u02_tdtd_virtual/dut.sv? v11u595repro/cases/U/u03_enum_iface/dut.sv? v11u595repro/cases/U/u04_enum_virtual/dut.sv? v11u595repro/cases/landing/i01_three_implements/dut.sv? v11u595repro/cases/landing/i02_extends_and_implements/dut.sv? v11u595repro/cases/landing/i03_base_implements_only/dut.sv? v11u595repro/cases/landing/i04_virtual_partial/dut.sv? v11u595repro/cases/landing/i05_param_iface_class/dut.sv? v11u595repro/cases/landing/i06_iface_extends_chain/dut.sv? v11u595repro/cases/landing/i07_diamond/dut.sv? v11u595repro/cases/landing/i08_unit_scope/dut.sv? v11u595repro/cases/landing/i09_module_scope/dut.sv? v11u595repro/cases/landing/i10_two_packages_scoped/dut.sv? v11u595repro/cases/landing/i11_two_packages_import/dut.sv? v11u595repro/cases/landing/i12_handle_and_call/dut.sv? v11u595repro/cases/landing/i13_iface_typedef_param/dut.sv? v11u595repro/cases/landing/i14_methods_forms/dut.sv? v11u595repro/cases/landing/i15_never_referenced/dut.sv? v11u595repro/cases/landing/i16_end_labels/dut.sv? v11u595repro/cases/landing/i17_forward_typedef/dut.sv? v11u595repro/cases/landing/i18_nested_in_class/dut.sv? v11u595repro/cases/landing/i19_extends_three_bases/dut.sv? v11u595repro/cases/landing/i20_param_class_implements/dut.sv? v11u595repro/cases/landing/i21_program_and_interface_home/dut.sv? v11u595repro/cases/landing/i22_iface_class_var_types/dut.sv? v11u595repro/cases/landing/i23_scoped_typedef_reads/dut.sv? v11u595repro/cases/landing/i24_class_in_interface_body/dut.sv?
 
 ### `ifaceBoundLeafArrayHome720v`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: - (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11V720_ELEMALIAS_OFF R11V720_LEAFARRAY_OFF R11V720_LEAFDECLLAST_OFF R11V720_LEAFGEN_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -17515,7 +17515,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): v11u720repro/grid/A/a01_upper_own/dut.sv? v11u720repro/grid/A/a02_upper_ctl/dut.sv? v11u720repro/grid/A/a03_genfor_three/dut.sv? v11u720repro/grid/A/a04_shadow_name/dut.sv? v11u720repro/grid/A/a05_body_two_imports/dut.sv? v11u720repro/grid/B/b02_alias_of_struct/dut.sv? v11u720repro/grid/B/b03_packed_and_unpacked/dut.sv? v11u720repro/grid/B/b05_multiline_dim/dut.sv? v11u720repro/grid/B/b06_net_array/dut.sv? v11u720repro/grid/B/b08_genfor_inst/dut.sv? v11u720repro/grid/B/b09_two_dims_one_line/dut.sv? v11u720repro/grid/C/c03_replication/dut.sv? v11u720repro/grid/C/c05_partsel_in_pattern/dut.sv? v11u720repro/grid/D/d01_genfor_three/dut.sv? v11u720repro/grid/D/d02_pkg_struct_two_inst/dut.sv? v11u720repro/grid/D/d04_alias_elem/dut.sv? v11u720repro/grid/E/e01_pkg_param_override/dut.sv? v11u720repro/grid/E/e02_positional_override/dut.sv? v11u720repro/grid/E/e03_modport_reverse/dut.sv? v11u720repro/grid/E/e04_genfor_override/dut.sv? v11u720repro/grid/E/e05_inst_array/dut.sv? v11u720repro/grid/E/e06_struct_array_first/dut.sv? v11u720repro/grid/E/e07_two_modports/dut.sv? v11u720repro/grid/E/e08_plain_override_ctl/dut.sv? v11u720repro/grid/F/f01_pkg_param_override/dut.sv? v11u720repro/grid/F/f02_positional_override/dut.sv? v11u720repro/grid/F/f04_genfor_override/dut.sv? v11u720repro/grid/F/f05_inst_array/dut.sv? v11u720repro/grid/M/m03_two_inst_alias/dut.sv? v11u720repro/grid/N/n02_inst_array_one/dut.sv? v11u720repro/grid/N/n03_gen_if_both/dut.sv? v11u720repro/grid/N/n05_genfor_one/dut.sv? v11u720repro/grid/N/n06_home_only_gen_if/dut.sv? v11u720repro/landing/t01/dut.sv? v11u720repro/landing/t02/dut.sv? v11u720repro/landing/t03/dut.sv? v11u720repro/landing/t04/dut.sv?
 
 ### `ifaceBoundLeafDeclLast720v`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: - (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11V720_LEAFARRAY_OFF R11V720_LEAFDECLLAST_OFF R11V720_LEAFGEN_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(2)
@@ -17523,7 +17523,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): v11u720repro/grid/A/a01_upper_own/dut.sv? v11u720repro/grid/A/a02_upper_ctl/dut.sv? v11u720repro/grid/A/a03_genfor_three/dut.sv? v11u720repro/grid/A/a04_shadow_name/dut.sv? v11u720repro/grid/A/a05_body_two_imports/dut.sv? v11u720repro/grid/B/b02_alias_of_struct/dut.sv? v11u720repro/grid/B/b03_packed_and_unpacked/dut.sv? v11u720repro/grid/B/b05_multiline_dim/dut.sv? v11u720repro/grid/B/b06_net_array/dut.sv? v11u720repro/grid/B/b08_genfor_inst/dut.sv? v11u720repro/grid/B/b09_two_dims_one_line/dut.sv? v11u720repro/grid/C/c03_replication/dut.sv? v11u720repro/grid/C/c05_partsel_in_pattern/dut.sv? v11u720repro/grid/D/d01_genfor_three/dut.sv? v11u720repro/grid/D/d02_pkg_struct_two_inst/dut.sv? v11u720repro/grid/D/d04_alias_elem/dut.sv? v11u720repro/grid/E/e01_pkg_param_override/dut.sv? v11u720repro/grid/E/e02_positional_override/dut.sv? v11u720repro/grid/E/e03_modport_reverse/dut.sv? v11u720repro/grid/E/e04_genfor_override/dut.sv? v11u720repro/grid/E/e05_inst_array/dut.sv? v11u720repro/grid/E/e06_struct_array_first/dut.sv? v11u720repro/grid/E/e07_two_modports/dut.sv? v11u720repro/grid/E/e08_plain_override_ctl/dut.sv? v11u720repro/grid/F/f01_pkg_param_override/dut.sv? v11u720repro/grid/F/f02_positional_override/dut.sv? v11u720repro/grid/F/f04_genfor_override/dut.sv? v11u720repro/grid/F/f05_inst_array/dut.sv? v11u720repro/grid/M/m03_two_inst_alias/dut.sv? v11u720repro/grid/N/n02_inst_array_one/dut.sv? v11u720repro/grid/N/n03_gen_if_both/dut.sv? v11u720repro/grid/N/n05_genfor_one/dut.sv? v11u720repro/grid/N/n06_home_only_gen_if/dut.sv? v11u720repro/landing/t01/dut.sv? v11u720repro/landing/t02/dut.sv? v11u720repro/landing/t03/dut.sv? v11u720repro/landing/t04/dut.sv?
 
 ### `ifaceBoundLeafGenAbstain720v`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: - (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11V720_ELEMALIAS_OFF R11V720_LEAFARRAY_OFF R11V720_LEAFDECLLAST_OFF R11V720_LEAFGEN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -17539,7 +17539,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): r11u689repro/cases/GC/c04_arr_genfor_arr/dut.sv r11u689repro/cases/GC/c10_top_genfor3/dut.sv r11u689repro/cases/GC/c12_genfor_init/dut.sv r11u689repro/cases/GC/c18_genif_param/dut.sv r11u689repro/cases/GC/c19_genfor_expr/dut.sv r11u689repro/cases/GC/c20_genfor_step/dut.sv r11u689repro/cases/GC/c21_two_conds/dut.sv r11u689repro/cases/GC/c22_cond_and_ca/dut.sv r11u689repro/cases/GC/c23c_init_read/dut.sv r11u689repro/cases/GC/c27_three_inst_ov/dut.sv v11u689repro/cases/V/f11_in_genif/dut.sv? v11u689repro/cases/V/f16_member_minus_left/dut.sv? v11u689repro/cases/V/f21_pluseq2_three_ov_rg/dut.sv? v11u689repro/cases/V/f22_zero_ov_rg/dut.sv? v11u689repro/cases/V/f26_zero_init_param/dut.sv? v11u689repro/cases/V/f27_shl/dut.sv? v11u689repro/cases/V/i07_gt_param/dut.sv? v11u689repro/cases/V/i08_gt_localparam/dut.sv? v11u689repro/cases/V/i09_gt_sized/dut.sv? v11u689repro/cases/V/i10_gt_unsized_based/dut.sv? v11u689repro/cases/V/i11_gt_hex/dut.sv? v11u689repro/cases/V/i12_gt_bin4/dut.sv? v11u689repro/cases/V/i13_caseeq/dut.sv? v11u689repro/cases/V/i19_neg/dut.sv? v11u689repro/cases/V/i20_lit_expr/dut.sv? v11u689repro/cases/V/i23_caseneq/dut.sv? v11u689repro/cases/V/i30_case_two_inst/dut.sv? v11u689repro/cases/V/i31_bitand/dut.sv? v11u689repro/cases/V/i32_wildeq/dut.sv? v11u689repro/cases/V/m01_module_genfor/dut.sv? v11u689repro/cases/V/m02_module_genif/dut.sv? v11u689repro/landing/x01_instances_and_overrides/dut.sv? v11u689repro/landing/x02_module_and_program_homes/dut.sv? v11u689repro/landing/x03_member_and_bound_kinds/dut.sv? v11u689repro/landing/x04_condition_forms/dut.sv? v11u689repro/landing/x05_loop_forms/dut.sv? v11u689repro/landing/x06_other_reads_beside_the_condition/dut.sv?
 
 ### `ifaceBoundLeafSharedLast720`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: r11u720repro (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11U720_OFF R11V720_LEAFDECLLAST_OFF R11V720_OFF
 - source: src/ModuleEmit.cpp(3) src/TypeEmit.cpp(3)
@@ -18561,7 +18561,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): v11u466repro/cases/VD/vd02/dut.sv v11u466repro/cases/VD/vd08/dut.sv
 
 ### `ifcDefCaPatternRebind720`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: r11u720repro (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -18569,7 +18569,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): r11u720repro/residue/row2/u01/dut.sv? r11u720repro/residue/row2/u02/dut.sv? r11u720repro/residue/row2/u05/dut.sv? r11u720repro/residue/row2/u06/dut.sv? r11u720repro/residue/s05_generic_view/dut.sv? r11u720repro/residue/s06_inline_override/dut.sv? r11u720repro/residue/s07_no_override/dut.sv? v11u720repro/grid/A/a01_upper_own/dut.sv? v11u720repro/grid/A/a02_upper_ctl/dut.sv? v11u720repro/grid/A/a03_genfor_three/dut.sv? v11u720repro/grid/A/a04_shadow_name/dut.sv? v11u720repro/grid/A/a05_body_two_imports/dut.sv? v11u720repro/grid/B/b02_alias_of_struct/dut.sv? v11u720repro/grid/B/b03_packed_and_unpacked/dut.sv? v11u720repro/grid/B/b05_multiline_dim/dut.sv? v11u720repro/grid/B/b06_net_array/dut.sv? v11u720repro/grid/B/b08_genfor_inst/dut.sv? v11u720repro/grid/B/b09_two_dims_one_line/dut.sv? v11u720repro/grid/C/c03_replication/dut.sv? v11u720repro/grid/C/c05_partsel_in_pattern/dut.sv? v11u720repro/grid/D/d01_genfor_three/dut.sv? v11u720repro/grid/D/d02_pkg_struct_two_inst/dut.sv? v11u720repro/grid/D/d04_alias_elem/dut.sv? v11u720repro/grid/E/e01_pkg_param_override/dut.sv? v11u720repro/grid/E/e02_positional_override/dut.sv? v11u720repro/grid/E/e03_modport_reverse/dut.sv? v11u720repro/grid/E/e04_genfor_override/dut.sv? v11u720repro/grid/E/e05_inst_array/dut.sv? v11u720repro/grid/E/e06_struct_array_first/dut.sv? v11u720repro/grid/E/e07_two_modports/dut.sv? v11u720repro/grid/E/e08_plain_override_ctl/dut.sv? v11u720repro/grid/F/f01_pkg_param_override/dut.sv? v11u720repro/grid/F/f02_positional_override/dut.sv? v11u720repro/grid/F/f04_genfor_override/dut.sv? v11u720repro/grid/F/f05_inst_array/dut.sv? v11u720repro/grid/M/m03_two_inst_alias/dut.sv? v11u720repro/grid/N/n02_inst_array_one/dut.sv? v11u720repro/grid/N/n03_gen_if_both/dut.sv? v11u720repro/grid/N/n05_genfor_one/dut.sv? v11u720repro/grid/N/n06_home_only_gen_if/dut.sv? v11u720repro/landing/t01/dut.sv? v11u720repro/landing/t02/dut.sv? v11u720repro/landing/t03/dut.sv? v11u720repro/landing/t04/dut.sv?
 
 ### `ifcElabStructElemSecondInst720`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: r11u720repro (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11U720_OFF R11V720_LEAFDECLLAST_OFF R11V720_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -18577,7 +18577,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): r11u720repro/residue/row2/u01/dut.sv? r11u720repro/residue/row2/u02/dut.sv? r11u720repro/residue/row2/u05/dut.sv? r11u720repro/residue/row2/u06/dut.sv? r11u720repro/residue/s05_generic_view/dut.sv? r11u720repro/residue/s06_inline_override/dut.sv? r11u720repro/residue/s07_no_override/dut.sv? v11u720repro/grid/A/a01_upper_own/dut.sv? v11u720repro/grid/A/a02_upper_ctl/dut.sv? v11u720repro/grid/A/a03_genfor_three/dut.sv? v11u720repro/grid/A/a04_shadow_name/dut.sv? v11u720repro/grid/A/a05_body_two_imports/dut.sv? v11u720repro/grid/B/b02_alias_of_struct/dut.sv? v11u720repro/grid/B/b03_packed_and_unpacked/dut.sv? v11u720repro/grid/B/b05_multiline_dim/dut.sv? v11u720repro/grid/B/b06_net_array/dut.sv? v11u720repro/grid/B/b08_genfor_inst/dut.sv? v11u720repro/grid/B/b09_two_dims_one_line/dut.sv? v11u720repro/grid/C/c03_replication/dut.sv? v11u720repro/grid/C/c05_partsel_in_pattern/dut.sv? v11u720repro/grid/D/d01_genfor_three/dut.sv? v11u720repro/grid/D/d02_pkg_struct_two_inst/dut.sv? v11u720repro/grid/D/d04_alias_elem/dut.sv? v11u720repro/grid/E/e01_pkg_param_override/dut.sv? v11u720repro/grid/E/e02_positional_override/dut.sv? v11u720repro/grid/E/e03_modport_reverse/dut.sv? v11u720repro/grid/E/e04_genfor_override/dut.sv? v11u720repro/grid/E/e05_inst_array/dut.sv? v11u720repro/grid/E/e06_struct_array_first/dut.sv? v11u720repro/grid/E/e07_two_modports/dut.sv? v11u720repro/grid/E/e08_plain_override_ctl/dut.sv? v11u720repro/grid/F/f01_pkg_param_override/dut.sv? v11u720repro/grid/F/f02_positional_override/dut.sv? v11u720repro/grid/F/f04_genfor_override/dut.sv? v11u720repro/grid/F/f05_inst_array/dut.sv? v11u720repro/grid/M/m03_two_inst_alias/dut.sv? v11u720repro/grid/N/n02_inst_array_one/dut.sv? v11u720repro/grid/N/n03_gen_if_both/dut.sv? v11u720repro/grid/N/n05_genfor_one/dut.sv? v11u720repro/grid/N/n06_home_only_gen_if/dut.sv? v11u720repro/landing/t01/dut.sv? v11u720repro/landing/t02/dut.sv? v11u720repro/landing/t03/dut.sv? v11u720repro/landing/t04/dut.sv?
 
 ### `ifcElemAliasInnermost720v`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: - (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11V720_ELEMALIAS_OFF R11V720_LEAFARRAY_OFF R11V720_LEAFGEN_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -18612,7 +18612,7 @@ laws with cases in the gate: 3512.
 - cases in the evidence (tools/probe/): r11u418repro/cases/IF/if03/dut.sv r11u418repro/cases/IF/if04/a.sv r11u418repro/cases/IF/if04/b.sv r11u418repro/cases/IF/if06/dut.sv v11u418repro/cases/VI/vi02/dut.sv v11u418repro/cases/VI/vi04/dut.sv v11u418repro/cases/VI/vi05/dut.sv v11u418repro/cases/VI/vi06/dut.sv
 
 ### `ifcOwnImpTdNameMerge720`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: r11u720repro (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -18664,7 +18664,7 @@ laws with cases in the gate: 3512.
 - also mentioned by: r11u426repro v11u426repro
 
 ### `ifcStructArrTdEndMove720`
-- commits: none on this branch
+- commits: d81fe9303
 - pass: r11u720repro (verified by v11u720repro)
 - switches: R11U720_BOUNDLEAFSHARE_OFF R11U720_IFCELEMSITE_OFF R11U720_IFCPATREBIND_OFF R11U720_IFCTDEND_OFF R11U720_IFCTDMERGE_OFF R11U720_OFF R11V720_OFF
 - source: src/ModuleEmit.cpp(2)
