@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4685. Cases in the gate: 54663, tied to one law 53402, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 3983;
+Laws with a commit on this branch: 3992;
 laws with cases in the gate: 3520.
 
 ## 1. Laws
@@ -6853,7 +6853,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): r11u248repro/cases/W/w06_thisrecv/dut.sv v11u248repro/cases/B/b01_ws_recv/dut.sv v11u248repro/cases/B/b02_sum_cast/dut.sv v11u248repro/cases/B/b09_recv_select/dut.sv v11u248repro/cases/B/b11_super_recv/dut.sv v11u248repro/cases/B/b12_param_class/dut.sv v11u248repro/cases/B/b13_static_fn/dut.sv v11u248repro/cases/K/k01_kitchen/dut.sv
 
 ### `clsAggTfArgLastWriter719`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: r11u719repro (verified by v11u719repro)
 - switches: R11U719_CLSAGGARG_OFF R11U719_SCOPEDVECPORTTS_OFF R11U719_SCOPEDVECPORT_OFF R11U719_UNITALIASTD_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -32279,7 +32279,7 @@ laws with cases in the gate: 3520.
 - also mentioned by: r10buvm9repro r10uvm139repro r10uvm142repro r10uvm158repro r10uvm170repro r10uvm183repro r10v170repro
 
 ### `scopedVecLeafRanged719v`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: - (verified by v11u719repro)
 - switches: R11V719_NTNT_OFF R11V719_VECLEAF_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -32287,7 +32287,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): v11u719repro/cases/K/k07/dut.sv? v11u719repro/cases/K/k11/dut.sv? v11u719repro/cases/K/k19/dut.sv? v11u719repro/cases/K/k20/dut.sv? v11u719repro/cases/K/k22/dut.sv? v11u719repro/cases/P/p03/dut.sv? v11u719repro/cases/P/p05/dut.sv v11u719repro/cases/P/p06/dut.sv? v11u719repro/cases/P/p09/dut.sv? v11u719repro/cases/P/p11/dut.sv? v11u719repro/cases/P/p21/dut.sv? v11u719repro/cases/P/p23/dut.sv? v11u719repro/cases/P/p24/dut.sv? v11u719repro/cases/P/q03b/dut.sv? v11u719repro/cases/P/q03c/dut.sv? v11u719repro/cases/P/q05b/dut.sv? v11u719repro/cases/P/q06b/dut.sv? v11u719repro/cases/U/u05/dut.sv? v11u719repro/cases/U/u05b/dut.sv? v11u719repro/cases/U/u30/dut.sv? v11u719repro/cases/U/u35/dut.sv? v11u719repro/cases/U/u36/dut.sv? v11u719repro/cases/U/u37/dut.sv? v11u719repro/landing/u01/dut.sv? v11u719repro/landing/u02/dut.sv? v11u719repro/landing/u03/dut.sv?
 
 ### `scopedVecTdPortPaVar719`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: r11u719repro (verified by v11u719repro)
 - switches: R11U719_CLSAGGARG_OFF R11U719_SCOPEDVECPORTTS_OFF R11U719_SCOPEDVECPORT_OFF R11U719_UNITALIASTD_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -32295,7 +32295,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): r11u719repro/cases/B/b14/dut.sv? r11u719repro/cases/B/c01/dut.sv? r11u719repro/cases/B/c03/dut.sv? r11u719repro/cases/B/c04/dut.sv? r11u719repro/cases/B/c06/dut.sv? r11u719repro/cases/D/d04/dut.sv? r11u719repro/cases/D/d13/dut.sv? r11u719repro/cases/D/d14/dut.sv? r11u719repro/cases/D/d17/dut.sv? r11u719repro/cases/D/d20/dut.sv? r11u719repro/cases/D/d21/dut.sv? r11u719repro/cases/D/d22/dut.sv? r11u719repro/cases/D/d24/dut.sv? r11u719repro/cases/E/e11/dut.sv? r11u719repro/cases/E/e13/dut.sv? r11u719repro/cases/E/e15/dut.sv? r11u719repro/cases/E/e16/dut.sv? r11u719repro/cases/E/e17/dut.sv? r11u719repro/cases/E/e18/dut.sv? r11u719repro/cases/E/e19/dut.sv? r11u719repro/cases/F/f01/dut.sv? r11u719repro/cases/F/f02/dut.sv? r11u719repro/cases/F/f03/dut.sv? r11u719repro/cases/F/f04/dut.sv? r11u719repro/cases/F/f05/dut.sv? v11u719repro/cases/K/k07/dut.sv? v11u719repro/cases/K/k11/dut.sv? v11u719repro/cases/K/k19/dut.sv? v11u719repro/cases/K/k20/dut.sv? v11u719repro/cases/K/k22/dut.sv? v11u719repro/cases/P/p03/dut.sv? v11u719repro/cases/P/p05/dut.sv v11u719repro/cases/P/p06/dut.sv? v11u719repro/cases/P/p09/dut.sv? v11u719repro/cases/P/p11/dut.sv? v11u719repro/cases/P/p21/dut.sv? v11u719repro/cases/P/p23/dut.sv? v11u719repro/cases/P/p24/dut.sv? v11u719repro/cases/P/q03b/dut.sv? v11u719repro/cases/P/q03c/dut.sv? v11u719repro/cases/P/q05b/dut.sv? v11u719repro/cases/P/q06b/dut.sv? v11u719repro/cases/U/u05/dut.sv? v11u719repro/cases/U/u05b/dut.sv? v11u719repro/cases/U/u30/dut.sv? v11u719repro/cases/U/u35/dut.sv? v11u719repro/cases/U/u36/dut.sv? v11u719repro/cases/U/u37/dut.sv? v11u719repro/landing/u01/dut.sv? v11u719repro/landing/u02/dut.sv? v11u719repro/landing/u03/dut.sv?
 
 ### `scopedVecTdPortTsShared719`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: r11u719repro (verified by v11u719repro)
 - switches: R11U719_CLSAGGARG_OFF R11U719_SCOPEDVECPORTTS_OFF R11U719_SCOPEDVECPORT_OFF
 - source: src/TypeEmit.cpp(3)
@@ -37693,7 +37693,7 @@ laws with cases in the gate: 3520.
 - also mentioned by: r11u162verify r11u299repro r11u548repro
 
 ### `unitAliasNestedMemberName719v`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: - (verified by v11u719repro)
 - switches: R11V719_NESTREN_OFF R11V719_NTARRAY_OFF R11V719_NTNT_OFF R11V719_NTPORT_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -37701,7 +37701,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): v11u719repro/cases/K/k07/dut.sv? v11u719repro/cases/K/k11/dut.sv? v11u719repro/cases/K/k19/dut.sv? v11u719repro/cases/K/k20/dut.sv? v11u719repro/cases/K/k22/dut.sv? v11u719repro/cases/P/p03/dut.sv? v11u719repro/cases/P/p06/dut.sv? v11u719repro/cases/P/p09/dut.sv? v11u719repro/cases/P/p11/dut.sv? v11u719repro/cases/P/p21/dut.sv? v11u719repro/cases/P/p23/dut.sv? v11u719repro/cases/P/p24/dut.sv? v11u719repro/cases/P/q03b/dut.sv? v11u719repro/cases/P/q03c/dut.sv? v11u719repro/cases/P/q05b/dut.sv? v11u719repro/cases/P/q06b/dut.sv? v11u719repro/cases/U/u05/dut.sv? v11u719repro/cases/U/u05b/dut.sv? v11u719repro/cases/U/u30/dut.sv? v11u719repro/cases/U/u35/dut.sv? v11u719repro/cases/U/u36/dut.sv? v11u719repro/cases/U/u37/dut.sv? v11u719repro/landing/u01/dut.sv? v11u719repro/landing/u02/dut.sv? v11u719repro/landing/u03/dut.sv?
 
 ### `unitAliasTdAtBaseClone719`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: r11u719repro (verified by v11u719repro)
 - switches: R11U719_CLSAGGARG_OFF R11U719_SCOPEDVECPORT_OFF R11U719_UNITALIASTD_OFF
 - source: src/ModuleEmit.cpp(5) src/UhdmExporter.cpp(6)
@@ -38337,7 +38337,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): r11u713repro/cases/F/f03/dut.sv? r11u713repro/cases/F/f04/dut.sv? r11u713repro/cases/F/f05/dut.sv? r11u713repro/cases/F/f06/dut.sv? r11u713repro/cases/F/f07/dut.sv? r11u713repro/cases/F/f09/dut.sv? r11u713repro/cases/H/h02/dut.sv r11u713repro/cases/H/h03/dut.sv r11u713repro/cases/H/h05/dut.sv r11u713repro/cases/N/n03/dut.sv r11u713repro/cases/N/n04/dut.sv r11u713repro/cases/N/n05/dut.sv r11u713repro/cases/N/n10/dut.sv r11u713repro/cases/U/c11/dut.sv r11u713repro/cases/U/c20/dut.sv r11u713repro/cases/U/c23/dut.sv r11u713repro/cases/U/c24/dut.sv r11u713repro/cases/U/c30/dut.sv r11u713repro/cases/U/c31/dut.sv r11u713repro/cases/U/c33/dut.sv? r11u713repro/cases/U/c43/dut.sv r11u713repro/cases/U/c47/dut.sv r11u713repro/cases/U/c48/dut.sv v11u713repro/cases/M/w02/dut.sv? v11u713repro/cases/M/w03/dut.sv? v11u713repro/cases/M/w04/dut.sv? v11u713repro/cases/N/n02/dut.sv? v11u713repro/cases/N/n05/dut.sv? v11u713repro/cases/N/n06/dut.sv? v11u713repro/cases/N/n08/dut.sv? v11u713repro/cases/N/n11/dut.sv? v11u713repro/cases/N/n12/dut.sv? v11u713repro/cases/N/n13/dut.sv? v11u713repro/cases/N/n14/dut.sv? v11u713repro/cases/N/n15/dut.sv? v11u713repro/cases/N/n16/dut.sv? v11u713repro/cases/N/n17/dut.sv? v11u713repro/cases/N/n18/dut.sv? v11u713repro/cases/N/n19/dut.sv? v11u713repro/cases/N/n20/dut.sv? v11u713repro/cases/N/n21/dut.sv? v11u713repro/cases/N/n22/dut.sv? v11u713repro/cases/N/n23/dut.sv? v11u713repro/cases/N/n24/dut.sv? v11u713repro/cases/N/n26/dut.sv? v11u713repro/cases/N/n29/dut.sv? v11u713repro/cases/N/n30/dut.sv? v11u713repro/cases/N/n32/dut.sv? v11u713repro/cases/N/n35/dut.sv? v11u713repro/cases/N/n36/dut.sv? v11u713repro/cases/V/v04/dut.sv? v11u713repro/cases/V/v06/dut.sv? v11u713repro/cases/V/v08/dut.sv? v11u713repro/cases/V/v10/dut.sv? v11u713repro/cases/V/v11/dut.sv? v11u713repro/cases/V/v12/dut.sv? v11u713repro/cases/V/v15/dut.sv? v11u713repro/cases/V/v17/dut.sv? v11u713repro/cases/V/v18/dut.sv? v11u713repro/cases/V/v23/dut.sv? v11u713repro/cases/V/v25/dut.sv? v11u713repro/cases/V/v27/dut.sv? v11u713repro/cases/V/v28/dut.sv? v11u713repro/cases/V/v30/dut.sv? v11u713repro/cases/W/a00/dut.sv? v11u713repro/cases/W/a01/dut.sv? v11u713repro/cases/W/a03/dut.sv? v11u713repro/cases/W/a04/dut.sv? v11u713repro/cases/W/a05/dut.sv? v11u713repro/cases/W/a06/dut.sv? v11u713repro/cases/W/a07/dut.sv? v11u713repro/cases/W/b04/dut.sv? v11u713repro/cases/W/b05/dut.sv? v11u713repro/cases/W/b07/dut.sv? v11u713repro/cases/W/b08/dut.sv? v11u713repro/cases/W/b09/dut.sv? v11u713repro/cases/W/b10/dut.sv? v11u713repro/cases/W/b11/dut.sv? v11u713repro/landing/w01_name_order_vs_instance_order/dut.sv? v11u713repro/landing/w02_ports_struct_member_function/dut.sv? v11u713repro/landing/w03_multidim_generate_interface/dut.sv? v11u713repro/landing/w04_three_typedefs_chain_package/dut.sv?
 
 ### `unitNettypeArrayAbstain719v`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: - (verified by v11u719repro)
 - switches: R11V719_NESTREN_OFF R11V719_NTARRAY_OFF R11V719_NTNT_OFF R11V719_NTPORT_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -38345,7 +38345,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): v11u719repro/cases/K/k07/dut.sv? v11u719repro/cases/K/k11/dut.sv? v11u719repro/cases/K/k19/dut.sv? v11u719repro/cases/K/k20/dut.sv? v11u719repro/cases/K/k22/dut.sv? v11u719repro/cases/P/p03/dut.sv? v11u719repro/cases/P/p06/dut.sv? v11u719repro/cases/P/p09/dut.sv? v11u719repro/cases/P/p11/dut.sv? v11u719repro/cases/P/p21/dut.sv? v11u719repro/cases/P/p23/dut.sv? v11u719repro/cases/P/p24/dut.sv? v11u719repro/cases/P/q03b/dut.sv? v11u719repro/cases/P/q03c/dut.sv? v11u719repro/cases/P/q05b/dut.sv? v11u719repro/cases/P/q06b/dut.sv? v11u719repro/cases/U/u05/dut.sv? v11u719repro/cases/U/u05b/dut.sv? v11u719repro/cases/U/u30/dut.sv? v11u719repro/cases/U/u35/dut.sv? v11u719repro/cases/U/u36/dut.sv? v11u719repro/cases/U/u37/dut.sv? v11u719repro/landing/u01/dut.sv? v11u719repro/landing/u02/dut.sv? v11u719repro/landing/u03/dut.sv?
 
 ### `unitNettypeOfNettype719v`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: - (verified by v11u719repro)
 - switches: R11V719_NESTREN_OFF R11V719_NTARRAY_OFF R11V719_NTNT_OFF R11V719_NTPORT_OFF R11V719_VECLEAF_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -38353,7 +38353,7 @@ laws with cases in the gate: 3520.
 - cases in the evidence (tools/probe/): v11u719repro/cases/K/k07/dut.sv? v11u719repro/cases/K/k11/dut.sv? v11u719repro/cases/K/k19/dut.sv? v11u719repro/cases/K/k20/dut.sv? v11u719repro/cases/K/k22/dut.sv? v11u719repro/cases/P/p03/dut.sv? v11u719repro/cases/P/p06/dut.sv? v11u719repro/cases/P/p09/dut.sv? v11u719repro/cases/P/p11/dut.sv? v11u719repro/cases/P/p21/dut.sv? v11u719repro/cases/P/p23/dut.sv? v11u719repro/cases/P/p24/dut.sv? v11u719repro/cases/P/q03b/dut.sv? v11u719repro/cases/P/q03c/dut.sv? v11u719repro/cases/P/q05b/dut.sv? v11u719repro/cases/P/q06b/dut.sv? v11u719repro/cases/U/u05/dut.sv? v11u719repro/cases/U/u05b/dut.sv? v11u719repro/cases/U/u30/dut.sv? v11u719repro/cases/U/u35/dut.sv? v11u719repro/cases/U/u36/dut.sv? v11u719repro/cases/U/u37/dut.sv? v11u719repro/landing/u01/dut.sv? v11u719repro/landing/u02/dut.sv? v11u719repro/landing/u03/dut.sv?
 
 ### `unitNettypePortTd719v`
-- commits: none on this branch
+- commits: da6d20fff
 - pass: - (verified by v11u719repro)
 - switches: R11V719_NESTREN_OFF R11V719_NTARRAY_OFF R11V719_NTNT_OFF R11V719_NTPORT_OFF
 - source: src/ModuleEmit.cpp(6)
