@@ -888,7 +888,7 @@ lcov,IDENTICAL,OK,OK,166,166,,
 led_blink_counter,IDENTICAL,OK,OK,116,116,,
 load_and_derive,IDENTICAL,OK,OK,8,8,,
 local_nested_struct_field,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-local_param_shadows_import,EQUIVALENT,OK,OK,7,7,nohier il synth,✅ Formal equivalence check PASSED for <work>/local_param_shadows_import/equiv/local_param_shadows_import
+local_param_shadows_import,IDENTICAL,OK,OK,7,7,,
 local_typedef_definition_pass,IDENTICAL,OK,OK,41,41,,
 local_var_in_always,IDENTICAL,OK,OK,34,34,,
 LocalParamInNestedForLoops,IDENTICAL,NO_GATES,NO_GATES,0,0,,

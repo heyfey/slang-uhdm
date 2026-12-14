@@ -71,6 +71,16 @@ static void impCopyTagTsAtRef694(UHDM::any* e, int depth = 0) {
             lawTrace(694, "§ impCopyTagTsAtRef694", std::string(ts->VpiName()));
         }
     }
+    // § impCopyNestedPatAtTag725 (r11u725, R11U725_IMPCOPYNEST_OFF) — the
+    // same clone_tree parents a key's nested pattern operation at the key's
+    // tagged_pattern (the package's own listing keeps it at the outer
+    // operation).
+    if (auto* pt725 = (UHDM::any*)tp->Pattern();
+        pt725 && pt725->UhdmType() == UHDM::uhdmoperation && pt725->VpiParent() != tp &&
+        lawOn(725, "R11U725_IMPCOPYNEST_OFF")) {
+        pt725->VpiParent(tp);
+        lawTrace(725, "§ impCopyNestedPatAtTag725", "nested");
+    }
     impCopyTagTsAtRef694((UHDM::any*)tp->Pattern(), depth + 1);
 }
 // § unpStructPatCloneChain721 (r11u721, R11U721_UNPSTRUCTCHAIN_OFF) — the
@@ -17418,6 +17428,98 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         up->VpiFullName(joinPath(prefix, ps.name));
         up->VpiParent(m);
         setLoc(up, SourceRange(ps.location, ps.location + ps.name.size()));
+        // § tpValueTsIsDefault725: a value parameter declared with the bare
+        // name of a type parameter of its own module (record; the drain in
+        // UhdmExporter.cpp binds it).
+        if (!isImported && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            ps.getParentScope() &&
+            ps.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody)
+            if (const syntax::DataTypeSyntax* ts725 =
+                    ps.getDeclaredType()->getTypeSyntax();
+                ts725 && ts725->kind == syntax::SyntaxKind::NamedType)
+                    if (const syntax::NameSyntax* nm725 =
+                            ts725->as<syntax::NamedTypeSyntax>().name;
+                        nm725->kind == syntax::SyntaxKind::IdentifierName) {
+                        auto id725 = nm725->as<syntax::IdentifierNameSyntax>()
+                                         .identifier.valueText();
+                        auto* f725 = ps.getParentScope()->find(id725);
+                        // § tpRenamedAbstains725v (v11u725, R11V725_TPRENAMED_OFF)
+                        // — a subroutine formal of the module typed by the
+                        // type parameter re-spans golden's shared default at
+                        // the formal's `T` token, and a typedef of it renames
+                        // the default by the typedef's name (golden
+                        // tools/probe/v11u725repro cases TC v6_formal_T,
+                        // v9_task_formal_T, v10_typedef_T against v0_none):
+                        // the law abstains on such a module (residues).
+                        bool ren725 = false;
+                        if (f725 && f725->kind == SymbolKind::TypeParameter &&
+                            fixOn(725, "R11V725_TPRENAMED_OFF")) {
+                            auto namesT725 = [&](const syntax::DataTypeSyntax* d) {
+                                if (!d || d->kind != syntax::SyntaxKind::NamedType)
+                                    return false;
+                                const syntax::NameSyntax* n =
+                                    d->as<syntax::NamedTypeSyntax>().name;
+                                return n && n->kind == syntax::SyntaxKind::IdentifierName &&
+                                       n->as<syntax::IdentifierNameSyntax>()
+                                               .identifier.valueText() == id725;
+                            };
+                            for (auto& mem725 : ps.getParentScope()->members()) {
+                                if (mem725.kind == SymbolKind::Subroutine) {
+                                    for (auto* a725 :
+                                         mem725.as<SubroutineSymbol>().getArguments())
+                                        if (a725 && a725->getDeclaredType() &&
+                                            namesT725(a725->getDeclaredType()->getTypeSyntax()))
+                                            ren725 = true;
+                                }
+                                else if (mem725.kind == SymbolKind::TypeAlias &&
+                                         namesT725(mem725.as<TypeAliasType>()
+                                                       .targetType.getTypeSyntax()))
+                                    ren725 = true;
+                            }
+                            if (ren725)
+                                lawTrace(725, "§ tpRenamedAbstains725v",
+                                         "abstain " + std::string(ps.name));
+                        }
+                        if (f725 && f725->kind == SymbolKind::TypeParameter && !ren725 &&
+                            lawOn(725, "R11U725_TPVALDEFAULT_OFF"))
+                        {
+                            // § caWholeLhsNullsDefault725v: a net of the body
+                            // typed by T with a declaration assignment (golden
+                            // TC v3_wire_T: the default loses its parent)
+                            bool ni725 = false;
+                            if (fixOn(725, "R11V725_CALHSNULL_OFF"))
+                                for (auto& mem725 : ps.getParentScope()->members())
+                                    if (mem725.kind == SymbolKind::Net) {
+                                        auto& ns725 = mem725.as<NetSymbol>();
+                                        const syntax::DataTypeSyntax* d725 =
+                                            ns725.getDeclaredType()
+                                                ? ns725.getDeclaredType()->getTypeSyntax()
+                                                : nullptr;
+                                        if (ns725.getInitializer() && d725 &&
+                                            d725->kind == syntax::SyntaxKind::NamedType) {
+                                            const syntax::NameSyntax* n725 =
+                                                d725->as<syntax::NamedTypeSyntax>().name;
+                                            if (n725 &&
+                                                n725->kind == syntax::SyntaxKind::IdentifierName &&
+                                                n725->as<syntax::IdentifierNameSyntax>()
+                                                        .identifier.valueText() == id725)
+                                                ni725 = true;
+                                        }
+                                    }
+                            tpValParam725().push_back(
+                                {up, m, std::string(id725), !topView, ni725,
+                                 topView &&
+                                     f725->as<TypeParameterSymbol>().isOverridden() &&
+                                     ps.isOverridden(),
+                                 topView && ps.isOverridden() && ps.getInitializer() &&
+                                     (slang_uhdm::stripImplicitConv(*ps.getInitializer()).kind ==
+                                          ExpressionKind::StructuredAssignmentPattern ||
+                                      slang_uhdm::stripImplicitConv(*ps.getInitializer()).kind ==
+                                          ExpressionKind::SimpleAssignmentPattern ||
+                                      slang_uhdm::stripImplicitConv(*ps.getInitializer()).kind ==
+                                          ExpressionKind::ReplicatedAssignmentPattern)});
+                        }
+                    }
         if (isImported) {
             // Re-exported materialized params carry the IMMEDIATELY-imported
             // package name (ImpOcc9::src), not their deeper home scope.
@@ -41105,6 +41207,9 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         if (its)
             rt->Actual_typespec(its);
         tp->Typespec(rt);
+        // § tpValueTsIsDefault725: the definition view's default typespec.
+        if (!topView && its && m && lawOn(725, "R11U725_TPVALDEFAULT_OFF"))
+            tpDefTs725().push_back({m, std::string(tps.name), its});
         // Remember the elab-view resolved typespec so the port variable typed
         // by this type param can SHARE it (Surelog uses one object).
         if (topView && its) {
@@ -41729,6 +41834,29 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             passigns->end());
             lawTrace(547, "§ ownParamPhantomElabPa547",
                      "abstain " + prefix + " " + std::string(up547->VpiName()));
+        }
+        // § phantomTakesPkgArrClone725 (r11u725, R11U725_PHPKGARR_OFF) — the
+        // phantom of a shadowed import whose own parameter's value is a
+        // package parameter read `p::NAME` that law pkgArrParamRefValue538
+        // replaces by the package's pattern holds the same pattern: golden
+        // (tools/probe/r11u725repro/cases/P) lists the phantom with a copy
+        // of the own param_assign's Rhs as elaboration leaves it
+        // (NetlistElaboration.cpp:271-283 clones the complex value), the
+        // op75 at the reference's prefix typed by the own parameter's
+        // typespec, where ours kept the copy of the reference the own
+        // param_assign held before the design-final clone.  The phantom
+        // takes its own record of the same source.
+        if (ok547 && !kept643 && own547 && orhs &&
+            orhs->UhdmType() == UHDM::uhdmref_obj && lawOn(725, "R11U725_PHPKGARR_OFF")) {
+            for (size_t i725 = 0, n725 = uarPkgRef538().size(); i725 < n725; i725++)
+                if (uarPkgRef538()[i725].pa == own547) {
+                    UarPkgRef538 r725 = uarPkgRef538()[i725];
+                    r725.pa = ph547;
+                    uarPkgRef538().push_back(r725);
+                    lawTrace(725, "§ phantomTakesPkgArrClone725",
+                             prefix + " " + std::string(up547->VpiName()));
+                    break;
+                }
         }
         }
     }

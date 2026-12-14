@@ -50,12 +50,12 @@ Compatibility matrix below.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 973 | 629 | 607 | 96.5% |
-| uhdm2rtlil | 1699 | 1591 | 1562 | 98.2% |
+| Surelog suite | 973 | 629 | 608 | 96.7% |
+| uhdm2rtlil | 1699 | 1591 | 1563 | 98.2% |
 | sv-tests | 2346 | 1959 | 1791 | 91.4% |
 | uhdm2rtlil downstream synthesis | 1699 | 1595 | 1587 | 99.5% |
-| probe cases, `uhdm-cmp` | 55269 | 55269 | 54657 | 98.9% |
-| probe cases, strict | 55269 | 55269 | 52448 | 94.9% |
+| probe cases, `uhdm-cmp` | 55429 | 55429 | 54817 | 98.9% |
+| probe cases, strict | 55429 | 55429 | 52609 | 94.9% |
 
 Counts of the default mode, measured at the commit that recorded the
 baselines of this pin set. The strict comparator compares the object every

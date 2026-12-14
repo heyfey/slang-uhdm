@@ -973,8 +973,8 @@ LintForkRealEdge,default,SLANG_REJECT,third_party/Surelog/tests/LintForkRealEdge
 LintForkRealEdge,testflags,SLANG_REJECT,third_party/Surelog/tests/LintForkRealEdge/dut.sv:15:17: error: expression type 'real' is not integral,,
 LocalParam,default,CMP_EQUAL,,,equal
 LocalParam,testflags,CMP_EQUAL,,,equal
-LocalParamShadowsImport,default,CMP_NOTEQUAL,decompile:,,
-LocalParamShadowsImport,testflags,CMP_NOTEQUAL,decompile:,,
+LocalParamShadowsImport,default,CMP_EQUAL,,,equal
+LocalParamShadowsImport,testflags,CMP_EQUAL,,,equal
 LocalScopeAssign,default,SLANG_REJECT,third_party/Surelog/tests/LocalScopeAssign/dut.sv:7:37: error: use of undeclared identifier 'v2',,
 LocalScopeAssign,testflags,SLANG_REJECT,third_party/Surelog/tests/LocalScopeAssign/dut.sv:7:37: error: use of undeclared identifier 'v2',,
 LocalScopeHierPath,default,CMP_EQUAL,,,equal
@@ -1567,8 +1567,8 @@ StructParamFuncBodyFieldCompare,default,CMP_EQUAL,,,equal
 StructParamFuncBodyFieldCompare,testflags,CMP_EQUAL,,,equal
 StructParamMemberCast,default,CMP_EQUAL,,,equal
 StructParamMemberCast,testflags,CMP_EQUAL,,,equal
-StructParamPatternChildOverride,default,CMP_NOTEQUAL,decompile:,,
-StructParamPatternChildOverride,testflags,CMP_NOTEQUAL,decompile:,,
+StructParamPatternChildOverride,default,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
+StructParamPatternChildOverride,testflags,STRICT_NOTEQUAL,differ:fullname(5),,differ:fullname(5)
 StructParamPatternInitCast,default,CMP_EQUAL,,,equal
 StructParamPatternInitCast,testflags,CMP_EQUAL,,,equal
 StructPatternCompare,default,CMP_NOTEQUAL,decompile:,,

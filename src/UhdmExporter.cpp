@@ -250,6 +250,8 @@ bool v11u171Law(const char* sw) {
 }
 void castRhsCloneDrain176(UHDM::Serializer& s); // § castRhsClonePerInst176 (ModuleEmit.cpp)
 void structParamCaDrain279(UHDM::Serializer& s); // § structParamCaReadsPaValue279 (ModuleEmit.cpp)
+void caElemMemberDrain725(UHDM::Serializer& s); // § caElemMemberFoldsLeaf725 (ModuleEmit.cpp)
+void tpValueTsDrain725(UHDM::Serializer& s); // § tpValueTsIsDefault725 (ModuleEmit.cpp)
 void retLitShareDrain273(UHDM::Serializer& s); // § fnRetLitRhsSharesDefConst273 (ModuleEmit.cpp)
 void paramValShareDrain273(UHDM::design* d); // § paramValRhsSharesParamConst273 (ModuleEmit.cpp)
 void drainIfaceBoundLeafTs624(UHDM::design* d); // § ifaceBoundLeafTs624 (ModuleEmit.cpp)
@@ -33437,6 +33439,27 @@ UHDM::design* UhdmExporter::exportDesign() {
                     rt->Actual_typespec((UHDM::typespec*)pts538);
                     n->Typespec(rt);
                 }
+            // § relayOvArrTsOwnCopy725 (r11u725, R11U725_RELAYOVTSCOPY_OFF) —
+            // the relayed override's value (`.X(X)` passing the parent's
+            // unpacked-array parameter) is typed by its OWN copy of the
+            // parent's array typespec, parented at its reference (Surelog
+            // clones the typespec per reference), so a name in its dimension
+            // binds in the child instance under -elabuhdm.
+            if (r538.kind == 2 && n->Typespec() && n->Typespec()->Actual_typespec() &&
+                n->Typespec()->Actual_typespec()->UhdmType() == UHDM::uhdmarray_typespec &&
+                lawOn(725, "R11U725_RELAYOVTSCOPY_OFF")) {
+                UHDM::ElaboratorContext ctx725(&s, false, true);
+                const UHDM::typespec* src725 = n->Typespec()->Actual_typespec();
+                if (auto* c725 = (UHDM::typespec*)UHDM::clone_tree(src725, &ctx725)) {
+                    c725->VpiParent(n->Typespec());
+                    if (c725->UhdmType() == UHDM::uhdmarray_typespec)
+                        relayOvArrCopy725().emplace_back(
+                            (UHDM::array_typespec*)c725,
+                            (const UHDM::array_typespec*)src725);
+                    n->Typespec()->Actual_typespec(c725);
+                    lawTrace(725, "§ relayOvArrTsOwnCopy725", r538.name);
+                }
+            }
             if (r538.kind == 0)
                 n->Typespec(nullptr);
             else if (r538.kind == 1 || r538.kind == 3) {
@@ -33480,6 +33503,10 @@ UHDM::design* UhdmExporter::exportDesign() {
     }
     uarPkgRef538().clear();
     elabUarPa538().clear();
+    // § caElemMemberFoldsLeaf725 — after the clones above (law at the drain).
+    caElemMemberDrain725(s);
+    // § tpValueTsIsDefault725 — after the fold above.
+    tpValueTsDrain725(s);
     // § aliasTdMembTsInstAtAlias484 (r11u484, R11U484_ALIASMEMBINST_OFF;
     // cases tools/probe/r11u484repro/cases/RV) -- a package typedef whose
     // written base is another typedef (`typedef op_t op2_t;`) is Surelog's

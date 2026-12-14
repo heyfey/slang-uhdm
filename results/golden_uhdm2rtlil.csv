@@ -1777,8 +1777,8 @@ load_and_derive,default,CMP_EQUAL,,,equal
 load_and_derive,testflags,CMP_EQUAL,,,equal
 local_nested_struct_field,default,CMP_EQUAL,,,equal
 local_nested_struct_field,testflags,CMP_EQUAL,,,equal
-local_param_shadows_import,default,CMP_NOTEQUAL,decompile:,,
-local_param_shadows_import,testflags,CMP_NOTEQUAL,decompile:,,
+local_param_shadows_import,default,CMP_EQUAL,,,equal
+local_param_shadows_import,testflags,CMP_EQUAL,,,equal
 local_typedef_definition_pass,default,CMP_EQUAL,,,equal
 local_typedef_definition_pass,testflags,CMP_EQUAL,,,equal
 local_var_in_always,default,CMP_EQUAL,,,equal

@@ -1,0 +1,13 @@
+# Clause table of the verifier of pass 725 (fix-one-test, section 5): the verifier's fixes of
+# § tpValueTsIsDefault725 and § caElemMemberFoldsLeaf725 (the implementer's lines stay in
+# tools/probe/r11u725repro/CLAUSES, one pair partner replaced there: b06 against a04).
+caWholeLhsNullsDefault725v | B | a continuous assignment whose whole left side names a net, variable or port of the module typed by T: the default loses its parent (golden writes it parentless, the definition's other users keep binding it) | tests/probe/v11u725repro/cases/TC/v1_net_T | tests/probe/v11u725repro/cases/TC/v0_none
+caWholeLhsNullsDefault725v | B | a net typed by T with a declaration assignment (`wire T w = i;`) is the same writer | tools/probe/v11u725repro/residue/TC/v3_wire_T | tests/probe/v11u725repro/cases/TC/v0_none
+caWholeLhsNullsDefault725v | B | a part-select or concatenation on the left side does not: the default keeps its parent | tools/probe/v11u725repro/residue/TE/v13_psel_lhs | tests/probe/v11u725repro/cases/TC/v1_net_T
+instValueOwnCopy725v | B | in an instance view an assignment-pattern value binds its own copy of the default parented at its reference; a constant value keeps the definition's default | tools/probe/v11u725repro/residue/TF/o1_pat | tests/probe/v11u725repro/cases/TF/o2_const
+leafFitsLhs725v | B | a folded leaf whose digits need more bits than the left side is not folded (golden writes the digits with the left side's size, against LRM 11.6.1) | tools/probe/v11u725repro/residue/FA/hexA5_w4 | tests/probe/v11u725repro/cases/FA/hex8_w4
+leafFitsLhs725v | A | a one-bit left side under any based leaf wider than one bit abstains | tools/probe/v11u725repro/residue/FA/hex8_w1 | tools/probe/v11u725repro/residue/FA/ubin_w1
+tpRenamedAbstains725v | A | a subroutine formal typed by T (golden moves the default's span to the formal) abstains in the module | tools/probe/v11u725repro/residue/TC/v6_formal_T | tools/probe/v11u725repro/residue/TA/t07_func_formal
+tpRenamedAbstains725v | A | a typedef of T (golden renames the default to the typedef's name) abstains in the module | tools/probe/v11u725repro/residue/TC/v10_typedef_T
+ovrInstOpKeepsOverride725v | B | an instance that overrides T and the value parameter keeps the override on the value's pattern; with T overridden alone the pattern of the default takes the default's copy | tools/probe/v11u725repro/residue/OV/ov10_ovr_both_ref | tools/probe/v11u725repro/residue/OV/ov11_ovr_t_only_ref
+ovrValueDefaultSpanAbstains725v | A | a value parameter overridden by an assignment pattern whose value this exporter writes as a constant at the default's span abstains (golden writes the override's pattern) | tools/probe/v11u725repro/residue/OV/ov6_val_only_pat

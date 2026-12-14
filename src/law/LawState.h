@@ -3035,6 +3035,68 @@ inline std::set<const void*>& scopedVecPortTs719() {
     static std::set<const void*> s;
     return s;
 }
+// § caElemMemberFoldsLeaf725: an elaborated module cont_assign `o = X[i].m`
+// that shares the definition's cell, recorded for the design-final drain
+// (after law pkgArrParamRefValue538's clones): the slot, the shared cell, the
+// instance, the parameter's name, the element index, the member's name and
+// field index, and the Lhs width.
+struct CaElemMember725 {
+    UHDM::VectorOfcont_assign* cas = nullptr;
+    size_t idx = 0;
+    UHDM::cont_assign* def = nullptr;
+    UHDM::instance* m = nullptr;
+    std::string name;
+    uint64_t elem = 0;
+    std::string member;
+    uint32_t field = 0;
+    uint32_t nfields = 0;
+    int32_t lhsWidth = 0;
+    std::string tpName;  // the element is typed by this type parameter
+};
+inline std::vector<CaElemMember725>& caElemMember725() {
+    static std::vector<CaElemMember725> v;
+    return v;
+}
+// § tpValueTsIsDefault725: the definition view's type parameters (scope,
+// name, the default's typespec) and every value parameter declared with the
+// bare name of a type parameter of its own scope (the parameter, its scope,
+// the type parameter's name, whether the view is the definition's).
+struct TpDefTs725 {
+    UHDM::scope* m = nullptr;
+    std::string name;
+    UHDM::typespec* ts = nullptr;
+};
+inline std::vector<TpDefTs725>& tpDefTs725() {
+    static std::vector<TpDefTs725> v;
+    return v;
+}
+struct TpValParam725 {
+    UHDM::parameter* p = nullptr;
+    UHDM::scope* m = nullptr;
+    std::string tp;
+    bool defView = false;
+    // § caWholeLhsNullsDefault725v: the body declares a net typed by the
+    // type parameter with a declaration assignment (`wire T w = i;`)
+    bool netInit = false;
+    // § ovrInstOpKeepsOverride725v: an instance view that overrides T and
+    // the value parameter both
+    bool tOvr = false;
+    // § ovrValueDefaultSpanAbstains725v: an instance view that overrides the
+    // value parameter by an assignment pattern
+    bool vOvr = false;
+};
+inline std::vector<TpValParam725>& tpValParam725() {
+    static std::vector<TpValParam725> v;
+    return v;
+}
+// § relayOvArrTsOwnCopy725: (the relayed override's own array copy, the
+// parent's array it copies); the copy's element follows the parent's element
+// after § tpValueTsIsDefault725's drain.
+inline std::vector<std::pair<UHDM::array_typespec*, const UHDM::array_typespec*>>&
+relayOvArrCopy725() {
+    static std::vector<std::pair<UHDM::array_typespec*, const UHDM::array_typespec*>> v;
+    return v;
+}
 
 // ---- pass 722 ----
 // § genProcAssertParamRef722 (StmtEmit.cpp, the immediate assertion arms,

@@ -3427,6 +3427,547 @@ void structParamCaDrain279(UHDM::Serializer& s) {
     }
     spCa279.clear();
 }
+// § caElemMemberFoldsLeaf725 (r11u725, R11U725_ELEMMEMBER_OFF) — AN
+// ELABORATED MODULE CONTINUOUS ASSIGNMENT WHOSE WHOLE RIGHT SIDE IS THE
+// MEMBER OF ONE ELEMENT OF AN UNPACKED-ARRAY STRUCT PARAMETER (`assign o =
+// X[i].m;`, X declared in the instance body with a `[N]` range, i
+// constant) TAKES A FRESH CONSTANT CLONED FROM THE LEAF OF THE INSTANCE'S
+// ELABORATED VALUE.  UhdmWriter::writeCont_assign's reduce branch
+// (third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2265-2290) reduces
+// the hier_path through the parameter's complex value (the pattern the
+// param_assign lists), clones the cell per instance and hands the reduced
+// constant to CompileHelper::adjustSize (CompileHelper.cpp:4518) with the
+// Lhs typespec.  Golden (tools/probe/r11u725repro/cases/D, E): the
+// elaborated module lists a fresh cont_assign (Lhs a copy, Rhs a fresh
+// constant per cell, also two cells reading the same member) whose
+// constant has the leaf's value, decompile, type and span (the package or
+// override literal), a typespec reference named by the instance with the
+// leaf's own typespec when it has one, else the member's declared
+// typespec; adjustSize's sizes: a decimal-based literal keeps its size, a
+// hex, octal or integer literal of at most 64 bits and an unsized or
+// UINT one take the Lhs width, a sized binary literal no wider than the
+// Lhs keeps its width; a sized hex over 64 bits keeps its own.  The
+// definition view keeps the hier_path.  Golden keeps the hier_path where
+// the read is an operand (d07), and where the member's value is a pattern
+// (h_r0).  Abstains (base bytes): a chain of two members (h_rx0, h_rx1:
+// golden folds through its evaluator), a binary literal wider than the Lhs
+// or with x/z digits, a UINT value that does not fit the Lhs, an index
+// outside the elaborated pattern, a `default:` key.
+void caElemMemberDrain725(UHDM::Serializer& s) {
+    for (auto& r : caElemMember725()) {
+        auto abst = [&](const char* why) {
+            lawTrace(725, "§ caElemMemberFoldsLeaf725",
+                     std::string("abstain ") + why + " " + r.name + "." + r.member);
+        };
+        if (r.idx >= r.cas->size() || (*r.cas)[r.idx] != r.def) {
+            abst("slot");
+            continue;
+        }
+        const UHDM::param_assign* pa = nullptr;
+        if (auto* pas = r.m->Param_assigns())
+            for (auto* x : *pas)
+                if (x && x->Lhs() && x->Lhs()->VpiName() == r.name && x->Rhs() &&
+                    x->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                    ((const UHDM::operation*)x->Rhs())->VpiOpType() ==
+                        vpiAssignmentPatternOp) {
+                    pa = x;
+                    break;
+                }
+        if (!pa) {
+            abst("nopattern");
+            continue;
+        }
+        auto* aop = (const UHDM::operation*)pa->Rhs();
+        if (!aop->Operands() || r.elem >= aop->Operands()->size()) {
+            abst("index");
+            continue;
+        }
+        const UHDM::any* el = aop->Operands()->at(r.elem);
+        if (!el || el->UhdmType() != UHDM::uhdmoperation ||
+            ((const UHDM::operation*)el)->VpiOpType() != vpiAssignmentPatternOp ||
+            !((const UHDM::operation*)el)->Operands()) {
+            abst("elem");
+            continue;
+        }
+        auto* eops = ((const UHDM::operation*)el)->Operands();
+        size_t ntag = 0;
+        const UHDM::any* leaf = nullptr;
+        bool bad = false;
+        for (auto* o : *eops) {
+            if (!o || o->UhdmType() != UHDM::uhdmtagged_pattern)
+                continue;
+            ntag++;
+            auto* tp = (const UHDM::tagged_pattern*)o;
+            auto* trt = tp->Typespec();
+            auto* tts = trt ? trt->Actual_typespec() : nullptr;
+            if (!tts || tts->UhdmType() != UHDM::uhdmstring_typespec) {
+                bad = true;
+                break;
+            }
+            if (tts->VpiName() == r.member)
+                leaf = tp->Pattern();
+        }
+        if (bad || (ntag && ntag != eops->size())) {
+            abst("keys");
+            continue;
+        }
+        if (!ntag) {
+            if (eops->size() != r.nfields || r.field >= eops->size()) {
+                abst("positional");
+                continue;
+            }
+            leaf = eops->at(r.field);
+        }
+        if (!leaf || leaf->UhdmType() != UHDM::uhdmconstant) {
+            abst("leaf");
+            continue;
+        }
+        auto* lc = (const UHDM::constant*)leaf;
+        // the member's declared typespec, through the parameter's own
+        const UHDM::typespec* mts = nullptr;
+        if (pa->Lhs()->UhdmType() == UHDM::uhdmparameter)
+            if (auto* prt = ((const UHDM::parameter*)pa->Lhs())->Typespec())
+                if (auto* at = prt->Actual_typespec();
+                    at && at->UhdmType() == UHDM::uhdmarray_typespec)
+                    if (auto* ert = ((const UHDM::array_typespec*)at)->Elem_typespec())
+                        if (auto* st = ert->Actual_typespec();
+                            st && st->UhdmType() == UHDM::uhdmstruct_typespec)
+                            if (auto* ms = ((const UHDM::struct_typespec*)st)->Members())
+                                for (auto* tm : *ms)
+                                    if (tm && tm->VpiName() == r.member && tm->Typespec())
+                                        mts = tm->Typespec()->Actual_typespec();
+        // ...or through the instance's own type parameter that types the element
+        if (!mts && !r.tpName.empty())
+            if (auto* ps = r.m->Parameters())
+                for (auto* pp : *ps)
+                    if (pp && pp->UhdmType() == UHDM::uhdmtype_parameter &&
+                        pp->VpiName() == r.tpName)
+                        if (auto* trt = ((const UHDM::type_parameter*)pp)->Typespec())
+                            if (auto* st = trt->Actual_typespec();
+                                st && st->UhdmType() == UHDM::uhdmstruct_typespec)
+                                if (auto* ms = ((const UHDM::struct_typespec*)st)->Members())
+                                    for (auto* tm : *ms)
+                                        if (tm && tm->VpiName() == r.member && tm->Typespec())
+                                            mts = tm->Typespec()->Actual_typespec();
+        const UHDM::typespec* ts = lc->Typespec() && lc->Typespec()->Actual_typespec()
+                                       ? lc->Typespec()->Actual_typespec()
+                                       : mts;
+        if (!ts) {
+            abst("typespec");
+            continue;
+        }
+        // adjustSize (CompileHelper.cpp:4518-4760) on the measured kinds
+        const int ct = lc->VpiConstType();
+        const int sz = lc->VpiSize();
+        const int lw = r.lhsWidth;
+        std::string_view v = lc->VpiValue();
+        int nsz = sz;
+        bool ok = lw > 0;
+        if (!ok || ct == vpiDecConst) {
+            // a decimal-based literal keeps its own size
+        }
+        else if (ct == vpiHexConst || ct == vpiOctConst) {
+            if (v.size() < 5 || v.find_first_of("xXzZ?", 4) != std::string_view::npos)
+                ok = false;
+            else if (sz <= 64)
+                nsz = lw;
+        }
+        else if (ct == vpiIntConst) {
+            nsz = lw;
+        }
+        else if (ct == vpiUIntConst) {
+            uint64_t uv = std::strtoull(std::string(v.substr(v.find(':') + 1)).c_str(),
+                                        nullptr, 10);
+            if (lw < 64 && (uv >> lw) != 0)
+                ok = false;
+            nsz = lw;
+        }
+        else if (ct == vpiBinaryConst) {
+            if (v.size() < 5 || v.find_first_of("xXzZ?", 4) != std::string_view::npos ||
+                (lc->Typespec() && lc->Typespec()->Actual_typespec()))
+                ok = false;
+            else if (sz == -1)
+                nsz = lw;
+            else if (sz > lw)
+                ok = false;
+        }
+        else
+            ok = false;
+        // § leafFitsLhs725v (v11u725, R11V725_LEAFFIT_OFF) — where the
+        // leaf's value needs more bits than the size the law gives it (a
+        // left side narrower than the value: golden writes the member's
+        // digits at the left side's width, `HEX:A5` with vpiSize 1, a
+        // constant that is not a value of its own width by the LRM 5.7.1),
+        // the law abstains (residue tools/probe/v11u725repro/residue/FA).
+        if (ok && nsz > 0 && fixOn(725, "R11V725_LEAFFIT_OFF")) {
+            std::string_view dg = v.substr(v.find(':') + 1);
+            int need = -1;
+            auto bl = [](uint64_t x) {
+                int b = 0;
+                while (x) {
+                    b++;
+                    x >>= 1;
+                }
+                return b;
+            };
+            if (ct == vpiHexConst || ct == vpiOctConst || ct == vpiBinaryConst) {
+                const int per = ct == vpiHexConst ? 4 : ct == vpiOctConst ? 3 : 1;
+                size_t k = dg.find_first_not_of('0');
+                if (k == std::string_view::npos)
+                    need = 0;
+                else {
+                    std::string d0(1, dg[k]);
+                    need = per * (int)(dg.size() - k - 1) +
+                           bl(std::strtoull(d0.c_str(), nullptr, 16));
+                }
+            }
+            else if ((ct == vpiIntConst || ct == vpiUIntConst) && !dg.empty() &&
+                     dg[0] != '-')
+                need = bl(std::strtoull(std::string(dg).c_str(), nullptr, 10));
+            if (need > nsz) {
+                lawTrace(725, "§ leafFitsLhs725v", "abstain " + r.name + "." + r.member);
+                ok = false;
+            }
+        }
+        if (!ok) {
+            abst("size");
+            continue;
+        }
+        auto* c = s.MakeConstant();
+        c->VpiValue(std::string(lc->VpiValue()));
+        c->VpiDecompile(std::string(lc->VpiDecompile()));
+        c->VpiSize(nsz);
+        c->VpiConstType(ct);
+        c->VpiFile(std::string(lc->VpiFile()));
+        c->VpiLineNo(lc->VpiLineNo());
+        c->VpiColumnNo(lc->VpiColumnNo());
+        c->VpiEndLineNo(lc->VpiEndLineNo());
+        c->VpiEndColumnNo(lc->VpiEndColumnNo());
+        auto* rt = s.MakeRef_typespec();
+        rt->VpiParent(c);
+        rt->VpiFullName(std::string(r.m->VpiFullName()));
+        rt->Actual_typespec((UHDM::typespec*)ts);
+        c->Typespec(rt);
+        UHDM::ElaboratorContext ctx(&s, false, true);
+        auto* ca = (UHDM::cont_assign*)UHDM::clone_tree(r.def, &ctx);
+        if (!ca) {
+            abst("clone");
+            continue;
+        }
+        ca->VpiParent(r.m);
+        ca->Rhs(c);
+        c->VpiParent(ca);
+        if (auto* l = ca->Lhs())
+            if (l->UhdmType() == UHDM::uhdmref_obj)
+                ((UHDM::ref_obj*)l)->VpiFullName("");
+        (*r.cas)[r.idx] = ca;
+        lawTrace(725, "§ caElemMemberFoldsLeaf725",
+                 std::string(r.m->VpiFullName()) + " " + r.name + "[" +
+                     std::to_string(r.elem) + "]." + r.member);
+    }
+    caElemMember725().clear();
+}
+// § tpValueTsIsDefault725 (r11u725, R11U725_TPVALDEFAULT_OFF) — a value
+// parameter declared with the bare name of a type parameter of its own module
+// (`parameter type T = logic [7:0], parameter T X = ...`) is typed, in the
+// definition and in every instance (overridden or not), by the typespec of
+// the type parameter's DEFAULT in the definition view: the very object the
+// definition's type_parameter binds, re-parented at the definition's value
+// parameter.  The constants of the parameter's own param_assign that were
+// typed by the parameter's former typespec follow it.  (-elabuhdm: the
+// elaborator clones it per instance at the instance's ref.)  Golden grid
+// tools/probe/r11u725repro (cases TQ).
+void tpValueTsDrain725(UHDM::Serializer& s) {
+    std::map<std::pair<std::string, std::string>, UHDM::typespec*> def;
+    for (auto& r : tpDefTs725())
+        if (r.m && r.ts)
+            def[{std::string(r.m->VpiDefName()), r.name}] = r.ts;
+    auto sameAt = [](const UHDM::typespec* a, const UHDM::typespec* b) {
+        return a && b && a->UhdmType() == b->UhdmType() &&
+               a->VpiLineNo() == b->VpiLineNo() &&
+               a->VpiColumnNo() == b->VpiColumnNo() &&
+               a->VpiEndLineNo() == b->VpiEndLineNo() &&
+               a->VpiEndColumnNo() == b->VpiEndColumnNo();
+    };
+    std::set<const UHDM::typespec*> moved;  // defaults this drain re-parented
+    for (auto& r : tpValParam725()) {
+        std::string who = std::string(r.p->VpiFullName());
+        auto it = def.find({std::string(r.m->VpiDefName()), r.tp});
+        auto* rt = r.p->Typespec();
+        if (it == def.end() || !rt || !rt->Actual_typespec()) {
+            lawTrace(725, "§ tpValueTsIsDefault725", "abstain unbound " + who);
+            continue;
+        }
+        UHDM::typespec* D = it->second;
+        // an anonymous struct or union default is law
+        // tpAnonStructLastParamUser167's ground (its last user holds it; probe
+        // r11u167repro rs, v11u714repro X): abstain
+        if ((D->UhdmType() == UHDM::uhdmstruct_typespec ||
+             D->UhdmType() == UHDM::uhdmunion_typespec) &&
+            D->VpiName().empty()) {
+            lawTrace(725, "§ tpValueTsIsDefault725", "abstain anonymous " + who);
+            continue;
+        }
+        // a default whose range reads a parameter (`logic [WIDTH-1:0]`):
+        // golden renames the reference in each copy by the value parameter's
+        // path and keeps a range-less copy beside it (residue
+        // tq_i03_range_reads_param): abstain
+        std::function<bool(const UHDM::any*, int)> readsRef =
+            [&](const UHDM::any* x, int dep) -> bool {
+            if (!x || dep > 16)
+                return false;
+            switch (x->UhdmType()) {
+            case UHDM::uhdmref_obj:
+                return true;
+            case UHDM::uhdmoperation:
+                if (auto* os = ((const UHDM::operation*)x)->Operands())
+                    for (auto* o : *os)
+                        if (readsRef(o, dep + 1))
+                            return true;
+                return false;
+            case UHDM::uhdmrange:
+                return readsRef(((const UHDM::range*)x)->Left_expr(), dep + 1) ||
+                       readsRef(((const UHDM::range*)x)->Right_expr(), dep + 1);
+            case UHDM::uhdmlogic_typespec:
+            case UHDM::uhdmbit_typespec:
+            case UHDM::uhdmarray_typespec: {
+                UHDM::VectorOfrange* rs = nullptr;
+                if (x->UhdmType() == UHDM::uhdmlogic_typespec)
+                    rs = ((const UHDM::logic_typespec*)x)->Ranges();
+                else if (x->UhdmType() == UHDM::uhdmbit_typespec)
+                    rs = ((const UHDM::bit_typespec*)x)->Ranges();
+                else
+                    rs = ((const UHDM::array_typespec*)x)->Ranges();
+                if (rs)
+                    for (auto* r0 : *rs)
+                        if (readsRef(r0, dep + 1))
+                            return true;
+                return false;
+            }
+            case UHDM::uhdmstruct_typespec:
+                if (auto* ms = ((const UHDM::struct_typespec*)x)->Members())
+                    for (auto* mb : *ms)
+                        if (mb && mb->Typespec() &&
+                            readsRef(mb->Typespec()->Actual_typespec(), dep + 1))
+                            return true;
+                return false;
+            default:
+                return false;
+            }
+        };
+        if (readsRef(D, 0)) {
+            lawTrace(725, "§ tpValueTsIsDefault725", "abstain range reads " + who);
+            continue;
+        }
+        const UHDM::typespec* O = rt->Actual_typespec();
+        // a per-instance copy of D, parented at the reference that binds it
+        auto copyAt = [&](UHDM::ref_typespec* at) -> UHDM::typespec* {
+            if (r.defView)
+                return D;
+            UHDM::ElaboratorContext ctx(&s, false, true);
+            auto* c = (UHDM::typespec*)UHDM::clone_tree(D, &ctx);
+            if (c)
+                c->VpiParent(at);
+            return c ? c : D;
+        };
+        // the element of an unpacked array typed by T
+        const UHDM::typespec* OE = nullptr;
+        auto bindArr = [&](const UHDM::typespec* a) {
+            if (!a || a->UhdmType() != UHDM::uhdmarray_typespec)
+                return;
+            auto* er = ((UHDM::array_typespec*)a)->Elem_typespec();
+            if (!er || !er->Actual_typespec() || er->Actual_typespec() == D)
+                return;
+            if (OE && er->Actual_typespec() != OE && !sameAt(er->Actual_typespec(), OE))
+                return;
+            er->Actual_typespec(copyAt(er));
+        };
+        bool arr = O->UhdmType() == UHDM::uhdmarray_typespec;
+        if (arr) {
+            auto* er = ((const UHDM::array_typespec*)O)->Elem_typespec();
+            OE = er ? er->Actual_typespec() : nullptr;
+            if (!OE || OE->UhdmType() == UHDM::uhdmarray_typespec) {
+                lawTrace(725, "§ tpValueTsIsDefault725", "abstain array " + who);
+                continue;
+            }
+            bindArr(O);
+        }
+        else if (O != D)
+            rt->Actual_typespec(copyAt(rt));
+        std::function<void(UHDM::any*)> walk = [&](UHDM::any* x) {
+            if (!x)
+                return;
+            if (auto* e = dynamic_cast<UHDM::expr*>(x))
+                if (auto* t = e->Typespec(); t && t->Actual_typespec()) {
+                    // § ovrInstOpKeepsOverride725v (v11u725, R11V725_OVROPKEEPS_OFF)
+                    // — an instance that overrides T and writes the value
+                    // parameter's value keeps the override on that value's
+                    // pattern: golden binds the overriding type there, only
+                    // the parameter takes the default (Surelog
+                    // TypeParamMemberAccess u_dec, StructParamPatternChildOverride
+                    // dut); the default's pattern under an overridden T takes
+                    // the default's copy (pair tests/probe/v11u725repro cases
+                    // OV ov5 / ov1)
+                    if (r.tOvr && x->UhdmType() == UHDM::uhdmoperation &&
+                        fixOn(725, "R11V725_OVROPKEEPS_OFF")) {
+                        lawTrace(725, "§ ovrInstOpKeepsOverride725v", who);
+                    }
+                    // § ovrValueDefaultSpanAbstains725v (v11u725,
+                    // R11V725_OVRVALSPAN_OFF) — an instance that overrides
+                    // the value parameter by an assignment pattern while the
+                    // value written is a
+                    // constant at the default's span inside the parameter's
+                    // declaration: golden writes the override there (its
+                    // pattern typed by its own copy of the default), this
+                    // exporter does not; the law abstains on the constant
+                    // (residue tools/probe/v11u725repro/residue/ov6_val_only_pat)
+                    else if (r.vOvr && x->UhdmType() == UHDM::uhdmconstant &&
+                             x->VpiLineNo() == r.p->VpiLineNo() &&
+                             x->VpiColumnNo() > r.p->VpiColumnNo() &&
+                             fixOn(725, "R11V725_OVRVALSPAN_OFF")) {
+                        lawTrace(725, "§ ovrValueDefaultSpanAbstains725v", who);
+                    }
+                    else if (arr)
+                        bindArr(t->Actual_typespec());
+                    else if (t->Actual_typespec() != D &&
+                             (t->Actual_typespec() == O || sameAt(t->Actual_typespec(), O))) {
+                        // § instValueOwnCopy725v (v11u725, R11V725_INSTOPCOPY_OFF)
+                        // — in an instance view the value's pattern is typed by
+                        // its own copy of the default parented at its
+                        // reference, one per instance (golden
+                        // tools/probe/v11u725repro cases TA t01, t02; the
+                        // definition's default shared there left t02 further
+                        // from golden than the base)
+                        // (a constant keeps the definition's default: golden
+                        // TA t09, the instance's unread `Y = 8'h7`)
+                        if (!r.defView && x->UhdmType() == UHDM::uhdmoperation &&
+                            fixOn(725, "R11V725_INSTOPCOPY_OFF")) {
+                            t->Actual_typespec(copyAt(t));
+                            lawTrace(725, "§ instValueOwnCopy725v", who);
+                        }
+                        else
+                            t->Actual_typespec(D);
+                    }
+                }
+            if (x->UhdmType() == UHDM::uhdmoperation)
+                if (auto* ops = ((UHDM::operation*)x)->Operands())
+                    for (auto* o : *ops)
+                        walk(o);
+        };
+        if (r.m->UhdmType() == UHDM::uhdmmodule_inst)
+            if (auto* pas = ((UHDM::instance*)r.m)->Param_assigns())
+                for (auto* pa : *pas)
+                    if (pa->Lhs() == r.p) {
+                        walk((UHDM::any*)pa->Rhs());
+                        // a value constant the definition left untyped is
+                        // typed by the default too (an enum member, cell a05)
+                        if (r.defView && !arr && pa->Rhs() &&
+                            pa->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+                            !((UHDM::constant*)pa->Rhs())->Typespec()) {
+                            auto* c = (UHDM::constant*)pa->Rhs();
+                            auto* nrt = s.MakeRef_typespec();
+                            nrt->VpiParent(c);
+                            nrt->VpiFullName(std::string(r.m->VpiFullName()));
+                            nrt->Actual_typespec(D);
+                            c->Typespec(nrt);
+                        }
+                    }
+        // a continuous assignment's folded read of the parameter: the copy of
+        // the parameter's former typespec becomes a copy of the default
+        if (!arr && O != D && r.m->UhdmType() == UHDM::uhdmmodule_inst)
+            if (auto* cas = ((UHDM::module_inst*)r.m)->Cont_assigns()) {
+                std::function<void(UHDM::any*)> rd = [&](UHDM::any* x) {
+                    if (!x)
+                        return;
+                    if (auto* e = dynamic_cast<UHDM::expr*>(x))
+                        if (auto* t = e->Typespec();
+                            t && t->Actual_typespec() && t->Actual_typespec() != D &&
+                            t->Actual_typespec() != O && sameAt(t->Actual_typespec(), O)) {
+                            UHDM::ElaboratorContext ctx(&s, false, true);
+                            if (auto* c = (UHDM::typespec*)UHDM::clone_tree(D, &ctx)) {
+                                c->VpiParent(t);
+                                t->Actual_typespec(c);
+                            }
+                        }
+                    if (x->UhdmType() == UHDM::uhdmoperation)
+                        if (auto* ops = ((UHDM::operation*)x)->Operands())
+                            for (auto* o : *ops)
+                                rd(o);
+                };
+                for (auto* ca : *cas)
+                    if (ca)
+                        rd((UHDM::any*)ca->Rhs());
+            }
+        // the definition's own default object moves to the value parameter
+        // (a named typedef's typespec is the package's object in golden, never
+        // the type parameter's: left where it is, cell a06)
+        // (with two value parameters typed by T, the later one holds it:
+        // golden d07 `parameter T X = .., parameter T Y = ..` parents it at Y)
+        if (r.defView && !arr && D->VpiParent() &&
+            (D->VpiParent()->UhdmType() == UHDM::uhdmtype_parameter ||
+             moved.count(D)) &&
+            D->VpiName().empty()) {
+            UHDM::any* np725 = r.p;
+            // § caWholeLhsNullsDefault725v (v11u725, R11V725_CALHSNULL_OFF) —
+            // a continuous assignment of the definition whose whole left
+            // side is a net or port typed by the default (`T v; assign v =
+            // i;`, `output T q; assign q = i;`) leaves the default without a
+            // parent in golden; an always_comb, a select or a concatenation
+            // on the left keeps it under the value parameter (pairs
+            // tests/probe/v11u725repro/cases/TC v1_net_T / v2_var_proc_T,
+            // cases TE v13_psel_lhs)
+            if (r.m->UhdmType() == UHDM::uhdmmodule_inst &&
+                fixOn(725, "R11V725_CALHSNULL_OFF")) {
+                auto* mi725 = (UHDM::module_inst*)r.m;
+                // (a net declaration assignment `wire T w = i;` is one too:
+                // golden TC v3_wire_T)
+                if (r.netInit) {
+                    np725 = nullptr;
+                    lawTrace(725, "§ caWholeLhsNullsDefault725v", who + " netinit");
+                }
+                auto typedByD = [&](std::string_view nm) {
+                    auto byD = [&](const UHDM::ref_typespec* t) {
+                        return t && t->Actual_typespec() == D;
+                    };
+                    if (auto* ns = mi725->Nets())
+                        for (auto* n : *ns)
+                            if (auto* e = dynamic_cast<const UHDM::expr*>(n);
+                                e && n->VpiName() == nm && byD(e->Typespec()))
+                                return true;
+                    if (auto* vs = mi725->Variables())
+                        for (auto* vv : *vs)
+                            if (vv && vv->VpiName() == nm && byD(vv->Typespec()))
+                                return true;
+                    if (auto* ps = mi725->Ports())
+                        for (auto* pt : *ps)
+                            if (pt && pt->VpiName() == nm && byD(pt->Typespec()))
+                                return true;
+                    return false;
+                };
+                if (auto* cas = mi725->Cont_assigns())
+                    for (auto* ca : *cas)
+                        if (ca && ca->Lhs() && ca->Lhs()->UhdmType() == UHDM::uhdmref_obj &&
+                            typedByD(ca->Lhs()->VpiName())) {
+                            np725 = nullptr;
+                            lawTrace(725, "§ caWholeLhsNullsDefault725v", who);
+                            break;
+                        }
+            }
+            D->VpiParent(np725);
+            moved.insert(D);
+        }
+        lawTrace(725, "§ tpValueTsIsDefault725", who + (arr ? " array" : ""));
+    }
+    tpDefTs725().clear();
+    tpValParam725().clear();
+    // § relayOvArrTsOwnCopy725: the copy's element is the parent's element as
+    // the drain above left it
+    for (auto& [cp, src] : relayOvArrCopy725())
+        if (auto* er = cp->Elem_typespec())
+            if (auto* sr = src->Elem_typespec(); sr && sr->Actual_typespec())
+                er->Actual_typespec((UHDM::typespec*)sr->Actual_typespec());
+    relayOvArrCopy725().clear();
+}
 // § caUnsizedRhsClonePerInst193 (r11u193, the r10rgg9 grid's kept
 // ternaries: p_ov01, p_split, l_vecbit, ...) — the fourth leg of
 // UhdmWriter::writeCont_assign's per-instance copy.  An elaborated cont_assign
@@ -65022,6 +65563,71 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         spCa279.push_back({cas, cas->size() - 1,
                                            defInfo->contAssigns[myIdx], m,
                                            std::string(s279.name)});
+                }
+            }
+            // § caElemMemberFoldsLeaf725 — the member of one element of an
+            // unpacked-array struct parameter read whole onto a name (law and
+            // decode at caElemMemberDrain725).
+            if (topView && m && m->UhdmType() == UHDM::uhdmmodule_inst && plainLhs55 &&
+                ae.left().type && lawOn(725, "R11U725_ELEMMEMBER_OFF")) {
+                auto& r725 = stripImplicitConv(ae.right());
+                const MemberAccessExpression* ma725 =
+                    r725.kind == ExpressionKind::MemberAccess
+                        ? &r725.as<MemberAccessExpression>()
+                        : nullptr;
+                const Expression* b725 =
+                    ma725 ? &stripImplicitConv(ma725->value()) : nullptr;
+                const ElementSelectExpression* es725 =
+                    b725 && b725->kind == ExpressionKind::ElementSelect
+                        ? &b725->as<ElementSelectExpression>()
+                        : nullptr;
+                const Expression* v725 = es725 ? &stripImplicitConv(es725->value()) : nullptr;
+                const Symbol* s725 = v725 && v725->kind == ExpressionKind::NamedValue
+                                         ? &v725->as<NamedValueExpression>().symbol
+                                         : nullptr;
+                if (s725 && ma725->member.kind == SymbolKind::Field &&
+                    s725->kind == SymbolKind::Parameter && s725->getParentScope() &&
+                    s725->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) {
+                    auto& at725 = s725->as<ParameterSymbol>().getType().getCanonicalType();
+                    if (at725.kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                        auto& fa725 = at725.as<FixedSizeUnpackedArrayType>();
+                        auto& et725 = fa725.elementType.getCanonicalType();
+                        ASTContext actx725(body, LookupLocation::max);
+                        ConstantValue cv725 = tryEval557(actx725, es725->selector());
+                        std::optional<int64_t> iv725;
+                        if (cv725.isInteger() && !cv725.integer().hasUnknown())
+                            iv725 = cv725.integer().as<int64_t>();
+                        // the `[N]` / `[0:N-1]` range only: index = operand
+                        // a struct declared in the module itself abstains
+                        // (pass 721's ground: its pattern clone chain)
+                        auto* esc725 = et725.kind == SymbolKind::PackedStructType
+                                           ? et725.getParentScope()
+                                           : nullptr;
+                        if (et725.kind == SymbolKind::PackedStructType && iv725 &&
+                            esc725 &&
+                            esc725->asSymbol().kind != SymbolKind::InstanceBody &&
+                            fa725.range.left == 0 && fa725.range.right >= 0 &&
+                            *iv725 >= 0 && *iv725 <= fa725.range.right) {
+                            uint32_t nf725 = 0;
+                            for (auto& f725 :
+                                 et725.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+                                (void)f725;
+                                nf725++;
+                            }
+                            caElemMember725().push_back(
+                                {cas, cas->size() - 1, defInfo->contAssigns[myIdx], m,
+                                 std::string(s725->name), (uint64_t)*iv725,
+                                 std::string(ma725->member.name),
+                                 (uint32_t)ma725->member.as<FieldSymbol>().fieldIndex, nf725,
+                                 (int32_t)ae.left().type->getBitWidth()});
+                            // an element typed by a type parameter of the module
+                            if (fa725.elementType.kind == SymbolKind::TypeAlias)
+                                if (auto* f725 = body.find(fa725.elementType.name);
+                                    f725 && f725->kind == SymbolKind::TypeParameter)
+                                    caElemMember725().back().tpName =
+                                        std::string(fa725.elementType.name);
+                        }
+                    }
                 }
             }
             // § castRhsClonePerInst176, the select / concatenation Lhs
