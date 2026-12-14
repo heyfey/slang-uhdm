@@ -19743,6 +19743,7 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
         // modelled).  The entries are collected first and replayed in that
         // order through the unchanged per-typedef body below.  Grid
         // tests/probe/r11u186repro/cases/W.  Switch R11U186_IFACE2PKG_OFF.
+        const size_t pre720 = tds ? tds->size() : 0;  // § ifcOwnImpTdNameMerge720
         std::vector<std::pair<std::string_view, const Symbol*>> merged186;
         bool merge186 = lawOn(186, "R11U186_IFACE2PKG_OFF") &&
                         lawOn(180, "R11U180_IFACETDORDER_OFF");
@@ -19873,6 +19874,48 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                     m->Typespecs(tds);
                 }
                 tds->push_back(ts);
+            }
+        }
+        // § ifcOwnImpTdNameMerge720 (r11u720, R11U720_IFCTDMERGE_OFF) — the
+        // interface's OWN typedefs and the typedefs its imports copy in are
+        // ONE DataTypeMap (a std::map keyed by the bare typedef name), and
+        // writeInterface's writeDataTypes walks it once: golden lists an own
+        // `req_t` AFTER an imported `p::cfg_t` and `p::hsk_t` and an own
+        // `a_t` BEFORE them (tools/probe/r11u720repro/cases/TO: t01 req_t
+        // against t02 a_t; t03 three own typedefs interleaved with the
+        // package's; header and body import alike, definition and
+        // elaborated listings alike).  We listed the own typedefs first.
+        // The vector before the import_typespec is stably sorted by the
+        // bare name.  Abstains when a name repeats (one map entry, not
+        // modelled), an entry is unnamed, or an import_typespec already
+        // stands in the vector.
+        if (tds && pre720 > 0 && tds->size() > pre720 &&
+            lawOn(720, "R11U720_IFCTDMERGE_OFF")) {
+            auto key720 = [](const UHDM::typespec* t) {
+                std::string n(t->VpiName());
+                auto p = n.rfind("::");
+                return p == std::string::npos ? n : n.substr(p + 2);
+            };
+            bool ok720 = true;
+            std::set<std::string> seen720;
+            for (auto* t720 : *tds) {
+                if (!t720 || t720->UhdmType() == UHDM::uhdmimport_typespec ||
+                    t720->VpiName().empty() || !seen720.insert(key720(t720)).second) {
+                    ok720 = false;
+                    break;
+                }
+            }
+            if (ok720) {
+                std::vector<UHDM::typespec*> v720(tds->begin(), tds->end());
+                std::stable_sort(v720.begin(), v720.end(),
+                                 [&](const UHDM::typespec* a, const UHDM::typespec* b) {
+                                     return key720(a) < key720(b);
+                                 });
+                if (!std::equal(v720.begin(), v720.end(), tds->begin())) {
+                    lawTrace(720, "§ ifcOwnImpTdNameMerge720", std::string(m->VpiDefName()));
+                    for (size_t i720 = 0; i720 < v720.size(); i720++)
+                        (*tds)[i720] = v720[i720];
+                }
             }
         }
     }
@@ -29644,6 +29687,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 auto* savedSink678 = pvNestedSink678();
                 pvNestedSink678() =
                     lawOn(678, "R11U678_PVIFACEPORT_OFF") ? &nested678 : nullptr;
+                // § ifaceBoundLeafSharedLast720: the view being written.
+                const int savedPv720 = pvModport720();
+                pvModport720() = connMp9.empty() ? 2 : 1;
                 auto* ii = emitInterfaceInstance(
                     conn.first->as<InstanceSymbol>(),
                     prefix + "." + std::string(portBase->name), m, &topNets, &instRefs,
@@ -29652,6 +29698,44 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     /*connModportFromConn=*/connMpFromConn9);
                 pvNestedSink678() = savedSink678;
                 genericPortNoMp574() = savedGen574;
+                pvModport720() = savedPv720;
+                // § ifaceBoundLeafDeclLast720v (v11u720,
+                // R11V720_LEAFDECLLAST_OFF) — the modport view written, its
+                // shared leaf is named after the interface's last declared
+                // array reading the path (TypeEmit.cpp records it; golden
+                // tools/probe/v11u720repro/grid/H h03 / h04, h07 / h08).
+                if (!connMp9.empty() && ii && lawOn(720, "R11U720_BOUNDLEAFSHARE_OFF") &&
+                    fixOn(720, "R11V720_LEAFDECLLAST_OFF")) {
+                    const void* sc720v = (const void*)static_cast<const Scope*>(
+                        &conn.first->as<InstanceSymbol>().body);
+                    for (auto& [k720v, v720v] : boundLeaf720()) {
+                        if (k720v.first != sc720v)
+                            continue;
+                        auto f720v = boundLeafLast720v().find(k720v);
+                        if (f720v == boundLeafLast720v().end())
+                            continue;
+                        std::string nm720v =
+                            f720v->second.second
+                                ? f720v->second.first
+                                : std::string(ii->VpiFullName()) + "." + f720v->second.first;
+                        // § ifaceBoundLeafArrayHome720v (v11u720,
+                        // R11V720_LEAFARRAY_OFF) — the view of an ELEMENT of
+                        // an interface instance array does not name the leaf:
+                        // golden keeps the instance's own last declared array
+                        // (tools/probe/v11u720repro/grid/N n01 `b` viewed:
+                        // work@top.u.r.pb, against n02 `b [1]` viewed as
+                        // b[0]: work@top.b[0].pb).
+                        if (auto* ps720v = conn.first->getParentScope();
+                            ps720v && ps720v->asSymbol().kind == SymbolKind::InstanceArray &&
+                            fixOn(720, "R11V720_LEAFARRAY_OFF"))
+                            nm720v = "work@" + conn.first->getHierarchicalPath() + "." +
+                                     f720v->second.first;
+                        if (std::string(v720v.second->VpiFullName()) != nm720v) {
+                            v720v.second->VpiFullName(nm720v);
+                            lawTrace(720, "§ ifaceBoundLeafDeclLast720v", nm720v);
+                        }
+                    }
+                }
                 // § pvMemberReadPatTsNamed711: the plain view's Rhs typed by
                 // the interface's own member reads (see the helper)
                 if (connMp9.empty() && lawOn(711, "R11U711_PVMEMBERREADTS_OFF"))
@@ -74724,8 +74808,53 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
             n->Typespec(rt);
             // Array-of-struct: the base net shares the struct element typespec
             // directly (no logic_typespec fold).
-            if (auto* sts = structElemTs(*it.sym))
+            if (auto* sts = structElemTs(*it.sym)) {
                 rt->Actual_typespec(sts);
+                // § ifcStructArrTdEndMove720 (r11u720,
+                // R11U720_IFCTDEND_OFF) — the interface definition's array
+                // of a NAMED struct typedef is written by writeNets like a
+                // module's (§ defNetTypedefEndWrite134): the end-only
+                // populate moves the END of the shared typedef object to the
+                // end of the declarator's first unpacked dimension, the last
+                // such net of the interface winning (golden
+                // tools/probe/r11u720repro/cases/TE: e01 `req_t a [0:1]` ends
+                // the typedef at `]`, e02 `req_t a` keeps its own end, e03
+                // two arrays: the second's).  This branch binds the struct
+                // directly and never reached the module's pending write.
+                // Only the interface's OWN typedef (a package typedef's
+                // object is another writer's: abstains, e04).
+                bool own720 = false;
+                if (auto dtp720 = it.sym->getDeclaredType()) {
+                    const Type* t720 = &dtp720->getType();
+                    while (t720->getCanonicalType().kind ==
+                           SymbolKind::FixedSizeUnpackedArrayType)
+                        t720 = &t720->getCanonicalType()
+                                    .as<FixedSizeUnpackedArrayType>()
+                                    .elementType;
+                    if (t720->kind == SymbolKind::TypeAlias)
+                        if (auto* ps720 = t720->getParentScope())
+                            own720 = &ps720->asSymbol() == &body;
+                }
+                if (own720 && !sts->VpiName().empty() &&
+                    lawOn(720, "R11U720_IFCTDEND_OFF"))
+                    if (auto dsyn720 = it.sym->getSyntax();
+                        dsyn720 && dsyn720->kind == syntax::SyntaxKind::Declarator) {
+                        auto& dd720 = dsyn720->as<syntax::DeclaratorSyntax>();
+                        if (!dd720.dimensions.empty()) {
+                            auto e720 = dd720.dimensions[0]->sourceRange().end();
+                            uint32_t l720 = 0, c720 = 0;
+                            locLineCol(e720, l720, c720);
+                            if (l720) {
+                                sts->VpiEndLineNo(l720);
+                                sts->VpiEndColumnNo(c720);
+                                sts->VpiFile(fullFilePath(e720));
+                                lawTrace(720, "§ ifcStructArrTdEndMove720",
+                                         std::string(sts->VpiName()) + " " +
+                                             std::string(it.sym->name));
+                            }
+                        }
+                    }
+            }
             else {
                 pendingNetTs.push_back({it.sym, rt, &info});
                 baseRt9 = rt;
@@ -77120,6 +77249,24 @@ static bool ifaceTdKwVec685(const TypeAliasType& ta) {
     return true;
 }
 
+// § ifcElemAliasInnermost720v (v11u720, R11V720_ELEMALIAS_OFF) — the typedef
+// whose listing § ifcElabStructElemSecondInst720 binds: for an element typed
+// by a typedef OF a typedef (`typedef msg_t alias_t; alias_t box [2];`)
+// golden binds the struct's own typedef object (`msg_t`, its own end), not
+// the alias's (golden tools/probe/v11u720repro/grid/D d04: both instances'
+// element bind msg_t 2:11-2:55; ours bound the second to alias_t).  The
+// innermost alias of the chain names the declaration looked up.
+static const slang::ast::Type* elemSite720v(const slang::ast::Type* t) {
+    if (!fixOn(720, "R11V720_ELEMALIAS_OFF"))
+        return t;
+    while (t->kind == slang::ast::SymbolKind::TypeAlias) {
+        auto& tgt = t->as<slang::ast::TypeAliasType>().targetType.getType();
+        if (tgt.kind != slang::ast::SymbolKind::TypeAlias)
+            break;
+        t = &tgt;
+    }
+    return t;
+}
 UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& inst,
                                                           const std::string& path,
                                                           UHDM::instance* parentM,
@@ -79277,6 +79424,25 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                     if (auto tt2 = typedefTs.find(elemNamed);
                         tt2 != typedefTs.end())
                         sts = tt2->second;
+                // § ifcElabStructElemSecondInst720 (r11u720,
+                // R11U720_IFCELEMSITE_OFF) — slang mints a fresh TypeAliasType
+                // per instance body, so the symbol-keyed lookup answered only
+                // the instance whose body wrote the definition listing; Surelog
+                // lists ONE typedef object per definition and every
+                // instance's element net binds it (golden
+                // tools/probe/r11u720repro/cases/TE: e05 one instance bound,
+                // e06 the second of two instances bound too, where ours wrote
+                // no actual).  The definition's object is found by the
+                // typedef's declaration syntax (§ defBodyTypedefSiteShare62's
+                // registry).
+                if (!sts && elemNamed->kind == SymbolKind::TypeAlias &&
+                    lawOn(720, "R11U720_IFCELEMSITE_OFF"))
+                    if (auto* syn720 = elemSite720v(elemNamed)->getSyntax())
+                        if (auto ts720 = typedefTsSite62.find(syn720);
+                            ts720 != typedefTsSite62.end()) {
+                            sts = ts720->second;
+                            lawTrace(720, "§ ifcElabStructElemSecondInst720", fullName);
+                        }
                 auto* an = s.MakeArray_net();
                 an->VpiName(name);
                 an->VpiFullName(fullName);
@@ -80419,12 +80585,67 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                                 if (auto tt2 = typedefTs.find(elemNamed);
                                     tt2 != typedefTs.end())
                                     mts = tt2->second;
+                            // § ifcElabStructElemSecondInst720 — the port
+                            // view's modport member of the second instance
+                            // (golden e07: `man` over the second instance
+                            // binds the definition's typedef object).
+                            if (!mts && elemNamed->kind == SymbolKind::TypeAlias &&
+                                lawOn(720, "R11U720_IFCELEMSITE_OFF"))
+                                if (auto* syn720 = elemSite720v(elemNamed)->getSyntax())
+                                    if (auto ts720 = typedefTsSite62.find(syn720);
+                                        ts720 != typedefTsSite62.end()) {
+                                        mts = ts720->second;
+                                        lawTrace(720, "§ ifcElabStructElemSecondInst720",
+                                                 "pv " + mname);
+                                    }
                             auto* an = s.MakeArray_net();
                             an->VpiName(mname);
                             an->VpiFullName(mname);
                             setLoc(an, nameSpan(msym.location, msym.name));
                             if (auto* rngs = buildUnpackedRanges(msym, an))
                                 an->Ranges(rngs);
+                            // § ifaceBoundLeafSharedLast720 — a modport
+                            // member that is an array of a struct is the
+                            // view's last writer of the one leaf: golden
+                            // names its reference after this net's bare name
+                            // (TS s08, the target's `req_s_dly`).
+                            if (pvModport720() == 1 &&
+                                lawOn(720, "R11U720_BOUNDLEAFSHARE_OFF"))
+                                if (auto dsyn720 = msym.getSyntax();
+                                    dsyn720 && dsyn720->kind == syntax::SyntaxKind::Declarator)
+                                    for (auto* dim720 :
+                                         dsyn720->as<syntax::DeclaratorSyntax>().dimensions) {
+                                        if (!dim720 || !dim720->specifier ||
+                                            dim720->specifier->kind !=
+                                                syntax::SyntaxKind::RangeDimensionSpecifier)
+                                            continue;
+                                        const syntax::SelectorSyntax* sel720 =
+                                            dim720->specifier
+                                                ->as<syntax::RangeDimensionSpecifierSyntax>()
+                                                .selector.get();
+                                        if (!sel720 ||
+                                            sel720->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                                            continue;
+                                        auto& rs720 = sel720->as<syntax::RangeSelectSyntax>();
+                                        const syntax::ExpressionSyntax* sides720[2] = {
+                                            rs720.left.get(), rs720.right.get()};
+                                        for (auto* side720 : sides720) {
+                                            std::string t720(rawText(side720->sourceRange()));
+                                            t720.erase(std::remove_if(t720.begin(), t720.end(),
+                                                                      [](char ch) {
+                                                                          return std::isspace(
+                                                                              (unsigned char)ch);
+                                                                      }),
+                                                       t720.end());
+                                            auto f720 = boundLeaf720().find(
+                                                {(const void*)msym.getParentScope(), t720});
+                                            if (f720 != boundLeaf720().end()) {
+                                                f720->second.second->VpiFullName(mname);
+                                                lawTrace(720, "§ ifaceBoundLeafSharedLast720",
+                                                         "modport " + mname);
+                                            }
+                                        }
+                                    }
                             auto* sn3 = s.MakeStruct_net();
                             sn3->VpiName(mname);
                             sn3->VpiFullName(mname + "." + mname);
@@ -80900,6 +81121,17 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                     if (op->Operands())
                         for (auto* opd : *op->Operands())
                             rebind(opd);
+                } else if (e->UhdmType() == UHDM::uhdmtagged_pattern &&
+                           lawOn(720, "R11U720_IFCPATREBIND_OFF")) {
+                    // § ifcDefCaPatternRebind720 (r11u720) — the member
+                    // value of an assignment pattern is an operand of the
+                    // same folded def cont_assign: golden binds the read in
+                    // `assign s = '{dat: req};` to the instance's logic_var
+                    // as it binds `assign d = req;` (tools/probe/r11u720repro/
+                    // cases/TP: p01 the pattern, p02 the plain read; p03 two
+                    // instances: the first's, as the plain read).
+                    lawTrace(720, "§ ifcDefCaPatternRebind720", "");
+                    rebind(((UHDM::tagged_pattern*)e)->Pattern());
                 }
             };
             for (auto* ca : *iit->second->Cont_assigns()) {

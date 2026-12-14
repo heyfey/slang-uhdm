@@ -2983,4 +2983,33 @@ genScopeUnitTf717() {
     return v;
 }
 
+// ---- pass 720 ----
+// § ifaceBoundLeafSharedLast720 (TypeEmit.cpp, the § ifaceBoundLeafTs624
+// site; ModuleEmit.cpp, the port view and its modport members): the port
+// view being written (0 none, 1 with a modport, 2 without); the one leaf
+// constant of an interface instance body's struct-parameter-field bound per
+// member path, with its reference.
+inline int& pvModport720() {
+    static int v = 0;
+    return v;
+}
+inline std::map<std::pair<const void*, std::string>,
+                std::pair<UHDM::constant*, UHDM::ref_typespec*>>&
+boundLeaf720() {
+    static std::map<std::pair<const void*, std::string>,
+                    std::pair<UHDM::constant*, UHDM::ref_typespec*>>
+        v;
+    return v;
+}
+// § ifaceBoundLeafDeclLast720v (v11u720, R11V720_LEAFDECLLAST_OFF;
+// TypeEmit.cpp records, ModuleEmit.cpp names): per boundLeaf720 key, the
+// LAST declarator of the interface whose unpacked bound reads the path (its
+// name) and whether its element type is a struct (a modport view names that
+// one by its bare name).
+inline std::map<std::pair<const void*, std::string>, std::pair<std::string, bool>>&
+boundLeafLast720v() {
+    static std::map<std::pair<const void*, std::string>, std::pair<std::string, bool>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

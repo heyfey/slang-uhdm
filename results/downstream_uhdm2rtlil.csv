@@ -781,7 +781,7 @@ iface_pkg_enum_item,IDENTICAL,OK,OK,2,2,,
 iface_port_array_elem_actual,IDENTICAL,OK,OK,44,44,,
 iface_port_array_elem_method,IDENTICAL,OK,OK,6,6,,
 iface_port_config_variants,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-iface_port_elab_array_count,EQUIVALENT,OK,OK,89,89,nohier il synth,✅ Formal equivalence check PASSED for <work>/iface_port_elab_array_count/equiv/iface_port_elab_array_count
+iface_port_elab_array_count,IDENTICAL,OK,OK,89,89,,
 iface_port_flat_wrapper,IDENTICAL,OK,OK,22,22,,
 iface_port_localparam,SLANG_REJECT,,,,,,
 iface_port_lowconn_no_stray_wire,IDENTICAL,NO_GATES,NO_GATES,0,0,,

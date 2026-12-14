@@ -1,0 +1,10 @@
+# Clause table of the verifier of pass 720 (fix-one-test, section 5): the verifier's fixes of
+# § ifaceBoundLeafSharedLast720 and § ifcElabStructElemSecondInst720 (the implementer's lines, with
+# three pairs replaced, stay in tools/probe/r11u720repro/CLAUSES).
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | clause | residue case [| case]
+ifaceBoundLeafDeclLast720v | B | a modport view's shared leaf is named after the interface's LAST DECLARED array reading the path (a plain array declared after the struct array: the view's full name; the struct array declared last: its bare name) | tests/probe/v11u720repro/cases/H/h03_struct_then_plain | tests/probe/v11u720repro/cases/H/h04_plain_then_struct_mprev
+ifaceBoundLeafDeclLast720v | B | an array outside the modport counts as well (modport `sa` only: the later declared `pa` names it, or `sa` when declared last) | tests/probe/v11u720repro/cases/H/h07_struct_then_plain_mp_struct_only | tests/probe/v11u720repro/cases/H/h11_plain_then_struct_mp_struct_only
+ifaceBoundLeafGenAbstain720v | B | an interface instance inside a generate block: golden's range leaf is untyped (the law abstains, the base's bytes) | tests/probe/v11u720repro/cases/N/n07_home_only | tools/probe/v11u720repro/grid/N/n06_home_only_gen_if
+ifaceBoundLeafArrayHome720v | B | the view of an element of an interface instance array does not name the leaf: the element's own last declared array does | tests/probe/v11u720repro/cases/N/n01_single_inst | tools/probe/v11u720repro/grid/N/n02_inst_array_one
+ifcElemAliasInnermost720v | B | an element typed by a typedef of a typedef binds the struct's own typedef object, not the alias's | tests/probe/v11u720repro/cases/M/m02_two_inst | tools/probe/v11u720repro/grid/M/m03_two_inst_alias

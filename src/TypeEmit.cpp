@@ -42895,7 +42895,199 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                             };
                             cnt(cnt, *top624);
                         }
-                        if (reads624 == 1) {
+                        // § ifaceBoundLeafSharedLast720 (r11u720,
+                        // R11U720_BOUNDLEAFSHARE_OFF) — the boundary of
+                        // § ifaceBoundLeafTs624's "read once" and of its
+                        // per-view leaf.  When every read of the member path
+                        // in the interface is an unpacked dimension bound of
+                        // an interface-level declaration and the instance's
+                        // parameter is overridden by a parameter
+                        // (`bus_if #(.CFG(C1))`), golden gives every such
+                        // array of the instance, and of each modport port view
+                        // of it, ONE leaf: a reference to the member's
+                        // typespec named by the LAST array written, the
+                        // instance's arrays in declaration order and then each
+                        // view's (tools/probe/r11u720repro/cases/TS: s01 one
+                        // array, named after it; s02 two arrays, one leaf
+                        // named after the second; s03 one array and a modport
+                        // view, named after the view's; s04 two arrays and a
+                        // modport view: the view's second).  Abstains (the
+                        // older laws stand): an override written as a pattern
+                        // (s06: golden's shared leaf untyped), no override
+                        // (s07, untyped), a port view without a modport
+                        // (s05: the view reads its own leaf), any other read
+                        // of the path.
+                        bool share720 = false;
+                        std::pair<const void*, std::string> key720;
+                        // § ifaceBoundLeafDeclLast720v: the last declarator read
+                        const syntax::SyntaxNode* lastDcl720v = nullptr;
+                        if (reads624 >= 1 && conds689 == 0 &&
+                            lawOn(720, "R11U720_BOUNDLEAFSHARE_OFF")) {
+                            auto* iface720 = (const UHDM::BaseClass*)parent->VpiParent();
+                            const Scope* bsc720 = sym.getParentScope();
+                            const InstanceSymbol* inst720 = nullptr;
+                            if (bsc720 && bsc720->asSymbol().kind == SymbolKind::InstanceBody)
+                                inst720 = bsc720->asSymbol().as<InstanceBodySymbol>().parentInstance;
+                            bool home720 = false;
+                            if (inst720 && iface720) {
+                                std::string hp720 = "work@" + inst720->getHierarchicalPath();
+                                home720 = std::string(((const UHDM::interface_inst*)iface720)
+                                                          ->VpiFullName()) == hp720;
+                            }
+                            bool view720 = (home720 && pvModport720() == 0) ||
+                                           (!home720 && pvModport720() == 1);
+                            // every read a declaration's unpacked bound
+                            bool bounds720 = true;
+                            if (auto* dsx720 = bsc720->asSymbol().getSyntax()) {
+                                auto chk = [&](auto&& self, const syntax::SyntaxNode& n) -> void {
+                                    if (!bounds720)
+                                        return;
+                                    if (n.kind == syntax::SyntaxKind::ScopedName) {
+                                        std::string t(rawText(n.sourceRange()));
+                                        t.erase(std::remove_if(t.begin(), t.end(),
+                                                               [](char ch) { return std::isspace((unsigned char)ch); }),
+                                                t.end());
+                                        if (t != txt624)
+                                            return;
+                                        // the bound itself: `[lo:<path>]` or `[<path>:hi]`
+                                        const syntax::SyntaxNode* q = n.parent;
+                                        if (q && q->kind == syntax::SyntaxKind::SimpleRangeSelect)
+                                            q = q->parent;
+                                        else
+                                            q = nullptr;
+                                        if (q && q->kind == syntax::SyntaxKind::RangeDimensionSpecifier)
+                                            q = q->parent;
+                                        else
+                                            q = nullptr;
+                                        const syntax::SyntaxNode* dcl = q ? q->parent : nullptr;
+                                        const syntax::SyntaxNode* dd =
+                                            dcl && dcl->kind == syntax::SyntaxKind::Declarator ? dcl->parent : nullptr;
+                                        if (!q || q->kind != syntax::SyntaxKind::VariableDimension || !dd ||
+                                            (dd->kind != syntax::SyntaxKind::DataDeclaration &&
+                                             dd->kind != syntax::SyntaxKind::NetDeclaration) ||
+                                            !dd->parent ||
+                                            dd->parent->kind != syntax::SyntaxKind::InterfaceDeclaration)
+                                            bounds720 = false;
+                                        else if (!lastDcl720v ||
+                                                 dcl->sourceRange().start() >
+                                                     lastDcl720v->sourceRange().start())
+                                            lastDcl720v = dcl;
+                                        return;
+                                    }
+                                    for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                                        if (auto* ch = n.childNode(i))
+                                            self(self, *ch);
+                                };
+                                chk(chk, *dsx720);
+                            }
+                            // the instance's override of the root parameter
+                            // names a parameter
+                            bool ovParam720 = false;
+                            std::string root720 = txt624.substr(0, txt624.find('.'));
+                            if (inst720 && inst720->getSyntax() && inst720->getSyntax()->parent &&
+                                inst720->getSyntax()->parent->kind ==
+                                    syntax::SyntaxKind::HierarchyInstantiation) {
+                                auto& hi720 = inst720->getSyntax()
+                                                  ->parent->as<syntax::HierarchyInstantiationSyntax>();
+                                if (hi720.parameters)
+                                    for (auto* pa720 : hi720.parameters->parameters) {
+                                        if (!pa720 || pa720->kind != syntax::SyntaxKind::NamedParamAssignment)
+                                            continue;
+                                        auto& np720 = pa720->as<syntax::NamedParamAssignmentSyntax>();
+                                        if (np720.name.valueText() != root720 || !np720.expr)
+                                            continue;
+                                        if (np720.expr->kind == syntax::SyntaxKind::IdentifierName) {
+                                            auto* ls720 = Lookup::unqualified(
+                                                *inst720->getParentScope(),
+                                                np720.expr->as<syntax::IdentifierNameSyntax>()
+                                                    .identifier.valueText());
+                                            ovParam720 = ls720 && ls720->kind == SymbolKind::Parameter;
+                                        }
+                                    }
+                            }
+                            share720 = inst720 && view720 && bounds720 && ovParam720;
+                            // § ifaceBoundLeafGenAbstain720v (v11u720,
+                            // R11V720_LEAFGEN_OFF) — an interface instance
+                            // inside a generate block (if or for, the
+                            // consumer beside it or not): golden's range leaf
+                            // is untyped there (its references hang under the
+                            // param_assign's pattern instead; golden
+                            // tools/probe/v11u720repro/grid/N n07 the instance
+                            // in the module body, typed leaf, against n06 the
+                            // same instance in `if (1) begin : g`, untyped;
+                            // n03 / n05 with a view).  The law abstains: the
+                            // base's bytes.
+                            if (share720 && fixOn(720, "R11V720_LEAFGEN_OFF"))
+                                for (const Scope* gs720v = inst720->getParentScope(); gs720v;) {
+                                    auto& gsym720v = gs720v->asSymbol();
+                                    if (gsym720v.kind == SymbolKind::GenerateBlock) {
+                                        share720 = false;
+                                        lawTrace(720, "§ ifaceBoundLeafGenAbstain720v",
+                                                 inst720->getHierarchicalPath());
+                                        break;
+                                    }
+                                    if (gsym720v.kind == SymbolKind::InstanceBody)
+                                        break;
+                                    gs720v = gsym720v.getParentScope();
+                                }
+                            if (share720)
+                                key720 = {bsc720, txt624};
+                        }
+                        if (share720) {
+                            auto& bl720 = boundLeaf720();
+                            std::string an720(
+                                parent->UhdmType() == UHDM::uhdmarray_var
+                                    ? ((UHDM::array_var*)parent)->VpiFullName()
+                                    : ((UHDM::array_net*)parent)->VpiFullName());
+                            if (auto f720 = bl720.find(key720); f720 != bl720.end()) {
+                                // the later writer: its range holds the one
+                                // leaf and names its reference
+                                f720->second.first->VpiParent(r);
+                                f720->second.second->VpiFullName(an720);
+                                lawTrace(720, "§ ifaceBoundLeafSharedLast720", "share " + an720);
+                                return (UHDM::expr*)f720->second.first;
+                            }
+                            auto* rt720 = s.MakeRef_typespec();
+                            rt720->VpiParent(c);
+                            rt720->VpiFullName(an720);
+                            c->Typespec(rt720);
+                            std::string f720;
+                            uint32_t k720[4];
+                            locKey497(SourceRange(fld624->location,
+                                                  fld624->location + fld624->name.length()),
+                                      f720, k720);
+                            ifaceBoundLeafTs624().push_back({rt720, c, f720, k720[0], k720[1]});
+                            bl720[key720] = {c, rt720};
+                            lawTrace(720, "§ ifaceBoundLeafSharedLast720", "first " + an720);
+                            // § ifaceBoundLeafDeclLast720v (v11u720,
+                            // R11V720_LEAFDECLLAST_OFF) — the array that names
+                            // the one leaf in a modport view is the LAST one the
+                            // interface DECLARES (every array of the interface
+                            // is written in the view, modport member or not, in
+                            // declaration order); a struct array is named by
+                            // its bare name, any other by the view's full name
+                            // (golden tools/probe/v11u720repro/grid/H: h01 /
+                            // h02 the modport order does not count; h03 / h04
+                            // a plain array declared after the struct array
+                            // names it, `sa` before; h07 / h08 an array outside
+                            // the modport names it).  Recorded here, named by
+                            // the view's writer in ModuleEmit.cpp.
+                            if (lastDcl720v && fixOn(720, "R11V720_LEAFDECLLAST_OFF")) {
+                                std::string ln720v(lastDcl720v->as<syntax::DeclaratorSyntax>()
+                                                       .name.valueText());
+                                bool st720v = false;
+                                if (auto* ls720v = sym.getParentScope()->find(ln720v); ls720v && ls720v->isValue()) {
+                                    const Type* t720v =
+                                        &ls720v->as<ValueSymbol>().getType().getCanonicalType();
+                                    while (t720v->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                                        t720v = &t720v->as<FixedSizeUnpackedArrayType>()
+                                                     .elementType.getCanonicalType();
+                                    st720v = t720v->isStruct();
+                                }
+                                boundLeafLast720v()[key720] = {ln720v, st720v};
+                            }
+                        }
+                        else if (reads624 == 1) {
                             auto* rt624 = s.MakeRef_typespec();
                             rt624->VpiParent(c);
                             rt624->VpiFullName(std::string(
