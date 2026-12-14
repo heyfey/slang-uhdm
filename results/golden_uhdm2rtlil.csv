@@ -1355,8 +1355,8 @@ ibex_csr,default,CMP_EQUAL,,,equal
 ibex_csr,testflags,CMP_EQUAL,,,equal
 ibex_decoder,default,CMP_EQUAL,,,equal
 ibex_decoder,testflags,CMP_EQUAL,,,equal
-ibex_dummy_instr,default,CMP_NOTEQUAL,decompile:,,
-ibex_dummy_instr,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_dummy_instr,default,CMP_EQUAL,,,equal
+ibex_dummy_instr,testflags,CMP_EQUAL,,,equal
 ibex_ex_block,default,CMP_EQUAL,,,equal
 ibex_ex_block,testflags,CMP_EQUAL,,,equal
 ibex_fetch_fifo,default,CMP_EQUAL,,,equal
@@ -1365,8 +1365,8 @@ ibex_icache,default,CMP_EQUAL,,,equal
 ibex_icache,testflags,CMP_EQUAL,,,equal
 ibex_id_stage,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_id_stage,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
-ibex_if_stage,default,CMP_NOTEQUAL,decompile:,,
-ibex_if_stage,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_if_stage,default,CMP_EQUAL,,,equal
+ibex_if_stage,testflags,CMP_EQUAL,,,equal
 ibex_load_store_unit,default,CMP_EQUAL,,,equal
 ibex_load_store_unit,testflags,CMP_EQUAL,,,equal
 ibex_lockstep,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,

@@ -4915,6 +4915,22 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         else if (dpiExport) {
             tf->VpiAccessType(3);
             tf->VpiDPICStr(2);
+            // § dpiExportOwnAutomatic734 (r11u734, R11U734_DPIEXPAUTO_OFF;
+            // grid tools/probe/r11u734repro/cases/D) — an exported
+            // subroutine written `automatic` keeps vpiAutomatic beside its
+            // DPI marks, as any subroutine that says it itself (golden D/d03
+            // against D/d05, the same export without the keyword; in a
+            // generate block D/d01 against D/d04).
+            if (!classScope && lawOn(734, "R11U734_DPIEXPAUTO_OFF"))
+                if (auto lsyn734 = sub.getSyntax())
+                    if (auto* fd734 =
+                            lsyn734->as_if<syntax::FunctionDeclarationSyntax>();
+                        fd734 && fd734->prototype &&
+                        fd734->prototype->lifetime.valueText() == "automatic") {
+                        tf->VpiAutomatic(true);
+                        lawTrace(734, "§ dpiExportOwnAutomatic734",
+                                 std::string(tf->VpiFullName()));
+                    }
         }
         else if (sub.defaultLifetime == VariableLifetime::Automatic &&
                  !classScope) {

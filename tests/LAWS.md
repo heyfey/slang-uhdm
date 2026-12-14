@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 4795. Cases in the gate: 55789, tied to one law 54528, listed with `?`
+Laws: 4807. Cases in the gate: 55917, tied to one law 54656, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 4101;
-laws with cases in the gate: 3607.
+laws with cases in the gate: 3616.
 
 ## 1. Laws
 
@@ -10345,6 +10345,14 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): r10uvm216repro/grid216/g216_a_iface_export.sv r10uvm216repro/grid216/g216_f_muststay.sv r10v216repro/armsv216/v216_b_below.sv? r10v216repro/armsv216/v216_g_nested_iface.sv? r10v216repro/armsv216/v216_j_modport_gen.sv? r10v216repro/armsv216N/v216_n1_inst.sv? r10v216repro/armsv216N/v216_n2_inst.sv? r10v216repro/armsv216N/v216_n3_inst.sv?
 - also mentioned by: r10uvm226repro r10v223repro r10v225repro
 
+### `dpiExportOwnAutomatic734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/D/d01 r11u734repro/cases/D/d02 r11u734repro/cases/D/d03 r11u734repro/cases/D/d04 r11u734repro/cases/D/d05 r11u734repro/cases/D/d06 r11u734repro/cases/D/d07 r11u734repro/cases/D/d08 r11u734repro/cases/D/d09 v11u734repro/cases/D/d04_iface
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a12/dut.sv? v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
 ### `dpiExportedPkgSubBareOwnTdUnsupported170`
 - commits: dfc487f14 9666f3843 e4857f681
 - pass: r10uvm170repro (verified by r10v170repro)
@@ -11054,6 +11062,14 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): r11u163repro/cases/oa/o01 r11u163repro/cases/oa/o03 r11u163repro/cases/oa/o04 r11u170verify/cases/oa/o04 r11u170verify/cases/oa/o05 r11v163repro/cases/oa/h01 r11v163repro/cases/oa/h04 r11v163repro/cases/oa/h05
 - cases in the evidence (tools/probe/): r11u163repro/cases/oa/o02/dut.sv r11u170verify/cases/cx/x03/dut.sv r11u170verify/cases/oa/o01/dut.sv r11u170verify/cases/oa/o02/dut.sv r11u170verify/cases/oa/o03/dut.sv r11v163repro/cases/oa/h02/dut.sv r11v163repro/cases/oa/h03/dut.sv r11v163repro/cases/oa/h06/dut.sv
 - also mentioned by: r11u170verify
+
+### `elabOvCatOpFormalTs734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/H/h01 r11u734repro/cases/H/h02 r11u734repro/cases/H/h03 r11u734repro/cases/H/h04 r11u734repro/cases/H/h05 r11u734repro/cases/H/h06 r11u734repro/cases/H/h09 r11u734repro/cases/H/h10 r11u734repro/cases/H/h11 r11u734repro/cases/H/h13 r11u734repro/cases/H/h14 r11u734repro/cases/H/h15 r11u734repro/cases/H/h16 r11u734repro/cases/H/h17 r11u734repro/cases/H/h18 r11u734repro/cases/H/h19 r11u734repro/cases/H/h20 r11u734repro/cases/H/h21 r11u734repro/cases/H/h23 r11u734repro/cases/H/h25 v11u734repro/cases/H/h01_base v11u734repro/cases/H/h03_M v11u734repro/cases/H/h04_twoenum v11u734repro/cases/H/h05_modenum v11u734repro/cases/H/h09_twoassign v11u734repro/cases/H/h13_hexenum v11u734repro/cases/H/h14_qualmember v11u734repro/cases/H/h18_setter_enum v11u734repro/cases/H/h19_setter_lit v11u734repro/cases/H/h20_pattern_kept v11u734repro/cases/H/h21_literal_fold
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a02/dut.sv r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/E/e12/dut.sv r11u734repro/cases/H/h07/dut.sv r11u734repro/cases/H/h08/dut.sv r11u734repro/cases/H/h12/dut.sv r11u734repro/cases/H/h22/dut.sv r11u734repro/cases/H/h24/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `elabOvMisevalCloneChain290`
 - commits: fc30ffe86
@@ -22700,6 +22716,14 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): r11u430repro/cases/CA/ca06 r11u430repro/cases/CA/ca09 r11u430repro/cases/CA/ca13 r11u430repro/cases/CA/ca14 v11u430repro/cases/VM/vm01 v11u430repro/cases/VM/vm02 v11u430repro/cases/VM/vm03 v11u430repro/cases/VM/vm04 v11u430repro/cases/VM/vm05 v11u430repro/cases/VM/vm06 v11u430repro/cases/VM/vm07 v11u430repro/cases/VM/vm08 v11u430repro/cases/VM/vm09 v11u430repro/cases/VM/vm10 v11u430repro/cases/VM/vm11 v11u430repro/cases/VM/vm12 v11u430repro/cases/VM/vm13 v11u430repro/cases/VM/vm14 v11u430repro/cases/VM/vm16 v11u430repro/cases/VM/vm18 v11u430repro/cases/VM/vm19 v11u430repro/cases/VM/vm22 v11u430repro/cases/VM/vm23
 - cases in the evidence (tools/probe/): r11u430repro/cases/CA/ca10/dut.sv r11u430repro/cases/CA/ca11/dut.sv r11u430repro/cases/CA/ca12/dut.sv v11u430repro/cases/VM/vm15/dut.sv v11u430repro/cases/VM/vm17/dut.sv v11u430repro/cases/VM/vm20/dut.sv v11u430repro/cases/VM/vm21/dut.sv v11u430repro/cases/VM/vm24/dut.sv
 
+### `modArrElemBarePkgBound734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/A/a09 r11u734repro/cases/E/e03 r11u734repro/cases/E/e15 r11u734repro/cases/E/e17 r11u734repro/cases/E/e18 r11u734repro/cases/E/e19
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/E/e16/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
 ### `modArrEmptyConnPort531v`
 - commits: 064481c72
 - pass: - (verified by v11u531repro)
@@ -23192,6 +23216,14 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): r11u250repro/cases/U/u01_unit_int_param r11u250repro/cases/U/u02_unit_vec_localparam r11u250repro/cases/U/u03_pkg_param_ctl r11u250repro/cases/U/u04_kinds r11u250repro/cases/U/u05_pkg_kinds r11u250repro/cases/U/u06_unit_sub_override r11u250repro/cases/U/u07_scalar_kinds r11u250repro/cases/U/u08_const_slots v11u250repro/cases/E/e01_deep_two_inst v11u250repro/cases/E/e02_unit_typedef_slots
 - cases in the evidence (tools/probe/): r11u250repro/cases/U/u09_iface_prog_gen/dut.sv v11u250repro/cases/E/e03_iface_prog_class/dut.sv
 
+### `modParamNameBoundAbstain734v`
+- commits: none on this branch
+- pass: - (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_QUALTYPE_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
+- source: src/ParamEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
 ### `modParamPatternReorder`
 - commits: 5fa6b496f
 - pass: -
@@ -23201,6 +23233,22 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r10earl42repro
 
+### `modParamPkgTdCloneFold734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/A/a01 r11u734repro/cases/A/a03 r11u734repro/cases/A/a05 r11u734repro/cases/A/a07 r11u734repro/cases/A/a14 r11u734repro/cases/B/b01 r11u734repro/cases/B/b04 r11u734repro/cases/B/b05 r11u734repro/cases/B/b06 r11u734repro/cases/B/b08 r11u734repro/cases/B/b09 r11u734repro/cases/B/b10 r11u734repro/cases/B/b11 r11u734repro/cases/B/b12 r11u734repro/cases/B/b13 r11u734repro/cases/B/b14 r11u734repro/cases/C/c01 r11u734repro/cases/C/c04 r11u734repro/cases/C/c05 r11u734repro/cases/C/c06 r11u734repro/cases/C/c07 r11u734repro/cases/C/c08 r11u734repro/cases/C/c09 r11u734repro/cases/C/c11 r11u734repro/cases/C/c14 r11u734repro/cases/F/f01 r11u734repro/cases/F/f05 v11u734repro/cases/A/a01_bare v11u734repro/cases/A/a02_qual v11u734repro/cases/A/a06_opbound v11u734repro/cases/A/a10_rightbound v11u734repro/cases/A/a11_explicit_import_body v11u734repro/cases/A/a14_pkgimportpkg v11u734repro/cases/A/a16_modparam
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a02/dut.sv r11u734repro/cases/A/a04/dut.sv r11u734repro/cases/A/a06/dut.sv r11u734repro/cases/A/a11/dut.sv r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/A/a13/dut.sv r11u734repro/cases/B/b02/dut.sv r11u734repro/cases/B/b03/dut.sv r11u734repro/cases/B/b07/dut.sv r11u734repro/cases/F/f02/dut.sv r11u734repro/cases/F/f03/dut.sv r11u734repro/cases/F/f04/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
+### `modParamQualTypeAbstain734v`
+- commits: none on this branch
+- pass: - (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_QUALTYPE_OFF R11V734_TDELEM_OFF
+- source: src/ParamEmit.cpp(1)
+- cases in the gate (tests/probe/): v11u734repro/cases/A/a02_qual
+- cases in the evidence (tools/probe/): v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
 ### `modParamSelFold520`
 - commits: cf63048fc
 - pass: r11u520repro (verified by v11u520repro)
@@ -23209,6 +23257,14 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): r11u520repro/cases/PB/b02_bit_one r11u520repro/cases/PB/b03_bit_whole_lhs r11u520repro/cases/PB/b04_zero_based r11u520repro/cases/PB/b05_value_one r11u520repro/cases/PB/b06_partsel r11u520repro/cases/PB/b07_untyped r11u520repro/cases/PB/b08_localparam r11u520repro/cases/PB/b09_logic_typed r11u520repro/cases/PB/b10_two_insts r11u520repro/cases/PB/b11_bit_and_whole r11u520repro/cases/PB/b12_int_value r11u520repro/cases/PB/b13_ansi_logic r11u520repro/cases/PB/b14_ansi_9_1 r11u520repro/cases/PB/b15_ansi_zero r11u520repro/cases/PB/b16_nonansi_0110 r11u520repro/cases/PB/b17_wide_lhs r11u520repro/cases/PB/b21_child_override r11u520repro/cases/PB/b22_index_past_value r11u520repro/cases/PB/b23_ascending v11u520repro/cases/S/s02_int v11u520repro/cases/S/s04_asc_bit v11u520repro/cases/S/s06_varidx v11u520repro/cases/S/s09_pkg v11u520repro/cases/S/s16_part_wide v11u520repro/cases/S/s17_var_lhs v11u520repro/cases/S/s18_neg_range v11u520repro/cases/S/s20_bit_typed v11u520repro/cases/S/s21_unsized v11u520repro/cases/S/s22_two_level v11u520repro/cases/S/s23_asc_part v11u520repro/cases/S/s24_lsb_part v11u520repro/cases/S/s26_hex v11u520repro/cases/S/s28_two_inst_ov v11u520repro/cases/S/s29_localparam_lp v11u520repro/cases/S/s32_header_param v11u520repro/cases/S/s33_integer v11u520repro/cases/X/p07_vec_bit
 - cases in the evidence (tools/probe/): r11u520repro/cases/PB/b18_genscope/dut.sv? r11u520repro/cases/PB/b19_xor_whole_lhs/dut.sv? r11u520repro/cases/UA/c06_pkg_qual_bound/dut.sv? r11u520repro/cases/UA/u03_cstyle/dut.sv? r11u520repro/cases/UA/u04_module_home/dut.sv? r11u520repro/cases/UA/u05_packed_member/dut.sv? r11u520repro/cases/UA/u08_package/dut.sv? r11u520repro/cases/UA/u10_expr_bound/dut.sv? v11u520repro/cases/O/o01_not/dut.sv? v11u520repro/cases/O/o04_not_tree/dut.sv? v11u520repro/cases/O/o07_literal_opnd/dut.sv? v11u520repro/cases/O/o11_iface/dut.sv? v11u520repro/cases/O/o12_genscope/dut.sv? v11u520repro/cases/O/o14_sum/dut.sv? v11u520repro/cases/S/s01_signed/dut.sv? v11u520repro/cases/S/s03_struct/dut.sv? v11u520repro/cases/S/s07_genloop/dut.sv? v11u520repro/cases/S/s08_iface/dut.sv? v11u520repro/cases/S/s10_packed_arr/dut.sv? v11u520repro/cases/S/s10b_packed_arr_ov/dut.sv? v11u520repro/cases/S/s10c_packed_arr_expr/dut.sv? v11u520repro/cases/S/s10d_packed_arr_bit/dut.sv? v11u520repro/cases/S/s12_indexed/dut.sv? v11u520repro/cases/S/s13_exprinit/dut.sv? v11u520repro/cases/S/s14_defparam/dut.sv? v11u520repro/cases/S/s15_xval/dut.sv? v11u520repro/cases/S/s25_netdecl/dut.sv? v11u520repro/cases/S/s27_genif/dut.sv? v11u520repro/cases/S/s30_concat_rhs/dut.sv? v11u520repro/cases/S/s31_class_param_name/dut.sv? v11u520repro/cases/S/s34_enum/dut.sv? v11u520repro/cases/U/u03_member_packed/dut.sv? v11u520repro/cases/U/u09_child/dut.sv? v11u520repro/cases/U/u14_iface/dut.sv? v11u520repro/cases/U/u17_scoped/dut.sv? v11u520repro/cases/U/u25_sized_val/dut.sv?
 - also mentioned by: r11u579repro
+
+### `modParamTdElemAbstain734v`
+- commits: none on this branch
+- pass: - (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_OFF R11V734_QUALTYPE_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
+- source: src/ParamEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `modPatHopValueStoreEnc86`
 - commits: a4ecc5e5a
@@ -25393,6 +25449,14 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): r11u722repro/cases/A/a01 r11u722repro/cases/A/a02 r11u722repro/cases/A/a03 r11u722repro/cases/A/a05 r11u722repro/cases/A/a06 r11u722repro/cases/A/a07 r11u722repro/cases/A/a08 r11u722repro/cases/A/a09 r11u722repro/cases/A/a10 r11u722repro/cases/A/a11 r11u722repro/cases/A/a12 r11u722repro/cases/A/a13 r11u722repro/cases/A/a14 r11u722repro/cases/A/a15 r11u722repro/cases/A/a16 r11u722repro/cases/A/a17 r11u722repro/cases/A/a18 r11u722repro/cases/A/a19 r11u722repro/cases/A/a20 r11u722repro/cases/A/a21 r11u722repro/cases/A/a22 r11u722repro/cases/A/a23 r11u722repro/cases/A/a24 r11u722repro/cases/A/a25 r11u722repro/cases/A/a26 r11u722repro/cases/A/a27 r11u722repro/cases/A/a28 r11u722repro/cases/A/a29 r11u722repro/cases/A/a31 r11u722repro/cases/A/a36 r11u722repro/cases/A/a37 r11u722repro/cases/A/a39 r11u722repro/cases/A/a40 r11u722repro/cases/A/a42 r11u722repro/cases/A/a43 r11u722repro/cases/A/a44 r11u722repro/cases/A/a45 r11u722repro/cases/A/a46 r11u722repro/cases/A/a47 v11u722repro/cases/A/pf02 v11u722repro/cases/A/va01 v11u722repro/cases/A/va03 v11u722repro/cases/A/va04 v11u722repro/cases/A/va05 v11u722repro/cases/A/va06 v11u722repro/cases/A/va07 v11u722repro/cases/A/va08 v11u722repro/cases/A/va09 v11u722repro/cases/A/va10 v11u722repro/cases/A/va12 v11u722repro/cases/A/va15 v11u722repro/cases/A/va16 v11u722repro/cases/A/va17 v11u722repro/cases/A/va18 v11u722repro/cases/A/va20 v11u722repro/cases/A/va24 v11u722repro/cases/O/o10 v11u722repro/cases/O/o11 v11u722repro/cases/O/o15 v11u722repro/cases/O/o16
 - cases in the evidence (tools/probe/): r11u722repro/cases/A/a04/dut.sv? r11u722repro/cases/A/a30/dut.sv? r11u722repro/cases/A/a33/dut.sv? r11u722repro/cases/A/a41/dut.sv? r11u722repro/cases/C/c02/dut.sv? r11u722repro/cases/C/c04/dut.sv? r11u722repro/cases/C/c05/dut.sv? r11u722repro/cases/C/c07/dut.sv? r11u722repro/cases/C/c08/dut.sv? r11u722repro/cases/C/c09/dut.sv? r11u722repro/cases/D/d02/dut.sv? r11u722repro/cases/D/d05/dut.sv? r11u722repro/cases/D/d06/dut.sv? r11u722repro/cases/D/d08/dut.sv? r11u722repro/cases/D/d09/dut.sv? r11u722repro/cases/D/d12/dut.sv? r11u722repro/cases/D/d21/dut.sv? r11u722repro/cases/D/d24/dut.sv? r11u722repro/cases/D/d25/dut.sv? r11u722repro/cases/D/d31/dut.sv? r11u722repro/cases/E/e01/dut.sv? r11u722repro/cases/E/e02/dut.sv? r11u722repro/cases/E/e03/dut.sv? r11u722repro/cases/E/e04/dut.sv? r11u722repro/cases/E/e05/dut.sv? r11u722repro/cases/E/e06/dut.sv? r11u722repro/cases/E/e07/dut.sv? r11u722repro/cases/F/f10/dut.sv? v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
+### `ovCatRelayChainBin734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ParamEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u734repro/cases/C/c01 r11u734repro/cases/C/c03 r11u734repro/cases/C/c07 r11u734repro/cases/C/c08 r11u734repro/cases/C/c09 r11u734repro/cases/C/c11 r11u734repro/cases/C/c14
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/C/c02/dut.sv r11u734repro/cases/C/c10/dut.sv r11u734repro/cases/C/c12/dut.sv r11u734repro/cases/C/c13/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
 ### `ovCatSelectKeepsOp722v`
 - commits: 63f8dd3ac
 - pass: - (verified by v11u722repro)
@@ -25400,6 +25464,14 @@ laws with cases in the gate: 3607.
 - source: src/ParamEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
+
+### `ovCatStructEnumLiteral734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/H/h01 r11u734repro/cases/H/h03 r11u734repro/cases/H/h04 r11u734repro/cases/H/h16 r11u734repro/cases/H/h17 r11u734repro/cases/H/h18 v11u734repro/cases/H/h01_base v11u734repro/cases/H/h03_M v11u734repro/cases/H/h04_twoenum v11u734repro/cases/H/h05_modenum v11u734repro/cases/H/h09_twoassign v11u734repro/cases/H/h13_hexenum v11u734repro/cases/H/h14_qualmember v11u734repro/cases/H/h18_setter_enum
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a02/dut.sv r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/E/e12/dut.sv r11u734repro/cases/H/h07/dut.sv r11u734repro/cases/H/h08/dut.sv r11u734repro/cases/H/h12/dut.sv r11u734repro/cases/H/h22/dut.sv r11u734repro/cases/H/h24/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `ovCloneChainSiblingOperand290v`
 - commits: fc30ffe86
@@ -27526,6 +27598,14 @@ laws with cases in the gate: 3607.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey Earlgrey_0_1 LowMemLib MiniAmiq Rggen Scoreboard SeqDriver SimpleUVM Yosys
 - cases in the gate (tests/probe/): r11u250repro/cases/P/p01_size_byte r11u250repro/cases/P/p02_range_int r11u250repro/cases/P/p03_queue r11u250repro/cases/P/p04_dyn_vec r11u250repro/cases/P/p05_assoc_str r11u250repro/cases/P/p06_assoc_int r11u250repro/cases/P/p07_unused r11u250repro/cases/P/p08_qualified r11u250repro/cases/P/p09_classprop r11u250repro/cases/P/p11_scalar_logic r11u250repro/cases/P/p20_dims v11u250repro/cases/C/c04_two_pkgs_same_name
 - cases in the evidence (tools/probe/): r11u250repro/cases/P/p10_param_size/dut.sv r11u250repro/cases/P/p12_pkg_var/dut.sv r11u250repro/cases/P/p13_pkg_import_pkg/dut.sv r11u250repro/cases/P/p14_port/dut.sv r11u250repro/cases/P/p15_alias_elem_ctl/dut.sv r11u250repro/cases/P/p16_in_struct/dut.sv r11u250repro/cases/P/p21_based_ctl/dut.sv v11u250repro/cases/C/c05_dyn_assoc_class/dut.sv v11u250repro/cases/C/c07_wildcard_idx/dut.sv v11u250repro/cases/C/c11_pkg_lp_and_struct/dut.sv
+
+### `pkgBareBoundFoldConst734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u734repro/cases/A/a08 r11u734repro/cases/A/a10 r11u734repro/cases/E/e01 r11u734repro/cases/E/e02 r11u734repro/cases/E/e04 r11u734repro/cases/E/e05 r11u734repro/cases/E/e06 r11u734repro/cases/E/e07 r11u734repro/cases/E/e08 r11u734repro/cases/E/e09 r11u734repro/cases/E/e10 r11u734repro/cases/E/e11 r11u734repro/cases/E/e13 v11u734repro/cases/E/e01_bare v11u734repro/cases/E/e04_untyped v11u734repro/cases/E/e06_reexport v11u734repro/cases/E/e07_rightbound v11u734repro/cases/E/e08_gen3 v11u734repro/cases/E/e10_byte
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/E/e12/dut.sv r11u734repro/cases/E/e14/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `pkgBareReplicWritesNoTs96`
 - commits: fdaccc06f
@@ -30768,6 +30848,22 @@ laws with cases in the gate: 3607.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10earl75repro/g1_gsproc75.sv r10uvm118repro/g118_a3_mixed.sv
 - also mentioned by: r10earl75repro r10earl76repro r10earl_repro r10v75repro
+
+### `procOpTdChainAbstain734v`
+- commits: none on this branch
+- pass: - (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
+- source: src/ExprEmit.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
+
+### `procOpTdImpFoldTs734`
+- commits: none on this branch
+- pass: r11u734repro (verified by v11u734repro)
+- switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
+- source: src/ExprEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u734repro/cases/G/g01 r11u734repro/cases/G/g02 r11u734repro/cases/G/g03 r11u734repro/cases/G/g04 r11u734repro/cases/G/g05 r11u734repro/cases/G/g06 r11u734repro/cases/G/g07 r11u734repro/cases/G/g08 r11u734repro/cases/G/g09 r11u734repro/cases/G/g10 r11u734repro/cases/G/g11 r11u734repro/cases/G/g12 r11u734repro/cases/G/g13 v11u734repro/cases/G/g01_comb v11u734repro/cases/G/g02_initial v11u734repro/cases/G/g03_ifcond v11u734repro/cases/G/g04_ternary v11u734repro/cases/G/g07_gen3 v11u734repro/cases/G/g08_add v11u734repro/cases/G/g10_latch v11u734repro/cases/G/g11_nested v11u734repro/cases/G/g12_localparam_rhs v11u734repro/cases/G/g13_caseexpr v11u734repro/cases/G/g16_enum_direct v11u734repro/cases/G/g19_enum_td_plain v11u734repro/cases/G/g20_func_in_comb v11u734repro/cases/G/g21_comb_twin
+- cases in the evidence (tools/probe/): r11u734repro/cases/A/a12/dut.sv? v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `procPsBoundOwner192`
 - commits: b63444005
@@ -42360,6 +42456,7 @@ lists it under the law).
 | r11u731repro |  | `tpOvrAnonCopyAtKeyword731` `tpOvrArgNotAUse731` | 19 | 18 |
 | r11u732repro |  | `aliasDimKeptPatShape732` `aliasDimParamTsListing732` `dottedHeadBoundAtHead732` `portParamKeptPatCopy732` `tpArrBoundScopedHead732` `tpOvrAliasSeeThrough732` | 55 | 24 |
 | r11u733repro |  | `multiDimTdRetTwin733` `tableCallArgBare733` `unpTdParamNamedClone733` `unvaluedTableSelKeeps733` | 32 | 30 |
+| r11u734repro |  | `dpiExportOwnAutomatic734` `elabOvCatOpFormalTs734` `modArrElemBarePkgBound734` `modParamPkgTdCloneFold734` `ovCatRelayChainBin734` `ovCatStructEnumLiteral734` `pkgBareBoundFoldConst734` `procOpTdImpFoldTs734` | 89 | 24 |
 | r11u73repro |  | `patPowCastArtefact73` `redDecLeafRangeStrict73` `redUntypedIntNameChain73` | 0 | 13 |
 | r11u74repro |  | `caAsmMemberSliceFoldGenScope74` `caGenScopeLhsNamesakeBind74` | 3 | 5 |
 | r11u75repro |  | `caAsmMemberSliceFoldGenLocalBase75` `caGenScopeFoldedLhsNoOwnBind75` `caGenScopeNetNamesakeStore75` `caNamesakePkgImportHome75` | 2 | 17 |
@@ -42938,6 +43035,7 @@ lists it under the law).
 | v11u731repro | r11u731repro | `tpOvrAnonCopyAtKeyword731` `tpOvrArgNotAUse731` `tpStructOneObjectAllParams731v` `tpStructSkipsUnpackedArrayParam731v` | 10 | 17 |
 | v11u732repro | r11u732repro | `aliasDimKeptPatShape732` `aliasDimParamTsListing732` `dottedHeadBoundAtHead732` `portCopyNamedOnly732v` `portCopyParenName732v` `portCopyPlainLeaves732v` `portCopyScalarStructPort732v` `portParamKeptPatCopy732` `tpAliasCaUnparented732v` `tpAliasVecCopyAtTp732v` `tpArrBoundScopedHead732` `tpOvrAliasSeeThrough732` `tpTypedefAbstains732v` | 106 | 60 |
 | v11u733repro | r11u733repro | `keptSelIdxParent733v` `multiDimTdRetTwin733` `tableCallArgBare733` `unpTdCloneShape733v` `unpTdParamNamedClone733` `unvaluedTableSelKeeps733` | 34 | 59 |
+| v11u734repro | r11u734repro | `dpiExportOwnAutomatic734` `elabOvCatOpFormalTs734` `modArrElemBarePkgBound734` `modParamNameBoundAbstain734v` `modParamPkgTdCloneFold734` `modParamQualTypeAbstain734v` `modParamTdElemAbstain734v` `ovCatRelayChainBin734` `ovCatStructEnumLiteral734` `pkgBareBoundFoldConst734` `procOpTdChainAbstain734v` `procOpTdImpFoldTs734` | 39 | 13 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

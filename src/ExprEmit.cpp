@@ -39105,12 +39105,49 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // folds (caFold9's set) are reached; a fold that shares
                     // the definition object abstains.
                     const void* home471 = nullptr;
+                    // § procOpTdImpFoldTs734 (r11u734,
+                    // R11U734_PROCOPTDFOLD_OFF; grid
+                    // tools/probe/r11u734repro/cases/G) — the same clone
+                    // for the fold of such a parameter that is an
+                    // OPERAND inside a module process (`o = a == On;`,
+                    // ibex_cs_registers `mcounteren_writable_i ==
+                    // IbexMuBiOn`): golden `logic_typespec (t)` with its
+                    // alias, the reference named after the module (G/g01
+                    // against G/g02, the type written without a typedef,
+                    // already stamped on the definition object's path).
+                    // § procOpTdChainAbstain734v (v11u734,
+                    // R11V734_TDCHAIN_OFF; residues
+                    // tools/probe/v11u734repro/cases/G/g17_tdtd_logic and
+                    // g14_enum_td against tests/probe/v11u734repro/cases/G/
+                    // g01_comb) — a parameter typed by a typedef OF a
+                    // typedef (`typedef n0_t nib_t;`): golden's clone takes
+                    // the inner typedef's span (2:11) under the outer name,
+                    // the clone the law reached for has the outer one's
+                    // (3:11) and a second object of it: the law abstains.
+                    auto tdChain734v = [&]() {
+                        if (!fixOn(734, "R11V734_TDCHAIN_OFF") ||
+                            nv.symbol.kind != SymbolKind::Parameter)
+                            return false;
+                        const slang::ast::DeclaredType* d734v =
+                            nv.symbol.as<ParameterSymbol>().getDeclaredType();
+                        if (!d734v || d734v->getType().kind != SymbolKind::TypeAlias)
+                            return false;
+                        return d734v->getType()
+                                   .as<slang::ast::TypeAliasType>()
+                                   .targetType.getType()
+                                   .kind == SymbolKind::TypeAlias;
+                    };
+                    const bool procOp734 =
+                        (procOpFold9 || gsProcOpFold75) &&
+                        !importedParamDefTs.count(&nv.symbol) &&
+                        nv.symbol.kind == SymbolKind::Parameter &&
+                        lawOn(734, "R11U734_PROCOPTDFOLD_OFF") && !tdChain734v();
                     if (!importedParamDefTs.count(&nv.symbol) &&
                         nv.symbol.kind == SymbolKind::Parameter &&
                         ((parent && parent->UhdmType() == UHDM::uhdmcont_assign &&
                           contAssignView != 2) ||
                          selFold9 || caOpFold9 || caSelIdxOp112 || caSysArg115 ||
-                         vsBare115 || procAsgFold471))
+                         vsBare115 || procAsgFold471 || procOp734))
                         if (auto h471 = impTdParamHome471().find(&nv.symbol);
                             h471 != impTdParamHome471().end() &&
                             lawOn(471, "R11U471_TDIMPFOLDTS_OFF"))
@@ -39723,11 +39760,17 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                  // same per-reference typespec clone.
                                  caOpFold9 || caSelIdxOp112 ||
                                  caSysArg115 || vsBare115 ||
-                                 procAsgFold471) &&  // § procAsgRhsPkgFoldTs471
+                                 procAsgFold471 ||  // § procAsgRhsPkgFoldTs471
+                                 (procOp734 && home471)) &&  // § procOpTdImpFoldTs734
                                 nv.symbol.kind == SymbolKind::Parameter;
                             if (caFold9) {
+                                if (procOp734 && home471)
+                                    lawTrace(734, "§ procOpTdImpFoldTs734",
+                                             std::string(nv.symbol.name) + " " +
+                                                 std::string(rt->VpiFullName()));
                                 std::string savedPfx9 = syntaxRefPrefix;
-                                syntaxRefPrefix = procAsgFold471  // § procAsgRhsPkgFoldTs471
+                                syntaxRefPrefix = (procAsgFold471 ||  // § procAsgRhsPkgFoldTs471
+                                                   (procOp734 && home471))
                                                       ? std::string(rt->VpiFullName())
                                                       : prefix;
                                 // § untypedImpFoldTsIsDeclTs659 (r11u659,
@@ -39826,7 +39869,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // under its operation), and vpiParent is not a
                             // uhdm-cmp field, so the split is recorded here
                             // rather than implemented.
-                            if ((sysFuncArgFold || (caFold9 && !caOpFold9) ||
+                            if ((sysFuncArgFold ||
+                                 (caFold9 && !caOpFold9 &&
+                                  !(procOp734 && home471)) ||  // § procOpTdImpFoldTs734: stays at its operation
                                  procPsFold9) &&
                                 !selFold9 && !caSelIdxOp112 && !vsBare115)
                                 if (auto cIt = pkgParamConst.find(&nv.symbol);

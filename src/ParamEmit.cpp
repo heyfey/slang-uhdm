@@ -22010,6 +22010,47 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             }
                             continue;
                         }
+                        // § ovCatStructEnumLiteral734 (r11u734,
+                        // R11U734_OVCATENUM_OFF; grid
+                        // tools/probe/r11u734repro/cases/H) — an enum
+                        // constant setter is the enum member's own literal
+                        // form at the member's width, as in the struct
+                        // parameter's own listing: golden BIN `2'b00` for
+                        // `U = 2'b00` (H/h01, ibex_cs_registers `mpp:
+                        // PRIV_LVL_U`), HEX `2'h1` (h16), INT `1` for an
+                        // implicit member (h17), INT `2` for `2'd2` (h18);
+                        // a plain decimal member `U = 2` is the decimal
+                        // fold below in golden too (h19).  An enum with no
+                        // written base abstains (not measured).
+                        if (auto& ne734 = stripImplicitConv(*se9);
+                            ne734.kind == ExpressionKind::NamedValue &&
+                            ne734.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::EnumValue &&
+                            lawOn(734, "R11U734_OVCATENUM_OFF")) {
+                            auto& ev734 = ne734.as<NamedValueExpression>().symbol;
+                            auto& et734 = ev734.as<EnumValueSymbol>()
+                                              .getType()
+                                              .getCanonicalType();
+                            const syntax::SyntaxNode* es734 =
+                                et734.kind == SymbolKind::EnumType ? et734.getSyntax()
+                                                                   : nullptr;
+                            bool based734 =
+                                es734 && es734->kind == syntax::SyntaxKind::EnumType &&
+                                es734->as<syntax::EnumTypeSyntax>().baseType != nullptr;
+                            if (based734)
+                                if (auto* ec734 = enumMemberSubstConst(ev734);
+                                    ec734 &&
+                                    std::string_view(ec734->VpiValue()).rfind("UINT:", 0) != 0) {
+                                    ec734->VpiSize((int32_t)fld9.getType().getBitWidth());
+                                    ec734->VpiParent(pop9);
+                                    setLoc(ec734, se9->sourceRange);
+                                    mops9->push_back(ec734);
+                                    lawTrace(734, "§ ovCatStructEnumLiteral734",
+                                             prefix + " " + std::string(ev734.name) + " " +
+                                                 std::string(ec734->VpiValue()));
+                                    continue;
+                                }
+                        }
                         ConstantValue mv9 = tryEval557(mctx9, *se9);
                         if (mv9 && mv9.isInteger() &&
                             !mv9.integer().hasUnknown()) {
@@ -22033,10 +22074,62 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     cop9->Operands(cops9);
                     pa->Rhs(cop9);
                     passigns->push_back(pa);
+                    // § elabOvCatOpFormalTs734 (r11u734,
+                    // R11U734_OVCATOPTS_OFF; grid
+                    // tools/probe/r11u734repro/cases/H) — the kept
+                    // concatenation carries the reference a folded
+                    // override's constant carries: named by the instance,
+                    // onto the formal's elaborated typespec (H/h01, h05
+                    // against H/h13, the same override folded to a
+                    // constant, already stamped; three instances h09, a
+                    // generate block h12, a middle instance overridden or
+                    // not h15, a `logic` formal h10).
+                    // Only where a continuous assignment of the instance
+                    // body reads the formal on its right side (H/h05 `o =
+                    // RV`, h22 `o = ~RV` against h20 `always_comb o = RV;`,
+                    // h23 `always_ff`, h21 not read: golden writes no
+                    // reference there, ibex_cs_registers' ibex_csr reads
+                    // ResetValue in always_ff only).
+                    bool caBare734 = false;
+                    for (auto& mb734 : body.members()) {
+                        if (mb734.kind != SymbolKind::ContinuousAssign)
+                            continue;
+                        auto& a734 = mb734.as<ContinuousAssignSymbol>().getAssignment();
+                        if (a734.kind != ExpressionKind::Assignment)
+                            continue;
+                        // a select of the formal is not a read of its value
+                        // (h25 `{RV[4:1], 1'b0}`: no reference in golden)
+                        a734.as<AssignmentExpression>().right().visit(makeVisitor(
+                            [&](auto& v734, const NamedValueExpression& nv734) {
+                                if (&nv734.symbol == (const Symbol*)&ps)
+                                    caBare734 = true;
+                                v734.visitDefault(nv734);
+                            },
+                            [&](auto& v734, const ElementSelectExpression& es734) {
+                                es734.selector().visit(v734);
+                            },
+                            [&](auto& v734, const RangeSelectExpression& rs734) {
+                                rs734.left().visit(v734);
+                                rs734.right().visit(v734);
+                            }));
+                    }
+                    UHDM::ref_typespec* rt734 = nullptr;
+                    if (prt && !inPackage && caBare734 &&
+                        lawOn(734, "R11U734_OVCATOPTS_OFF")) {
+                        rt734 = s.MakeRef_typespec();
+                        rt734->VpiParent(cop9);
+                        rt734->VpiFullName(prefix);
+                        cop9->Typespec(rt734);
+                        // the object the parameter's own elaborated
+                        // reference binds (golden testflags H/h05: the
+                        // elaborated copy, not the definition's object)
+                        elabOpTsPrt618v().insert(rt734);
+                        lawTrace(734, "§ elabOvCatOpFormalTs734", joinPath(prefix, ps.name));
+                    }
                     if (prt) {
                         if (!inPackage) {
                             pendingParamTs.push_back(
-                                {&ps, up, prt, nullptr, typedParam});
+                                {&ps, up, prt, rt734, typedParam});
                         }
                         else {
                             auto* its9 = makeParamTs(ps, typedParam);
@@ -22451,9 +22544,57 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // a46: golden keeps the operation at the actual's span) and on
                 // a formal that is not an integral vector (struct, enum: not
                 // measured).
+                // § ovCatRelayChainBin734 (admission) — the actual names a
+                // parameter whose elaborated value mdimRefConcatKeepsRef534
+                // keeps as the reference to a concatenation-valued parameter:
+                // its listing still holds the folded constant while this
+                // instance is emitted (the reference is swapped in at the
+                // end), so the unreduced test above did not see it.
+                bool chain734 = false;
+                if (!ovUnreduced9 && rs6 && rs6->kind == SymbolKind::Parameter &&
+                    rs6->as<ParameterSymbol>().getInitializer() &&
+                    lawOn(734, "R11U734_OVCATCHAIN_OFF"))
+                    if (auto pit734 = elabParamPa.find(rs6);
+                        pit734 != elabParamPa.end() && pit734->second)
+                        for (auto& k734 : mdimRefKeep534())
+                            if (k734.pa == pit734->second) {
+                                ovUnreduced9 = &rs6->as<ParameterSymbol>();
+                                chain734 = true;
+                                break;
+                            }
                 std::string cat722;
                 if (ovUnreduced9 && lawOn(722, "R11U722_OVCATBIN_OFF")) {
-                    auto& in722 = stripImplicitConv(*ovUnreduced9->getInitializer());
+                    const Expression* inp722 =
+                        &stripImplicitConv(*ovUnreduced9->getInitializer());
+                    // § ovCatRelayChainBin734 (r11u734, R11U734_OVCATCHAIN_OFF;
+                    // grid tools/probe/r11u734repro/cases/C) — the referenced
+                    // parameter's initializer is itself the bare or qualified
+                    // NAME of a parameter that is not overridden (a header
+                    // parameter defaulted to a package parameter, `P = D`):
+                    // golden's formal holds the same BIN constant of the
+                    // concatenation the chain ends at (C/c01 against C/c03,
+                    // the actual written `D` directly); the chain is followed
+                    // to its end, and a chain that ends elsewhere keeps the
+                    // older answer.
+                    if (lawOn(734, "R11U734_OVCATCHAIN_OFF")) {
+                        for (int d734 = 0; d734 < 16; d734++) {
+                            const Symbol* n734 = nullptr;
+                            if (inp722->kind == ExpressionKind::NamedValue)
+                                n734 = &inp722->as<NamedValueExpression>().symbol;
+                            else if (inp722->kind == ExpressionKind::HierarchicalValue)
+                                n734 = &inp722->as<HierarchicalValueExpression>().symbol;
+                            if (!n734 || n734->kind != SymbolKind::Parameter)
+                                break;
+                            auto& np734 = n734->as<ParameterSymbol>();
+                            if (np734.isOverridden() || !np734.getInitializer())
+                                break;
+                            inp722 = &stripImplicitConv(*np734.getInitializer());
+                            lawTrace(734, "§ ovCatRelayChainBin734",
+                                     std::string(ps.name) + " -> " +
+                                         std::string(np734.name));
+                        }
+                    }
+                    auto& in722 = *inp722;
                     auto& ft722 = ps.getType().getCanonicalType();
                     bool fOk722 = ft722.isIntegral() && !ft722.isEnum() &&
                                   ft722.kind != SymbolKind::PackedStructType &&
@@ -22508,6 +22649,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     }
                     else
                         cat722.clear();
+                }
+                if (chain734 && ovUnreduced9) {
+                    // the chain did not end at a foldable concatenation:
+                    // the base's answer stands
+                    ovUnreduced9 = nullptr;
                 }
             }
             // § relayOpValueCopy726 (r11u726, R11U726_RELAYOP_OFF; grid
@@ -47442,6 +47588,56 @@ UHDM::array_typespec* UhdmExporter::makeUnpackedArrayParamTs(
                     auto foldSubst9 =
                         [&](const syntax::ExpressionSyntax* es9)
                         -> UHDM::constant* {
+                        // § modArrElemBarePkgBound734 (r11u734,
+                        // R11U734_ARRELEMPKGBOUND_OFF; grid
+                        // tools/probe/r11u734repro/cases/E) — the same
+                        // substitution for an unpacked-array parameter of a
+                        // MODULE or INTERFACE whose element bound is the bare
+                        // name of a package parameter (`parameter logic
+                        // [PMP_ADDR_MSB:0] PMPRstAddr[N]`, the name reached
+                        // through an import): golden the package parameter's
+                        // value at its width with a reference to a copy of
+                        // its typespec (E/e03 against E/e15, the element
+                        // bound read from a module parameter, kept as
+                        // written by modParamArrElemBoundAsWritten680).
+                        if (es9 && pHome9 &&
+                            pHome9->asSymbol().kind == SymbolKind::InstanceBody &&
+                            es9->kind == syntax::SyntaxKind::IdentifierName &&
+                            lawOn(734, "R11U734_ARRELEMPKGBOUND_OFF")) {
+                            ASTContext mc734(*pHome9, LookupLocation::max);
+                            auto& me734 = Expression::bind(*es9, mc734);
+                            if (!me734.bad() &&
+                                stripImplicitConv(me734).kind ==
+                                    ExpressionKind::NamedValue) {
+                                auto& ms734 = stripImplicitConv(me734)
+                                                  .as<NamedValueExpression>()
+                                                  .symbol;
+                                auto* mh734 = ms734.getParentScope();
+                                // the reference is named by the reference
+                                // that holds this array (empty where the
+                                // parameter holds it: golden E/e19's three
+                                // listings `` / `work@top` / `work@top.P`)
+                                std::string savedPfx734 = paramTsOwnerFull9;
+                                paramTsOwnerFull9 =
+                                    (parent && parent->UhdmType() ==
+                                                   UHDM::uhdmref_typespec)
+                                        ? std::string(((UHDM::ref_typespec*)parent)
+                                                          ->VpiFullName())
+                                        : std::string();
+                                UHDM::constant* c734 = nullptr;
+                                if (ms734.kind == SymbolKind::Parameter && mh734 &&
+                                    mh734->asSymbol().kind == SymbolKind::Package)
+                                    c734 = crossPkgBoundFoldConst9(
+                                        ms734.as<ParameterSymbol>(), rng9);
+                                paramTsOwnerFull9 = savedPfx734;
+                                if (c734) {
+                                        setLoc(c734, es9->sourceRange());
+                                        lawTrace(734, "§ modArrElemBarePkgBound734",
+                                                 std::string(ps.name));
+                                        return c734;
+                                    }
+                            }
+                        }
                         if (!es9 || !pHome9 ||
                             pHome9->asSymbol().kind != SymbolKind::Package)
                             return nullptr;
@@ -51084,6 +51280,98 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                     // were symbolic in all four.
                     bool savedTf2 = tfContext;
                     tfContext = pkgParamOwnDefView(ps);
+                    // § modParamPkgTdCloneFold734 (r11u734,
+                    // R11U734_MODPARAMTDFOLD_OFF; grid
+                    // tools/probe/r11u734repro/cases) — a parameter that is
+                    // NOT package-homed (a module or interface parameter,
+                    // header or body) typed by a PACKAGE typedef: its clone
+                    // follows pkgTdRangeViewFold18 (`pkgTdOwnDefView`), not
+                    // the module-local rule above: golden's clone carries the
+                    // reduced bound (`[W-1:0]` -> INT:31 at W's span, size
+                    // 64) in both module views, as the formal / local clones
+                    // of that law do; a typedef declared in the module keeps
+                    // the operation (pair B/b01 against A/a01).
+                    if (tfContext && !(ps.getParentScope() &&
+                                       ps.getParentScope()->asSymbol().kind ==
+                                           SymbolKind::Package) &&
+                        taSym.getParentScope() &&
+                        taSym.getParentScope()->asSymbol().kind ==
+                            SymbolKind::Package &&
+                        lawOn(734, "R11U734_MODPARAMTDFOLD_OFF")) {
+                        // § modParamQualTypeAbstain734v (v11u734,
+                        // R11V734_QUALTYPE_OFF; pair
+                        // tests/probe/v11u734repro/cases/A/a01_bare against
+                        // tools/probe/v11u734repro/cases/A/a02_qual) — a
+                        // parameter whose declared type is written qualified
+                        // (`parameter p::t P`) binds the package's own
+                        // typedef in golden, no clone of it (pass 284's
+                        // F/f15_sv_header, `q2::row_t`): the law keeps the
+                        // base's answer there.
+                        bool abst734v = false;
+                        if (fixOn(734, "R11V734_QUALTYPE_OFF"))
+                            if (auto* dt734v = ps.getDeclaredType()->getTypeSyntax();
+                                dt734v && dt734v->kind == syntax::SyntaxKind::NamedType &&
+                                dt734v->as<syntax::NamedTypeSyntax>().name->kind ==
+                                    syntax::SyntaxKind::ScopedName)
+                                abst734v = true;
+                        // § modParamNameBoundAbstain734v (v11u734,
+                        // R11V734_NAMEBOUND_OFF; residue
+                        // tools/probe/v11u734repro/cases/A/a05_barebound
+                        // against the operation bound of
+                        // tests/probe/v11u734repro/cases/A/a06_opbound) — a
+                        // range bound of the typedef that is a NAME (`[HW:0]`,
+                        // `[p::W:0]`): golden's clone holds the substituted
+                        // constant (the parameter's value at its width, a
+                        // reference to a copy of its typespec), the reduced
+                        // fold this law hands over writes size 64 and no
+                        // reference: the law abstains.
+                        // § modParamTdElemAbstain734v (v11u734,
+                        // R11V734_TDELEM_OFF; residue
+                        // tools/probe/v11u734repro/cases/A/a18_tdelem, beside
+                        // tests/probe/v11u734repro/cases/A/a01_bare) — a
+                        // typedef written over another typedef (`typedef ut_e
+                        // [0:2] row_t;`, pass 284's F/f08_import_bare): golden
+                        // writes no named clone of it in the module listing,
+                        // and the fold rule handed over gives the base's
+                        // clone a range and an element reference: the law
+                        // abstains.
+                        if (!abst734v && tgtSyn &&
+                            tgtSyn->kind == syntax::SyntaxKind::NamedType &&
+                            fixOn(734, "R11V734_TDELEM_OFF"))
+                            abst734v = true;
+                        if (!abst734v && tgtSyn && fixOn(734, "R11V734_NAMEBOUND_OFF")) {
+                            auto isName734v = [](const syntax::ExpressionSyntax* e) {
+                                while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                                return e && (e->kind == syntax::SyntaxKind::IdentifierName ||
+                                             e->kind == syntax::SyntaxKind::ScopedName);
+                            };
+                            std::function<void(const syntax::SyntaxNode&)> scan734v =
+                                [&](const syntax::SyntaxNode& n) {
+                                    if (abst734v)
+                                        return;
+                                    if (n.kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                                        auto& rs = n.as<syntax::RangeSelectSyntax>();
+                                        if (isName734v(rs.left) || isName734v(rs.right))
+                                            abst734v = true;
+                                        return;
+                                    }
+                                    for (size_t i = 0, c = n.getChildCount(); i < c; i++)
+                                        if (auto* ch = n.childNode(i))
+                                            scan734v(*ch);
+                                };
+                            scan734v(*tgtSyn);
+                        }
+                        if (abst734v)
+                            lawTrace(734, "modParamPkgTdCloneFold734 abstains (v)",
+                                     std::string(ps.name) + " " + std::string(taSym.name));
+                        else
+                            tfContext = pkgTdOwnDefView(taSym);
+                        lawTrace(734, "§ modParamPkgTdCloneFold734",
+                                 std::string(ps.name) + " " +
+                                     std::string(taSym.name) +
+                                     (tfContext ? " kept" : " folded"));
+                    }
                     auto* cl = makeTypespec(taSym, tgtSyn);
                     tfContext = savedTf2;
                     bypassTypedefShare = false;

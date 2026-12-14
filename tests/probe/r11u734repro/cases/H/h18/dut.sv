@@ -1,0 +1,9 @@
+module csr #(parameter int unsigned Width = 32, parameter bit [Width-1:0] RV = '0) (output logic [Width-1:0] o);
+  assign o = RV;
+endmodule
+module top (output logic [4:0] o);
+  typedef enum logic [1:0] {U = 2'd2, M = 2'd3} e_t;
+  typedef struct packed {logic a; e_t m; logic b; logic c;} s_t;
+  localparam s_t R = '{a: 1'b0, m: U, b: 1'b0, c: 1'b1};
+  csr #(.Width($bits(s_t)), .RV({R})) u(.o);
+endmodule

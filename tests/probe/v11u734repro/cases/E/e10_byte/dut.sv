@@ -1,0 +1,9 @@
+package p;
+  parameter byte W = 8'sd7;
+endpackage
+module ch import p::*; #(parameter logic [W:0] P = '0) (output logic [7:0] o);
+  assign o = P;
+endmodule
+module dut (output logic [7:0] o);
+  ch u (.o(o));
+endmodule

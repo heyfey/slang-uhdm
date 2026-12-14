@@ -1,0 +1,6 @@
+module top #(
+    parameter int W = 32,
+    parameter logic [W-1:0] P = 32'hac533bf4
+) (output logic [31:0] o);
+  assign o = P;
+endmodule

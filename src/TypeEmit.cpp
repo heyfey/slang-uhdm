@@ -12703,6 +12703,53 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                     nw8->VpiParent(r);
                                     e0bcn = nw8;
                                 }
+                            // § pkgBareBoundFoldConst734 (r11u734,
+                            // R11U734_BAREPKGBOUND_OFF; grid
+                            // tools/probe/r11u734repro/cases/E) — the WHOLE
+                            // bound is the bare name of a package parameter
+                            // reached through an import (`parameter logic
+                            // [W:0] P`, `W` from `import p::*`): golden holds
+                            // the substituted constant pkgBoundFoldBareImport
+                            // writes for such a leaf inside an operation (the
+                            // value at the parameter's width with a reference
+                            // to a copy of its typespec, at the name's span)
+                            // where ours kept the ref_obj (pass 602's residue
+                            // PT p26; pair E/e01 against E/e02, the bound read
+                            // from a module localparam, kept).
+                            if (crossPkgFoldOk9 && bareParamInParamTs && e0bcn &&
+                                e0bcn->UhdmType() == UHDM::uhdmref_obj &&
+                                lawOn(734, "R11U734_BAREPKGBOUND_OFF")) {
+                                auto* ro734 = (UHDM::ref_obj*)e0bcn;
+                                std::string rn734(ro734->VpiName());
+                                const Symbol* bs734 = nullptr;
+                                // A declaration in a generate block abstains:
+                                // golden keeps the reference in one listing
+                                // and folds it in the other (E/e12).
+                                if (!rn734.empty() &&
+                                    rn734.find("::") == std::string::npos &&
+                                    declSymbol.getParentScope() &&
+                                    declSymbol.getParentScope()->asSymbol().kind !=
+                                        SymbolKind::GenerateBlock)
+                                    bs734 = Lookup::unqualified(
+                                        *declSymbol.getParentScope(), rn734);
+                                if (bs734 && bs734->kind == SymbolKind::Parameter &&
+                                    bs734->getParentScope() &&
+                                    bs734->getParentScope()->asSymbol().kind ==
+                                        SymbolKind::Package)
+                                    if (auto* c734 = crossPkgBoundFoldConst9(
+                                            bs734->as<ParameterSymbol>(), r)) {
+                                        c734->VpiFile(ro734->VpiFile());
+                                        c734->VpiLineNo(ro734->VpiLineNo());
+                                        c734->VpiColumnNo(ro734->VpiColumnNo());
+                                        c734->VpiEndLineNo(ro734->VpiEndLineNo());
+                                        c734->VpiEndColumnNo(ro734->VpiEndColumnNo());
+                                        c734->VpiParent(r);
+                                        lawTrace(734, "§ pkgBareBoundFoldConst734",
+                                                 std::string(declSymbol.name) + " " +
+                                                     rn734);
+                                        e0bcn = c734;
+                                    }
+                            }
                             if (auto* e = e0bcn) {
                                 // The sys-call arg refs bind their DEF
                                 // nets — deferred until the nets exist.
