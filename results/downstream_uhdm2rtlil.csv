@@ -1251,7 +1251,7 @@ positional_type_param,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 pow_exponent_self_determined,IDENTICAL,OK,OK,31,31,,
 power_state,IDENTICAL,OK,OK,6,6,,
 prefix,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-prim_lfsr_perm,EQUIVALENT,OK,OK,151,151,nohier il synth,✅ Formal equivalence check PASSED for <work>/prim_lfsr_perm/equiv/prim_lfsr_perm
+prim_lfsr_perm,IDENTICAL,OK,OK,151,151,,
 print_trg_mixed_edges,IDENTICAL,OK,OK,22,22,,
 print_trg_multi_edge,IDENTICAL,OK,OK,22,22,,
 print_trg_single_edge,IDENTICAL,OK,OK,29,29,,

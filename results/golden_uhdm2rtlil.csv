@@ -2503,8 +2503,8 @@ power_state,default,CMP_EQUAL,,,equal
 power_state,testflags,CMP_EQUAL,,,equal
 prefix,default,CMP_EQUAL,,,equal
 prefix,testflags,CMP_EQUAL,,,equal
-prim_lfsr_perm,default,CMP_NOTEQUAL,decompile:,,
-prim_lfsr_perm,testflags,CMP_NOTEQUAL,decompile:,,
+prim_lfsr_perm,default,CMP_EQUAL,,,equal
+prim_lfsr_perm,testflags,CMP_EQUAL,,,equal
 print_trg_mixed_edges,default,CMP_EQUAL,,,equal
 print_trg_mixed_edges,testflags,CMP_EQUAL,,,equal
 print_trg_multi_edge,default,CMP_EQUAL,,,equal

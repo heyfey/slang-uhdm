@@ -3036,4 +3036,28 @@ inline std::set<const void*>& scopedVecPortTs719() {
     return s;
 }
 
+// ---- pass 722 ----
+// § genProcAssertParamRef722 (StmtEmit.cpp, the immediate assertion arms,
+// raise; ExprEmit.cpp, the generate-scope process parameter fold, reads):
+// the depth of immediate assert / assume / cover CONDITIONS being emitted.
+inline int& immAssertCond722() {
+    static int v = 0;
+    return v;
+}
+// § genInitialParamRef722 (ModuleEmit.cpp emitGenScopes, set around each
+// process; ExprEmit.cpp reads): the generate-scope process being emitted is
+// an `initial` procedure.
+inline bool& genInitialProc722() {
+    static bool v = false;
+    return v;
+}
+// § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmit.cpp, emitGenScopes,
+// records; unsizedRefUnbind722 drains before the save): the Rhs references
+// of an unsized-clone cell and their scope's own variables.
+inline std::vector<std::pair<UHDM::ref_obj*, std::set<const UHDM::any*>>>&
+unszRefs722() {
+    static std::vector<std::pair<UHDM::ref_obj*, std::set<const UHDM::any*>>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

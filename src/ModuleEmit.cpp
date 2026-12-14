@@ -37575,7 +37575,7 @@ static bool genTernHasUnsized23(const Expression& e0) {
 // h04 `{32'd5}`, h06 `{4{8'd1+8'd2}}`, h08 `{K,K}` (`int K`), h10
 // `{16'd0, 16'(PBal)}` — h10 through the CAST arm, because an explicit cast
 // carries its own width into the producer and a BARE enum ref does not.
-static bool genTernConcatSafe23(const Expression& e0) {
+static bool genTernConcatSafe23(const Expression& e0, bool repl722 = false) {
     // The producer's poison: an operand the writer emits at `VpiSize` 64 (and
     // a zero-width operand, whose written width this emitter cannot model).
     auto width64_23 = [](const Expression& x) {
@@ -37597,6 +37597,38 @@ static bool genTernConcatSafe23(const Expression& e0) {
                 if (x->as<IntegerLiteral>().isDeclaredUnsized)
                     return false;
                 return !width64_23(*x);
+            // § genCaReplOperandWidth722 (r11u722, R11U722_REPLOPND_OFF;
+            // grid tools/probe/r11u722repro/cases/D, CLAUSES) — a
+            // REPLICATION operand is written at its own natural width
+            // (ExprEval's vpiMultiConcatOp arm: the count's value times the
+            // element's VpiSize), so it appends like a sized literal; its
+            // element is a concatenation this walk judges on its own (an
+            // unsized element poisons it there, w13).  Golden D d01
+            // `{{(W-1){1'b1}}, 1'b0}` on a generate-local Lhs: BIN:11111110
+            // at 8.  ABSTAINS: d21 `{{(W-1){1}}, 1'b0}`, the element an
+            // unsized literal, which golden writes at 64 bits a copy (BIN at
+            // 449); that concat is declined by the element's own judgement
+            // and keeps the operation (residue d21).  Read only by
+            // § caNonTernFoldEnc27's call.
+            case ExpressionKind::Replication: {
+                if (!repl722)
+                    return false;
+                // § genCaReplElemSelectKeepsOp722v (v11u722,
+                // R11V722_REPLSEL_OFF) — a SELECT in the replicated element
+                // keeps the operation: golden v11u722 D vd22 `{{2{W[3:0]}},
+                // 8'h0}` keeps it where vd23 `{{2{NIB}}, 8'h0}` folds (the
+                // element's sole-operand exemption let the select through;
+                // base STRICT_EQUAL, the law CMP_FAIL).
+                if (fixOn(722, "R11V722_REPLSEL_OFF")) {
+                    bool sel722v = false;
+                    x->as<ReplicationExpression>().concat().visit(makeVisitor(
+                        [&](auto&, const ElementSelectExpression&) { sel722v = true; },
+                        [&](auto&, const RangeSelectExpression&) { sel722v = true; }));
+                    if (sel722v)
+                        return false;
+                }
+                return true;
+            }
             case ExpressionKind::NamedValue: {
                 auto& sy = x->as<NamedValueExpression>().symbol;
                 // An ENUM VALUE (w08) is written at 64.
@@ -47769,11 +47801,24 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         !caLhsBindVariableFinds25(ae.left()) &&
                         genTernOpsEvalable22(rt27) &&
                         genTernSysEvalable22(rt27) &&
-                        genTernConcatSafe23(rt27) &&
+                        genTernConcatSafe23(rt27, lawOn(722, "R11U722_REPLOPND_OFF")) &&
                         caFoldEnc27(rt27, 0, ct27, sz27) && sz27 > 0) {
                         ASTContext uctx27(comp.getRoot(),
                                           LookupLocation::max);
                         auto v27 = genTernInt64Eval22(rt27, uctx27, 0);
+                        // § genCaReplOperandWidth722 — a concatenation or
+                        // replication wider than 64 bits is the same bit
+                        // string (D d30: `{{(W-1){1'b1}}, 1'b0}` at W = 70,
+                        // golden BIN at 70); the int64 machine cannot value
+                        // it, the bit-string arm below does not need it.
+                        if (!v27 && ct27 == vpiBinaryConst && sz27 > 64 &&
+                            (rt27.kind == ExpressionKind::Concatenation ||
+                             rt27.kind == ExpressionKind::Replication) &&
+                            lawOn(722, "R11U722_REPLOPND_OFF")) {
+                            v27 = 0;
+                            lawTrace(722, "§ genCaReplOperandWidth722 wide",
+                                     std::to_string(sz27));
+                        }
                         if (v27) {
                             UHDM::constant* nc27 = nullptr;
                             if (ct27 == vpiIntConst) {
@@ -47820,6 +47865,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                     nc27 = s.MakeConstant();
                                     nc27->VpiValue("BIN:" + bits27);
                                     nc27->VpiConstType(vpiBinaryConst);
+                                    // § genCaReplOperandWidth722 — the bit
+                                    // string is parented at the cont_assign
+                                    // (golden D d01 d04 d30: `constant` under
+                                    // the cont_assign; ours had none).
+                                    if (lawOn(722, "R11U722_REPLOPND_OFF"))
+                                        nc27->VpiParent(ca);
                                 }
                             }
                             if (nc27) {
@@ -48964,6 +49015,70 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             genCaChildLoopFold21 = savedChild622;  // § childLoopCaLhsWindow622
             if (lhsSuppress)
                 suppressRefActual = false;
+            // § genCaUnsizedCloneOwnRefsUnbound722 (r11u722,
+            // R11U722_UNSIZEDRHSREF_OFF; grid tools/probe/r11u722repro/cases/F,
+            // CLAUSES) — the Rhs half of § genCaUnboundTernLhsNoActual23 and
+            // § caUnsizedRhsOwnLocalNoBind25: when the unsized-constant clone
+            // leaves the own-scope generate-local Lhs unbound, every reference
+            // in the Rhs's operations to a VARIABLE of that same generate
+            // scope is unbound too (golden F f04 f06 f12 f18, ours bound).
+            // Pairs: f20 (the same assign with `8'h0` for `'0`: bound), f11
+            // (the Lhs a module variable: bound), f14 (the variable an
+            // ancestor scope's: bound), f13 (a module variable: bound).  A
+            // reference under a select (f19 `q[3:0]`) is not reached: the
+            // walk descends operations only.
+            // § unsizedRefUnboundAtSite722v (v11u722, R11V722_UNSZSITE_OFF) —
+            // the flag the gen-local Rhs binder (the deep20 walk below) reads
+            // to leave these references unbound where it would bind them,
+            // instead of the drain before the save.  The drain cleared every
+            // recorded reference bound to the scope's variables by ANY
+            // writer: v11u722 cases F vf18 `assign q = g[0].x;` -elabuhdm,
+            // the hier path's gen_scope copy holds `a` bound in golden and
+            // was bound by another writer, the drain unbound it (base
+            // STRICT_EQUAL, implementer STRICT_NOTEQUAL actual; vf17 `g[1].x`
+            // alike); at the site it stays bound.  The deep20 walk also
+            // descends a system call's arguments: vf16 `en ? $unsigned(a) :
+            // '0` golden unbound (converts) against vf20 `... : 8'h0` bound.
+            bool unsz722v = false;
+            if ((genTernUnsizedNoBind23 || caUnsizedNoBind25) && ca->Rhs() &&
+                lawOn(722, "R11U722_UNSIZEDRHSREF_OFF")) {
+                unsz722v = true;
+                std::set<const UHDM::any*> own722;
+                for (auto& [sy722, o722] : netMap)
+                    if (sy722 && o722 && sy722->kind == SymbolKind::Variable &&
+                        sy722->getParentScope() ==
+                            static_cast<const Scope*>(&blk))
+                        own722.insert(o722);
+                std::vector<UHDM::any*> st722{ca->Rhs()};
+                int n722 = 0;
+                while (!st722.empty()) {
+                    UHDM::any* x722 = st722.back();
+                    st722.pop_back();
+                    if (!x722)
+                        continue;
+                    if (x722->UhdmType() == UHDM::uhdmoperation) {
+                        if (auto* ops = ((UHDM::operation*)x722)->Operands())
+                            for (auto* o722 : *ops)
+                                st722.push_back(o722);
+                    }
+                    else if (x722->UhdmType() == UHDM::uhdmref_obj) {
+                        auto* r722 = (UHDM::ref_obj*)x722;
+                        auto* a722 = r722->Actual_group();
+                        // The binding is written later too (after the
+                        // export, before the save), so the reference and
+                        // the scope's variables are recorded for the drain
+                        // (unsizedRefUnbind722, run before the save).
+                        if (a722 && own722.count(a722)) {
+                            r722->Actual_group(nullptr);
+                            ++n722;
+                        }
+                        if (!a722 || own722.count(a722))
+                            unszRefs722().push_back({r722, own722});
+                    }
+                }
+                lawTrace(722, "§ genCaUnsizedCloneOwnRefsUnbound722",
+                         fullName + " " + std::to_string(n722));
+            }
             inLhs = false;
             // § genCaDirectRefBindsGenLocal (r10earl8).  In an ELABORATED gen
             // scope a cont_assign ref that IS the WHOLE Lhs or the WHOLE Rhs
@@ -49496,6 +49611,18 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 default:
                                     break;
                             }
+                            // § unsizedRefUnboundAtSite722v — the law's
+                            // references stay unbound here, where the
+                            // binding would be written (the variable is one
+                            // of THIS scope's own, as the law's own722 set).
+                            if (unsz722v &&
+                                sy20->getParentScope() ==
+                                    static_cast<const Scope*>(&blk) &&
+                                fixOn(722, "R11V722_UNSZSITE_OFF")) {
+                                lawTrace(722, "§ unsizedRefUnboundAtSite722v",
+                                         std::string(r20->VpiName()));
+                                return;
+                            }
                             r20->Actual_group(it20->second);
                         };
                     deep20((UHDM::any*)ca->Rhs());
@@ -49828,7 +49955,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (deferredAssertItemDropped406(gpb))
                     continue;
                 genProcSym58 = &gpb;
+                // § genInitialParamRef722 — the process kind the fold reads
+                genInitialProc722() =
+                    gpb.procedureKind == ProceduralBlockKind::Initial ||
+                    gpb.procedureKind == ProceduralBlockKind::Final;
                 auto* p = emitProcess(gpb, m, fullName, netMap);
+                genInitialProc722() = false;
                 genProcSym58 = nullptr;
                 if (p) {
                     p->VpiParent(gs);
@@ -93196,6 +93328,30 @@ void lawLeftoverSweep648v(UHDM::Serializer& s, UHDM::design* d) {
 // port holds one, the sweep abstains whole and the HighConns are restored.
 // It also takes the ref_objs § ifaceElemRefLeftoverErase662v recorded, when
 // they are still unreached (the same proof guards them).
+// The drain of § genCaUnsizedCloneOwnRefsUnbound722 (r11u722), run before
+// the save (uhdm_main.cpp): a recorded reference whose binding names one of
+// its generate scope's own variables loses it.
+void unsizedRefUnbind722() {
+    // § unsizedRefUnboundAtSite722v (v11u722, R11V722_UNSZSITE_OFF) — the
+    // binder that wrote these bindings (the deep20 walk of emitGenScopes)
+    // now leaves them unbound at the site, so nothing is cleared at save
+    // time and no recorded pointer is read after the sweeps above.
+    if (fixOn(722, "R11V722_UNSZSITE_OFF")) {
+        unszRefs722().clear();
+        return;
+    }
+    int n722 = 0;
+    for (auto& [r722, own722] : unszRefs722())
+        if (r722 && r722->Actual_group() && own722.count(r722->Actual_group())) {
+            r722->Actual_group(nullptr);
+            ++n722;
+        }
+    if (n722)
+        lawTrace(722, "§ genCaUnsizedCloneOwnRefsUnbound722 drain",
+                 std::to_string(n722));
+    unszRefs722().clear();
+}
+
 void arrConnWholeSweep662(UHDM::Serializer& s, UHDM::design* d) {
     auto& spans = arrConnWholeSpans662();
     auto& refs662v = ifElemRefLeftover662v();

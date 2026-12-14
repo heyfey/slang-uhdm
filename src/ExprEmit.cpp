@@ -42558,6 +42558,37 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                          (callArgDepth > 0 && !qualCallArg20) ||
                          nestedGenBlk20 || inAssertEmit9))
                         inGenFn = false;
+                    // § genProcAssertParamRef722 (r11u722,
+                    // R11U722_GENASSERTREF_OFF; grid
+                    // tools/probe/r11u722repro/cases/B, CLAUSES) — the
+                    // CONDITION of an immediate assertion (assert, assume,
+                    // cover; simple or deferred) in a generate-scope process
+                    // keeps the parameter's reference, unbound, as a
+                    // concurrent assertion's actual does (§ genProcParamFold's
+                    // inAssertEmit9): golden B b26 `assert (|L);` in an
+                    // always_comb keeps `ref_obj L` where b27 `if (|L) x =
+                    // 1'b1;` in the same place folds; b07 b31 alike.
+                    // § genInitialParamRef722 (r11u722,
+                    // R11U722_GENINITREF_OFF) — and every read in an
+                    // `initial` procedure of a generate scope keeps it: b33
+                    // `initial begin x = 1'b0; if (|L) x = 1'b1; end`
+                    // against b27, the same body under always_comb (b06 b14
+                    // b16 b20 b25 alike; b12's `$display` argument already
+                    // kept it as a call actual).
+                    if (inGenScopeProc && !currentSubSym && inGenFn) {
+                        if (immAssertCond722() > 0 &&
+                            lawOn(722, "R11U722_GENASSERTREF_OFF")) {
+                            inGenFn = false;
+                            lawTrace(722, "§ genProcAssertParamRef722",
+                                     std::string(nv.symbol.name));
+                        }
+                        else if (genInitialProc722() &&
+                                 lawOn(722, "R11U722_GENINITREF_OFF")) {
+                            inGenFn = false;
+                            lawTrace(722, "§ genInitialParamRef722",
+                                     std::string(nv.symbol.name));
+                        }
+                    }
                     if (inGenScopeProc && !currentSubSym) {
                         bool moduleParam = false;
                         for (auto sc0 = nv.symbol.getParentScope(); sc0;

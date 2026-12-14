@@ -3416,6 +3416,55 @@ static int packedDimCount(const Type& t) {
     return n;
 }
 
+// § ovCatParamFoldsBin722 — the bits of a concatenation or replication as
+// Surelog's evaluator builds them: every operand at its OWN width (a literal
+// at its written size, an `int` parameter at 32), a nested concatenation or
+// replication recursively, x and z kept.  False when an operand does not
+// evaluate to an integral constant.
+static bool catBits722(const Expression& e0, const ASTContext& cx, std::string& out,
+                       int depth = 0) {
+    if (depth > 16)
+        return false;
+    auto& e = stripImplicitConv(e0);
+    if (e.kind == ExpressionKind::Concatenation) {
+        for (auto* op : e.as<ConcatenationExpression>().operands()) {
+            if (!op || !catBits722(*op, cx, out, depth + 1))
+                return false;
+        }
+        return true;
+    }
+    if (e.kind == ExpressionKind::Replication) {
+        auto& rp = e.as<ReplicationExpression>();
+        ConstantValue cv = tryEval557(cx, rp.count());
+        if (!cv.isInteger() || cv.integer().hasUnknown())
+            return false;
+        auto n = cv.integer().as<int64_t>();
+        if (!n || *n < 0 || *n > 4096)
+            return false;
+        std::string one;
+        if (!catBits722(rp.concat(), cx, one, depth + 1))
+            return false;
+        for (int64_t i = 0; i < *n; i++)
+            out += one;
+        return true;
+    }
+    if (!e.type || !e.type->isIntegral())
+        return false;
+    uint64_t w = e.type->getBitWidth();
+    if (w == 0 || w > 4096)
+        return false;
+    ConstantValue cv = tryEval557(cx, e);
+    if (!cv.isInteger())
+        return false;
+    SVInt v = cv.integer().resize((slang::bitwidth_t)w);
+    for (int64_t i = (int64_t)w - 1; i >= 0; i--) {
+        auto b = v[(int32_t)i];
+        out += b.isUnknown() ? (b.value == slang::logic_t::z.value ? 'z' : 'x')
+                             : (b == slang::logic_t(1) ? '1' : '0');
+    }
+    return true;
+}
+
 // How many packed dimensions the parameter's own DECLARATION WRITES — which is
 // what Surelog's typespec `Ranges()` list holds, and is NOT the same as
 // `packedDimCount`: that one canonicalizes, so a typedef element
@@ -21288,6 +21337,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // ordinary fold gate in emitParameters never sees, because the
             // override path emits its Rhs here.
             const ParameterSymbol* ovUnreduced9 = nullptr;
+            std::string ovCat722, ovCat722Dec;  // § ovCatParamFoldsBin722
             if (topView && overridden && boundInit && !inPackage) {
                 auto& bi6 = stripImplicitConv(*boundInit);
                 const Symbol* rs6 = nullptr;
@@ -21319,6 +21369,87 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     !(fixOn(663, "R11V663_CHAIN_OFF") &&
                       bitRangeOp663().count(&rs6->as<ParameterSymbol>())))
                     ovUnreduced9 = &rs6->as<ParameterSymbol>();
+                // § ovCatParamFoldsBin722 (r11u722, R11U722_OVCATBIN_OFF;
+                // grid tools/probe/r11u722repro/cases/A, CLAUSES) — AN
+                // OVERRIDE ACTUAL THAT IS A BARE OR QUALIFIED REFERENCE TO A
+                // PARAMETER WHOSE KEPT INITIALIZER IS A CONCATENATION OR A
+                // REPLICATION FOLDS: Surelog evaluates the referenced
+                // parameter's operation when it binds the actual (the
+                // multi-dimensional or untyped parameter keeps the operation
+                // in its own listing, § multiDimPackedParamNoFold and
+                // § pkgPackedConcatFolds496's Reduce::No), and the formal's
+                // elaborated param_assign holds the BIN constant of the
+                // concatenation's bits, every operand at its own width, at
+                // the DEFAULT's span (golden a01 a02 a03 a04 a07 a08 a09 a40:
+                // `8'b10100101`; a41, a `bit [3:0][1:0]` assignment pattern
+                // in the same place, keeps the operation at the actual's
+                // span).  adjustSize against a typed formal narrower than the
+                // concatenation truncates to the formal's width and drops the
+                // size prefix (a15 a29 a36); a narrower concatenation is not
+                // widened (a16 a28).  Abstains where the kept operation is
+                // anything else (a33: `{8'ha5} | 8'h0` folds to UINT), where a
+                // concatenation is an operand of a concatenation (a42 a45
+                // a46: golden keeps the operation at the actual's span) and on
+                // a formal that is not an integral vector (struct, enum: not
+                // measured).
+                std::string cat722;
+                if (ovUnreduced9 && lawOn(722, "R11U722_OVCATBIN_OFF")) {
+                    auto& in722 = stripImplicitConv(*ovUnreduced9->getInitializer());
+                    auto& ft722 = ps.getType().getCanonicalType();
+                    bool fOk722 = ft722.isIntegral() && !ft722.isEnum() &&
+                                  ft722.kind != SymbolKind::PackedStructType &&
+                                  ft722.kind != SymbolKind::PackedUnionType;
+                    ASTContext cx722(comp.getRoot(), LookupLocation::max);
+                    // A concatenation written as an OPERAND of a
+                    // concatenation keeps the operation (golden a42
+                    // `{ {4'ha}, {4'h5} }`, a45, a46 against a47 `{4'ha,
+                    // {2{2'b01}}}`, a replication operand, which folds).
+                    bool nest722 = false;
+                    in722.visit(makeVisitor([&](auto& v722,
+                                                const ConcatenationExpression& c722) {
+                        for (auto* o722 : c722.operands())
+                            if (o722 && stripImplicitConv(*o722).kind ==
+                                            ExpressionKind::Concatenation)
+                                nest722 = true;
+                        v722.visitDefault(c722);
+                    }));
+                    // § ovCatSelectKeepsOp722v (v11u722, R11V722_OVCATSEL_OFF)
+                    // — a bit, part or indexed part SELECT that gives bits of
+                    // the concatenation keeps the operation at the actual's
+                    // span: golden v11u722 O o02 `{K[3:0], 4'h5}` against o01
+                    // `{K, 4'h5}` (folds); o03 o09 o13 o14 (a cast of it) o17
+                    // (under `+`) o18 (under `~`) o19 (a ternary's branch)
+                    // keep it too; a select in a ternary's CONDITION (o15) or
+                    // in a call's argument (o16) does not give bits and folds.
+                    bool sel722v = false;
+                    if (fixOn(722, "R11V722_OVCATSEL_OFF"))
+                        in722.visit(makeVisitor(
+                            [&](auto&, const ElementSelectExpression&) { sel722v = true; },
+                            [&](auto&, const RangeSelectExpression&) { sel722v = true; },
+                            [&](auto&, const CallExpression&) {},
+                            [&](auto& v722s, const ConditionalExpression& q722) {
+                                q722.left().visit(v722s);
+                                q722.right().visit(v722s);
+                            }));
+                    if (fOk722 && !nest722 && !sel722v &&
+                        (in722.kind == ExpressionKind::Concatenation ||
+                         in722.kind == ExpressionKind::Replication) &&
+                        catBits722(in722, cx722, cat722) && !cat722.empty()) {
+                        if (typedParam && ft722.getBitWidth() > 0 &&
+                            cat722.size() > ft722.getBitWidth()) {
+                            cat722 = cat722.substr(cat722.size() - ft722.getBitWidth());
+                            ovCat722Dec = cat722;
+                        }
+                        else
+                            ovCat722Dec = std::to_string(cat722.size()) + "'b" + cat722;
+                        ovCat722 = cat722;
+                        lawTrace(722, "§ ovCatParamFoldsBin722",
+                                 prefix + " " + std::string(ps.name) + " " + ovCat722Dec);
+                        ovUnreduced9 = nullptr;
+                    }
+                    else
+                        cat722.clear();
+                }
             }
             if (ovUnreduced9) {
                 // The substituted tree lives in the OVERRIDING (parent)
@@ -22717,10 +22848,18 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // § elabOvRefCopiesParam — the source parameter's own elab
                 // constant, captured by the bare-ref predicate below.
                 UHDM::constant* ovRefSrcConst9 = nullptr;
+                // § ovCatParamFoldsBin722 — the concatenation's BIN constant
+                // (admitted where the operation road abstained above).
+                if (!ovCat722.empty()) {
+                    c->VpiValue("BIN:" + ovCat722);
+                    c->VpiConstType(vpiBinaryConst);
+                    c->VpiSize((int32_t)ovCat722.size());
+                    c->VpiDecompile(ovCat722Dec);
+                }
                 // Typed params fold UINT at the type width; untyped INT at
                 // size -1.
                 if (vecAliasOv8 || strOv8 || enumOv8 || enumCstOv8 || srcBaseOv8 ||
-                    selOv8 || strRefOv8 || mdConcatOv8) {
+                    selOv8 || strRefOv8 || mdConcatOv8 || !ovCat722.empty()) {
                 }
                 // § ovRefWideBin522 (r11u522, R11U522_OVREFWIDEBIN_OFF) —
                 // § elabOvRefAsmBinConst's inheritance for a WIDE packed LOGIC

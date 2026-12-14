@@ -1,0 +1,26 @@
+# Pass 722: clauses of each law (law | B pair or A abstention | clause | cases)
+# Revised by the verifier (v11u722repro): lines that named two cases where golden
+# does the same thing on both sides ("alike" coverage) were taken out (the
+# coverage is in the READMEs); pairs that varied more than one property were
+# replaced by one-property pairs of tests/probe/v11u722repro.
+ovCatParamFoldsBin722 | B | the override actual names a parameter whose kept initializer is a concatenation: the formal's elaborated param_assign is the BIN constant of every operand at its own width at the default's span; an assignment pattern in the same place keeps the operation at the actual's span | tests/probe/r11u722repro/cases/A/a40 | tools/probe/r11u722repro/cases/A/a41
+ovCatParamFoldsBin722 | B | a typed formal narrower than the concatenation truncates to its width and the decompile drops the size prefix; a formal as wide keeps the sized decompile | tests/probe/r11u722repro/cases/A/a15 | tests/probe/r11u722repro/cases/A/a01
+ovCatParamFoldsBin722 | B | a concatenation narrower than the formal is not widened (BIN at the concatenation's own width) | tests/probe/r11u722repro/cases/A/a16 | tests/probe/r11u722repro/cases/A/a01
+ovCatParamFoldsBin722 | B | a concatenation written as an operand of the concatenation keeps the operation at the actual's span; a replication operand folds | tests/probe/r11u722repro/cases/A/a47 | tests/probe/r11u722repro/cases/A/a42
+ovCatParamFoldsBin722 | B | an untyped formal is not truncated: the BIN keeps every bit of the concatenation with the sized decompile, where a typed formal of the same reader truncates | tools/probe/v11u722repro/cases/A/va22 | tests/probe/v11u722repro/cases/A/va24
+ovCatParamFoldsBin722 | A | the kept initializer an operation over a concatenation (`{8'ha5} or 8'h0`): golden folds to a UINT, the law abstains | tools/probe/r11u722repro/cases/A/a33
+ovCatParamFoldsBin722 | A | the kept initializer a replication at the top: the base differs earlier (the import copy), the law reaches the value only | tools/probe/r11u722repro/cases/A/a04
+ovCatParamFoldsBin722 | A | an untyped package parameter: the import copy's typespec still differs, the value is folded | tools/probe/r11u722repro/cases/A/a30
+ovCatParamFoldsBin722 | A | the formal a packed struct: golden folds to the same BIN, the law abstains (fOk722) and the base's operation stays | tools/probe/v11u722repro/cases/A/va23
+genProcAssertParamRef722 | B | the condition of an immediate assertion in a generate-scope process keeps the parameter reference unbound; the same read as an if condition in the same process folds | tests/probe/r11u722repro/cases/B/b26 | tests/probe/r11u722repro/cases/B/b27
+genInitialParamRef722 | B | every parameter read in an initial procedure of a generate scope keeps the reference unbound; the same body in an always_comb folds | tests/probe/r11u722repro/cases/B/b33 | tests/probe/r11u722repro/cases/B/b27
+genInitialParamRef722 | B | a final procedure alike; the same body in an always_comb folds | tests/probe/v11u722repro/cases/B/vb29 | tests/probe/v11u722repro/cases/B/vb31
+genInitialParamRef722 | B | an index read in an initial keeps the reference; the same index read in an always_comb folds | tests/probe/r11u722repro/cases/B/b34 | tests/probe/r11u722repro/cases/B/b35
+genCaReplOperandWidth722 | B | a generate-scope cont_assign whose whole Rhs is a concatenation with a replication operand of sized elements folds to the BIN of the natural width parented at the cont_assign; a signal operand keeps the operation | tests/probe/r11u722repro/cases/D/d01 | tests/probe/r11u722repro/cases/D/d13
+genCaReplOperandWidth722 | A | the replication element an unsized literal: golden folds at 64 bits a copy (BIN at 449), the law abstains and the operation stays | tools/probe/r11u722repro/cases/D/d21
+genCaReplOperandWidth722 | A | the Lhs a module net (golden an unlocated unparented constant) or a part select: not modelled, the law abstains | tools/probe/r11u722repro/cases/D/d02 | tools/probe/r11u722repro/cases/D/d12
+genCaReplOperandWidth722 | A | an x digit in the bits or a 64-bit sized operand: golden's bits are not modelled, the law abstains | tools/probe/r11u722repro/cases/D/d25 | tools/probe/r11u722repro/cases/D/d09
+genCaUnsizedCloneOwnRefsUnbound722 | B | the unsized-constant clone of a generate-local cont_assign leaves the Rhs references to its own scope's variables unbound; with a sized constant in the same place they bind | tests/probe/v11u722repro/cases/F/vf01 | tests/probe/v11u722repro/cases/F/vf07
+genCaUnsizedCloneOwnRefsUnbound722 | B | the Lhs a module variable: the references bind | tests/probe/v11u722repro/cases/F/vf21 | tests/probe/v11u722repro/cases/F/vf22
+genCaUnsizedCloneOwnRefsUnbound722 | B | a variable of an ancestor generate scope binds; the scope's own variable is unbound | tests/probe/v11u722repro/cases/F/vf24 | tests/probe/v11u722repro/cases/F/vf23
+genCaUnsizedCloneOwnRefsUnbound722 | A | a top module's generate scope: a port read in the condition is bound in ours and not in golden, another cause; the law abstains on ports | tools/probe/r11u722repro/cases/F/f10

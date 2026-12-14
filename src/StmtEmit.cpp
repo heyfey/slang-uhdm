@@ -330,6 +330,24 @@ struct NoFoldCtx58 {
     ~NoFoldCtx58() { --*p; }
 };
 
+// § genProcAssertActionParamRef722v (v11u722, R11V722_ASSERTACT_OFF) — the
+// ACTION statements of an immediate assertion (pass and else) in a
+// generate-scope process keep the parameter reference like its condition
+// (§ genProcAssertParamRef722 reads the same depth): golden v11u722 B vb21
+// `assert (d != 8'h0) x = 8'(P);` keeps `ref_obj P` where vb22, the same
+// statement beside the assertion, folds; vb23 vb24 vb25 vb26 alike.
+struct ImmAct722v {
+    bool on;
+    ImmAct722v() : on(fixOn(722, "R11V722_ASSERTACT_OFF")) {
+        if (on)
+            ++immAssertCond722();
+    }
+    ~ImmAct722v() {
+        if (on)
+            --immAssertCond722();
+    }
+};
+
 // § foreachArraySelfSelectAssignDropsTs19 (r10buvm19) — RAII for the stack of
 // ENCLOSING STATEMENT LISTS.  Every list emitted by `case StatementKind::List`
 // is one of Surelog's `begin` / `named_begin` / `fork` / `named_fork` blocks
@@ -10295,6 +10313,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -10312,6 +10331,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);
@@ -10340,6 +10360,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -10357,6 +10378,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);
@@ -10385,6 +10407,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -10402,6 +10425,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);

@@ -1,0 +1,14 @@
+module m #(parameter int N = 2) (input logic en, input logic [7:0] d, output logic [7:0] q);
+  logic [7:0] mv;
+  assign mv = d;
+  for (genvar k = 0; k < N; k++) begin : g
+    logic [7:0] a, x;
+    assign a = d ^ 8'(k);
+    assign x = en ? a : '0;
+  end
+  assign q = mv;
+endmodule
+module top (input logic en, input logic [7:0] d, output logic [7:0] q0, q1);
+  m u0 (.en(en), .d(d), .q(q0));
+  m #(.N(3)) u1 (.en(en), .d(d), .q(q1));
+endmodule
