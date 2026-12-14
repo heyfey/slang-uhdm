@@ -643,8 +643,8 @@ EmptyTask,default,CMP_EQUAL,,,equal
 EmptyTask,testflags,CMP_EQUAL,,,equal
 enum_array_unpacked_elem_write,default,CMP_EQUAL,,,equal
 enum_array_unpacked_elem_write,testflags,CMP_EQUAL,,,equal
-enum_funcsized_member_replication,default,CMP_NOTEQUAL,decompile:,,
-enum_funcsized_member_replication,testflags,CMP_NOTEQUAL,decompile:,,
+enum_funcsized_member_replication,default,CMP_EQUAL,,,equal
+enum_funcsized_member_replication,testflags,CMP_EQUAL,,,equal
 enum_in_concat,default,CMP_EQUAL,,,equal
 enum_in_concat,testflags,CMP_EQUAL,,,equal
 enum_method_no_parens,default,CMP_EQUAL,,,equal
@@ -1821,8 +1821,8 @@ loopvar_index_in_hier_path,default,CMP_EQUAL,,,equal
 loopvar_index_in_hier_path,testflags,CMP_EQUAL,,,equal
 loopvar_index_no_stray,default,CMP_EQUAL,,,equal
 loopvar_index_no_stray,testflags,CMP_EQUAL,,,equal
-loopvar_param_struct_elem_guard,default,CMP_NOTEQUAL,decompile:,,
-loopvar_param_struct_elem_guard,testflags,CMP_NOTEQUAL,decompile:,,
+loopvar_param_struct_elem_guard,default,CMP_EQUAL,,,equal
+loopvar_param_struct_elem_guard,testflags,CMP_EQUAL,,,equal
 loopvar_partsel_after_bitsel,default,CMP_EQUAL,,,equal
 loopvar_partsel_after_bitsel,testflags,CMP_EQUAL,,,equal
 loopvar_postloop_sibling,default,CMP_EQUAL,,,equal

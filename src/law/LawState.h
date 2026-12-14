@@ -3060,4 +3060,26 @@ unszRefs722() {
     return v;
 }
 
+// ---- pass 723 ----
+// § enumArrTwinElemCopy723 (ParamEmit.cpp): the enum copy the twin's Elem
+// binds, the shared listing it copies and that listing's base reference name
+// when the copy was made; ModuleEmit.cpp's import-write pass carries a later
+// rename of the listing's base reference over to the copy.
+struct EnumArrCopy723 {
+    UHDM::enum_typespec* copy = nullptr;
+    UHDM::enum_typespec* src = nullptr;
+    std::string srcBaseName;
+};
+inline std::vector<EnumArrCopy723>& enumArrCopy723() {
+    static std::vector<EnumArrCopy723> v;
+    return v;
+}
+// § elabStructArrPatKept723 (ParamEmit.cpp): the kept pattern operation of
+// an import copy and the instance name its typespec reference takes once
+// attached (ModuleEmit.cpp names it after the design is built).
+inline std::vector<std::pair<UHDM::operation*, std::string>>& structArrKeptOps723() {
+    static std::vector<std::pair<UHDM::operation*, std::string>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

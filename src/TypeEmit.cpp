@@ -40068,6 +40068,93 @@ static int32_t vecBaseCt79(const std::string& t) {
     }
 }
 
+// § boundCallLeafSubInt723 (r11u723, R11U723_BOUNDCALLINT_OFF; grid
+// tools/probe/r11u723repro/cases/A, cases tests/probe/r11u723repro/cases/A) —
+// a reduced range bound whose ROOT operator is `-`, `*`, `/`, `%` or `**`
+// is reduceExpr's INT at 64 whatever its operands reduce to (ExprEval's
+// vpiSubOp / vpiMultOp / vpiDivOp arms stamp vpiIntConst unconditionally;
+// rangeBoundReduceEnc33's table).  The table refused every operand chain
+// that reaches a USER function call (`N-1` with `N = 32/W`, `W = f(21)`),
+// because a call's own encoding is not modelled; under these operators the
+// encoding of the operand is never read, so the refusal moved the bound to
+// the fallback (UINT over the whole bound text) where golden writes INT at
+// the left operand's span.  Pairs A/a09 (`N = 32/W`, `W = 5`) / A/a10
+// (`W = u::f(21)`): golden INT at N's span on both, ours UINT whole-span on
+// a10; the call is no boundary in golden (INT on a11/a12 `N+1`, a13
+// `N*2-1`, a17 `N = W*2`, a19 `N = W+1`, a20 a package-local function).
+// A bound whose chain does not reduce on the table (a23 `(W*1)-1` as an
+// enum base) keeps the refusal.  A call written IN
+// the bound itself is psBoundCallNameSpan717's ground and is not claimed
+// (only a parameter NAME whose initializer chain ends in the call).
+static bool intOpCallLeaf723(slang::ast::BinaryOperator op) {
+    using BO = slang::ast::BinaryOperator;
+    return op == BO::Subtract || op == BO::Multiply || op == BO::Divide ||
+           op == BO::Mod || op == BO::Power;
+}
+// 0: the chain does not reduce on this table (abstain); 1: it reduces with
+// no user call; 2: it reduces and reaches a user call.
+static int callLeaf723(const slang::ast::Expression& e0, int depth) {
+    using namespace slang::ast;
+    if (depth > 32)
+        return 0;
+    const Expression* e = &e0;
+    while (e->kind == ExpressionKind::Conversion)
+        e = &e->as<ConversionExpression>().operand();
+    switch (e->kind) {
+        case ExpressionKind::IntegerLiteral:
+            return 1;
+        case ExpressionKind::Call:
+            return e->as<CallExpression>().isSystemCall() ? 1 : 2;
+        case ExpressionKind::NamedValue:
+        case ExpressionKind::HierarchicalValue: {
+            auto& sy = e->as<ValueExpressionBase>().symbol;
+            if (sy.kind != SymbolKind::Parameter)
+                return 0;
+            auto* in = sy.as<ParameterSymbol>().getInitializer();
+            return in ? callLeaf723(*in, depth + 1) : 0;
+        }
+        case ExpressionKind::BinaryOp: {
+            using BO = BinaryOperator;
+            auto& b = e->as<BinaryExpression>();
+            switch (b.op) {
+                case BO::Add: case BO::Subtract: case BO::Multiply:
+                case BO::Divide: case BO::Mod: case BO::Power:
+                case BO::BinaryAnd: case BO::BinaryOr:
+                case BO::LogicalShiftLeft: case BO::LogicalShiftRight:
+                case BO::ArithmeticShiftLeft: case BO::ArithmeticShiftRight:
+                    break;
+                default:
+                    return 0;
+            }
+            int l = callLeaf723(b.left(), depth + 1);
+            int r = callLeaf723(b.right(), depth + 1);
+            if (!l || !r)
+                return 0;
+            return l > r ? l : r;
+        }
+        case ExpressionKind::UnaryOp:
+            if (e->as<UnaryExpression>().op != UnaryOperator::Minus)
+                return 0;
+            return callLeaf723(e->as<UnaryExpression>().operand(), depth + 1);
+        default:
+            return 0;
+    }
+}
+// `nm` is the written NAME operand (whitespace stripped), empty for any
+// other operand form.
+static bool callLeafSyn723(const std::string& nm, const slang::ast::Scope* scope) {
+    using namespace slang::ast;
+    if (!scope || nm.empty())
+        return false;
+    const Symbol* sy = scope->lookupName(nm);
+    if (!sy && nm.find(':') == std::string::npos)
+        sy = Lookup::unqualified(*scope, nm);
+    if (!sy || sy->kind != SymbolKind::Parameter)
+        return false;
+    auto* in = sy->as<ParameterSymbol>().getInitializer();
+    return in && callLeaf723(*in, 0) == 2;
+}
+
 int32_t UhdmExporter::dimRedCt79(const slang::syntax::ExpressionSyntax& e0,
                                  const slang::ast::Scope* scope, int depth) {
     namespace sx = slang::syntax;
@@ -40164,8 +40251,28 @@ int32_t UhdmExporter::dimRedCt79(const slang::syntax::ExpressionSyntax& e0,
         case SK::ModExpression:
         case SK::PowerExpression: {
             auto& b = e->as<sx::BinaryExpressionSyntax>();
-            if (!dimRedCt79(*b.left, scope, depth + 1) ||
-                !dimRedCt79(*b.right, scope, depth + 1))
+            int32_t l = dimRedCt79(*b.left, scope, depth + 1);
+            int32_t r = dimRedCt79(*b.right, scope, depth + 1);
+            auto nameText723 = [&](const sx::ExpressionSyntax& o) -> std::string {
+                const sx::ExpressionSyntax* x = &o;
+                while (x->kind == SK::ParenthesizedExpression)
+                    x = x->as<sx::ParenthesizedExpressionSyntax>().expression;
+                std::string t;
+                if (x->kind == SK::IdentifierName || x->kind == SK::ScopedName)
+                    for (char ch : rawText(x->sourceRange()))
+                        if (!isspace((unsigned char)ch))
+                            t += ch;
+                return t;
+            };
+            // § boundCallLeafSubInt723 (written-bound half): a name operand
+            // whose parameter's initializer chain ends in a user call.
+            if ((!l || !r) && lawOn(723, "R11U723_BOUNDCALLINT_OFF") &&
+                (l || callLeafSyn723(nameText723(*b.left), scope)) &&
+                (r || callLeafSyn723(nameText723(*b.right), scope))) {
+                lawTrace(723, "§ boundCallLeafSubInt723", "syntax");
+                return vpiIntConst;
+            }
+            if (!l || !r)
                 return 0;
             return vpiIntConst;
         }
@@ -40278,6 +40385,14 @@ int32_t UhdmExporter::dimRedCtExpr79(const slang::ast::Expression& e0,
             auto& b = e.as<BinaryExpression>();
             int32_t l = dimRedCtExpr79(b.left(), depth + 1);
             int32_t r = dimRedCtExpr79(b.right(), depth + 1);
+            // § boundCallLeafSubInt723 (bound-expression half; decode at
+            // callLeaf723 below).
+            if ((!l || !r) && intOpCallLeaf723(b.op) &&
+                (l || callLeaf723(b.left(), 0) == 2) && (r || callLeaf723(b.right(), 0) == 2) &&
+                lawOn(723, "R11U723_BOUNDCALLINT_OFF")) {
+                lawTrace(723, "§ boundCallLeafSubInt723", "expr");
+                return vpiIntConst;
+            }
             if (!l || !r)
                 return 0;
             switch (b.op) {

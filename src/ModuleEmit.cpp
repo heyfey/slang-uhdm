@@ -19503,6 +19503,7 @@ void enumImportParentDrain180(UHDM::design* d) {
             return nullptr;
         return dit->second;
     };
+    std::map<std::string, std::string> scopedBase723;
     for (auto* ts : order) {
         auto& w = enumImpWrites180[win[ts]];
         if (ts->VpiParent() == w.owner && w.scoped.empty() && !renamed[ts]) {
@@ -19541,6 +19542,8 @@ void enumImportParentDrain180(UHDM::design* d) {
         }
         bool moved = ts->VpiParent() != owner;
         ts->VpiParent(owner);
+        if (!nm.empty() && !w.scoped.empty())
+            scopedBase723[std::string(ts->VpiName())] = nm;  // § enumArrTwinElemCopy723
         if (!nm.empty()) {
             if (ets->Base_typespec() && ets->Base_typespec()->VpiFullName() != nm) {
                 ets->Base_typespec()->VpiFullName(nm);
@@ -19555,6 +19558,25 @@ void enumImportParentDrain180(UHDM::design* d) {
         if (moved)
             lawTrace(180, "ENUMIMP", std::string(ts->VpiName()) + " -> " + w.def);
     }
+    // § enumArrTwinElemCopy723 — the twin our listing shares between the
+    // package and its importers binds the copy; a module's import write that
+    // named its listing of the enum by the module names the copy's base
+    // reference the same way (golden A/a07, a09: the reachable copy's base
+    // reference is `work@dut.p::e`, the module listing's).
+    if (lawOn(723, "R11U723_ENUMARRCOPY_OFF"))
+        for (auto& c723 : enumArrCopy723())
+            if (auto f723 = scopedBase723.find(std::string(c723.copy->VpiName()));
+                f723 != scopedBase723.end() && c723.copy->Base_typespec())
+                c723.copy->Base_typespec()->VpiFullName(f723->second);
+    // § elabStructArrPatKept723 — the kept pattern of an import copy: its
+    // operation's typespec reference, attached after the parameter loop,
+    // is named by the instance.
+    for (auto& [op723, nm723] : structArrKeptOps723())
+        if (auto* rt723 = op723->Typespec(); rt723 && rt723->VpiFullName().empty()) {
+            rt723->VpiFullName(nm723);
+            rt723->VpiParent(op723);
+        }
+    structArrKeptOps723().clear();
     enumImpWrites180.clear();
 }
 

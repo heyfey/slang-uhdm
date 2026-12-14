@@ -1487,6 +1487,91 @@ static bool structArrElab721(const ParameterSymbol& ps) {
     return lawOn(721, "R11U721_STRUCTARRCOPY_OFF");
 }
 
+// § structArrReadersAbstain723v (v11u723, R11V723_READERS_OFF; residue cases
+// tools/probe/v11u723repro/cases/RD) — is the parameter `ps` read, in the
+// scope `sc` (its generate blocks included, not the bodies of its children),
+// by the VALUE of another parameter: a child instance's parameter override
+// whose expression names it (whole `.CP(P)` or selected `.S(P[k])`), or a
+// parameter of the scope whose initializer is the bare name (`localparam R =
+// P`); or WHOLE by a port connection (`.i(P)`)?  Golden substitutes the kept
+// pattern into such a reader (an operation clone named by the reader, its
+// tag typespecs at their references; a member constant reparented at the
+// reading operation) or keeps the reference, shapes § elabStructArrPatKept723
+// does not write: with the pattern kept, the reader came out named by the
+// source instance (RD/rd03, rd04), unbound (rd01) or re-folded (rd06).
+static bool refsSym723v(const Expression& e, const Symbol* sym) {
+    bool hit = false;
+    e.visit(makeVisitor(
+        [&](auto& v, const NamedValueExpression& x) {
+            if (&x.symbol == sym)
+                hit = true;
+            v.visitDefault(x);
+        },
+        [&](auto& v, const HierarchicalValueExpression& x) {
+            if (&x.symbol == sym)
+                hit = true;
+            v.visitDefault(x);
+        }));
+    return hit;
+}
+static bool bareSym723v(const Expression& e0, const Symbol* sym) {
+    auto& e = stripImplicitConv(e0);
+    return (e.kind == ExpressionKind::NamedValue ||
+            e.kind == ExpressionKind::HierarchicalValue) &&
+           &e.as<ValueExpressionBase>().symbol == sym;
+}
+static bool readByParamOrPort723v(const Scope& sc, const ParameterSymbol& ps,
+                                  int depth = 0) {
+    if (depth > 32)
+        return false;
+    auto inst723v = [&](const InstanceSymbol& in) {
+        for (auto* pc : in.getPortConnections())
+            if (pc)
+                if (auto* ex = pc->getExpression(); ex && bareSym723v(*ex, &ps))
+                    return true;
+        for (auto* pb : in.body.getParameters())
+            if (pb && pb->symbol.kind == SymbolKind::Parameter)
+                if (auto* in2 = pb->symbol.as<ParameterSymbol>().getInitializer();
+                    in2 && refsSym723v(*in2, &ps))
+                    return true;
+        return false;
+    };
+    for (auto& m : sc.members()) {
+        switch (m.kind) {
+            case SymbolKind::Parameter:
+                if (&m != &ps)
+                    if (auto* in = m.as<ParameterSymbol>().getInitializer();
+                        in && bareSym723v(*in, &ps))
+                        return true;
+                break;
+            case SymbolKind::Instance:
+                if (inst723v(m.as<InstanceSymbol>()))
+                    return true;
+                break;
+            case SymbolKind::InstanceArray:
+                for (auto* el : m.as<InstanceArraySymbol>().elements)
+                    if (el && el->kind == SymbolKind::Instance &&
+                        inst723v(el->as<InstanceSymbol>()))
+                        return true;
+                break;
+            case SymbolKind::GenerateBlock:
+                if (!m.as<GenerateBlockSymbol>().isUninstantiated &&
+                    readByParamOrPort723v(m.as<GenerateBlockSymbol>(), ps, depth + 1))
+                    return true;
+                break;
+            case SymbolKind::GenerateBlockArray:
+                for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated &&
+                        readByParamOrPort723v(*e, ps, depth + 1))
+                        return true;
+                break;
+            default:
+                break;
+        }
+    }
+    return false;
+}
+
 // adjustSize's `orig_size == -1` tail (EmitHelpers slAdjustBinConst) applied
 // to an UNPACKED-ARRAY parameter's ELABORATED assignment-pattern operands:
 // every unsized `'1` operand re-encodes as the ELEMENT width filled with ones
@@ -16633,6 +16718,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // Imported = the param belongs to ANOTHER scope (a package), not the
         // body being emitted (a package emitting its own params is NOT that).
         bool isImported = ps.getParentScope() != &body;
+        bool structArrKept723 = false;  // § elabStructArrPatKept723
         // § impLeftoverGc649v — the id window of this parameter, opened when
         // a law of pass 649 writes it, closed at the end of the iteration.
         struct GcWin649v {
@@ -26211,6 +26297,122 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                      return true;
                              return false;
                          }()) &&
+                         // § elabStructArrPatKept723 (r11u723,
+                         // R11U723_STRUCTARRPAT_OFF; grid
+                         // tools/probe/r11u723repro/cases/L) — a parameter
+                         // whose type is a packed array of a packed STRUCT
+                         // or UNION element keeps its assignment-pattern
+                         // value as the pattern operation in the elaborated
+                         // listing, the element patterns written by name as
+                         // well as by position: Surelog's
+                         // expandPatternAssignment folds a logic_typespec
+                         // target and a packed array of ENUMS, and hands a
+                         // packed_array_typespec of any other element back
+                         // unfolded (third_party/Surelog/src/DesignCompile/
+                         // CompileHelper.cpp:6278-6312).  The clause above
+                         // took the positional element form only; the named
+                         // form folded to `<w>'d<v>` (golden L/l01 against
+                         // l02, the module's own localparam l03, an explicit
+                         // import l08, three elements l12, two instances l16).
+                         !(!inPackage && [&] {
+                             auto& si723 = stripImplicitConv(*init);
+                             if (si723.kind != ExpressionKind::SimpleAssignmentPattern &&
+                                 si723.kind != ExpressionKind::StructuredAssignmentPattern)
+                                 return false;
+                             // a typedef name for the array (`arr_t Info`,
+                             // L/l10) abstains: residue.
+                             if (ps.getType().kind != SymbolKind::PackedArrayType)
+                                 return false;
+                             auto& ct723 = ps.getType().getCanonicalType();
+                             if (ct723.kind != SymbolKind::PackedArrayType)
+                                 return false;
+                             auto ek723 = ct723.as<PackedArrayType>()
+                                              .elementType.getCanonicalType()
+                                              .kind;
+                             if (ek723 != SymbolKind::PackedStructType &&
+                                 ek723 != SymbolKind::PackedUnionType)
+                                 return false;
+                             if (!lawOn(723, "R11U723_STRUCTARRPAT_OFF"))
+                                 return false;
+                             // § structArrOwnTdAbstain723v (v11u723,
+                             // R11V723_OWNTD_OFF) — a MODULE's parameter
+                             // written `T [r]` over a struct or union typedef
+                             // of that same module (not an alias of another
+                             // typedef) is structArrPatKept721's ground
+                             // (r11u721, which lands first: the operation
+                             // kept with its own copies and operand order);
+                             // this law writes nothing there (golden
+                             // L/l19, v11u723 O/o01: a typespec and copies
+                             // this law does not write come first).  The
+                             // predicate is 721's, clause for clause.
+                             if (fixOn(723, "R11V723_OWNTD_OFF"))
+                                 if (auto* sc723v = ps.getParentScope();
+                                     sc723v &&
+                                     sc723v->asSymbol().kind == SymbolKind::InstanceBody &&
+                                     sc723v->asSymbol()
+                                             .as<InstanceBodySymbol>()
+                                             .getDefinition()
+                                             .definitionKind == DefinitionKind::Module)
+                                     if (auto* ea723v = namedPackedDimParamAlias(ps);
+                                         ea723v &&
+                                         ea723v->targetType.getType().kind !=
+                                             SymbolKind::TypeAlias &&
+                                         ea723v->getParentScope() == ps.getParentScope()) {
+                                         lawTrace(723, "§ structArrOwnTdAbstain723v",
+                                                  std::string(ps.name));
+                                         return false;
+                                     }
+                             // § structArrPatFormAbstain723v (v11u723,
+                             // R11V723_PATFORM_OFF) — the element patterns
+                             // written as patterns, by name or by position,
+                             // or one `default:` value: golden's kept
+                             // operation for an element written as a plain
+                             // value (`'{4'h9, 4'h6}`: no size, its constants
+                             // at the operation; in an import copy no
+                             // typespec reference and source order, cases
+                             // FM/fm01, fm02, fm03) and for index keys
+                             // (`'{1: .., 0: ..}`: the key references named
+                             // `<inst>.<key>`, the element under its
+                             // tagged_pattern, FM/fm04) are shapes this law
+                             // does not write.
+                             if (fixOn(723, "R11V723_PATFORM_OFF")) {
+                                 bool form723v = true;
+                                 auto isPat723v = [](const Expression& x) {
+                                     auto k = stripImplicitConv(x).kind;
+                                     return k == ExpressionKind::SimpleAssignmentPattern ||
+                                            k == ExpressionKind::StructuredAssignmentPattern ||
+                                            k == ExpressionKind::ReplicatedAssignmentPattern;
+                                 };
+                                 if (si723.kind == ExpressionKind::SimpleAssignmentPattern) {
+                                     for (auto* el : si723.as<SimpleAssignmentPatternExpression>()
+                                                         .elements())
+                                         if (!el || !isPat723v(*el))
+                                             form723v = false;
+                                 }
+                                 else {
+                                     auto& sp723v =
+                                         si723.as<StructuredAssignmentPatternExpression>();
+                                     if (!sp723v.indexSetters.empty() ||
+                                         !sp723v.typeSetters.empty() ||
+                                         !sp723v.memberSetters.empty())
+                                         form723v = false;
+                                 }
+                                 if (!form723v) {
+                                     lawTrace(723, "§ structArrPatFormAbstain723v",
+                                              std::string(ps.name));
+                                     return false;
+                                 }
+                             }
+                             if (fixOn(723, "R11V723_READERS_OFF") &&
+                                 readByParamOrPort723v(body, ps)) {
+                                 lawTrace(723, "§ structArrReadersAbstain723v",
+                                          std::string(ps.name));
+                                 return false;
+                             }
+                             lawTrace(723, "§ elabStructArrPatKept723", std::string(ps.name));
+                             structArrKept723 = true;
+                             return true;
+                         }()) &&
                          // A MODULE struct-typed param never folds its RHS
                          // (patterns keep the op forms; casts keep the cast
                          // op). A PACKAGE struct param keeps only PATTERN ops
@@ -34416,6 +34618,39 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 if (importedParamClone && rhs &&
                     lawOn(694, "R11U694_IMPCOPYTAGREF_OFF"))
                     impCopyTagTsAtRef694((UHDM::any*)rhs);
+                // § elabStructArrPatKept723 — the kept pattern of an IMPORT
+                // copy: golden's elaborated module names the operation's
+                // typespec reference by the instance (as for the module's
+                // own parameter, L/l03) and stamps the element width on the
+                // SOURCE-first element only, the stored-last operand after
+                // the reversal (L/l01, l12: the stored-first operand carries
+                // no size; the module's own parameter stamps both ends, l03).
+                // ...and the module's own kept pattern hangs its tag
+                // string_typespecs at their refs in the elaborated view as
+                // the import copy does (L/l03, l15, l19: golden one tag
+                // typespec under a tagged_pattern, the definition's, and one
+                // under a ref_typespec).
+                if (structArrKept723 && !isImported && !inPackage && topView &&
+                    rhs && !importedParamClone) {
+                    impCopyTagTsAtRef694((UHDM::any*)rhs);
+                    lawTrace(723, "§ elabStructArrPatKept723 tagref", std::string(ps.name));
+                }
+                if (structArrKept723 && isImported && !inPackage && rhs &&
+                    rhs->UhdmType() == UHDM::uhdmoperation) {
+                    auto* op723 = (UHDM::operation*)rhs;
+                    {
+                        std::string pfx723 = prefix;
+                        if (pfx723.size() >= 2 &&
+                            pfx723.compare(pfx723.size() - 2, 2, "::") == 0)
+                            pfx723.resize(pfx723.size() - 2);
+                        structArrKeptOps723().push_back({op723, pfx723});
+                    }
+                    if (op723->VpiReordered() && op723->Operands() &&
+                        op723->Operands()->size() > 1 &&
+                        op723->Operands()->front()->UhdmType() == UHDM::uhdmoperation)
+                        ((UHDM::operation*)op723->Operands()->front())->VpiSize(0);
+                    lawTrace(723, "§ elabStructArrPatKept723 import", std::string(ps.name));
+                }
                 pkgElabSymOperands = false;
                 elabMdimParamInit = false;
                 curMdimParam246v() = nullptr;  // § callArgCopyEvalCtxAbstain246v
@@ -59455,6 +59690,151 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 certn->VpiParent(cl);
                 certn->Actual_typespec(ets2);
                 cl->Elem_typespec(certn);
+                // § enumArrTwinElemCopy723 (r11u723, R11U723_ENUMARRCOPY_OFF;
+                // grid tools/probe/r11u723repro/cases/A, cases
+                // tests/probe/r11u723repro/cases/A) — the twin's Elem of a
+                // package packed array of an ENUM typedef binds golden's OWN
+                // copy of the enum, not the shared listing: an enum_typespec
+                // of the same name and span (package-Instanced, parented at
+                // a ref_typespec), with its constants, whose base ref is
+                // named `<pkg>::<typedef>.<enum name>` and binds a
+                // logic_typespec copy (parented at that ref) whose range
+                // bounds are the ELABORATED ones: a binary bound over a
+                // parameter is the INT fold at 64 at the left operand's
+                // span, a literal is copied (golden A/a09 `[W-1:0]`: the
+                // copy's bound INT:4 at W's span; the shared definition
+                // listing keeps the operation, which the twin bound).  The
+                // copy is minted on a literal base too (A/a07, golden lists
+                // it there as well).  Abstains on a base that is not a
+                // one-range logic or bit vector (an int base, A/a22) and on
+                // a binary bound whose left operand is not a plain name
+                // (A/a23).
+                if (enumArr646 && ets2->UhdmType() == UHDM::uhdmenum_typespec &&
+                    elAl->getCanonicalType().kind == SymbolKind::EnumType &&
+                    lawOn(723, "R11U723_ENUMARRCOPY_OFF")) {
+                    auto* se723 = (UHDM::enum_typespec*)ets2;
+                    auto& eT723 = elAl->getCanonicalType().as<EnumType>();
+                    UHDM::typespec* sb723 = se723->Base_typespec()
+                                                ? se723->Base_typespec()->Actual_typespec()
+                                                : nullptr;
+                    const UHDM::range* sr723 = nullptr;
+                    if (sb723 && sb723->UhdmType() == UHDM::uhdmlogic_typespec &&
+                        ((UHDM::logic_typespec*)sb723)->Ranges() &&
+                        ((UHDM::logic_typespec*)sb723)->Ranges()->size() == 1)
+                        sr723 = ((UHDM::logic_typespec*)sb723)->Ranges()->at(0);
+                    else if (sb723 && sb723->UhdmType() == UHDM::uhdmbit_typespec &&
+                             ((UHDM::bit_typespec*)sb723)->Ranges() &&
+                             ((UHDM::bit_typespec*)sb723)->Ranges()->size() == 1)
+                        sr723 = ((UHDM::bit_typespec*)sb723)->Ranges()->at(0);
+                    auto loc723 = [](UHDM::any* d, const UHDM::any* o) {
+                        d->VpiFile(o->VpiFile());
+                        d->VpiLineNo(o->VpiLineNo());
+                        d->VpiColumnNo(o->VpiColumnNo());
+                        d->VpiEndLineNo(o->VpiEndLineNo());
+                        d->VpiEndColumnNo(o->VpiEndColumnNo());
+                    };
+                    // A bound is copyable when it is a constant, or a binary
+                    // operation whose left operand is a plain name.
+                    auto okB723 = [](const UHDM::expr* b) {
+                        if (!b)
+                            return false;
+                        if (b->UhdmType() == UHDM::uhdmconstant)
+                            return true;
+                        if (b->UhdmType() != UHDM::uhdmoperation)
+                            return false;
+                        auto* o = (const UHDM::operation*)b;
+                        return o->Operands() && o->Operands()->size() == 2 &&
+                               o->Operands()->at(0)->UhdmType() == UHDM::uhdmref_obj;
+                    };
+                    bool fixedOk723 = eT723.baseType.isPackedArray() &&
+                                      eT723.baseType.hasFixedRange();
+                    if (sr723 && fixedOk723 && okB723(sr723->Left_expr()) &&
+                        okB723(sr723->Right_expr())) {
+                        auto rg723 = eT723.baseType.getFixedRange();
+                        auto* ce723 = s.MakeEnum_typespec();
+                        ce723->VpiName(se723->VpiName());
+                        loc723(ce723, se723);
+                        ce723->Instance((UHDM::instance*)up);
+                        ce723->VpiParent(certn);
+                        auto* cbr723 = s.MakeRef_typespec();
+                        cbr723->VpiParent(ce723);
+                        // named by the package (`p::p::e_t`, golden
+                        // tests/probe/r11u658repro A/a01_enum_sub,
+                        // r11u646repro EA/ea02_enum_port); an importing
+                        // module renames it (ModuleEmit.cpp's drain).
+                        cbr723->VpiFullName(prefix + std::string(se723->VpiName()));
+                        UHDM::typespec* cb723 = nullptr;
+                        if (sb723->UhdmType() == UHDM::uhdmlogic_typespec) {
+                            auto* x = s.MakeLogic_typespec();
+                            x->VpiSigned(((UHDM::logic_typespec*)sb723)->VpiSigned());
+                            cb723 = x;
+                        }
+                        else {
+                            auto* x = s.MakeBit_typespec();
+                            x->VpiSigned(((UHDM::bit_typespec*)sb723)->VpiSigned());
+                            cb723 = x;
+                        }
+                        loc723(cb723, sb723);
+                        cb723->Instance((UHDM::instance*)up);
+                        cb723->VpiParent(cbr723);
+                        auto* cr723 = s.MakeRange();
+                        loc723(cr723, sr723);
+                        cr723->VpiParent(cb723);
+                        auto bnd723 = [&](const UHDM::expr* b, int64_t v) -> UHDM::expr* {
+                            auto* c = s.MakeConstant();
+                            c->VpiParent(cr723);
+                            if (b->UhdmType() == UHDM::uhdmconstant) {
+                                auto* o = (const UHDM::constant*)b;
+                                loc723(c, o);
+                                c->VpiDecompile(o->VpiDecompile());
+                                c->VpiSize(o->VpiSize());
+                                c->VpiValue(o->VpiValue());
+                                c->VpiConstType(o->VpiConstType());
+                                return c;
+                            }
+                            loc723(c, ((const UHDM::operation*)b)->Operands()->at(0));
+                            std::string d = std::to_string(v);
+                            c->VpiDecompile(d);
+                            c->VpiSize(64);
+                            c->VpiValue("INT:" + d);
+                            c->VpiConstType(vpiIntConst);
+                            return c;
+                        };
+                        cr723->Left_expr(bnd723(sr723->Left_expr(), rg723.left));
+                        cr723->Right_expr(bnd723(sr723->Right_expr(), rg723.right));
+                        auto* crv723 = s.MakeRangeVec();
+                        crv723->push_back(cr723);
+                        if (cb723->UhdmType() == UHDM::uhdmlogic_typespec)
+                            ((UHDM::logic_typespec*)cb723)->Ranges(crv723);
+                        else
+                            ((UHDM::bit_typespec*)cb723)->Ranges(crv723);
+                        cbr723->Actual_typespec(cb723);
+                        ce723->Base_typespec(cbr723);
+                        if (auto* sc723 = se723->Enum_consts()) {
+                            auto* cv723 = s.MakeEnum_constVec();
+                            for (auto* k : *sc723) {
+                                auto* ck = s.MakeEnum_const();
+                                ck->VpiName(k->VpiName());
+                                ck->VpiValue(k->VpiValue());
+                                ck->VpiDecompile(k->VpiDecompile());
+                                ck->VpiSize(k->VpiSize());
+                                loc723(ck, k);
+                                ck->VpiParent(ce723);
+                                cv723->push_back(ck);
+                            }
+                            ce723->Enum_consts(cv723);
+                        }
+                        certn->Actual_typespec(ce723);
+                        enumArrCopy723().push_back(
+                            {ce723, se723,
+                             se723->Base_typespec()
+                                 ? std::string(se723->Base_typespec()->VpiFullName())
+                                 : std::string()});
+                        lawTrace(723, "§ enumArrTwinElemCopy723", std::string(ta.name));
+                    }
+                    else
+                        lawTrace(723, "§ enumArrTwinElemCopy723 abstain", std::string(ta.name));
+                }
                 auto* ert = s.MakeRef_typespec();
                 ert->VpiFullName(dblName);
                 ert->VpiParent(outer);
