@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4720. Cases in the gate: 55070, tied to one law 53809, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4018;
+Laws with a commit on this branch: 4027;
 laws with cases in the gate: 3546.
 
 ## 1. Laws
@@ -9077,7 +9077,7 @@ laws with cases in the gate: 3546.
 - also mentioned by: r10earl75repro r10earl76repro r10earl77repro
 
 ### `defGenPkgTdCastBindsListing724`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: r11u724repro (verified by v11u724repro)
 - switches: R11U724_DEFGENPKGCAST_OFF R11U724_GENPKGCAST_OFF R11U724_GENTPCAST_OFF R11V724_OFF
 - source: src/TypeEmit.cpp(2)
@@ -13873,7 +13873,7 @@ laws with cases in the gate: 3546.
 - also mentioned by: r11u697repro v11u511repro
 
 ### `genCaCastCopyKeepsParent724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - switches: R11V724_OFF
 - source: src/ExprEmit.cpp(2)
@@ -14045,7 +14045,7 @@ laws with cases in the gate: 3546.
 - also mentioned by: r10earl62repro r10earl_repro r10v221repro
 
 ### `genCaEnumCopySpanFollows724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - source: src/ExprEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u724repro/cases/es/e02_fnarg v11u724repro/cases/es/e04_tp_fnarg v11u724repro/cases/es/e05_fnarg_otherpkg
@@ -14245,7 +14245,7 @@ laws with cases in the gate: 3546.
 - cases in the evidence (tools/probe/): r11u115repro/grid/c3/b07_typedef_ius/dut.sv? r11u115repro/grid/c3/c03_mod_ref/dut.sv? r11u115repro/grid/c3/c06_genif_ternary/dut.sv? r11u115repro/grid/c3/c13_genif_comb/dut.sv? r11u115repro/grid/c3/c16_mod_comb/dut.sv? r11u115repro/grid/c3/c18_genif_inop/dut.sv? r11u115repro/grid/c3/c25_genfor_ternary_gvcast/dut.sv? r11u115repro/grid/c3/c27_genfor_ternary_plain/dut.sv? r11u115repro/grid/c3/t04_paren/dut.sv? r11u115repro/grid/c3/t09_outer_gen_lptype/dut.sv? r11u115repro/grid/i/e15_elem_mpexpr_named/dut.sv? r11u115repro/grid/i/s06_anc_A/dut.sv? r11u115repro/grid/i/s10_recv_D/dut.sv? r11u115repro/grid/i/s16_recv_A_str/dut.sv? r11u115repro/grid/i/w04_arr_pl_named/dut.sv? r11u115repro/grid/i/w05_arr_pl_pos/dut.sv? r11u115repro/grid/r/f/p11_ufcall/dut.sv? r11u115repro/grid/r/i/p11_ufcall/dut.sv? r11u115repro/grid/r/k/k03_untyped_p01_ibex/dut.sv? r11u115repro/grid/r/k/k03_untyped_p02_replcat/dut.sv? r11u115repro/grid/r/k/k03_untyped_p09_add/dut.sv? r11u115repro/grid/r/k/k05_qual_p01_ibex/dut.sv? r11u115repro/grid/r/k/k05_qual_p02_replcat/dut.sv? r11u115repro/grid/r/k/k05_qual_p09_add/dut.sv? r11u115repro/grid/r/m/p11_ufcall/dut.sv? r11u115repro/grid/r/mk/k03_untyped_p02_replcat/dut.sv? r11u115repro/grid/r/mk/k03_untyped_p09_add/dut.sv? r11u115repro/grid/r/v/v05_comb_ctl/dut.sv? r11u115repro/grid/r/v/v06_genfor_untyped/dut.sv? r11u115repro/grid/r/v/v07_genfor_qual/dut.sv? r11u115repro/grid/r/v/v13_genfor_lhs_ctl/dut.sv? r11u115repro/grid/r/v/v14_mod_lhs/dut.sv? v11u115repro/grid/f1/a02_gf_unsigned/dut.sv? v11u115repro/grid/f1/a03_gf_bits/dut.sv? v11u115repro/grid/f1/a05_gf_clog2x/dut.sv? v11u115repro/grid/f1/a08_gf_qual_sys/dut.sv? v11u115repro/grid/f1/a14_gf_nda/dut.sv? v11u115repro/grid/f1/a19_gf_signed_S/dut.sv? v11u115repro/grid/f1/a22_gf_bits_L/dut.sv? v11u115repro/grid/f1/a23_gf_size_q/dut.sv? v11u115repro/grid/f1/a24_gf_delay/dut.sv? v11u115repro/grid/f1/a25_gf_strength/dut.sv? v11u115repro/grid/f1/a27_iface_genfor/dut.sv? v11u115repro/grid/f1/a28_two_params/dut.sv? v11u115repro/grid/f1/a29_genfor_lhs_op_idx/dut.sv? v11u115repro/grid/f1/v01_gf_vs_lhs/dut.sv? v11u115repro/grid/f1/v02_ms_vs_lhs/dut.sv? v11u115repro/grid/f2/p01_sizedlit/dut.sv? v11u115repro/grid/f2/p02_recv_wide/dut.sv? v11u115repro/grid/f2/p03_clog_recvB/dut.sv? v11u115repro/grid/f2/p09_multi_pl_recvA/dut.sv? v11u115repro/grid/f2/p11_recv_D_lit/dut.sv? v11u115repro/grid/f2/p12_recv_unsigned/dut.sv? v11u115repro/grid/f2/p14_untyped_recv_lit/dut.sv? v11u115repro/grid/f2/p15_recv_hex8/dut.sv? v11u115repro/grid/f2/p16_recv_hex_unsized/dut.sv? v11u115repro/grid/f2/p17_recv_B_hex_single/dut.sv? v11u115repro/grid/f2/p18_recv_wide101/dut.sv? v11u115repro/grid/f2/p19_recv_wide300_b8/dut.sv? v11u115repro/grid/f2/p21_recv_ov_hex/dut.sv? v11u115repro/grid/f2b/q05_multi_oos/dut.sv? v11u115repro/grid/f3/c06_genif_sys_underop/dut.sv? v11u115repro/grid/f3/o01_outer_for_lptype/dut.sv? v11u115repro/grid/f3/o02_outer_if_inner_for/dut.sv? v11u115repro/grid/f3/o03_three_level/dut.sv? v11u115repro/grid/f3/o04_same_block_ctl/dut.sv? v11u115repro/grid/f3/o05_outer_typedef/dut.sv? v11u115repro/grid/f3/o06_outer_lptype_underop/dut.sv?
 
 ### `genCaOvrTypeParamCastBinds724`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: r11u724repro (verified by v11u724repro)
 - switches: R11U724_GENTPCAST_OFF R11V724_OFF
 - source: src/ExprEmit.cpp(4)
@@ -14313,14 +14313,14 @@ laws with cases in the gate: 3546.
 - cases in the evidence (tools/probe/): r10earl122repro/a3_forms122.sv
 
 ### `genCaPkgAliasVecAbstain724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - source: src/ExprEmit.cpp(1)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u724repro/cases/es/e06_fnarg_qual/dut.sv? v11u724repro/cases/es/e07_tp_fnarg_qual/dut.sv? v11u724repro/cases/kp/k05_tp_lhs_td_pk/dut.sv? v11u724repro/cases/ls/a01_bare_vec/dut.sv? v11u724repro/cases/ls/a02_bare_alias_vec/dut.sv? v11u724repro/cases/ls/a03_qual_alias_vec/dut.sv? v11u724repro/cases/ls/l06_sel_nested/dut.sv? v11u724repro/landing/c01/dut.sv? v11u724repro/landing/c02/dut.sv? v11u724repro/landing/c03/dut.sv? v11u724repro/landing/c04/dut.sv?
 
 ### `genCaPkgCastPatternReclone724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - switches: R11V724_OFF
 - source: src/ExprEmit.cpp(1)
@@ -14328,7 +14328,7 @@ laws with cases in the gate: 3546.
 - cases in the evidence (tools/probe/): v11u724repro/cases/es/e06_fnarg_qual/dut.sv? v11u724repro/cases/es/e07_tp_fnarg_qual/dut.sv? v11u724repro/cases/kp/k05_tp_lhs_td_pk/dut.sv? v11u724repro/cases/ls/a01_bare_vec/dut.sv? v11u724repro/cases/ls/a02_bare_alias_vec/dut.sv? v11u724repro/cases/ls/a03_qual_alias_vec/dut.sv? v11u724repro/cases/ls/l06_sel_nested/dut.sv? v11u724repro/landing/c01/dut.sv? v11u724repro/landing/c02/dut.sv? v11u724repro/landing/c03/dut.sv? v11u724repro/landing/c04/dut.sv?
 
 ### `genCaPkgCastWriterReclone724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - switches: R11V724_OFF
 - source: src/ExprEmit.cpp(2)
@@ -14336,14 +14336,14 @@ laws with cases in the gate: 3546.
 - cases in the evidence (tools/probe/): v11u724repro/cases/es/e06_fnarg_qual/dut.sv? v11u724repro/cases/es/e07_tp_fnarg_qual/dut.sv? v11u724repro/cases/kp/k05_tp_lhs_td_pk/dut.sv? v11u724repro/cases/ls/a01_bare_vec/dut.sv? v11u724repro/cases/ls/a02_bare_alias_vec/dut.sv? v11u724repro/cases/ls/a03_qual_alias_vec/dut.sv? v11u724repro/cases/ls/l06_sel_nested/dut.sv? v11u724repro/landing/c01/dut.sv? v11u724repro/landing/c02/dut.sv? v11u724repro/landing/c03/dut.sv? v11u724repro/landing/c04/dut.sv?
 
 ### `genCaPkgEnumQualFormalAbstain724v`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: - (verified by v11u724repro)
 - source: src/ExprEmit.cpp(4)
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): v11u724repro/cases/es/e06_fnarg_qual/dut.sv? v11u724repro/cases/es/e07_tp_fnarg_qual/dut.sv? v11u724repro/cases/kp/k05_tp_lhs_td_pk/dut.sv? v11u724repro/cases/ls/a01_bare_vec/dut.sv? v11u724repro/cases/ls/a02_bare_alias_vec/dut.sv? v11u724repro/cases/ls/a03_qual_alias_vec/dut.sv? v11u724repro/cases/ls/l06_sel_nested/dut.sv? v11u724repro/landing/c01/dut.sv? v11u724repro/landing/c02/dut.sv? v11u724repro/landing/c03/dut.sv? v11u724repro/landing/c04/dut.sv?
 
 ### `genCaPkgTdCastCopy724`
-- commits: none on this branch
+- commits: 9a65c6871
 - pass: r11u724repro (verified by v11u724repro)
 - switches: R11U724_DEFGENPKGCAST_OFF R11U724_GENPKGCAST_OFF R11U724_GENTPCAST_OFF R11V724_OFF
 - source: src/ExprEmit.cpp(3)
