@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4795. Cases in the gate: 55789, tied to one law 54528, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4088;
+Laws with a commit on this branch: 4101;
 laws with cases in the gate: 3607.
 
 ## 1. Laws
@@ -212,7 +212,7 @@ laws with cases in the gate: 3607.
 - also mentioned by: r11u480repro v11u480repro
 
 ### `aliasDimKeptPatShape732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF
 - source: src/ParamEmit.cpp(4)
@@ -220,7 +220,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): r11u732repro/cases/a/a02_alias_nodims/dut.sv? r11u732repro/cases/a/a06_alias_vec_dims/dut.sv? r11u732repro/cases/a/a07_alias_dims_fill/dut.sv? r11u732repro/cases/a/a12_alias_enum_dims/dut.sv? r11u732repro/cases/a/a16_alias_own_dims/dut.sv? r11u732repro/cases/a/a17_alias_dims_genblk/dut.sv? r11u732repro/cases/a/a23_alias_dims_read_select/dut.sv? r11u732repro/cases/b/b03_ov_member_bound_lit/dut.sv? r11u732repro/cases/b/b11_struct_var_member_bound/dut.sv? r11u732repro/cases/b/b13_struct_var_member_plus/dut.sv? r11u732repro/cases/b/b14_struct_var_member_two/dut.sv? r11u732repro/cases/b/b15_struct_var_member_local/dut.sv? r11u732repro/cases/p/p01_arr_port/dut.sv? r11u732repro/cases/p/p03_int_port/dut.sv? r11u732repro/cases/p/p05_alias_arr_port_genblk/dut.sv? r11u732repro/cases/p/p07_alias_arr_port_relay/dut.sv? r11u732repro/cases/p/p11_scalar_port_param_ov/dut.sv? r11u732repro/cases/p/p12_scalar_port_positional/dut.sv? r11u732repro/cases/p/p13_scalar_port_genblk/dut.sv? r11u732repro/cases/p/p15_scalar_port_own_struct/dut.sv? r11u732repro/cases/t/t18_alias_dims_tp/dut.sv? r11u732repro/cases/t/t20_alias_tp_positional/dut.sv? r11u732repro/cases/t/t23_alias_of_pkg_alias_tp/dut.sv? r11u732repro/cases/t/t24_ifc_typedef_tp/dut.sv? v11u732repro/cases/B/st_02_dot/dut.sv? v11u732repro/cases/B/st_03_dotplus/dut.sv? v11u732repro/cases/B/st_04_sum/dut.sv? v11u732repro/cases/B/st_05_prod/dut.sv? v11u732repro/cases/B/st_06_nested/dut.sv? v11u732repro/cases/B/st_07_pkgq/dut.sv? v11u732repro/cases/B/st_08_asc/dut.sv? v11u732repro/cases/B/st_09_paren/dut.sv? v11u732repro/cases/B/st_10_space/dut.sv? v11u732repro/cases/B/st_12_twodim/dut.sv? v11u732repro/cases/B/st_13_minus2/dut.sv? v11u732repro/cases/B/st_14_hex/dut.sv? v11u732repro/cases/B/tp_04_sum/dut.sv? v11u732repro/cases/B/tp_05_prod/dut.sv? v11u732repro/cases/B/tp_07_pkgq/dut.sv? v11u732repro/cases/B/tp_09_paren/dut.sv? v11u732repro/cases/B/tp_10_space/dut.sv? v11u732repro/cases/B/tp_14_hex/dut.sv? v11u732repro/cases/F/f06_twodim_noread/dut.sv? v11u732repro/cases/F/f06_twodim_port/dut.sv? v11u732repro/cases/F/f10_pkg_alias_noread/dut.sv? v11u732repro/cases/F/f10_pkg_alias_port/dut.sv? v11u732repro/cases/F/f15_expr_member_noread/dut.sv? v11u732repro/cases/F/f15_expr_member_port/dut.sv? v11u732repro/cases/N/n04_direct/dut.sv? v11u732repro/cases/N/n04_noCfgOv/dut.sv? v11u732repro/cases/P/p01_struct_named/dut.sv? v11u732repro/cases/P/p02_int/dut.sv? v11u732repro/cases/P/p03_struct_positional/dut.sv? v11u732repro/cases/P/p04_own_struct_named/dut.sv? v11u732repro/cases/P/p05_own_struct_pkgdecl/dut.sv? v11u732repro/cases/Q/q02_positional/dut.sv? v11u732repro/cases/Q/q03b_element_noread/dut.sv? v11u732repro/cases/Q/q06_genif/dut.sv? v11u732repro/cases/Q/q07_genfor/dut.sv? v11u732repro/cases/Q/q11_param_reader/dut.sv? v11u732repro/cases/Q/q12_relay_param/dut.sv? v11u732repro/cases/Q/q15_unsized_in_genfor/dut.sv? v11u732repro/cases/Q/q16_inst_array/dut.sv? v11u732repro/cases/Q2/q20_param_leaf/dut.sv? v11u732repro/cases/Q2/q21_cast_leaf/dut.sv? v11u732repro/cases/Q2/q22_binop_leaf/dut.sv? v11u732repro/cases/Q2/q24_replicated/dut.sv? v11u732repro/cases/Q2/q25_concat_leaf/dut.sv? v11u732repro/cases/T2/t35_bit_alias/dut.sv? v11u732repro/cases/T2/t38_int_alias/dut.sv? v11u732repro/cases/V/v05_net_packed/dut.sv? v11u732repro/cases/V/v06_typedef_packed/dut.sv? v11u732repro/cases/V/v07_func_local/dut.sv? v11u732repro/cases/V/v09_param_packed/dut.sv? v11u732repro/cases/V2/w13_var_packed_asg_union/dut.sv? v11u732repro/cases/W/w1_tp_valparam_alias/dut.sv? v11u732repro/cases/W/w1_tp_valparam_direct/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_alias/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_direct/dut.sv? v11u732repro/cases/W/w3_body_tp_alias/dut.sv? v11u732repro/landing/n01_alias_array_param_forms/dut.sv? v11u732repro/landing/n02_port_readers/dut.sv? v11u732repro/landing/n03_type_param_override_by_alias/dut.sv? v11u732repro/landing/n04_dotted_head_bounds/dut.sv?
 
 ### `aliasDimParamTsListing732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF
 - source: src/ParamEmit.cpp(8)
@@ -10223,7 +10223,7 @@ laws with cases in the gate: 3607.
 - also mentioned by: r11u248repro
 
 ### `dottedHeadBoundAtHead732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF R11V732_POSCONN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -30334,7 +30334,7 @@ laws with cases in the gate: 3607.
 - also mentioned by: r11u159verify
 
 ### `portCopyNamedOnly732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_EXPRLEAF_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_POSCONN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -30342,7 +30342,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): v11u732repro/cases/B/st_02_dot/dut.sv? v11u732repro/cases/B/st_03_dotplus/dut.sv? v11u732repro/cases/B/st_04_sum/dut.sv? v11u732repro/cases/B/st_05_prod/dut.sv? v11u732repro/cases/B/st_06_nested/dut.sv? v11u732repro/cases/B/st_07_pkgq/dut.sv? v11u732repro/cases/B/st_08_asc/dut.sv? v11u732repro/cases/B/st_09_paren/dut.sv? v11u732repro/cases/B/st_10_space/dut.sv? v11u732repro/cases/B/st_12_twodim/dut.sv? v11u732repro/cases/B/st_13_minus2/dut.sv? v11u732repro/cases/B/st_14_hex/dut.sv? v11u732repro/cases/B/tp_04_sum/dut.sv? v11u732repro/cases/B/tp_05_prod/dut.sv? v11u732repro/cases/B/tp_07_pkgq/dut.sv? v11u732repro/cases/B/tp_09_paren/dut.sv? v11u732repro/cases/B/tp_10_space/dut.sv? v11u732repro/cases/B/tp_14_hex/dut.sv? v11u732repro/cases/F/f06_twodim_noread/dut.sv? v11u732repro/cases/F/f06_twodim_port/dut.sv? v11u732repro/cases/F/f10_pkg_alias_noread/dut.sv? v11u732repro/cases/F/f10_pkg_alias_port/dut.sv? v11u732repro/cases/F/f15_expr_member_noread/dut.sv? v11u732repro/cases/F/f15_expr_member_port/dut.sv? v11u732repro/cases/N/n04_direct/dut.sv? v11u732repro/cases/N/n04_noCfgOv/dut.sv? v11u732repro/cases/P/p01_struct_named/dut.sv? v11u732repro/cases/P/p02_int/dut.sv? v11u732repro/cases/P/p03_struct_positional/dut.sv? v11u732repro/cases/P/p04_own_struct_named/dut.sv? v11u732repro/cases/P/p05_own_struct_pkgdecl/dut.sv? v11u732repro/cases/Q/q02_positional/dut.sv? v11u732repro/cases/Q/q03b_element_noread/dut.sv? v11u732repro/cases/Q/q06_genif/dut.sv? v11u732repro/cases/Q/q07_genfor/dut.sv? v11u732repro/cases/Q/q11_param_reader/dut.sv? v11u732repro/cases/Q/q12_relay_param/dut.sv? v11u732repro/cases/Q/q15_unsized_in_genfor/dut.sv? v11u732repro/cases/Q/q16_inst_array/dut.sv? v11u732repro/cases/Q2/q20_param_leaf/dut.sv? v11u732repro/cases/Q2/q21_cast_leaf/dut.sv? v11u732repro/cases/Q2/q22_binop_leaf/dut.sv? v11u732repro/cases/Q2/q24_replicated/dut.sv? v11u732repro/cases/Q2/q25_concat_leaf/dut.sv? v11u732repro/cases/T2/t35_bit_alias/dut.sv? v11u732repro/cases/T2/t38_int_alias/dut.sv? v11u732repro/cases/V/v05_net_packed/dut.sv? v11u732repro/cases/V/v06_typedef_packed/dut.sv? v11u732repro/cases/V/v07_func_local/dut.sv? v11u732repro/cases/V/v09_param_packed/dut.sv? v11u732repro/cases/V2/w13_var_packed_asg_union/dut.sv? v11u732repro/cases/W/w1_tp_valparam_alias/dut.sv? v11u732repro/cases/W/w1_tp_valparam_direct/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_alias/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_direct/dut.sv? v11u732repro/cases/W/w3_body_tp_alias/dut.sv? v11u732repro/landing/n01_alias_array_param_forms/dut.sv? v11u732repro/landing/n02_port_readers/dut.sv? v11u732repro/landing/n03_type_param_override_by_alias/dut.sv? v11u732repro/landing/n04_dotted_head_bounds/dut.sv?
 
 ### `portCopyParenName732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_EXPRLEAF_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_POSCONN_OFF R11V732_TPALIASCA_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -30350,7 +30350,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): v11u732repro/cases/B/st_02_dot/dut.sv? v11u732repro/cases/B/st_03_dotplus/dut.sv? v11u732repro/cases/B/st_04_sum/dut.sv? v11u732repro/cases/B/st_05_prod/dut.sv? v11u732repro/cases/B/st_06_nested/dut.sv? v11u732repro/cases/B/st_07_pkgq/dut.sv? v11u732repro/cases/B/st_08_asc/dut.sv? v11u732repro/cases/B/st_09_paren/dut.sv? v11u732repro/cases/B/st_10_space/dut.sv? v11u732repro/cases/B/st_12_twodim/dut.sv? v11u732repro/cases/B/st_13_minus2/dut.sv? v11u732repro/cases/B/st_14_hex/dut.sv? v11u732repro/cases/B/tp_04_sum/dut.sv? v11u732repro/cases/B/tp_05_prod/dut.sv? v11u732repro/cases/B/tp_07_pkgq/dut.sv? v11u732repro/cases/B/tp_09_paren/dut.sv? v11u732repro/cases/B/tp_10_space/dut.sv? v11u732repro/cases/B/tp_14_hex/dut.sv? v11u732repro/cases/F/f06_twodim_noread/dut.sv? v11u732repro/cases/F/f06_twodim_port/dut.sv? v11u732repro/cases/F/f10_pkg_alias_noread/dut.sv? v11u732repro/cases/F/f10_pkg_alias_port/dut.sv? v11u732repro/cases/F/f15_expr_member_noread/dut.sv? v11u732repro/cases/F/f15_expr_member_port/dut.sv? v11u732repro/cases/N/n04_direct/dut.sv? v11u732repro/cases/N/n04_noCfgOv/dut.sv? v11u732repro/cases/P/p01_struct_named/dut.sv? v11u732repro/cases/P/p02_int/dut.sv? v11u732repro/cases/P/p03_struct_positional/dut.sv? v11u732repro/cases/P/p04_own_struct_named/dut.sv? v11u732repro/cases/P/p05_own_struct_pkgdecl/dut.sv? v11u732repro/cases/Q/q02_positional/dut.sv? v11u732repro/cases/Q/q03b_element_noread/dut.sv? v11u732repro/cases/Q/q06_genif/dut.sv? v11u732repro/cases/Q/q07_genfor/dut.sv? v11u732repro/cases/Q/q11_param_reader/dut.sv? v11u732repro/cases/Q/q12_relay_param/dut.sv? v11u732repro/cases/Q/q15_unsized_in_genfor/dut.sv? v11u732repro/cases/Q/q16_inst_array/dut.sv? v11u732repro/cases/Q2/q20_param_leaf/dut.sv? v11u732repro/cases/Q2/q21_cast_leaf/dut.sv? v11u732repro/cases/Q2/q22_binop_leaf/dut.sv? v11u732repro/cases/Q2/q24_replicated/dut.sv? v11u732repro/cases/Q2/q25_concat_leaf/dut.sv? v11u732repro/cases/T2/t35_bit_alias/dut.sv? v11u732repro/cases/T2/t38_int_alias/dut.sv? v11u732repro/cases/V/v05_net_packed/dut.sv? v11u732repro/cases/V/v06_typedef_packed/dut.sv? v11u732repro/cases/V/v07_func_local/dut.sv? v11u732repro/cases/V/v09_param_packed/dut.sv? v11u732repro/cases/V2/w13_var_packed_asg_union/dut.sv? v11u732repro/cases/W/w1_tp_valparam_alias/dut.sv? v11u732repro/cases/W/w1_tp_valparam_direct/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_alias/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_direct/dut.sv? v11u732repro/cases/W/w3_body_tp_alias/dut.sv? v11u732repro/landing/n01_alias_array_param_forms/dut.sv? v11u732repro/landing/n02_port_readers/dut.sv? v11u732repro/landing/n03_type_param_override_by_alias/dut.sv? v11u732repro/landing/n04_dotted_head_bounds/dut.sv?
 
 ### `portCopyPlainLeaves732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_EXPRLEAF_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_POSCONN_OFF R11V732_TPALIASCA_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1)
@@ -30358,7 +30358,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): v11u732repro/cases/B/st_02_dot/dut.sv? v11u732repro/cases/B/st_03_dotplus/dut.sv? v11u732repro/cases/B/st_04_sum/dut.sv? v11u732repro/cases/B/st_05_prod/dut.sv? v11u732repro/cases/B/st_06_nested/dut.sv? v11u732repro/cases/B/st_07_pkgq/dut.sv? v11u732repro/cases/B/st_08_asc/dut.sv? v11u732repro/cases/B/st_09_paren/dut.sv? v11u732repro/cases/B/st_10_space/dut.sv? v11u732repro/cases/B/st_12_twodim/dut.sv? v11u732repro/cases/B/st_13_minus2/dut.sv? v11u732repro/cases/B/st_14_hex/dut.sv? v11u732repro/cases/B/tp_04_sum/dut.sv? v11u732repro/cases/B/tp_05_prod/dut.sv? v11u732repro/cases/B/tp_07_pkgq/dut.sv? v11u732repro/cases/B/tp_09_paren/dut.sv? v11u732repro/cases/B/tp_10_space/dut.sv? v11u732repro/cases/B/tp_14_hex/dut.sv? v11u732repro/cases/F/f06_twodim_noread/dut.sv? v11u732repro/cases/F/f06_twodim_port/dut.sv? v11u732repro/cases/F/f10_pkg_alias_noread/dut.sv? v11u732repro/cases/F/f10_pkg_alias_port/dut.sv? v11u732repro/cases/F/f15_expr_member_noread/dut.sv? v11u732repro/cases/F/f15_expr_member_port/dut.sv? v11u732repro/cases/N/n04_direct/dut.sv? v11u732repro/cases/N/n04_noCfgOv/dut.sv? v11u732repro/cases/P/p01_struct_named/dut.sv? v11u732repro/cases/P/p02_int/dut.sv? v11u732repro/cases/P/p03_struct_positional/dut.sv? v11u732repro/cases/P/p04_own_struct_named/dut.sv? v11u732repro/cases/P/p05_own_struct_pkgdecl/dut.sv? v11u732repro/cases/Q/q02_positional/dut.sv? v11u732repro/cases/Q/q03b_element_noread/dut.sv? v11u732repro/cases/Q/q06_genif/dut.sv? v11u732repro/cases/Q/q07_genfor/dut.sv? v11u732repro/cases/Q/q11_param_reader/dut.sv? v11u732repro/cases/Q/q12_relay_param/dut.sv? v11u732repro/cases/Q/q15_unsized_in_genfor/dut.sv? v11u732repro/cases/Q/q16_inst_array/dut.sv? v11u732repro/cases/Q2/q20_param_leaf/dut.sv? v11u732repro/cases/Q2/q21_cast_leaf/dut.sv? v11u732repro/cases/Q2/q22_binop_leaf/dut.sv? v11u732repro/cases/Q2/q24_replicated/dut.sv? v11u732repro/cases/Q2/q25_concat_leaf/dut.sv? v11u732repro/cases/T2/t35_bit_alias/dut.sv? v11u732repro/cases/T2/t38_int_alias/dut.sv? v11u732repro/cases/V/v05_net_packed/dut.sv? v11u732repro/cases/V/v06_typedef_packed/dut.sv? v11u732repro/cases/V/v07_func_local/dut.sv? v11u732repro/cases/V/v09_param_packed/dut.sv? v11u732repro/cases/V2/w13_var_packed_asg_union/dut.sv? v11u732repro/cases/W/w1_tp_valparam_alias/dut.sv? v11u732repro/cases/W/w1_tp_valparam_direct/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_alias/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_direct/dut.sv? v11u732repro/cases/W/w3_body_tp_alias/dut.sv? v11u732repro/landing/n01_alias_array_param_forms/dut.sv? v11u732repro/landing/n02_port_readers/dut.sv? v11u732repro/landing/n03_type_param_override_by_alias/dut.sv? v11u732repro/landing/n04_dotted_head_bounds/dut.sv?
 
 ### `portCopyScalarStructPort732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_EXPRLEAF_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_POSCONN_OFF R11V732_TPALIASCA_OFF R11V732_TPVECCOPY_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -30467,7 +30467,7 @@ laws with cases in the gate: 3607.
 - also mentioned by: r11u208verify
 
 ### `portParamKeptPatCopy732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF
 - source: src/ModuleEmit.cpp(3) src/ParamEmit.cpp(4)
@@ -36302,7 +36302,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): r11u541repro/cases/EA/e05_vec_td_pk_unp/dut.sv? r11u541repro/cases/NM/n01_pkgfunc_local/dut.sv? r11u541repro/cases/NM/n02_modfunc_local/dut.sv? r11u541repro/cases/NM/n03_modfunc_pkgtd_import/dut.sv? r11u541repro/cases/NM/n04_modfunc_pkgtd_scoped/dut.sv? r11u541repro/cases/NM/n05_pkgfunc_packed_ret/dut.sv? r11u541repro/cases/NM/n06_pkgfunc_no_literal/dut.sv? r11u541repro/cases/NM/n13_param_cast_modtd/dut.sv? r11u541repro/cases/SM/s01_tp_default_struct_member_tp/dut.sv? r11u541repro/cases/SM/s04_tp_default_struct_member_tp_param/dut.sv? r11u541repro/cases/TP/t08_output_port/dut.sv? v11u541repro/cases/EA/ea02_union/dut.sv? v11u541repro/cases/EA/ea05_unpacked_struct_member/dut.sv? v11u541repro/cases/EA/ea06_pkg_var/dut.sv? v11u541repro/cases/EA/ea07_func_local/dut.sv? v11u541repro/cases/EA/ea08_dynamic/dut.sv? v11u541repro/cases/EA/ea09_packed_td_elem/dut.sv? v11u541repro/cases/EA/ea10_wire/dut.sv? v11u541repro/cases/EA/ea11_genscope/dut.sv? v11u541repro/cases/EA/ea13_param_dims/dut.sv? v11u541repro/cases/EA/ea14_struct_scoped_pkg/dut.sv? v11u541repro/cases/EA/ea15_unp_of_unp/dut.sv? v11u541repro/cases/PL/pl04_uses_port_param_cast_func/dut.sv? v11u541repro/cases/PL/pl05_chain3_c_shadows_a/dut.sv? v11u541repro/cases/PL/pl06_chain_mid_shadows/dut.sv? v11u541repro/cases/PL/pl11_local_dep_on_import/dut.sv? v11u541repro/cases/PL/pl13_both_imported_mod/dut.sv? v11u541repro/cases/PLX/px19_two_pkgs_same_name_noshadow/dut.sv? v11u541repro/cases/PLX/px20_chain3_noshadow/dut.sv? v11u541repro/cases/PLX/px21_chain_mid_noshadow/dut.sv? v11u541repro/cases/PLX/px22_local_dep_noshadow/dut.sv? v11u541repro/cases/PLX/px23_func_noshadow/dut.sv? v11u541repro/cases/SC/sc03_pkg_func/dut.sv? v11u541repro/cases/SC/sc04_genblock/dut.sv? v11u541repro/cases/SC/sc07_mixed_bare_scoped/dut.sv? v11u541repro/cases/SC/sc08_pkg_localparam/dut.sv? v11u541repro/cases/SC/sc09_interface/dut.sv? v11u541repro/cases/SC/sc11_unit_localparam/dut.sv? v11u541repro/cases/SM/sm03_union_default/dut.sv? v11u541repro/cases/SM/sm05_body_param/dut.sv? v11u541repro/cases/TP/tp01_union_ovr/dut.sv? v11u541repro/cases/TP/tp06_unpacked_dim/dut.sv? v11u541repro/cases/TP/tp08_int_default/dut.sv? v11u541repro/cases/TP/tp09_inout_wire/dut.sv? v11u541repro/cases/TP/tp13_struct_default_ovr/dut.sv?
 
 ### `tpAliasCaUnparented732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_EXPRLEAF_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_TPALIASCA_OFF R11V732_TPTYPEDEF_OFF R11V732_TPVECCOPY_OFF
 - source: src/ParamEmit.cpp(3)
@@ -36310,7 +36310,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): v11u732repro/cases/B/st_02_dot/dut.sv? v11u732repro/cases/B/st_03_dotplus/dut.sv? v11u732repro/cases/B/st_04_sum/dut.sv? v11u732repro/cases/B/st_05_prod/dut.sv? v11u732repro/cases/B/st_06_nested/dut.sv? v11u732repro/cases/B/st_07_pkgq/dut.sv? v11u732repro/cases/B/st_08_asc/dut.sv? v11u732repro/cases/B/st_09_paren/dut.sv? v11u732repro/cases/B/st_10_space/dut.sv? v11u732repro/cases/B/st_12_twodim/dut.sv? v11u732repro/cases/B/st_13_minus2/dut.sv? v11u732repro/cases/B/st_14_hex/dut.sv? v11u732repro/cases/B/tp_04_sum/dut.sv? v11u732repro/cases/B/tp_05_prod/dut.sv? v11u732repro/cases/B/tp_07_pkgq/dut.sv? v11u732repro/cases/B/tp_09_paren/dut.sv? v11u732repro/cases/B/tp_10_space/dut.sv? v11u732repro/cases/B/tp_14_hex/dut.sv? v11u732repro/cases/F/f06_twodim_noread/dut.sv? v11u732repro/cases/F/f06_twodim_port/dut.sv? v11u732repro/cases/F/f10_pkg_alias_noread/dut.sv? v11u732repro/cases/F/f10_pkg_alias_port/dut.sv? v11u732repro/cases/F/f15_expr_member_noread/dut.sv? v11u732repro/cases/F/f15_expr_member_port/dut.sv? v11u732repro/cases/N/n04_direct/dut.sv? v11u732repro/cases/N/n04_noCfgOv/dut.sv? v11u732repro/cases/P/p01_struct_named/dut.sv? v11u732repro/cases/P/p02_int/dut.sv? v11u732repro/cases/P/p03_struct_positional/dut.sv? v11u732repro/cases/P/p04_own_struct_named/dut.sv? v11u732repro/cases/P/p05_own_struct_pkgdecl/dut.sv? v11u732repro/cases/Q/q02_positional/dut.sv? v11u732repro/cases/Q/q03b_element_noread/dut.sv? v11u732repro/cases/Q/q06_genif/dut.sv? v11u732repro/cases/Q/q07_genfor/dut.sv? v11u732repro/cases/Q/q11_param_reader/dut.sv? v11u732repro/cases/Q/q12_relay_param/dut.sv? v11u732repro/cases/Q/q15_unsized_in_genfor/dut.sv? v11u732repro/cases/Q/q16_inst_array/dut.sv? v11u732repro/cases/Q2/q20_param_leaf/dut.sv? v11u732repro/cases/Q2/q21_cast_leaf/dut.sv? v11u732repro/cases/Q2/q22_binop_leaf/dut.sv? v11u732repro/cases/Q2/q24_replicated/dut.sv? v11u732repro/cases/Q2/q25_concat_leaf/dut.sv? v11u732repro/cases/T2/t35_bit_alias/dut.sv? v11u732repro/cases/T2/t38_int_alias/dut.sv? v11u732repro/cases/V/v05_net_packed/dut.sv? v11u732repro/cases/V/v06_typedef_packed/dut.sv? v11u732repro/cases/V/v07_func_local/dut.sv? v11u732repro/cases/V/v09_param_packed/dut.sv? v11u732repro/cases/V2/w13_var_packed_asg_union/dut.sv? v11u732repro/cases/W/w1_tp_valparam_alias/dut.sv? v11u732repro/cases/W/w1_tp_valparam_direct/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_alias/dut.sv? v11u732repro/cases/W/w2_tp_valparam_port_direct/dut.sv? v11u732repro/cases/W/w3_body_tp_alias/dut.sv? v11u732repro/landing/n01_alias_array_param_forms/dut.sv? v11u732repro/landing/n02_port_readers/dut.sv? v11u732repro/landing/n03_type_param_override_by_alias/dut.sv? v11u732repro/landing/n04_dotted_head_bounds/dut.sv?
 
 ### `tpAliasVecCopyAtTp732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_FLATPORT_OFF R11V732_TPALIASCA_OFF R11V732_TPTYPEDEF_OFF R11V732_TPVECCOPY_OFF
 - source: src/ParamEmit.cpp(3)
@@ -36355,7 +36355,7 @@ laws with cases in the gate: 3607.
 - also mentioned by: r11u204verify r11u216repro r11u697repro
 
 ### `tpArrBoundScopedHead732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF R11V732_FLATPORT_OFF R11V732_PARENCONN_OFF R11V732_POSCONN_OFF R11V732_TPTYPEDEF_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(4)
@@ -36825,7 +36825,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): none
 
 ### `tpOvrAliasSeeThrough732`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: r11u732repro (verified by v11u732repro)
 - switches: R11U732_ALIASDIMTS_OFF R11U732_ALIASPAT_OFF R11U732_DOTHEAD_OFF R11U732_OFF R11U732_PORTPATCOPY_OFF R11U732_TPALIAS_OFF R11U732_TPSCOPEDHEAD_OFF R11V732_FLATPORT_OFF R11V732_OFF R11V732_POSCONN_OFF R11V732_TPTYPEDEF_OFF
 - source: src/ParamEmit.cpp(4)
@@ -37224,7 +37224,7 @@ laws with cases in the gate: 3607.
 - cases in the evidence (tools/probe/): r11u275repro/cases/TV/tv06_child_override/dut.sv v11u275repro/cases/VV/vv01_anon_struct_tp/dut.sv v11u275repro/cases/VV/vv05_genblock/dut.sv v11u275repro/cases/VV/vv08_multiline_init/dut.sv v11u275repro/cases/VV/vv10_real_tp/dut.sv v11u275repro/cases/VV/vv15_two_inst/dut.sv
 
 ### `tpTypedefAbstains732v`
-- commits: none on this branch
+- commits: ac45d29ba
 - pass: - (verified by v11u732repro)
 - switches: R11V732_TPALIASCA_OFF R11V732_TPTYPEDEF_OFF R11V732_TPVECCOPY_OFF
 - source: src/ParamEmit.cpp(1)
