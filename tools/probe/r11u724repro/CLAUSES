@@ -1,0 +1,22 @@
+genCaOvrTypeParamCastBinds724 | B | the cast stands in an elaborated generate scope (a module-scope cast binds the default typespec unnamed) | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p09_modscope
+genCaOvrTypeParamCastBinds724 | B | the instance overrides the type parameter | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p02_no_ovr
+genCaOvrTypeParamCastBinds724 | B | the override is written by name, not ordered | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p18_ovr_pkstruct_posarg
+genCaOvrTypeParamCastBinds724 | B | a package typedef override binds a copy, a module-local typedef keeps the named placeholder | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p04_ovr_localtd
+genCaOvrTypeParamCastBinds724 | B | an anonymous vector override keeps the named placeholder | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p03_ovr_vec
+genCaOvrTypeParamCastBinds724 | B | a vector typedef copy is named bare, an enum copy keeps the qualified name | tests/probe/r11u724repro/cases/tp/p05_ovr_pkvec | tests/probe/r11u724repro/cases/tp/p06_ovr_pkenum
+genCaOvrTypeParamCastBinds724 | B | a relayed override is read through to the bound package typedef | tests/probe/r11u724repro/cases/tp/p19_relay | tests/probe/r11u724repro/cases/tp/p20_relay_noovr
+genCaOvrTypeParamCastBinds724 | B | the generate block stands directly in the module (a nested block keeps the named placeholder) | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct | tests/probe/r11u724repro/cases/tp/p24_nested_gen
+genCaOvrTypeParamCastBinds724 | A | the cast in a generate-scope process (always_comb) | tools/probe/r11u724repro/cases/tp/p14_always
+genCaOvrTypeParamCastBinds724 | A | the cast under an operation (not the whole right side) | tools/probe/r11u724repro/cases/tp/p15_underop
+defGenPkgTdCastBindsListing724 | B | the cast stands in a definition-view generate scope (the module scope already binds the listing) | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q02_mod_struct
+defGenPkgTdCastBindsListing724 | B | the target is written package-qualified (a bare name through an import keeps the unsupported_typespec) | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q09_gen_bare
+genCaPkgTdCastCopy724 | B | a continuous assignment of the generate scope (a process keeps the listing) | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q08_gen_always
+genCaPkgTdCastCopy724 | B | the cast stands in an elaborated generate scope (the module scope is the copy of castStructInstCopy260) | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q02_mod_struct
+genCaPkgTdCastCopy724 | B | an enum target is copied shallow under the listing's name | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q04_gen_enum
+genCaPkgTdCastCopy724 | B | a vector typedef target is copied shallow under the listing's name | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q05_gen_vec
+genCaPkgTdCastCopy724 | B | the cast under an operation is copied as the whole right side is | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q07_gen_underop
+genCaPkgTdCastCopy724 | B | a bare name through an import is copied as the qualified one is | tests/probe/r11u724repro/cases/pc/q01_gen_struct | tests/probe/r11u724repro/cases/pc/q09_gen_bare
+genCaPkgTdCastCopy724 | A | a union target keeps the union clone the base already writes (golden equal) | tests/probe/r11u724repro/cases/pc/q03_gen_union
+genCaPkgTdCastCopy724 | B | a written cast, not an assignment pattern's element (the pattern binds the instance's shared object) | tests/probe/r11u724repro/cases/pc/q15_gen_concat | tests/probe/r11u724repro/cases/pc/q14_gen_pattern
+genCaPkgTdCastCopy724 | B | a one-element pattern abstains where parentheses copy | tests/probe/r11u724repro/cases/pc/q17_gen_paren | tests/probe/r11u724repro/cases/pc/q18_gen_pattern1
+genCaPkgTdCastCopy724 | A | a subroutine of the module takes the typedef as an argument type (golden copies the module's own object of the typedef, with its span) | tools/probe/r11u724repro/cases/pc/q22_fnarg_mod

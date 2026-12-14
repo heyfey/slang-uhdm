@@ -37560,6 +37560,38 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                             break;
                         }
                     }
+                    // § defGenPkgTdCastBindsListing724 (r11u724,
+                    // R11U724_DEFGENPKGCAST_OFF) — a def-view generate-scope
+                    // cast to a PACKAGE struct, union, enum or vector typedef
+                    // written qualified (`pk::s_t'(a)`) binds the package's
+                    // listed typedef object itself, as the module scope does
+                    // (golden tests/probe/r11u724repro/cases/pc q01 against
+                    // q02, q03, q04, q05: the ref's actual is the listing,
+                    // ours minted a logic_typespec at the written name).
+                    if (!cp17 && lawOn(724, "R11U724_DEFGENPKGCAST_OFF")) {
+                        std::string qn724;
+                        for (char ch724 : rawText(ce.left->sourceRange()))
+                            if (!std::isspace((unsigned char)ch724))
+                                qn724.push_back(ch724);
+                        auto sep724 = qn724.find("::");
+                        const Symbol* td724 = nullptr;
+                        if (sep724 != std::string::npos &&
+                            qn724.find("::", sep724 + 2) == std::string::npos)
+                            if (auto* pkg724 = comp.getPackage(qn724.substr(0, sep724)))
+                                td724 = pkg724->find(qn724.substr(sep724 + 2));
+                        if (td724 && td724->kind == SymbolKind::TypeAlias)
+                            if (auto it724 = typedefTs.find(td724);
+                                it724 != typedefTs.end() && it724->second &&
+                                (it724->second->UhdmType() == UHDM::uhdmstruct_typespec ||
+                                 it724->second->UhdmType() == UHDM::uhdmunion_typespec ||
+                                 it724->second->UhdmType() == UHDM::uhdmenum_typespec ||
+                                 it724->second->UhdmType() == UHDM::uhdmlogic_typespec)) {
+                                lawTrace(724, "§ defGenPkgTdCastBindsListing724", qn724);
+                                cts = it724->second;
+                                castScopedPkgParamTs17 = true;  // the listing keeps its own span
+                                break;
+                            }
+                    }
                     cts = s.MakeLogic_typespec();
                     break;
                 }

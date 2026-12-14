@@ -31112,6 +31112,30 @@ static const Expression* methSelAsMember672(Compilation& comp,
     return out;
 }
 
+// § genCaPkgEnumQualFormalAbstain724v (v11u724) — a subroutine of the
+// package that declares the enum typedef `t` names it package-qualified in a
+// formal (`function f(p::op_e x)`): golden moves the listing and every copy
+// to the qualifier's span, a writer § tfArgQualOutsideWriter176 does not
+// model inside the typedef's own package.  The laws of pass 724 abstain on
+// such a typedef rather than copy the declaration span.
+static bool pkgEnumQualFormal724v(const Type* t) {
+    if (!t || t->kind != SymbolKind::TypeAlias ||
+        !t->getCanonicalType().isEnum() || !t->getParentScope() ||
+        t->getParentScope()->asSymbol().kind != SymbolKind::Package)
+        return false;
+    for (auto& sub : t->getParentScope()->membersOfType<SubroutineSymbol>())
+        for (auto* fa : sub.getArguments()) {
+            if (!fa)
+                continue;
+            const slang::ast::DeclaredType* dt = fa->getDeclaredType().get();
+            const syntax::DataTypeSyntax* ts = dt ? dt->getTypeSyntax() : nullptr;
+            if (ts && &fa->getType() == t && ts->kind == syntax::SyntaxKind::NamedType &&
+                ts->as<syntax::NamedTypeSyntax>().name->kind == syntax::SyntaxKind::ScopedName)
+                return true;
+        }
+    return false;
+}
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -47806,6 +47830,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // enclosing instance's type-parameter typespec (a SHARED object):
             // the wrap below must not re-parent it at this cast's ref.
             bool tpShared121 = false;
+            // § genCaOvrTypeParamCastBinds724: the overridden type parameter
+            // of an elaborated gen-scope cast that keeps § 113's placeholder.
+            const TypeParameterSymbol* tpOvr724 = nullptr;
             // Size casts ("4'(x)") carry an integer_typespec at the size
             // literal; type casts use the target type's typespec.
             if (effCastSyn && effCastSyn->kind == syntax::SyntaxKind::SignedCastExpression) {
@@ -48224,6 +48251,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             utsU->Instance(hi170);
                     }
                     cts = utsU;
+                    // § genCaOvrTypeParamCastBinds724 — record the type
+                    // parameter when the instance OVERRIDES it (law at the
+                    // ref_typespec wiring below).
+                    if (tpCast113 && !defGenProcessEmit && !dpiOwnTdCast170 &&
+                        castSiteScope57) {
+                        std::string nm724(cesyn.left->as<syntax::IdentifierNameSyntax>()
+                                              .identifier.valueText());
+                        auto* sy724 = Lookup::unqualified(*castSiteScope57, nm724);
+                        const TypeParameterSymbol* tp724 =
+                            sy724 && sy724->kind == SymbolKind::TypeAlias
+                                ? typeParamOfAlias(sy724->as<TypeAliasType>())
+                                : nullptr;
+                        // overridden BY NAME (`#(.T(x))`) on the
+                        // instantiation of the declaring body: an ordered
+                        // override (`#(x)`) keeps the bare placeholder
+                        // (cases/tp p18 against p01)
+                        bool named724 = false;
+                        if (tp724 && tp724->getParentScope() &&
+                            tp724->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody) {
+                            auto& b724 = tp724->getParentScope()->asSymbol().as<InstanceBodySymbol>();
+                            const syntax::SyntaxNode* hs724 =
+                                b724.parentInstance ? b724.parentInstance->getSyntax() : nullptr;
+                            const syntax::SyntaxNode* hi724 = hs724 ? hs724->parent : nullptr;
+                            if (hi724 && hi724->kind == syntax::SyntaxKind::HierarchyInstantiation)
+                                if (auto* pv724 = hi724->as<syntax::HierarchyInstantiationSyntax>().parameters)
+                                    for (auto* pa724 : pv724->parameters)
+                                        if (pa724 && pa724->kind == syntax::SyntaxKind::NamedParamAssignment &&
+                                            pa724->as<syntax::NamedParamAssignmentSyntax>().name.valueText() ==
+                                                tp724->name)
+                                            named724 = true;
+                        }
+                        if (named724)
+                            tpOvr724 = tp724;
+                    }
                 }
                 // § genScopeTypeParamCastTs121 (r11u121) — IN AN ELABORATED
                 // GENERATE SCOPE, A CAST TO THE INSTANCE'S TYPE PARAMETER THAT
@@ -50834,6 +50895,177 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 else
                     lawTrace(260, "castStructInstCopy260", "abstain shape " + tsp260);
             }
+            // § genCaPkgTdCastCopy724 (r11u724, R11U724_GENPKGCAST_OFF) —
+            // § castStructInstCopy260's per-cast copy holds in an ELABORATED
+            // generate scope's continuous assignment too: a cast to a
+            // PACKAGE typedef there, written qualified or bare through an
+            // import, as the whole right side or under an operation, binds a
+            // copy parented at the cast's ref (golden
+            // tests/probe/r11u724repro/cases/pc q01, q07, q09, q13; the module
+            // scope q02 is § 260's): a struct is copied with its members
+            // (named `<scope>.pk::s_t.<member>`), an enum or a vector typedef
+            // shallowly under its listing's name (q04, q05).  A process in
+            // the scope keeps the listing (q08 against q01); a union keeps
+            // the base's own union clone (q03).
+            if (cts && !reemitting && inGenScopeCaRhs && !defGenProcessEmit &&
+                !currentSubSym &&
+                // a written cast, not an implicit conversion
+                effCastSyn && effCastSyn->kind == syntax::SyntaxKind::CastExpression &&
+                // not an assignment pattern's element: the pattern binds the
+                // instance's shared object (golden tests/probe/r11u697repro
+                // la14 and tests/probe/r11u724repro/cases/pc q14, q18
+                // against q15, the concatenation, which copies)
+                // § genCaPkgCastPatternReclone724v (v11u724,
+                // R11V724_PATCOPY_OFF) — the pattern is no boundary of
+                // golden's: q14, q18 and la14 assign a GENERATE-LOCAL array,
+                // which writeCont_assign does not re-clone
+                // (§ genCaPkgCastWriterReclone724v below); the same pattern
+                // assigned to an array declared outside the block copies
+                // every element's cast (pair tests/probe/v11u724repro/cases/
+                // ls p01_outer_pat2 / tests/probe/r11u724repro/cases/pc/
+                // q14_gen_pattern, one declaration moved): the clause yields
+                // to the re-clone condition.
+                ((fixOn(724, "R11V724_PATCOPY_OFF") && fixOn(724, "R11V724_RECLONE_OFF")) ||
+                 [&] {
+                    for (const syntax::SyntaxNode* u724 = effCastSyn->parent; u724;
+                         u724 = u724->parent) {
+                        if (u724->kind == syntax::SyntaxKind::AssignmentPatternExpression)
+                            return false;
+                        if (u724->kind == syntax::SyntaxKind::ContinuousAssign)
+                            break;
+                    }
+                    return true;
+                }()) &&
+                // a subroutine of the module that takes the typedef as an
+                // argument type gives the module its own object of the
+                // typedef, and golden's copy is taken from it (its span);
+                // abstain (golden tools/probe/r11u724repro/cases/pc/q22
+                // against tests/probe/r11u724repro/cases/pc/q24, a variable
+                // of the type, which copies the listing)
+                [&] {
+                    const Scope* b724 = castSiteScope57;
+                    while (b724 && b724->asSymbol().kind != SymbolKind::InstanceBody)
+                        b724 = b724->asSymbol().getParentScope();
+                    if (!b724)
+                        return true;
+                    for (auto& sub724 : b724->membersOfType<SubroutineSymbol>())
+                        for (auto* fa724 : sub724.getArguments())
+                            if (fa724 && &fa724->getType() == expr.type)
+                                return false;
+                    return true;
+                }() &&
+                (cts->UhdmType() == UHDM::uhdmstruct_typespec ||
+                 cts->UhdmType() == UHDM::uhdmenum_typespec ||
+                 cts->UhdmType() == UHDM::uhdmlogic_typespec) &&
+                expr.type && expr.type->kind == SymbolKind::TypeAlias &&
+                expr.type->getParentScope() &&
+                expr.type->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                (cts->VpiName() == std::string(expr.type->name) ||
+                 std::string(cts->VpiName()).find("::" + std::string(expr.type->name)) !=
+                     std::string::npos) &&
+                // § genCaPkgCastWriterReclone724v (v11u724,
+                // R11V724_RECLONE_OFF) — only where UhdmWriter's
+                // writeCont_assign re-clones the assignment, the condition
+                // § castEnumCaCopy693 reads: the cast IS the right side
+                // (parentheses are no node), or the left side is a whole
+                // simple name declared outside the generate block over an
+                // operation (caBoundLhsOpRhs17).  Elsewhere golden keeps the
+                // listing object: a select on the left side with the cast
+                // under an operation (pair tests/probe/v11u724repro/cases/
+                // ls l01_sel_root / l02_sel_op, l03_plain_op / l02), two
+                // casts under one operation with a select on the left
+                // (l04_sel_two / l05_plain_two), the inner cast of a nested
+                // pair under a select (l06_sel_nested / l07_plain_nested),
+                // a generate-local left side (l08_local_op / l03_plain_op).
+                (!fixOn(724, "R11V724_RECLONE_OFF") ||
+                 (parent && parent->UhdmType() == UHDM::uhdmcont_assign) ||
+                 caBoundLhsOpRhs17) &&
+                // § genCaPkgAliasVecAbstain724v (v11u724,
+                // R11V724_ALIASVEC_OFF) — a bare cast to an alias of a
+                // package vector typedef (`typedef v_t av_t; .. av_t'(x)`)
+                // binds the base's own bare `av_t` object at the alias's
+                // declaration; golden's copy is the qualified listing
+                // `pa::av_t` at the aliased typedef's span, which this law
+                // does not reach: abstain (the base's bytes; pair
+                // tests/probe/v11u724repro/cases/ls a01_bare_vec /
+                // tools/probe/v11u724repro/cases/ls/a02_bare_alias_vec).
+                // § genCaPkgEnumQualFormalAbstain724v (v11u724,
+                // R11V724_QUALFORMAL_OFF) — a subroutine of the enum's own
+                // package whose formal names the enum package-qualified
+                // (`function f(p::op_e x)`) moves golden's listing and every
+                // copy to the qualifier's span, a writer § 176 does not model
+                // (the base keeps the declaration span): the copy would carry
+                // a span golden does not write; abstain (the base's bytes;
+                // pair tests/probe/v11u724repro/cases/es e02_fnarg /
+                // tools/probe/v11u724repro/cases/es/e06_fnarg_qual).
+                !(fixOn(724, "R11V724_QUALFORMAL_OFF") &&
+                  cts->UhdmType() == UHDM::uhdmenum_typespec &&
+                  pkgEnumQualFormal724v(expr.type)) &&
+                !(fixOn(724, "R11V724_ALIASVEC_OFF") &&
+                  cts->UhdmType() == UHDM::uhdmlogic_typespec &&
+                  cts->VpiName().find("::") == std::string_view::npos &&
+                  expr.type->as<TypeAliasType>().targetType.getType().kind ==
+                      SymbolKind::TypeAlias) &&
+                lawOn(724, "R11U724_GENPKGCAST_OFF")) {
+                std::string tsp724(rt->VpiFullName());
+                UHDM::typespec* cp724 = nullptr;
+                if (cts->UhdmType() == UHDM::uhdmstruct_typespec)
+                    cp724 = castAggInstCopy260(s, cts, rt, tsp724, 0);
+                else if (cts->UhdmType() == UHDM::uhdmenum_typespec) {
+                    auto* e724 = s.MakeEnum_typespec();
+                    uint32_t id724 = e724->UhdmId();
+                    *e724 = *(const UHDM::enum_typespec*)cts;
+                    e724->UhdmId(id724);
+                    cp724 = e724;
+                }
+                else {
+                    auto* l724 = s.MakeLogic_typespec();
+                    uint32_t id724 = l724->UhdmId();
+                    *l724 = *(const UHDM::logic_typespec*)cts;
+                    l724->UhdmId(id724);
+                    cp724 = l724;
+                }
+                if (cp724 && cp724 != cts) {
+                    lawTrace(724, "§ genCaPkgTdCastCopy724", tsp724 + " " + std::string(cts->VpiName()));
+                    cp724->VpiParent(rt);
+                    // § genCaCastCopyKeepsParent724v (v11u724,
+                    // R11V724_KEEPPARENT_OFF) — the per-cast copy is no left
+                    // side's typespec: § contAssignLhsTsUnparented134's
+                    // key-wide unparenting (a signal of the typedef written
+                    // by an assignment) leaves it at the cast's ref, as
+                    // golden does (pair tests/probe/v11u724repro/cases/kp
+                    // k01_lhs_vec / k02_lhs_td).
+                    if (fixOn(724, "R11V724_KEEPPARENT_OFF"))
+                        castSiteCopy685v().insert(cp724);
+                    // § genCaEnumCopySpanFollows724v (v11u724,
+                    // R11V724_ENUMSPAN_OFF) — an enum copy reads its
+                    // listing's final span: a package subroutine's formal
+                    // of the type moves the listing after this copy is made
+                    // (§ tfArgTypedefLastWriter146; golden copies the moved
+                    // span: pair tests/probe/v11u724repro/cases/es
+                    // e01_nofn / e02_fnarg, and v11u303repro ve07_cast); the
+                    // drain of § castEnumCaCopy693 copies it over.
+                    // An outside package's qualified formal moves the
+                    // ELABORATED package listing, which the reference's
+                    // definition listing is re-pointed to afterwards
+                    // (§ tfArgQualOutsideWriter176): the copy reads that
+                    // one (tests/probe/v11u724repro/cases/es e05_fnarg_otherpkg).
+                    if (cp724->UhdmType() == UHDM::uhdmenum_typespec &&
+                        fixOn(724, "R11V724_ENUMSPAN_OFF")) {
+                        const UHDM::typespec* sp724 = cts;
+                        if (auto d724 = typedefTs.find(expr.type);
+                            d724 != typedefTs.end() && d724->second == cts)
+                            if (auto t724 = pkgTopTypedefTs.find((const void*)expr.type);
+                                t724 != pkgTopTypedefTs.end() && t724->second &&
+                                t724->second->UhdmType() == UHDM::uhdmenum_typespec)
+                                sp724 = t724->second;
+                        castEnumCopy693().emplace_back(cp724, sp724);
+                    }
+                    cts = cp724;
+                }
+                else
+                    lawTrace(724, "§ genCaPkgTdCastCopy724", "abstain shape " + tsp724);
+            }
             // § castSiteCopyKeepsRef685v (v11u685, R11V685_CASTSITECOPY_OFF) —
             // the cast § modTdCastSiteTs685 binds in an elaborated instance's
             // continuous assignment or process binds a per-cast COPY of the
@@ -50989,6 +51221,130 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 else
                     lawTrace(693, "§ castEnumCaCopy693",
                              "abstain shape " + std::string(rt->VpiFullName()));
+            }
+            // § genCaOvrTypeParamCastBinds724 (r11u724,
+            // R11U724_GENTPCAST_OFF) — in an ELABORATED generate scope, the
+            // continuous-assignment cast to a type parameter that § 113
+            // keeps as the placeholder takes, when the instance OVERRIDES
+            // the parameter, the parameter's name on its ref_typespec
+            // (`work@top.u.g[0].T`) and, when the override is a PACKAGE
+            // typedef, a per-cast copy of the bound type parented at the
+            // ref (members named `<ref>.<pkg::td>.<member>`); any other
+            // override (a vector, a keyword, a module-local typedef) keeps
+            // the placeholder, parented at the ref.  Surelog
+            // CompileExpression.cpp (paCast) stamps the name when
+            // isTypeParameterName answers through the instance's own type
+            // parameters (CompileType.cpp, ModuleInstance::getTypeParams:
+            // only the overridden ones), and the elaborated reduction binds
+            // the instance's type through bindTypespec.  Grid
+            // tests/probe/r11u724repro/cases/tg (pairs in CLAUSES).
+            if (tpOvr724 && cts && cts->UhdmType() == UHDM::uhdmunsupported_typespec) {
+                // § genCaPkgEnumQualFormalAbstain724v — an override by a
+                // package enum that its own package's subroutine names
+                // qualified in a formal keeps the base's placeholder (pair
+                // tests/probe/v11u724repro/cases/es e04_tp_fnarg /
+                // tools/probe/v11u724repro/cases/es/e07_tp_fnarg_qual).
+                const bool qf724 = fixOn(724, "R11V724_QUALFORMAL_OFF") && [&] {
+                    const Type* b724 = &tpOvr724->targetType.getType();
+                    for (int k724 = 0; k724 < 16 && b724->kind == SymbolKind::TypeAlias &&
+                                       typeParamOfAlias(b724->as<TypeAliasType>());
+                         ++k724)
+                        b724 = &b724->as<TypeAliasType>().targetType.getType();
+                    return pkgEnumQualFormal724v(b724);
+                }();
+                if (qf724)
+                    lawTrace(724, "§ genCaPkgEnumQualFormalAbstain724v",
+                             std::string(rt->VpiFullName()));
+                if (!qf724 && lawOn(724, "R11U724_GENTPCAST_OFF")) {
+                    std::string nm724(tpOvr724->name);
+                    rt->VpiName(nm724);
+                    std::string fn724(rt->VpiFullName());
+                    if (!fn724.empty())
+                        rt->VpiFullName(fn724 + "." + nm724);
+                    // a relayed override (`#(.T(T))` from a parent's own
+                    // type parameter) is read through to the bound type
+                    // (cases/tp p19)
+                    const Type* bt724 = &tpOvr724->targetType.getType();
+                    for (int k724 = 0; k724 < 16 && bt724->kind == SymbolKind::TypeAlias &&
+                                       typeParamOfAlias(bt724->as<TypeAliasType>());
+                         ++k724)
+                        bt724 = &bt724->as<TypeAliasType>().targetType.getType();
+                    const Scope* bs724 = bt724->kind == SymbolKind::TypeAlias
+                                             ? bt724->getParentScope()
+                                             : nullptr;
+                    // the cast's generate block stands directly in the
+                    // module: in a block NESTED in another generate block
+                    // golden keeps the named placeholder (cases/tp p24
+                    // against p01)
+                    int gb724 = 0;
+                    for (const Scope* a724 = castSiteScope57;
+                         a724 && a724->asSymbol().kind != SymbolKind::InstanceBody;
+                         a724 = a724->asSymbol().getParentScope())
+                        if (a724->asSymbol().kind == SymbolKind::GenerateBlock)
+                            ++gb724;
+                    UHDM::typespec* src724 = nullptr;
+                    if (gb724 == 1 && bs724 && bs724->asSymbol().kind == SymbolKind::Package)
+                        if (auto it724 = typeParamElabTs.find(tpOvr724);
+                            it724 != typeParamElabTs.end())
+                            src724 = it724->second;
+                    UHDM::typespec* cp724 = nullptr;
+                    if (src724 && (src724->UhdmType() == UHDM::uhdmstruct_typespec ||
+                                   src724->UhdmType() == UHDM::uhdmunion_typespec)) {
+                        cp724 = castAggInstCopy260(s, src724, rt, std::string(rt->VpiFullName()), 0);
+                        if (cp724 == src724)
+                            cp724 = nullptr;
+                    }
+                    else if (src724 && src724->UhdmType() == UHDM::uhdmlogic_typespec) {
+                        auto* l724 = s.MakeLogic_typespec();
+                        uint32_t id724 = l724->UhdmId();
+                        *l724 = *(const UHDM::logic_typespec*)src724;
+                        l724->UhdmId(id724);
+                        // a vector typedef's copy is named bare (golden
+                        // cases/tp p05: `v_t`, the listing `pk::v_t`)
+                        std::string ln724(l724->VpiName());
+                        if (auto c724 = ln724.rfind("::"); c724 != std::string::npos)
+                            l724->VpiName(ln724.substr(c724 + 2));
+                        cp724 = l724;
+                    }
+                    else if (src724 && src724->UhdmType() == UHDM::uhdmenum_typespec) {
+                        auto* e724 = s.MakeEnum_typespec();
+                        uint32_t id724 = e724->UhdmId();
+                        *e724 = *(const UHDM::enum_typespec*)src724;
+                        e724->UhdmId(id724);
+                        cp724 = e724;
+                    }
+                    lawTrace(724, "§ genCaOvrTypeParamCastBinds724",
+                             std::string(rt->VpiFullName()) +
+                                 (cp724 ? " copy" : src724 ? " abstain kind" : " placeholder"));
+                    if (cp724) {
+                        // § genCaCastCopyKeepsParent724v — the copy stays at
+                        // the ref (golden lc724 c04: `assign o = n_t'(..)`
+                        // with `o` of the overriding typedef; pair
+                        // tests/probe/v11u724repro/cases/kp k03_lhs_vec /
+                        // k04_lhs_td).
+                        if (fixOn(724, "R11V724_KEEPPARENT_OFF"))
+                            castSiteCopy685v().insert(cp724);
+                        // § genCaEnumCopySpanFollows724v — the enum copy
+                        // reads the bound typedef's listing's final span
+                        // (pair tests/probe/v11u724repro/cases/es
+                        // e03_tp_nofn / e04_tp_fnarg).
+                        if (cp724->UhdmType() == UHDM::uhdmenum_typespec &&
+                            fixOn(724, "R11V724_ENUMSPAN_OFF")) {
+                            const UHDM::typespec* ls724 = src724;
+                            if (auto lt724 = pkgTopTypedefTs.find((const void*)bt724);
+                                lt724 != pkgTopTypedefTs.end() && lt724->second &&
+                                lt724->second->UhdmType() == UHDM::uhdmenum_typespec)
+                                ls724 = lt724->second;
+                            else if (auto lt724 = typedefTs.find(bt724);
+                                     lt724 != typedefTs.end() && lt724->second &&
+                                     lt724->second->UhdmType() == UHDM::uhdmenum_typespec)
+                                ls724 = lt724->second;
+                            castEnumCopy693().emplace_back(cp724, ls724);
+                        }
+                        cts = cp724;
+                    }
+                    cts->VpiParent(rt);
+                }
             }
             rt->Actual_typespec(cts);
             // § enumAliasCastBindsImportCopy270 — RECORD a cast to a package

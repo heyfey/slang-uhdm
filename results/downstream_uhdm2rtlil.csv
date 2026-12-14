@@ -1534,7 +1534,7 @@ TypedefVariableDimensions,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 TypedefWithParameter,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_bits_ancestor_member,IDENTICAL,OK,OK,1621,1621,,
 typeparam_cast_bound_type,IDENTICAL,OK,OK,4,4,,
-typeparam_cast_in_genblock,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 3 common constant assignments match
+typeparam_cast_in_genblock,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 typeparam_cast_port_actual,IDENTICAL,OK,OK,4,4,,
 typeparam_default_twin_inst,IDENTICAL,OK,OK,32,32,,
 typeparam_genscope_struct,IDENTICAL,OK,OK,2,2,,

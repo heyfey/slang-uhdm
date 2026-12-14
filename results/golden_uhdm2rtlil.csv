@@ -3069,8 +3069,8 @@ typeparam_bits_ancestor_member,default,CMP_EQUAL,,,equal
 typeparam_bits_ancestor_member,testflags,CMP_EQUAL,,,equal
 typeparam_cast_bound_type,default,CMP_EQUAL,,,equal
 typeparam_cast_bound_type,testflags,CMP_EQUAL,,,equal
-typeparam_cast_in_genblock,default,CMP_NOTEQUAL,decompile:,,
-typeparam_cast_in_genblock,testflags,CMP_NOTEQUAL,decompile:,,
+typeparam_cast_in_genblock,default,CMP_EQUAL,,,equal
+typeparam_cast_in_genblock,testflags,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,default,CMP_EQUAL,,,equal
 typeparam_cast_port_actual,testflags,CMP_EQUAL,,,equal
 typeparam_default_twin_inst,default,CMP_EQUAL,,,equal
