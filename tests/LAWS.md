@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4807. Cases in the gate: 55917, tied to one law 54656, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4101;
+Laws with a commit on this branch: 4113;
 laws with cases in the gate: 3616.
 
 ## 1. Laws
@@ -10346,7 +10346,7 @@ laws with cases in the gate: 3616.
 - also mentioned by: r10uvm226repro r10v223repro r10v225repro
 
 ### `dpiExportOwnAutomatic734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -11064,7 +11064,7 @@ laws with cases in the gate: 3616.
 - also mentioned by: r11u170verify
 
 ### `elabOvCatOpFormalTs734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22717,7 +22717,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): r11u430repro/cases/CA/ca10/dut.sv r11u430repro/cases/CA/ca11/dut.sv r11u430repro/cases/CA/ca12/dut.sv v11u430repro/cases/VM/vm15/dut.sv v11u430repro/cases/VM/vm17/dut.sv v11u430repro/cases/VM/vm20/dut.sv v11u430repro/cases/VM/vm21/dut.sv v11u430repro/cases/VM/vm24/dut.sv
 
 ### `modArrElemBarePkgBound734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -23217,7 +23217,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): r11u250repro/cases/U/u09_iface_prog_gen/dut.sv v11u250repro/cases/E/e03_iface_prog_class/dut.sv
 
 ### `modParamNameBoundAbstain734v`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: - (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_QUALTYPE_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -23234,7 +23234,7 @@ laws with cases in the gate: 3616.
 - also mentioned by: r10earl42repro
 
 ### `modParamPkgTdCloneFold734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -23242,7 +23242,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): r11u734repro/cases/A/a02/dut.sv r11u734repro/cases/A/a04/dut.sv r11u734repro/cases/A/a06/dut.sv r11u734repro/cases/A/a11/dut.sv r11u734repro/cases/A/a12/dut.sv? r11u734repro/cases/A/a13/dut.sv r11u734repro/cases/B/b02/dut.sv r11u734repro/cases/B/b03/dut.sv r11u734repro/cases/B/b07/dut.sv r11u734repro/cases/F/f02/dut.sv r11u734repro/cases/F/f03/dut.sv r11u734repro/cases/F/f04/dut.sv v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `modParamQualTypeAbstain734v`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: - (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_QUALTYPE_OFF R11V734_TDELEM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -23259,7 +23259,7 @@ laws with cases in the gate: 3616.
 - also mentioned by: r11u579repro
 
 ### `modParamTdElemAbstain734v`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: - (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_OFF R11V734_QUALTYPE_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -25450,7 +25450,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): r11u722repro/cases/A/a04/dut.sv? r11u722repro/cases/A/a30/dut.sv? r11u722repro/cases/A/a33/dut.sv? r11u722repro/cases/A/a41/dut.sv? r11u722repro/cases/C/c02/dut.sv? r11u722repro/cases/C/c04/dut.sv? r11u722repro/cases/C/c05/dut.sv? r11u722repro/cases/C/c07/dut.sv? r11u722repro/cases/C/c08/dut.sv? r11u722repro/cases/C/c09/dut.sv? r11u722repro/cases/D/d02/dut.sv? r11u722repro/cases/D/d05/dut.sv? r11u722repro/cases/D/d06/dut.sv? r11u722repro/cases/D/d08/dut.sv? r11u722repro/cases/D/d09/dut.sv? r11u722repro/cases/D/d12/dut.sv? r11u722repro/cases/D/d21/dut.sv? r11u722repro/cases/D/d24/dut.sv? r11u722repro/cases/D/d25/dut.sv? r11u722repro/cases/D/d31/dut.sv? r11u722repro/cases/E/e01/dut.sv? r11u722repro/cases/E/e02/dut.sv? r11u722repro/cases/E/e03/dut.sv? r11u722repro/cases/E/e04/dut.sv? r11u722repro/cases/E/e05/dut.sv? r11u722repro/cases/E/e06/dut.sv? r11u722repro/cases/E/e07/dut.sv? r11u722repro/cases/F/f10/dut.sv? v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
 ### `ovCatRelayChainBin734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ParamEmit.cpp(3)
@@ -25466,7 +25466,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): v11u722repro/cases/A/pf01/dut.sv? v11u722repro/cases/A/va02/dut.sv? v11u722repro/cases/A/va11/dut.sv? v11u722repro/cases/A/va13/dut.sv? v11u722repro/cases/A/va14/dut.sv? v11u722repro/cases/A/va19/dut.sv? v11u722repro/cases/A/va22/dut.sv? v11u722repro/cases/A/va23/dut.sv? v11u722repro/cases/D/vd04/dut.sv? v11u722repro/cases/D/vd05/dut.sv? v11u722repro/cases/D/vd06/dut.sv? v11u722repro/cases/D/vd18/dut.sv? v11u722repro/cases/D/vd26/dut.sv? v11u722repro/cases/D/vd27/dut.sv? v11u722repro/cases/M/w01_concat_param_override_chain/dut.sv? v11u722repro/cases/M/w02_genscope_assert_initial_refs/dut.sv? v11u722repro/cases/M/w03_genscope_replication_widths/dut.sv? v11u722repro/cases/M/w04_unsized_clone_scope_refs/dut.sv? v11u722repro/cases/O/o01/dut.sv? v11u722repro/cases/O/o02/dut.sv? v11u722repro/cases/O/o03/dut.sv? v11u722repro/cases/O/o04/dut.sv? v11u722repro/cases/O/o05/dut.sv? v11u722repro/cases/O/o06/dut.sv? v11u722repro/cases/O/o07/dut.sv? v11u722repro/cases/O/o08/dut.sv? v11u722repro/cases/O/o09/dut.sv? v11u722repro/cases/O/o12/dut.sv? v11u722repro/cases/O/o13/dut.sv? v11u722repro/cases/O/o14/dut.sv? v11u722repro/cases/O/o17/dut.sv? v11u722repro/cases/O/o18/dut.sv? v11u722repro/cases/O/o19/dut.sv? v11u722repro/cases/O/o20/dut.sv? v11u722repro/cases/O/o21/dut.sv? v11u722repro/cases/O/o22/dut.sv? v11u722repro/landing/w01/dut.sv? v11u722repro/landing/w03/dut.sv? v11u722repro/landing/w04/dut.sv?
 
 ### `ovCatStructEnumLiteral734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27600,7 +27600,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): r11u250repro/cases/P/p10_param_size/dut.sv r11u250repro/cases/P/p12_pkg_var/dut.sv r11u250repro/cases/P/p13_pkg_import_pkg/dut.sv r11u250repro/cases/P/p14_port/dut.sv r11u250repro/cases/P/p15_alias_elem_ctl/dut.sv r11u250repro/cases/P/p16_in_struct/dut.sv r11u250repro/cases/P/p21_based_ctl/dut.sv v11u250repro/cases/C/c05_dyn_assoc_class/dut.sv v11u250repro/cases/C/c07_wildcard_idx/dut.sv v11u250repro/cases/C/c11_pkg_lp_and_struct/dut.sv
 
 ### `pkgBareBoundFoldConst734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/TypeEmit.cpp(2)
@@ -30850,7 +30850,7 @@ laws with cases in the gate: 3616.
 - also mentioned by: r10earl75repro r10earl76repro r10earl_repro r10v75repro
 
 ### `procOpTdChainAbstain734v`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: - (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF R11V734_NAMEBOUND_OFF R11V734_TDCHAIN_OFF R11V734_TDELEM_OFF
 - source: src/ExprEmit.cpp(1)
@@ -30858,7 +30858,7 @@ laws with cases in the gate: 3616.
 - cases in the evidence (tools/probe/): v11u734repro/cases/A/a05_barebound/dut.sv? v11u734repro/cases/A/a12_qual_barebound/dut.sv? v11u734repro/cases/A/a15_pkgparam/dut.sv? v11u734repro/cases/A/a18_tdelem/dut.sv? v11u734repro/cases/G/g14_enum_td/dut.sv? v11u734repro/cases/G/g17_tdtd_logic/dut.sv? v11u734repro/cases/H/h11_gen3/dut.sv? v11u734repro/cases/Q/q01/dut.sv? v11u734repro/cases/Q/q11/dut.sv? v11u734repro/landing/k01_package_typedef_bounds_in_header_params/dut.sv? v11u734repro/landing/k02_bare_package_bounds/dut.sv? v11u734repro/landing/k03_override_concat_relay_and_enum_member/dut.sv? v11u734repro/landing/k04_dpi_export_and_procedural_compare/dut.sv?
 
 ### `procOpTdImpFoldTs734`
-- commits: none on this branch
+- commits: 0fc6dcf72
 - pass: r11u734repro (verified by v11u734repro)
 - switches: R11U734_ARRELEMPKGBOUND_OFF R11U734_BAREPKGBOUND_OFF R11U734_DPIEXPAUTO_OFF R11U734_MODPARAMTDFOLD_OFF R11U734_OVCATCHAIN_OFF R11U734_OVCATENUM_OFF R11U734_OVCATOPTS_OFF R11U734_PROCOPTDFOLD_OFF
 - source: src/ExprEmit.cpp(4)
