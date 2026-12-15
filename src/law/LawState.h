@@ -3560,4 +3560,38 @@ inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& drillDeclTs751v
     return v;
 }
 
+// ---- pass 750 ----
+// § ancestorLhsRebind750 (r11u750, R11U750_ANCLHSBIND_OFF): the gen-scope
+// cont_assign Lhs refs whose name an ancestor module instance declares
+// (ModuleEmit.cpp records them, the design-final drain in ParamEmit.cpp
+// binds them the way Surelog's bindVariable walks).
+inline std::vector<UHDM::ref_obj*>& ancLhsRebind750() {
+    static std::vector<UHDM::ref_obj*> v;
+    return v;
+}
+// § phantomSelfReadKeepsImportTs750 (r11u750, R11U750_PHSELFREAD_OFF): the
+// leading phantoms' constants that keep the import's typespec, with the
+// import copy (ParamEmit.cpp writes and drains them).
+inline std::vector<std::pair<UHDM::constant*, const UHDM::parameter*>>& phSelfRead750() {
+    static std::vector<std::pair<UHDM::constant*, const UHDM::parameter*>> v;
+    return v;
+}
+// § phantomFoldReadTs750v (v11u750, R11V750_PHFOLDTS_OFF): the self-read
+// phantoms whose decision waits until just before the save: the phantom's
+// constant, the import copy, the package typespec reference the phantom
+// held at emit time, the typespec it held at the design-final drain and that
+// typespec's parent before the drain hung it under the reference (null when
+// it did not) (ParamEmit.cpp writes them, uhdm_main.cpp drains them).
+struct PhFoldTs750v {
+    UHDM::constant* pc;
+    const UHDM::parameter* up;
+    UHDM::ref_typespec* pkgRef;
+    UHDM::typespec* pkgTs;
+    const UHDM::any* prevPar;
+};
+inline std::vector<PhFoldTs750v>& phFoldTs750v() {
+    static std::vector<PhFoldTs750v> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

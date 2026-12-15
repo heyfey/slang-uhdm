@@ -1669,6 +1669,70 @@ static bool bareSym723v(const Expression& e0, const Symbol* sym) {
             e.kind == ExpressionKind::HierarchicalValue) &&
            &e.as<ValueExpressionBase>().symbol == sym;
 }
+// § phantomFoldReadTs750v: a child instance (in the scope or one of its
+// generate blocks) connects the parameter's bare name to a port
+static bool bareNamePortActual750v(const Scope& sc, const Symbol& ps, int depth = 0) {
+    if (depth > 32)
+        return false;
+    auto inst = [&](const InstanceSymbol& in) {
+        for (auto* pc : in.getPortConnections())
+            if (pc)
+                if (auto* ex = pc->getExpression(); ex && bareSym723v(*ex, &ps))
+                    return true;
+        return false;
+    };
+    for (auto& m : sc.members()) {
+        if (m.kind == SymbolKind::Instance && inst(m.as<InstanceSymbol>()))
+            return true;
+        if (m.kind == SymbolKind::InstanceArray)
+            for (auto* el : m.as<InstanceArraySymbol>().elements)
+                if (el && el->kind == SymbolKind::Instance && inst(el->as<InstanceSymbol>()))
+                    return true;
+        if (m.kind == SymbolKind::GenerateBlock && !m.as<GenerateBlockSymbol>().isUninstantiated &&
+            bareNamePortActual750v(m.as<GenerateBlockSymbol>(), ps, depth + 1))
+            return true;
+        if (m.kind == SymbolKind::GenerateBlockArray)
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && !e->isUninstantiated && bareNamePortActual750v(*e, ps, depth + 1))
+                    return true;
+    }
+    return false;
+}
+// § phantomFoldReadTs750v: a continuous assignment of the scope (or of one of
+// its generate blocks) whose right side reads the parameter and reads no
+// name but parameters' (a constant the producer folds)
+static bool constCaRead750v(const Scope& sc, const Symbol& ps, int depth = 0) {
+    if (depth > 32)
+        return false;
+    auto ca = [&](const ContinuousAssignSymbol& c) {
+        auto& as = c.getAssignment();
+        if (as.kind != ExpressionKind::Assignment)
+            return false;
+        bool hit = false, other = false;
+        auto nv = [&](const Symbol& s) {
+            if (&s == &ps)
+                hit = true;
+            else if (s.kind != SymbolKind::Parameter && s.kind != SymbolKind::EnumValue)
+                other = true;
+        };
+        as.as<AssignmentExpression>().right().visit(makeVisitor(
+            [&](auto& v, const NamedValueExpression& x) { nv(x.symbol); v.visitDefault(x); },
+            [&](auto& v, const HierarchicalValueExpression& x) { nv(x.symbol); v.visitDefault(x); }));
+        return hit && !other;
+    };
+    for (auto& m : sc.members()) {
+        if (m.kind == SymbolKind::ContinuousAssign && ca(m.as<ContinuousAssignSymbol>()))
+            return true;
+        if (m.kind == SymbolKind::GenerateBlock && !m.as<GenerateBlockSymbol>().isUninstantiated &&
+            constCaRead750v(m.as<GenerateBlockSymbol>(), ps, depth + 1))
+            return true;
+        if (m.kind == SymbolKind::GenerateBlockArray)
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && !e->isUninstantiated && constCaRead750v(*e, ps, depth + 1))
+                    return true;
+    }
+    return false;
+}
 static bool readByParamOrPort723v(const Scope& sc, const ParameterSymbol& ps,
                                   int depth = 0) {
     if (depth > 32)
@@ -9383,6 +9447,35 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
         chain(prm, names, h->Path_elems(), h->VpiName());
     }
 }
+// § phantomFoldReadTs750v (v11u750, R11V750_PHFOLDTS_OFF) — the self-read
+// phantom of § phantomSelfReadKeepsImportTs750 keeps the package typespec
+// only where no fold of the name retyped it.  Where a continuous assignment
+// folds the name of a packed own parameter (`assign y = N;`, `1 + N`,
+// `N[3:0]`, `{28'b0, N}`, `$bits(N)`) golden's phantom value, the fold's
+// shared constant, refers to a span-less copy of the own type (golden
+// tests/probe/v11u750repro W w06 `1 + N` against w07 `a + N`, which keeps
+// the package's; the master's held-out cell x03's `Mask`), and the base
+// writes that copy: the phantom took the base's steps at emit time, and when
+// its typespec is span-less here, after every pass that retypes it, the law
+// abstains and the base's bytes stand (the package typespec goes back under
+// its earlier parent).  Elsewhere the phantom takes back the package
+// reference.  Runs from uhdm_main just before the save.
+void phantomFoldTs750v() {
+    for (auto& f750v : phFoldTs750v()) {
+        auto* rt750v = f750v.pc ? f750v.pc->Typespec() : nullptr;
+        auto* a750v = rt750v ? rt750v->Actual_typespec() : nullptr;
+        if (!f750v.pkgRef || !f750v.pkgTs || !a750v || a750v->VpiLineNo() == 0) {
+            if (f750v.prevPar && f750v.pkgTs)
+                f750v.pkgTs->VpiParent(const_cast<UHDM::any*>(f750v.prevPar));
+            lawTrace(750, "§ phantomFoldReadTs750v", "abstain fold");
+            continue;
+        }
+        f750v.pc->Typespec(f750v.pkgRef);
+        f750v.pkgRef->Actual_typespec(f750v.pkgTs);
+        lawTrace(750, "§ phantomSelfReadKeepsImportTs750", "kept");
+    }
+    phFoldTs750v().clear();
+}
 // § moduleCopyKeepsArmSpan743 (r11u743, R11U743_ARMCOPY_OFF) — A MODULE
     // PARAMETER'S OWN COPY OF THE STAMPED STRUCT KEEPS THE ARM AS IT WAS
     // STAMPED.  The member leftover of a conditional whose taken arm is a
@@ -13663,10 +13756,46 @@ static ConstCallProd63 constCallProducer63(const SubroutineSymbol& sub) {
                 p.intTs = se.kind == ExpressionKind::Replication;
                 return;
             }
-            case ExpressionKind::ConditionalOp:
+            case ExpressionKind::ConditionalOp: {
                 p.ct = vpiIntConst;
                 p.size = 64;
+                // § ternArmUintKept750 (r11u750, R11U750_TERNARMUINT_OFF) —
+                // Surelog v1.96's vpiConditionOp hands back the taken arm's
+                // own constant when it is sized (VpiSize > 0, which every
+                // reduced integer is) and mints INT:<value> at 64 only
+                // otherwise (third_party/Surelog/third_party/UHDM/templates/
+                // ExprEval.cpp, reduceExpr vpiConditionOp, "A SIZED constant
+                // arm keeps its own width"), so the fold is encoded by the
+                // ARM's producer: an unsized literal, an `+` and `$clog2`
+                // give UINT (golden G g05 g07 g09 g10), a `-` INT (g06).  The
+                // producer is per subroutine, so the law takes it only when
+                // BOTH arms are of a UINT kind (an unsized literal, an `+`, a
+                // `$clog2` call); any other arm, a sized literal (g08, golden
+                // INT) or arms of two kinds (g10 against g11: the taken arm
+                // decides, a per-call fact) keep the INT above.  Surelog
+                // Earlgrey_0_1 prim_ram_1p_adv's `Aw = vbits(Depth)`.
+                static const bool tern750 = lawOn(750, "R11U750_TERNARMUINT_OFF");
+                if (tern750) {
+                    auto uintArm750 = [](const Expression& a0) {
+                        auto& a = stripImplicitConv(a0);
+                        if (a.kind == ExpressionKind::IntegerLiteral)
+                            return a.as<IntegerLiteral>().isDeclaredUnsized;
+                        if (a.kind == ExpressionKind::BinaryOp)
+                            return a.as<BinaryExpression>().op == BinaryOperator::Add;
+                        if (a.kind == ExpressionKind::Call) {
+                            auto& c = a.as<CallExpression>();
+                            return c.isSystemCall() && c.getSubroutineName() == "$clog2";
+                        }
+                        return false;
+                    };
+                    auto& co750 = se.as<ConditionalExpression>();
+                    if (uintArm750(co750.left()) && uintArm750(co750.right())) {
+                        p.ct = vpiUIntConst;
+                        lawTrace(750, "§ ternArmUintKept750", std::string(sub.name));
+                    }
+                }
                 return;
+            }
             case ExpressionKind::BinaryOp: {
                 auto bop = se.as<BinaryExpression>().op;
                 if (OpInfo::isComparison(bop)) {
@@ -45077,6 +45206,86 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // `y = N` -> constant 3:21 over int_typespec 7:14), so it becomes the
         // name's elaborated assign.
         const bool lead547 = own547 && !portPa9.count(own547) && phi547 == 0;
+        // § phantomSelfReadKeepsImportTs750 (r11u750,
+        // R11U750_PHSELFREAD_OFF) — a leading phantom whose own parameter's
+        // value is a bare read of the SHADOWED import itself (`import p::*;
+        // localparam int N = p::N;`) keeps the import's typespec: Surelog's
+        // own value is the package parameter's constant, typespec and all
+        // (golden tools/probe/r11u750repro/cases/I i11: Rhs over the
+        // package's int_typespec 2:13; i18 untyped the same), where an own
+        // literal value takes the own declaration's (r11u547 SH sh02, i12
+        // i13) and a read of ANOTHER package parameter takes that
+        // parameter's (i14, i16, already ours).  Surelog Earlgrey_0_1
+        // usbdev `localparam int NEndpoints = usbdev_reg_pkg::NEndpoints;`.
+        bool selfRead750 = false;
+        const Symbol* pkPs750v = nullptr;
+        if (lead547 && !kept643 && orhs && orhs->UhdmType() == UHDM::uhdmconstant &&
+            lawOn(750, "R11U750_PHSELFREAD_OFF")) {
+            // Only where the own param_assign keeps its own Rhs over its
+            // own typespec (pass 264's QUALSHADOW shape: a module without a
+            // parameter port list, no abstention of 264v): elsewhere the own
+            // Rhs is already the package constant's clone and the base's
+            // phantom reads it (v11u264 VQ vq18 to vq26, generate-block
+            // reads, regressed when the law took them).
+            auto* osy750 = body.find(up547->VpiName());
+            auto* msyn750 = body.asSymbol().getSyntax();
+            auto* mds750 = msyn750 ? msyn750->as_if<syntax::ModuleDeclarationSyntax>() : nullptr;
+            if (!mds750 || !mds750->header || mds750->header->parameters)
+                osy750 = nullptr;
+            if (osy750 && osy750->kind == SymbolKind::Parameter &&
+                (osy750->as<ParameterSymbol>().isPortParam() ||
+                 qualShadowAbstain264v(osy750->as<ParameterSymbol>())))
+                osy750 = nullptr;
+            if (osy750 && osy750->kind == SymbolKind::Parameter)
+                if (auto* oi750 = osy750->as<ParameterSymbol>().getInitializer()) {
+                    auto& oe750 = stripImplicitConv(*oi750);
+                    if (oe750.kind == ExpressionKind::NamedValue) {
+                        auto& rs750 = oe750.as<NamedValueExpression>().symbol;
+                        auto* rsc750 = rs750.getParentScope();
+                        selfRead750 = rs750.kind == SymbolKind::Parameter &&
+                                      rs750.name == up547->VpiName() && rsc750 &&
+                                      rsc750->asSymbol().kind == SymbolKind::Package &&
+                                      rsc750->asSymbol().name == up547->VpiImported();
+                        pkPs750v = &rs750;
+                    }
+                }
+            // § phantomFoldReadTs750v (v11u750, R11V750_PHFOLDTS_OFF) — a
+            // packed-vector own parameter whose bare name a child instance
+            // connects to a port: golden's phantom value takes a span-less
+            // copy of the own type, not the package's (golden
+            // tests/probe/v11u750repro T t01 `.p(N)` against t02 `.p(N + 1)`,
+            // which keeps the package's; t07 against r11u750 i-style t04: an
+            // `int` own parameter keeps it).  The law abstains (the base's
+            // own-declaration typespec, residue t01).
+            // The own type that decides: the declared one, or for an
+            // untyped own parameter the package parameter's (slang gives an
+            // untyped one a packed type of its value's width: v_untyped_int_bare
+            // keeps the package's int).
+            const bool packed750v =
+                osy750 && osy750->kind == SymbolKind::Parameter && pkPs750v &&
+                (untypedPlain278(osy750->as<ParameterSymbol>())
+                     ? pkPs750v->as<ParameterSymbol>().getType().isPackedArray()
+                     : osy750->as<ParameterSymbol>().getType().isPackedArray());
+            if (selfRead750 && fixOn(750, "R11V750_PHFOLDTS_OFF") && packed750v &&
+                bareNamePortActual750v(body, *osy750)) {
+                selfRead750 = false;
+                lawTrace(750, "§ phantomFoldReadTs750v", "abstain port " + prefix);
+            }
+            // An untyped own parameter that takes a packed package type and
+            // a constant continuous assignment reads: golden's phantom takes
+            // a span-less copy of the package's type (V v_untyped_vec_bare,
+            // _constop, _sel against _netop `a + N`, which keeps the
+            // package's), which the base does not write (residue): abstain.
+            if (selfRead750 && fixOn(750, "R11V750_PHFOLDTS_OFF") &&
+                untypedPlain278(osy750->as<ParameterSymbol>()) && packed750v &&
+                constCaRead750v(body, *osy750)) {
+                selfRead750 = false;
+                lawTrace(750, "§ phantomFoldReadTs750v", "abstain untyped fold " + prefix);
+            }
+            if (selfRead750)
+                lawTrace(750, "§ phantomSelfReadKeepsImportTs750",
+                         prefix + " " + std::string(up547->VpiName()));
+        }
         if (ok547 && !kept643 && orhs->UhdmType() != UHDM::uhdmconstant)
             phantomRhsTs547().push_back({(UHDM::any*)ph547->Rhs(), orhs});
         if (ok547 && lead547 && orhs->UhdmType() == UHDM::uhdmconstant &&
@@ -45085,14 +45294,30 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             auto* pc547 = (UHDM::constant*)ph547->Rhs();
             // § phantomKeepsImportUnderNamedParent643: the kept phantom keeps
             // its import typespec, and its folded reads take its value (p22)
-            if (!kept643)
+            // § phantomFoldReadTs750v: the deferred self-read takes the
+            // base's steps here and is decided just before the save
+            static const bool defer750v = fixOn(750, "R11V750_PHFOLDTS_OFF");
+            if (selfRead750 && defer750v)
+                phFoldTs750v().push_back(
+                    {pc547, up547, (UHDM::ref_typespec*)pc547->Typespec(), nullptr, nullptr});
+            const bool sr750 = selfRead750 && !defer750v;
+            if (!kept643 && !sr750)
                 phantomRhsTs547().push_back({pc547, oc547});
-            else
+            else if (kept643)
                 phantomKeptLead643().insert(pc547);
+            // § phantomSelfReadKeepsImportTs750: the kept typespec hangs
+            // under a typespec reference (golden: `int_typespec 2:13
+            // ^ref_typespec`), not under the import copy's parameter, which
+            // nothing else reads (golden writes no `parameter 2:17` under
+            // the instance)
+            // (design-final: a later typespec patch still moves it)
+            if (sr750)
+                phSelfRead750().push_back({pc547, up547});
             phantomLead547().push_back({pc547, oc547});
             // a fresh reference: a deferred typespec patch still holds the
             // import copy's one
-            if (!kept643 && oc547->Typespec() && oc547->Typespec()->Actual_typespec() &&
+            if (!kept643 && !sr750 && oc547->Typespec() &&
+                oc547->Typespec()->Actual_typespec() &&
                 pc547->Typespec()) {
                 auto* nrt547 = s.MakeRef_typespec();
                 nrt547->VpiParent(pc547);
@@ -48286,6 +48511,69 @@ void UhdmExporter::drainPaNameCopySrc38() {
     callArgCopyElabView248v() = elabUhdmView121;
     drainCallArgCopyTs246(nestedParamTsRef6);  // § callArgParamCopyOwnTs246 (r11u246)
     drainImportCloneLocalCopies175(s);
+    // § ancestorLhsRebind750 — design-final: Surelog's bindVariable walk
+    // (CompileStmt.cpp bindVariable over a UHDM scope): up the parent chain,
+    // a module instance answers from its Variables() then its Nets(), every
+    // other scope is walked past.
+    for (auto* r750 : ancLhsRebind750()) {
+        const UHDM::any* sc750 = r750->VpiParent();
+        for (int lv750 = 0; sc750 && lv750 < 256; lv750++, sc750 = sc750->VpiParent()) {
+            if (sc750->UhdmType() != UHDM::uhdmmodule_inst)
+                continue;
+            auto* mi750 = (const UHDM::module_inst*)sc750;
+            UHDM::any* hit750 = nullptr;
+            if (mi750->Variables())
+                for (auto* v750 : *mi750->Variables())
+                    if (v750->VpiName() == r750->VpiName()) {
+                        hit750 = v750;
+                        break;
+                    }
+            if (!hit750 && mi750->Nets())
+                for (auto* n750 : *mi750->Nets())
+                    if (n750->VpiName() == r750->VpiName()) {
+                        hit750 = n750;
+                        break;
+                    }
+            if (hit750) {
+                r750->Actual_group(hit750);
+                lawTrace(750, "§ ancestorLhsRebind750", std::string(r750->VpiFullName()));
+                break;
+            }
+        }
+    }
+    ancLhsRebind750().clear();
+    // § phantomSelfReadKeepsImportTs750 — design-final: the kept typespec
+    // hangs under the phantom's own reference, not under the import copy's
+    for (auto& [pc750, up750] : phSelfRead750()) {
+        auto* rt750 = pc750->Typespec();
+        auto* kts750 = rt750 ? (UHDM::typespec*)rt750->Actual_typespec() : nullptr;
+        if (!kts750 || !kts750->VpiParent())
+            continue;
+        const UHDM::any* kp750 = kts750->VpiParent();
+        if (kp750 == up750 ||
+            (kp750->UhdmType() == UHDM::uhdmref_typespec && kp750->VpiParent() == up750)) {
+            kts750->VpiParent(rt750);
+            lawTrace(750, "§ phantomSelfReadKeepsImportTs750", "reparent");
+        }
+    }
+    phSelfRead750().clear();
+    // § phantomFoldReadTs750v — the package typespec the deferred self-read
+    // holds here, where § phantomSelfReadKeepsImportTs750 reads it, hangs
+    // under the package reference here as that law's reparent does (the
+    // passes after the drain name by it); the save undoes it on abstention
+    for (auto& f750v : phFoldTs750v()) {
+        if (!f750v.pkgRef)
+            continue;
+        f750v.pkgTs = (UHDM::typespec*)f750v.pkgRef->Actual_typespec();
+        if (!f750v.pkgTs || !f750v.pkgTs->VpiParent())
+            continue;
+        const UHDM::any* kp750v = f750v.pkgTs->VpiParent();
+        if (kp750v == f750v.up || (kp750v->UhdmType() == UHDM::uhdmref_typespec &&
+                                   kp750v->VpiParent() == f750v.up)) {
+            f750v.prevPar = kp750v;
+            f750v.pkgTs->VpiParent(f750v.pkgRef);
+        }
+    }
     // § ownParamPhantomElabPa547 — design-final: the phantom's value takes
     // the own Rhs's typespec (a leading scalar phantom, a pattern copy).
     for (auto& [ph547, own547] : phantomRhsTs547()) {

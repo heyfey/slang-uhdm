@@ -14305,6 +14305,106 @@ struct Emu497 {
         return param;
     }
 
+    // § selectActualStopsRun750: an index that reads a module net or variable
+    static bool readsSig750(const Expression& e) {
+        bool sig = false;
+        e.visit(makeVisitor([&](auto& v, const slang::ast::NamedValueExpression& nv) {
+            auto k = nv.symbol.kind;
+            if (k == SymbolKind::Net || k == SymbolKind::Variable)
+                sig = true;
+            v.visitDefault(nv);
+        }));
+        return sig;
+    }
+    // § selectActualStopsRun750: what reduceExpr makes of a select written
+    // on a name.  0: not such a select (or a parameter's that does not stop:
+    // abstains); 1: a bit_select or var_select of a signal that stays
+    // unreduced; 2: one whose reduction sets invalidValue; 3: a lone part or
+    // indexed-part select of a signal (the operand scan refuses it)
+    static int selKind750(const Expression& e0) {
+        const Expression* b = &stripImplicitConv(e0);
+        int n = 0;
+        bool range = false, sig = false;
+        while (b->kind == ExpressionKind::ElementSelect || b->kind == ExpressionKind::RangeSelect) {
+            ++n;
+            if (b->kind == ExpressionKind::RangeSelect) {
+                range = true;
+                b = &stripImplicitConv(b->as<slang::ast::RangeSelectExpression>().value());
+            }
+            else {
+                auto& es = b->as<slang::ast::ElementSelectExpression>();
+                if (readsSig750(es.selector()))
+                    sig = true;
+                b = &stripImplicitConv(es.value());
+            }
+        }
+        if (!n || b->kind != ExpressionKind::NamedValue)
+            return 0;
+        auto k = b->as<slang::ast::NamedValueExpression>().symbol.kind;
+        if (k == SymbolKind::Parameter)
+            return (n == 1 && !range && sig) ? 2 : 0;
+        if (k != SymbolKind::Net && k != SymbolKind::Variable)
+            return 0;
+        if (n == 1)
+            return range ? 3 : (sig ? 2 : 1);
+        return (range || sig) ? 2 : 1;
+    }
+    // § selectActualStopsRun750: does reducing this actual set invalidValue?
+    static bool argStops750(const Expression& a0) {
+        auto& a = stripImplicitConv(a0);
+        if (selKind750(a) == 2)
+            return true;
+        if (a.kind != ExpressionKind::Concatenation)
+            return false;
+        auto ops = a.as<slang::ast::ConcatenationExpression>().operands();
+        // the operand scan: a kind it refuses leaves the concatenation as
+        // written (no reduction, no invalidValue)
+        for (auto* o0 : ops) {
+            auto& o = stripImplicitConv(*o0);
+            switch (o.kind) {
+                case ExpressionKind::IntegerLiteral:
+                case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                case ExpressionKind::UnaryOp:
+                case ExpressionKind::BinaryOp:
+                case ExpressionKind::ConditionalOp:
+                case ExpressionKind::Concatenation:
+                case ExpressionKind::Replication:
+                    break;
+                case ExpressionKind::NamedValue:
+                    if (o.as<slang::ast::NamedValueExpression>().symbol.kind !=
+                        SymbolKind::Parameter)
+                        return false;
+                    break;
+                case ExpressionKind::ElementSelect:
+                case ExpressionKind::RangeSelect: {
+                    const int sk = selKind750(o);
+                    if (sk == 0 || sk == 3)
+                        return false;
+                    break;
+                }
+                default:
+                    return false;
+            }
+        }
+        // the reduction in order: a literal or an integral parameter name
+        // folds and the next operand is reduced; the first operand that stays
+        // non-constant ends it
+        for (auto* o0 : ops) {
+            auto& o = stripImplicitConv(*o0);
+            if (o.kind == ExpressionKind::IntegerLiteral ||
+                o.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                continue;
+            if (o.kind == ExpressionKind::NamedValue) {
+                if (o.type && o.type->isIntegral())
+                    continue;
+                return false;
+            }
+            if (o.kind == ExpressionKind::ElementSelect || o.kind == ExpressionKind::RangeSelect)
+                return selKind750(o) == 2;
+            return false;
+        }
+        return false;
+    }
     // One evaluation of `ce`.  `outer` is the calling frame (null at a
     // reduced design expression, whose actuals slang reads in place).
     // Returns true when the run went through and handed back no value
@@ -14355,6 +14455,32 @@ struct Emu497 {
                     slang::parsing::TokenKind::Dot)
                 return false;
         }
+        // § selectActualStopsRun750 (r11u750, R11U750_SELACTSTOP_OFF) — AN
+        // ACTUAL WHOSE REDUCTION SETS invalidValue RUNS NO BODY.  evalFunc's
+        // "set args" loop reduces every actual with the run's own invalidValue
+        // (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp
+        // 8911-9005) and evalStmt returns at once on it (8476), so nothing of
+        // the body is stamped and the call hands back no value (a later call
+        // of the same reduced expression is not run: R11V497_CALLFAIL_OFF).
+        // reduceExpr sets it on a select of a design signal Surelog cannot
+        // index: a bit_select whose index reads a signal (7057-7063, get_value
+        // of an unreduced index), a var_select (two or more selects) with a
+        // range or indexed-range select or an index that reads a signal
+        // (7381-7428: every index goes through get_value; a part_select of a
+        // signal stays a part_select).  A concatenation actual passes it on
+        // when every operand is of a kind its operand scan admits (4684-4705:
+        // a module net or variable name or a lone part select keeps the
+        // operation unreduced) and its operands, reduced in order until the
+        // first one that stays non-constant (5672-5921; a nested
+        // concatenation is not reduced), reach such a select.  Pairs
+        // tools/probe/r11u750repro/CLAUSES (golden stamps the for-init
+        // literal of the body when the run goes on and leaves it bare when
+        // it stops); Surelog Earlgrey_0_1 prim_gate_gen's
+        // `sbox4_32bit({inner_data[l][1:0], ...})`.  A top-level call only; a
+        // parameter's var_select with a range, other operators and
+        // replications around the select (golden stops there too: c33, c36)
+        // and call operands abstain.  (The test stands after the formals'
+        // direction check below.)
         auto formals = sub.getArguments();
         auto args = ce.arguments();
         std::vector<std::optional<slang::ConstantValue>> vals;
@@ -14377,6 +14503,19 @@ struct Emu497 {
         for (auto* fa : formals)
             if (fa->direction != slang::ast::ArgumentDirection::In)
                 return false;
+        // § selectActualStopsRun750 (see above)
+        static const bool selStop750 = lawOn(750, "R11U750_SELACTSTOP_OFF");
+        if (selStop750 && !outer)
+            for (auto* a750 : args)
+                if (argStops750(*a750)) {
+                    lawTrace(750, "§ selectActualStopsRun750", std::string(sub.name));
+                    retOwner[&ce] = nullptr;
+                    retLit646.erase(&ce);
+                    retBin553.erase(&ce);
+                    if (clobber559)
+                        lastRet559.reset();
+                    return true;
+                }
         slang::ast::EvalContext ctx(slang::ast::ASTContext(
             *sub.getParentScope(), slang::ast::LookupLocation::max));
         ctx.flags |= rc557(sub, &ce); // § requireConstantEval557

@@ -4091,6 +4091,77 @@ static bool opArgReadsNetVar236(const Expression& arg) {
         lawTrace(236, "caOpArgIntFormalTs236");
     return rd;
 }
+// § constOpArgBare750 (r11u750, R11U750_CONSTOPARG_OFF) — an OPERATION actual
+// whose every leaf is a literal or a parameter (a genvar is one) is reduced to
+// a NEW constant by evalFunc's "set args" loop (reduceExpr; third_party/
+// Surelog/third_party/UHDM/templates/ExprEval.cpp 8934-8958: the formal's
+// typespec goes on the reduced object, which is not the written operation),
+// so the operation in the database keeps no formal typespec, and a cast keeps
+// its own (golden tools/probe/r11u750repro/CLAUSES: `g(a, P + 1)` bare
+// against `g(a, a[4:0] + 1)` stamped; `5'(P)` keeps its integer_typespec).
+// § caOpArgIntFormalTs236 holds the `int`-family formals; this is the other
+// formals'.  Leaves: integer literals and integral parameter names;
+// operators: unary and binary arithmetic, bitwise, shift and explicit casts
+// (a conditional, a call, a select or a concatenation abstains).
+static bool constOpArg750(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+            return true;
+        case ExpressionKind::NamedValue: {
+            auto& sym = e.as<NamedValueExpression>().symbol;
+            return (sym.kind == SymbolKind::Parameter || sym.kind == SymbolKind::Genvar) &&
+                   e.type && e.type->isIntegral();
+        }
+        case ExpressionKind::Conversion:
+            return constOpArg750(e.as<ConversionExpression>().operand());
+        case ExpressionKind::UnaryOp: {
+            switch (e.as<UnaryExpression>().op) {
+                case UnaryOperator::Plus: case UnaryOperator::Minus:
+                case UnaryOperator::BitwiseNot:
+                    return constOpArg750(e.as<UnaryExpression>().operand());
+                default:
+                    return false;
+            }
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& be = e.as<BinaryExpression>();
+            switch (be.op) {
+                case BinaryOperator::Add: case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply: case BinaryOperator::BinaryAnd:
+                case BinaryOperator::BinaryOr: case BinaryOperator::BinaryXor:
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::LogicalShiftRight:
+                    return constOpArg750(be.left()) && constOpArg750(be.right());
+                default:
+                    return false;
+            }
+        }
+        default:
+            return false;
+    }
+}
+// The callee is a PACKAGE subroutine: a module's own function keeps the
+// formal's typespec on the same operation (golden k01 `g(a, P + 1)` with `g`
+// in the module, stamped, against k03 with `p::g`, bare; v11u276 VA, r11u276
+// CA ca04, v11u645 AC c04: module functions, stamped).
+static bool constOpArgBare750(const Expression& arg, const CallExpression& call) {
+    auto& e = stripImplicitConv(arg);
+    if (e.kind != ExpressionKind::BinaryOp && e.kind != ExpressionKind::UnaryOp &&
+        e.kind != ExpressionKind::Conversion)
+        return false;
+    auto* cs750 = std::get_if<const SubroutineSymbol*>(&call.subroutine);
+    if (!cs750 || !*cs750)
+        return false;
+    auto* csc750 = (*cs750)->getParentScope();
+    if (!csc750 || csc750->asSymbol().kind != SymbolKind::Package)
+        return false;
+    if (!constOpArg750(e) || !lawOn(750, "R11U750_CONSTOPARG_OFF"))
+        return false;
+    lawTrace(750, "§ constOpArgBare750");
+    return true;
+}
 // (v11u236) The context both call-argument laws
 // of this pass were measured in: the call, or the chain of calls it is an
 // actual of, is the right side of a continuous assignment (`assign o = h(.y(b),
@@ -58413,6 +58484,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                                UHDM::uhdmoperation &&
                                            !(opArgReadsNetVar236(*arg) &&
                                              !opArgCallInOp236v(parent))) &&
+                                         !(!intFormal &&
+                                           a->UhdmType() ==
+                                               UHDM::uhdmoperation &&
+                                           constOpArgBare750(*arg, call)) &&
                                          (refArg || callArgDepth == 1 ||
                                           nestArg2Evald546)));
                         // Pkg-scoped param refs (pkg::P) carry no formal ts.

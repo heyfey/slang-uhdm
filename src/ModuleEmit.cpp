@@ -51400,6 +51400,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     // The declaring block must be THIS gen scope — or, for
                     // the Lhs only, an ancestor GENERATE scope of it.
                     bool anc9 = false;
+                    int hops750 = 0;  // § lhsAncestorOneHop750
                     const Scope* w9 = static_cast<const Scope*>(&blk);
                     for (int g9 = 0; w9 && g9 < 16; g9++) {
                         if (w9 == sp9) {
@@ -51412,10 +51413,27 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         if (wk9 != SymbolKind::GenerateBlock &&
                             wk9 != SymbolKind::GenerateBlockArray)
                             break;
+                        if (wk9 == SymbolKind::GenerateBlock)
+                            ++hops750;
                         w9 = w9->asSymbol().getParentScope();
                     }
                     if (!anc9)
                         return;
+                    // § lhsAncestorOneHop750 (r11u750,
+                    // R11U750_LHSONEHOP_OFF) — the Lhs binds an ancestor
+                    // generate block's variable only when that block is the
+                    // IMMEDIATELY enclosing one (one gen_scope out; a loop's
+                    // gen_scope_array between them is no step): two or more
+                    // gen_scopes out golden leaves the Lhs unbound, as the
+                    // namesake walk of § caGenScopeLhsNamesakeBind74 stops at
+                    // one hop.  Pairs tools/probe/r11u750repro/CLAUSES (f07
+                    // one hop bound, f06 two hops unbound; f05 a nested loop
+                    // is one hop); Surelog Earlgrey_0_1 prim_present's
+                    // `assign data_state_sbox = ...` in gen_round.gen_enc.gen_d64.
+                    if (hops750 >= 2 && lawOn(750, "R11U750_LHSONEHOP_OFF")) {
+                        lawTrace(750, "§ lhsAncestorOneHop750", std::string(sy9.name));
+                        return;
+                    }
                     auto it9 = netMap.find(&sy9);
                     if (it9 == netMap.end())
                         return;
@@ -51749,6 +51767,36 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 if (sh98->kind == SymbolKind::Net ||
                                     sh98->kind == SymbolKind::Variable) {
                                     lhsGenLocal20 = false;
+                                    // § ancestorLhsRebind750 (r11u750,
+                                    // R11U750_ANCLHSBIND_OFF) — the clone's
+                                    // other half, which the strict
+                                    // comparator's `actual` field reads: the
+                                    // Lhs ref is re-bound to the object
+                                    // `bindVariable` found, the ancestor
+                                    // module instance's variable or net
+                                    // (golden tools/probe/r11u750repro/cases/
+                                    // J j01 one instance up, j02 two, j08 a
+                                    // port net, j10 past the parent's
+                                    // generate block, j14 j15 a nested and a
+                                    // loop block; j11 j12 a concatenation and
+                                    // a ternary Rhs).  A literal or a bare
+                                    // reference Rhs (j06 j07) is no clone and
+                                    // keeps its binding, a namesake only in a
+                                    // parent's generate block (j09) or in the
+                                    // own module body (j13) is not this
+                                    // walk's.  The default view only: the
+                                    // elaborated view's listener binds the
+                                    // own local again (every J cell equal on
+                                    // the base with --elabuhdm).  Written
+                                    // design-final (the ancestor's objects).
+                                    // Surelog Earlgrey_0_1 prim_fifo_sync
+                                    // `fifo_empty` under u_hmac.
+                                    static const bool anc750 =
+                                        lawOn(750, "R11U750_ANCLHSBIND_OFF");
+                                    if (anc750 && !elabUhdmView121 && ca->Lhs() &&
+                                        ca->Lhs()->UhdmType() == UHDM::uhdmref_obj)
+                                        ancLhsRebind750().push_back(
+                                            (UHDM::ref_obj*)ca->Lhs());
                                     break;
                                 }
                         }

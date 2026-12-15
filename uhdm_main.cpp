@@ -61,6 +61,7 @@ void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretche
 void unsizedRefUnbind722();  // § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmit.cpp, r11u722)
 void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprEmit.cpp, v11u727)
 void moduleCopyArmSpan743(UHDM::Serializer&, UHDM::design*);  // § moduleCopyKeepsArmSpan743 (ParamEmit.cpp, r11u743)
+void phantomFoldTs750v();  // § phantomFoldReadTs750v (ParamEmit.cpp, v11u750)
 }
 
 using namespace slang;
@@ -3371,6 +3372,9 @@ static int realMain(int argc, char** argv) {
     // struct copy whose member shares a body arm the elaborator re-spanned
     // takes a copy with the span the arm was stamped with.
     slang_uhdm::moduleCopyArmSpan743(serializer, design);
+    // § phantomFoldReadTs750v (src/ParamEmit.cpp): a self-read phantom that
+    // no fold retyped takes the package typespec back, after every pass.
+    slang_uhdm::phantomFoldTs750v();
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {
