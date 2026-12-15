@@ -4574,7 +4574,7 @@ static bool isFuncScopeValue(const ValueSymbol& sym, const SubroutineSymbol& sub
 // tools/probe/v11u573repro: a01-a11, a15-a18, a20-a21 fold; a12-a14, a23-a25
 // keep).
 static bool poisonsEvalFunc(const Expression& e, const SubroutineSymbol& sub,
-                            bool v192 = false) {
+                            bool v192 = false, bool v196 = false) {
     bool found = false;
     std::function<void(const Expression&, bool)> walk = [&](const Expression& x,
                                                             bool poisonCtx) {
@@ -4617,6 +4617,34 @@ static bool poisonsEvalFunc(const Expression& e, const SubroutineSymbol& sub,
             case ExpressionKind::BinaryOp: {
                 auto& b = x.as<BinaryExpression>();
                 bool p = poisonCtx || b.op != BinaryOperator::Add;
+                // § genIfPoisonBitwise746: under v1.96 a single-index select
+                // of a function-scope value still poisons as the DIRECT
+                // operand of a binary `&`, `|`, `^`, `~^` (see the law at
+                // subroutinePoisons746).
+                if (v196 && (b.op == BinaryOperator::BinaryAnd ||
+                             b.op == BinaryOperator::BinaryOr ||
+                             b.op == BinaryOperator::BinaryXor ||
+                             b.op == BinaryOperator::BinaryXnor)) {
+                    for (auto* opd : {&b.left(), &b.right()}) {
+                        auto* o9 = opd;
+                        while (o9->kind == ExpressionKind::Conversion)
+                            o9 = &o9->as<ConversionExpression>().operand();
+                        if (o9->kind != ExpressionKind::ElementSelect)
+                            continue;
+                        if (auto* rs = selectRootSym(o9->as<ElementSelectExpression>().value())) {
+                            // `~^` keeps the poison whatever the root and the
+                            // argument (cases/P/p_xnor: a local, golden else).
+                            if (b.op == BinaryOperator::BinaryXnor &&
+                                isFuncScopeValue(*rs, sub)) {
+                                found = true;
+                                return;
+                            }
+                            if (rs->kind == SymbolKind::FormalArgument &&
+                                isFuncScopeValue(*rs, sub) && bitwiseFormals746())
+                                bitwiseFormals746()->insert(rs);
+                        }
+                    }
+                }
                 walk(b.left(), p);
                 walk(b.right(), p);
                 return;
@@ -4706,19 +4734,20 @@ static bool forLoopCanRun(const ForLoopStatement& fl, Compilation& comp) {
 }
 
 static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub,
-                                Compilation& comp, bool v192 = false) {
+                                Compilation& comp, bool v192 = false,
+                                bool v196 = false) {
     switch (st.kind) {
         case StatementKind::List:
             for (auto* s : st.as<StatementList>().list)
-                if (stmtPoisonsEvalFunc(*s, sub, comp, v192))
+                if (stmtPoisonsEvalFunc(*s, sub, comp, v192, v196))
                     return true;
             return false;
         case StatementKind::Block:
-            return stmtPoisonsEvalFunc(st.as<BlockStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<BlockStatement>().body, sub, comp, v192, v196);
         case StatementKind::ExpressionStatement: {
             auto& e = st.as<ExpressionStatement>().expr;
             if (e.kind == ExpressionKind::Assignment)
-                return poisonsEvalFunc(e, sub, v192);
+                return poisonsEvalFunc(e, sub, v192, v196);
             return false;
         }
         case StatementKind::Conditional: {
@@ -4735,10 +4764,10 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
                 if (cv && cv.isInteger() && !cv.integer().hasUnknown())
                     taken = cv.isTrue() ? 0 : 1;
             }
-            if (taken != 1 && stmtPoisonsEvalFunc(cs.ifTrue, sub, comp, v192))
+            if (taken != 1 && stmtPoisonsEvalFunc(cs.ifTrue, sub, comp, v192, v196))
                 return true;
             if (taken != 0 && cs.ifFalse &&
-                stmtPoisonsEvalFunc(*cs.ifFalse, sub, comp, v192))
+                stmtPoisonsEvalFunc(*cs.ifFalse, sub, comp, v192, v196))
                 return true;
             return false;
         }
@@ -4746,25 +4775,25 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
             auto& fl = st.as<ForLoopStatement>();
             if (!forLoopCanRun(fl, comp))
                 return false;
-            return stmtPoisonsEvalFunc(fl.body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(fl.body, sub, comp, v192, v196);
         }
         case StatementKind::WhileLoop:
-            return stmtPoisonsEvalFunc(st.as<WhileLoopStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<WhileLoopStatement>().body, sub, comp, v192, v196);
         case StatementKind::DoWhileLoop:
-            return stmtPoisonsEvalFunc(st.as<DoWhileLoopStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<DoWhileLoopStatement>().body, sub, comp, v192, v196);
         case StatementKind::RepeatLoop:
-            return stmtPoisonsEvalFunc(st.as<RepeatLoopStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<RepeatLoopStatement>().body, sub, comp, v192, v196);
         case StatementKind::ForeverLoop:
-            return stmtPoisonsEvalFunc(st.as<ForeverLoopStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<ForeverLoopStatement>().body, sub, comp, v192, v196);
         case StatementKind::ForeachLoop:
-            return stmtPoisonsEvalFunc(st.as<ForeachLoopStatement>().body, sub, comp, v192);
+            return stmtPoisonsEvalFunc(st.as<ForeachLoopStatement>().body, sub, comp, v192, v196);
         case StatementKind::Case: {
             auto& cst = st.as<CaseStatement>();
             for (auto& item : cst.items)
-                if (stmtPoisonsEvalFunc(*item.stmt, sub, comp, v192))
+                if (stmtPoisonsEvalFunc(*item.stmt, sub, comp, v192, v196))
                     return true;
             if (cst.defaultCase)
-                return stmtPoisonsEvalFunc(*cst.defaultCase, sub, comp, v192);
+                return stmtPoisonsEvalFunc(*cst.defaultCase, sub, comp, v192, v196);
             return false;
         }
         default:
@@ -4773,8 +4802,157 @@ static bool stmtPoisonsEvalFunc(const Statement& st, const SubroutineSymbol& sub
 }
 
 static bool subroutinePoisonsEvalFunc(const SubroutineSymbol& sub, Compilation& comp,
-                                      bool v192 = false) {
-    return stmtPoisonsEvalFunc(body557(sub), sub, comp, v192);
+                                      bool v192 = false, bool v196 = false) {
+    return stmtPoisonsEvalFunc(body557(sub), sub, comp, v192, v196);
+}
+// § genIfPoisonBitwise746 (r11u746, R11U746_GENIFPOISON_OFF) — the poison
+// that still leaves a parameter valueless for a generate condition under
+// Surelog v1.96.  UHDM's ExprEval now copies a compound assignment's Rhs
+// constant before writing the result (templates/ExprEval.cpp:7795,
+// chipsalliance/Surelog#4214, whose own example is a constant function that
+// picked the wrong generate arm), and a single-index select of a formal or a
+// local of the function reads its stored value under comparisons, logical,
+// arithmetic, shift and conditional operators and under unary and reduction
+// operators.  Golden pairs (tools/probe/r11u746repro/CLAUSES, grid P):
+//   * `r += ((l[i] != 0) ? 1 : 0)` (rggen_or_reducer's get_next_n), `==`,
+//     `<`, `>`, `>=`, `&&`, `!`, `-`, `*`, `<<`, a bare ternary condition,
+//     `~`, `&l[i]`, `|l[i]`, the plain `r = r + ...` form and a select of a
+//     local: golden takes slang's arm (the base took the else arm);
+//   * a part-select or indexed part-select of an element (pass 573's v1.92
+//     poison): golden still takes the else arm, of a formal and of a local;
+//   * a single-index select of a FORMAL as a DIRECT operand of a binary `&`,
+//     `|`, `^`, `~^` (also under a comparison: `(l[i] & 1) != 0`), when the
+//     call passes a parameter whose value is written as an assignment
+//     pattern or a replication: golden still takes the else arm.  The same
+//     select of a local, a select under `!=` under `&`, and a formal whose
+//     argument is a parameter written as a concatenation, as '0 or as a
+//     function call, or a literal written in the call: golden takes slang's
+//     arm.  The poisoning side keeps other open divergences of the packed
+//     pattern parameter (pass 746 README, residues), so its cases stand
+//     under tools/probe/r11u746repro/cases.
+// § genIfArgForm746v (v11u746, R11V746_ARGFORM_OFF) — what golden's arm
+// follows is the FORM of the value the call hands the function, not the
+// operator alone (held-out grid tools/probe/v11u746repro/cases/G1..G3, both
+// modes, golden's arm read from the instance's own marks and its NEXT value):
+//   * FULL: an argument that is, directly or through a chain of parameters
+//     that are not overridden, a `'{default:..}` or `'{n{..}}` pattern of a
+//     packed type, a TYPED pattern `t'{..}`, an explicit cast, or a sized
+//     literal wider than 64 bits.  Golden keeps the func_call as the value and
+//     takes the else arm under every operator, `+` included: the law abstains
+//     to the base's walk (the base's `+` arm stays a named residue).
+//   * WIDEPAT: a parameter (chain, package) written as a positional untyped
+//     pattern of a packed type wider than 64 bits, not overridden at the
+//     instance.  Golden's evaluation of a value that flows from an element of
+//     it into a binary `&`, `|`, `^` yields a 128-bit partial result and the
+//     else arm (through a local copy, a unary minus, an inner `+`); under
+//     `!=`, `+`, `<<`, `?:`, `|x` and an explicit cast it reads the value.
+//     The flow is not decidable here, so where the body holds a binary
+//     bitwise operator the law abstains to the base's walk, and elsewhere it
+//     relaxes like any other argument.
+//   * READ, everything else: a concatenation or a REPLICATION (golden reads
+//     them under `&`, `|`, `^`, cell z02 of the master and G1 repl_*), a
+//     64-bit pattern, a pattern written in the call, an overridden pattern
+//     parameter, '0, a call, an unpacked array: no bitwise poison at all.
+enum class ArgForm746v { Read, WidePat, Full };
+static ArgForm746v argForm746v(const Expression& arg) {
+    const Expression* a = &arg;
+    bool viaParam = false;
+    for (int guard = 0; guard < 16; guard++) {
+        while (a->kind == ExpressionKind::Conversion &&
+               a->as<ConversionExpression>().isImplicit())
+            a = &a->as<ConversionExpression>().operand();
+        switch (a->kind) {
+            case ExpressionKind::Conversion:
+                return ArgForm746v::Full;
+            case ExpressionKind::SimpleAssignmentPattern:
+            case ExpressionKind::StructuredAssignmentPattern:
+            case ExpressionKind::ReplicatedAssignmentPattern: {
+                if (a->syntax &&
+                    a->syntax->kind == syntax::SyntaxKind::AssignmentPatternExpression &&
+                    a->syntax->as<syntax::AssignmentPatternExpressionSyntax>().type)
+                    return ArgForm746v::Full;
+                if (!a->type->isIntegral())
+                    return ArgForm746v::Read;
+                if (a->kind != ExpressionKind::SimpleAssignmentPattern)
+                    return ArgForm746v::Full;
+                return viaParam && a->type->getBitWidth() > 64 ? ArgForm746v::WidePat
+                                                               : ArgForm746v::Read;
+            }
+            case ExpressionKind::IntegerLiteral:
+                return a->type->getBitWidth() > 64 ? ArgForm746v::Full : ArgForm746v::Read;
+            case ExpressionKind::NamedValue: {
+                auto& s = a->as<NamedValueExpression>().symbol;
+                if (s.kind != SymbolKind::Parameter || isOverriddenParam(s))
+                    return ArgForm746v::Read;
+                auto* in = s.as<ParameterSymbol>().getInitializer();
+                if (!in)
+                    return ArgForm746v::Read;
+                a = in;
+                viaParam = true;
+                continue;
+            }
+            default:
+                return ArgForm746v::Read;
+        }
+    }
+    return ArgForm746v::Read;
+}
+static bool bodyHasBitwise746v(const SubroutineSymbol& sub) {
+    bool hit = false;
+    body557(sub).visit(makeVisitor([&](auto& v, const BinaryExpression& b) {
+        if (b.op == BinaryOperator::BinaryAnd || b.op == BinaryOperator::BinaryOr ||
+            b.op == BinaryOperator::BinaryXor || b.op == BinaryOperator::BinaryXnor)
+            hit = true;
+        v.visitDefault(b);
+    }));
+    return hit;
+}
+static bool subroutinePoisons746(const SubroutineSymbol& sub, Compilation& comp,
+                                 const CallExpression& call) {
+    if (fixOn(746, "R11V746_ARGFORM_OFF")) {
+        bool full = false, wide = false;
+        for (auto* a : call.arguments()) {
+            if (!a)
+                continue;
+            auto f = argForm746v(*a);
+            full |= f == ArgForm746v::Full;
+            wide |= f == ArgForm746v::WidePat;
+        }
+        if (full || (wide && bodyHasBitwise746v(sub))) {
+            lawTrace(746, "§ genIfArgForm746v",
+                     std::string(sub.name) + (full ? " full" : " widepat"));
+            return subroutinePoisonsEvalFunc(sub, comp);
+        }
+        return subroutinePoisonsEvalFunc(sub, comp, true, true);
+    }
+    std::set<const void*> bf;
+    bitwiseFormals746() = &bf;
+    bool p = subroutinePoisonsEvalFunc(sub, comp, true, true);
+    bitwiseFormals746() = nullptr;
+    if (p || bf.empty())
+        return p;
+    auto formals = sub.getArguments();
+    auto args = call.arguments();
+    for (size_t i = 0; i < formals.size() && i < args.size(); i++) {
+        if (!bf.count(formals[i]) || !args[i])
+            continue;
+        auto& a = stripImplicitConv(*args[i]);
+        if (a.kind != ExpressionKind::NamedValue ||
+            a.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+            continue;
+        auto* in = a.as<NamedValueExpression>().symbol.as<ParameterSymbol>().getInitializer();
+        if (!in)
+            continue;
+        auto k = stripImplicitConv(*in).kind;
+        if (k == ExpressionKind::SimpleAssignmentPattern ||
+            k == ExpressionKind::StructuredAssignmentPattern ||
+            k == ExpressionKind::ReplicatedAssignmentPattern ||
+            k == ExpressionKind::Replication) {
+            lawTrace(746, "§ genIfPoisonBitwise746", std::string(sub.name));
+            return true;
+        }
+    }
+    return false;
 }
 // § partSelectStillPoisons573: the poison v1.92 keeps (see poisonsEvalFunc).
 static bool subroutineStillPoisons573(const SubroutineSymbol& sub, Compilation& comp) {
@@ -50874,7 +51052,9 @@ bool UhdmExporter::srlgParamCallUnvalued(const ParameterSymbol& ps) {
             if (auto sp7 = std::get_if<const SubroutineSymbol*>(&cx7.subroutine);
                 sp7 && *sp7)
                 bad7 = subroutineDeclaresParam(**sp7) ||
-                       subroutinePoisonsEvalFunc(**sp7, comp) ||
+                       (lawOn(746, "R11U746_GENIFPOISON_OFF")
+                            ? subroutinePoisons746(**sp7, comp, cx7)
+                            : subroutinePoisonsEvalFunc(**sp7, comp)) ||
                        callArgOutsideEvalRepertoire(cx7);
         }
         if (!bad7)

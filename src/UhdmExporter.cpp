@@ -18990,6 +18990,24 @@ UHDM::design* UhdmExporter::exportDesign() {
     // bodies' literal values BEFORE anything is emitted, so the def view and
     // every elab copy agree on the one value golden's shared object carries.
     computeCompoundWriteBack();
+    // § compoundLitKept746 — Surelog v1.96's evaluator copies the Rhs constant
+    // of a compound `+=`, `-=`, `*=`, `/=` before it writes the result
+    // (UHDM templates/ExprEval.cpp:7795, chipsalliance/Surelog#4214), so the
+    // body literal keeps its written value and the evaluation no longer
+    // corrupts itself: neither the saturated literal of compoundLitWriteBackSat2
+    // nor the first-element array of satArrArgFirstElem5 is written any more.
+    // Measured on the real rggen_or_reducer at one and two instances, N=2, 20,
+    // 25 and Rggen's own multiplicity (tools/probe/r11u746repro): golden keeps
+    // `UINT:1` in every cell.  The pre-pass still runs for its other products
+    // (the defparam names and the design-wide call gate of
+    // genIfUnvaluedFuncParam7).
+    if (lawOn(746, "R11U746_COMPOUNDLITKEPT_OFF")) {
+        lawTrace(746, "§ compoundLitKept746",
+                 std::to_string(compoundWbLits.size()) + " literals, " +
+                     std::to_string(satArrArgVals.size()) + " array values dropped");
+        compoundWbLits.clear();
+        satArrArgVals.clear();
+    }
     auto& root = comp.getRoot();
     computeParamMultiplicity();
 

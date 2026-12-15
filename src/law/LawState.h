@@ -3473,4 +3473,12 @@ inline std::set<const UHDM::any*>& recvArgTookBase744() {
     return v;
 }
 
+// § genIfPoisonBitwise746 (r11u746): while srlgParamCallUnvalued walks a
+// called function under the law, the formals whose single-index select is a
+// direct operand of a binary `&`, `|`, `^`, `~^` (the call's arguments decide).
+inline std::set<const void*>*& bitwiseFormals746() {
+    static std::set<const void*>* p = nullptr;
+    return p;
+}
+
 }  // namespace slang_uhdm

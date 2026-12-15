@@ -1437,8 +1437,8 @@ ReturnVal,default,CMP_EQUAL,,,equal
 ReturnVal,testflags,CMP_EQUAL,,,equal
 RewriteNonConstForLoopCond,default,SLANG_REJECT,third_party/Surelog/tests/RewriteNonConstForLoopCond/dut.sv:11:16: error: use of undeclared identifier 'cond',,
 RewriteNonConstForLoopCond,testflags,SLANG_REJECT,third_party/Surelog/tests/RewriteNonConstForLoopCond/dut.sv:11:16: error: use of undeclared identifier 'cond',,
-Rggen,default,CMP_NOTEQUAL,decompile:,,
-Rggen,testflags,CMP_NOTEQUAL,decompile:,,
+Rggen,default,CMP_EQUAL,,,equal
+Rggen,testflags,CMP_EQUAL,,,equal
 RiscV,default,SLANG_REJECT,third_party/Surelog/third_party/tests/RiscV/src/test/verilog/vscale_hex_tb.v:58:7: error: unknown system name '$vcdplusfile' [-Wunknown-sys-,,
 RiscV,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/RiscV/src/test/verilog/vscale_hex_tb.v:58:7: error: unknown system name '$vcdplusfile' [-Wunknown-sys-,,
 Rom,default,SLANG_REJECT,third_party/Surelog/tests/Rom/dut.sv:15:8: error: assignment pattern for 'int$[5]' requires 5 elements but 2 were provided,,

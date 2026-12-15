@@ -86285,6 +86285,44 @@ ifaceProcsDone283:
             if (pp164->VpiFullName() != dn164 ||
                 !lawOn(164, "R11U164_PVSHARE_OFF"))
                 continue;
+            // § pvLhsDefParam746 (r11u746, R11U746_PVDEFLHS_OFF) — the Lhs
+            // of a definition-named port-view param_assign IS the definition
+            // listing's own parameter, in both modes and wherever the
+            // receiving instance stands (what pvElabGenDefParamLhs173v does
+            // under `--elabuhdm` inside a generate scope only): golden holds
+            // no parameter of that name under the view at all (pairs in
+            // tools/probe/r11u746repro/CLAUSES, grid V).  Ours minted one
+            // copy per view and shared the first; the copies of the later
+            // views stayed behind, and under `--elabuhdm` the elaborator's
+            // clone of a view a hier_path reaches bound one of them (Rggen's
+            // external register: `.i_address(register_if.address)`).
+            if (lawOn(746, "R11U746_PVDEFLHS_OFF"))
+                if (auto dit746 = ifaceDefMap.find(&def);
+                    dit746 != ifaceDefMap.end() && dit746->second &&
+                    dit746->second->Parameters()) {
+                    UHDM::parameter* dp746 = nullptr;
+                    for (auto* a746 : *dit746->second->Parameters())
+                        if (a746 && a746->UhdmType() == UHDM::uhdmparameter &&
+                            a746->VpiName() == nm164) {
+                            dp746 = (UHDM::parameter*)a746;
+                            break;
+                        }
+                    // § pvLhsValueClauseCut746v (v11u746, R11V746_PVVALUE_OFF):
+                    // the value clause is cut.  A definition-named view copy is
+                    // minted from the definition and carries its value in every
+                    // cell (an override of 12 at the bound instance, a package,
+                    // expression or $clog2 default, a type parameter, a
+                    // localparam, an array element, a generate loop, a child of a
+                    // child: grid V2 of v11u746repro); golden's Lhs is the
+                    // definition's parameter in all of them.
+                    if (dp746 && dp746 != pp164 &&
+                        (fixOn(746, "R11V746_PVVALUE_OFF") ||
+                         dp746->VpiValue() == pp164->VpiValue())) {
+                        lawTrace(746, "§ pvLhsDefParam746", prefix + "." + nm164);
+                        pa164->Lhs(dp746);
+                        continue;
+                    }
+                }
             auto key164 = std::make_pair((const void*)&def, nm164);
             auto it164 = pvShared164.find(key164);
             if (it164 == pvShared164.end())
