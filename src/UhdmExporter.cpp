@@ -17820,6 +17820,46 @@ void UhdmExporter::buildClassTypedefTs(const ClassType& cls,
                  ct.kind == SymbolKind::DynamicArrayType ||
                  ct.kind == SymbolKind::AssociativeArrayType) {
             ts = buildDynContainerTypedefTs(ta, typeSyn);
+            // § assocNameKeyOneUnparented747v (v11u747,
+            // R11V747_ASSOCONEPARENT_OFF; cases tests/probe/v11u747repro) —
+            // in the typedef's own LISTING golden's unlocated `1` of
+            // § clsTdAssocNameKeyIsSize747's `name - 1` operation has no
+            // parent (r11u747 K v01 v02 v05 v06 v07 m05, lc747 u03 ids 138
+            // 143 159: `constant '' 0:0 ^- ''`, read with the strict
+            // comparator's --parent); a CLONE of the listing (the return
+            // twin, built by the same function at TaskFuncEmit.cpp) has it
+            // parented at the operation (u03 ids 181 186 199), so only the
+            // listing is touched here.  The ELEMENT is the other clause: a
+            // built-in element (bit, int, logic [3:0]: K k22 k24 k10) leaves
+            // the `1` bare, a NAMED element (a typedef, a class: K k23 k25
+            // k11) has golden parent it at the operation in the listing too.
+            const slang::ast::Type* el747 = nullptr;
+            if (ct.kind == SymbolKind::AssociativeArrayType)
+                el747 = &ct.as<slang::ast::AssociativeArrayType>().elementType;
+            const bool namedEl747 =
+                el747 && (el747->kind == SymbolKind::TypeAlias ||
+                          el747->kind == SymbolKind::ClassType ||
+                          el747->kind == SymbolKind::GenericClassDef);
+            if (ts && !namedEl747 && ts->UhdmType() == UHDM::uhdmarray_typespec &&
+                ((UHDM::array_typespec*)ts)->Ranges() &&
+                ta.getParentScope() &&
+                ta.getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                lawOn(747, "R11U747_CLSASSOCNAMEKEY_OFF") &&
+                fixOn(747, "R11V747_ASSOCONEPARENT_OFF"))
+                for (auto* r747 : *((UHDM::array_typespec*)ts)->Ranges())
+                    if (auto* re747 = r747 ? r747->Right_expr() : nullptr;
+                        re747 && re747->UhdmType() == UHDM::uhdmoperation &&
+                        ((UHDM::operation*)re747)->VpiOpType() == vpiSubOp &&
+                        re747->VpiLineNo() != 0)
+                        if (auto* os747 = ((UHDM::operation*)re747)->Operands();
+                            os747 && os747->size() == 2 &&
+                            (*os747)[1]->UhdmType() == UHDM::uhdmconstant &&
+                            (*os747)[1]->VpiLineNo() == 0 &&
+                            (*os747)[1]->VpiParent() == re747) {
+                            (*os747)[1]->VpiParent(nullptr);
+                            lawTrace(747, "§ assocNameKeyOneUnparented747v",
+                                     std::string(ta.name));
+                        }
             // § clsDynTdElemRef698 (r11u698, R11U698_CLSDYNELEM_OFF) — A
             // CLASS-SCOPE TYPEDEF OF A QUEUE, A DYNAMIC OR AN ASSOCIATIVE
             // ARRAY CARRIES A vpiElemTypespec IN SURELOG v1.96: a reference
@@ -18032,6 +18072,60 @@ UHDM::typespec* UhdmExporter::buildDynContainerTypedefTs(
         lc->VpiValue("UINT:0");
         lc->VpiDecompile("0");
         r->Left_expr(lc);
+        // § clsTdAssocNameKeyIsSize747 (r11u747, R11U747_CLSASSOCNAMEKEY_OFF;
+        // cases tests/probe/r11u747repro/cases/K) — a CLASS typedef whose
+        // associative dimension is keyed by a NAME (`typedef bit
+        // edges_t[uvm_phase];`: the class itself, another class, a typedef,
+        // a type parameter, `p::k`) is listed by Surelog as a SIZED
+        // dimension `[0 : name - 1]`: the range at the name, `0` unlocated,
+        // and an operation vpiSubOp at the name over a reference named as
+        // written (full name under the typedef, no actual) and an unlocated
+        // int constant 1.  No associative marker, no index typespec.  A
+        // keyword key keeps the marker; a package-homed typedef abstains
+        // (another shape, residue K/v03).
+        if (ds[i].kind == 0 && i < dims.size() && dims[i]->specifier &&
+            dims[i]->specifier->kind == syntax::SyntaxKind::RangeDimensionSpecifier &&
+            ta.getParentScope() &&
+            ta.getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+            lawOn(747, "R11U747_CLSASSOCNAMEKEY_OFF"))
+            if (auto* bs747 = dims[i]->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                  .selector->as_if<syntax::BitSelectSyntax>();
+                bs747 && bs747->expr &&
+                (bs747->expr->kind == syntax::SyntaxKind::IdentifierName ||
+                 bs747->expr->kind == syntax::SyntaxKind::ScopedName)) {
+                auto rng747 = bs747->expr->sourceRange();
+                std::string nm747 = bs747->expr->toString();
+                while (!nm747.empty() && (nm747.front() == ' ' || nm747.front() == '\t'))
+                    nm747.erase(nm747.begin());
+                while (!nm747.empty() && (nm747.back() == ' ' || nm747.back() == '\t'))
+                    nm747.pop_back();
+                std::string tf747 =
+                    surelogClassKey54(ta.getParentScope()->asSymbol().as<ClassType>()) +
+                    "::" + std::string(ta.name);
+                setLoc(r, rng747);
+                auto* op747 = s.MakeOperation();
+                op747->VpiParent(r);
+                op747->VpiOpType(vpiSubOp);
+                setLoc(op747, rng747);
+                auto* ops747 = s.MakeAnyVec();
+                auto* ro747 = s.MakeRef_obj();
+                ro747->VpiName(nm747);
+                ro747->VpiFullName(tf747 + "::" + nm747);
+                ro747->VpiParent(op747);
+                setLoc(ro747, rng747);
+                ops747->push_back(ro747);
+                auto* one747 = s.MakeConstant();
+                one747->VpiParent(op747);
+                one747->VpiSize(64);
+                one747->VpiValue("INT:1");
+                one747->VpiConstType(vpiIntConst);
+                ops747->push_back(one747);
+                op747->Operands(ops747);
+                r->Right_expr(op747);
+                rs->push_back(r);
+                lawTrace(747, "§ clsTdAssocNameKeyIsSize747", tf747);
+                continue;
+            }
         auto* rc = s.MakeConstant();
         rc->VpiParent(r);
         if (ds[i].kind == 1) {
@@ -40587,6 +40681,8 @@ void UhdmExporter::buildMacroExpansions() {
     // whitespace that preceded it (the gap the next token pastes over).
     std::map<uint32_t, uint32_t> argLen, argLead;
     std::map<uint32_t, std::string> argStr476;
+    // § argLedPasteRun747 — every argument buffer's tokens (offset -> text)
+    std::map<uint32_t, std::map<uint32_t, std::string_view>> argToks747;
     std::function<void(const slang::syntax::SyntaxNode&)> walk =
         [&](const slang::syntax::SyntaxNode& node) {
             for (size_t i = 0, n = node.getChildCount(); i < n; i++) {
@@ -40627,6 +40723,8 @@ void UhdmExporter::buildMacroExpansions() {
                         break;
                 if (loc == SourceLocation::NoLocation || !sm->isMacroArgLoc(loc))
                     continue;
+                argToks747[loc.buffer().getId()].emplace((uint32_t)loc.offset(),
+                                                         tok.rawText());
                 uint32_t end = (uint32_t)(loc.offset() + tok.rawText().size());
                 // § fileMacroLenNormal476 -- the literal of an intrinsic's
                 // argument-kind buffer (read only for `__FILE__ buffers)
@@ -40989,6 +41087,90 @@ void UhdmExporter::buildMacroExpansions() {
                     }
                 }
         }
+    // § argLedPasteRun747 (r11u747; grid tools/probe/r11u747repro/cases/P,
+    // cases tests/probe/r11u747repro/cases/P) — A TOKEN PASTE WHOSE LEFT
+    // OPERAND IS A MACRO ACTUAL (`define TG(Q, I) Q``.value[I]`, UVM's
+    // uvm_resource_pool M__TABLE_GET / M__TABLE_Q) IS ONE REPLACEMENT, IN THE
+    // BODY, OF THE RUN'S WRITTEN TEXT (the formal, each ``, every character up
+    // to the first blank) BY THE RUN'S PASTED TEXT.  Surelog's preprocessor
+    // substitutes the actuals and drops each `` (PreprocessFile::
+    // evaluateMacro), so `TG(rq, i)` reads `rq.value[i]` in its output, laid at
+    // the call's column: every token of the run sits at the formal's column
+    // plus its offset in the pasted text, and every later column of the line
+    // moves by (pasted length - written call).  slang's paste
+    // (Preprocessor_macros.cpp doConcat, Lexer::concatenateTokens) places the
+    // run's tokens in the LEFT actual's buffer at that running offset, where
+    // the buffer's offset map sends them past the actual's written text (into
+    // the next line: golden `rq.value[i]` 9:13-9:24, ours 9:13-10:4) and the
+    // actual's length counted the whole run beside the formal's own length
+    // (later columns +12 where golden moves +1).  The run is the body text
+    // from the formal to the first blank; an actual whose token survives in
+    // its own buffer inside that text (a spaced multi-token actual), a single
+    // backtick (a nested call, a stringification), a comment, a string or a
+    // backslash in it abstains.
+    std::map<uint32_t, uint32_t> runEnd747;
+    {
+        static const bool lay747 = lawOn(747, "R11U747_ARGPASTE_OFF");
+        static const bool txt747 = lawOn(747, "R11U747_ARGPASTETEXT_OFF");
+        std::map<uint32_t, std::vector<uint32_t>> bodyArgs747;
+        if (lay747 || txt747)
+            for (auto id : order) {
+                auto& bi = info[id];
+                if (bi.isArg && sm->isMacroLoc(bi.usage.start()))
+                    bodyArgs747[bi.usage.start().buffer().getId()].push_back(
+                        (uint32_t)bi.usage.start().offset());
+            }
+        for (auto id : order) {
+            if (!(lay747 || txt747))
+                break;
+            auto& bi = info[id];
+            if (!bi.isArg || ppIntrinsic160.count(id))
+                continue;
+            SourceLocation us = bi.usage.start(), ue = bi.usage.end();
+            if (!sm->isMacroLoc(us) || sm->isMacroArgLoc(us))
+                continue;
+            SourceLocation d = sm->getFullyOriginalLoc(us);
+            if (d == SourceLocation::NoLocation || sm->isMacroLoc(d))
+                continue;
+            auto t = sm->getSourceText(d.buffer());
+            size_t q = d.offset() + (ue.offset() - us.offset());
+            if (q + 1 >= t.size() || t[q] != '`' || t[q + 1] != '`')
+                continue;
+            bool ok = true;
+            while (q < t.size()) {
+                char ch = t[q];
+                if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n')
+                    break;
+                if (ch == '`' && q + 1 < t.size() && t[q + 1] == '`') {
+                    q += 2;
+                    continue;
+                }
+                if (ch == '`' || ch == '"' || ch == '\\' ||
+                    (ch == '/' && q + 1 < t.size() && (t[q + 1] == '/' || t[q + 1] == '*'))) {
+                    ok = false;
+                    break;
+                }
+                q++;
+            }
+            if (!ok)
+                continue;
+            uint32_t end747 = (uint32_t)us.offset() + (uint32_t)(q - d.offset());
+            for (uint32_t o : bodyArgs747[us.buffer().getId()])
+                if (o > (uint32_t)us.offset() && o < end747)
+                    ok = false;
+            auto tk = argToks747.find(id);
+            if (!ok || tk == argToks747.end())
+                continue;
+            lawTrace(747, "§ argLedPasteRun747",
+                     std::to_string(sm->getLineNumber(d)) + ":" +
+                         std::to_string(sm->getColumnNumber(d)) + " span " +
+                         std::to_string(end747 - us.offset()) + " pasted " +
+                         std::to_string(bi.rawLen));
+            if (lay747)
+                runEnd747[id] = end747;
+            argPasteRun747()[id] = tk->second;
+        }
+    }
     // Attach each nested expansion to the body buffer it sits in.
     for (auto id : order) {
         auto& bi = info[id];
@@ -40999,8 +41181,12 @@ void UhdmExporter::buildMacroExpansions() {
         uint32_t dl = (d == SourceLocation::NoLocation || sm->isMacroLoc(d))
                           ? 0
                           : (uint32_t)sm->getLineNumber(d);
+        // § argLedPasteRun747 — the replacement covers the run's written text
+        uint32_t ue747 = (uint32_t)bi.usage.end().offset();
+        if (auto r747 = runEnd747.find(id); r747 != runEnd747.end())
+            ue747 = r747->second;
         macroRepls[us.buffer().getId()].push_back(
-            {(uint32_t)us.offset(), (uint32_t)bi.usage.end().offset(), 0, dl,
+            {(uint32_t)us.offset(), ue747, 0, dl,
              {id}});
     }
     // Merge the parts that replace the SAME text (the tokens of one multi-token
@@ -42188,6 +42374,20 @@ bool UhdmExporter::macroInvLineCol(SourceLocation loc, uint32_t& line,
                                    uint32_t& col) {
     if (!sm->isMacroLoc(loc))
         return false;
+    // § argLedPasteRun747 — a token of a paste run in an actual's buffer sits
+    // at the actual's own place plus its offset in the pasted text (the
+    // buffer's offset map would read the source past the actual).
+    if (loc.offset() > 0 && sm->isMacroArgLoc(loc)) {
+        if (!macroExpBuilt)
+            buildMacroExpansions();
+        static const bool lay747 = lawOn(747, "R11U747_ARGPASTE_OFF");
+        if (lay747 && argPasteRun747().count(loc.buffer().getId())) {
+            if (!macroInvLineCol(SourceLocation(loc.buffer(), 0), line, col))
+                return false;
+            col += (uint32_t)loc.offset();
+            return true;
+        }
+    }
     SourceLocation orig = sm->getFullyOriginalLoc(loc);
     SourceLocation bodyStart =
         sm->getFullyOriginalLoc(SourceLocation(loc.buffer(), 0));
@@ -42244,6 +42444,43 @@ bool UhdmExporter::macroInvLineCol(SourceLocation loc, uint32_t& line,
 std::string UhdmExporter::rawText(SourceRange range) {
     if (range.start() == SourceLocation::NoLocation || range.end() == SourceLocation::NoLocation)
         return "";
+    // § argLedPasteRun747 — a range inside an actual's buffer that holds a
+    // paste run reads the tokens slang placed there (Surelog names the
+    // hier_path by the pasted text: `rq.value[i]`, where the offset map read
+    // the source past the actual, `rq.value[ ]`); a gap between two tokens
+    // is the actual's own written text.
+    if (sm->isMacroArgLoc(range.start()) && range.start().buffer() == range.end().buffer() &&
+        range.start().offset() < range.end().offset()) {
+        if (!macroExpBuilt)
+            buildMacroExpansions();
+        static const bool txt747 = lawOn(747, "R11U747_ARGPASTETEXT_OFF");
+        auto ap = argPasteRun747().find(range.start().buffer().getId());
+        if (txt747 && ap != argPasteRun747().end()) {
+            const uint32_t s = (uint32_t)range.start().offset(), e = (uint32_t)range.end().offset();
+            std::string out;
+            uint32_t cur = s;
+            bool ok = true;
+            for (auto it = ap->second.lower_bound(s); it != ap->second.end() && it->first < e; ++it) {
+                if (it->first > cur) {
+                    SourceLocation g = sm->getFullyOriginalLoc(SourceLocation(range.start().buffer(), cur));
+                    auto gt = g == SourceLocation::NoLocation ? std::string_view()
+                                                              : sm->getSourceText(g.buffer());
+                    if (g == SourceLocation::NoLocation || sm->isMacroLoc(g) ||
+                        g.offset() + (it->first - cur) > gt.size()) {
+                        ok = false;
+                        break;
+                    }
+                    out += std::string(gt.substr(g.offset(), it->first - cur));
+                }
+                out += std::string(it->second);
+                cur = it->first + (uint32_t)it->second.size();
+            }
+            if (ok && cur == e) {
+                lawTrace(747, "§ argLedPasteRun747 text", out);
+                return out;
+            }
+        }
+    }
     // Macro-expansion buffers have no stored text; read the definition site.
     if (sm->isMacroLoc(range.start()) && sm->isMacroLoc(range.end()))
         range = sm->getFullyOriginalRange(range);

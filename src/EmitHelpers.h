@@ -11323,6 +11323,154 @@ inline bool nameBasedArrayTdDeclIsRefVar166(const slang::ast::Symbol& declSym) {
     return home166->asSymbol().kind == slang::ast::SymbolKind::ClassType;
 }
 
+// § oobLocalClassArrTdIsRefVar747 — the declaration side of the law at its
+// one site (src/StmtEmit.cpp): the written type is ONE bare identifier, the
+// declarator has no dimension, and it names a typedef declared in a CLASS
+// whose target is an unpacked array of any base.  The out-of-body test is
+// the caller's.
+inline bool oobLocalClassArrTd747(const slang::ast::Symbol& declSym) {
+    const slang::ast::DeclaredType* dt = declSym.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    if (auto* dsyn = declSym.getSyntax())
+        if (dsyn->kind == syntax::SyntaxKind::Declarator &&
+            !dsyn->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    const slang::ast::Type& t = dt->getType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return false;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return false;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    return home && home->asSymbol().kind == slang::ast::SymbolKind::ClassType;
+}
+// § scopedClassArrTdLocalIsClassVar747 — the declaration side of the law at
+// its two sites (src/StmtEmit.cpp, src/TaskFuncEmit.cpp): the written type
+// is `Owner::td` (two identifiers), the declarator has no dimension, and td
+// is a CLASS typedef of an unpacked array that § clsTdUnpackedNoDimLocal-
+// Flat747 does not take (no placeholder name).  The declaration stands in
+// a class method that is out of body, or in body in a class that is not
+// the owner and does not derive from it (golden's own-class in-body twin
+// keeps the array_var; a module function abstains).
+inline bool scopedClassArrTd747(const slang::ast::Symbol& declSym, bool oob) {
+    const slang::ast::DeclaredType* dt = declSym.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    const auto& sn = nt.name->as<syntax::ScopedNameSyntax>();
+    if (!sn.left || sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+        !sn.right || sn.right->kind != syntax::SyntaxKind::IdentifierName ||
+        sn.separator.rawText() != "::")
+        return false;
+    if (auto* dsyn = declSym.getSyntax())
+        if (dsyn->kind == syntax::SyntaxKind::Declarator &&
+            !dsyn->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    const slang::ast::Type& t = dt->getType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return false;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return false;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return false;
+    const slang::ast::Symbol* encl = nullptr;
+    for (auto* sc = declSym.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == slang::ast::SymbolKind::ClassType) {
+            encl = &sc->asSymbol();
+            break;
+        }
+    if (!encl)
+        return false;
+    if (oob)
+        return true;
+    for (const slang::ast::Type* c = &encl->as<slang::ast::ClassType>(); c;) {
+        if (&c->getCanonicalType() == &home->asSymbol().as<slang::ast::ClassType>().getCanonicalType())
+            return false;
+        auto* bc = c->getCanonicalType().as<slang::ast::ClassType>().getBaseClass();
+        c = (bc && bc->getCanonicalType().kind == slang::ast::SymbolKind::ClassType) ? bc : nullptr;
+    }
+    return true;
+}
+// § externProtoBareTdRet747 — the class-body prototype of an `extern`
+// function written with the BARE name of a class typedef of an unpacked
+// array: 1 when Surelog's prototype compile writes a ref_var (the typedef is
+// inherited, or its own base is written as a name, § 166's split), 0 when
+// the law does not speak (the callers keep a 2 arm for an array_var that no
+// shape reaches today).
+inline int protoBareClsArrTdRet747(const slang::ast::MethodPrototypeSymbol& mp) {
+    const slang::ast::DeclaredType* dt = mp.getDeclaredType();
+    const syntax::SyntaxNode* rsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!rsyn || rsyn->kind != syntax::SyntaxKind::NamedType)
+        return 0;
+    const auto& nt = rsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::IdentifierName)
+        return 0;
+    const slang::ast::Type& t = mp.getReturnType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return 0;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return 0;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return 0;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    const slang::ast::Scope* own = mp.getParentScope();
+    if (!home || !own || home->asSymbol().kind != slang::ast::SymbolKind::ClassType ||
+        own->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return 0;
+    if (&home->asSymbol() != &own->asSymbol())
+        return 1;
+    const auto& td = asyn->as<syntax::TypedefDeclarationSyntax>();
+    if (td.type && td.type->kind == syntax::SyntaxKind::NamedType)
+        return 1;
+    // The class's own typedef over a keyword base: golden writes an
+    // array_var over a clone of the listing and the definition's
+    // return-name copy clones it again (k03 k06 k12 k14); not yet ours.
+    // ABSTAINS.
+    return 0;
+}
 inline bool stmtScopeHasTdListing157(const slang::ast::Scope& sc) {
     for (const auto& m : sc.members())
         if (m.kind == slang::ast::SymbolKind::TypeAlias)

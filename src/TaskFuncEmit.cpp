@@ -2372,6 +2372,21 @@ UHDM::array_var* UhdmExporter::makeQueueDynArrayVar(const Symbol& vs,
     if (qct0.kind != SymbolKind::QueueType &&
         qct0.kind != SymbolKind::DynamicArrayType)
         return nullptr;
+    // § clsTdUnpackedNoDimLocalFlat747 (r11u747, R11U747_CLSTDFLAT_OFF; cases
+    // tests/probe/r11u747repro/cases/C) — a local written `Owner::td` with NO
+    // declarator dimension, whose class typedef is a queue or dynamic array
+    // the local leaves unresolved (`t::q_t v;` with `typedef b q_t[$]`, UVM's
+    // `uvm_resource_types::rsrc_sv_q_t svq;`), is NOT an array_var: Surelog's
+    // compileVariable sees only the written `Owner::td` and writes the flat
+    // class_var bound to the placeholder (golden c02 c26; ours an array_var
+    // with a class_var element).  The flat local arm takes it.
+    if (vs.getSyntax() && vs.getSyntax()->kind == syntax::SyntaxKind::Declarator &&
+        vs.getSyntax()->as<syntax::DeclaratorSyntax>().dimensions.empty() &&
+        !classScopedTdUnsupName11(vs).empty() &&
+        lawOn(747, "R11U747_CLSTDFLAT_OFF")) {
+        lawTrace(747, "§ clsTdUnpackedNoDimLocalFlat747", std::string(vs.name));
+        return nullptr;
+    }
     bool isQueue0 = qct0.kind == SymbolKind::QueueType;
     const Type* qelem0 = isQueue0 ? &qct0.as<QueueType>().elementType
                                   : &qct0.as<DynamicArrayType>().elementType;
@@ -2653,6 +2668,25 @@ UHDM::array_var* UhdmExporter::makeAssocArrayVar(const Symbol& vs,
         case SymbolKind::FixedSizeUnpackedArrayType:
         case SymbolKind::DynamicArrayType:
         case SymbolKind::QueueType:
+            // § clsTdUnpackedElemAssocVar747 (r11u747, R11U747_CLSTDASSOC_OFF;
+            // cases tests/probe/r11u747repro/cases/C) — an associative local
+            // whose element is a CLASS typedef of an unpacked array that the
+            // local's compile order leaves unresolved (`t::q_t all[int];`
+            // with `typedef b q_t[$]` in a later-sorting class: UVM's
+            // uvm_resource_pool::sort_by_precedence) is the same array_var
+            // as for any element: Surelog's compileVariable reads the
+            // written `t::q_t` as a class_var (CompileType.cpp, the
+            // paClass_scope arm) and wraps it in the declarator's associative
+            // array (golden c09 c10 c11: array_var, vpiArrayType 3, the
+            // declarator's own array_typespec, a class_var element), where
+            // ours left a logic_var.  A typedef the local resolves (c12, bare
+            // or early-sorting owner) abstains.
+            if (declArrayElemVarKind12(vs, stmtScopeTdDegrades155(vs)) ==
+                    TdLocalVarKind10::ClassVar &&
+                lawOn(747, "R11U747_CLSTDASSOC_OFF")) {
+                lawTrace(747, "§ clsTdUnpackedElemAssocVar747", std::string(vs.name));
+                break;
+            }
             return nullptr;
         default:
             break;
@@ -4283,6 +4317,18 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 }
                 auto* prv = makeReturnVar(s, mp.getReturnType(),
                                           implicitRetWrittenSigning70(prsyn));
+                // § externProtoBareTdRet747 at the PURE VIRTUAL prototype:
+                // the same compile of the prototype's own spelling (UVM
+                // uvm_cache's `pure virtual function optional_keys keys();`).
+                const int pk747 = protoBareClsArrTdRet747(mp) != 0 &&
+                                          lawOn(747, "R11U747_PROTOBARETDRET_OFF")
+                                      ? protoBareClsArrTdRet747(mp)
+                                      : 0;
+                if (pk747) {
+                    prv = pk747 == 1 ? (UHDM::variables*)s.MakeRef_var()
+                                     : (UHDM::variables*)s.MakeArray_var();
+                    lawTrace(747, "§ externProtoBareTdRet747", "pure " + std::string(mp.name));
+                }
                 // § atomVarSignedWritten68, site 1 of 7 — a PURE VIRTUAL
                 // prototype's synthesized return var (arm a5 cell 18:25).
                 clearNamedAtomSigned68(prv, mp.getReturnType());
@@ -4311,6 +4357,10 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         prt->VpiFullName(pt->VpiFullName());
                         prt->VpiParent(prv);
                         prt->Actual_typespec(pts);
+                        if (pk747 == 1)
+                            if (auto l747 = typedefTs.find(&mp.getReturnType());
+                                l747 != typedefTs.end() && l747->second)
+                                prt->Actual_typespec(l747->second);
                         prv->Typespec(prt);
                         copyLoc(prv, pts);
                         // § pureVirtRetAtTypeToken231 (r11u231, map 14's
@@ -4435,6 +4485,18 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             lawTrace(614, "§ typedFormalKeepsDefault614",
                                      std::string(parg->name));
                         }
+                        // § pkgParamDefaultIsRef747, the pure virtual
+                        // prototype (an in-class listing: the reference is
+                        // bare; golden D d01..d08).
+                        const bool pkgDv747p =
+                            dvOwnPkgParam614(*dv0, mp.getParentScope()) &&
+                            lawOn(747, "R11U747_PKGPARAMDV_OFF");
+                        if (!keep0 && pkgDv747p &&
+                            lawOn(614, "R11U614_TYPEDDEFAULT_OFF")) {
+                            keep0 = true;
+                            lawTrace(747, "§ pkgParamDefaultIsRef747",
+                                     "kept " + std::string(parg->name));
+                        }
                         if (keep0) {
                             NetMap pmap;
                             // § formalDefaultBindsLikeBody13, SITE 2 of 2.  A
@@ -4465,9 +4527,29 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 pScope191 = joinRef(pScope191, parg->name);
                                 tr191TF("formalDefaultNamedThroughFormal191");
                             }
+                            const void* savedPure747 = pureDvScope747();
+                            if (pkgDv747p) {
+                                pureDvScope747() = mp.getParentScope();
+                                if (!parg->name.empty())
+                                    pScope191 = joinRef(
+                                        std::string(pt->VpiFullName()),
+                                        parg->name);
+                                lawTrace(747, "§ pkgParamDefaultIsRef747",
+                                         std::string(parg->name));
+                            }
                             auto* pde =
                                 emitExpr(*dv0, nullptr, pScope191, pmap);
+                            pureDvScope747() = savedPure747;
                             classMethodNoBind = savedCMNB13p;
+                            // § pkgDefaultRefParentIsIoDecl747v, the pure
+                            // virtual prototype's io_decl (u01 13:56).
+                            if (pde && pkgDv747p && !pde->VpiParent() &&
+                                pde->UhdmType() != UHDM::uhdmconstant &&
+                                fixOn(747, "R11V747_DVPARENT_OFF")) {
+                                pde->VpiParent(pio);
+                                lawTrace(747, "§ pkgDefaultRefParentIsIoDecl747v",
+                                         "pure " + std::string(parg->name));
+                            }
                             if (pde)
                                 pio->Expr((UHDM::expr*)pde);
                         }
@@ -5409,6 +5491,27 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 lawTrace(424, "tpRetOobRefVar424", fullName);
                 tpProtoRet432 = true;
             }
+            // § externProtoBareTdRet747 (r11u747, R11U747_PROTOBARETDRET_OFF;
+            // cases tests/probe/r11u747repro/cases/R) — the class-body
+            // prototype of an `extern` function returning a class typedef
+            // of an unpacked array by its BARE name is compiled in the
+            // class, from the prototype's own spelling, not from the
+            // definition's `Owner::td`: an inherited typedef (UVM
+            // `extern virtual function optional_keys keys();` in
+            // uvm_lru_cache) or one whose base is a name is the ref_var of
+            // compileVariable's last arm, the class's own typedef over a
+            // keyword base a flat array_var; both bound to the typedef's own
+            // listing, never to the definition's placeholder (ours: a
+            // class_var over the placeholder, § 185's queue arm).
+            int protoTd747 = 0;
+            if (!crossImplicitRet && !lateRv10 && protoOf &&
+                lawOn(747, "R11U747_PROTOBARETDRET_OFF"))
+                if ((protoTd747 = protoBareClsArrTdRet747(*protoOf)) != 0) {
+                    lateRv10 = protoTd747 == 1
+                                   ? (UHDM::variables*)s.MakeRef_var()
+                                   : (UHDM::variables*)s.MakeArray_var();
+                    lawTrace(747, "§ externProtoBareTdRet747", fullName);
+                }
             if (!crossImplicitRet && !lateRv10)
                 switch (externProtoRetVarKind185(sub, protoOf)) {
                     case TdLocalVarKind10::ClassVar:
@@ -6325,10 +6428,39 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // is the same declaration written at the return-type token: six
             // rows on every UVM design, at 868:12 / 1010:12 / 1065:12 /
             // 1076:12 / 1109:12 / 1269:12.
-            if (auto* uts11 = makeScopedTdUnsupTs11(sub))
+            if (auto* uts11 = protoTd747 ? nullptr : makeScopedTdUnsupTs11(sub))
                 rt->Actual_typespec(uts11);
             else if (sub.returnValVar)
                 deferForeignTopTs(*sub.returnValVar, rt, ts);
+            // § externProtoBareTdRet747 — the ref_var is bound to the
+            // typedef's own listing; the array_var keeps the typedef clone
+            // the prototype compile makes (golden k14).
+            if (protoTd747 == 1)
+                if (auto l747 = typedefTs.find(&protoOf->getReturnType());
+                    l747 != typedefTs.end() && l747->second)
+                    rt->Actual_typespec(l747->second);
+            // § oobRetPlaceholderHomePkg747 (r11u747,
+            // R11U747_RETPLACEHOLDERINST_OFF; cases
+            // tests/probe/r11u747repro/cases/R) — § scopedTdUnsupTsHomePkg-
+            // Instance83's wall at the RETURN variable: the placeholder of an
+            // out-of-body definition's `Owner::td` return type takes the
+            // home package as vpiInstance, the same pointer the local's
+            // placeholder takes (`tsInst`, null for an in-body method).
+            // Golden: `function d::ok_t d::keys();` over an inherited
+            // `typedef K ok_t[$]` (r01; UVM uvm_lru_cache::keys), against
+            // the in-body twin (r04), uninstanced on both sides.
+            if (tsInst && rt->Actual_typespec() &&
+                rt->Actual_typespec()->UhdmType() ==
+                    UHDM::uhdmunsupported_typespec &&
+                !rt->Actual_typespec()->Instance() &&
+                !classScopedTdUnsupName11(sub).empty() &&
+                lawOn(747, "R11U747_RETPLACEHOLDERINST_OFF")) {
+                auto* u747 = (UHDM::typespec*)rt->Actual_typespec();
+                u747->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+                if (importCopyTsInst && importCopyTsCollect)
+                    importCopyTsCollect->push_back(u747);
+                lawTrace(747, "§ oobRetPlaceholderHomePkg747", fullName);
+            }
             // § tpProtoRetDefaultTs432 (r11u432, R11U432_TPRETTS_OFF; cases
             // tests/probe/r11u432repro/cases/TP; sv-tests hdlconvertor
             // p193_2's line(3)) — the CLASS-BODY PROTOTYPE of an `extern`
@@ -7019,6 +7151,36 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                              "own syntax has no default " +
                                  std::string(arg->name));
                 }
+                // § pkgParamDefaultIsRef747 (r11u747, R11U747_PKGPARAMDV_OFF;
+                // cases tests/probe/r11u747repro/cases/D) — a formal's default
+                // that names a parameter of the package holding the
+                // subroutine by its simple name is a ref_obj named as
+                // written, full name through the formal
+                // (`p::s::rs::file::SO`), parent the io_decl or the
+                // operation it stands in, span the name: BARE in an in-class
+                // listing (pure, virtual, static, constructor, task, a
+                // parameterized class, the importer's copy), BOUND to the
+                // parameter's value in a package subroutine and an
+                // out-of-body definition — the body's own reading of the
+                // same name (§ pkgParamInClassMethodStaysRef47 and the
+                // package-subroutine arm), which the default missed because
+                // it is emitted before the subroutine's context is set.  A
+                // typedef or enum formal written without a direction keeps
+                // its default too (§ typedFormalKeepsDefault614's measured
+                // rule; its verifier abstained here only because the value
+                // was folded).  Golden v1.96: D d01..d40; the scoped `p::SO`,
+                // an enum member, a class parameter or constant and a module
+                // parameter were already equal (d23 d25 d26 d27 d31).
+                const bool pkgDv747 =
+                    dvOwnPkgParam614(*dv, sub.getParentScope()) &&
+                    lawOn(747, "R11U747_PKGPARAMDV_OFF");
+                if (drop30 && pkgDv747 && !wroteDir9 && bareTyId30 &&
+                    lawOn(614, "R11U614_TYPEDDEFAULT_OFF") &&
+                    !ownSyntaxNoDefault614(*arg)) {
+                    drop30 = false;
+                    lawTrace(747, "§ pkgParamDefaultIsRef747",
+                             "kept " + std::string(arg->name));
+                }
                 if (drop30) {
                     // nothing to emit at all
                 } else {
@@ -7194,8 +7356,28 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         dvScope191 = joinRef(fullName, arg->name);
                         tr191TF("formalDefaultNamedThroughFormal191");
                     }
+                    // § pkgParamDefaultIsRef747 — the subroutine's context,
+                    // for this default only.
+                    auto* savedTf747 = currentTf;
+                    auto* savedSub747 = currentSubSym;
+                    bool savedSCS747 = curSubClassScope9;
+                    bool savedSOB747 = curSubOob9;
+                    if (pkgDv747) {
+                        currentTf = tf;
+                        currentSubSym = &sub;
+                        curSubClassScope9 = classScope;
+                        curSubOob9 = oob;
+                        if (!fullName.empty() && !arg->name.empty())
+                            dvScope191 = joinRef(fullName, arg->name);
+                        lawTrace(747, "§ pkgParamDefaultIsRef747",
+                                 std::string(arg->name));
+                    }
                     auto* de = emitExpr(*dv, nullptr, dvScope191,
                                         noBindDv13 ? noBind13 : dvFormals13);
+                    currentTf = savedTf747;
+                    currentSubSym = savedSub747;
+                    curSubClassScope9 = savedSCS747;
+                    curSubOob9 = savedSOB747;
                     classMethodNoBind = savedCMNB13;
                     unitSubNoBind9 = savedUSNB13;
                     // § formalRealDefaultRawValue30 — the io_decl half of
@@ -7218,6 +7400,21 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             rawText(stripImplicitConv(*dv).sourceRange);
                         if (!rtx30.empty())
                             ((UHDM::constant*)de)->VpiValue("REAL:" + realLitValueBare514(rtx30));
+                    }
+                    // § pkgDefaultRefParentIsIoDecl747v (v11u747,
+                    // R11V747_DVPARENT_OFF; cases tests/probe/v11u747repro) —
+                    // the default § pkgParamDefaultIsRef747 keeps is emitted
+                    // with no parent; golden parents the reference (and the
+                    // operation it stands in) at the io_decl (lc747 u01:
+                    // `ref_obj 'DEPTH' 16:41 ^io_decl 'd'`, `operation ''
+                    // 24:39 ^io_decl 'w'`).  A folded constant stays
+                    // unparented as golden's literal default is (u01 35:48).
+                    if (de && pkgDv747 && !de->VpiParent() &&
+                        de->UhdmType() != UHDM::uhdmconstant &&
+                        fixOn(747, "R11V747_DVPARENT_OFF")) {
+                        de->VpiParent(io);
+                        lawTrace(747, "§ pkgDefaultRefParentIsIoDecl747v",
+                                 std::string(arg->name));
                     }
                     if (de)
                         io->Expr((UHDM::expr*)de);
@@ -9007,6 +9204,48 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     funcMap[&fmv] = rv166;
                     fvars->push_back(rv166);
                     continue;
+                }
+                // § oobLocalClassArrTdIsRefVar747, the SUBROUTINE-BODY
+                // local (the block-item one and the law are at
+                // src/StmtEmit.cpp): same shape, from the same question.
+                // § scopedClassArrTdLocalIsClassVar747 at the same site:
+                // `Owner::td` gives a class_var (law at src/StmtEmit.cpp).
+                // § scopedLocalInBodyOrder747v (law at src/StmtEmit.cpp).
+                const bool scoped747 =
+                    declArr502 && scopedClassArrTd747(fmv, oob) &&
+                    classScopedTdUnsupName11(fmv).empty() &&
+                    lawOn(747, "R11U747_SCOPEDLOCALCLSVAR_OFF") &&
+                    (oob || !fixOn(747, "R11V747_SCOPEDORDER_OFF") ||
+                     classTdLocalVarKind10(fmv) == TdLocalVarKind10::ClassVar);
+                if (scoped747 ||
+                    (declArr502 && oob && oobLocalClassArrTd747(fmv) &&
+                     lawOn(747, "R11U747_OOBLOCALREFVAR_OFF"))) {
+                    bool savedTf747 = tfContext;
+                    tfContext = true;
+                    UHDM::typespec* ts747 = makeTypespec(fmv);
+                    tfContext = savedTf747;
+                    if (ts747) {
+                        std::string lf747 = fullName + sep + std::string(fmv.name);
+                        UHDM::variables* rv747 =
+                            scoped747 ? (UHDM::variables*)s.MakeClass_var()
+                                      : (UHDM::variables*)s.MakeRef_var();
+                        rv747->VpiName(fmv.name);
+                        rv747->VpiFullName(lf747);
+                        rv747->VpiParent(tf);
+                        setLoc(rv747, nameSpan(fmv.location, fmv.name));
+                        auto* rt747 = s.MakeRef_typespec();
+                        rt747->VpiFullName(lf747);
+                        rt747->VpiParent(rv747);
+                        rt747->Actual_typespec(ts747);
+                        rv747->Typespec(rt747);
+                        funcMap[&fmv] = rv747;
+                        fvars->push_back(rv747);
+                        lawTrace(747, scoped747
+                                          ? "§ scopedClassArrTdLocalIsClassVar747"
+                                          : "§ oobLocalClassArrTdIsRefVar747",
+                                 lf747);
+                        continue;
+                    }
                 }
                 if (auto* av = !declArr502
                                    ? nullptr

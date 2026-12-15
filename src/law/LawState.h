@@ -3481,4 +3481,23 @@ inline std::set<const void*>*& bitwiseFormals746() {
     return p;
 }
 
+// ---- pass 747 ----
+// § argLedPasteRun747 (r11u747, R11U747_ARGPASTE_OFF / R11U747_ARGPASTETEXT_OFF):
+// per macro-argument buffer that holds a token-paste run whose left operand
+// is the actual's token, the tokens slang placed in it (offset -> raw text).
+// UhdmExporter.cpp buildMacroExpansions writes; macroInvLineCol and rawText
+// read.
+inline std::map<uint32_t, std::map<uint32_t, std::string_view>>& argPasteRun747() {
+    static std::map<uint32_t, std::map<uint32_t, std::string_view>> v;
+    return v;
+}
+// § pkgParamDefaultIsRef747 (R11U747_PKGPARAMDV_OFF): while a pure virtual
+// prototype's formal default is emitted, the prototype's parent scope (a
+// slang::ast::Scope, held untyped here); null otherwise.  TaskFuncEmit.cpp
+// writes, ExprEmit.cpp's package-parameter arm reads.
+inline const void*& pureDvScope747() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm

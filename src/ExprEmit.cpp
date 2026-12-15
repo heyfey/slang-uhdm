@@ -35761,6 +35761,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             k47 == SymbolKind::CompilationUnit)
                             break;
                     }
+                // § pkgParamDefaultIsRef747 — a pure virtual prototype's
+                // formal default has no subroutine symbol: the same ancestor
+                // test, from the prototype's parent scope.
+                if (!ownPkgClassMethod47 && pureDvScope747() &&
+                    lawOn(747, "R11U747_PKGPARAMDV_OFF"))
+                    for (auto sc747 = (const Scope*)pureDvScope747(); sc747;
+                         sc747 = sc747->asSymbol().getParentScope()) {
+                        if (&sc747->asSymbol() == &scope->asSymbol()) {
+                            ownPkgClassMethod47 = true;
+                            break;
+                        }
+                        auto k747 = sc747->asSymbol().kind;
+                        if (k747 == SymbolKind::InstanceBody ||
+                            k747 == SymbolKind::CompilationUnit)
+                            break;
+                    }
                 if (ownPkgClassMethod47) {
                     ref->VpiFullName(joinRef(prefix, nv.symbol.name));
                     ref->VpiParent(parent);

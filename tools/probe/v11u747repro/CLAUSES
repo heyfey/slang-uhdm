@@ -1,0 +1,55 @@
+# Clause table of pass 747, verifier's version (v11u747repro).  The implementer's table
+# (tools/probe/r11u747repro/CLAUSES) stands; the verifier's attack cells add clauses to
+# four of its laws, and the verifier's three fixes are added.
+# <law> | B | clause | case | case   or   <law> | A | clause | residue case [| case]
+argLedPasteRun747 | B | the macro defined in an include file and a run at the start of the body line alike | tests/probe/v11u747repro/cases/A/a01_include_def | tests/probe/v11u747repro/cases/A/a04_line_start_body
+argLedPasteRun747 | B | a paste producing a keyword-like name and one producing a number-led name alike | tests/probe/v11u747repro/cases/A/a02_paste_keyword | tests/probe/v11u747repro/cases/A/a03_paste_number
+argLedPasteRun747 | B | two pastes of one argument and both arguments pasted alike | tests/probe/v11u747repro/cases/A/a05_two_pastes_one_arg | tests/probe/v11u747repro/cases/A/a14_both_args_pasted
+argLedPasteRun747 | B | a default actual and a macro redefined between two uses alike | tests/probe/v11u747repro/cases/A/a07_default_actual | tests/probe/v11u747repro/cases/A/a08_redefined
+argLedPasteRun747 | B | two uses on one line and a call continued over two lines alike | tests/probe/v11u747repro/cases/A/a12_two_uses_one_line | tests/probe/v11u747repro/cases/A/a13_call_over_lines
+argLedPasteRun747 | B | a port connection and a parameter value alike | tests/probe/v11u747repro/cases/A/a11_port_conn | tests/probe/v11u747repro/cases/A/a16_param_value
+argLedPasteRun747 | B | an always_comb and a module function alike | tests/probe/v11u747repro/cases/A/a09_always_comb | tests/probe/v11u747repro/cases/A/a15_module_function
+argLedPasteRun747 | B | a long actual and a generate instance alike | tests/probe/v11u747repro/cases/A/a17_long_actual | tests/probe/v11u747repro/cases/A/a18_generate_inst
+argLedPasteRun747 | B | an unsized literal index against a paste into a declaration name that was already equal | tests/probe/v11u747repro/cases/A/a20_unsized_lit_index | tests/probe/v11u747repro/cases/A/a10_decl_name
+argLedPasteRun747 | A | a stringification of the same formal in the body (the columns after the string move by one, as at base) | tools/probe/v11u747repro/cases/A/a22_stringify_first | tests/probe/v11u747repro/cases/A/a21_stringify_no_paste
+argLedPasteRun747 | A | a stringification after the run | tools/probe/v11u747repro/cases/A/a19_stringify_elsewhere | tests/probe/v11u747repro/cases/A/a21_stringify_no_paste
+pkgParamDefaultIsRef747 | B | a package function and a package task with the same default alike, with and without an importing module | tests/probe/v11u747repro/cases/D/d01_pkgfn_importer | tests/probe/v11u747repro/cases/D/d06_pkgtask_importer
+pkgParamDefaultIsRef747 | B | nested operations, a system function, a function call and a unary minus alike | tests/probe/v11u747repro/cases/D/d07_nested_ops | tests/probe/v11u747repro/cases/D/d17_minus_unary
+pkgParamDefaultIsRef747 | B | a nested class and an interface class alike | tests/probe/v11u747repro/cases/D/d11_nested_class | tests/probe/v11u747repro/cases/D/d12_iface_class
+pkgParamDefaultIsRef747 | A | a part select of the parameter (a full name already wrong at base) | tools/probe/v11u747repro/cases/D/d09_partsel
+pkgParamDefaultIsRef747 | A | a module that calls the method of an importing package (an elaborated call already wrong at base) | tools/probe/v11u747repro/cases/D/d14_importer_called
+pkgDefaultRefParentIsIoDecl747v | B | the reference of a formal default naming a package parameter has the io_decl as parent, in body and out of body | tests/probe/v11u747repro/cases/D/d05_inbody_importer | tests/probe/v11u747repro/cases/D/d03_oob_importer
+pkgDefaultRefParentIsIoDecl747v | B | a task and two importing modules alike | tests/probe/v11u747repro/cases/D/d18_oob_task_importer | tests/probe/v11u747repro/cases/D/d15_two_importers
+pkgDefaultRefParentIsIoDecl747v | B | with no importer and with an explicit import alike | tests/probe/v11u747repro/cases/D/d04_oob_noimport | tests/probe/v11u747repro/cases/D/d16_explicit_import
+pkgDefaultRefParentIsIoDecl747v | B | an operation holding the reference keeps its own parent and the reference sits under it | tests/probe/v11u747repro/cases/D/d20_pkgfn_op_importer | tests/probe/v11u747repro/cases/D/d02_pkgfn_noimport
+pkgDefaultRefParentIsIoDecl747v | A | a default naming an enum member or a class parameter (parentless at base and here; not this pass's object) | tests/probe/r11u747repro/cases/D/h25_enum_member | tests/probe/r11u747repro/cases/D/h26_class_param
+clsTdAssocNameKeyIsSize747 | B | a key naming a class gives the size form where a key of string, int or * is golden's associative dimension | tests/probe/v11u747repro/cases/K/k22_bit_elem_pair | tests/probe/v11u747repro/cases/K/k02_string_key
+clsTdAssocNameKeyIsSize747 | B | a star key and an int key stay associative | tests/probe/v11u747repro/cases/K/k03_star_key | tests/probe/v11u747repro/cases/K/k04_int_key
+clsTdAssocNameKeyIsSize747 | B | a nested class key and a $unit class alike | tests/probe/v11u747repro/cases/K/k15_nested_class_key | tests/probe/v11u747repro/cases/K/k17_unit_class
+clsTdAssocNameKeyIsSize747 | B | a generic class and a member of the type alike | tests/probe/v11u747repro/cases/K/k12_generic_class | tests/probe/v11u747repro/cases/K/k21_member
+clsTdAssocNameKeyIsSize747 | A | a key of a parameterized class and a key of a bit vector are golden's associative dimension; the law is silent | tools/probe/v11u747repro/cases/K/k06_param_class_key | tools/probe/v11u747repro/cases/K/k14_bitvec_key
+clsTdAssocNameKeyIsSize747 | A | an enum key and a string-typedef key take the size form, the enum's own listing stays missing as at base | tools/probe/v11u747repro/cases/K/k01_enum_key | tools/probe/v11u747repro/cases/K/k05_string_td_key
+clsTdAssocNameKeyIsSize747 | A | a return of the type in body and out of body (other objects of the return, closer than base) | tools/probe/v11u747repro/cases/K/k18_inbody_return | tools/probe/v11u747repro/cases/K/k19_oob_return
+assocNameKeyOneUnparented747v | B | in the listing the `1` of `name - 1` has no parent for a built-in element and the operation as parent for a named element | tests/probe/v11u747repro/cases/K/k22_bit_elem_pair | tests/probe/v11u747repro/cases/K/k23_td_int_elem
+assocNameKeyOneUnparented747v | B | a vector element against a class element | tests/probe/v11u747repro/cases/K/k24_vec_elem | tests/probe/v11u747repro/cases/K/k11_class_elem
+assocNameKeyOneUnparented747v | B | the listing against the member's clone, which parents the `1` at the operation | tests/probe/v11u747repro/cases/K/k22_bit_elem_pair | tests/probe/v11u747repro/cases/K/k21_member
+assocNameKeyOneUnparented747v | B | an int element in the listing and its clone alike | tests/probe/v11u747repro/cases/K/k10_int_elem_used | tests/probe/v11u747repro/cases/K/k21_member
+oobLocalClassArrTdIsRefVar747 | B | a static method and a static variable alike | tests/probe/v11u747repro/cases/L/l02_oob_static | tests/probe/v11u747repro/cases/L/l10_oob_static_var
+oobLocalClassArrTdIsRefVar747 | B | a local of a for block and two declarations alike | tests/probe/v11u747repro/cases/L/l03_oob_for_block | tests/probe/v11u747repro/cases/L/l11_oob_two_decls
+oobLocalClassArrTdIsRefVar747 | B | a task local and a local used as a member alike | tests/probe/v11u747repro/cases/L/l13_oob_task_local | tests/probe/v11u747repro/cases/L/l14_oob_member_use
+oobLocalClassArrTdIsRefVar747 | B | a grand-inherited typedef against a class element that was already equal | tests/probe/v11u747repro/cases/L/l16_oob_grand_inherited | tests/probe/v11u747repro/cases/L/l12_oob_class_elem
+oobLocalClassArrTdIsRefVar747 | A | a constructor, a typedef of a typedef and a $unit class (as at base) | tools/probe/v11u747repro/cases/L/l01_oob_ctor | tools/probe/v11u747repro/cases/L/l04_oob_chain_td | tools/probe/v11u747repro/cases/L/l17_unit_class_oob
+oobLocalClassArrTdIsRefVar747 | A | a parameterized class and a module class (full names wrong at base, reached distance 0 here) | tools/probe/v11u747repro/cases/L/l05_oob_param_class | tools/probe/v11u747repro/cases/L/l18_module_class_oob
+oobLocalClassArrTdIsRefVar747 | A | a return of the typedef out of body (closer than base) | tools/probe/v11u747repro/cases/L/l15_oob_return_td
+scopedClassArrTdLocalIsClassVar747 | B | the class's own typedef scoped out of body and another class's in an out-of-body task alike | tests/probe/v11u747repro/cases/L/l06_oob_own_scoped | tests/probe/v11u747repro/cases/L/l20_oob_scoped_other_task
+scopedClassArrTdLocalIsClassVar747 | A | a derived class and a module class in body (as at base) | tools/probe/v11u747repro/cases/L/l07_inbody_derived_scoped | tools/probe/v11u747repro/cases/L/l09_module_class_scoped
+scopedLocalInBodyOrder747v | B | in body the class_var holds when the declaring class sorts before the owner and the array_var when after | tests/probe/v11u747repro/cases/L/l22_nonstatic_nouse | tools/probe/v11u747repro/cases/L/l27_user_sorts_after
+scopedLocalInBodyOrder747v | B | the name decides, not the order of the declarations | tests/probe/v11u747repro/cases/L/l29_user_before_declared_after | tools/probe/v11u747repro/cases/L/l27_user_sorts_after
+scopedLocalInBodyOrder747v | B | a static method with a use and a method with a block local alike | tests/probe/v11u747repro/cases/L/l21_static_use | tests/probe/v11u747repro/cases/L/l24_nonstatic_block_use
+scopedLocalInBodyOrder747v | B | a static method with no other local and one with the use in an assignment alike | tests/probe/v11u747repro/cases/L/l25_static_nouse_noother | tests/probe/v11u747repro/cases/L/l26_static_use_assign
+scopedLocalInBodyOrder747v | A | the owner sorting before the user keeps base's array_var shape, which is not golden's element (as at base) | tools/probe/v11u747repro/cases/L/l08_inbody_unrelated_scoped | tools/probe/v11u747repro/cases/L/l19_inbody_unrelated_static
+retNameCopyKeepsPlaceholder747 | B | a grand-inherited return and a return name read in an if alike | tests/probe/v11u747repro/cases/R/r01_grand_inherited_ret | tests/probe/v11u747repro/cases/R/r02_retname_in_if
+retNameCopyKeepsPlaceholder747 | B | a dynamic array return and an importing module alike | tests/probe/v11u747repro/cases/R/r05_inherited_dyn_retname | tests/probe/v11u747repro/cases/R/r08_importer_retname
+oobRetPlaceholderHomePkg747 | B | two definitions of one typedef and the uvm_cache shape alike | tests/probe/v11u747repro/cases/R/r07_two_defs_same_td | tests/probe/v11u747repro/cases/R/r06_uvm_cache_shape
+externProtoBareTdRet747 | B | a static and a protected extern prototype alike | tests/probe/v11u747repro/cases/R/r03_extern_static_proto | tests/probe/v11u747repro/cases/R/r04_extern_protected_proto
+externProtoBareTdRet747 | B | a return keyed by a class against the inherited queue | tests/probe/v11u747repro/cases/R/r09_assoc_key_cls_ret | tests/probe/v11u747repro/cases/R/r01_grand_inherited_ret

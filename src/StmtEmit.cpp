@@ -3939,6 +3939,80 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         blockMap[&bm] = rv166;
                         continue;
                     }
+                    // § oobLocalClassArrTdIsRefVar747 (r11u747,
+                    // R11U747_OOBLOCALREFVAR_OFF; cases
+                    // tests/probe/r11u747repro/cases/O) — the body of an
+                    // OUT-OF-BODY class method is compiled in the package,
+                    // where the class's typedef is not a data type of the
+                    // scope: a local declared by the BARE name of a class
+                    // typedef whose target is an unpacked array (queue,
+                    // dynamic, associative keyed by a type or a class,
+                    // fixed; ANY base, a keyword one included) is
+                    // compileVariable's last arm, a ref_var named and
+                    // spanned at the declarator, bound to the typedef's own
+                    // array_typespec, which carries no vpiInstance.  The
+                    // in-body twin keeps the array_var (§ 166's base split);
+                    // a scalar typedef is already equal; `Owner::td` (a
+                    // class_var, § 11's arm) and a formal abstain.  Ours
+                    // wrote the array_var / element pair and stamped the
+                    // listing with the package (the UVM `uvm_phase::edges_t`
+                    // head of BuildUVMPkg).
+                    // § scopedClassArrTdLocalIsClassVar747 (r11u747,
+                    // R11U747_SCOPEDLOCALCLSVAR_OFF; cases
+                    // tests/probe/r11u747repro/cases/O) — the same local
+                    // written `Owner::td` over a class typedef of an
+                    // unpacked array that keeps its own listing (a keyword
+                    // base, § clsTdUnpackedNoDimLocalFlat747 takes the
+                    // others), in an out-of-body method or in a class that
+                    // is neither the owner nor derived from it, is
+                    // compileVariable's class-scope arm: a CLASS_VAR named
+                    // and spanned at the declarator, bound to the
+                    // typedef's own array_typespec without vpiInstance
+                    // (UVM `uvm_phase::edges_t edges;` in
+                    // uvm_phase_hopper::sync_phase).
+                    // § scopedLocalInBodyOrder747v (v11u747,
+                    // R11V747_SCOPEDORDER_OFF; pairs tools/probe/v11u747repro
+                    // L l22 / l27) — IN BODY the class_var holds only while
+                    // the owner is not yet compiled when the declaring class
+                    // is (law 10's ORDER: the user class sorts before the
+                    // owner): `ph::q_t loc;` in class `o` is golden's
+                    // class_var, the same in class `q` golden's array_var.
+                    const bool scoped747 =
+                        scopedClassArrTd747(bm, curSubOob9) &&
+                        classScopedTdUnsupName11(bm).empty() &&
+                        lawOn(747, "R11U747_SCOPEDLOCALCLSVAR_OFF") &&
+                        (curSubOob9 || !fixOn(747, "R11V747_SCOPEDORDER_OFF") ||
+                         classTdLocalVarKind10(bm) == TdLocalVarKind10::ClassVar);
+                    if (scoped747 || (curSubOob9 && oobLocalClassArrTd747(bm) &&
+                        lawOn(747, "R11U747_OOBLOCALREFVAR_OFF"))) {
+                        bool savedTf747 = tfContext;
+                        tfContext = true;
+                        UHDM::typespec* ts747 = makeTypespec(bm);
+                        tfContext = savedTf747;
+                        if (ts747) {
+                            UHDM::variables* rv747 =
+                                scoped747 ? (UHDM::variables*)s.MakeClass_var()
+                                          : (UHDM::variables*)s.MakeRef_var();
+                            rv747->VpiName(bm.name);
+                            rv747->VpiFullName(bfull);
+                            rv747->VpiParent(b);
+                            setLoc(rv747, nameSpan(bm.location, bm.name));
+                            auto* rt747 = s.MakeRef_typespec();
+                            rt747->VpiFullName(bfull);
+                            rt747->VpiParent(rv747);
+                            rt747->Actual_typespec(ts747);
+                            rv747->Typespec(rt747);
+                            if (auto80)
+                                rv747->VpiAutomatic(true);
+                            vars->push_back(rv747);
+                            blockMap[&bm] = rv747;
+                            lawTrace(747, scoped747
+                                              ? "§ scopedClassArrTdLocalIsClassVar747"
+                                              : "§ oobLocalClassArrTdIsRefVar747",
+                                     bfull);
+                            continue;
+                        }
+                    }
                     // A QUEUE / DYNAMIC-array block local is a PAIR: the
                     // element var (listed FIRST, parented at the array) and
                     // the array_var itself. ApbSlave's

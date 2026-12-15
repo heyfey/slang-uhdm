@@ -73038,6 +73038,57 @@ void UhdmExporter::drainFuncRet(bool pkgOnly) {
             std::string localFull(r->VpiFullName());
             if (localFull.empty())
                 localFull = pf.fullName + "." + std::string(sub.name);
+            // § retNameCopyKeepsPlaceholder747 (r11u747,
+            // R11U747_RETCOPYUNSUP_OFF; cases tests/probe/r11u747repro/cases/R)
+            // — a reference to the return name in the body binds a COPY of
+            // the return variable (made here), and Surelog's copy is the
+            // function's own Return compiled again: where that Return is
+            // § classScopedTdDeclTsUnsupported11's class_var over the
+            // placeholder (`function d::ok_t d::keys();`), the copy is a
+            // class_var named and spanned like it, over a placeholder of
+            // its own with the same name and span and the home package as
+            // vpiInstance.  Ours resolved the typedef: a logic_var bound to
+            // the class's typedef listing, which it re-parented and stamped
+            // with the package (a stamp golden never writes on a class-homed
+            // type, § classHomedTypeTsNoPkgInstance4: the head of the 21
+            // bundled-UVM rows, `uvm_cache::optional_keys` reached through
+            // `uvm_lru_cache::keys`).  A resolved return abstains.
+            if (pf.tf37 && pf.tf37->UhdmType() == UHDM::uhdmfunction &&
+                lawOn(747, "R11U747_RETCOPYUNSUP_OFF"))
+                if (auto* hr747 = ((UHDM::function*)pf.tf37)->Return();
+                    hr747 && hr747->UhdmType() == UHDM::uhdmclass_var &&
+                    hr747->Typespec() && hr747->Typespec()->Actual_typespec() &&
+                    hr747->Typespec()->Actual_typespec()->UhdmType() ==
+                        UHDM::uhdmunsupported_typespec) {
+                    auto* hu747 = hr747->Typespec()->Actual_typespec();
+                    auto* cv747 = s.MakeClass_var();
+                    cv747->VpiName(sub.name);
+                    cv747->VpiFullName(localFull);
+                    cv747->VpiParent(r);
+                    cv747->VpiFile(hr747->VpiFile());
+                    cv747->VpiLineNo(hr747->VpiLineNo());
+                    cv747->VpiColumnNo(hr747->VpiColumnNo());
+                    cv747->VpiEndLineNo(hr747->VpiEndLineNo());
+                    cv747->VpiEndColumnNo(hr747->VpiEndColumnNo());
+                    auto* rt747 = s.MakeRef_typespec();
+                    rt747->VpiFullName(localFull);
+                    rt747->VpiParent(cv747);
+                    auto* u747 = s.MakeUnsupported_typespec();
+                    u747->VpiName(hu747->VpiName());
+                    u747->VpiFile(hu747->VpiFile());
+                    u747->VpiLineNo(hu747->VpiLineNo());
+                    u747->VpiColumnNo(hu747->VpiColumnNo());
+                    u747->VpiEndLineNo(hu747->VpiEndLineNo());
+                    u747->VpiEndColumnNo(hu747->VpiEndColumnNo());
+                    u747->VpiParent(rt747);
+                    if (pf.tsInst3)
+                        u747->Instance(pf.tsInst3);
+                    rt747->Actual_typespec(u747);
+                    cv747->Typespec(rt747);
+                    r->Actual_group(cv747);
+                    lawTrace(747, "§ retNameCopyKeepsPlaceholder747", localFull);
+                    continue;
+                }
             // § implicitRetSigningIsIntVar70, site 4 of 4 — `drainFuncRet`'s
             // per-reference body local (arm a4 cells 25:12 `selfref_u` and
             // 29:12 `selfref_s`, both golden int_var + vpiSigned:1).  A

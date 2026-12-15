@@ -47986,6 +47986,18 @@ UHDM::packed_array_net* UhdmExporter::emitPackedStructArrayNet(const Symbol& sym
 // factory.  The law, its four questions and the grid11 cell behind each one
 // live in src/EmitHelpers.h; this file only implements them.
 
+// § clsTdUnpackedNoClaim747 — a typedef declared in a CLASS whose declarator
+// writes an unpacked dimension (`typedef b q_t[$];`, `[2]`, `[]`).
+static bool clsTdUnpackedDim747(const TypeAliasType& al) {
+    auto* ps = al.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::ClassType)
+        return false;
+    auto* syn = al.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    return !syn->as<syntax::TypedefDeclarationSyntax>().dimensions.empty();
+}
+
 void UhdmExporter::collectTdClaims11(const Scope& sc, int group,
                                      const std::string& container, int depth) {
     // A class body can nest classes; 8 is far past anything a corpus source
@@ -47995,6 +48007,13 @@ void UhdmExporter::collectTdClaims11(const Scope& sc, int group,
     for (auto& mem : sc.members()) {
         if (mem.kind == SymbolKind::TypeAlias) {
             auto& al = mem.as<TypeAliasType>();
+            // § clsTdUnpackedNoClaim747 — such a typedef never fills its
+            // target's slot either, so it never pushes a later typedef out
+            // (golden c03: `typedef b a_t[$]; typedef b z_t;` resolves
+            // `t::z_t`, against c07 where a handle `a_t` claims first).
+            if (clsTdUnpackedDim747(al) && tdSlot11(al) != (const Symbol*)&al &&
+                lawOn(747, "R11U747_CLSTDUNPACKED_OFF"))
+                continue;
             const Symbol* slot = tdSlot11(al);
             TdClaim11 k{group, container, std::string(al.name)};
             auto it = tdClaims11.find(slot);
@@ -48531,7 +48550,29 @@ std::string UhdmExporter::classScopedTdUnsupName11(const Symbol& declSym) {
         return {};
     // (5) REACH, then (2)+(3) CLAIM.  Reach failing binds the placeholder
     // outright; only a declaration that CAN be repaired is asked whether it IS.
-    if (scopedTdReaches11(*al, segs) && !tdDegrades11(*al))
+    // § clsTdUnpackedNoClaim747 (r11u747, R11U747_CLSTDUNPACKED_OFF; cases
+    // tests/probe/r11u747repro/cases/C) — a CLASS typedef whose target is a
+    // NAMED type and whose declarator writes an UNPACKED dimension (`typedef b
+    // q_t[$]`, UVM's `uvm_resource_types::rsrc_sv_q_t`) is never repaired
+    // under `Owner::td`: Surelog's bindTypedefs_ binds it through the DUMMY
+    // branch, where the unpacked clone becomes its typespec and only the
+    // bare and the package-qualified names enter `specs`, never `Owner::td`
+    // (ElaborationStep.cpp, bindTypedefs_).  So a local that compileVariable
+    // could not resolve on the spot (law 10's ORDER/REACH answer `class_var`:
+    // an owner compiled after the declaring class) keeps the placeholder.
+    // Golden: `t::q_t v[2]` with `typedef b q_t[$]` binds `unsupported_typespec
+    // (t::q_t)` (c04; also `[2]` c08, a specialization c06) where `typedef b
+    // q_t` binds the typedef (c01).  Abstains: an owner sorting before the
+    // declaring class (c14, golden resolves through compileVariable's own
+    // lookup to the target class) and a builtin target (c12 c20, whose
+    // typedef owns its slot, so tdSlot11 answers itself).
+    const bool unpk747 = clsTdUnpackedDim747(*al) &&
+                         tdSlot11(*al) != (const Symbol*)al &&
+                         classTdLocalVarKind10(declSym, al) == TdLocalVarKind10::ClassVar &&
+                         lawOn(747, "R11U747_CLSTDUNPACKED_OFF");
+    if (unpk747)
+        lawTrace(747, "§ clsTdUnpackedNoClaim747", std::string(al->name));
+    if (!unpk747 && scopedTdReaches11(*al, segs) && !tdDegrades11(*al))
         return {};
     // A LIMIT, stated and gated rather than guessed at.  When the typedef's OWN
     // written target is a CLASS-SCOPED name AND that target typedef itself
