@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4875. Cases in the gate: 56538, tied to one law 55277, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4172;
+Laws with a commit on this branch: 4180;
 laws with cases in the gate: 3671.
 
 ## 1. Laws
@@ -21113,7 +21113,7 @@ laws with cases in the gate: 3671.
 - cases in the evidence (tools/probe/): none
 
 ### `lawSCopyCloneKept739v`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: - (verified by v11u739repro)
 - switches: R11U739_OFF R11V739_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -21139,7 +21139,7 @@ laws with cases in the gate: 3671.
 - also mentioned by: r11u194verify r11u223repro r11u245repro v11u187repro v11u223repro v11u257repro v11u608repro
 
 ### `lawSCopyOwnsRange739`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: r11u739repro (verified by v11u739repro)
 - switches: R11U739_COPYRANGE_OFF R11U739_OFF R11U739_PERDECL_OFF R11U739_RETREFCHAIN_OFF R11U739_UNITPARAMTS_OFF
 - source: src/TypeEmit.cpp(3) src/UhdmExporter.cpp(3)
@@ -21147,7 +21147,7 @@ laws with cases in the gate: 3671.
 - cases in the evidence (tools/probe/): r11u739repro/cases/td/foreachloc/dut.sv? r11u739repro/cases/td/genfor/dut.sv? r11u739repro/cases/td/genif/dut.sv? r11u739repro/cases/td/ifcvar/dut.sv? r11u739repro/cases/td/localfn/dut.sv? r11u739repro/cases/td/modfn2/dut.sv? r11u739repro/cases/td/modfnloc3/dut.sv? r11u739repro/cases/td/modnet/dut.sv? r11u739repro/cases/td/modvar1/dut.sv? r11u739repro/cases/td/modvar2/dut.sv? r11u739repro/cases/td/pkgfnfn/dut.sv? r11u739repro/cases/td/portelem/dut.sv? r11u739repro/cases/up/int1cls/dut.sv? r11u739repro/cases/up/struct1/dut.sv? v11u739repro/cases/d8/dut.sv? v11u739repro/cases/fe/oobref/dut.sv? v11u739repro/cases/fe/oobval/dut.sv? v11u739repro/cases/gs/genclass/dut.sv? v11u739repro/cases/gs/genclassu/dut.sv? v11u739repro/cases/gs/genfirst/dut.sv? v11u739repro/cases/gs/genfirstu/dut.sv? v11u739repro/cases/gs/genif/dut.sv? v11u739repro/cases/gs/geninst/dut.sv? v11u739repro/cases/gs/genint/dut.sv? v11u739repro/cases/gs/genintno/dut.sv? v11u739repro/cases/gs/genlast/dut.sv? v11u739repro/cases/gs/nogen/dut.sv? v11u739repro/cases/pd/alias2/dut.sv? v11u739repro/cases/pd/clstd/dut.sv? v11u739repro/cases/pd/nested/dut.sv? v11u739repro/cases/pd/vif/dut.sv? v11u739repro/cases/rc/bmodfn/dut.sv? v11u739repro/cases/rc/modfn/dut.sv? v11u739repro/cases/rc/qmodfn/dut.sv? v11u739repro/cases/rc/qmodfnimp/dut.sv? v11u739repro/cases/ui/byname/dut.sv? v11u739repro/cases/ui/export/dut.sv? v11u739repro/cases/ui/geninst/dut.sv? v11u739repro/cases/ui/modread/dut.sv? v11u739repro/cases/ui/pref/dut.sv? v11u739repro/cases/ui/real/dut.sv? v11u739repro/cases/ui/twocls/dut.sv? v11u739repro/cases/ui/unsized/dut.sv? v11u739repro/cases/ui/vec/dut.sv? v11u739repro/cases/ui/wild/dut.sv? v11u739repro/landing/y01/dut.sv? v11u739repro/landing/y02/dut.sv? v11u739repro/landing/y03/dut.sv? v11u739repro/landing/y04/dut.sv?
 
 ### `lawSCopyPerDecl739`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: r11u739repro (verified by v11u739repro)
 - switches: R11U739_COPYRANGE_OFF R11U739_OFF R11U739_PERDECL_OFF R11U739_RETREFCHAIN_OFF R11U739_UNITPARAMTS_OFF
 - source: src/TypeEmit.cpp(1) src/UhdmExporter.cpp(2)
@@ -21155,14 +21155,14 @@ laws with cases in the gate: 3671.
 - cases in the evidence (tools/probe/): r11u739repro/cases/td/foreachloc/dut.sv? r11u739repro/cases/td/genfor/dut.sv? r11u739repro/cases/td/genif/dut.sv? r11u739repro/cases/td/ifcvar/dut.sv? r11u739repro/cases/td/localfn/dut.sv? r11u739repro/cases/td/modfn2/dut.sv? r11u739repro/cases/td/modfnloc3/dut.sv? r11u739repro/cases/td/modnet/dut.sv? r11u739repro/cases/td/modvar1/dut.sv? r11u739repro/cases/td/modvar2/dut.sv? r11u739repro/cases/td/pkgfnfn/dut.sv? r11u739repro/cases/td/portelem/dut.sv? r11u739repro/cases/up/int1cls/dut.sv? r11u739repro/cases/up/struct1/dut.sv? v11u739repro/cases/d8/dut.sv? v11u739repro/cases/fe/oobref/dut.sv? v11u739repro/cases/fe/oobval/dut.sv? v11u739repro/cases/gs/genclass/dut.sv? v11u739repro/cases/gs/genclassu/dut.sv? v11u739repro/cases/gs/genfirst/dut.sv? v11u739repro/cases/gs/genfirstu/dut.sv? v11u739repro/cases/gs/genif/dut.sv? v11u739repro/cases/gs/geninst/dut.sv? v11u739repro/cases/gs/genint/dut.sv? v11u739repro/cases/gs/genintno/dut.sv? v11u739repro/cases/gs/genlast/dut.sv? v11u739repro/cases/gs/nogen/dut.sv? v11u739repro/cases/pd/alias2/dut.sv? v11u739repro/cases/pd/clstd/dut.sv? v11u739repro/cases/pd/nested/dut.sv? v11u739repro/cases/pd/vif/dut.sv? v11u739repro/cases/rc/bmodfn/dut.sv? v11u739repro/cases/rc/modfn/dut.sv? v11u739repro/cases/rc/qmodfn/dut.sv? v11u739repro/cases/rc/qmodfnimp/dut.sv? v11u739repro/cases/ui/byname/dut.sv? v11u739repro/cases/ui/export/dut.sv? v11u739repro/cases/ui/geninst/dut.sv? v11u739repro/cases/ui/modread/dut.sv? v11u739repro/cases/ui/pref/dut.sv? v11u739repro/cases/ui/real/dut.sv? v11u739repro/cases/ui/twocls/dut.sv? v11u739repro/cases/ui/unsized/dut.sv? v11u739repro/cases/ui/vec/dut.sv? v11u739repro/cases/ui/wild/dut.sv? v11u739repro/landing/y01/dut.sv? v11u739repro/landing/y02/dut.sv? v11u739repro/landing/y03/dut.sv? v11u739repro/landing/y04/dut.sv?
 
 ### `lawSCopyPropParent739v`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: - (verified by v11u739repro)
 - source: src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): v11u739repro/cases/pd/nestedloc
 - cases in the evidence (tools/probe/): v11u739repro/cases/d8/dut.sv? v11u739repro/cases/fe/oobref/dut.sv? v11u739repro/cases/fe/oobval/dut.sv? v11u739repro/cases/gs/genclass/dut.sv? v11u739repro/cases/gs/genclassu/dut.sv? v11u739repro/cases/gs/genfirst/dut.sv? v11u739repro/cases/gs/genfirstu/dut.sv? v11u739repro/cases/gs/genif/dut.sv? v11u739repro/cases/gs/geninst/dut.sv? v11u739repro/cases/gs/genint/dut.sv? v11u739repro/cases/gs/genintno/dut.sv? v11u739repro/cases/gs/genlast/dut.sv? v11u739repro/cases/gs/nogen/dut.sv? v11u739repro/cases/pd/alias2/dut.sv? v11u739repro/cases/pd/clstd/dut.sv? v11u739repro/cases/pd/nested/dut.sv? v11u739repro/cases/pd/vif/dut.sv? v11u739repro/cases/rc/bmodfn/dut.sv? v11u739repro/cases/rc/modfn/dut.sv? v11u739repro/cases/rc/qmodfn/dut.sv? v11u739repro/cases/rc/qmodfnimp/dut.sv? v11u739repro/cases/ui/byname/dut.sv? v11u739repro/cases/ui/export/dut.sv? v11u739repro/cases/ui/geninst/dut.sv? v11u739repro/cases/ui/modread/dut.sv? v11u739repro/cases/ui/pref/dut.sv? v11u739repro/cases/ui/real/dut.sv? v11u739repro/cases/ui/twocls/dut.sv? v11u739repro/cases/ui/unsized/dut.sv? v11u739repro/cases/ui/vec/dut.sv? v11u739repro/cases/ui/wild/dut.sv? v11u739repro/landing/y01/dut.sv? v11u739repro/landing/y02/dut.sv? v11u739repro/landing/y03/dut.sv? v11u739repro/landing/y04/dut.sv?
 
 ### `lawSCopyRespannedKept739v`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: - (verified by v11u739repro)
 - source: src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): none
@@ -32971,7 +32971,7 @@ laws with cases in the gate: 3671.
 - also mentioned by: r10uvm194repro r10uvm59repro r10uvm69repro
 
 ### `retNameQualCopy739v`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: - (verified by v11u739repro)
 - source: src/UhdmExporter.cpp(2)
 - cases in the gate (tests/probe/): v11u739repro/cases/rc/bifcfn
@@ -32996,7 +32996,7 @@ laws with cases in the gate: 3671.
 - also mentioned by: r10buvm19repro r10buvm20repro r10buvm21repro r10buvm24repro r10buvm31repro r10uvm172repro r10vbuvm20repro r10vbuvm24repro r10vbuvm31repro r10vbuvm32repro
 
 ### `retNameRefChain739`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: r11u739repro (verified by v11u739repro)
 - switches: R11U739_COPYRANGE_OFF R11U739_OFF R11U739_PERDECL_OFF R11U739_RETREFCHAIN_OFF R11U739_UNITPARAMTS_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -39544,7 +39544,7 @@ laws with cases in the gate: 3671.
 - cases in the evidence (tools/probe/): r11u243repro/decode/ur_u05_unitonly/dut.sv v11u243repro/cases/B/b04_kinds/dut.sv v11u243repro/cases/B/b06_synth/dut.sv v11u243repro/cases/B/b07_noclass/dut.sv v11u243repro/cases/B/b08_twopkgs/dut.sv v11u243repro/cases/U/u11/dut.sv
 
 ### `unitImpParamTsOwnCopy739`
-- commits: none on this branch
+- commits: 604fc7eb8
 - pass: r11u739repro (verified by v11u739repro)
 - switches: R11U739_COPYRANGE_OFF R11U739_OFF R11U739_PERDECL_OFF R11U739_RETREFCHAIN_OFF R11U739_UNITPARAMTS_OFF
 - source: src/ModuleEmit.cpp(2) src/UhdmExporter.cpp(2)
