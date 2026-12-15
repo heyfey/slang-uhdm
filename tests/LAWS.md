@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4933. Cases in the gate: 57536, tied to one law 56275, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4232;
+Laws with a commit on this branch: 4236;
 laws with cases in the gate: 3718.
 
 ## 1. Laws
@@ -19029,7 +19029,7 @@ laws with cases in the gate: 3718.
 - also mentioned by: r10uvm222repro
 
 ### `ifaceScopedTdModHome749`
-- commits: none on this branch
+- commits: 451a59e74
 - pass: r11u749repro (verified by v11u749repro)
 - switches: R11U749_IFACETDMOD_OFF R11U749_OFF R11U749_PUREFORMALTD_OFF R11V749_MODHOME_OFF R11V749_TIMECOPY_OFF
 - source: src/TaskFuncEmit.cpp(5) src/UhdmExporter.cpp(2)
@@ -19105,7 +19105,7 @@ laws with cases in the gate: 3718.
 - cases in the evidence (tools/probe/): v11u685repro/cases/VC/ac_port_struct_1/dut.sv? v11u685repro/cases/VC/ac_port_struct_2/dut.sv? v11u685repro/cases/VC/ac_port_struct_3/dut.sv? v11u685repro/cases/VC/ca_local_2dim_2/dut.sv? v11u685repro/cases/VC/ca_local_bit_2/dut.sv? v11u685repro/cases/VC/ca_local_byte_2/dut.sv? v11u685repro/cases/VC/ca_local_int_3/dut.sv? v11u685repro/cases/VC/ca_local_struct_1/dut.sv? v11u685repro/cases/VC/ca_local_union_1/dut.sv? v11u685repro/cases/VC/ca_local_union_3/dut.sv? v11u685repro/cases/VC/ca_local_vec_1/dut.sv? v11u685repro/cases/VC/ca_local_vec_2/dut.sv? v11u685repro/cases/VC/ca_local_vec_3/dut.sv? v11u685repro/cases/VC/ca_port_enum_1/dut.sv? v11u685repro/cases/VC/ca_port_vec_1/dut.sv? v11u685repro/cases/VC/fn_port_struct_1/dut.sv? v11u685repro/cases/VC/fn_port_struct_2/dut.sv? v11u685repro/cases/VC/fn_port_struct_3/dut.sv? v11u685repro/cases/VC/gen_port_struct_1/dut.sv? v11u685repro/cases/VC/gen_port_struct_2/dut.sv? v11u685repro/cases/VC/gen_port_struct_3/dut.sv? v11u685repro/cases/VC/genfor3_port_struct_1/dut.sv? v11u685repro/cases/VC/genfor3_port_struct_2/dut.sv? v11u685repro/cases/VC/genfor3_port_struct_3/dut.sv? v11u685repro/cases/VN/vn08_iface_array_actual/dut.sv? v11u685repro/cases/VN/vn12_modport_hdr/dut.sv? v11u685repro/cases/VT/vt02_var_unpacked/dut.sv? v11u685repro/cases/VT/vt10_typedef_range_expr/dut.sv? v11u685repro/cases/VT/vt11_left_bare_param/dut.sv? v11u685repro/cases/VT/vt12_localparam_bound/dut.sv? v11u685repro/cases/VT/vt13_paren_param_right/dut.sv? v11u685repro/landing/q02/dut.sv?
 
 ### `ifaceTdReaderFirst749v`
-- commits: none on this branch
+- commits: 451a59e74
 - pass: - (verified by v11u749repro)
 - switches: R11U749_OFF R11V749_MODHOME_OFF R11V749_TIMECOPY_OFF
 - source: src/TaskFuncEmit.cpp(4) src/UhdmExporter.cpp(3)
@@ -31976,7 +31976,7 @@ laws with cases in the gate: 3718.
 - cases in the evidence (tools/probe/): none
 
 ### `pureProtoFormalTdCopy749`
-- commits: none on this branch
+- commits: 451a59e74
 - pass: r11u749repro (verified by v11u749repro)
 - switches: R11U749_OFF R11U749_PUREFORMALTD_OFF R11V749_MODHOME_OFF R11V749_TIMECOPY_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -31993,7 +31993,7 @@ laws with cases in the gate: 3718.
 - cases in the evidence (tools/probe/): r11u301repro/cases/PA/a07_ret_nodims_ctl/dut.sv r11u301repro/cases/PA/a12_named_ctl/dut.sv r11u301repro/cases/PA/a14_signed/dut.sv v11u301repro/cases/VG/vg04_ret_nodims_ctl/dut.sv
 
 ### `pureProtoTimeCopy749v`
-- commits: none on this branch
+- commits: 451a59e74
 - pass: - (verified by v11u749repro)
 - switches: R11U749_OFF R11V749_MODHOME_OFF R11V749_TIMECOPY_OFF
 - source: src/TaskFuncEmit.cpp(1)
