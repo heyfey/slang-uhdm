@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4957. Cases in the gate: 57792, tied to one law 56531, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4249;
+Laws with a commit on this branch: 4260;
 laws with cases in the gate: 3736.
 
 ## 1. Laws
@@ -2241,7 +2241,7 @@ laws with cases in the gate: 3736.
 - also mentioned by: r10uvm158repro r10uvm183repro r10uvm195repro r10uvm198repro r10uvm202repro
 
 ### `builtinClassOutsideClassIsUnsup751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: src/ModuleEmit.cpp(2) src/TaskFuncEmit.cpp(5)
@@ -2258,7 +2258,7 @@ laws with cases in the gate: 3736.
 - also mentioned by: r10uvm115repro r10uvm142repro
 
 ### `builtinClsGenScopeResolves751v`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: - (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_BUILTINGEN_OFF R11V751_CLSTDHOMESCOPE_OFF R11V751_DRILLDECLTS_OFF R11V751_MACRONESTKEY_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -7691,7 +7691,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): none
 
 ### `clsTdImpVarHomeScopeTyped751v`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: - (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_BUILTINGEN_OFF R11V751_CLSTDHOMESCOPE_OFF R11V751_DRILLDECLTS_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -7699,7 +7699,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): v11u751repro/cases/B/gen_formal_int/dut.sv? v11u751repro/cases/B/gen_ret_int/dut.sv? v11u751repro/cases/B/mc_oob_ret_process/dut.sv? v11u751repro/cases/B/pf_formal_int/dut.sv? v11u751repro/cases/B/pf_formal_queue_process/dut.sv? v11u751repro/cases/B/pf_formal_ref_sem/dut.sv? v11u751repro/cases/B/pf_local_int/dut.sv? v11u751repro/cases/B/pf_local_process/dut.sv? v11u751repro/cases/B/pf_ret_int/dut.sv? v11u751repro/cases/B/pf_ret_name_ref_int/dut.sv? v11u751repro/cases/B/pf_ret_std_process/dut.sv? v11u751repro/cases/B/pf_ret_td_process/dut.sv? v11u751repro/cases/B/pf_ret_userclass_named_process/dut.sv? v11u751repro/cases/F/a_bare/dut.sv? v11u751repro/cases/F/a_eassoc_cls/dut.sv? v11u751repro/cases/F/a_emethod/dut.sv? v11u751repro/cases/F/a_enone/dut.sv? v11u751repro/cases/F/a_gen/dut.sv? v11u751repro/cases/F/a_inbody/dut.sv? v11u751repro/cases/F/a_unitwild/dut.sv? v11u751repro/cases/F/f_scalar/dut.sv? v11u751repro/cases/F/fn_assoc/dut.sv? v11u751repro/cases/F/fn_dyn/dut.sv? v11u751repro/cases/F/fn_fix/dut.sv? v11u751repro/cases/F/fn_scalar/dut.sv? v11u751repro/cases/F/n_eassoc_cls/dut.sv? v11u751repro/cases/F/n_eassoc_int/dut.sv? v11u751repro/cases/F/n_eassoc_str/dut.sv? v11u751repro/cases/F/n_edyn_cls/dut.sv? v11u751repro/cases/F/n_efix_int/dut.sv? v11u751repro/cases/F/n_einherit/dut.sv? v11u751repro/cases/F/n_eint/dut.sv? v11u751repro/cases/F/n_elocal_str/dut.sv? v11u751repro/cases/F/n_emethod/dut.sv? v11u751repro/cases/F/n_enone/dut.sv? v11u751repro/cases/F/n_eq_int/dut.sv? v11u751repro/cases/F/n_estatic_str/dut.sv? v11u751repro/cases/F/n_estring/dut.sv? v11u751repro/cases/F/n_gen/dut.sv? v11u751repro/cases/F/n_inbody/dut.sv? v11u751repro/cases/F/n_modcls/dut.sv? v11u751repro/cases/F/n_task/dut.sv? v11u751repro/cases/F/n_twodim/dut.sv? v11u751repro/cases/F/n_unitcls/dut.sv? v11u751repro/cases/F/n_unitnamed/dut.sv? v11u751repro/cases/F/n_unitwild/dut.sv? v11u751repro/cases/F/o_eassoc_cls/dut.sv? v11u751repro/cases/F/s_passoc_cls/dut.sv? v11u751repro/cases/F/s_unitwild/dut.sv? v11u751repro/cases/F/sn_passoc_cls/dut.sv? v11u751repro/cases/F/sn_passoc_str/dut.sv? v11u751repro/cases/F/sn_pdyn_int/dut.sv? v11u751repro/cases/F/sn_pfix_int/dut.sv? v11u751repro/cases/F/sn_pq_cls/dut.sv? v11u751repro/cases/F/sn_pstring/dut.sv? v11u751repro/cases/F/sn_unitnamed/dut.sv? v11u751repro/cases/F/sn_unitwild/dut.sv? v11u751repro/cases/G/afd_formal/dut.sv? v11u751repro/cases/G/afd_ib_formal/dut.sv? v11u751repro/cases/G/afd_ib_ret/dut.sv? v11u751repro/cases/G/afd_iface/dut.sv? v11u751repro/cases/G/afd_inherit/dut.sv? v11u751repro/cases/G/afd_int_spec/dut.sv? v11u751repro/cases/G/afd_local/dut.sv? v11u751repro/cases/G/afd_pkgtd_after/dut.sv? v11u751repro/cases/G/afd_pkgtd_before/dut.sv? v11u751repro/cases/G/afd_pkgtd_otherpkg/dut.sv? v11u751repro/cases/G/afd_pkgtd_otherspec/dut.sv? v11u751repro/cases/G/afd_pkgtd_used/dut.sv? v11u751repro/cases/G/afd_plain/dut.sv? v11u751repro/cases/G/afd_ret/dut.sv? v11u751repro/cases/G/afd_self/dut.sv? v11u751repro/cases/G/afd_task/dut.sv? v11u751repro/cases/G/zfd_formal/dut.sv? v11u751repro/cases/G/zfd_ib_formal/dut.sv? v11u751repro/cases/G/zfd_ib_ret/dut.sv? v11u751repro/cases/G/zfd_iface/dut.sv? v11u751repro/cases/G/zfd_inherit/dut.sv? v11u751repro/cases/G/zfd_int_spec/dut.sv? v11u751repro/cases/G/zfd_local/dut.sv? v11u751repro/cases/G/zfd_pkgtd_after/dut.sv? v11u751repro/cases/G/zfd_pkgtd_before/dut.sv? v11u751repro/cases/G/zfd_pkgtd_otherpkg/dut.sv? v11u751repro/cases/G/zfd_pkgtd_otherspec/dut.sv? v11u751repro/cases/G/zfd_pkgtd_used/dut.sv? v11u751repro/cases/G/zfd_plain/dut.sv? v11u751repro/cases/G/zfd_ret/dut.sv? v11u751repro/cases/G/zfd_self/dut.sv? v11u751repro/cases/G/zfd_task/dut.sv? v11u751repro/cases/G3/afd_formal/dut.sv? v11u751repro/cases/G3/afd_ib_formal/dut.sv? v11u751repro/cases/G3/afd_ib_ret/dut.sv? v11u751repro/cases/G3/afd_iface/dut.sv? v11u751repro/cases/G3/afd_inherit/dut.sv? v11u751repro/cases/G3/afd_int_spec/dut.sv? v11u751repro/cases/G3/afd_local/dut.sv? v11u751repro/cases/G3/afd_modcls/dut.sv? v11u751repro/cases/G3/afd_oth_aoth/dut.sv? v11u751repro/cases/G3/afd_oth_zoth/dut.sv? v11u751repro/cases/G3/afd_pkgtd_after/dut.sv? v11u751repro/cases/G3/afd_pkgtd_before/dut.sv? v11u751repro/cases/G3/afd_pkgtd_otherpkg/dut.sv? v11u751repro/cases/G3/afd_pkgtd_otherspec/dut.sv? v11u751repro/cases/G3/afd_pkgtd_used/dut.sv? v11u751repro/cases/G3/afd_plain/dut.sv? v11u751repro/cases/G3/afd_ret/dut.sv? v11u751repro/cases/G3/afd_self/dut.sv? v11u751repro/cases/G3/afd_task/dut.sv? v11u751repro/cases/G3/zfd_ib_formal/dut.sv? v11u751repro/cases/G3/zfd_ib_ret/dut.sv? v11u751repro/cases/G3/zfd_iface/dut.sv? v11u751repro/cases/G3/zfd_inherit/dut.sv? v11u751repro/cases/G3/zfd_local/dut.sv? v11u751repro/cases/G3/zfd_modcls/dut.sv? v11u751repro/cases/G3/zfd_oth_zoth/dut.sv? v11u751repro/cases/G3/zfd_pkgtd_after/dut.sv? v11u751repro/cases/G3/zfd_pkgtd_before/dut.sv? v11u751repro/cases/G3/zfd_pkgtd_otherpkg/dut.sv? v11u751repro/cases/G3/zfd_pkgtd_otherspec/dut.sv? v11u751repro/cases/G3/zfd_pkgtd_used/dut.sv? v11u751repro/cases/G3/zfd_plain/dut.sv? v11u751repro/cases/G3/zfd_ret/dut.sv? v11u751repro/cases/G3/zfd_self/dut.sv? v11u751repro/cases/M/actual_plain/dut.sv? v11u751repro/cases/M/incl_plain/dut.sv? v11u751repro/cases/M/modvar/dut.sv? v11u751repro/cases/M/modvar_plain/dut.sv? v11u751repro/cases/M/nested/dut.sv? v11u751repro/cases/M/nested_inbody/dut.sv? v11u751repro/cases/M/nested_inbody_plain/dut.sv? v11u751repro/cases/M/nested_plain/dut.sv? v11u751repro/cases/M/one_mod/dut.sv? v11u751repro/cases/M/one_mod_plain/dut.sv? v11u751repro/cases/M/one_plain/dut.sv? v11u751repro/cases/M/one_unit/dut.sv? v11u751repro/cases/M/one_unit_plain/dut.sv? v11u751repro/cases/M/pkgclass/dut.sv? v11u751repro/cases/M/pkgclass_plain/dut.sv? v11u751repro/cases/M/pkgfunc/dut.sv? v11u751repro/cases/M/pkgfunc_plain/dut.sv? v11u751repro/cases/M/two_plain/dut.sv? v11u751repro/cases/M/twoctor_plain/dut.sv? v11u751repro/cases/Q/cls_declafter/dut.sv? v11u751repro/cases/Q/cls_impafter/dut.sv? v11u751repro/cases/Q/cls_modclass/dut.sv? v11u751repro/cases/Q/cls_named/dut.sv? v11u751repro/cases/Q/cls_named2/dut.sv? v11u751repro/cases/Q/cls_other_holder/dut.sv? v11u751repro/cases/Q/cls_read/dut.sv? v11u751repro/cases/Q/cls_two/dut.sv? v11u751repro/cases/Q/cls_unread/dut.sv? v11u751repro/cases/Q/ctl_pkgtd_cls/dut.sv? v11u751repro/cases/Q/ctl_plain_cls/dut.sv? v11u751repro/cases/Q/enum_read/dut.sv? v11u751repro/cases/Q/enum_two/dut.sv? v11u751repro/cases/Q/enum_unread/dut.sv? v11u751repro/cases/Q/home_unit/dut.sv? v11u751repro/cases/Q/home_unit_ctl/dut.sv? v11u751repro/cases/Q/home_unit_zholder/dut.sv? v11u751repro/cases/Q/int_read/dut.sv? v11u751repro/cases/Q/int_two/dut.sv? v11u751repro/cases/Q/int_unread/dut.sv? v11u751repro/cases/Q/spec_read/dut.sv? v11u751repro/cases/Q/spec_unread/dut.sv? v11u751repro/cases/Q/str_read/dut.sv? v11u751repro/cases/Q/str_unread/dut.sv? v11u751repro/cases/Q/struct_read/dut.sv? v11u751repro/cases/Q/struct_unread/dut.sv? v11u751repro/cases/Q/tparam_scoped/dut.sv? v11u751repro/cases/Q/vec_read/dut.sv? v11u751repro/cases/Q/vec_unread/dut.sv? v11u751repro/cases/S/f_inbody_bare/dut.sv? v11u751repro/cases/S/f_mod_bare/dut.sv? v11u751repro/cases/S/f_oob_bare/dut.sv? v11u751repro/cases/S/f_oob_logic4/dut.sv? v11u751repro/cases/S/f_other/dut.sv? v11u751repro/cases/S/f_other_bare/dut.sv? v11u751repro/cases/S/f_second_bare/dut.sv? v11u751repro/cases/S/f_spec/dut.sv? v11u751repro/cases/S/f_task_bare/dut.sv? v11u751repro/cases/S/f_td/dut.sv? v11u751repro/cases/S/f_unit_bare/dut.sv? v11u751repro/cases/S/f_valparam/dut.sv? v11u751repro/cases/S/r_inbody_bare/dut.sv? v11u751repro/cases/T/dflt_cls_this/dut.sv? v11u751repro/cases/T/inbody_lit/dut.sv? v11u751repro/cases/T/local_recv_noarg/dut.sv? v11u751repro/cases/T/mod_noarg/dut.sv? v11u751repro/cases/T/mod_this/dut.sv? v11u751repro/cases/T/noarg/dut.sv? v11u751repro/cases/T/oob_cast/dut.sv? v11u751repro/cases/T/oob_id/dut.sv? v11u751repro/cases/T/oob_lit/dut.sv? v11u751repro/cases/T/oob_named/dut.sv? v11u751repro/cases/T/oob_nested/dut.sv? v11u751repro/cases/T/oob_null/dut.sv? v11u751repro/cases/T/oob_paren/dut.sv? v11u751repro/cases/T/oob_thismember/dut.sv? v11u751repro/cases/T/spec_this/dut.sv? v11u751repro/cases/T/static_this/dut.sv? v11u751repro/cases/T/task_lit/dut.sv? v11u751repro/landing/z01/dut.sv? v11u751repro/landing/z02/dut.sv? v11u751repro/landing/z03/dut.sv?
 
 ### `clsTdImpVarIsBareLogic751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -7733,7 +7733,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): v11u446repro/cases/VQ/vq01/dut.sv v11u446repro/cases/VQ/vq02/dut.sv v11u446repro/cases/VQ/vq03/dut.sv v11u446repro/cases/VQ/vq05/dut.sv v11u446repro/cases/VQ/vq06/dut.sv
 
 ### `clsTdRefFormalRetNoStamp751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U1_OFF R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11U760_OFF R11V751_DRILLDECLTS_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -10631,7 +10631,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): r11u246repro/cases/DT/d18_k6/dut.sv r11u246repro/cases/DT/d25_m1/design.sv r11u246repro/cases/DT/d25_m1/pkg.sv r11u246repro/cases/DT/d25_m1/testbench.sv r11u246repro/cases/DT/d26_m2/design.sv r11u246repro/cases/DT/d26_m2/pkg.sv r11u246repro/cases/DT/d26_m2/pkg2.sv r11u246repro/cases/DT/d26_m2/testbench.sv r11u246repro/cases/DT/d27_m3/design.sv r11u246repro/cases/DT/d27_m3/pkg.sv r11u246repro/cases/DT/d27_m3/pkg2.sv r11u246repro/cases/DT/d27_m3/testbench.sv r11u246repro/cases/DT/d29_m5/design.sv r11u246repro/cases/DT/d29_m5/pkg.sv r11u246repro/cases/DT/d29_m5/testbench.sv r11u246repro/cases/DT/d30_m6/design.sv r11u246repro/cases/DT/d30_m6/pkg.sv r11u246repro/cases/DT/d30_m6/testbench.sv r11u246repro/cases/DT/d31_m7/design.sv r11u246repro/cases/DT/d31_m7/pkg.sv r11u246repro/cases/DT/d31_m7/testbench.sv v11u246repro/cases/DT/v02_childonly/dut.sv v11u246repro/cases/DT/v09_classmeth/dut.sv v11u246repro/cases/X/v01_ctx_pkg/dut.sv
 
 ### `drillDeclTsLate751v`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: - (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF R11V751_MACRONESTKEY_OFF
 - source: src/StmtEmit.cpp(1) src/UhdmExporter.cpp(2)
@@ -10674,7 +10674,7 @@ laws with cases in the gate: 3736.
 - also mentioned by: r11u594repro v11u594repro
 
 ### `droppedCallThisArg751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: src/StmtEmit.cpp(3)
@@ -22491,7 +22491,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): r11u738repro/cases/H/h01/dut.sv? r11u738repro/cases/H/h02/dut.sv? r11u738repro/cases/H/h03/dut.sv? r11u738repro/cases/H/h04/dut.sv? r11u738repro/cases/H/h05/dut.sv? r11u738repro/cases/H/h06/dut.sv? r11u738repro/cases/H/h07/dut.sv? r11u738repro/cases/H/h08/dut.sv? r11u738repro/cases/H/h09/dut.sv? r11u738repro/cases/H/h10/dut.sv r11u738repro/cases/H/h11/dut.sv? r11u738repro/cases/H/h12/dut.sv? r11u738repro/cases/H/h13/dut.sv r11u738repro/cases/H/h14/dut.sv r11u738repro/cases/H/h15/dut.sv r11u738repro/cases/H/h16/dut.sv? v11u738repro/cases/C/castact/dut.sv? v11u738repro/cases/C/lvl2/dut.sv? v11u738repro/cases/C/lvl2loc/dut.sv? v11u738repro/cases/C/real4/dut.sv? v11u738repro/cases/C/real4ok/dut.sv? v11u738repro/cases/C/str/dut.sv? v11u738repro/cases/C/u31neg/dut.sv? v11u738repro/cases/C/w64b63/dut.sv? v11u738repro/cases/C/wcast/dut.sv? v11u738repro/cases/C/wshr72/dut.sv? v11u738repro/cases/D/a_ifc/dut.sv? v11u738repro/cases/D/a_ifc2/dut.sv? v11u738repro/cases/D/b_ifcgen/dut.sv? v11u738repro/cases/D/b_ifcgen_assign/dut.sv? v11u738repro/cases/D/b_ifcgen_u/dut.sv? v11u738repro/cases/D/b_ifctop/dut.sv? v11u738repro/cases/D/c_gate/dut.sv? v11u738repro/cases/D/t_based/dut.sv? v11u738repro/cases/D/t_byte/dut.sv? v11u738repro/cases/D/t_enum/dut.sv? v11u738repro/cases/D/t_integer/dut.sv? v11u738repro/cases/D/t_shortint/dut.sv? v11u738repro/cases/D/t_sized/dut.sv? v11u738repro/cases/D/t_untyped/dut.sv? v11u738repro/cases/D/u_psel/dut.sv? v11u738repro/cases/D/u_rep/dut.sv? v11u738repro/cases/D/u_whole/dut.sv? v11u738repro/cases/E/e_other2/dut.sv? v11u738repro/cases/E/e_otherl/dut.sv? v11u738repro/cases/F/f3f/dut.sv? v11u738repro/cases/F/f3f/pk.sv? v11u738repro/cases/G/g_bare/dut.sv? v11u738repro/cases/G/g_range/dut.sv? v11u738repro/cases/W/addwrap/dut.sv? v11u738repro/cases/W/mulwrap/dut.sv? v11u738repro/cases/W/powwrap/dut.sv? v11u738repro/cases/W/rednand/dut.sv? v11u738repro/cases/W/redorw/dut.sv? v11u738repro/cases/W/shlwrap/dut.sv? v11u738repro/cases/W/wcast0/dut.sv? v11u738repro/cases/X/x01_comparison_operators/dut.sv? v11u738repro/cases/X/x02_formal_types_and_readers/dut.sv? v11u738repro/landing/x01/dut.sv? v11u738repro/landing/x02/dut.sv? v11u738repro/landing/x03/dut.sv? v11u738repro/landing/x04/dut.sv?
 
 ### `macroDeclSortsAtExpansion751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: not in the source
@@ -22553,7 +22553,7 @@ laws with cases in the gate: 3736.
 - cases in the evidence (tools/probe/): none
 
 ### `macroNestKeyByExpansionChain751v`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: - (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_BUILTINGEN_OFF R11V751_DRILLDECLTS_OFF R11V751_MACRONESTKEY_OFF
 - source: not in the source
@@ -34084,7 +34084,7 @@ laws with cases in the gate: 3736.
 - also mentioned by: r10buvm9repro r10uvm139repro r10uvm142repro r10uvm158repro r10uvm170repro r10uvm183repro r10v170repro r11u747repro
 
 ### `scopedTypeParamIsUnsup751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: src/TaskFuncEmit.cpp(5)
@@ -34402,7 +34402,7 @@ laws with cases in the gate: 3736.
 - also mentioned by: r11u268repro r11u272repro r11u284repro r11u286repro
 
 ### `shadowFormalClsElemMemberDrill751`
-- commits: none on this branch
+- commits: 786e5e281
 - pass: r11u751repro (verified by v11u751repro)
 - switches: R11U751_BUILTINCLSUNSUP_OFF R11U751_CLSKEYREFSTAMP_OFF R11U751_CLSTDIMPVAR_OFF R11U751_DROPTHISARG_OFF R11U751_MACROEXPKEY_OFF R11U751_OFF R11U751_SCOPEDTPUNSUP_OFF R11U751_SHADOWDRILL_OFF R11V751_DRILLDECLTS_OFF
 - source: src/StmtEmit.cpp(4) src/UhdmExporter.cpp(1)
