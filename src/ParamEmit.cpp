@@ -47963,7 +47963,24 @@ void UhdmExporter::drainPaNameCopySrc38() {
     // HOME variable led it into the home body (probe r10v180repro/
     // v180_a_share: seven `quarry_pk::ledge_ty` aliases lost their
     // qualification).
+    // § recvArgBaseOverLoopVar744 (r11u744, R11U744_RECVARGLOOP_OFF; cases
+    // tests/probe/r11u744repro/cases/R) -- a for-header loop variable written
+    // as a DIRECT argument of a class-receiver call in an import clone
+    // (`r = rq.get(i);`, two-element hier_path, receiver bound) takes the
+    // receiver's actual as every other direct argument there does
+    // (hierCallArgTakesBase39), not the home loop variable: golden binds
+    // `r::c::f::rq.get::i` to `class_var q::c::f::rq` in a loop (R/r05), in
+    // a condition (r12) and for both arguments of a two-argument call (r10),
+    // as for a plain local (r06, equal before); the same variable one level
+    // down in an operation (`rq.get(i + 1)`, r08) and outside a call (r11)
+    // keeps the home variable.  Pass 238's drain ran after pass 39's and overwrote
+    // the argument (1800.2 uvm_reg_mem_hdl_paths_seq `hdl_paths.get(i)` in
+    // the importer's copies of SeqDriver and MiniAmiq).
     for (auto& c238 : cloneForIncRefs238()) {
+        if (recvArgTookBase744().count(c238.ref)) {
+            lawTrace(744, "§ recvArgBaseOverLoopVar744", std::string(c238.sym->name));
+            continue;
+        }
         auto& hm238 = c238.classClone ? homeForVarFirst238() : homeForVar238();
         if (auto h238 = hm238.find(c238.sym);
             h238 != hm238.end() && h238->second) {
@@ -47977,6 +47994,7 @@ void UhdmExporter::drainPaNameCopySrc38() {
                   std::string(c238.sym->name));
     }
     cloneForIncRefs238().clear();
+    recvArgTookBase744().clear();
     // § caCallArgParamFormalTs232 — at this drain's end.
     struct Fin232 {
         ~Fin232() {

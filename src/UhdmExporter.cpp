@@ -28412,9 +28412,30 @@ UHDM::design* UhdmExporter::exportDesign() {
         // § cloneLhsIdxPartSelBind450 and § cloneVarSelBind450 admit an
         // indexed_part_select and a var_select to the three lambdas below
         // only while their own sweep runs (ips450).
+        // § cloneLocalPartSelBind744 (r11u744, R11U744_CLONEPSEL_OFF; cases
+        // tests/probe/r11u744repro/cases/P) -- a part-select and an indexed
+        // part-select of a local or a formal in an import clone of a package
+        // subroutine bind as a bit-select there does, wherever they are
+        // written: golden binds `crc1[7:0]` in the importer's copy of
+        // `q::h` read on a right side (P/p11), in a concatenation (p01), in
+        // a condition (p14), on a left side (p09), in a task (p16), with two
+        // importers (p15), over a logic, int or signed local (p22 p25 p26),
+        // an automatic subroutine (p23), an out-of-body class method (p18),
+        // `crc1[0 +: 8]` and `crc1[k +: 8]` (p08 p21, p19 in a class method)
+        // and `a[7:0]` over a formal (p07, the clone's io_decl as for a
+        // bit-select, p20); the home package's own listing (p12, no
+        // importer) and a module's import (p10, no clone) stay as they are.
+        // Ours left every one bare (1800.2 uvm_oneway_hash `crc1[7:0]` in
+        // SeqDriver's and MiniAmiq's importer copies; the open probe rows
+        // r11u450repro IX ix01 ix09, which pass 450 read as bare when uhdm-cmp
+        // was the only reader).  The local then moves to the home's
+        // variable with the bit-select (cloneStmtHomeVarRef17).
+        const bool psel744 = lawOn(744, "R11U744_CLONEPSEL_OFF");
         bool ips450 = false;
         auto actOf37 = [](const UHDM::any* e37) -> const UHDM::any* {
             switch (e37->UhdmType()) {
+                case UHDM::uhdmpart_select:
+                    return ((const UHDM::part_select*)e37)->Actual_group();
                 case UHDM::uhdmindexed_part_select:
                     return ((const UHDM::indexed_part_select*)e37)->Actual_group();
                 case UHDM::uhdmvar_select:
@@ -28431,6 +28452,9 @@ UHDM::design* UhdmExporter::exportDesign() {
         };
         auto setAct37 = [](UHDM::any* e37, UHDM::any* a37) {
             switch (e37->UhdmType()) {
+                case UHDM::uhdmpart_select:
+                    ((UHDM::part_select*)e37)->Actual_group(a37);
+                    break;
                 case UHDM::uhdmindexed_part_select:
                     ((UHDM::indexed_part_select*)e37)->Actual_group(a37);
                     break;
@@ -28450,10 +28474,12 @@ UHDM::design* UhdmExporter::exportDesign() {
                     break;
             }
         };
-        auto bindable37 = [&ips450](const UHDM::any* e37) {
+        auto bindable37 = [&ips450, psel744](const UHDM::any* e37) {
             auto t37 = e37->UhdmType();
             return t37 == UHDM::uhdmref_obj || t37 == UHDM::uhdmref_var ||
                    t37 == UHDM::uhdmbit_select ||
+                   (psel744 && (t37 == UHDM::uhdmpart_select ||
+                                t37 == UHDM::uhdmindexed_part_select)) ||
                    (ips450 && (t37 == UHDM::uhdmindexed_part_select ||
                                t37 == UHDM::uhdmvar_select));
         };
@@ -29178,6 +29204,10 @@ UHDM::design* UhdmExporter::exportDesign() {
                     t39 != UHDM::uhdmbit_select)
                     continue;
                 setAct39(a39, bact39);
+                // § recvArgBaseOverLoopVar744 (the record; the law's text
+                // is at its reader, ParamEmit.cpp drainPaNameCopySrc38)
+                if (lawOn(744, "R11U744_RECVARGLOOP_OFF"))
+                    recvArgTookBase744().insert(a39);
             }
         }
     }

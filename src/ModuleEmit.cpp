@@ -22163,6 +22163,42 @@ void UhdmExporter::bindHoistedClassPropRefs(const InstanceBodySymbol& body,
                     const UHDM::instance*>
         owner418;
     const bool first418 = lawOn(418, "R11U418_HOISTFIRSTMOD_OFF");
+    // § fileImportTypeNoHoistNet744 — the file-scope imports of the module's
+    // own source file (the top-level file, includes and macros resolved, as
+    // Surelog's FileContent holds them) whose package declares `name` as a
+    // type.  See the site below.
+    auto fileScopeImportsType744 = [&](const InstanceBodySymbol& b744,
+                                       const std::string& name) {
+        auto topBuf = [&](SourceLocation l) {
+            l = sm->getFullyOriginalLoc(l);
+            BufferID bf = l.buffer();
+            for (SourceLocation inc = sm->getIncludedFrom(bf); inc.valid();
+                 inc = sm->getIncludedFrom(bf))
+                bf = sm->getFullyOriginalLoc(inc).buffer();
+            return bf;
+        };
+        auto& def744 = b744.getDefinition();
+        auto* unit744 = def744.getParentScope();
+        if (!unit744 || unit744->asSymbol().kind != SymbolKind::CompilationUnit)
+            return false;
+        const BufferID modBuf = topBuf(def744.location);
+        for (auto& mem : unit744->members()) {
+            const PackageSymbol* pk = nullptr;
+            if (mem.kind == SymbolKind::WildcardImport)
+                pk = mem.as<WildcardImportSymbol>().getPackage();
+            else if (mem.kind == SymbolKind::ExplicitImport) {
+                auto& ei = mem.as<ExplicitImportSymbol>();
+                if (ei.importName != name)
+                    continue;
+                pk = ei.package();
+            }
+            if (!pk || topBuf(mem.location) != modBuf)
+                continue;
+            if (auto* f = pk->find(name); f && f->isType())
+                return true;
+        }
+        return false;
+    };
     for (auto& cpr : classPropRefs) {
         if (!cpr.homePkg || !pkgs9.count(cpr.homePkg))
             continue;
@@ -22211,6 +22247,31 @@ void UhdmExporter::bindHoistedClassPropRefs(const InstanceBodySymbol& body,
                 if (pshadow9->kind == SymbolKind::Parameter ||
                     pshadow9->kind == SymbolKind::Specparam)
                     continue;
+            // § fileImportTypeNoHoistNet744 (r11u744,
+            // R11U744_FILEIMPTYPE_OFF; grid tests/probe/r11u744repro/cases/H,
+            // the wildcard cells under tools/probe/r11u744repro/cases/H)
+            // -- before the mint, `UhdmWriter::lateBinding` asks the module's
+            // own FILE for a data type of that name
+            // (`fC->getDataType(name) != nullptr` -> continue, UhdmWriter.cpp
+            // just above the MakeLogic_net arm), and a file-scope import
+            // puts the imported package's types into that file's map.  So a
+            // hoisted name that is a type of a package the module's file
+            // imports at file scope mints no wire and its reference stays
+            // unbound (golden H/h21 `import p::t;` ahead of `module top`, no
+            // net, against H/h22 with the import inside the module, the
+            // net; the wildcard H/h11 `import p::*;` and h14 with both
+            // imports, no net, residues of the method a wildcard file import
+            // lists twice; SimpleUVM's top, whose file
+            // imports uvm_pkg, holds no `uvm_phase` wire for uvm_phase's
+            // `bit predecessors[uvm_phase]`, while SeqDriver, whose file-level
+            // import is inside a package, holds it).  Explicit and wildcard
+            // file-scope imports both count (h21, h11); an import of a
+            // package without the name does not (h18).
+            if (lawOn(744, "R11U744_FILEIMPTYPE_OFF") &&
+                fileScopeImportsType744(body, cpr.name)) {
+                lawTrace(744, "§ fileImportTypeNoHoistNet744", prefix + " " + cpr.name);
+                continue;
+            }
             auto* inet9 = s.MakeLogic_net();
             inet9->VpiName(cpr.name);
             inet9->VpiFullName(prefix + "." + cpr.name);

@@ -43907,13 +43907,41 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                  std::string(nv.symbol.name));
                     }
                 }
+                // § classMethodConcatOperandBare744 (r11u744,
+                // R11U744_CONCATBARE_OFF; grid tests/probe/r11u744repro/cases/K)
+                // -- an in-body class method binds nothing late (its references
+                // are on the class's late-binding list, which UhdmWriter never
+                // processes), so a reference binds only where the EAGER
+                // bindVariable walk (CompileStmt.cpp:3550) reaches the method.
+                // A plain concatenation compiles its operands with the operation
+                // as pexpr BEFORE it sets the operation's VpiParent
+                // (CompileExpression.cpp:4177-4196), so the walk stops at the
+                // parentless operation and every reference under `{a, b}` stays
+                // bare in every eager window of the method: an if / else-if /
+                // case / while condition, a case item, an assert condition and a
+                // user call's argument (pairs K/k01 against K/k02, k03/k04,
+                // k05/k06, k07/k08, k09/k10, k11/k12, k35, k17/k18, k19/k20,
+                // k40/k41).  A replication `{2{a}}` parents first and binds
+                // (k13, k14); an out-of-body method, a package function and a
+                // module function bind late and are untouched (k50, k51, k52:
+                // the window counters are raised only where a window lifts the
+                // in-body silence).  The syntax predicate is
+                // unitCondConcatOperandBare542v's (the same Surelog arm).
+                const bool concatOperandNoBind744 =
+                    (methodWindowDepth161v > 0 || condMethodWindowDepth164 > 0 ||
+                     argWin594v) &&
+                    unitCondUnderConcat542v() &&
+                    lawOn(744, "R11U744_CONCATBARE_OFF");
+                if (concatOperandNoBind744)
+                    lawTrace(744, "§ classMethodConcatOperandBare744",
+                             std::string(nv.symbol.name));
                 if (((((classMethodNoBind && classArgBindDepth12 == 0) ||
                        ctrlBodyNoBind28) &&
                       !evCtrlOperandBind108) ||
                      (unitSubNoBind9 && !unitCondWindow542 && !unitCallArgWin673) ||
                      recvCallArgNoBind52 || collArgNamedBlkNoBind15 ||
                      ctorSubLocalNoBind144 || namedBlkLocalNoBind144v ||
-                     castOperandNoBind161v ||
+                     castOperandNoBind161v || concatOperandNoBind744 ||
                      newArrayArgNoBind16) &&
                     !superNewFormal28 && !incDecOperandBind21) {
                     // Class-method body outside an if/case condition, or a

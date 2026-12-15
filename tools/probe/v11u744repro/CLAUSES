@@ -1,0 +1,37 @@
+# pass 744, verifier: the clauses the held-out grid adds (one line per clause: law, B boundary or A abstention, clause, cases).
+# The implementer's lines stand in tools/probe/r11u744repro/CLAUSES.
+recvArgBaseOverLoopVar744 | B | the loop variable binds the receiver only where the receiver is a local of the method; a property receiver keeps the home loop variable in golden | tests/probe/v11u744repro/cases/R/ra00_loop | tests/probe/v11u744repro/cases/R/ra06_prop_recv
+recvArgBaseOverLoopVar744 | B | a direct argument binds the receiver; the same variable under a cast keeps the home loop variable | tests/probe/v11u744repro/cases/R/ra00_loop | tests/probe/v11u744repro/cases/R/ra17_cast
+recvArgBaseOverLoopVar744 | B | a call whose value is read binds the receiver; the same call discarded by a void cast keeps the home loop variable | tests/probe/v11u744repro/cases/R/ra00_loop | tests/probe/v11u744repro/cases/R/ra31_void_stmt
+recvArgBaseOverLoopVar744 | B | a task body binds the receiver for a call read in an expression; a statement task call keeps the home loop variable | tests/probe/v11u744repro/cases/R/ra10b_task_get | tests/probe/v11u744repro/cases/R/ra10_task
+recvArgBaseOverLoopVar744 | B | a wildcard import makes the copy; an explicit import of the class makes none | tests/probe/v11u744repro/cases/R/ra00_loop | tests/probe/v11u744repro/cases/R/ra30_explicit_import
+recvArgBaseOverLoopVar744 | B | a package importer makes the copy; a module importer makes none | tests/probe/v11u744repro/cases/R/ra00_loop | tests/probe/v11u744repro/cases/R/ra12_mod_importer
+cloneLocalPartSelBind744 | A | a part-select of a struct member binds the typespec member in golden, another cause; the law leaves it bare as the base does | tools/probe/v11u744repro/cases/P/pa02_member_psel
+cloneLocalPartSelBind744 | A | the copy of an explicit import of the function binds its own locals, outside the home remap of pass 17, another cause | tools/probe/v11u744repro/cases/P/pa07_explicit_imp
+cloneLocalPartSelBind744 | A | a left-side part-select of the return variable differs in the home listing, another cause; the copy binds as golden does before and after | tools/probe/v11u744repro/cases/P/pa01_ret_psel
+classMethodConcatOperandBare744 | B | a while condition is an eager window | tests/probe/v11u744repro/cases/K/ka03_while_cond_c | tests/probe/v11u744repro/cases/K/ka03_while_cond_p
+classMethodConcatOperandBare744 | B | a repeat count is an eager window | tests/probe/v11u744repro/cases/K/ka15_repeat_c | tests/probe/v11u744repro/cases/K/ka15_repeat_p
+classMethodConcatOperandBare744 | B | a do-while condition is an eager window | tests/probe/v11u744repro/cases/K/ka16_dowhile_c | tests/probe/v11u744repro/cases/K/ka16_dowhile_p
+classMethodConcatOperandBare744 | B | a conditional arm inside a condition | tests/probe/v11u744repro/cases/K/ka11_cond_arms_c | tests/probe/v11u744repro/cases/K/ka11_cond_arms_p
+classMethodConcatOperandBare744 | B | an inside operand in a condition | tests/probe/v11u744repro/cases/K/ka12_inside_c | tests/probe/v11u744repro/cases/K/ka12_inside_p
+classMethodConcatOperandBare744 | B | a cast system call argument in a condition | tests/probe/v11u744repro/cases/K/ka14_cast_c | tests/probe/v11u744repro/cases/K/ka14_cast_p
+classMethodConcatOperandBare744 | B | a local operand | tests/probe/v11u744repro/cases/K/kb01_local_c | tests/probe/v11u744repro/cases/K/kb01_local_p
+classMethodConcatOperandBare744 | B | a package parameter operand | tests/probe/v11u744repro/cases/K/kb06_pkgparam_c | tests/probe/v11u744repro/cases/K/kb06_pkgparam_p
+classMethodConcatOperandBare744 | B | a reference inside a package function call operand | tests/probe/v11u744repro/cases/K/kb07_pkgfn_c | tests/probe/v11u744repro/cases/K/kb07_pkgfn_p
+classMethodConcatOperandBare744 | B | a select operand | tests/probe/v11u744repro/cases/K/kb09_select_c | tests/probe/v11u744repro/cases/K/kb09_select_p
+classMethodConcatOperandBare744 | B | a class declared in a module | tests/probe/v11u744repro/cases/K/kc02_module_c | tests/probe/v11u744repro/cases/K/kc02_module_p
+classMethodConcatOperandBare744 | B | a parameterized class | tests/probe/v11u744repro/cases/K/kc03_paramcls_c | tests/probe/v11u744repro/cases/K/kc03_paramcls_p
+classMethodConcatOperandBare744 | B | a class an importing package extends | tests/probe/v11u744repro/cases/K/kc04_importer_c | tests/probe/v11u744repro/cases/K/kc04_importer_p
+classMethodConcatOperandBare744 | B | a class used by a module instantiated in a three-iteration generate | tests/probe/v11u744repro/cases/K/kc05_module_inst_c | tests/probe/v11u744repro/cases/K/kc05_module_inst_p
+classMethodConcatOperandBare744 | A | a compilation-unit class in the elaborated mode differs in a full name before and after, another cause | tools/probe/v11u744repro/cases/K/kc01_unit_c | tools/probe/v11u744repro/cases/K/kc01_unit_p
+fileImportTypeNoHoistNet744 | B | a file-scope explicit import of the name withholds the net; one of another name of the same package does not | tests/probe/v11u744repro/cases/H/hb01_exp_d | tests/probe/v11u744repro/cases/H/hb02_exp_othername
+fileImportTypeNoHoistNet744 | B | an import inside a package of the same file does not withhold the net | tests/probe/v11u744repro/cases/H/hb01_exp_d | tests/probe/v11u744repro/cases/H/hb14_pkg_imports
+fileImportTypeNoHoistNet744 | B | an import after the module withholds the net as one ahead of it does | tests/probe/v11u744repro/cases/H/hb03_exp_after | tests/probe/v11u744repro/cases/H/hb00_none
+fileImportTypeNoHoistNet744 | B | an import between two modules of the file | tests/probe/v11u744repro/cases/H/hb16_exp_between | tests/probe/v11u744repro/cases/H/hb16b_noimp_between
+fileImportTypeNoHoistNet744 | B | two modules importing the package in the file | tests/probe/v11u744repro/cases/H/hb13_two_modules | tests/probe/v11u744repro/cases/H/hb13b_two_modules_noimp
+fileImportTypeNoHoistNet744 | B | the importing module instantiated in a three-iteration generate | tests/probe/v11u744repro/cases/H/hb17_gen_fileimp | tests/probe/v11u744repro/cases/H/hb17b_gen_noimp
+fileImportTypeNoHoistNet744 | B | a typedef of another package withholds the net; a variable of that package does not | tests/probe/v11u744repro/cases/H/hb07_q_typedef | tools/probe/v11u744repro/cases/H/hb06_q_var
+fileImportTypeNoHoistNet744 | B | the import in the module's own file withholds the net; the same import in another file of the compilation does not | tools/probe/v11u744repro/cases/HF/hf03_imp_top_file | tools/probe/v11u744repro/cases/HF/hf01_imp_other_file
+fileImportTypeNoHoistNet744 | B | an import in a file the module's file includes counts as the module's file | tools/probe/v11u744repro/cases/HF/hf04_include | tools/probe/v11u744repro/cases/HF/hf05_noimp
+fileImportTypeNoHoistNet744 | A | a file-imported parameter of the name: golden binds the package method's reference to that parameter and mints no net, another cause (Surelog resolves a package body through the file scope) | tools/probe/v11u744repro/cases/H/hb05_q_param | tools/probe/v11u744repro/cases/H/hb15_q_wild_param
+fileImportTypeNoHoistNet744 | A | a file-scope typedef of the name: golden types the package method's index by it and mints no net, another cause (the same Surelog resolution) | tools/probe/v11u744repro/cases/H/hb11_file_typedef

@@ -21717,9 +21717,18 @@ void UhdmExporter::cloneStmtHomeVarRef17() {
             // left-side indexed part-select that law binds to the body's own
             // local moves to the home's variable with the other kinds.
             case UHDM::uhdmindexed_part_select:
-                if (!lawOn(450, "R11U450_IDXPSBIND_OFF"))
+                if (!lawOn(450, "R11U450_IDXPSBIND_OFF") &&
+                    !lawOn(744, "R11U744_CLONEPSEL_OFF"))
                     continue;
                 act = ((UHDM::indexed_part_select*)o)->Actual_group();
+                break;
+            // § cloneLocalPartSelBind744 (R11U744_CLONEPSEL_OFF): the clone
+            // part-select that law binds to the body's own local moves to
+            // the home's variable with the bit-select.
+            case UHDM::uhdmpart_select:
+                if (!lawOn(744, "R11U744_CLONEPSEL_OFF"))
+                    continue;
+                act = ((UHDM::part_select*)o)->Actual_group();
                 break;
             // § cloneVarSelBind450 (R11U450_VARSELBIND_OFF): likewise.
             case UHDM::uhdmvar_select:
@@ -21801,6 +21810,12 @@ void UhdmExporter::cloneStmtHomeVarRef17() {
                          std::string(o->VpiName()) + "@" +
                              std::to_string(o->VpiLineNo()) + ":" +
                              std::to_string(o->VpiColumnNo()));
+                break;
+            case UHDM::uhdmpart_select:
+                ((UHDM::part_select*)o)->Actual_group(tgt476);
+                lawTrace(744, "§ cloneLocalPartSelBind744",
+                         std::string(o->VpiName()) + "@" +
+                             std::to_string(o->VpiLineNo()));
                 break;
             case UHDM::uhdmindexed_part_select:
                 ((UHDM::indexed_part_select*)o)->Actual_group(tgt476);

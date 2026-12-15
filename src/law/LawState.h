@@ -3463,4 +3463,14 @@ inline std::map<const UHDM::any*, std::string>& patElemTpRefName743() {
     return m;
 }
 
+// ---- pass 744 ----
+// § recvArgBaseOverLoopVar744 (r11u744, R11U744_RECVARGLOOP_OFF): the direct
+// arguments of a class-receiver call that hierCallArgTakesBase39 bound to
+// the receiver's own actual (UhdmExporter.cpp exportDesign writes, the
+// cloneForIncBindsHomeVar238 drain in ParamEmit.cpp reads and skips).
+inline std::set<const UHDM::any*>& recvArgTookBase744() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
