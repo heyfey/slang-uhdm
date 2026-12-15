@@ -20425,10 +20425,94 @@ void UhdmExporter::classInheritsContainerImports23() {
                         }
                     tsm23.emplace(k23, t23);
                 }
+            // § clsTdImpVarIsBareLogic751 — the class's copy of an imported
+            // package variable whose declared type is a CLASS-SCOPE typedef
+            // (a package variable, or an out-of-body constructor local the
+            // package lists) is a logic_var with no typespec: the class's
+            // importPackage re-elaborates the declaration in the class, where
+            // the class-scope typedef does not resolve.  Golden pairs
+            // tools/probe/r11u751repro/cases/Q: q01 (`rt::qt` of a class, of
+            // an int, of a specialization; a package variable and a
+            // constructor local), q02 (a $unit class), q03 (a class that
+            // derives from none), q04 (the own class's typedef written bare,
+            // an inherited one, `c::qt`), q05 (a constructor local in a
+            // module class): golden logic_var, ours the typed copy; the
+            // controls keep the copy (q01 a package typedef, a plain class,
+            // int; q06 a package typedef of a specialization).  An unpacked array of such a typedef
+            // abstains (q04 l_scoped_arr: golden keeps the array_var and
+            // re-kinds its element).  The head of 31 sv-tests UVM rows
+            // (`uvm_resource_types::rsrc_q_t rq`, uvm_component::new).
+            // Switch R11U751_CLSTDIMPVAR_OFF.
+            std::set<std::string, std::less<>> clsTd751;
+            std::map<std::string, const Scope*, std::less<>> clsTdHome751v;
+            if (lawOn(751, "R11U751_CLSTDIMPVAR_OFF")) {
+                auto add751 = [&](const Symbol& v) {
+                    if (v.kind != SymbolKind::Variable)
+                        return;
+                    auto* dt751 = v.getDeclaredType();
+                    if (!dt751)
+                        return;
+                    const Type& t751 = dt751->getType();
+                    if (t751.kind != SymbolKind::TypeAlias)
+                        return;
+                    if (auto* ps751 = t751.getParentScope();
+                        ps751 && ps751->asSymbol().kind == SymbolKind::ClassType) {
+                        // § clsTdImpVarHomeScopeTyped751v (verifier of pass
+                        // 751, R11V751_CLSTDHOMESCOPE_OFF; cases
+                        // tools/probe/v11u751repro/cases/Q home_unit against
+                        // home_unit_zholder) — the typedef's class resolves in
+                        // a class of the SAME container (package, $unit or
+                        // module) as the class declaring the typedef: there
+                        // golden keeps the typed copy (home_unit: p::c, p::k,
+                        // p::rt class_var, $unit s logic_var; zholder, the
+                        // typedef's class in package z: p::c logic_var, z's
+                        // classes class_var).
+                        if (lawOn(751, "R11V751_CLSTDHOMESCOPE_OFF")) {
+                            const Scope* h751v = ps751;
+                            while (h751v &&
+                                   h751v->asSymbol().kind == SymbolKind::ClassType)
+                                h751v = h751v->asSymbol().getParentScope();
+                            if (h751v)
+                                clsTdHome751v[std::string(v.name)] = h751v;
+                        }
+                        clsTd751.insert(std::string(v.name));
+                    }
+                };
+                for (auto& m751 : p23->members())
+                    add751(m751);
+                std::vector<const Symbol*> h751;
+                collectOobCtorLocalsIn(*p23, h751);
+                for (auto* x751 : h751)
+                    if (x751)
+                        add751(*x751);
+            }
             if (auto* v23 = pv23->Variables())
                 for (auto* x23 : *v23)
-                    if (x23 && (!only23 || x23->VpiName() == on23))
+                    if (x23 && (!only23 || x23->VpiName() == on23)) {
+                        auto h751v = clsTdHome751v.find(x23->VpiName());
+                        if (x23->UhdmType() != UHDM::uhdmarray_var &&
+                            clsTd751.count(x23->VpiName()) &&
+                            !(h751v != clsTdHome751v.end() && h751v->second == cont)) {
+                            auto* lv751 = s.MakeLogic_var();
+                            const std::string nm751(x23->VpiName());
+                            lv751->VpiName(nm751);
+                            lv751->VpiFullName(std::string(cd->VpiFullName()) + "::" + nm751);
+                            lv751->VpiParent(cd);
+                            lv751->VpiFile(x23->VpiFile());
+                            lv751->VpiLineNo(x23->VpiLineNo());
+                            lv751->VpiColumnNo(x23->VpiColumnNo());
+                            lv751->VpiEndLineNo(x23->VpiLineNo());
+                            lv751->VpiEndColumnNo(x23->VpiColumnNo() +
+                                                  (uint32_t)nm751.size());
+                            lv751->VpiAutomatic(x23->VpiAutomatic());
+                            lv751->VpiVisibility(x23->VpiVisibility());
+                            lawTrace(751, "§ clsTdImpVarIsBareLogic751",
+                                     std::string(cd->VpiFullName()) + " " + nm751);
+                            vars23->push_back(lv751);
+                            continue;
+                        }
                         vars23->push_back(importVarCopy5(s, x23, cd, pv23->VpiName()));
+                    }
             // The PARAMETER arm walks `def->getParameterMap()`, a
             // std::map<name, Parameter*> — so an imported parameter batch is
             // NAME-SORTED, unlike the param_assign arm right below it, which
@@ -73566,6 +73650,46 @@ void UhdmExporter::drainFuncRet(bool pkgOnly) {
                     cv747->Typespec(rt747);
                     r->Actual_group(cv747);
                     lawTrace(747, "§ retNameCopyKeepsPlaceholder747", localFull);
+                    continue;
+                }
+            // § builtinClassOutsideClassIsUnsup751 — the copy a reference to
+            // the return name binds is the Return compiled again: a ref_var
+            // spanned like it, over a placeholder of its own (named and
+            // spanned like the Return's, parented by its ref_typespec, the
+            // home package as vpiInstance).  UVM
+            // `clear = m_target_process;` in uvm_process_guard_base::clear.
+            if (pf.tf37 && pf.tf37->UhdmType() == UHDM::uhdmfunction)
+                if (auto* hr751 = ((UHDM::function*)pf.tf37)->Return();
+                    hr751 && builtinRet751().count(hr751) && hr751->Typespec() &&
+                    hr751->Typespec()->Actual_typespec() &&
+                    lawOn(751, "R11U751_BUILTINCLSUNSUP_OFF")) {
+                    auto* hu751 = hr751->Typespec()->Actual_typespec();
+                    auto* cv751 = s.MakeRef_var();
+                    cv751->VpiName(sub.name);
+                    cv751->VpiFullName(localFull);
+                    cv751->VpiParent(r);
+                    cv751->VpiFile(hr751->VpiFile());
+                    cv751->VpiLineNo(hr751->VpiLineNo());
+                    cv751->VpiColumnNo(hr751->VpiColumnNo());
+                    cv751->VpiEndLineNo(hr751->VpiEndLineNo());
+                    cv751->VpiEndColumnNo(hr751->VpiEndColumnNo());
+                    auto* rt751 = s.MakeRef_typespec();
+                    rt751->VpiFullName(localFull);
+                    rt751->VpiParent(cv751);
+                    auto* u751 = s.MakeUnsupported_typespec();
+                    u751->VpiName(hu751->VpiName());
+                    u751->VpiFile(hu751->VpiFile());
+                    u751->VpiLineNo(hu751->VpiLineNo());
+                    u751->VpiColumnNo(hu751->VpiColumnNo());
+                    u751->VpiEndLineNo(hu751->VpiEndLineNo());
+                    u751->VpiEndColumnNo(hu751->VpiEndColumnNo());
+                    u751->VpiParent(rt751);
+                    if (pf.tsInst3)
+                        u751->Instance(pf.tsInst3);
+                    rt751->Actual_typespec(u751);
+                    cv751->Typespec(rt751);
+                    r->Actual_group(cv751);
+                    lawTrace(751, "§ builtinClassOutsideClassIsUnsup751", "copy " + localFull);
                     continue;
                 }
             // § implicitRetSigningIsIntVar70, site 4 of 4 — `drainFuncRet`'s

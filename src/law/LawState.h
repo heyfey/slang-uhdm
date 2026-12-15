@@ -3535,4 +3535,29 @@ inline std::vector<std::pair<UHDM::any*, const void*>>& genCondElemInsts745() {
     return v;
 }
 
+// ---- pass 751 ----
+// § builtinClassOutsideClassIsUnsup751 (R11U751_BUILTINCLSUNSUP_OFF): the
+// Return variables the law made a ref_var over the placeholder.
+// TaskFuncEmit.cpp writes, ModuleEmit.cpp's return-name copy reads.
+inline std::unordered_set<const UHDM::any*>& builtinRet751() {
+    static std::unordered_set<const UHDM::any*> v;
+    return v;
+}
+// § clsTdRefFormalRetNoStamp751 (R11U751_CLSKEYREFSTAMP_OFF): per class
+// (the generic class of a specialization), whether a package-level typedef
+// names it.  TaskFuncEmit.cpp clsKeyRefNoStamp751 fills and reads it.
+inline std::unordered_map<const void*, bool>& pkgTdNamesClass751() {
+    static std::unordered_map<const void*, bool> v;
+    return v;
+}
+// § drillDeclTsLate751v (verifier of pass 751, R11V751_DRILLDECLTS_OFF): the
+// loop variables § shadowFormalClsElemMemberDrill751 typed by a property, with
+// that property's symbol (a slang::ast::Symbol); StmtEmit.cpp fills it,
+// UhdmExporter.cpp exportDesign binds each to the property's declaration
+// typespec once every class is listed.
+inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& drillDeclTs751v() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

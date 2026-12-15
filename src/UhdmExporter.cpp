@@ -25371,6 +25371,51 @@ UHDM::design* UhdmExporter::exportDesign() {
             lawTrace(617, "§ foreachLoopVarDeclVecTs617", "unbound " + f617.name);
     }
     foreachPortLv617().clear();
+    // § drillDeclTsLate751v (verifier of pass 751, R11V751_DRILLDECLTS_OFF;
+    // cases tools/probe/v11u751repro/cases/F a_eassoc_cls, a_eassoc_str,
+    // a_estring, a_eint against o_* (the element class renamed to sort before
+    // the reader)) — a loop variable § shadowFormalClsElemMemberDrill751 typed
+    // by a property whose class was listed after the method body carries a
+    // fresh unlocated typespec; golden binds the declaration's object: the
+    // index typespec of an associative property, the typespec of a scalar
+    // one (an unnamed one only, as § foreachClassPropStringTsShared238).
+    // Queue, dynamic and fixed properties keep golden's fresh array_typespec.
+    for (auto& [rt751v, sym751v] : drillDeclTs751v()) {
+        auto* cur751v = rt751v->Actual_typespec();
+        if (!cur751v || cur751v->VpiLineNo() != 0)
+            continue;
+        const auto& ps751v = *(const slang::ast::Symbol*)sym751v;
+        auto* dt751v = ps751v.getDeclaredType();
+        if (!dt751v)
+            continue;
+        const auto& ct751v = dt751v->getType().getCanonicalType();
+        UHDM::typespec* d751v = nullptr;
+        if (ct751v.kind == slang::ast::SymbolKind::AssociativeArrayType) {
+            if (auto it = arrayVarArrayTs.find(&ps751v);
+                it != arrayVarArrayTs.end() && it->second &&
+                it->second->UhdmType() == UHDM::uhdmarray_typespec)
+                if (auto* ix = ((UHDM::array_typespec*)it->second)->Index_typespec())
+                    d751v = ix->Actual_typespec();
+        } else if (!ct751v.isUnpackedArray() && ps751v.getParentScope() &&
+                   ps751v.getParentScope()->asSymbol().kind ==
+                       slang::ast::SymbolKind::ClassType) {
+            if (auto* cd = classDefnFor(
+                    ps751v.getParentScope()->asSymbol().as<slang::ast::ClassType>());
+                cd && cd->Variables())
+                for (auto* v : *cd->Variables())
+                    if (v && v->VpiName() == ps751v.name && v->Typespec()) {
+                        if (auto* a = v->Typespec()->Actual_typespec();
+                            a && a->VpiName().empty())
+                            d751v = a;
+                        break;
+                    }
+        }
+        if (d751v && d751v != cur751v && d751v->UhdmType() == cur751v->UhdmType()) {
+            rt751v->Actual_typespec(d751v);
+            lawTrace(751, "§ drillDeclTsLate751v", std::string(ps751v.name));
+        }
+    }
+    drillDeclTs751v().clear();
     // A shadowing foreach loop variable mirrors the declaration's typespec.
     for (auto& [dst9, src9] : pendingLoopVarTs9)
         if (!dst9->Actual_typespec() && src9->Actual_typespec())

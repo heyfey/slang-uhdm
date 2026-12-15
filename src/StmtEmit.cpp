@@ -5728,6 +5728,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // The BARE spelling needs no rule — slang's own name resolution
             // already binds it to the shadowing declaration.
             bool shadowFormal22 = false;
+            bool drill751 = false;  // § shadowFormalClsElemMemberDrill751 fired
             if (arrThis21 && arrSym && currentSubSym)
                 if (auto* sh22 = currentSubSym->find(arrSym->name))
                     if (sh22 != arrSym &&
@@ -5735,6 +5736,40 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                          sh22->kind == SymbolKind::Variable)) {
                         arrSym = sh22;
                         shadowFormal22 = true;
+                        // § shadowFormalClsElemMemberDrill751 — the formal's
+                        // route is decodeHierPath's: on reaching a CLASS
+                        // element typespec it looks the same name up inside
+                        // that class, and a property of that name wins
+                        // (§ formalClsElemMemberDrill449 measured it for the
+                        // wildcard-import clone; this is the home view).
+                        // Golden pairs cases/F (tests/probe and tools/probe
+                        // r11u751repro): f01 (element class is the own
+                        // class, uvm_reg_block::get_blocks: int_var by the
+                        // property's index, ours class_var by the formal's
+                        // element), f07 (a string index), f05 (another class
+                        // with that property); f06 (an element class without
+                        // it, t33d's shape) keeps the formal.
+                        // Switch R11U751_SHADOWDRILL_OFF.
+                        if (sh22->kind == SymbolKind::FormalArgument &&
+                            lawOn(751, "R11U751_SHADOWDRILL_OFF")) {
+                            const auto& ft751 = sh22->as<FormalArgumentSymbol>()
+                                                    .getType()
+                                                    .getCanonicalType();
+                            const Type* et751 = ft751.isUnpackedArray()
+                                                    ? ft751.getArrayElementType()
+                                                    : nullptr;
+                            if (et751 && et751->getCanonicalType().isClass())
+                                if (auto* m751 = et751->getCanonicalType()
+                                                     .as<ClassType>()
+                                                     .find(sh22->name);
+                                    m751 && m751->kind == SymbolKind::ClassProperty) {
+                                    lawTrace(751, "§ shadowFormalClsElemMemberDrill751",
+                                             std::string(sh22->name));
+                                    arrSym = m751;
+                                    shadowFormal22 = false;
+                                    drill751 = true;
+                                }
+                        }
                     }
             // A foreach over a MEMBER of a local (`foreach (path.slices[j])`)
             // lists the whole dotted reference as a hier_path, not a ref_var
@@ -6126,6 +6161,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(403, "dottedPropRootUnitImport403",
                                  std::string(arrSym->name));
                 }
+                // § shadowFormalClsElemMemberDrill751 — the drill starts at
+                // the FORMAL, which resolves in any pass, so a $unit import
+                // of the home package does not withhold it (cases/F f08,
+                // f09: golden binds the property's index typespec with the
+                // import; f11, the unshadowed `this.` spelling, keeps the
+                // int_var fallback).
+                if (drill751)
+                    classPropRes21 = true;
             }
             // § foreachLocalArrayVar20 — is the iterated array a SUBROUTINE
             // LOCAL declaration?  Surelog's loop variable is
@@ -8840,6 +8883,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 lrt->VpiFullName(joinRef(prefix, lvn));
                 lrt->VpiParent(lv);
                 lrt->Actual_typespec(lts);
+                // § drillDeclTsLate751v (verifier of pass 751,
+                // R11V751_DRILLDECLTS_OFF) — the drilled property may belong to
+                // a class listed AFTER this body (class names sort `b` before
+                // `e`), so the declaration's typespec is not there yet and the
+                // arms above minted a fresh unlocated one; golden binds the
+                // declaration's own object (the index typespec of an
+                // associative property, the property's typespec of a scalar
+                // one).  Bound in exportDesign's drain.
+                if (drill751 && lts && arrSym &&
+                    lawOn(751, "R11V751_DRILLDECLTS_OFF"))
+                    drillDeclTs751v().push_back({lrt, (const void*)arrSym});
                 if (deferTs238 && !lts) {
                     pendingLoopVarTs9.push_back({lrt, deferTs238});
                     deferredStrTs238().push_back(lrt);
@@ -12946,6 +13000,10 @@ static bool droppedCallArgsOk14(
                 return false;
             if (ae->kind == syntax::SyntaxKind::IdentifierName)
                 continue;
+            // § droppedCallThisArg751 — a `this` actual (arm below).
+            if (ae->kind == syntax::SyntaxKind::ThisHandle &&
+                lawOn(751, "R11U751_DROPTHISARG_OFF"))
+                continue;
             if (ae->kind != syntax::SyntaxKind::ScopedName)
                 return false;
             auto& asn = ae->as<syntax::ScopedNameSyntax>();
@@ -13024,6 +13082,24 @@ UHDM::any* UhdmExporter::emitDroppedArg14(const syntax::ExpressionSyntax& ae,
             if (auto* sym = currentSubSym->find(an))
                 if (auto it = netMap.find(sym); it != netMap.end())
                     ar->Actual_group(it->second);
+        return ar;
+    }
+    // § droppedCallThisArg751 (r11u751, R11U751_DROPTHISARG_OFF; cases
+    // tests/probe/r11u751repro/cases/T) — a dropped call (§ droppedCall14,
+    // the receiver typed by an unspecialized type parameter) whose actual is
+    // `this`: golden keeps the call and lists the actual as an UNBOUND
+    // ref_obj named `this` at the keyword, its full name under the argument
+    // prefix, in statement and expression position alike.  The whole call
+    // was dropped to the bare receiver ref before.  UVM
+    // `m_context.process_guard_triggered(this);` (uvm_process_guard::
+    // do_trigger, T=int).
+    if (ae.kind == syntax::SyntaxKind::ThisHandle) {
+        auto* ar = s.MakeRef_obj();
+        ar->VpiName("this");
+        ar->VpiFullName(joinRef(argPfx, "this"));
+        ar->VpiParent(parent);
+        setLoc(ar, ae.sourceRange());
+        lawTrace(751, "§ droppedCallThisArg751", argPfx);
         return ar;
     }
     auto& asn = ae.as<syntax::ScopedNameSyntax>();

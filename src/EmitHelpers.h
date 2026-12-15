@@ -10778,6 +10778,40 @@ inline std::vector<std::pair<uint32_t, uint64_t>> includeExpandedKey(
     const slang::SourceManager& sm, slang::SourceLocation loc) {
     std::vector<std::pair<uint32_t, uint64_t>> path;
     slang::SourceLocation l = loc;
+    // § macroDeclSortsAtExpansion751 (r11u751, R11U751_MACROEXPKEY_OFF;
+    // cases tests/probe/r11u751repro/cases/M) — a declaration a MACRO
+    // expands takes its place in Surelog's flattened (preprocessed) text at
+    // the macro's USE, not in the macro's buffer: golden lists the
+    // `_local_report_object_` a `uvm_info / `uvm_fatal in an out-of-body
+    // constructor declares between that constructor's own locals, in the
+    // order of the uses; a macro buffer has no includer, so its (buffer,
+    // offset) key sorted after every file.  The key is the expansion
+    // point's, with the place inside the expansion as the last step.
+    uint64_t inMacro751 = 0;
+    bool macro751 = false;
+    // § macroNestKeyByExpansionChain751v (verifier of pass 751,
+    // R11V751_MACRONESTKEY_OFF; cases tools/probe/v11u751repro/cases/M nested
+    // against nested_plain) — inside NESTED expansions the place inside the
+    // expansion is one step per level: the token's offset in its expansion,
+    // then the offset of that expansion's use in the enclosing one, up to the
+    // outermost use.  getOriginalLoc's offset alone mixes buffers (a body
+    // token's original is the define text, a macro argument's is the text of
+    // the enclosing expansion): golden lists `int z;` of `OUT before the
+    // `IN(_x_)` / `IN(_y_)` locals that follow it in OUT's body.
+    std::vector<uint64_t> chain751v;
+    if (l && sm.isMacroLoc(l) && lawOn(751, "R11U751_MACROEXPKEY_OFF")) {
+        inMacro751 = (uint64_t)sm.getOriginalLoc(l).offset();
+        if (lawOn(751, "R11V751_MACRONESTKEY_OFF")) {
+            slang::SourceLocation c = l;
+            for (int g = 0; c && sm.isMacroLoc(c) && g < 64; g++) {
+                chain751v.push_back((uint64_t)c.offset());
+                c = sm.getExpansionLoc(c);
+            }
+            std::reverse(chain751v.begin(), chain751v.end());
+        }
+        l = sm.getFullyExpandedLoc(l);
+        macro751 = true;
+    }
     for (int guard = 0; l && guard < 64; guard++) {
         path.push_back({l.buffer().getId(), (uint64_t)l.offset()});
         slang::SourceLocation inc = sm.getIncludedFrom(l.buffer());
@@ -10786,6 +10820,11 @@ inline std::vector<std::pair<uint32_t, uint64_t>> includeExpandedKey(
         l = inc;
     }
     std::reverse(path.begin(), path.end());
+    if (macro751 && !chain751v.empty())
+        for (auto o751v : chain751v)
+            path.push_back({0u, o751v});
+    else if (macro751)
+        path.push_back({0u, inMacro751});
     // § rootBufferRankOrder608: the root's rank in the syntax trees' order,
     // not its BufferID (a ranked root sorts ahead of any other root).
     if (!path.empty() && !rootRank608().empty()) {
@@ -11470,6 +11509,82 @@ inline int protoBareClsArrTdRet747(const slang::ast::MethodPrototypeSymbol& mp) 
     // return-name copy clones it again (k03 k06 k12 k14); not yet ours.
     // ABSTAINS.
     return 0;
+}
+// § builtinClassOutsideClassIsUnsup751 — the written type is the bare name
+// of a class of the built-in package (`process`, `semaphore`, `mailbox`,
+// `mailbox #(T)`); `name` and `rng` receive the class name as written and
+// its token.
+inline bool builtinClsTypeName751(const syntax::SyntaxNode* tsyn,
+                                  const slang::ast::Type& t, std::string& name,
+                                  slang::SourceRange& rng) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const syntax::NameSyntax* n = tsyn->as<syntax::NamedTypeSyntax>().name;
+    if (!n)
+        return false;
+    parsing::Token id;
+    if (n->kind == syntax::SyntaxKind::IdentifierName)
+        id = n->as<syntax::IdentifierNameSyntax>().identifier;
+    else if (n->kind == syntax::SyntaxKind::ClassName)
+        id = n->as<syntax::ClassNameSyntax>().identifier;
+    else
+        return false;
+    std::string_view v = id.valueText();
+    if (v != "process" && v != "semaphore" && v != "mailbox")
+        return false;
+    const slang::ast::Type& ct = t.getCanonicalType();
+    if (ct.kind != slang::ast::SymbolKind::ClassType)
+        return false;
+    const slang::ast::Scope* ps = ct.as<slang::ast::ClassType>().getParentScope();
+    if (!ps || ps->asSymbol().kind != slang::ast::SymbolKind::Package ||
+        ps->asSymbol().name != "std")
+        return false;
+    name = std::string(v);
+    rng = id.range();
+    return true;
+}
+// § scopedTypeParamIsUnsup751 — the written type is `C::T`, two identifier
+// segments joined by `::`, where T is a TYPE PARAMETER of the class C the
+// first segment names (the declared type resolves to the parameter's alias,
+// declared in class C).  `name` receives `C::T`, `rng` the span from the
+// type's start to the start of its last segment (the paClass_scope node,
+// as § classScopedTdDeclTsUnsupported11's placeholder).
+inline bool scopedTypeParamName751(const syntax::SyntaxNode* tsyn,
+                                   const slang::ast::Type& t, std::string& name,
+                                   slang::SourceRange& rng) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const syntax::NameSyntax* n = tsyn->as<syntax::NamedTypeSyntax>().name;
+    if (!n || n->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    auto& sn = n->as<syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != parsing::TokenKind::DoubleColon || !sn.left || !sn.right ||
+        sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+        sn.right->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    std::string_view l = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    std::string_view r = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    if (l.empty() || r.empty() || t.kind != slang::ast::SymbolKind::TypeAlias ||
+        t.name != r)
+        return false;
+    const slang::ast::Scope* ps = t.getParentScope();
+    if (!ps || ps->asSymbol().kind != slang::ast::SymbolKind::ClassType ||
+        ps->asSymbol().name != l)
+        return false;
+    bool isParam = false;
+    for (auto& m : ps->members())
+        if (m.kind == slang::ast::SymbolKind::TypeParameter && m.name == r &&
+            &m.as<slang::ast::TypeParameterSymbol>().getTypeAlias() == &t)
+            isParam = true;
+    if (!isParam)
+        return false;
+    auto s0 = tsyn->sourceRange().start();
+    auto s1 = sn.right->sourceRange().start();
+    if (!s0.valid() || !s1.valid())
+        return false;
+    name = std::string(l) + "::" + std::string(r);
+    rng = slang::SourceRange(s0, s1);
+    return true;
 }
 inline bool stmtScopeHasTdListing157(const slang::ast::Scope& sc) {
     for (const auto& m : sc.members())

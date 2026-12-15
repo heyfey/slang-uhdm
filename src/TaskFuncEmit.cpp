@@ -214,6 +214,63 @@ static bool ownSyntaxNoDefault614(const slang::ast::Symbol& arg) {
                    nullptr;
     return false;
 }
+// § clsTdRefFormalRetNoStamp751 — a formal or the return of a subroutine
+// typed by a class-scope typedef whose object is a class_typespec (the
+// SharedTd9::ClassKeyTs cell: the class_defn's own listing object) never
+// stamps that object with the subroutine's package.  Golden's vpiInstance on
+// such an object is a listing fact (§ classKeyTsScopeOwner35, the package
+// anchor of § classNestedClassTdJoinsPkgGroup50): an out-of-body method's
+// formal or return that names it leaves it bare.  Measured on golden pairs,
+// cases/G of tests/probe/r11u751repro and tools/probe/r11u751repro: the own
+// typedef of a specialization (g01 formal, g03 task formal, g05 return
+// written `C::g_t`), an inherited one (g04), a second typedef of a plain
+// class (g06): golden bare, ours stamped.  The law abstains when a PACKAGE-level typedef names the same
+// class (the generic class of a specialization): Surelog shares the object
+// with that package listing, which stamps it (g07 a specialization, g09 a
+// plain class: golden stamped).  Site 4 is not this law's (g08, an
+// out-of-body constructor local written `D::g_t`: golden stamped).
+// The head is `uvm_reg_frontdoor::m_guard_t` on BuildUVMPkg.  Switch
+// R11U751_CLSKEYREFSTAMP_OFF.
+static bool clsKeyRefNoStamp751(const slang::ast::Compilation& comp,
+                                const slang::ast::Symbol& declSym,
+                                const std::string& what) {
+    using namespace slang::ast;
+    if (!slang_uhdm::lawOn(751, "R11U751_CLSKEYREFSTAMP_OFF"))
+        return false;
+    auto* dt = declSym.getDeclaredType();
+    if (!dt)
+        return false;
+    const Type& can = dt->getType().getCanonicalType();
+    if (can.kind != SymbolKind::ClassType)
+        return false;
+    auto keyOf = [](const ClassType& c) -> const void* {
+        return c.genericClass ? (const void*)c.genericClass : (const void*)&c;
+    };
+    const void* key = keyOf(can.as<ClassType>());
+    auto& memo = pkgTdNamesClass751();
+    auto it = memo.find(key);
+    if (it == memo.end()) {
+        bool named = false;
+        for (auto* pk : comp.getPackages()) {
+            for (auto& m : pk->members())
+                if (m.kind == SymbolKind::TypeAlias) {
+                    const Type& tc = m.as<TypeAliasType>().getCanonicalType();
+                    if (tc.kind == SymbolKind::ClassType &&
+                        keyOf(tc.as<ClassType>()) == key) {
+                        named = true;
+                        break;
+                    }
+                }
+            if (named)
+                break;
+        }
+        it = memo.emplace(key, named).first;
+    }
+    if (it->second)
+        return false;
+    slang_uhdm::lawTrace(751, "§ clsTdRefFormalRetNoStamp751", what);
+    return true;
+}
 static bool retIsTypedef412(const slang::ast::SubroutineSymbol& sub) {
     auto& rt = sub.getReturnType();
     if (rt.kind != slang::ast::SymbolKind::TypeAlias)
@@ -5733,6 +5790,67 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     sub, sub.getReturnType(), curPkgEmitSym && !pkgEmitTopView,
                     pkgClassTfClone != nullptr && !pkgImportCloneEmit))
                 lateRv10 = s.MakeRef_var();
+            // § builtinClassOutsideClassIsUnsup751 (r11u751,
+            // R11U751_BUILTINCLSUNSUP_OFF; cases tests/probe/r11u751repro
+            // and the builtin-on grid of tools/probe/r11u751repro) — a
+            // subroutine compiled OUTSIDE a class body (a package, module or
+            // $unit function, an out-of-body method definition) that names a
+            // class of the built-in package as its type (`process`,
+            // `semaphore`, `mailbox`, `mailbox #(T)`) does not find it:
+            // Surelog's builtin package is not a scope those compiles look
+            // in.  The Return is the ref_var of compileVariable's last arm,
+            // over an unparented unsupported_typespec named as written (the
+            // class name alone) at the name's token, with the package as
+            // vpiInstance in a package (none in a module or $unit); a formal
+            // is typed by the same placeholder.  Inside a class body the
+            // name resolves (equal already).  UVM
+            // `function process uvm_process_guard_base::get_process();`.
+            std::string bcN751;
+            SourceRange bcR751;
+            // § builtinClsGenScopeResolves751v (verifier of pass 751,
+            // R11V751_BUILTINGEN_OFF; cases tools/probe/v11u751repro/cases/B
+            // gen_ret_process against mf_ret_process, gen_formal_process,
+            // gen_if_ret_process) — with the builtin package compiled, a
+            // function of a GENERATE block resolves the builtin class (golden
+            // class_var over a class_typespec of `process`, formal alike, in
+            // both views); under -nobuiltin it is the placeholder as anywhere.
+            // A module instantiated in a generate block keeps the law.
+            const bool bcGen751v =
+                builtins && genScope && lawOn(751, "R11V751_BUILTINGEN_OFF");
+            const bool bcRet751 =
+                !crossImplicitRet && !lateRv10 && !protoOf && !bcGen751v &&
+                (oob || !classScope) &&
+                builtinClsTypeName751(retTypeSyn175(sub), sub.getReturnType(),
+                                      bcN751, bcR751) &&
+                lawOn(751, "R11U751_BUILTINCLSUNSUP_OFF");
+            if (bcRet751) {
+                lateRv10 = s.MakeRef_var();
+                lawTrace(751, "§ builtinClassOutsideClassIsUnsup751", "ret " + fullName);
+            }
+            // § scopedTypeParamIsUnsup751 (r11u751, R11U751_SCOPEDTPUNSUP_OFF;
+            // cases tests/probe/r11u751repro/cases/S) — a type written
+            // `C::T`, T a type parameter of class C, is never resolved by
+            // Surelog: its class-scope lookup and bindTypedefs_' repair map
+            // know typedefs only.  The Return is a class_var (compileVariable's
+            // fallback for an unresolved class-scoped name) over an unparented
+            // unsupported_typespec named `C::T` spanned over `C::`, with the
+            // home package as vpiInstance on an out-of-body definition in a
+            // package (none in the class listing, a module, an in-body method).
+            // Measured with T defaulting to int, string and a class, in body
+            // and out of body, extern listing, package and module, a
+            // specialized class.  UVM `function uvm_process_guard::T
+            // uvm_process_guard::get_context();`.
+            const bool stRet751 =
+                !crossImplicitRet && !bcRet751 &&
+                scopedTypeParamName751(retTypeSyn175(sub),
+                                       protoOf ? protoOf->getReturnType()
+                                               : sub.getReturnType(),
+                                       bcN751, bcR751) &&
+                lawOn(751, "R11U751_SCOPEDTPUNSUP_OFF");
+            if (stRet751) {
+                lateRv10 = s.MakeClass_var();
+                lawTrace(751, "§ scopedTypeParamIsUnsup751", "ret " + fullName);
+            }
             auto* rv =
                 crossImplicitRet
                     ? (UHDM::variables*)s.MakeRef_var()
@@ -6591,6 +6709,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                  : SharedTd9::NotShared;
             if (useInst9 && shRet9 != SharedTd9::PkgClassTs &&
                 shRet9 != SharedTd9::ClassOther &&
+                !(shRet9 == SharedTd9::ClassKeyTs &&
+                  clsKeyRefNoStamp751(comp, *sub.returnValVar, fullName)) &&
                 !(sub.returnValVar && foreignSharedTs(*sub.returnValVar, ts))) {
                 ts->Instance(importCopyTsInst ? importCopyTsInst : useInst9);
                 stampElemTsInstance(ts, (UHDM::instance*)ts->Instance());
@@ -6605,7 +6725,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // 1076:12 / 1109:12 / 1269:12.
             if (auto* uts11 = protoTd747 ? nullptr : makeScopedTdUnsupTs11(sub))
                 rt->Actual_typespec(uts11);
-            else if (sub.returnValVar)
+            else if (sub.returnValVar && !bcRet751 && !stRet751)  // 751: no later rebind
                 deferForeignTopTs(*sub.returnValVar, rt, ts);
             // § externProtoBareTdRet747 — the ref_var is bound to the
             // typedef's own listing; the array_var keeps the typedef clone
@@ -6614,6 +6734,18 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 if (auto l747 = typedefTs.find(&protoOf->getReturnType());
                     l747 != typedefTs.end() && l747->second)
                     rt->Actual_typespec(l747->second);
+            // § builtinClassOutsideClassIsUnsup751 — the placeholder of the
+            // Return (law at the kind's site above).
+            if (bcRet751 || stRet751) {
+                auto* u751 = s.MakeUnsupported_typespec();
+                u751->VpiName(bcN751);
+                setLoc(u751, bcR751);
+                if (tsInst)
+                    u751->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+                rt->Actual_typespec(u751);
+                if (bcRet751)
+                    builtinRet751().insert(rv);
+            }
             // § oobRetPlaceholderHomePkg747 (r11u747,
             // R11U747_RETPLACEHOLDERINST_OFF; cases
             // tests/probe/r11u747repro/cases/R) — § scopedTdUnsupTsHomePkg-
@@ -6647,7 +6779,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // `int`, a typedef default with its alias, `logic [3:0]` with its
             // range).  Ours minted a fresh typespec at the `T` token.  The
             // out-of-body definition (class_var over C::T) is untouched.
-            if (tpProtoRet432 && m && m->UhdmType() == UHDM::uhdmclass_defn &&
+            // (§ scopedTypeParamIsUnsup751: a prototype return written `C::T`
+            // keeps the placeholder, golden s02 4:21.)
+            if (tpProtoRet432 && !stRet751 && m && m->UhdmType() == UHDM::uhdmclass_defn &&
                 lawOn(432, "R11U432_TPRETTS_OFF")) {
                 UHDM::typespec* def432 = nullptr;
                 if (auto* ps432 = ((UHDM::class_defn*)m)->Parameters())
@@ -8657,6 +8791,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     !foreignSharedTs(*arg, (const UHDM::typespec*)ts) &&
                     shArg9 != SharedTd9::PkgClassTs &&
                     shArg9 != SharedTd9::ClassOther &&
+                    !(shArg9 == SharedTd9::ClassKeyTs &&
+                      clsKeyRefNoStamp751(comp, *arg, std::string(arg->name))) &&
                     !(pkgTopEmit &&
                       defPassOwnedTs.count((UHDM::typespec*)ts))) {
                     ((UHDM::typespec*)ts)->Instance(
@@ -8900,6 +9036,46 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                            .name->as<syntax::IdentifierSelectNameSyntax>();
                         setLoc(cur535, isn535.identifier.range());
                         lawTrace(535, "§ tpPackedFormalWrap535", std::string(arg->name));
+                    }
+                }
+            // § builtinClassOutsideClassIsUnsup751 — a FORMAL of a subroutine
+            // compiled outside a class body, typed by a class of the
+            // built-in package: the io_decl's typespec is the placeholder.
+            if (!protoOf && (oob || !classScope) && rt &&
+                !(builtins && genScope && lawOn(751, "R11V751_BUILTINGEN_OFF")) &&
+                lawOn(751, "R11U751_BUILTINCLSUNSUP_OFF"))
+                if (auto* adt751 = static_cast<const Symbol*>(arg)->getDeclaredType()) {
+                    std::string n751;
+                    SourceRange r751;
+                    if (builtinClsTypeName751(adt751->getTypeSyntax(), arg->getType(),
+                                              n751, r751)) {
+                        auto* u751 = s.MakeUnsupported_typespec();
+                        u751->VpiName(n751);
+                        setLoc(u751, r751);
+                        if (tsInst)
+                            u751->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+                        rt->Actual_typespec(u751);
+                        lawTrace(751, "§ builtinClassOutsideClassIsUnsup751",
+                                 "formal " + std::string(arg->name));
+                    }
+                }
+            // § scopedTypeParamIsUnsup751 — a FORMAL typed `C::T`: the
+            // io_decl's typespec is the placeholder (law at the Return's kind
+            // site), in every listing.
+            if (rt && lawOn(751, "R11U751_SCOPEDTPUNSUP_OFF"))
+                if (auto* adt751 = static_cast<const Symbol*>(arg)->getDeclaredType()) {
+                    std::string n751;
+                    SourceRange r751;
+                    if (scopedTypeParamName751(adt751->getTypeSyntax(), arg->getType(),
+                                               n751, r751)) {
+                        auto* u751 = s.MakeUnsupported_typespec();
+                        u751->VpiName(n751);
+                        setLoc(u751, r751);
+                        if (tsInst)
+                            u751->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+                        rt->Actual_typespec(u751);
+                        lawTrace(751, "§ scopedTypeParamIsUnsup751",
+                                 "formal " + std::string(arg->name));
                     }
                 }
             io->Typespec(rt);
