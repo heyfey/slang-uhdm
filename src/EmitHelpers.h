@@ -16890,7 +16890,28 @@ inline bool rhsStructBareCopy111(const ParameterSymbol& y, const Expression& sre
 ///   U2 bare `ut_e`, Typedef_alias ref `ut_e` -> U3;  U3 bare `ut_e`
 /// (Surelog CompileHelper.cpp:890-1043: the typedef's `tpclone` pair).
 /// Returns ut_e's alias when the shape applies.
+///
+/// § pkgTdOfNamedDimsWideTarget737 (r11u737, R11U737_WIDETARGET_OFF) — the
+/// FACE 3 shape does not stop at a target `ut_e` written with ONE LITERAL
+/// range: golden writes the same L / A / B / U objects when ut_e is written
+/// `logic` with several packed ranges (`logic [3:0][7:0]`, pair
+/// tools/probe/r11u737repro/cases/A a08 against a06's `typedef f_t a_t`) or
+/// with a parameter bound (`logic [0:M-1]`, a13), and the U copies carry
+/// ut_e's ranges with every symbolic bound folded (`NUM_F-1` -> INT:7 at the
+/// operation's leftmost leaf, the copy rule copyFoldedRange111 already
+/// writes for FACE 1).  `allowWide` admits those targets; the narrow
+/// predicate is the one pass 111 measured.
+inline const TypeAliasType* tdOfNamedDimsImpl737(const TypeAliasType& ta, bool allowWide);
 inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
+    return tdOfNamedDimsImpl737(ta, lawOn(737, "R11U737_WIDETARGET_OFF"));
+}
+/// The target was admitted only by § pkgTdOfNamedDimsWideTarget737: its U
+/// copies take the folded ranges.
+inline bool tdOfNamedDimsWide737(const TypeAliasType& ta) {
+    return lawOn(737, "R11U737_WIDETARGET_OFF") && tdOfNamedDimsImpl737(ta, true) &&
+           !tdOfNamedDimsImpl737(ta, false);
+}
+inline const TypeAliasType* tdOfNamedDimsImpl737(const TypeAliasType& ta, bool allowWide) {
     if (!tdOfNamedDims111On())
         return nullptr;
     auto* hs = ta.getParentScope();
@@ -16926,6 +16947,15 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
               (uc.kind == SymbolKind::PackedArrayType && uc.isFourState() &&
                uc.as<PackedArrayType>().elementType.getCanonicalType().kind ==
                    SymbolKind::ScalarType);
+    if (!ok && allowWide && uc.kind == SymbolKind::PackedArrayType && uc.isFourState()) {
+        // § pkgTdOfNamedDimsWideTarget737: several packed levels over a
+        // `logic` scalar
+        const Type* lf737 = &uc;
+        while (lf737->kind == SymbolKind::PackedArrayType)
+            lf737 = &lf737->as<PackedArrayType>().elementType.getCanonicalType();
+        ok = lf737->kind == SymbolKind::ScalarType &&
+             lf737->as<ScalarType>().scalarKind == ScalarType::Logic;
+    }
     if (!ok || uc.isSigned())
         return nullptr;
     // ut_e is declared BEFORE T (the listing loop builds in source order, so
@@ -16940,7 +16970,7 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
     if (!uty || uty->kind != syntax::SyntaxKind::LogicType)
         return nullptr;
     auto& uit = uty->as<syntax::IntegerTypeSyntax>();
-    if (uit.signing.valid() || uit.dimensions.size() > 1)
+    if (uit.signing.valid() || (uit.dimensions.size() > 1 && !allowWide))
         return nullptr;
     for (auto* dm : uit.dimensions) {
         if (!dm->specifier ||
@@ -16951,8 +16981,8 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
         if (!sel || sel->kind != syntax::SyntaxKind::SimpleRangeSelect)
             return nullptr;
         auto& rs = sel->as<syntax::RangeSelectSyntax>();
-        if (rs.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
-            rs.right->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+        if (!allowWide && (rs.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
+                           rs.right->kind != syntax::SyntaxKind::IntegerLiteralExpression))
             return nullptr;
     }
     return &u;
@@ -16971,7 +17001,8 @@ inline TdOfNamedDims111 buildTdOfNamedDims111(
     const std::string& dbl, const std::string& uName, const UHDM::typespec* uDef,
     int32_t left, int32_t right, bool leftInt, bool rightInt,
     const std::function<void(UHDM::BaseClass*, SourceRange)>& loc, SourceRange typeSpan,
-    SourceRange rangeSpan, SourceRange leftSpan, SourceRange rightSpan) {
+    SourceRange rangeSpan, SourceRange leftSpan, SourceRange rightSpan,
+    const std::vector<std::pair<int32_t, int32_t>>* uFold737 = nullptr) {
     TdOfNamedDims111 out;
     auto mkRange = [&](UHDM::any* parent) {
         auto* r = s.MakeRange();
@@ -16995,7 +17026,9 @@ inline TdOfNamedDims111 buildTdOfNamedDims111(
         return rv;
     };
     auto mkU = [&](UHDM::any* parent) {
-        UHDM::logic_typespec* u = copyLogicTs111(s, uDef, std::string());
+        // § pkgTdOfNamedDimsWideTarget737: a wide target's copies fold its
+        // symbolic bounds
+        UHDM::logic_typespec* u = copyLogicTs111(s, uDef, std::string(), uFold737);
         if (!u)
             u = s.MakeLogic_typespec();
         u->VpiName(uName);

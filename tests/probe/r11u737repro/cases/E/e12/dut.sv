@@ -1,0 +1,12 @@
+package p;
+  typedef logic [7:0] f_t;
+  typedef f_t [0:1] a_t;
+  typedef struct packed {
+    a_t A;
+    logic [7:0] N;
+  } s_t;
+  localparam s_t P = '{A: '{1, 2}, N: 8'h5};
+endpackage
+module dut #(parameter p::s_t X = p::P) (input logic [1:0] j, output logic [7:0] o);
+  assign o = X.A[j];
+endmodule

@@ -16682,6 +16682,26 @@ static bool hpBareIdent69(const std::string& t) {
     return true;
 }
 
+// § hpNameScopedIdxFold737 (r11u737, R11U737_HPSCOPEDIDX_OFF; grid
+// tools/probe/r11u737repro/cases/H) — the CONSTANT row of
+// § hpNameBareIdxFold69 holds for a PACKAGE-QUALIFIED name too: an index
+// written `p::E1` (a package enum constant) whose object is the folded
+// constant is named by that constant's decompile in golden, in both modes
+// (`i.A[p::E1]` -> `i.A[1]`, h01; two indices `P.R[p::ADDMUL][el]` ->
+// `[0][el]`, the target struct_param_indexed_member_read), where a bare
+// imported `E1` stays a reference and keeps its text (h03, equal on the
+// base) and a qualified parameter `p::K` already reads `[2]` (h02).  The
+// group must be exactly `<id>::<id>` and its element object a constant; an
+// operation over it (`p::E1 + 1`, h05) is not this row (residue).
+static bool hpScopedIdent737(const std::string& t) {
+    auto c = t.find("::");
+    if (c == std::string::npos || t.find("::", c + 2) != std::string::npos)
+        return false;
+    if (!lawOn(737, "R11U737_HPSCOPEDIDX_OFF"))
+        return false;
+    return hpBareIdent69(t.substr(0, c)) && hpBareIdent69(t.substr(c + 2));
+}
+
 static size_t hpGrpEnd69(const std::string& n, size_t i) {
     int d = 0;
     for (size_t k = i; k < n.size(); k++) {
@@ -16761,7 +16781,8 @@ static void hpNameBareIdxFold69(UHDM::hier_path* hp, bool vsRange687 = false) {
             if (t == UHDM::uhdmbit_select) {
                 std::string d =
                     hpConstDec69(((const UHDM::bit_select*)e)->VpiIndex());
-                if (!d.empty() && hpBareIdent69(inner))
+                // § hpNameScopedIdxFold737: a `p::E` group too
+                if (!d.empty() && (hpBareIdent69(inner) || hpScopedIdent737(inner)))
                     neu = d;
             }
             else if (t == UHDM::uhdmvar_select &&
@@ -16772,7 +16793,8 @@ static void hpNameBareIdxFold69(UHDM::hier_path* hp, bool vsRange687 = false) {
                             UHDM::uhdmindexed_part_select))) {
                 auto* vs = (const UHDM::var_select*)e;
                 std::string d = hpConstDec69((*vs->Exprs())[(size_t)g]);
-                if (!d.empty() && hpBareIdent69(inner))
+                // § hpNameScopedIdxFold737: a `p::E` group too
+                if (!d.empty() && (hpBareIdent69(inner) || hpScopedIdent737(inner)))
                     neu = d;
             }
             else {
@@ -16847,6 +16869,34 @@ static void hpNameBareIdxFold69(UHDM::hier_path* hp, bool vsRange687 = false) {
     for (auto& f : fns)
         if (f.first->VpiFullName() == f.second.first)
             f.first->VpiFullName(f.second.second);
+    // § hpNameScopedIdxFold737 — the path's elements and their reference
+    // indices carry the path's name inside their full names
+    // (`work@dut.i.A[1].A`, `work@dut.P.R[0][el].R.el`): golden's hold the
+    // folded name, so a scoped group's rewrite reaches them (h01, h07).
+    if (old.find("::") != std::string::npos && out.find("::") == std::string::npos &&
+        lawOn(737, "R11U737_HPSCOPEDIDX_OFF")) {
+        auto restamp = [&](UHDM::any* x) {
+            auto* ro = any_cast<UHDM::ref_obj*>(x);
+            if (!ro)
+                return;
+            std::string fn(ro->VpiFullName());
+            auto at = fn.find(old);
+            if (at == std::string::npos)
+                return;
+            fn.replace(at, old.size(), out);
+            ro->VpiFullName(fn);
+        };
+        for (auto* e : *hp->Path_elems()) {
+            restamp(e);
+            if (e->UhdmType() == UHDM::uhdmvar_select)
+                if (auto* xs = ((UHDM::var_select*)e)->Exprs())
+                    for (auto* x : *xs)
+                        restamp(x);
+            if (e->UhdmType() == UHDM::uhdmbit_select)
+                restamp((UHDM::any*)((UHDM::bit_select*)e)->VpiIndex());
+        }
+        lawTrace(737, "§ hpNameScopedIdxFold737", out);
+    }
 }
 
 // § concatIdxDecompile29 — the SELECT-element classifier.  Walks a select chain
@@ -71394,6 +71444,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     zc4->VpiSize((int32_t)setter.expr->type
                                                      ->getBitWidth());
                                     zc4->VpiValue("UINT:0");
+                                    // § wideCastConcatFoldValue737 (r11u737,
+                                    // R11U737_WIDECASTVAL_OFF; grid
+                                    // tools/probe/r11u737repro/cases/C) — the
+                                    // fold's VALUE is the cast's value (IEEE
+                                    // 1800-2017 6.24.1, 11.4.12: the concat
+                                    // zero-extended to the cast width), which
+                                    // fits 64 bits because the concat does:
+                                    // Surelog v1.96 writes UINT:2147483648 for
+                                    // `1024'({64'h8000_0000})` (c01),
+                                    // UINT:4294967298 for `1024'({32'h1,
+                                    // 32'h2})` (c03), 2^64-1 for an all-ones
+                                    // 64-bit element (c07) and UINT:0 for a
+                                    // zero (c02, equal on the base).  The
+                                    // zero value L4 measured is gone.  A
+                                    // value with an unknown bit abstains.
+                                    if (lawOn(737, "R11U737_WIDECASTVAL_OFF")) {
+                                        EvalContext ec737(comp.getRoot());
+                                        ConstantValue cv737 = cc4.eval(ec737);
+                                        if (cv737.isInteger() &&
+                                            !cv737.integer().hasUnknown())
+                                            if (auto u737 = cv737.integer().as<uint64_t>()) {
+                                                zc4->VpiValue("UINT:" + std::to_string(*u737));
+                                                lawTrace(737, "§ wideCastConcatFoldValue737",
+                                                         std::to_string(*u737));
+                                            }
+                                    }
                                     zc4->VpiConstType(vpiUIntConst);
                                     preE = zc4;
                                 }

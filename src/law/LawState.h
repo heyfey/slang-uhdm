@@ -3320,4 +3320,12 @@ inline std::map<const void*, uint64_t>& firstFoldWidth729v() {
     return m;
 }
 
+// § paramFace3StructClone737 (r11u737): set while the elaborated parameter
+// typed by a qualified package struct with a FACE 3 member builds its own
+// struct clone (TypeEmit's member arm copies the member's tree, names kept).
+inline bool& paramFace3Clone737() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

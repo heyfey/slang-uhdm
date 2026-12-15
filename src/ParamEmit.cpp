@@ -30947,6 +30947,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // vector default above (golden c3/g1, g2, g3, h1
                             // against the base's UINT fold).
                             bool enumArr730 = false;
+                            bool vecArr737 = false;  // § elabVecArrMemberPatKept737
                             // § keptEnumArrDefaultOnly730v (v11u730,
                             // R11V730_KEPTDEFONLY_OFF): a member set by one
                             // `'{default: E}` (the vector default above
@@ -31034,6 +31035,72 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     lawTrace(730, "§ elabEnumArrMemberPatKept730",
                                              std::string(fld.name));
                                 }
+                                // § elabVecArrMemberPatKept737 (r11u737,
+                                // R11U737_VECARRPAT_OFF; grid
+                                // tools/probe/r11u737repro/cases/E) — the
+                                // abstention of § elabEnumArrMemberPatKept730
+                                // on VECTOR elements (its h7: "golden keeps
+                                // those with other sizes") taken: a member
+                                // that is a packed array of a `logic` / `bit`
+                                // scalar set by a positional pattern (nested
+                                // to any depth) whose leaves are integer
+                                // literals is kept by golden as the pattern
+                                // operation, each leaf at its source encoding
+                                // (e01 unsized, e07 sized, e03 / e04 two
+                                // levels, e02 / e05 wider than 64 bits, e11
+                                // two instances), where the base folded it to
+                                // one constant (UINT:258 for `'{1, 2}`, UINT:0
+                                // and a decimal decompile past 64 bits).  The
+                                // size is the member width, times the alias's
+                                // written range for a member typed by a FACE 3
+                                // typedef (§ elabVecArrAliasSize737).
+                                // Abstains: a leaf that is a name (e08: golden
+                                // folds it to the parameter's typed constant)
+                                // or an operation (e09: folded to one
+                                // constant at its leftmost leaf); a parameter
+                                // read inside a generate block (e13: golden's
+                                // op carries the member typespec); a package's
+                                // own flat walk (the base is golden's there).
+                                if (!el730->isEnum() && !vecPat9 && !inPackage &&
+                                    el730->kind == SymbolKind::ScalarType &&
+                                    seN.kind == ExpressionKind::SimpleAssignmentPattern &&
+                                    lawOn(737, "R11U737_VECARRPAT_OFF")) {
+                                    std::function<bool(const Expression&)> lit737 =
+                                        [&](const Expression& x0) -> bool {
+                                        auto& x = stripImplicitConv(x0);
+                                        if (x.kind == ExpressionKind::IntegerLiteral)
+                                            return true;
+                                        if (x.kind == ExpressionKind::SimpleAssignmentPattern) {
+                                            for (auto* e : x.as<SimpleAssignmentPatternExpression>()
+                                                               .elements())
+                                                if (!lit737(*e))
+                                                    return false;
+                                            return true;
+                                        }
+                                        return false;
+                                    };
+                                    bool gen737 = false;
+                                    if (const Scope* bs737 = ps.getParentScope())
+                                        for (auto& m737 : bs737->members())
+                                            if (m737.kind == SymbolKind::GenerateBlock ||
+                                                m737.kind == SymbolKind::GenerateBlockArray) {
+                                                gen737 = true;
+                                                break;
+                                            }
+                                    // a member past the walk's first
+                                    // pattern-valued member (the 730v size
+                                    // bail): not measured, abstains
+                                    if (lit737(seN) && !gen737 &&
+                                        !(nestBailK >= 0 && fiK9 > nestBailK)) {
+                                        vecPat9 = true;
+                                        vecArr737 = true;
+                                        lawTrace(737, "§ elabVecArrMemberPatKept737",
+                                                 std::string(fld.name));
+                                    }
+                                    else
+                                        lawTrace(737, "§ elabVecArrMemberPatKept737",
+                                                 "abstains " + std::string(fld.name));
+                                }
                             }
                             if ((seN.kind ==
                                      ExpressionKind::StructuredAssignmentPattern ||
@@ -31093,6 +31160,35 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         ((UHDM::operation*)ne)
                                             ->VpiSize((int32_t)fld.getType()
                                                           .getBitWidth());
+                                    // § elabVecArrAliasSize737 (r11u737,
+                                    // R11U737_VECARRSIZE_OFF) — a kept member
+                                    // typed by a FACE 3 typedef (`typedef f_t
+                                    // [0:1] a_t`) is sized by Surelog over its
+                                    // typespec chain, which writes the alias's
+                                    // range on L and again on L's element A:
+                                    // the width times the alias range (e12
+                                    // 32 for a 16-bit member, the target's
+                                    // 4096 for 1024 bits, against e01's
+                                    // plain 16).
+                                    if (vecArr737 && ne->UhdmType() == UHDM::uhdmoperation &&
+                                        fld.getDeclaredType() &&
+                                        fld.getDeclaredType()->getType().kind ==
+                                            SymbolKind::TypeAlias &&
+                                        lawOn(737, "R11U737_VECARRSIZE_OFF")) {
+                                        auto& ta737 = fld.getDeclaredType()
+                                                          ->getType()
+                                                          .as<TypeAliasType>();
+                                        auto& tt737 = ta737.targetType.getType();
+                                        if (tdOfNamedDims111(ta737) &&
+                                            tt737.kind == SymbolKind::PackedArrayType) {
+                                            uint64_t w737 =
+                                                fld.getType().getBitWidth() *
+                                                tt737.as<PackedArrayType>().range.width();
+                                            ((UHDM::operation*)ne)->VpiSize((int32_t)w737);
+                                            lawTrace(737, "§ elabVecArrAliasSize737",
+                                                     std::to_string(w737));
+                                        }
+                                    }
                                     if (structOvPat && !vecPat9 &&
                                         ne->UhdmType() == UHDM::uhdmoperation) {
                                         auto* nop = (UHDM::operation*)ne;
@@ -54924,8 +55020,39 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                     if (auto* ob0 = paramOwnerBody(*ps))
                         ifaceOwner0 = ob0->getDefinition().definitionKind ==
                                       DefinitionKind::Interface;
+                    // § paramFace3StructClone737 (r11u737,
+                    // R11U737_PARAMFACE3CLONE_OFF; tools/probe/r11u737repro/
+                    // cases/F) — a qualified package struct with a member
+                    // written with a FACE 3 typedef (`typedef f_t [0:N-1]
+                    // a_t`) is not shared: golden's elaborated parameter
+                    // holds its own clone, whose member copies the typedef's
+                    // whole tree with names kept and references named
+                    // `<parameter>.<struct>.<member>.<typedef>` (f01 `work@dut.
+                    // X.p::s_t.A.p::a_t`); the shared listing's tree carries
+                    // unnamed references (the base's strict fullname
+                    // divergence, f01 f02 and the row).  A struct without
+                    // such a member keeps the shared listing (r08 equal).
+                    bool f3clone737 = false;
+                    if (qualified0 && !ifaceOwner0 &&
+                        dt0.getCanonicalType().kind == SymbolKind::PackedStructType &&
+                        lawOn(737, "R11U737_PARAMFACE3CLONE_OFF"))
+                        for (auto& f737 : dt0.getCanonicalType()
+                                              .as<PackedStructType>()
+                                              .membersOfType<FieldSymbol>())
+                            if (f737.getDeclaredType() &&
+                                f737.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+                                tdOfNamedDims111(f737.getDeclaredType()
+                                                     ->getType()
+                                                     .as<TypeAliasType>()) &&
+                                f737.getDeclaredType()->getType().getParentScope() &&
+                                f737.getDeclaredType()->getType().getParentScope()->asSymbol().kind ==
+                                    SymbolKind::Package) {
+                                f3clone737 = true;
+                                lawTrace(737, "§ paramFace3StructClone737", std::string(ps->name));
+                                break;
+                            }
                     if (auto sc = taSym.getParentScope();
-                        qualified0 && !ifaceOwner0 && sc &&
+                        qualified0 && !ifaceOwner0 && sc && !f3clone737 &&
                         sc->asSymbol().kind == SymbolKind::Package) {
                         if (auto tit = pkgTopTypedefTs.find(&taSym);
                             tit != pkgTopTypedefTs.end()) {
@@ -54933,6 +55060,7 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                             sharedPkgTs = true;
                         }
                     }
+                    paramFace3Clone737() = f3clone737;
                 }
             }
         }
@@ -54962,6 +55090,7 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
             its = makeParamTs(*ps, typedParam, /*parentBounds=*/true);
             structCloneMemberRefParent = false;
             paramCloneImportedCopy = false;
+            paramFace3Clone737() = false;  // § paramFace3StructClone737
             stampCastSizeParamTs(*ps, up, its);
             if (aggParam)
                 attachFoldedBoundMeta(its, (UHDM::instance*)its->Instance());
@@ -63022,7 +63151,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 }
                 continue;
             }
-            if (auto* u111 = tdOfNamedDims111(ta)) { const UHDM::typespec* uDef111 = nullptr; if (auto uIt111 = typedefTs.find(u111); uIt111 != typedefTs.end()) uDef111 = uIt111->second; auto& isn111 = ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->as<syntax::NamedTypeSyntax>().name->as<syntax::IdentifierSelectNameSyntax>(); auto& rs111 = isn111.selectors[0]->selector->as<syntax::RangeSelectSyntax>(); auto cr111 = ta.targetType.getType().as<PackedArrayType>().range; auto lead111 = [](const syntax::ExpressionSyntax* e) { while (syntax::BinaryExpressionSyntax::isKind(e->kind)) e = e->as<syntax::BinaryExpressionSyntax>().left; return e->sourceRange(); }; auto b111 = buildTdOfNamedDims111(s, (UHDM::instance*)up, up, prefix + std::string(ta.name), prefix + prefix + std::string(ta.name), std::string(u111->name), uDef111, cr111.left, cr111.right, boundIsIntOp111(rs111.left), boundIsIntOp111(rs111.right), [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }, ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->sourceRange(), isn111.selectors[0]->sourceRange(), lead111(rs111.left), lead111(rs111.right)); pendingAliasChainTgt.emplace_back(b111.u1Alias, (const Symbol*)u111); if (lawOn(284, "R11U284_F3ELEMCHAIN_OFF")) namedDimsListings284().push_back(b111.L); if (lawOn(284, "R11U284_F3PARAMCOPY_OFF")) namedDimsSet284().insert(b111.L);
+            if (auto* u111 = tdOfNamedDims111(ta)) { const UHDM::typespec* uDef111 = nullptr; if (auto uIt111 = typedefTs.find(u111); uIt111 != typedefTs.end()) uDef111 = uIt111->second; auto& isn111 = ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->as<syntax::NamedTypeSyntax>().name->as<syntax::IdentifierSelectNameSyntax>(); auto& rs111 = isn111.selectors[0]->selector->as<syntax::RangeSelectSyntax>(); auto cr111 = ta.targetType.getType().as<PackedArrayType>().range; auto lead111 = [](const syntax::ExpressionSyntax* e) { while (syntax::BinaryExpressionSyntax::isKind(e->kind)) e = e->as<syntax::BinaryExpressionSyntax>().left; return e->sourceRange(); }; std::vector<std::pair<int32_t, int32_t>> fold737; if (tdOfNamedDimsWide737(ta)) { fold737 = packedRanges111(*u111); lawTrace(737, "§ pkgTdOfNamedDimsWideTarget737", std::string(ta.name)); } auto b111 = buildTdOfNamedDims111(s, (UHDM::instance*)up, up, prefix + std::string(ta.name), prefix + prefix + std::string(ta.name), std::string(u111->name), uDef111, cr111.left, cr111.right, boundIsIntOp111(rs111.left), boundIsIntOp111(rs111.right), [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }, ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>().type->sourceRange(), isn111.selectors[0]->sourceRange(), lead111(rs111.left), lead111(rs111.right), fold737.empty() ? nullptr : &fold737); pendingAliasChainTgt.emplace_back(b111.u1Alias, (const Symbol*)u111); if (lawOn(284, "R11U284_F3ELEMCHAIN_OFF")) namedDimsListings284().push_back(b111.L); if (lawOn(284, "R11U284_F3PARAMCOPY_OFF")) namedDimsSet284().insert(b111.L);
                 // § pkgNamedDimsTdNoLawSCopy695 (R11U695_F3NOLAWS_OFF) — L is
                 // the one object golden binds at a module's use of `pkg::T`
                 // (variable and its definition net, port, procedural write,

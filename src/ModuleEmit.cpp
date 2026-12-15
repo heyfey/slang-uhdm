@@ -17865,6 +17865,61 @@ void UhdmExporter::foldVectorTsBounds(UHDM::typespec* t,
     auto* rs0 = lt0->Ranges();
     if (!rs0 || rs0->empty())
         return;
+    // § memberCloneFoldEveryDim737 (r11u737, R11U737_FOLDEVERYDIM_OFF; grid
+    // tools/probe/r11u737repro/cases/R) — the member clone of a multi-
+    // dimensional package vector typedef is folded on EVERY packed dimension
+    // whose left bound is an operation, not on the first alone: golden
+    // r05 `[N-1:0][M-1:0][7:0]` writes INT:3 and INT:1 at the left operands'
+    // spans with the right bounds UINT:0, where the base kept `M-1` as an
+    // operation; r11 `[3:0][N-1:0][7:0]` folds its second dimension under a
+    // literal first one.  A dimension whose left bound is not an operation
+    // is left as written, as the first one always was.
+    if (lawOn(737, "R11U737_FOLDEVERYDIM_OFF")) {
+        const Type* ce737 = &canon;
+        for (size_t i737 = 0; i737 < rs0->size(); i737++) {
+            if (ce737->kind != SymbolKind::PackedArrayType)
+                break;
+            auto* ri737 = (*rs0)[i737];
+            auto cri737 = ce737->as<PackedArrayType>().range;
+            ce737 = &ce737->as<PackedArrayType>().elementType.getCanonicalType();
+            if (!ri737)
+                continue;
+            const bool lop737 = ri737->Left_expr() &&
+                                ri737->Left_expr()->UhdmType() == UHDM::uhdmoperation;
+            const bool rop737 = ri737->Right_expr() &&
+                                ri737->Right_expr()->UhdmType() == UHDM::uhdmoperation;
+            // the first dimension with an operation on the left is the
+            // older fold's below; an ascending `[0:N-1]` (r15) folds here
+            if (i737 == 0 && (lop737 || !rop737))
+                continue;
+            if (!lop737 && !rop737)
+                continue;
+            auto mk737 = [&](int32_t v, bool isInt, UHDM::expr* old) -> UHDM::expr* {
+                auto* c = s.MakeConstant();
+                std::string d = std::to_string(v);
+                c->VpiDecompile(d);
+                c->VpiSize(64);
+                c->VpiValue((isInt ? "INT:" : "UINT:") + d);
+                c->VpiConstType(isInt ? vpiIntConst : vpiUIntConst);
+                c->VpiParent(ri737);
+                UHDM::expr* an = old;
+                if (old && old->UhdmType() == UHDM::uhdmoperation)
+                    if (auto* ops = ((UHDM::operation*)old)->Operands(); ops && !ops->empty())
+                        an = (UHDM::expr*)(*ops)[0];
+                if (an) {
+                    c->VpiLineNo(an->VpiLineNo());
+                    cpFile125(c, an);
+                    c->VpiColumnNo(an->VpiColumnNo());
+                    c->VpiEndLineNo(an->VpiEndLineNo());
+                    c->VpiEndColumnNo(an->VpiEndColumnNo());
+                }
+                return c;
+            };
+            ri737->Left_expr(mk737(cri737.left, lop737, ri737->Left_expr()));
+            ri737->Right_expr(mk737(cri737.right, rop737, ri737->Right_expr()));
+            lawTrace(737, "§ memberCloneFoldEveryDim737", std::to_string(i737));
+        }
+    }
     auto* r0 = (*rs0)[0];
     if (!r0->Left_expr() ||
         r0->Left_expr()->UhdmType() != UHDM::uhdmoperation)

@@ -2827,8 +2827,8 @@ struct_param_func_config,default,CMP_EQUAL,,,equal
 struct_param_func_config,testflags,CMP_EQUAL,,,equal
 struct_param_func_loop,default,CMP_EQUAL,,,equal
 struct_param_func_loop,testflags,CMP_EQUAL,,,equal
-struct_param_indexed_member_read,default,CMP_NOTEQUAL,decompile:,,
-struct_param_indexed_member_read,testflags,CMP_NOTEQUAL,decompile:,,
+struct_param_indexed_member_read,default,CMP_EQUAL,,,equal
+struct_param_indexed_member_read,testflags,CMP_EQUAL,,,equal
 struct_param_member_bit_select,default,CMP_EQUAL,,,equal
 struct_param_member_bit_select,testflags,CMP_EQUAL,,,equal
 struct_param_member_size_cast,default,CMP_EQUAL,,,equal

@@ -26454,6 +26454,320 @@ static bool aggInGenBlock703v(const slang::ast::Scope& sc) {
     return false;
 }
 
+// § opCloneMemberPkgTdCopy737 — the copy's ranges: a fresh range per range of
+// `from` (already folded), with fresh constant bounds carrying the same
+// fields.  A bound that is not a constant keeps the copy's ranges unchanged.
+static void copyRangesFresh737(UHDM::Serializer& s, const UHDM::logic_typespec* from,
+                               UHDM::logic_typespec* to) {
+    auto* rs = from->Ranges();
+    if (!rs || rs->empty())
+        return;
+    for (auto* r : *rs)
+        if (!r || !r->Left_expr() || !r->Right_expr() ||
+            r->Left_expr()->UhdmType() != UHDM::uhdmconstant ||
+            r->Right_expr()->UhdmType() != UHDM::uhdmconstant)
+            return;
+    auto cpLoc = [](UHDM::any* d, const UHDM::any* o) {
+        d->VpiFile(o->VpiFile());
+        d->VpiLineNo(o->VpiLineNo());
+        d->VpiColumnNo(o->VpiColumnNo());
+        d->VpiEndLineNo(o->VpiEndLineNo());
+        d->VpiEndColumnNo(o->VpiEndColumnNo());
+    };
+    auto cpC = [&](const UHDM::expr* e, UHDM::range* par) {
+        auto* o = (const UHDM::constant*)e;
+        auto* c = s.MakeConstant();
+        cpLoc(c, o);
+        c->VpiDecompile(std::string(o->VpiDecompile()));
+        c->VpiSize(o->VpiSize());
+        c->VpiValue(std::string(o->VpiValue()));
+        c->VpiConstType(o->VpiConstType());
+        c->VpiParent(par);
+        return c;
+    };
+    auto* rv = s.MakeRangeVec();
+    for (auto* r : *rs) {
+        auto* nr = s.MakeRange();
+        cpLoc(nr, r);
+        nr->VpiParent(to);
+        nr->Left_expr(cpC(r->Left_expr(), nr));
+        nr->Right_expr(cpC(r->Right_expr(), nr));
+        rv->push_back(nr);
+    }
+    to->Ranges(rv);
+}
+
+// § opCloneFace3MemberTree737 (r11u737, R11U737_OPCLONEFACE3_OFF; the row
+// struct_param_indexed_member_read and grid tools/probe/r11u737repro/cases/A)
+// — the elaborated pattern operation's struct clone binds a member written
+// with a FACE 3 package typedef (`typedef f_t [0:N-1] a_t`) to a whole copy
+// of the typedef's listing object L and of every typespec under it (Surelog's
+// clone_tree): every logic_typespec copied with its package qualifier
+// dropped from its name, every range and constant bound copied, every
+// reference copied and named `<member reference>.<typedef>`.  Golden
+// impl2_t.PipeRegs: L' `grp_fmt_alias_t` 28:5 -> A' '' 26:11 -> its alias
+// and element copies down to `fmt_unsigned_t`, where the base bound a clone
+// spanning the typedef with its alias at L.  Returns null (abstains) on any
+// object of another kind in the tree.
+static UHDM::typespec* cloneTsTree737(UHDM::Serializer& s, const UHDM::typespec* t,
+                                      const std::string& refName,
+                                      std::map<const UHDM::typespec*, UHDM::typespec*>& memo,
+                                      bool& bad,
+                                      const std::function<const UHDM::typespec*(
+                                          const UHDM::ref_typespec*)>& pending,
+                                      bool keepNames) {
+    if (!t)
+        return nullptr;
+    // `memo` holds the objects on the current path: a shared object reached
+    // twice is copied twice (golden A' and A'' each own a copy of the
+    // element `fmt_unsigned_t`); a cycle abstains.
+    if (memo.count(t) || t->UhdmType() != UHDM::uhdmlogic_typespec) {
+        bad = true;
+        return nullptr;
+    }
+    auto* o = (const UHDM::logic_typespec*)t;
+    auto* c = s.MakeLogic_typespec();
+    memo[t] = c;
+    struct Pop {
+        std::map<const UHDM::typespec*, UHDM::typespec*>& m;
+        const UHDM::typespec* k;
+        ~Pop() { m.erase(k); }
+    } pop{memo, t};
+    std::string nm(o->VpiName());
+    if (auto q = nm.rfind("::"); q != std::string::npos && !keepNames)
+        nm = nm.substr(q + 2);
+    c->VpiName(nm);
+    c->VpiFile(o->VpiFile());
+    c->VpiLineNo(o->VpiLineNo());
+    c->VpiColumnNo(o->VpiColumnNo());
+    c->VpiEndLineNo(o->VpiEndLineNo());
+    c->VpiEndColumnNo(o->VpiEndColumnNo());
+    c->VpiVector(o->VpiVector());
+    c->VpiSigned(o->VpiSigned());
+    c->Instance((UHDM::instance*)o->Instance());
+    // A named copy's alias reference descends one name further (golden
+    // `<member>.grp_fmt_alias_t.fmt_unsigned_t` for the alias of the copy
+    // `fmt_unsigned_t`); every other reference keeps the name it was given.
+    std::string aliasName = refName;
+    if (!nm.empty() &&
+        (refName.size() < nm.size() + 1 ||
+         refName.compare(refName.size() - nm.size() - 1, std::string::npos, "." + nm) != 0))
+        aliasName = refName + "." + nm;
+    auto cpRef = [&](const UHDM::ref_typespec* r, const std::string& rn) -> UHDM::ref_typespec* {
+        if (!r)
+            return nullptr;
+        auto* nr = s.MakeRef_typespec();
+        nr->VpiParent(c);
+        nr->VpiFullName(rn);
+        // a FACE 3 U1 alias is bound after the top walk (pendingAliasChainTgt):
+        // the resolver gives the object it will bind
+        const UHDM::typespec* a = r->Actual_typespec();
+        if (!a && pending)
+            a = pending(r);
+        if (a) {
+            auto* ca = cloneTsTree737(s, a, rn, memo, bad, pending, keepNames);
+            if (ca) {
+                nr->Actual_typespec(ca);
+                if (!ca->VpiParent())
+                    ca->VpiParent(nr);
+            }
+        }
+        return nr;
+    };
+    if (auto* ta = o->Typedef_alias())
+        c->Typedef_alias(cpRef(ta, aliasName));
+    if (auto* el = o->Elem_typespec())
+        c->Elem_typespec(cpRef(el, refName));
+    if (auto* rs = o->Ranges()) {
+        auto* rv = s.MakeRangeVec();
+        for (auto* r : *rs) {
+            auto* nr = s.MakeRange();
+            nr->VpiParent(c);
+            nr->VpiFile(r->VpiFile());
+            nr->VpiLineNo(r->VpiLineNo());
+            nr->VpiColumnNo(r->VpiColumnNo());
+            nr->VpiEndLineNo(r->VpiEndLineNo());
+            nr->VpiEndColumnNo(r->VpiEndColumnNo());
+            auto cpB = [&](const UHDM::expr* e) -> UHDM::expr* {
+                if (!e)
+                    return nullptr;
+                if (e->UhdmType() != UHDM::uhdmconstant) {
+                    bad = true;
+                    return nullptr;
+                }
+                auto* oc = (const UHDM::constant*)e;
+                auto* cc = s.MakeConstant();
+                cc->VpiParent(nr);
+                cc->VpiFile(oc->VpiFile());
+                cc->VpiLineNo(oc->VpiLineNo());
+                cc->VpiColumnNo(oc->VpiColumnNo());
+                cc->VpiEndLineNo(oc->VpiEndLineNo());
+                cc->VpiEndColumnNo(oc->VpiEndColumnNo());
+                cc->VpiDecompile(std::string(oc->VpiDecompile()));
+                cc->VpiSize(oc->VpiSize());
+                cc->VpiValue(std::string(oc->VpiValue()));
+                cc->VpiConstType(oc->VpiConstType());
+                return cc;
+            };
+            nr->Left_expr(cpB(r->Left_expr()));
+            nr->Right_expr(cpB(r->Right_expr()));
+            rv->push_back(nr);
+        }
+        c->Ranges(rv);
+    }
+    return c;
+}
+
+// § pkgNamedDimsTdMemberBindsListing737 (r11u737, R11U737_TDMEMBER_OFF; grid
+// tools/probe/r11u737repro/cases/A) — a member of a package struct or union
+// typedef written with the bare or scoped NAME of a FACE 3 typedef
+// (`typedef f_t [0:1] a_t;` with f_t a `logic` vector typedef,
+// § pkgTdOfNamedDims111 and § pkgTdOfNamedDimsWideTarget737) binds that
+// typedef's ONE listing object L, in the definition and in the elaborated
+// package listing, where ours bound a member-span clone `a_t` aliased to L
+// (a11, a20 union, a18 `q::a_t` of another package, a19 a wildcard import,
+// a21 `p::a_t`).  Surelog's member loop takes compileTypespec's result,
+// which for a TypeDef is the stored typespec itself (CompileType.cpp:
+// 1990-2030, the decode of § defPkgMemberTdOfNamedShares108); a BARE name
+// also stamps that object's location with the reference, once: golden's L
+// spans the FIRST bare member type (a11 5:5, a14 two members, a15 two
+// structs, a20) and has no span for a scoped name (a21 against a11).  The
+// span abstains where an earlier token of the typedef's name stands before
+// the member (a22: a package parameter typed `a_t` takes it); a bare use in
+// a module with no bare member (a23) is not this law's (residue).  Returns
+// the object to bind, or null.
+//
+// § opCopyNamedDimsTgt737v (v11u737, R11V737_OPCOPYNAMED_OFF;
+// tools/probe/v11u737repro/cases/U u06, u08, r11u730 C g4) — the copy of
+// § opCloneMemberPkgTdCopy737 of a member typedef written as a packed
+// dimension on a NAMED type that the FACE 3 predicate does not admit
+// (`typedef b_t [0:1] a_t` over another dimension typedef, `typedef
+// p::row_t [0:1] a_t`, two dimensions `typedef e_t [0:4][0:1] f_t`) spans
+// the member's bare type name: golden u06 / u08 `a_t` 7:27 / 8:27, g4 `f_t`
+// 4:27, where the copy of a keyword vector typedef spans the typedef's
+// declaration (r08, r17).  The copy law wrote the declaration's span there.
+static bool namedDimsTdNotFace3_737v(const slang::ast::TypeAliasType& ta) {
+    using namespace slang;
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    auto* ty = syn->as<syntax::TypedefDeclarationSyntax>().type.get();
+    if (!ty || ty->kind != syntax::SyntaxKind::NamedType ||
+        ta.targetType.getType().kind != slang::ast::SymbolKind::PackedArrayType)
+        return false;
+    return tdOfNamedDims111(ta) == nullptr;
+}
+
+static UHDM::typespec* pkgNamedDimsTdMember737(
+    const slang::ast::Symbol& fm, const slang::syntax::SyntaxNode* memberTypeSyn,
+    const slang::ast::Scope& aggScope, const std::string& aliasName,
+    const std::map<const slang::ast::Symbol*, UHDM::typespec*>& typedefTs,
+    const UHDM::typespec* fts, const std::function<void(UHDM::BaseClass*)>& locate) {
+    using namespace slang::ast;
+    using namespace slang;
+    if (!fts || !fm.getDeclaredType() ||
+        fm.getDeclaredType()->getType().kind != SymbolKind::TypeAlias || !memberTypeSyn ||
+        memberTypeSyn->kind != syntax::SyntaxKind::NamedType ||
+        !lawOn(737, "R11U737_TDMEMBER_OFF"))
+        return nullptr;
+    auto& ta = fm.getDeclaredType()->getType().as<TypeAliasType>();
+    const Scope* sp = aggScope.asSymbol().getParentScope();
+    if (!sp || sp->asSymbol().kind != SymbolKind::Package)
+        return nullptr;
+    // the aggregate is its own typedef's listing build, not a copy built
+    // under another name
+    const syntax::SyntaxNode* ssyn = aggScope.asSymbol().getSyntax();
+    if (!ssyn || !ssyn->parent || ssyn->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return nullptr;
+    std::string tn(ssyn->parent->as<syntax::TypedefDeclarationSyntax>().name.valueText());
+    std::string an = aliasName;
+    if (auto c = an.rfind("::"); c != std::string::npos)
+        an = an.substr(c + 2);
+    if (tn.empty() || tn != an)
+        return nullptr;
+    if (!tdOfNamedDims111(ta))
+        return nullptr;
+    auto it = typedefTs.find(&ta);
+    if (it == typedefTs.end() || !it->second || it->second == fts ||
+        it->second->UhdmType() != UHDM::uhdmlogic_typespec || it->second->VpiName().empty())
+        return nullptr;
+    UHDM::typespec* l = it->second;
+    auto* nm = memberTypeSyn->as<syntax::NamedTypeSyntax>().name.get();
+    bool bare = nm && nm->kind == syntax::SyntaxKind::IdentifierName;
+    if (bare && l->VpiLineNo() == 0) {
+        const SourceLocation at = memberTypeSyn->sourceRange().start();
+        bool earlier = false;
+        std::function<void(const syntax::SyntaxNode&, bool)> walk =
+            [&](const syntax::SyntaxNode& n, bool home) {
+                // § tdMemberSpanEarlierUse737v (v11u737,
+                // R11V737_EARLIERUSE_OFF; tools/probe/v11u737repro/cases/U,
+                // P) — two earlier uses of the name do not take L's span,
+                // so the span law does not abstain on them: (1) the name
+                // written as the target of a typedef that puts a packed
+                // dimension on it (`typedef a_t [0:1] b_t;`): golden u10
+                // spans L at the later bare member (7:27), where u11
+                // (`localparam a_t b_t`) spans it at the parameter's type
+                // and u12 (`typedef a_t b_t;`, no dimension) at the
+                // typedef's target (those two still abstain); (2) a SCOPED
+                // name (`p::a_t R`): golden p02 spans L at the later bare
+                // member `a_t Q` (10:5), as a11 against a21 already showed a
+                // scoped name stamps nothing.
+                const syntax::SyntaxNode* skip737v = nullptr;
+                if (n.kind == syntax::SyntaxKind::ScopedName &&
+                    fixOn(737, "R11V737_EARLIERUSE_OFF")) {
+                    lawTrace(737, "§ tdMemberSpanEarlierUse737v", "scoped " + std::string(ta.name));
+                    return;
+                }
+                if (n.kind == syntax::SyntaxKind::TypedefDeclaration &&
+                    fixOn(737, "R11V737_EARLIERUSE_OFF")) {
+                    auto* ty = n.as<syntax::TypedefDeclarationSyntax>().type.get();
+                    if (ty && ty->kind == syntax::SyntaxKind::NamedType) {
+                        auto* tn = ty->as<syntax::NamedTypeSyntax>().name.get();
+                        if (tn && tn->kind == syntax::SyntaxKind::IdentifierSelectName &&
+                            !tn->as<syntax::IdentifierSelectNameSyntax>().selectors.empty())
+                            skip737v = ty;
+                    }
+                }
+                for (size_t i = 0; i < n.getChildCount() && !earlier; i++) {
+                    if (auto* c = n.childNode(i)) {
+                        if (c == skip737v) {
+                            lawTrace(737, "§ tdMemberSpanEarlierUse737v", std::string(ta.name));
+                            continue;
+                        }
+                        walk(*c, home);
+                    }
+                    else {
+                        auto t = n.childToken(i);
+                        if (t.kind != parsing::TokenKind::Identifier || t.valueText() != ta.name)
+                            continue;
+                        auto lo = t.location();
+                        if (home && !(ta.location < lo))
+                            continue;
+                        if (lo.buffer() == at.buffer() && !(lo < at))
+                            continue;
+                        earlier = true;
+                    }
+                }
+            };
+        const Scope* hp = ta.getParentScope();
+        if (hp)
+            if (auto* hs = hp->asSymbol().getSyntax())
+                walk(*hs, true);
+        if (!earlier && hp != sp)
+            if (auto* ps = sp->asSymbol().getSyntax())
+                walk(*ps, false);
+        if (!earlier) {
+            locate(l);
+            lawTrace(737, "§ pkgNamedDimsTdMemberBindsListing737", "span " + std::string(fm.name));
+        }
+        else
+            lawTrace(737, "§ pkgNamedDimsTdMemberBindsListing737",
+                     "span abstains " + std::string(fm.name));
+    }
+    lawTrace(737, "§ pkgNamedDimsTdMemberBindsListing737", std::string(fm.name));
+    return l;
+}
+
 UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, bool packed,
                                                    const std::string& aliasName,
                                                    const std::string& memberSep) {
@@ -27815,6 +28129,31 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     if (unred569)
                         foldD = false;
                     UHDM::typespec* twD = nullptr;
+                    // § opCloneMemberPkgTdCopy737 (r11u737,
+                    // R11U737_OPCLONETDCOPY_OFF; grid
+                    // tools/probe/r11u737repro/cases/R) — the elaborated
+                    // pattern operation's struct clone (a module parameter
+                    // written `p::s_t X = <pattern>`) binds the alias of a
+                    // member typed by a PACKAGE vector typedef to its OWN
+                    // copy of the folded twin: the typedef's bare name,
+                    // parented at the alias reference, the package as
+                    // instance, every bound folded (golden r08; r17 one
+                    // dimension; r18 literal bounds; r20; r21 two instances
+                    // and an override), where the base bound the
+                    // package-named twin itself.  Abstains on a twin that is
+                    // not package-named and on a union member (not measured).
+                    // § opCopyNamedDimsTgt737v: on a typedef of a named
+                    // type with a dimension that FACE 3 does not take, the
+                    // copy spans the member's bare type name
+                    const bool opCopyNamed737v =
+                        paramOpCloneCtx && fixOn(737, "R11V737_OPCOPYNAMED_OFF") &&
+                        namedDimsTdNotFace3_737v(*dta) && memberTypeSyn &&
+                        memberTypeSyn->kind == syntax::SyntaxKind::NamedType &&
+                        memberTypeSyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::IdentifierName;
+                    const bool opCopy737 = paramOpCloneCtx &&
+                                           lawOn(737, "R11U737_OPCLONETDCOPY_OFF");
+                    UHDM::typespec* opCopyTs737 = nullptr;
                     if (castAggCloneCtx) {
                         // A CAST clone tree's vector-typedef member binds a
                         // FRESH pkg-named FOLDED twin parented at this alias
@@ -27868,6 +28207,21 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                                 pcp0->Instance(twD->Instance());
                                 twD = pcp0;
                             }
+                        if (opCopy737 && twD &&
+                            twD->VpiName().find("::") != std::string_view::npos)
+                            if (auto* pcp737 = copyNamedVecTs(twD, artD)) {
+                                pcp737->VpiName(std::string(dta->name));
+                                pcp737->Instance(twD->Instance());
+                                twD = pcp737;
+                                opCopyTs737 = pcp737;
+                                lawTrace(737, "§ opCloneMemberPkgTdCopy737",
+                                         std::string(dta->name));
+                                if (opCopyNamed737v) {
+                                    setLoc(pcp737, memberTypeSyn->sourceRange());
+                                    lawTrace(737, "§ opCopyNamedDimsTgt737v",
+                                             std::string(dta->name));
+                                }
+                            }
                     }
                     // An ELAB *operation* clone (the flat op75's own ts) is
                     // INSTANCE-FREE all the way down: its vector-typedef
@@ -27887,10 +28241,35 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                     UHDM::typespec* opCp0 = nullptr;
                     if (paramOpCloneCtx && !twD && tita->second->Instance())
                         opCp0 = copyNamedVecTs(tita->second, artD);
+                    // § opCloneMemberPkgTdCopy737: a package typedef with no
+                    // folded twin (literal bounds, r18) is copied the same
+                    // way: bare name, the package as instance.
+                    if (opCp0 && opCopy737 &&
+                        tita->second->Instance()->UhdmType() == UHDM::uhdmpackage &&
+                        tita->second->VpiName().find("::") != std::string_view::npos) {
+                        opCp0->VpiName(std::string(dta->name));
+                        opCp0->Instance(tita->second->Instance());
+                        opCopyTs737 = opCp0;
+                        lawTrace(737, "§ opCloneMemberPkgTdCopy737",
+                                 "listing " + std::string(dta->name));
+                        if (opCopyNamed737v) {
+                            setLoc(opCp0, memberTypeSyn->sourceRange());
+                            lawTrace(737, "§ opCopyNamedDimsTgt737v",
+                                     "listing " + std::string(dta->name));
+                        }
+                    }
                     artD->Actual_typespec(opCp0 ? opCp0
                                                 : (twD ? twD : tita->second));
                     if (twD)
                         foldVectorTsBounds(clD, amt.getCanonicalType());
+                    // § opCloneMemberPkgTdCopy737: the copy holds every
+                    // dimension of the member clone, each folded at its own
+                    // bound's span (golden row struct_param_indexed_member_read
+                    // `[NUM_G-1:0][NUM_F-1:0][31:0]`, r08 two dimensions),
+                    // where the package twin carries one range.
+                    if (opCopyTs737 && clD->UhdmType() == UHDM::uhdmlogic_typespec)
+                        copyRangesFresh737(s, (const UHDM::logic_typespec*)clD,
+                                           (UHDM::logic_typespec*)opCopyTs737);
                     if (clD->UhdmType() == UHDM::uhdmlogic_typespec)
                         ((UHDM::logic_typespec*)clD)->Typedef_alias(artD);
                     // A typedef-definition-build clone carries vpiInstance =
@@ -28312,6 +28691,60 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         // dimension hands the member's ref an array_typespec whose element is
         // the typespec just built; that element keeps its own parent and
         // instance, so every clause around this one still reads `fts`.
+        // § pkgNamedDimsTdMemberBindsListing737 (the law at its helper)
+        if (inPkgTypedefEmit)
+            if (auto* l737 = pkgNamedDimsTdMember737(
+                    fm, memberTypeSyn, structScope, aliasName, typedefTs, fts,
+                    [&](UHDM::BaseClass* o) { setLoc(o, memberTypeSyn->sourceRange()); }))
+                fts = l737;
+        // § opCloneFace3MemberTree737 (the law at cloneTsTree737)
+        UHDM::typespec* f3op737 = nullptr;
+        // § paramFace3StructClone737: the parameter's own clone copies the
+        // tree the same way with every name kept (golden f01 `p::a_t`,
+        // `p::f_t` under work@dut.X, against `a_t`, `f_t` under the operation)
+        const bool keep737 = paramFace3Clone737() && structCloneMemberRefParent &&
+                             !paramOpCloneCtx;
+        if ((paramOpCloneCtx || keep737) && !inPkgTypedefEmit && fm.getDeclaredType() &&
+            fm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+            lawOn(737, "R11U737_OPCLONEFACE3_OFF")) {
+            auto& ta737 = fm.getDeclaredType()->getType().as<TypeAliasType>();
+            if (tdOfNamedDims111(ta737))
+                if (auto it737 = typedefTs.find(&ta737);
+                    it737 != typedefTs.end() && it737->second &&
+                    it737->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                    it737->second->VpiName().find("::") != std::string_view::npos) {
+                    std::string base737 = aliasName.empty()
+                                              ? std::string(fm.name)
+                                              : aliasName + memberSep + std::string(fm.name);
+                    std::map<const UHDM::typespec*, UHDM::typespec*> memo737;
+                    bool bad737 = false;
+                    auto pend737 = [&](const UHDM::ref_typespec* r) -> const UHDM::typespec* {
+                        for (auto& [rt9, tgt9] : pendingAliasChainTgt)
+                            if (rt9 == r) {
+                                if (auto i9 = pkgTopTypedefTs.find((const void*)tgt9);
+                                    i9 != pkgTopTypedefTs.end())
+                                    return i9->second;
+                                if (auto i8 = typedefTs.find(tgt9); i8 != typedefTs.end())
+                                    return i8->second;
+                            }
+                        return nullptr;
+                    };
+                    auto* cl737 = cloneTsTree737(
+                        s, it737->second,
+                        base737 + "." +
+                            (keep737 ? std::string(it737->second->VpiName())
+                                     : std::string(ta737.name)),
+                        memo737, bad737, pend737, keep737);
+                    if (cl737 && !bad737) {
+                        fts = cl737;
+                        f3op737 = cl737;
+                        lawTrace(737, "§ opCloneFace3MemberTree737", std::string(ta737.name));
+                    }
+                    else
+                        lawTrace(737, "§ opCloneFace3MemberTree737",
+                                 "abstains " + std::string(ta737.name));
+                }
+        }
         UHDM::typespec* memTs149 = fts;
         if (auto* q149 = memberWrittenQueueTs149(fm, fts))
             memTs149 = q149;
@@ -28346,6 +28779,8 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
         rt->VpiParent(tm);
         rt->Actual_typespec(memTs149);
         tm->Typespec(rt);
+        if (f3op737)  // § opCloneFace3MemberTree737: L' hangs at the member's reference
+            f3op737->VpiParent(rt);
         // § anonMemberRefChainName134 (helper above buildStructTs).
         anonMemberRefPrefix134(fts, tm, std::string(rt->VpiFullName()));
         if (!tpShared524 &&
@@ -29272,6 +29707,11 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     if (unred569)
                         foldD = false;
                     UHDM::typespec* twD = nullptr;
+                    // § opCloneMemberPkgTdCopy737: not measured on a union
+                    // member; abstains.
+                    const bool opCopy737 = false;
+                    const bool opCopyNamed737v = false;
+                    UHDM::typespec* opCopyTs737 = nullptr;
                     if (castAggCloneCtx) {
                         // A CAST clone tree's vector-typedef member binds a
                         // FRESH pkg-named FOLDED twin parented at this alias
@@ -29325,6 +29765,21 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                 pcp0->Instance(twD->Instance());
                                 twD = pcp0;
                             }
+                        if (opCopy737 && twD &&
+                            twD->VpiName().find("::") != std::string_view::npos)
+                            if (auto* pcp737 = copyNamedVecTs(twD, artD)) {
+                                pcp737->VpiName(std::string(dta->name));
+                                pcp737->Instance(twD->Instance());
+                                twD = pcp737;
+                                opCopyTs737 = pcp737;
+                                lawTrace(737, "§ opCloneMemberPkgTdCopy737",
+                                         std::string(dta->name));
+                                if (opCopyNamed737v) {
+                                    setLoc(pcp737, memberTypeSyn->sourceRange());
+                                    lawTrace(737, "§ opCopyNamedDimsTgt737v",
+                                             std::string(dta->name));
+                                }
+                            }
                     }
                     // An ELAB *operation* clone (the flat op75's own ts) is
                     // INSTANCE-FREE all the way down: its vector-typedef
@@ -29344,10 +29799,35 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                     UHDM::typespec* opCp0 = nullptr;
                     if (paramOpCloneCtx && !twD && tita->second->Instance())
                         opCp0 = copyNamedVecTs(tita->second, artD);
+                    // § opCloneMemberPkgTdCopy737: a package typedef with no
+                    // folded twin (literal bounds, r18) is copied the same
+                    // way: bare name, the package as instance.
+                    if (opCp0 && opCopy737 &&
+                        tita->second->Instance()->UhdmType() == UHDM::uhdmpackage &&
+                        tita->second->VpiName().find("::") != std::string_view::npos) {
+                        opCp0->VpiName(std::string(dta->name));
+                        opCp0->Instance(tita->second->Instance());
+                        opCopyTs737 = opCp0;
+                        lawTrace(737, "§ opCloneMemberPkgTdCopy737",
+                                 "listing " + std::string(dta->name));
+                        if (opCopyNamed737v) {
+                            setLoc(opCp0, memberTypeSyn->sourceRange());
+                            lawTrace(737, "§ opCopyNamedDimsTgt737v",
+                                     "listing " + std::string(dta->name));
+                        }
+                    }
                     artD->Actual_typespec(opCp0 ? opCp0
                                                 : (twD ? twD : tita->second));
                     if (twD)
                         foldVectorTsBounds(clD, amt.getCanonicalType());
+                    // § opCloneMemberPkgTdCopy737: the copy holds every
+                    // dimension of the member clone, each folded at its own
+                    // bound's span (golden row struct_param_indexed_member_read
+                    // `[NUM_G-1:0][NUM_F-1:0][31:0]`, r08 two dimensions),
+                    // where the package twin carries one range.
+                    if (opCopyTs737 && clD->UhdmType() == UHDM::uhdmlogic_typespec)
+                        copyRangesFresh737(s, (const UHDM::logic_typespec*)clD,
+                                           (UHDM::logic_typespec*)opCopyTs737);
                     if (clD->UhdmType() == UHDM::uhdmlogic_typespec)
                         ((UHDM::logic_typespec*)clD)->Typedef_alias(artD);
                     // A typedef-definition-build clone carries vpiInstance =
@@ -29697,6 +30177,14 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         // union may not carry a queue member, so this arm fires only for a
         // TAGGED one; it is here because the two member loops are copies and
         // § no-premature-extraction keeps them so until 0 NE).
+        // § pkgNamedDimsTdMemberBindsListing737 (the law at its helper)
+        if (inPkgTypedefEmit)
+            if (auto* l737 = pkgNamedDimsTdMember737(
+                    fm, memberTypeSyn, unionScope, aliasName, typedefTs, fts,
+                    [&](UHDM::BaseClass* o) { setLoc(o, memberTypeSyn->sourceRange()); }))
+                fts = l737;
+        // § opCloneFace3MemberTree737: not measured on a union member; abstains.
+        UHDM::typespec* const f3op737 = nullptr;
         UHDM::typespec* memTs149 = fts;
         if (auto* q149 = memberWrittenQueueTs149(fm, fts))
             memTs149 = q149;
@@ -29731,6 +30219,8 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
         rt->VpiParent(tm);
         rt->Actual_typespec(memTs149);
         tm->Typespec(rt);
+        if (f3op737)  // § opCloneFace3MemberTree737: L' hangs at the member's reference
+            f3op737->VpiParent(rt);
         // § anonMemberRefChainName134 (helper above buildStructTs).
         anonMemberRefPrefix134(fts, tm, std::string(rt->VpiFullName()));
         if (ats9CloneRefParent && fts->VpiName().empty())
