@@ -33,6 +33,51 @@
 #include <uhdm/UhdmListener.h>
 
 namespace slang_uhdm {
+// § pkgDefPatReadOwnPkgBound736v (v11u736, R11V736_DEFREADOWNPKGBOUND_OFF;
+// cases tools/probe/v11u736repro/cases/K) — the per-read copy of
+// § pkgDefPatReadTsCopy736 clones OUR definition-listing typespec of the
+// parameter, which is golden's declaration as written only when every name in
+// its type's syntax is a parameter of the parameter's own package (unqualified,
+// or qualified by that package's name).  A range bound that names a parameter
+// of ANOTHER package is written otherwise by the base (K/k04 `o2::OW`: ours a
+// folded constant, golden a ref_obj; K/k16 an imported `OW`: ours a ref_obj,
+// golden the folded constant), and the copy would carry that object a second
+// time where golden's copy holds the other one: the law abstains there.
+static void typeTokens736v(const slang::syntax::SyntaxNode& n,
+                           std::vector<slang::parsing::Token>& out) {
+    for (size_t i = 0, c = n.getChildCount(); i < c; ++i) {
+        if (auto* ch = n.childNode(i))
+            typeTokens736v(*ch, out);
+        else if (auto t = n.childToken(i))
+            out.push_back(t);
+    }
+}
+static bool typeNamesOwnPkg736v(const slang::ast::Symbol& ps) {
+    auto* dt = ps.getDeclaredType();
+    auto* sc = ps.getParentScope();
+    if (!dt || !sc)
+        return false;
+    auto* ts = dt->getTypeSyntax();
+    if (!ts)
+        return true;
+    std::vector<slang::parsing::Token> toks;
+    typeTokens736v(*ts, toks);
+    std::string_view pkg = sc->asSymbol().name;
+    for (size_t i = 0; i < toks.size(); i++) {
+        if (toks[i].kind != slang::parsing::TokenKind::Identifier)
+            continue;
+        if (i + 1 < toks.size() &&
+            toks[i + 1].kind == slang::parsing::TokenKind::DoubleColon) {
+            if (toks[i].valueText() != pkg)
+                return false;
+            continue;
+        }
+        auto* m = sc->find(toks[i].valueText());
+        if (!m || m->kind != slang::ast::SymbolKind::Parameter)
+            return false;
+    }
+    return true;
+}
 // § elabHpMidOpIdxSel647 — whether a syntax node stands inside an if or case
 // generate block (the law's abstention).
 static bool inCondGen647(const slang::syntax::SyntaxNode* n) {
@@ -36787,6 +36832,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 // or drop the source Rhs's actual.
                                 c9->Typespec(rt9);
                                 patRefClones568().push_back({c9, rt9, src568});
+                                if (!pkgEmitTopView &&
+                                    lawOn(736, "R11U736_DEFREADTSCOPY_OFF") &&
+                                    (!fixOn(736, "R11V736_DEFREADOWNPKGBOUND_OFF") ||
+                                     typeNamesOwnPkg736v(nv.symbol)) &&
+                                    (!fixOn(736, "R11V736_QUALREAD_OFF") ||
+                                     !(expr.syntax &&
+                                       expr.syntax->kind == syntax::SyntaxKind::ScopedName)))
+                                    pkgDefPatReadTs736().push_back(
+                                        {rt9, curPkg, parent});
                                 return c9;
                             }
                             if (auto poIt9 = pkgParamObj.find(&nv.symbol);
@@ -36816,6 +36870,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         {rt9, &nv.symbol, c9, pkgEmitTopView});
                             }
                             c9->Typespec(rt9);
+                            // § pkgDefPatReadTsCopy736 — the definition listing's
+                            // read gets a copy of the parameter's typespec
+                            // (the drain in UhdmExporter.cpp finish241).
+                            // § pkgDefPatReadOwnPkgBound736v: names of the
+                            // parameter's own package only.
+                            // § pkgPatQualReadBare736v (R11V736_QUALREAD_OFF):
+                            // a package-qualified read (`cfg::SL`, even of the
+                            // same package) is a bare parentless constant in
+                            // golden with no typespec copy (M/m03 against
+                            // M/m01): abstains.
+                            if (!pkgEmitTopView &&
+                                lawOn(736, "R11U736_DEFREADTSCOPY_OFF") &&
+                                (!fixOn(736, "R11V736_DEFREADOWNPKGBOUND_OFF") ||
+                                 typeNamesOwnPkg736v(nv.symbol)) &&
+                                (!fixOn(736, "R11V736_QUALREAD_OFF") ||
+                                 !(expr.syntax &&
+                                   expr.syntax->kind == syntax::SyntaxKind::ScopedName)))
+                                pkgDefPatReadTs736().push_back(
+                                    {rt9, curPkg, parent});
                             return c9;
                         }
                     }
@@ -71751,6 +71824,76 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // one object across every user; we copy it, exactly as RULE 1
                 // above does and for the same reason — one node under two
                 // parents is what uhdm-cmp's visited memo reads as a mismatch.
+                // § pkgElabArrMemberParamClone736 (r11u736,
+                // R11U736_ARRMEMBERCLONE_OFF; grid r11u736repro cases/L
+                // under tests/probe and tools/probe) — the package's
+                // ELABORATED listing of an
+                // UNPACKED-ARRAY parameter whose elements are struct
+                // patterns writes a member that reads a parameter of the
+                // same package as the copy § pkgPatMemberParamClone684
+                // writes for a struct parameter: the parameter's elaborated
+                // Rhs constant (its size, encoding, decompile and typespec
+                // reference), parented at the parameter's param_assign, at
+                // the member value's span.  Surelog's getValue component arm
+                // (CompileExpression.cpp:1341-1372) answers the read the same
+                // way whatever holds the pattern.  The base wrote the
+                // substituted value bare (no typespec, parented at the
+                // element's operation).  Pairs c01/c02 (an element member
+                // reading `S` against the literal) and c01/c04 (a parameter
+                // of ANOTHER package: golden writes the bare value there, no
+                // typespec; abstains).  The definition listing is unchanged.
+                if (!preE && pkgElabArrValue736() && paramInitPkg &&
+                    !importedParamClone && !nestedPatVal6 && curPkgEmitSym &&
+                    lawOn(736, "R11U736_ARRMEMBERCLONE_OFF")) {
+                    auto& nv736 = stripImplicitConv(*setter.expr);
+                    // § pkgPatQualReadBare736v (R11V736_QUALREAD_OFF): a
+                    // package-qualified read (`cfg::SL`, the same package)
+                    // is a bare parentless constant in golden, without a
+                    // typespec reference (M/m03 against M/m01): abstains.
+                    const bool qual736v =
+                        nv736.syntax &&
+                        nv736.syntax->kind == slang::syntax::SyntaxKind::ScopedName &&
+                        fixOn(736, "R11V736_QUALREAD_OFF");
+                    if (!qual736v && nv736.kind == ExpressionKind::NamedValue &&
+                        nv736.as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::Parameter) {
+                        auto& ps736 = nv736.as<NamedValueExpression>().symbol;
+                        auto* hs736 = ps736.getParentScope();
+                        auto rit736 = pkgParamDefRhs.find(&ps736);
+                        // An enum-typed parameter abstains: golden writes
+                        // no typespec reference on that member (C/a4).
+                        if (!ps736.as<ParameterSymbol>()
+                                 .getType()
+                                 .getCanonicalType()
+                                 .isEnum() &&
+                            hs736 && &hs736->asSymbol() == curPkgEmitSym &&
+                            rit736 != pkgParamDefRhs.end() && rit736->second &&
+                            rit736->second->UhdmType() == UHDM::uhdmconstant &&
+                            ((const UHDM::constant*)rit736->second)->Typespec()) {
+                            auto* src736 = (const UHDM::constant*)rit736->second;
+                            auto* c736 = s.MakeConstant();
+                            c736->VpiValue(std::string(src736->VpiValue()));
+                            c736->VpiDecompile(std::string(src736->VpiDecompile()));
+                            c736->VpiSize(src736->VpiSize());
+                            c736->VpiConstType(src736->VpiConstType());
+                            setLoc(c736, setter.expr->sourceRange);
+                            if (auto* sp736 = src736->VpiParent())
+                                c736->VpiParent((UHDM::BaseClass*)sp736);
+                            std::string full736 = prefix;
+                            if (auto p736 = full736.find("::"); p736 != std::string::npos)
+                                full736.resize(p736);
+                            auto* rt736 = s.MakeRef_typespec();
+                            rt736->VpiParent(c736);
+                            rt736->VpiFullName(full736);
+                            c736->Typespec(rt736);
+                            patMemberParamTs684().push_back({c736, rt736, src736, full736});
+                            lawTrace(736, "§ pkgElabArrMemberParamClone736",
+                                     std::string(ps736.name) + " " +
+                                         std::string(src736->VpiDecompile()));
+                            preE = c736;
+                        }
+                    }
+                }
                 if (!preE && (paramInitPkg || importedParamClone) &&
                     !nestedPatVal6 && !isLiteralExpr(*setter.expr)) {
                     if (auto* sv4 = pkgPatSubstValue(*setter.expr, 0))

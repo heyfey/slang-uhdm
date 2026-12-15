@@ -994,6 +994,92 @@ static const slang::ast::ParameterSymbol* copyCatSrc728(const slang::ast::Expres
         return nullptr;
     return &ps;
 }
+// § pkgElabPatCatFold736 — a concatenation leaf the package's elaborated
+// listing reduces: a literal without unknown digits, a parameter or enum value
+// declared in the package `home`, a part select of such a parameter by
+// literals, and concatenations and replications (literal or parameter count)
+// of those.  Every other leaf (an operator, a cast, a call) abstains.
+static bool catLeaf736(const slang::ast::Expression& e0, const slang::ast::Scope* home) {
+    namespace sa = slang::ast;
+    auto& e = slang_uhdm::stripImplicitConv(e0);
+    switch (e.kind) {
+        case sa::ExpressionKind::IntegerLiteral:
+            return !e.as<sa::IntegerLiteral>().getValue().hasUnknown();
+        case sa::ExpressionKind::NamedValue: {
+            auto& sym = e.as<sa::NamedValueExpression>().symbol;
+            if (sym.kind == sa::SymbolKind::Parameter)
+                return sym.getParentScope() == home;
+            if (sym.kind == sa::SymbolKind::EnumValue) {
+                // the enum's typedef is declared in the package
+                for (auto* sc = sym.getParentScope(); sc;
+                     sc = sc->asSymbol().getParentScope())
+                    if (sc == home)
+                        return true;
+                return false;
+            }
+            return false;
+        }
+        case sa::ExpressionKind::RangeSelect: {
+            auto& rs = e.as<sa::RangeSelectExpression>();
+            auto& v = slang_uhdm::stripImplicitConv(rs.value());
+            return rs.getSelectionKind() == sa::RangeSelectionKind::Simple &&
+                   v.kind == sa::ExpressionKind::NamedValue &&
+                   v.as<sa::NamedValueExpression>().symbol.kind ==
+                       sa::SymbolKind::Parameter &&
+                   v.as<sa::NamedValueExpression>().symbol.getParentScope() == home &&
+                   slang_uhdm::stripImplicitConv(rs.left()).kind ==
+                       sa::ExpressionKind::IntegerLiteral &&
+                   slang_uhdm::stripImplicitConv(rs.right()).kind ==
+                       sa::ExpressionKind::IntegerLiteral;
+        }
+        case sa::ExpressionKind::Concatenation: {
+            auto& ce = e.as<sa::ConcatenationExpression>();
+            if (ce.operands().empty())
+                return false;
+            for (auto* op : ce.operands())
+                if (!op || !catLeaf736(*op, home))
+                    return false;
+            return true;
+        }
+        case sa::ExpressionKind::Replication: {
+            auto& re = e.as<sa::ReplicationExpression>();
+            auto& c = slang_uhdm::stripImplicitConv(re.count());
+            if (c.kind != sa::ExpressionKind::IntegerLiteral &&
+                !(c.kind == sa::ExpressionKind::NamedValue &&
+                  c.as<sa::NamedValueExpression>().symbol.kind == sa::SymbolKind::Parameter &&
+                  c.as<sa::NamedValueExpression>().symbol.getParentScope() == home))
+                return false;
+            return catLeaf736(re.concat(), home);
+        }
+        default:
+            return false;
+    }
+}
+// The concatenations written as MEMBER values of struct patterns (keyed
+// setters), at any nesting of struct and array patterns, by their span.
+template <class LC>
+static void catCollect736(const slang::ast::Expression& e0, LC&& lc,
+                          std::map<std::array<uint32_t, 4>, const slang::ast::Expression*>& m) {
+    namespace sa = slang::ast;
+    auto& e = slang_uhdm::stripImplicitConv(e0);
+    if (e.kind == sa::ExpressionKind::StructuredAssignmentPattern) {
+        auto& ap = e.as<sa::StructuredAssignmentPatternExpression>();
+        for (auto& ms : ap.memberSetters) {
+            if (!ms.expr)
+                continue;
+            auto& xs = slang_uhdm::stripImplicitConv(*ms.expr);
+            if (xs.kind == sa::ExpressionKind::Concatenation)
+                m[lc(xs.sourceRange)] = &xs;
+            else
+                catCollect736(xs, lc, m);
+        }
+    }
+    else if (e.kind == sa::ExpressionKind::SimpleAssignmentPattern) {
+        for (auto* el : e.as<sa::SimpleAssignmentPatternExpression>().elements())
+            if (el)
+                catCollect736(*el, lc, m);
+    }
+}
 static bool callReturnsPattern573(const slang::ast::Expression& init) {
     namespace sa = slang::ast;
     auto& e = slang_uhdm::stripImplicitConv(init);
@@ -35749,7 +35835,124 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     ovDefaultTree694v() =
                         overridden && init0 == defaultInit &&
                         fixOn(694, "R11V694_OVDEFAULT_OFF");
+                    // § pkgElabArrMemberParamClone736 (ExprEmit.cpp)
+                    bool savedArr736 = pkgElabArrValue736();
+                    pkgElabArrValue736() =
+                        inPackage && topView && !isImported &&
+                        ps.getType().getCanonicalType().isUnpackedArray();
                     rhs = emitExpr(*emitInit9, pa, prefix, netMap);
+                    pkgElabArrValue736() = savedArr736;
+                    // § pkgElabPatCatFold736 (r11u736,
+                    // R11U736_PKGELABCATFOLD_OFF; grid r11u736repro cases/L
+                    // and cases/A under tests/probe and tools/probe) — in the
+                    // package's
+                    // ELABORATED listing a concatenation written as a member
+                    // value of a struct pattern is ONE constant: the
+                    // concatenation's value at its own width, BIN-encoded, no
+                    // decompile, no parent.  The package's elaborated compile
+                    // reduces every element (CompileExpression.cpp:3709-3713,
+                    // Reduce::Yes for a package) and its parameter leaves are
+                    // the elaborated Rhs constants sized at the declared width,
+                    // so ExprEval's vpiConcatOp arm completes
+                    // (templates/ExprEval.cpp:3993-4183) where the definition
+                    // listing's 64-bit leaves stop it.  Golden folds it in
+                    // every road of that listing: a struct parameter whose
+                    // member has a parameter-dependent width (s1 against f1:
+                    // the base kept the definition's tree), wider than 64 bits
+                    // (w1), and an unpacked array of struct patterns (a1,
+                    // w3: the base declined arrays).  The leaves of
+                    // catLeaf736 only; an operator, a cast or a call leaf
+                    // abstains (a11 `^` keeps the concatenation in golden;
+                    // a12, a13, a14 fold in golden: residues), and so does a
+                    // literal with unknown digits (a15), a positional struct
+                    // pattern (s16) and a leaf of another package (s17); both
+                    // fold in golden (residues).
+                    // The importing module's DEFINITION listing holds a copy
+                    // of the package's elaborated value (getComplexValue,
+                    // CompileExpression.cpp:1075), so its copy folds alike,
+                    // the constant parented at the tagged_pattern (s18
+                    // against s1; § pkgElabCatImportCopy736,
+                    // R11U736_IMPCOPYCATFOLD_OFF).
+                    // The view is the PHYSICAL one (defViewOrig9): a module
+                    // with a parameter port list emits its definition
+                    // listing's import copy in the elaborated shape (the
+                    // flip above), and golden folds that copy alike (r4
+                    // against r1 under tools/probe/r11u736repro/cases/G).
+                    const bool impCopy736 =
+                        isImported && !inPackage && defViewOrig9 &&
+                        lawOn(736, "R11U736_IMPCOPYCATFOLD_OFF");
+                    if (((inPackage && topView && !isImported &&
+                          lawOn(736, "R11U736_PKGELABCATFOLD_OFF")) ||
+                         impCopy736) &&
+                        rhs && emitInit9) {
+                        std::map<std::array<uint32_t, 4>, const Expression*> m736;
+                        catCollect736(*emitInit9, [&](SourceRange r) { std::array<uint32_t, 4> k{}; locLineCol(r.start(), k[0], k[1]); locLineCol(r.end(), k[2], k[3]); return k; }, m736);
+                        int n736 = 0;
+                        std::function<void(UHDM::any*)> walk736 = [&](UHDM::any* x) {
+                            if (!x || x->UhdmType() != UHDM::uhdmoperation ||
+                                ((UHDM::operation*)x)->VpiOpType() != vpiAssignmentPatternOp)
+                                return;
+                            auto* ops = ((UHDM::operation*)x)->Operands();
+                            if (!ops)
+                                return;
+                            for (auto* o : *ops) {
+                                if (!o)
+                                    continue;
+                                if (o->UhdmType() != UHDM::uhdmtagged_pattern) {
+                                    walk736(o);
+                                    continue;
+                                }
+                                auto* tp = (UHDM::tagged_pattern*)o;
+                                auto* pv = (UHDM::any*)tp->Pattern();
+                                if (!pv || pv->UhdmType() != UHDM::uhdmoperation)
+                                    continue;
+                                auto* po = (UHDM::operation*)pv;
+                                if (po->VpiOpType() != vpiConcatOp) {
+                                    walk736(pv);
+                                    continue;
+                                }
+                                std::array<uint32_t, 4> k{po->VpiLineNo(), po->VpiColumnNo(),
+                                                          po->VpiEndLineNo(), po->VpiEndColumnNo()};
+                                auto it = m736.find(k);
+                                if (it == m736.end() || !it->second->type ||
+                                    !catLeaf736(*it->second, ps.getParentScope()))
+                                    continue;
+                                ASTContext cx736(comp.getRoot(), LookupLocation::max);
+                                auto cv736 = tryEval557(cx736, *it->second);
+                                if (!cv736 || !cv736.isInteger() ||
+                                    cv736.integer().hasUnknown())
+                                    continue;
+                                auto iv736 = cv736.integer();
+                                int32_t w736 = (int32_t)it->second->type->getBitWidth();
+                                if (w736 <= 0 || (int32_t)iv736.getBitWidth() != w736)
+                                    continue;
+                                std::string b736;
+                                for (int32_t i = w736 - 1; i >= 0; i--)
+                                    b736 += (iv736[i] == slang::logic_t(1)) ? '1' : '0';
+                                auto* c736 = s.MakeConstant();
+                                if (!po->VpiFile().empty())
+                                    c736->VpiFile(std::string(po->VpiFile()));
+                                c736->VpiLineNo(po->VpiLineNo());
+                                c736->VpiColumnNo(po->VpiColumnNo());
+                                c736->VpiEndLineNo(po->VpiEndLineNo());
+                                c736->VpiEndColumnNo(po->VpiEndColumnNo());
+                                c736->VpiSize(w736);
+                                c736->VpiValue("BIN:" + b736);
+                                c736->VpiConstType(vpiBinaryConst);
+                                if (impCopy736)
+                                    c736->VpiParent(tp);
+                                tp->Pattern((UHDM::expr*)c736);
+                                n736++;
+                            }
+                        };
+                        if (!m736.empty())
+                            walk736(rhs);
+                        if (n736)
+                            lawTrace(736,
+                                     impCopy736 ? "§ pkgElabCatImportCopy736"
+                                                : "§ pkgElabPatCatFold736",
+                                     std::string(ps.name) + " " + std::to_string(n736));
+                    }
                     ovDefaultTree694v() = savedOD694v;
                     paramRhsView163() = savedRV163;
                     patSubstElab = savedPSE9;

@@ -3328,4 +3328,27 @@ inline bool& paramFace3Clone737() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 736
+// § pkgElabArrMemberParamClone736 (r11u736, R11U736_ARRMEMBERCLONE_OFF): set
+// while the package's ELABORATED listing emits the value of a parameter of an
+// unpacked-array type (its elements' struct patterns are emitted under it).
+inline bool& pkgElabArrValue736() {
+    static bool v = false;
+    return v;
+}
+// § pkgDefPatReadTsCopy736 (r11u736, R11U736_DEFREADTSCOPY_OFF): the typespec
+// references of the constants the package's DEFINITION listing writes for a
+// parameter read inside an assignment pattern, with the package's name; the
+// design-final drain (UhdmExporter.cpp finish241) binds each to a copy of the
+// parameter's typespec.  `at` is the object the read was emitted under.
+struct PkgDefPatReadTs736 {
+    UHDM::ref_typespec* rt;
+    std::string pkg;
+    const UHDM::any* at;
+};
+inline std::vector<PkgDefPatReadTs736>& pkgDefPatReadTs736() {
+    static std::vector<PkgDefPatReadTs736> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

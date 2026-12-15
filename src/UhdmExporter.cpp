@@ -32195,6 +32195,163 @@ UHDM::design* UhdmExporter::exportDesign() {
             rt->Actual_typespec(act);
         }
         patMemberParamTs684().clear();
+        // § pkgDefPatReadTsCopy736 (r11u736, R11U736_DEFREADTSCOPY_OFF; grid
+        // r11u736repro cases/C under tests/probe and tools/probe) — in the
+        // package's DEFINITION listing the constant that stands for a parameter
+        // of the same package read inside an assignment pattern (a struct
+        // member, a positional or array element, a concatenation operand there)
+        // references a COPY of the parameter's typespec, one per read, parented
+        // at the constant's ref_typespec: Surelog's getValue component arm
+        // clones the parameter's Rhs and its typespec reference with it
+        // (CompileExpression.cpp:1341-1372, clone_tree uniquifies the
+        // reference's actual).  The copy is the declaration's typespec as
+        // written: a range bound that names a parameter keeps its operation and
+        // a ref_obj `<pkg>::<name>` with no actual (golden C/m2, C/v2, C/a2);
+        // the base bound the read to the parameter's own typespec, whose
+        // ref_obj is bound.  A read outside a pattern (a concatenation, an
+        // operation, a whole right side: C/c*, C/o*, C/w*) has no copy in
+        // golden, and that arm does not record it.  Vector types written in the
+        // declaration and int typespecs only: a typedef (C/m3, golden copies
+        // the alias twice) and an enum (C/m4) abstain.
+        // WHERE GOLDEN KEEPS THE READ.  A read that is the member or element
+        // value itself has its copy (C/m*, C/p*, C/a*).  A read that is an
+        // operand of the member's concatenation has it only where golden keeps
+        // that concatenation in this listing, which it does when one operand is
+        // a parameter whose value is unsized (64 bits: the leaf stops Surelog's
+        // fold, L/a1, L/s1); a concatenation of sized operands only
+        // (L/a6 `{L, 3'd2}`), one holding a replication or a nested
+        // concatenation (L/f8, L/a9) and a read under any other operator
+        // (L/s11 `B ^ 1'b1`, the cast L/a12) are folded or reduced in golden,
+        // with no copy: abstains (the base's shape stays).
+        auto keeps736 = [](const UHDM::any* at) -> bool {
+            if (!at)
+                return false;
+            if (at->UhdmType() == UHDM::uhdmtagged_pattern)
+                return true;
+            if (at->UhdmType() != UHDM::uhdmoperation)
+                return false;
+            auto* op = (const UHDM::operation*)at;
+            if (op->VpiOpType() == vpiAssignmentPatternOp)
+                return true;
+            if (op->VpiOpType() != vpiConcatOp || !op->Operands())
+                return false;
+            auto* up = op->VpiParent();
+            if (!up || !(up->UhdmType() == UHDM::uhdmtagged_pattern ||
+                         (up->UhdmType() == UHDM::uhdmoperation &&
+                          ((const UHDM::operation*)up)->VpiOpType() ==
+                              vpiAssignmentPatternOp)))
+                return false;
+            bool wide = false;
+            for (auto* x : *op->Operands()) {
+                if (!x || x->UhdmType() != UHDM::uhdmconstant)
+                    return false;
+                auto* c = (const UHDM::constant*)x;
+                if (c->VpiSize() == 64 && c->VpiParent() &&
+                    c->VpiParent()->UhdmType() == UHDM::uhdmparam_assign)
+                    wide = true;
+            }
+            return wide;
+        };
+        for (auto& e736 : pkgDefPatReadTs736()) {
+            auto* rt736 = e736.rt;
+            const std::string& pkg736 = e736.pkg;
+            if (!keeps736(e736.at))
+                continue;
+            auto* act736 = rt736 ? rt736->Actual_typespec() : nullptr;
+            if (!act736 || !act736->VpiName().empty())
+                continue;
+            auto k736 = act736->UhdmType();
+            if (k736 != UHDM::uhdmbit_typespec && k736 != UHDM::uhdmlogic_typespec &&
+                k736 != UHDM::uhdmint_typespec)
+                continue;
+            UHDM::ElaboratorContext ctx736(&s, false, /*muteErrors=*/true);
+            auto* cp736 = (UHDM::typespec*)UHDM::clone_tree(act736, &ctx736);
+            if (!cp736 || cp736 == act736)
+                continue;
+            cp736->VpiParent(rt736);
+            std::function<void(UHDM::any*, int)> unbind736 = [&](UHDM::any* o, int d) {
+                if (!o || d > 16)
+                    return;
+                if (o->UhdmType() == UHDM::uhdmref_obj) {
+                    auto* r = (UHDM::ref_obj*)o;
+                    r->VpiFullName(pkg736 + "::" + std::string(r->VpiName()));
+                    r->Actual_group(nullptr);
+                    return;
+                }
+                if (o->UhdmType() == UHDM::uhdmoperation)
+                    if (auto* ops = ((UHDM::operation*)o)->Operands())
+                        for (auto* x : *ops)
+                            unbind736(x, d + 1);
+            };
+            if (auto* rgs = k736 == UHDM::uhdmbit_typespec
+                                ? ((UHDM::bit_typespec*)cp736)->Ranges()
+                            : k736 == UHDM::uhdmlogic_typespec
+                                ? ((UHDM::logic_typespec*)cp736)->Ranges()
+                                : nullptr)
+                for (auto* rg : *rgs) {
+                    unbind736((UHDM::any*)rg->Left_expr(), 0);
+                    unbind736((UHDM::any*)rg->Right_expr(), 0);
+                }
+            rt736->Actual_typespec(cp736);
+            lawTrace(736, "§ pkgDefPatReadTsCopy736", pkg736);
+        }
+        pkgDefPatReadTs736().clear();
+        // § pkgElabArrElemOwnTypedef736 (r11u736, R11U736_ARRELEMTD_OFF; grid
+        // r11u736repro cases/T) — in the package's ELABORATED listing the
+        // element of an unpacked-array parameter's typespec binds the struct
+        // that listing holds as its typedef (folded member ranges: golden T/t1,
+        // the listing's own struct; T/t2, with an importing module, the struct
+        // the listing shares with that module), not the definition listing's
+        // struct, whose member range names parameters unfolded.  The base bound
+        // the definition struct from both listings (uhdm-cmp: golden INT:3 at
+        // the member range, ours the `BW+PW-1` operation).  A struct parameter
+        // that is not an array already binds its listing's typedef (T/t8); two
+        // unpacked dimensions as one (T/t9); a literal member range reads the
+        // same content either way (T/t7).  Struct elements only: other element
+        // kinds abstain.
+        if (lawOn(736, "R11U736_ARRELEMTD_OFF") && d && d->TopPackages() &&
+            d->AllPackages()) {
+            for (auto* tp : *d->TopPackages()) {
+                if (!tp || tp->UhdmType() != UHDM::uhdmpackage)
+                    continue;
+                auto* pk = (UHDM::package*)tp;
+                std::map<std::string, UHDM::typespec*> own;
+                if (auto* tds = pk->Typespecs())
+                    for (auto* t : *tds)
+                        if (t && t->UhdmType() == UHDM::uhdmstruct_typespec)
+                            own.emplace(std::string(t->VpiName()), t);
+                std::set<const UHDM::any*> defTs;
+                for (auto* ap : *d->AllPackages())
+                    if (ap && ap != tp && ap->VpiName() == pk->VpiName() &&
+                        ap->UhdmType() == UHDM::uhdmpackage)
+                        if (auto* tds = ((UHDM::package*)ap)->Typespecs())
+                            for (auto* t : *tds)
+                                defTs.insert(t);
+                if (own.empty() || defTs.empty() || !pk->Parameters())
+                    continue;
+                for (auto* pp : *pk->Parameters()) {
+                    if (!pp || pp->UhdmType() != UHDM::uhdmparameter)
+                        continue;
+                    auto* prt = ((UHDM::parameter*)pp)->Typespec();
+                    auto* at = prt ? prt->Actual_typespec() : nullptr;
+                    while (at && at->UhdmType() == UHDM::uhdmarray_typespec) {
+                        auto* er = ((UHDM::array_typespec*)at)->Elem_typespec();
+                        auto* et = er ? er->Actual_typespec() : nullptr;
+                        if (et && et->UhdmType() == UHDM::uhdmstruct_typespec &&
+                            defTs.count(et)) {
+                            auto it = own.find(std::string(et->VpiName()));
+                            if (it != own.end() && it->second != et) {
+                                er->Actual_typespec(it->second);
+                                lawTrace(736, "§ pkgElabArrElemOwnTypedef736",
+                                         std::string(pp->VpiName()));
+                            }
+                            break;
+                        }
+                        at = et;
+                    }
+                }
+            }
+        }
         // § cloneLoopVarHomeDeclTs259 (law at TypeEmit importCloneBareTdAlias16)
         // — first of the drains (finish241 runs on every exit): the shared home loop variable takes the
         // typespec its home declaration now binds, when every home view of that
