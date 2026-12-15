@@ -1,0 +1,10 @@
+module sub #(parameter int W = 0) (output logic q);
+  typedef struct packed { logic [1:0] sel; logic [3:0] addr; } pa_t;
+  parameter pa_t PA [2] = '{'{sel: 2'd0, addr: 4'd1}, '{sel: 2'd0, addr: 4'd3}};
+  if (1) begin : g
+    if (PA[1] == 6'd3) begin : hit assign q = 1; end else begin : miss assign q = 0; end
+  end
+endmodule
+module dut (output logic q);
+  sub #(.W(1)) u0 (.q);
+endmodule

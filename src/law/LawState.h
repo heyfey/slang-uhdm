@@ -3510,4 +3510,29 @@ inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& ifaceTdDefer749
     return v;
 }
 
+// ---- pass 745 ----
+// § defGenLpBoundRefUnbound745 (ModuleEmit.cpp, the definition view of a
+// generate block's localparams; TypeEmit.cpp emitSyntaxExpr reads): the
+// slang Scope of the generate-block localparam whose vector typespec is being
+// built, null otherwise.
+inline const void*& defGenLpScope745() {
+    static const void* v = nullptr;
+    return v;
+}
+// § genLpStructPatternKept745 (ModuleEmit.cpp, the elaborated generate-scope
+// parameter listing writes; the pendingGenLpTs drain reads): the typespec
+// references of the kept pattern operations, each bound to its own copy of
+// the localparam's struct.
+inline std::set<const UHDM::any*>& genLpStructPatCrt745() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
+// § genCondElemEvaluated745 (ParamEmit.cpp emitParameters writes, the drain
+// drainGenCondElem745 reads): each elaborated module_inst with its slang
+// instance body.
+inline std::vector<std::pair<UHDM::any*, const void*>>& genCondElemInsts745() {
+    static std::vector<std::pair<UHDM::any*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

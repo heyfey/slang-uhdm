@@ -1571,8 +1571,8 @@ StructParamPatternChildOverride,default,CMP_EQUAL,,,equal
 StructParamPatternChildOverride,testflags,CMP_EQUAL,,,equal
 StructParamPatternInitCast,default,CMP_EQUAL,,,equal
 StructParamPatternInitCast,testflags,CMP_EQUAL,,,equal
-StructPatternCompare,default,CMP_NOTEQUAL,decompile:,,
-StructPatternCompare,testflags,CMP_NOTEQUAL,decompile:,,
+StructPatternCompare,default,CMP_EQUAL,,,equal
+StructPatternCompare,testflags,CMP_EQUAL,,,equal
 StructPatternParamBitSelect,default,CMP_EQUAL,,,equal
 StructPatternParamBitSelect,testflags,CMP_EQUAL,,,equal
 StructRandMember,default,CMP_EQUAL,,,equal

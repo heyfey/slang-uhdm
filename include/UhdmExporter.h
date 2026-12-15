@@ -2645,6 +2645,8 @@ private:
              const slang::ast::ParameterSymbol*>
         paMemTaintRoot;
     void drainPaAsmMemberSlice();
+    // § genCondElemEvaluated745 (ParamEmit.cpp)
+    void drainGenCondElem745();
     // True when `base`'s elaborated `param_assign` Rhs really is the assembled
     // packed constant of `total` bits; hands back its digits.
     bool paAsmBaseBits(const slang::ast::ParameterSymbol* base, int32_t total,

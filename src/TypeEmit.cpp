@@ -2393,8 +2393,11 @@ void UhdmExporter::crossPkgFoldBoundLeaves9(UHDM::any* node,
         // parameter being declared.  ud.sv is the NEGATIVE control: the same
         // bound reading a MODULE-LOCAL localparam is NOT folded in ANY
         // position, so the lookup must land in a PACKAGE to fire.
+        // § defGenLpBoundRefUnbound745 — not in the definition view of a
+        // generate block's localparam: there the bare read stays a ref_obj
+        // (golden A a01; the scope is set only while that law is on).
         if (!psym && bareScope && !rn9.empty() &&
-            rn9.find("::") == std::string::npos)
+            rn9.find("::") == std::string::npos && !defGenLpScope745())
             if (auto* bs9 = Lookup::unqualified(*bareScope, rn9);
                 bs9 && bs9->kind == SymbolKind::Parameter &&
                 bs9->getParentScope() &&
@@ -34811,6 +34814,28 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
     switch (syn.kind) {
         case syntax::SyntaxKind::IdentifierName: {
             auto name = syn.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+            // § defGenLpBoundRefUnbound745 (r11u745, R11U745_GENLPBOUNDREF_OFF;
+            // the scope is set in ModuleEmit.cpp's definition view of a
+            // generate block's localparams) — a package parameter named bare
+            // in the localparam's packed range bound stays an unbound ref_obj,
+            // its name only (golden A a01: `ref_obj PW` under the operation of
+            // `logic [PW-1:0]`; the module-scope a02 folds it).
+            if (defGenLpScope745()) {
+                const Symbol* sy745 =
+                    ((const Scope*)defGenLpScope745())->lookupName(name);
+                if (sy745 && sy745->kind == SymbolKind::ExplicitImport)
+                    sy745 = sy745->as<ExplicitImportSymbol>().importedSymbol();
+                if (sy745 && sy745->kind == SymbolKind::Parameter &&
+                    sy745->getParentScope() &&
+                    sy745->getParentScope()->asSymbol().kind == SymbolKind::Package) {
+                    auto* r745 = s.MakeRef_obj();
+                    r745->VpiName(std::string(name));
+                    r745->VpiParent(parent);
+                    setLoc(r745, syn.sourceRange());
+                    lawTrace(745, "§ defGenLpBoundRefUnbound745", std::string(name));
+                    return r745;
+                }
+            }
             // § unitRefSubst — inside an UNFOLDED $unit parameter init, a
             // reference to another $unit parameter of the SAME ROOT FILE is
             // not a reference in the golden at all: Surelog's reducer had
@@ -35496,7 +35521,39 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // (fullname = the module) to the COPY's typespec, exactly like
             // the def-view net/var range bound above.
             // HierPathStructTypespec `!= MsgFifoDepthW+1`.
-            if (genCondImportFold9 && currentScope && !defModImportParam.empty()) {
+            // § genCondPkgPatternParamRef745 (r11u745,
+            // R11U745_GENCONDPATREF_OFF; cases tests/probe/r11u745repro/cases/C)
+            // — a package parameter whose default is an ASSIGNMENT PATTERN
+            // is not substituted in the definition view's generate
+            // condition: golden keeps the reference (`ref_obj
+            // work@cfg.ISO`, no actual), where the same parameter with a
+            // literal default folds to that literal (pair C c01 / c03) and a
+            // concatenation default to its bits (c04; a vector with a
+            // `'{default: ...}` pattern keeps the reference, c07); a
+            // qualified `p::ISO` is not this arm (c05).  The three arms below
+            // stand aside and the reference is written as for a module
+            // parameter.
+            bool condPatRef745 = false;
+            if (genCondImportFold9 && currentScope &&
+                lawOn(745, "R11U745_GENCONDPATREF_OFF")) {
+                const Symbol* cs745 = currentScope->lookupName(name);
+                if (cs745 && cs745->kind == SymbolKind::ExplicitImport)
+                    cs745 = cs745->as<ExplicitImportSymbol>().importedSymbol();
+                if (cs745 && cs745->kind == SymbolKind::Parameter &&
+                    cs745->getParentScope() &&
+                    cs745->getParentScope()->asSymbol().kind == SymbolKind::Package)
+                    if (auto* in745 = cs745->as<ParameterSymbol>().getInitializer()) {
+                        auto k745 = stripImplicitConv(*in745).kind;
+                        condPatRef745 =
+                            k745 == ExpressionKind::SimpleAssignmentPattern ||
+                            k745 == ExpressionKind::StructuredAssignmentPattern ||
+                            k745 == ExpressionKind::ReplicatedAssignmentPattern;
+                    }
+                if (condPatRef745)
+                    lawTrace(745, "§ genCondPkgPatternParamRef745", std::string(name));
+            }
+            if (genCondImportFold9 && currentScope && !defModImportParam.empty() &&
+                !condPatRef745) {
                 ASTContext gctx(*currentScope, LookupLocation::max);
                 auto& ge = Expression::bind(syn.as<syntax::ExpressionSyntax>(),
                                             gctx);
@@ -35543,7 +35600,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // where the qualified form anchors at the `pkg::` qualifier.
             // vd.sv row D; row F (a module-local localparam with no
             // same-named package member) stays a ref_obj.
-            if (genCondImportFold9 && currentScope)
+            if (genCondImportFold9 && currentScope && !condPatRef745)
                 if (const ParameterSymbol* wq9 =
                         wildcardPkgParamNamed9(currentScope, name))
                     if (auto* c9 = crossPkgBoundFoldConst9(*wq9, parent)) {
@@ -35569,7 +35626,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // served identically) and row G2 (a module-local localparam,
             // the negative control that stays a ref_obj).  Corpus:
             // flash_phy_rd.sv:181 `if (WidthMultiple == 1)`.
-            if (genCondImportFold9 && currentScope)
+            if (genCondImportFold9 && currentScope && !condPatRef745)
                 if (const ParameterSymbol* wo9 =
                         wildcardPkgParamNamed9(currentScope, name))
                     if (auto* c8 = pkgBoundValueConst9(*wo9, parent)) {

@@ -222,6 +222,32 @@ static bool wholeSysCall671v(const slang::syntax::ExpressionSyntax* e) {
 // design locates the clone of a qualified use too (u10).
 // § genLpNamedDimsTdClone708 and § genLpElemSelMemberClone708 abstain where
 // it holds.
+// § genLpTypeParamUnsupported745 — the name syntax of a parameter's type when
+// that type is a TYPE PARAMETER of its module named bare (`localparam T C`),
+// else nullptr.
+static const slang::syntax::NameSyntax* typeParamName745(const slang::ast::ParameterSymbol& ps) {
+    using namespace slang::ast;
+    auto dt = ps.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto ts = dt->getTypeSyntax();
+    if (!ts || ts->kind != slang::syntax::SyntaxKind::NamedType)
+        return nullptr;
+    auto& nm = ts->as<slang::syntax::NamedTypeSyntax>();
+    if (nm.name->kind != slang::syntax::SyntaxKind::IdentifierName)
+        return nullptr;
+    auto id = nm.name->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText();
+    // The type parameter's alias lives in the module body; the name found
+    // there is the TypeParameter symbol itself.
+    auto& at = dt->getType();
+    if (at.kind != SymbolKind::TypeAlias || at.name != id || !at.getParentScope())
+        return nullptr;
+    auto* tp = at.getParentScope()->find(id);
+    if (!tp || tp->kind != SymbolKind::TypeParameter)
+        return nullptr;
+    return nm.name.get();
+}
+
 static bool pkgTdNamedBare708v(slang::ast::Compilation& comp,
                                const slang::ast::TypeAliasType& ta) {
     auto* ps = ta.getParentScope();
@@ -43450,8 +43476,259 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                  fullName + "." + std::string(ps.name) + " " + selBits9);
                     }
                 }
+            // § genLpStructPatternKept745 (r11u745, R11U745_GENLPSTRUCTPAT_OFF;
+            // grid tools/probe/r11u745repro/cases/E) — in the elaborated
+            // listing a generate block's localparam of a packed struct type
+            // initialized by an assignment pattern is not folded: golden
+            // keeps the pattern operation as the param_assign's Rhs, typed by
+            // a reference named after the generate scope to the scope's own
+            // copy of the struct, and writes no value on the parameter, as it
+            // does for the same localparam at module scope.  Set here, read by
+            // the non-literal param_assign arm below.
+            // One operand per member, in member order: a based literal as
+            // written at the member's width (e07, e10 `default:`), a
+            // concatenation as its bits at the member's width (binary, no
+            // decompile, e05), a size cast as its unsigned decimal without
+            // decompile (b07), any other value as its unsigned decimal at the
+            // member's width; a concatenation reading an overridden parameter
+            // stays a concatenation (e12 / e13).  The law abstains on a
+            // member set by a nested pattern, a type key, an unbased or
+            // unsized or signed literal, a value wider than 64 bits or one it
+            // cannot evaluate.  The scope's struct copy and the parameter's
+            // own are written by the pendingGenLpTs drain.
+            auto memberSetters745 =
+                [&](const Expression& pat,
+                    std::vector<std::pair<const FieldSymbol*, const Expression*>>& out) {
+                    auto& st = ps.getType().getCanonicalType().as<PackedStructType>();
+                    std::vector<const FieldSymbol*> flds;
+                    for (auto& f : st.membersOfType<FieldSymbol>())
+                        flds.push_back(&f);
+                    if (pat.kind == ExpressionKind::StructuredAssignmentPattern) {
+                        auto& ap = pat.as<StructuredAssignmentPatternExpression>();
+                        if (!ap.typeSetters.empty() || !ap.indexSetters.empty())
+                            return false;
+                        for (auto* f : flds) {
+                            const Expression* se = nullptr;
+                            for (auto& ms : ap.memberSetters)
+                                if (ms.member == f)
+                                    se = ms.expr;
+                            if (!se)
+                                se = ap.defaultSetter;
+                            if (!se)
+                                return false;
+                            out.push_back({f, se});
+                        }
+                        return true;
+                    }
+                    if (pat.kind == ExpressionKind::SimpleAssignmentPattern) {
+                        auto els = pat.as<SimpleAssignmentPatternExpression>().elements();
+                        if (els.size() != flds.size())
+                            return false;
+                        for (size_t i = 0; i < flds.size(); i++)
+                            out.push_back({flds[i], els[i]});
+                        return true;
+                    }
+                    return false;
+                };
+            auto operand745 = [&](const FieldSymbol& f, const Expression& se0,
+                                  UHDM::any* parent) -> UHDM::any* {
+                auto& se = stripImplicitConv(se0);
+                int32_t w = (int32_t)f.getType().getBitWidth();
+                if (w <= 0 || w > 64)
+                    return nullptr;
+                if (se.kind == ExpressionKind::SimpleAssignmentPattern ||
+                    se.kind == ExpressionKind::StructuredAssignmentPattern ||
+                    se.kind == ExpressionKind::ReplicatedAssignmentPattern ||
+                    se.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                    return nullptr;
+                // A concatenation that reads a parameter the instance
+                // overrides (directly or through a localparam) is not folded
+                // by golden: the concatenation stays (opType 33, the member's
+                // width) and each of its elements is reduced on its own — a
+                // parameter to its unsigned decimal at 64 bits, a size cast
+                // to its value at the cast's width without decompile, a based
+                // literal as written (pair E e12 / e13, e11; any other
+                // element: the law abstains).
+                if (se.kind == ExpressionKind::Concatenation) {
+                    bool ov = false;
+                    std::function<void(const Expression&, int)> walk =
+                        [&](const Expression& e, int depth) {
+                            if (ov || depth > 8)
+                                return;
+                            e.visit(makeVisitor([&](auto& v0, const NamedValueExpression& nv) {
+                                if (nv.symbol.kind == SymbolKind::Parameter) {
+                                    auto& pp = nv.symbol.as<ParameterSymbol>();
+                                    if (pp.isOverridden())
+                                        ov = true;
+                                    else if (auto* pi = pp.getInitializer())
+                                        walk(*pi, depth + 1);
+                                }
+                                v0.visitDefault(nv);
+                            }));
+                        };
+                    walk(se, 0);
+                    if (ov) {
+                        auto& cat = se.as<ConcatenationExpression>();
+                        ASTContext cx(comp.getRoot(), LookupLocation::max);
+                        std::vector<std::pair<const Expression*, int>> leaves;  // kind 0 param, 1 cast, 2 literal
+                        for (auto* o0 : cat.operands()) {
+                            auto& o = stripImplicitConv(*o0);
+                            ConstantValue ov0 = tryEval557(cx, o);
+                            if (!ov0 || !ov0.isInteger() || ov0.integer().hasUnknown())
+                                return nullptr;
+                            std::string r0 = rawText(o.sourceRange);
+                            if (o.kind == ExpressionKind::NamedValue &&
+                                o.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                                leaves.push_back({&o, 0});
+                            else if (o.kind == ExpressionKind::Conversion &&
+                                     !o.as<ConversionExpression>().isImplicit())
+                                leaves.push_back({&o, 1});
+                            else if (o.kind == ExpressionKind::IntegerLiteral &&
+                                     r0.find('\'') != std::string::npos &&
+                                     r0.find('\'') + 1 < r0.size() &&
+                                     tolower(r0[r0.find('\'') + 1]) == 'd')
+                                leaves.push_back({&o, 2});
+                            else
+                                return nullptr;
+                        }
+                        if (!parent)
+                            return (UHDM::any*)1;  // feasibility only
+                        auto* cop = s.MakeOperation();
+                        cop->VpiOpType(vpiConcatOp);
+                        cop->VpiParent(parent);
+                        cop->VpiSize(w);
+                        setLoc(cop, se.sourceRange);
+                        auto* cv0 = s.MakeAnyVec();
+                        for (auto& [le, lk] : leaves) {
+                            auto lv = tryEval557(cx, *le).integer();
+                            auto* lc = s.MakeConstant();
+                            lc->VpiParent(cop);
+                            setLoc(lc, le->sourceRange);
+                            if (lk == 2) {
+                                std::string r0 = rawText(le->sourceRange);
+                                std::string dg = r0.substr(r0.find('\'') + 2);
+                                dg.erase(std::remove(dg.begin(), dg.end(), '_'), dg.end());
+                                lc->VpiDecompile(r0);
+                                lc->VpiSize((int32_t)le->type->getBitWidth());
+                                lc->VpiValue("DEC:" + dg);
+                                lc->VpiConstType(vpiDecConst);
+                            }
+                            else {
+                                auto uv = lv;
+                                uv.setSigned(false);
+                                std::string d = uv.toString(LiteralBase::Decimal, false);
+                                if (lk == 0)
+                                    lc->VpiDecompile(d);
+                                lc->VpiSize(lk == 0 ? 64 : (int32_t)le->type->getBitWidth());
+                                lc->VpiValue("UINT:" + d);
+                                lc->VpiConstType(vpiUIntConst);
+                            }
+                            cv0->push_back(lc);
+                        }
+                        cop->Operands(cv0);
+                        return cop;
+                    }
+                }
+                ASTContext ctx(comp.getRoot(), LookupLocation::max);
+                ConstantValue v = tryEval557(ctx, se);
+                if (!v || !v.isInteger() || v.integer().hasUnknown())
+                    return nullptr;
+                std::string raw = rawText(se.sourceRange);
+                std::string base;  // the literal's base letter, if any
+                if (se.kind == ExpressionKind::IntegerLiteral) {
+                    auto tk = raw.find('\'');
+                    if (tk == std::string::npos)
+                        return nullptr;
+                    size_t bp = tk + 1;
+                    if (bp < raw.size() && (raw[bp] == 's' || raw[bp] == 'S'))
+                        return nullptr;
+                    base = bp < raw.size() ? std::string(1, (char)tolower(raw[bp])) : "";
+                    if (base != "d" && base != "h" && base != "b" && base != "o")
+                        return nullptr;
+                }
+                if (!parent)
+                    return (UHDM::any*)1;  // feasibility only
+                auto* c = s.MakeConstant();
+                c->VpiParent(parent);
+                setLoc(c, se.sourceRange);
+                auto iv = v.integer();
+                if (!base.empty()) {
+                    std::string dg = raw.substr(raw.find('\'') + 2);
+                    dg.erase(std::remove(dg.begin(), dg.end(), '_'), dg.end());
+                    c->VpiDecompile(raw);
+                    c->VpiSize(w);  // the member's width (golden e10 `default: 1'b1`)
+                    if (base == "d") {
+                        c->VpiValue("DEC:" + dg);
+                        c->VpiConstType(vpiDecConst);
+                    }
+                    else if (base == "h") {
+                        c->VpiValue("HEX:" + dg);
+                        c->VpiConstType(vpiHexConst);
+                    }
+                    else if (base == "b") {
+                        c->VpiValue("BIN:" + dg);
+                        c->VpiConstType(vpiBinaryConst);
+                    }
+                    else {
+                        c->VpiValue("OCT:" + dg);
+                        c->VpiConstType(vpiOctConst);
+                    }
+                }
+                else if (se.kind == ExpressionKind::Concatenation) {
+                    std::string bits;
+                    auto rv = iv.resize((slang::bitwidth_t)w);
+                    for (int32_t b = w - 1; b >= 0; b--)
+                        bits += (rv[b] == slang::logic_t(1)) ? '1' : '0';
+                    c->VpiSize(w);
+                    c->VpiValue("BIN:" + bits);
+                    c->VpiConstType(vpiBinaryConst);
+                }
+                else {
+                    auto rv = iv.resize((slang::bitwidth_t)w);
+                    rv.setSigned(false);
+                    std::string d = rv.toString(LiteralBase::Decimal, false);
+                    // A size cast is reduced without decompile (B b07
+                    // `3'(k)`, as the cast leaf of a kept concatenation).
+                    if (!(se.kind == ExpressionKind::Conversion &&
+                          !se.as<ConversionExpression>().isImplicit()))
+                        c->VpiDecompile(d);
+                    c->VpiSize(w);
+                    c->VpiValue("UINT:" + d);
+                    c->VpiConstType(vpiUIntConst);
+                }
+                return c;
+            };
+            auto genLpStructPatOp745 = [&](const ParameterSymbol& p,
+                                           UHDM::any* parent) -> UHDM::operation* {
+                std::vector<std::pair<const FieldSymbol*, const Expression*>> ms;
+                auto& pat = stripImplicitConv(*p.getInitializer());
+                if (!memberSetters745(pat, ms))
+                    return nullptr;
+                for (auto& m : ms)
+                    if (!operand745(*m.first, *m.second, nullptr))
+                        return nullptr;
+                if (!parent)
+                    return (UHDM::operation*)1;  // feasibility only
+                auto* op = s.MakeOperation();
+                op->VpiOpType(vpiAssignmentPatternOp);
+                op->VpiParent(parent);
+                setLoc(op, p.getInitializer()->sourceRange);
+                auto* opnds = s.MakeAnyVec();
+                for (auto& m : ms)
+                    opnds->push_back(operand745(*m.first, *m.second, op));
+                op->Operands(opnds);
+                return op;
+            };
+            bool structPat745 = false;
+            if (realLp && selBits9.empty() && cv.isInteger() &&
+                ps.getType().getCanonicalType().kind == SymbolKind::PackedStructType &&
+                ps.getInitializer() && lawOn(745, "R11U745_GENLPSTRUCTPAT_OFF"))
+                structPat745 = genLpStructPatOp745(ps, nullptr) != nullptr;
             if (!selBits9.empty())
                 up->VpiValue("BIN:" + selBits9);
+            else if (structPat745) {
+                lawTrace(745, "§ genLpStructPatternKept745", fullName + "." + std::string(ps.name));
+            }
             else if (cv.isInteger() && !cv.integer().hasUnknown()) {
                 bool neg = cv.integer().isSigned() && cv.integer().isNegative();
                 // § genLpFoldDigitsMathValue18 — CALL SITE 1 of 2 (the
@@ -43675,6 +43952,86 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                          : v2.rfind("OCT:", 0) == 0 ? vpiOctConst
                                                                     : vpiUIntConst);
                         setLoc(c2, lit.sourceRange);
+                        // § genLpTypeParamUnsupported745 — a literal value of
+                        // a localparam typed by a type parameter keeps the
+                        // literal's own width: 64 unsized (B b22, b27, b30),
+                        // the literal's when sized (`5'h3`, b28); a typedef's
+                        // width is known (b19).
+                        // § genLpLiteralValueForm745 (r11u745,
+                        // R11U745_GENLPLITVALUE_OFF; grid
+                        // tools/probe/r11u745repro/cases/B) — in the
+                        // elaborated listing the literal value of a
+                        // generate-block localparam has its param_assign as
+                        // parent until a read adopts it (golden b41 `logic
+                        // [4:0] C = 3`, b47, b19, b22; b43 a continuous
+                        // assignment's read: its parent), and a sized DECIMAL
+                        // literal reads as an INT of its digits (decompile the
+                        // digits, constType 7) with the parameter's value DEC,
+                        // whatever the declared type: keyword (b38, b39, b42
+                        // a loop, b43 read), none (b40), a typedef bare,
+                        // qualified or of the block (b04, b16, b33, b34, b35),
+                        // a type parameter (b25).  A hex literal keeps its
+                        // form (b47, b28).  The module scope keeps the literal
+                        // (b36).
+                        const auto q745 = raw2.find('\'');
+                        if (lawOn(745, "R11U745_GENLPTYPEPARAM_OFF") && typeParamName745(ps))
+                            c2->VpiSize(q745 == std::string::npos
+                                            ? 64
+                                            : (int32_t)lit.type->getBitWidth());
+                        // § genLpLitCaExprAbstain745v (VERIFIER v11u745,
+                        // R11V745_LITCAREAD_OFF; cases
+                        // tools/probe/v11u745repro/cases/L) — the parent
+                        // makes the scope copy that owns `pa2` reachable, and
+                        // that copy's continuous assignment holds our unfolded
+                        // read where golden's holds the folded constant
+                        // (l01 `assign q = 8'(D)`, l09, l12: golden's 4:16
+                        // cast 0, ours 2).  A continuous assignment of the
+                        // block that reads the localparam inside an
+                        // expression keeps the base's bytes (named
+                        // abstention); a whole read (b43) and no read (b41)
+                        // keep the law.
+                        const bool caExpr745v =
+                            fixOn(745, "R11V745_LITCAREAD_OFF") && [&] {
+                                auto* bs = ps.getParentScope();
+                                if (!bs)
+                                    return false;
+                                bool hit = false;
+                                for (auto& mb : bs->members()) {
+                                    if (mb.kind != SymbolKind::ContinuousAssign)
+                                        continue;
+                                    auto& ae = mb.as<ContinuousAssignSymbol>().getAssignment();
+                                    if (ae.kind != ExpressionKind::Assignment)
+                                        continue;
+                                    auto& rr = ae.as<AssignmentExpression>().right();
+                                    auto& rs = stripImplicitConv(rr);
+                                    if (rs.kind == ExpressionKind::NamedValue)
+                                        continue;
+                                    rr.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+                                        if (&nv.symbol == &ps)
+                                            hit = true;
+                                        v.visitDefault(nv);
+                                    }));
+                                }
+                                return hit;
+                            }();
+                        if (caExpr745v)
+                            lawTrace(745, "§ genLpLitCaExprAbstain745v", std::string(ps.name));
+                        if (lawOn(745, "R11U745_GENLPLITVALUE_OFF") && !caExpr745v) {
+                            c2->VpiParent(pa2);
+                            lawTrace(745, "§ genLpLiteralValueForm745", std::string(ps.name));
+                            size_t b745 = q745 + 1;
+                            if (q745 != std::string::npos && b745 < raw2.size() &&
+                                (raw2[b745] == 'd' || raw2[b745] == 'D')) {
+                                std::string dg745 = raw2.substr(b745 + 1);
+                                dg745.erase(std::remove_if(dg745.begin(), dg745.end(),
+                                                           [](char ch) { return ch == '_' || ch == ' '; }),
+                                            dg745.end());
+                                c2->VpiDecompile(dg745);
+                                c2->VpiValue("INT:" + dg745);
+                                c2->VpiConstType(vpiIntConst);
+                                up->VpiValue("DEC:" + dg745);
+                            }
+                        }
                         auto* crt = s.MakeRef_typespec();
                         crt->VpiFullName(fullName);
                         crt->VpiParent(c2);
@@ -44093,11 +44450,63 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         rt = nullptr;
                         c2->Typespec(crt);
                         pa2->Rhs(c2);
+                        // § genLpTypeParamUnsupported745 — the value of a
+                        // localparam typed by a type parameter is folded
+                        // without the type: `'0` keeps its own form ('b0,
+                        // size -1, BIN, the parameter BIN:0, B b24); any other
+                        // expression is 64 bits wide (`W + 1`, b29).
+                        // § genLpLiteralValueForm745 — `'0` of a localparam
+                        // with a declared type golden knows reads as the
+                        // type's width of binary zeros (`5'b0`, BIN:0, the
+                        // parameter BIN:0: B b44 keyword, b15 bare typedef,
+                        // b45 qualified); untyped (b46, `'b0`) abstains.
+                        if (lawOn(745, "R11U745_GENLPTYPEPARAM_OFF") && typeParamName745(ps)) {
+                            auto& ie745 = stripImplicitConv(*ps.getInitializer());
+                            if (ie745.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                                if (rawText(ie745.sourceRange) == "'0") {
+                                    c2->VpiDecompile("'b0");
+                                    c2->VpiSize(-1);
+                                    c2->VpiValue("BIN:0");
+                                    c2->VpiConstType(vpiBinaryConst);
+                                    up->VpiValue("BIN:0");
+                                }
+                            }
+                            else
+                                c2->VpiSize(64);
+                        }
+                        else if (lawOn(745, "R11U745_GENLPLITVALUE_OFF") && typedLp) {
+                            auto& ie745 = stripImplicitConv(*ps.getInitializer());
+                            if (ie745.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                                rawText(ie745.sourceRange) == "'0") {
+                                c2->VpiDecompile(std::to_string(ps.getType().getBitWidth()) + "'b0");
+                                c2->VpiValue("BIN:0");
+                                c2->VpiConstType(vpiBinaryConst);
+                                up->VpiValue("BIN:0");
+                                lawTrace(745, "§ genLpLiteralValueForm745", std::string(ps.name));
+                            }
+                        }
+                        // § genLpStructPatternKept745 — the pattern operation
+                        // takes the constant's place and its typespec reference.
+                        if (structPat745) {
+                            auto* op745 = genLpStructPatOp745(ps, pa2);
+                            if (op745) {
+                                crt->VpiParent(op745);
+                                op745->Typespec(crt);
+                                c2->Typespec(nullptr);
+                                pa2->Rhs(op745);
+                                genLpStructPatCrt745().insert(crt);
+                            }
+                        }
                         pa2->Lhs(up);
                         genPas->push_back(pa2);
+                        // § genLpStructPatternKept745 — a kept pattern is not
+                        // a fold readers share: golden keeps `ref_obj C` in
+                        // `assign r = C;` (E e09).
+                        if (!structPat745) {
                         genLpConst[&gm] = c2;
                         genLpFoldByPath[fullName + "." +
                                         std::string(ps.name)] = {pa2, c2, &ps};
+                        }
                         // § genLpPortConnValue11 (see the map's declaration).
                         // § genLpPortConnCopyableOnly11v (VERIFIER) — this
                         // NON-literal arm renders the DIGITS as the SIGNED
@@ -56190,6 +56599,29 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                     ndLcrt708 = ndL708;
                 lawTrace(708, "§ genLpNamedDimsTdClone708", std::string(gl.ps->name));
             }
+            // § genLpTypeParamUnsupported745 (r11u745,
+            // R11U745_GENLPTYPEPARAM_OFF; grid tools/probe/r11u745repro/cases/B)
+            // — in the elaborated listing a generate block's localparam whose
+            // type is a TYPE PARAMETER of the module, named bare, is typed by
+            // an `unsupported_typespec` named as written at the name's span
+            // (parented at the parameter's reference, shared by its value's
+            // reference), whatever the parameter's value (b22, b24, b25, and
+            // b27 with the type overridden); at module scope the type
+            // parameter resolves (b26).
+            if (!its && gl.typedLp && lawOn(745, "R11U745_GENLPTYPEPARAM_OFF"))
+                if (auto* nm745 = typeParamName745(*gl.ps)) {
+                    auto* u745 = s.MakeUnsupported_typespec();
+                    u745->VpiName(std::string(
+                        nm745->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
+                    setLoc(u745, nm745->sourceRange());
+                    its = u745;
+                    // The parameter's signedness is its type's, which
+                    // golden does not know (B b30, `type T = int`).
+                    if (gl.rt && gl.rt->VpiParent() &&
+                        gl.rt->VpiParent()->UhdmType() == UHDM::uhdmparameter)
+                        ((UHDM::parameter*)gl.rt->VpiParent())->VpiSigned(false);
+                    lawTrace(745, "§ genLpTypeParamUnsupported745", std::string(gl.ps->name));
+                }
             if (!its)
                 its = makeParamTs(*gl.ps, gl.typedLp);
         }
@@ -56605,6 +57037,53 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         // § genLpNamedDimsTdClone708 — the value reads L itself.
         if (ndLcrt708 && gl.crt && !gl.crt->Actual_typespec())
             gl.crt->Actual_typespec(ndLcrt708);
+        // § genLpStructPatternKept745 — the kept pattern operation's
+        // reference binds the scope's own copy of the struct, parented at it.
+        if (its && gl.crt && !gl.crt->Actual_typespec() &&
+            genLpStructPatCrt745().count(gl.crt)) {
+            // Golden's copies name each member's reference after the
+            // reference that holds the copy and the struct
+            // (`work@dut.g[0].pa_t.sel`, `work@top.u.g.C.p::pa_t.sel`) and
+            // parent the member's own typespec at that reference.
+            auto rename745 = [](UHDM::typespec* c, UHDM::ref_typespec* holder) {
+                if (c->UhdmType() != UHDM::uhdmstruct_typespec)
+                    return;
+                if (auto* mv = ((UHDM::struct_typespec*)c)->Members())
+                    for (auto* m : *mv) {
+                        auto* mr = m->Typespec();
+                        if (!mr)
+                            continue;
+                        mr->VpiFullName(std::string(holder->VpiFullName()) + "." +
+                                        std::string(c->VpiName()) + "." +
+                                        std::string(m->VpiName()));
+                        if (auto* ma = mr->Actual_typespec(); ma && ma->VpiParent() == m)
+                            ma->VpiParent(mr);
+                    }
+            };
+            if (auto* c745 = makeParamTs(*gl.ps, gl.typedLp)) {
+                c745->VpiParent(gl.crt);
+                gl.crt->Actual_typespec(c745);
+                rename745(c745, gl.crt);
+            }
+            rename745(its, gl.rt);
+            // § genLpStructTsInstance745 (r11u745,
+            // R11U745_GENLPTSINST_OFF; cases
+            // tests/probe/r11u745repro/cases/H) — the parameter's own copy
+            // names the module instance it is elaborated in (golden H/h01
+            // to h04: `vpiInstance work@dut`; the pattern's copy names
+            // none).  uhdm-cmp reads the instance.
+            if (its->UhdmType() == UHDM::uhdmstruct_typespec && !its->Instance() &&
+                lawOn(745, "R11U745_GENLPTSINST_OFF")) {
+                const UHDM::any* up745 = gl.rt->VpiParent();
+                for (int d = 0; up745 && d < 64 && up745->UhdmType() != UHDM::uhdmmodule_inst;
+                     ++d)
+                    up745 = up745->VpiParent();
+                if (up745) {
+                    its->Instance((UHDM::instance*)up745);
+                    lawTrace(745, "§ genLpStructTsInstance745", std::string(its->VpiName()));
+                }
+            }
+        }
         if (its) {
             gl.rt->Actual_typespec(its);
             its->VpiParent(gl.rt);
@@ -86696,8 +87175,72 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                     lawTrace(708, "§ genLpNamedDimsTdClone708", "def " + pname);
                                 }
                         }
+                        // § defGenLpBareTdUnsupported745 (r11u745,
+                        // R11U745_GENLPTDUNSUP_OFF; grid
+                        // tools/probe/r11u745repro/cases/B) — in the
+                        // DEFINITION view a generate-block localparam whose
+                        // type is a typedef named BARE (an identifier, no
+                        // `pkg::` qualifier) is typed by a parentless
+                        // `unsupported_typespec` named as written at the
+                        // name's span: Surelog compiles the block's
+                        // declarations detached from the module, its name
+                        // lookup misses the typedef and CompileType.cpp:1924
+                        // writes the catch-all.  Golden B b01 (package
+                        // struct through `import p::*`), b04 (package vector
+                        // typedef), b05 (explicit import), b06 (the module's
+                        // own typedef), b14 (an enum), b15 (`'0`), a type
+                        // parameter (b22), a loop (b07, three iterations
+                        // and three instances b23) and an uninstantiated
+                        // module (b18); the module-scope localparam (b03)
+                        // keeps its typedef; the
+                        // qualified spelling `p::pa_t` (b02) and a typedef
+                        // declared inside the generate block itself (b13,
+                        // the pair of b06) resolve.  The elaborated view is
+                        // not touched.
+                        if (!its2 && pd.type->kind == syntax::SyntaxKind::NamedType &&
+                            lawOn(745, "R11U745_GENLPTDUNSUP_OFF")) {
+                            auto& nt745 = pd.type->as<syntax::NamedTypeSyntax>();
+                            auto dt745 = psym->getDeclaredType();
+                            if (nt745.name->kind == syntax::SyntaxKind::IdentifierName && dt745 &&
+                                dt745->getType().kind == SymbolKind::TypeAlias) {
+                                auto* hs745 = dt745->getType().as<TypeAliasType>().getParentScope();
+                                if (hs745 && hs745->asSymbol().kind != SymbolKind::GenerateBlock) {
+                                    auto* u745 = s.MakeUnsupported_typespec();
+                                    u745->VpiName(std::string(
+                                        nt745.name->as<syntax::IdentifierNameSyntax>()
+                                            .identifier.valueText()));
+                                    setLoc(u745, nt745.name->sourceRange());
+                                    its2 = u745;
+                                    lawTrace(745, "§ defGenLpBareTdUnsupported745", "def " + pname);
+                                }
+                            }
+                        }
+                        // § defGenLpBoundRefUnbound745 (r11u745,
+                        // R11U745_GENLPBOUNDREF_OFF; cases
+                        // tests/probe/r11u745repro/cases/A) — the same
+                        // detached compile reads a package parameter named
+                        // bare (wildcard or explicit import) in a packed
+                        // range bound of the localparam's vector type as an
+                        // unbound `ref_obj` with its name only, where the
+                        // module-scope declaration folds it to the value
+                        // (golden A a01 against a02; a05, a06, a10-a16,
+                        // two and three instances a09, a15; a qualified
+                        // `p::PW` folds, a03; a module parameter already
+                        // reads as golden's ref_obj, a04).  A named type
+                        // is the law above's.  TypeEmit.cpp's emitSyntaxExpr
+                        // reads the scope set here.
+                        const bool vec745 =
+                            !its2 &&
+                            (pd.type->kind == syntax::SyntaxKind::LogicType ||
+                             pd.type->kind == syntax::SyntaxKind::BitType ||
+                             pd.type->kind == syntax::SyntaxKind::RegType) &&
+                            lawOn(745, "R11U745_GENLPBOUNDREF_OFF");
+                        const void* savedScope745 = defGenLpScope745();
+                        if (vec745)
+                            defGenLpScope745() = psym->getParentScope();
                         if (!its2)
                             its2 = makeParamTs(*psym, typedP2);
+                        defGenLpScope745() = savedScope745;
                     }
                     // § defGenLpNoBlockListed430 — with no symbol the
                     // typespec is read from the declaration's type syntax:
@@ -86938,6 +87481,34 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                                 else if (p9->UhdmType() ==
                                                          UHDM::uhdmoperation)
                                                     unp9((UHDM::operation*)p9);
+                                                // § genLpTaggedValueUnparented745
+                                                // (r11u745,
+                                                // R11U745_GENLPTAGVAL_OFF; cases
+                                                // tests/probe/r11u745repro/cases/H)
+                                                // — a NAMED pattern's member
+                                                // value constant is unparented
+                                                // alike (golden H/h01 not read,
+                                                // h02 a continuous assignment,
+                                                // h03 a generate condition, h04
+                                                // a member select; the
+                                                // module-scope declaration
+                                                // keeps it, h05).
+                                                else if (p9->UhdmType() ==
+                                                             UHDM::uhdmtagged_pattern &&
+                                                         ((UHDM::tagged_pattern*)p9)
+                                                             ->Pattern() &&
+                                                         ((UHDM::tagged_pattern*)p9)
+                                                                 ->Pattern()
+                                                                 ->UhdmType() ==
+                                                             UHDM::uhdmconstant &&
+                                                         lawOn(745, "R11U745_GENLPTAGVAL_OFF")) {
+                                                    ((UHDM::any*)((UHDM::tagged_pattern*)p9)
+                                                         ->Pattern())
+                                                        ->VpiParent(nullptr);
+                                                    lawTrace(745,
+                                                             "§ genLpTaggedValueUnparented745",
+                                                             branchPrefix + "." + pname);
+                                                }
                                             }
                                     };
                                 unp9((UHDM::operation*)rc2);

@@ -32695,6 +32695,10 @@ UHDM::design* UhdmExporter::exportDesign() {
                 }
             }
         }
+        // § genCondElemEvaluated745 — the elements nested generate conditions
+        // evaluated, in the instances' elaborated param_assigns; after
+        // § pkgElabArrElemOwnTypedef736 binds the element struct it reads.
+        drainGenCondElem745();
         // § cloneLoopVarHomeDeclTs259 (law at TypeEmit importCloneBareTdAlias16)
         // — first of the drains (finish241 runs on every exit): the shared home loop variable takes the
         // typespec its home declaration now binds, when every home view of that

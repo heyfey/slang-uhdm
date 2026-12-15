@@ -17574,6 +17574,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
     // their unpacked-dim "N-1" op parents its synthetic 1 (see elabParamDim).
     bool savedEpd = elabParamDim;
     elabParamDim = topView && !inPackage && !funcScope;
+    // § genCondElemEvaluated745: the elaborated instance, for the drain.
+    if (topView && !inPackage && !funcScope && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+        body.asSymbol().kind == SymbolKind::InstanceBody)
+        genCondElemInsts745().push_back({m, &body.asSymbol()});
     struct EpdRestore {
         bool& f;
         bool v;
@@ -32952,6 +32956,79 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         allRefs8 = false;
                                         break;
                                     }
+                                // § patCatMemberTsOnRead745 (r11u745,
+                                // R11U745_CATMEMBERTS_OFF; cases
+                                // tests/probe/r11u745repro/cases/J) — golden
+                                // writes that typespec only when a parameter
+                                // of the declaring scope reads the member
+                                // through a member select (r11u707 cw/r03
+                                // `G = F.M`); without such a read there is
+                                // none (cw/r01, cw/w07, J/j01 an import copy,
+                                // j02 module parameters, j03 package ones read
+                                // by a module localparam, j06 two instances).
+                                if (allRefs8 && lawOn(745, "R11U745_CATMEMBERTS_OFF")) {
+                                    bool read745 = false;
+                                    if (auto* sc745 = ps.getParentScope())
+                                        for (auto& m745 :
+                                             sc745->membersOfType<ParameterSymbol>()) {
+                                            auto* in745 = m745.getInitializer();
+                                            if (!in745 || read745)
+                                                continue;
+                                            in745->visit(makeVisitor(
+                                                [&](auto& v745,
+                                                    const MemberAccessExpression& ma745) {
+                                                    if (&ma745.member == &fld)
+                                                        read745 = true;
+                                                    v745.visitDefault(ma745);
+                                                }));
+                                            // § patCatMemberCallRead745v (VERIFIER
+                                            // v11u745, R11V745_CATMEMBERCALL_OFF;
+                                            // cases tools/probe/v11u745repro/cases/M)
+                                            // — a select of the member in the body
+                                            // of a function the parameter calls is
+                                            // a read too (golden m06 `G = gm(F)`,
+                                            // gm returns `s.M`: the typespec kept;
+                                            // m11, gm returning `s.E`: none).
+                                            if (!read745 &&
+                                                fixOn(745, "R11V745_CATMEMBERCALL_OFF")) {
+                                                std::set<const SubroutineSymbol*> seen745v;
+                                                std::function<void(const Expression&)> calls745v =
+                                                    [&](const Expression& ex) {
+                                                        ex.visit(makeVisitor([&](auto& vc,
+                                                                                 const CallExpression& ce) {
+                                                            if (!ce.isSystemCall()) {
+                                                                auto* sub = std::get<const SubroutineSymbol*>(
+                                                                    ce.subroutine);
+                                                                if (sub && seen745v.insert(sub).second &&
+                                                                    seen745v.size() < 16)
+                                                                    sub->getBody().visit(makeVisitor(
+                                                                        [&](auto& vb,
+                                                                            const MemberAccessExpression& mb) {
+                                                                            if (&mb.member == &fld)
+                                                                                read745 = true;
+                                                                            vb.visitDefault(mb);
+                                                                        },
+                                                                        [&](auto& vb, const CallExpression& cb) {
+                                                                            calls745v(cb);
+                                                                            vb.visitDefault(cb);
+                                                                        }));
+                                                            }
+                                                            vc.visitDefault(ce);
+                                                        }));
+                                                    };
+                                                calls745v(*in745);
+                                                if (read745)
+                                                    lawTrace(745, "§ patCatMemberCallRead745v",
+                                                             std::string(m745.name));
+                                            }
+                                        }
+                                    if (!read745) {
+                                        allRefs8 = false;
+                                        lawTrace(745, "§ patCatMemberTsOnRead745",
+                                                 std::string(ps.name) + "." +
+                                                     std::string(fld.name));
+                                    }
+                                }
                                 if (allRefs8) {
                                     std::string tsP8 = prefix;
                                     if (tsP8.size() >= 2 &&
@@ -36748,7 +36825,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // module (n01, n18 a top-level else-if, n17 a generate
                     // region), a member select (n09), a continuous
                     // assignment (n14) and a qualified read (n19).
+                    // § genCondElemEvaluated745 (r11u745) narrows this
+                    // abstention away: with that law on, every element
+                    // keeps § impElabArrMemberParamTs740's named reference
+                    // and the law empties the evaluated element's (golden
+                    // r11u745 G/g10: element 0, not evaluated, named
+                    // `work@dut.u0`; element 1, evaluated, empty).
                     if (impElabArrPkg740() && fixOn(740, "R11V740_NESTGENCOND_OFF") &&
+                        !lawOn(745, "R11U745_GENCONDELEM_OFF") &&
                         body.asSymbol().kind == SymbolKind::InstanceBody)
                         if (auto* msyn740 = body.asSymbol()
                                                 .as<InstanceBodySymbol>()
@@ -70467,5 +70551,695 @@ void UhdmExporter::computeCompoundWriteBack() {
     }
 }
 
+
+// § genCondElemEvaluated745 (r11u745, R11U745_GENCONDELEM_OFF; grid
+// tools/probe/r11u745repro/cases/G and v11u740repro cases/N) — an if- or
+// case-generate condition NESTED in another generate construct that Surelog
+// evaluates reads a struct-pattern parameter of the module (its own, or its
+// import copy of a package one) whole, or an element of an unpacked array of
+// struct patterns by a constant index, by its bare name: golden shares the
+// element it evaluated with the condition, and in the instance's elaborated
+// param_assign that element (a) carries a typespec reference without full
+// name to its struct, (b) names its members' references empty, (c) types a
+// member that reads a package parameter by that parameter's typespec
+// (reference without full name), and (d) folds a concatenation member to its
+// bits at the member's width (BIN, no decompile).  Only the conditions
+// evaluated (an else-if after a true branch is not); a condition directly in
+// the module, a member select (`A[0].g`), a continuous assignment and a
+// qualified read keep the instance's names (pass 740's verifier grid N).
+void UhdmExporter::drainGenCondElem745() {
+    using namespace slang;
+    using namespace slang::ast;
+    if (!lawOn(745, "R11U745_GENCONDELEM_OFF"))
+        return;
+    std::set<const UHDM::any*> done;
+    auto insts = std::move(genCondElemInsts745());
+    genCondElemInsts745().clear();
+    for (auto& [mi0, body0] : insts) {
+        if (!done.insert(mi0).second)
+            continue;
+        auto* mi = (UHDM::module_inst*)mi0;
+        auto& body = ((const Symbol*)body0)->as<InstanceBodySymbol>();
+        auto* pas = mi->Param_assigns();
+        if (!pas)
+            continue;
+        // parameter -> element (-1: whole) -> the last condition that read it
+        std::map<const ParameterSymbol*, std::map<int64_t, const Expression*>> reads;
+        // § genCondOperands745v: every condition evaluated, in order, with
+        // the scope it was evaluated in.
+        std::vector<std::pair<const Expression*, const Scope*>> evs745v;
+        const bool ops745v = fixOn(745, "R11V745_CONDOPERANDS_OFF");
+        auto collect = [&](const Expression& e, const ASTContext& cx) {
+            if (ops745v)
+                evs745v.push_back({&e, cx.scope.get()});
+            std::set<const Expression*> memberBases, selBases;
+            e.visit(makeVisitor([&](auto& v, const MemberAccessExpression& ma) {
+                memberBases.insert(&stripImplicitConv(ma.value()));
+                v.visitDefault(ma);
+            }));
+            e.visit(makeVisitor([&](auto& v, const ElementSelectExpression& es) {
+                auto& b = stripImplicitConv(es.value());
+                selBases.insert(&b);
+                v.visitDefault(es);
+                if (memberBases.count(&es) || b.kind != ExpressionKind::NamedValue)
+                    return;
+                if (b.syntax && b.syntax->kind == syntax::SyntaxKind::ScopedName)
+                    return;
+                auto& sym = b.as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::Parameter)
+                    return;
+                auto& ct = sym.as<ParameterSymbol>().getType().getCanonicalType();
+                if (ct.kind != SymbolKind::FixedSizeUnpackedArrayType)
+                    return;
+                auto iv = tryEval557(cx, es.selector());
+                if (!iv || !iv.isInteger() || iv.integer().hasUnknown())
+                    return;
+                auto i = iv.integer().as<int64_t>();
+                if (!i)
+                    return;
+                auto r = ct.as<FixedSizeUnpackedArrayType>().range;
+                int64_t pos = r.left <= r.right ? *i - r.left : r.left - *i;
+                if (pos < 0 || pos >= (int64_t)r.width())
+                    return;
+                reads[&sym.as<ParameterSymbol>()][pos] = &e;
+            }));
+            e.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+                v.visitDefault(nv);
+                if (memberBases.count(&nv) || selBases.count(&nv))
+                    return;
+                if (nv.syntax && nv.syntax->kind == syntax::SyntaxKind::ScopedName)
+                    return;
+                if (nv.symbol.kind != SymbolKind::Parameter)
+                    return;
+                auto& ps = nv.symbol.as<ParameterSymbol>();
+                if (ps.getType().getCanonicalType().kind != SymbolKind::PackedStructType)
+                    return;
+                // a parameter of the module itself or of a package
+                auto* hs = ps.getParentScope();
+                if (!hs || (hs != &body && hs->asSymbol().kind != SymbolKind::Package))
+                    return;
+                reads[&ps][-1] = &e;
+            }));
+        };
+        auto evalHead = [&](const syntax::SyntaxNode* n, const Scope& S) {
+            ASTContext cx(S, LookupLocation::max);
+            if (n->kind == syntax::SyntaxKind::CaseGenerate) {
+                auto& ce = Expression::bind(*n->as<syntax::CaseGenerateSyntax>().condition, cx);
+                if (!ce.bad())
+                    collect(ce, cx);
+                return;
+            }
+            while (n && n->kind == syntax::SyntaxKind::IfGenerate) {
+                auto& ig = n->as<syntax::IfGenerateSyntax>();
+                auto& ce = Expression::bind(*ig.condition, cx);
+                if (ce.bad())
+                    return;
+                collect(ce, cx);
+                auto cv = tryEval557(cx, ce);
+                if (!cv || cv.isTrue())
+                    return;
+                if (ig.elseClause &&
+                    ig.elseClause->clause->kind == syntax::SyntaxKind::IfGenerate)
+                    n = ig.elseClause->clause.get();
+                else
+                    return;
+            }
+        };
+        std::function<void(const Scope&, bool)> walk = [&](const Scope& S, bool nested) {
+            std::vector<const syntax::SyntaxNode*> heads;
+            for (auto& m : S.members()) {
+                if (m.kind == SymbolKind::GenerateBlock) {
+                    auto& B = m.as<GenerateBlockSymbol>();
+                    if (nested) {
+                        const syntax::SyntaxNode* n = B.getSyntax();
+                        for (int d = 0; n && d < 4; ++d, n = n->parent)
+                            if (n->kind == syntax::SyntaxKind::IfGenerate ||
+                                n->kind == syntax::SyntaxKind::CaseGenerate)
+                                break;
+                        if (n && (n->kind == syntax::SyntaxKind::IfGenerate ||
+                                  n->kind == syntax::SyntaxKind::CaseGenerate)) {
+                            while (n->kind == syntax::SyntaxKind::IfGenerate && n->parent &&
+                                   n->parent->kind == syntax::SyntaxKind::ElseClause &&
+                                   n->parent->parent &&
+                                   n->parent->parent->kind == syntax::SyntaxKind::IfGenerate)
+                                n = n->parent->parent;
+                            if (std::find(heads.begin(), heads.end(), n) == heads.end())
+                                heads.push_back(n);
+                        }
+                    }
+                    if (!B.isUninstantiated)
+                        walk(B, true);
+                }
+                else if (m.kind == SymbolKind::GenerateBlockArray) {
+                    for (auto* en : m.as<GenerateBlockArraySymbol>().entries)
+                        if (!en->isUninstantiated)
+                            walk(*en, true);
+                }
+            }
+            for (auto* h : heads)
+                evalHead(h, S);
+        };
+        walk(body, false);
+        if (reads.empty())
+            continue;
+        // § genCondOperands745v (VERIFIER v11u745, R11V745_CONDOPERANDS_OFF;
+        // cases tests/probe/v11u745repro) — golden's parentless condition
+        // operation is the one Surelog reduces at each evaluation: BOTH
+        // operands, in source order (golden r11u745 G/g02 `PA[1] == 6'd3`:
+        // the element and a constant 6'd3 at its own span; the rows'
+        // `CurAddr == SeedInfoPageSel[0]`: a copy of the generate block's
+        // CurAddr value of the LAST iteration evaluated, its root at the
+        // reference's span, and the element; N/n04 `C == A[0]`: ONE operation
+        // holding the module's C value and the element).  A shared value (an
+        // element, a whole struct parameter) ends under the last operation
+        // that read it (N/n11 `C == A[k]`: C under the k=1 operation, A[0]
+        // under the k=0 one).  An operand of any other form, or a condition
+        // that is not a binary operation of two such operands: the law
+        // leaves every element that condition reads alone (residue).
+        struct Side745v {
+            int kind = 0;  // 0 unhandled, 1 shared, 2 literal, 3 generate-block localparam
+            std::pair<const ParameterSymbol*, int64_t> key{nullptr, 0};
+            const Expression* e = nullptr;
+            UHDM::any* src = nullptr;  // kind 3: the scope's value to copy
+        };
+        auto paOf745v = [&](const ParameterSymbol* ps) -> UHDM::param_assign* {
+            for (auto* p : *pas)
+                if (p && p->Lhs() && p->Lhs()->VpiName() == ps->name)
+                    return p;
+            return nullptr;
+        };
+        // The element the loop below rewrites for (ps, idx), or null when it
+        // does not (the same tests, in the same order).
+        auto procEl745v = [&](const ParameterSymbol* ps, int64_t idx) -> UHDM::operation* {
+            auto* pa = paOf745v(ps);
+            if (!pa || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                return nullptr;
+            auto* rhs = (UHDM::operation*)pa->Rhs();
+            if (rhs->VpiOpType() != vpiAssignmentPatternOp)
+                return nullptr;
+            if (idx < 0)
+                return rhs->Typespec() ? rhs : nullptr;
+            auto* ops = rhs->Operands();
+            auto& ct = ps->getType().getCanonicalType();
+            if (!ops || ops->size() != ct.as<FixedSizeUnpackedArrayType>().range.width())
+                return nullptr;
+            auto* o = (*ops)[idx];
+            if (!o || o->UhdmType() != UHDM::uhdmoperation ||
+                ((UHDM::operation*)o)->VpiOpType() != vpiAssignmentPatternOp)
+                return nullptr;
+            if (((UHDM::operation*)o)->Typespec())
+                return (UHDM::operation*)o;
+            auto elemOf = [](const UHDM::ref_typespec* r) -> const UHDM::any* {
+                if (!r)
+                    return nullptr;
+                auto* at = r->Actual_typespec();
+                if (!at || at->UhdmType() != UHDM::uhdmarray_typespec)
+                    return nullptr;
+                auto* er = ((const UHDM::array_typespec*)at)->Elem_typespec();
+                return er ? er->Actual_typespec() : nullptr;
+            };
+            const UHDM::any* st = elemOf(rhs->Typespec());
+            if (!st)
+                if (auto* lp = pa->Lhs(); lp && lp->UhdmType() == UHDM::uhdmparameter)
+                    st = elemOf(((UHDM::parameter*)lp)->Typespec());
+            return st && st->UhdmType() == UHDM::uhdmstruct_typespec ? (UHDM::operation*)o
+                                                                    : nullptr;
+        };
+        // The elaborated gen_scope of a generate block of this instance.
+        auto genScopeOf745v = [&](const Scope* sc) -> UHDM::gen_scope* {
+            std::vector<std::string> names;
+            for (const Scope* x = sc; x && x != &body; x = x->asSymbol().getParentScope()) {
+                auto& xs = x->asSymbol();
+                if (xs.kind == SymbolKind::GenerateBlockArray)
+                    continue;
+                if (xs.kind != SymbolKind::GenerateBlock)
+                    return nullptr;
+                auto& gb = xs.as<GenerateBlockSymbol>();
+                if (auto* ai = gb.getArrayIndex()) {
+                    auto* ap = xs.getParentScope();
+                    if (!ap || ap->asSymbol().kind != SymbolKind::GenerateBlockArray ||
+                        ap->asSymbol().name.empty())
+                        return nullptr;
+                    names.push_back(std::string(ap->asSymbol().name) + "[" +
+                                    ai->toString(LiteralBase::Decimal, false) + "]");
+                }
+                else {
+                    if (gb.isUnnamed || gb.name.empty())
+                        return nullptr;
+                    names.push_back(std::string(gb.name));
+                }
+            }
+            UHDM::gen_scope* g = nullptr;
+            const UHDM::VectorOfgen_scope_array* arrs = mi->Gen_scope_arrays();
+            for (auto it = names.rbegin(); it != names.rend(); ++it) {
+                UHDM::gen_scope* nx = nullptr;
+                if (arrs)
+                    for (auto* ga : *arrs)
+                        if (ga && ga->VpiName() == *it && ga->Gen_scopes() &&
+                            !ga->Gen_scopes()->empty()) {
+                            nx = (*ga->Gen_scopes())[0];
+                            break;
+                        }
+                if (!nx)
+                    return nullptr;
+                g = nx;
+                arrs = g->Gen_scope_arrays();
+            }
+            return g;
+        };
+        auto side745v = [&](const Expression& x0, const Scope& S) -> Side745v {
+            Side745v r;
+            auto& x = stripImplicitConv(x0);
+            r.e = &x;
+            if (x.kind == ExpressionKind::ElementSelect) {
+                auto& es = x.as<ElementSelectExpression>();
+                auto& b = stripImplicitConv(es.value());
+                if (b.kind != ExpressionKind::NamedValue ||
+                    (b.syntax && b.syntax->kind == syntax::SyntaxKind::ScopedName))
+                    return r;
+                auto& sym = b.as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::Parameter)
+                    return r;
+                auto& ct = sym.as<ParameterSymbol>().getType().getCanonicalType();
+                if (ct.kind != SymbolKind::FixedSizeUnpackedArrayType)
+                    return r;
+                ASTContext cx(S, LookupLocation::max);
+                auto iv = tryEval557(cx, es.selector());
+                if (!iv || !iv.isInteger() || iv.integer().hasUnknown())
+                    return r;
+                auto i = iv.integer().as<int64_t>();
+                if (!i)
+                    return r;
+                auto rg = ct.as<FixedSizeUnpackedArrayType>().range;
+                int64_t pos = rg.left <= rg.right ? *i - rg.left : rg.left - *i;
+                if (pos < 0 || pos >= (int64_t)rg.width())
+                    return r;
+                r.key = {&sym.as<ParameterSymbol>(), pos};
+                r.kind = 1;
+                return r;
+            }
+            if (x.kind == ExpressionKind::NamedValue) {
+                if (x.syntax && x.syntax->kind == syntax::SyntaxKind::ScopedName)
+                    return r;
+                auto& sym = x.as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::Parameter)
+                    return r;
+                auto& ps = sym.as<ParameterSymbol>();
+                if (ps.getType().getCanonicalType().kind != SymbolKind::PackedStructType)
+                    return r;
+                auto* hs = ps.getParentScope();
+                if (hs && (hs == &body || hs->asSymbol().kind == SymbolKind::Package)) {
+                    r.key = {&ps, -1};
+                    r.kind = 1;
+                    return r;
+                }
+                if (hs && hs->asSymbol().kind == SymbolKind::GenerateBlock)
+                    if (auto* g = genScopeOf745v(hs); g && g->Param_assigns())
+                        for (auto* p : *g->Param_assigns())
+                            if (p && p->Lhs() && p->Lhs()->VpiName() == ps.name) {
+                                if (p->Rhs() && p->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                                    ((UHDM::operation*)p->Rhs())->VpiOpType() ==
+                                        vpiAssignmentPatternOp) {
+                                    r.src = (UHDM::any*)p->Rhs();
+                                    r.kind = 3;
+                                }
+                                break;
+                            }
+                return r;
+            }
+            if (x.kind == ExpressionKind::IntegerLiteral) {
+                std::string raw = rawText(x.sourceRange);
+                auto q = raw.find('\'');
+                if (q == std::string::npos || q == 0 || q + 2 > raw.size())
+                    return r;
+                char b = (char)tolower(raw[q + 1]);
+                if (b != 'd' && b != 'h' && b != 'b' && b != 'o')
+                    return r;
+                r.kind = 2;
+            }
+            return r;
+        };
+        // Per event: its two sides, or none (the condition taints its reads).
+        std::vector<std::vector<Side745v>> evSides745v(evs745v.size());
+        std::set<std::pair<const ParameterSymbol*, int64_t>> taint745v;
+        for (size_t ei = 0; ei < evs745v.size(); ++ei) {
+            auto& ce = stripImplicitConv(*evs745v[ei].first);
+            std::vector<Side745v> sd;
+            bool ok = ce.kind == ExpressionKind::BinaryOp;
+            if (ok) {
+                auto& be = ce.as<BinaryExpression>();
+                sd.push_back(side745v(be.left(), *evs745v[ei].second));
+                sd.push_back(side745v(be.right(), *evs745v[ei].second));
+                for (auto& x : sd)
+                    if (x.kind == 0 || (x.kind == 1 && !procEl745v(x.key.first, x.key.second)))
+                        ok = false;
+            }
+            if (ok) {
+                evSides745v[ei] = std::move(sd);
+                continue;
+            }
+            // every read of this condition stays as it is
+            for (auto& [ps1, idxs1] : reads)
+                for (auto& [idx1, c1] : idxs1) {
+                    (void)c1;
+                    Side745v probe;
+                    bool hit = false;
+                    ce.visit(makeVisitor(
+                        [&](auto& v, const ElementSelectExpression& es) {
+                            auto sx = side745v(es, *evs745v[ei].second);
+                            if (sx.kind == 1 && sx.key == std::make_pair(ps1, idx1))
+                                hit = true;
+                            v.visitDefault(es);
+                        },
+                        [&](auto& v, const NamedValueExpression& nv) {
+                            if (idx1 < 0 && &nv.symbol == ps1)
+                                hit = true;
+                            v.visitDefault(nv);
+                        }));
+                    (void)probe;
+                    if (hit) {
+                        taint745v.insert({ps1, idx1});
+                        lawTrace(745, "§ genCondOperands745v",
+                                 std::string("abstain ") + std::string(ps1->name) + "[" +
+                                     std::to_string(idx1) + "]");
+                    }
+                }
+        }
+        // a condition that holds a tainted value cannot be written whole:
+        // its other shared value stays as it is too
+        for (bool more = true; more;) {
+            more = false;
+            for (auto& sd : evSides745v) {
+                bool t = false;
+                for (auto& x : sd)
+                    if (x.kind == 1 && taint745v.count(x.key))
+                        t = true;
+                if (!t)
+                    continue;
+                for (auto& x : sd)
+                    if (x.kind == 1 && taint745v.insert(x.key).second)
+                        more = true;
+                sd.clear();
+            }
+        }
+        std::map<std::pair<const ParameterSymbol*, int64_t>, UHDM::operation*> shared745v;
+        for (auto& [ps, idxs] : reads) {
+            UHDM::param_assign* pa = nullptr;
+            for (auto* p : *pas)
+                if (p && p->Lhs() && p->Lhs()->VpiName() == ps->name) {
+                    pa = p;
+                    break;
+                }
+            if (!pa || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+                continue;
+            auto* rhs = (UHDM::operation*)pa->Rhs();
+            if (rhs->VpiOpType() != vpiAssignmentPatternOp)
+                continue;
+            auto* init = ps->getInitializer();
+            const Expression* initE = init ? &stripImplicitConv(*init) : nullptr;
+            for (auto& [idx, cond] : idxs) {
+                if (ops745v && taint745v.count({ps, idx}))
+                    continue;
+                UHDM::operation* el = nullptr;
+                const Expression* elE = nullptr;
+                const UHDM::any* structTs = nullptr;
+                if (idx < 0) {
+                    el = rhs;
+                    elE = initE;
+                }
+                else {
+                    auto* ops = rhs->Operands();
+                    auto& ct = ps->getType().getCanonicalType();
+                    if (!ops || ops->size() != ct.as<FixedSizeUnpackedArrayType>().range.width())
+                        continue;
+                    auto* o = (*ops)[idx];
+                    if (!o || o->UhdmType() != UHDM::uhdmoperation ||
+                        ((UHDM::operation*)o)->VpiOpType() != vpiAssignmentPatternOp)
+                        continue;
+                    el = (UHDM::operation*)o;
+                    if (initE && initE->kind == ExpressionKind::SimpleAssignmentPattern) {
+                        auto els = initE->as<SimpleAssignmentPatternExpression>().elements();
+                        if ((size_t)idx < els.size())
+                            elE = &stripImplicitConv(*els[idx]);
+                    }
+                    // the element struct of the value's array typespec
+                    // (golden: the elaborated copy, bounds folded; SPC's
+                    // `BankW+PageW-1` reads INT:3), else the parameter's
+                    auto elemOf = [](const UHDM::ref_typespec* r) -> const UHDM::any* {
+                        if (!r)
+                            return nullptr;
+                        auto* at = r->Actual_typespec();
+                        if (!at || at->UhdmType() != UHDM::uhdmarray_typespec)
+                            return nullptr;
+                        auto* er = ((const UHDM::array_typespec*)at)->Elem_typespec();
+                        return er ? er->Actual_typespec() : nullptr;
+                    };
+                    structTs = elemOf(rhs->Typespec());
+                    if (!structTs)
+                        if (auto* lp = pa->Lhs(); lp && lp->UhdmType() == UHDM::uhdmparameter)
+                            structTs = elemOf(((UHDM::parameter*)lp)->Typespec());
+                }
+                // (a) the element's typespec reference, without full name
+                if (auto* rt = el->Typespec()) {
+                    rt->VpiFullName("");
+                    // bound to the value's element struct (SPC: the
+                    // elaborated copy, `BankW+PageW-1` folded to INT:3)
+                    if (structTs && structTs->UhdmType() == UHDM::uhdmstruct_typespec &&
+                        rt->Actual_typespec() && rt->Actual_typespec() != structTs &&
+                        rt->Actual_typespec()->UhdmType() == UHDM::uhdmstruct_typespec &&
+                        rt->Actual_typespec()->VpiName() ==
+                            ((const UHDM::typespec*)structTs)->VpiName())
+                        rt->Actual_typespec((UHDM::typespec*)structTs);
+                }
+                else if (structTs && structTs->UhdmType() == UHDM::uhdmstruct_typespec) {
+                    auto* nrt = s.MakeRef_typespec();
+                    nrt->VpiParent(el);
+                    nrt->Actual_typespec((UHDM::typespec*)structTs);
+                    el->Typespec(nrt);
+                }
+                else
+                    continue;
+                // the struct copy the reference owns names its members'
+                // references from the (now module-free) parent chain: the
+                // module's own parameter (v11u740 N/n04 `C`); an import copy
+                // keeps the instance's names (r11u745 G/g26 `IL`)
+                if (auto* ats = el->Typespec()->Actual_typespec();
+                    ps->getParentScope() == &body && ats && ats->UhdmType() == UHDM::uhdmstruct_typespec &&
+                    (ats->VpiParent() == el->Typespec() || ats->VpiParent() == el))
+                    if (auto* mems = ((UHDM::struct_typespec*)ats)->Members())
+                        for (auto* tm : *mems)
+                            if (tm && tm->Typespec())
+                                tm->Typespec()->VpiFullName("");
+                // member setters of the element's pattern, by member name
+                std::map<std::string, std::pair<const Symbol*, const Expression*>> setters;
+                if (elE && elE->kind == ExpressionKind::StructuredAssignmentPattern)
+                    for (auto& ms : elE->as<StructuredAssignmentPatternExpression>().memberSetters)
+                        if (ms.member)
+                            setters[std::string(ms.member->name)] = {ms.member, ms.expr};
+                ASTContext rcx(comp.getRoot(), LookupLocation::max);
+                // the struct's fields in order (the whole parameter's value
+                // form lists the members' values without tagged patterns)
+                std::vector<std::string> fieldOrder;
+                {
+                    const Type* st = nullptr;
+                    if (idx < 0)
+                        st = &ps->getType().getCanonicalType();
+                    else
+                        st = &ps->getType()
+                                  .getCanonicalType()
+                                  .as<FixedSizeUnpackedArrayType>()
+                                  .elementType.getCanonicalType();
+                    if (st->kind == SymbolKind::PackedStructType)
+                        for (auto& f : st->as<PackedStructType>().membersOfType<FieldSymbol>())
+                            fieldOrder.push_back(std::string(f.name));
+                }
+                if (auto* ops = el->Operands())
+                    for (size_t oi = 0; oi < ops->size(); ++oi) {
+                        auto* o = (*ops)[oi];
+                        if (!o)
+                            continue;
+                        UHDM::tagged_pattern* tp = nullptr;
+                        UHDM::any* pat = nullptr;
+                        std::string mname;
+                        if (o->UhdmType() == UHDM::uhdmtagged_pattern) {
+                            tp = (UHDM::tagged_pattern*)o;
+                            // (b) the member's reference without full name
+                            if (auto* trt = tp->Typespec()) {
+                                trt->VpiFullName("");
+                                if (auto* a = trt->Actual_typespec())
+                                    mname = std::string(a->VpiName());
+                            }
+                            pat = tp->Pattern();
+                        }
+                        else if (o->UhdmType() == UHDM::uhdmconstant &&
+                                 fieldOrder.size() == ops->size()) {
+                            pat = o;
+                            mname = fieldOrder[oi];
+                        }
+                        else
+                            continue;
+                        auto sit = setters.find(mname);
+                        if (sit == setters.end() || !sit->second.second)
+                            continue;
+                        auto& mx = stripImplicitConv(*sit->second.second);
+                        // (c) a member reading a package parameter (its
+                        // reference by § impElabArrMemberParamTs740 loses
+                        // its full name; a missing one is written)
+                        if (pat && pat->UhdmType() == UHDM::uhdmconstant &&
+                            ((UHDM::constant*)pat)->Typespec())
+                            ((UHDM::constant*)pat)->Typespec()->VpiFullName("");
+                        else if (pat && pat->UhdmType() == UHDM::uhdmconstant &&
+                            mx.kind == ExpressionKind::NamedValue &&
+                            !(mx.syntax && mx.syntax->kind == syntax::SyntaxKind::ScopedName) &&
+                            mx.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+                            auto rit = pkgParamDefRhs.find(&mx.as<NamedValueExpression>().symbol);
+                            if (rit != pkgParamDefRhs.end() && rit->second &&
+                                rit->second->UhdmType() == UHDM::uhdmconstant)
+                                if (auto* prt = ((const UHDM::constant*)rit->second)->Typespec())
+                                    if (auto* pts = prt->Actual_typespec()) {
+                                        auto* mrt = s.MakeRef_typespec();
+                                        mrt->VpiParent((UHDM::constant*)pat);
+                                        mrt->Actual_typespec((UHDM::typespec*)pts);
+                                        ((UHDM::constant*)pat)->Typespec(mrt);
+                                    }
+                        }
+                        // (d) a concatenation member folds to its bits
+                        else if (tp && pat && pat->UhdmType() == UHDM::uhdmoperation &&
+                                 ((UHDM::operation*)pat)->VpiOpType() == vpiConcatOp &&
+                                 sit->second.first->kind == SymbolKind::Field) {
+                            int32_t w = (int32_t)sit->second.first->as<FieldSymbol>()
+                                            .getType()
+                                            .getBitWidth();
+                            auto cv = tryEval557(rcx, mx);
+                            if (w <= 0 || w > 64 || !cv || !cv.isInteger() ||
+                                cv.integer().hasUnknown())
+                                continue;
+                            auto bv = cv.integer().resize((slang::bitwidth_t)w);
+                            std::string bits;
+                            for (int32_t b = w - 1; b >= 0; b--)
+                                bits += (bv[b] == slang::logic_t(1)) ? '1' : '0';
+                            auto* c = s.MakeConstant();
+                            c->VpiParent(tp);
+                            setLoc(c, mx.sourceRange);
+                            c->VpiSize(w);
+                            c->VpiValue("BIN:" + bits);
+                            c->VpiConstType(vpiBinaryConst);
+                            tp->Pattern(c);
+                        }
+                    }
+                // (e) the element's parent: the condition's operation, which
+                // golden writes without parent (it holds the element; its other
+                // operand is not written here: no comparator reaches it)
+                // § genCondOperands745v: the operations are written below,
+                // one per evaluated condition, with both operands.
+                if (ops745v)
+                    shared745v[{ps, idx}] = el;
+                else {
+                    auto* cop = s.MakeOperation();
+                    setLoc(cop, cond->sourceRange);
+                    auto& ce = stripImplicitConv(*cond);
+                    if (ce.kind == ExpressionKind::BinaryOp)
+                        cop->VpiOpType(mapBinaryOp(ce.as<BinaryExpression>().op));
+                    auto* cops = s.MakeAnyVec();
+                    cops->push_back(el);
+                    cop->Operands(cops);
+                    el->VpiParent(cop);
+                }
+                lawTrace(745, "§ genCondElemEvaluated745",
+                         std::string(mi->VpiFullName()) + " " + std::string(ps->name) + "[" +
+                             std::to_string(idx) + "]");
+            }
+        }
+        // § genCondOperands745v — one operation per evaluated condition that
+        // is the last to read one of the shared values, both operands in
+        // source order; a shared value ends under the last such operation.
+        if (ops745v && !shared745v.empty()) {
+            std::map<std::pair<const ParameterSymbol*, int64_t>, size_t> last;
+            for (size_t ei = 0; ei < evSides745v.size(); ++ei)
+                for (auto& x : evSides745v[ei])
+                    if (x.kind == 1 && shared745v.count(x.key))
+                        last[x.key] = ei;
+            std::set<size_t> keep;
+            for (auto& kv : last)
+                keep.insert(kv.second);
+            for (size_t ei : keep) {
+                auto& sd = evSides745v[ei];
+                if (sd.size() != 2)
+                    continue;
+                bool ok = true;
+                for (auto& x : sd)
+                    if (x.kind == 1 && !shared745v.count(x.key))
+                        ok = false;
+                if (!ok)
+                    continue;
+                auto& ce = stripImplicitConv(*evs745v[ei].first);
+                auto* cop = s.MakeOperation();
+                setLoc(cop, evs745v[ei].first->sourceRange);
+                cop->VpiOpType(mapBinaryOp(ce.as<BinaryExpression>().op));
+                auto* cops = s.MakeAnyVec();
+                for (auto& x : sd) {
+                    if (x.kind == 1) {
+                        auto* el = shared745v[x.key];
+                        cops->push_back(el);
+                        el->VpiParent(cop);
+                    }
+                    else if (x.kind == 2) {
+                        // the literal as compiled, at its own span
+                        std::string raw = rawText(x.e->sourceRange);
+                        auto q = raw.find('\'');
+                        char b = (char)tolower(raw[q + 1]);
+                        std::string dg = raw.substr(q + 2);
+                        dg.erase(std::remove_if(dg.begin(), dg.end(),
+                                                [](char ch) { return ch == '_' || ch == ' '; }),
+                                 dg.end());
+                        auto* c = s.MakeConstant();
+                        c->VpiParent(cop);
+                        setLoc(c, x.e->sourceRange);
+                        c->VpiDecompile(raw);
+                        c->VpiSize((int32_t)x.e->type->getBitWidth());
+                        if (b == 'd') {
+                            c->VpiValue("DEC:" + dg);
+                            c->VpiConstType(vpiDecConst);
+                        }
+                        else if (b == 'h') {
+                            c->VpiValue("HEX:" + dg);
+                            c->VpiConstType(vpiHexConst);
+                        }
+                        else if (b == 'b') {
+                            c->VpiValue("BIN:" + dg);
+                            c->VpiConstType(vpiBinaryConst);
+                        }
+                        else {
+                            c->VpiValue("OCT:" + dg);
+                            c->VpiConstType(vpiOctConst);
+                        }
+                        cops->push_back(c);
+                    }
+                    else {
+                        // a copy of the generate block's value, its root at
+                        // the reference
+                        UHDM::ElaboratorContext ctx(&s, false, /*muteErrors=*/true);
+                        auto* cp = (UHDM::any*)UHDM::clone_tree(x.src, &ctx);
+                        if (!cp || cp == x.src) {
+                            cops->push_back(nullptr);
+                            continue;
+                        }
+                        cp->VpiParent(cop);
+                        setLoc(cp, x.e->sourceRange);
+                        if (cp->UhdmType() == UHDM::uhdmoperation)
+                            if (auto* crt = ((UHDM::operation*)cp)->Typespec())
+                                crt->VpiFullName("");
+                        cops->push_back(cp);
+                    }
+                }
+                // a copy that failed leaves no hole
+                cops->erase(std::remove(cops->begin(), cops->end(), nullptr), cops->end());
+                cop->Operands(cops);
+                lawTrace(745, "§ genCondOperands745v",
+                         std::string(mi->VpiFullName()) + " " + std::to_string(ei));
+            }
+        }
+    }
+}
 
 } // namespace slang_uhdm
