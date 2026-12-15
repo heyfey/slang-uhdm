@@ -3500,4 +3500,14 @@ inline const void*& pureDvScope747() {
     return v;
 }
 
+// ---- pass 749 ----
+// § ifaceScopedTdModHome749 (r11u749, R11U749_IFACETDMOD_OFF): a reference
+// written `ic::T` (ic an interface class of a module) whose typedef object
+// was not yet listed when the reader was emitted, with the typedef (a slang
+// TypeAlias, the key of typedefTs); UhdmExporter.cpp final287 binds it.
+inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& ifaceTdDefer749() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

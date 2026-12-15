@@ -34388,6 +34388,38 @@ UHDM::design* UhdmExporter::exportDesign() {
     };
     // r11u287's design-final steps, after every drain above.
     auto final287 = [&](UHDM::design* d287) -> UHDM::design* {
+    // § ifaceScopedTdModHome749 (law at TaskFuncEmit.cpp ifaceTdModHome749)
+    // -- a deferred `ic::T` reference binds the typedef's listing object,
+    // which every class of the module has written by now.
+    for (auto& [rt749, td749] : ifaceTdDefer749())
+        if (auto it749 = typedefTs.find((const slang::ast::Symbol*)td749);
+            rt749 && it749 != typedefTs.end() && it749->second) {
+            // § ifaceTdReaderFirst749v (law at TaskFuncEmit.cpp
+            // ifaceTdModFix749v) -- another class of the design with the
+            // interface class's name: golden binds by name to that scope's
+            // typedef (VM/n03, VO/o14, VO/o19); 414's object stays.
+            if (auto* cs749 = it749->first->getParentScope();
+                cs749 && fixOn(749, "R11V749_MODHOME_OFF")) {
+                auto& cls749 = cs749->asSymbol();
+                bool clash749 = false;
+                for (auto& [k749, v749] : classDefnMap)
+                    clash749 = clash749 || (k749 && k749->name == cls749.name &&
+                                            k749->getSyntax() != cls749.getSyntax());
+                for (auto& [k749, v749] : genericDefnMap)
+                    clash749 = clash749 || (k749 && k749->name == cls749.name &&
+                                            k749->getSyntax() != cls749.getSyntax());
+                if (clash749) {
+                    lawTrace(749, "§ ifaceTdReaderFirst749v same name",
+                             std::string(cls749.name));
+                    continue;
+                }
+            }
+            rt749->Actual_typespec(it749->second);
+            lawTrace(749, "§ ifaceScopedTdModHome749", std::string(it749->second->VpiName()));
+        }
+    // § ifaceTdReaderFirst749v -- the list lives for one export: an exporter
+    // that exports again starts from an empty list (no stale reference).
+    ifaceTdDefer749().clear();
     final739();
     // § mdimRefConcatKeepsRef534 — the recorded elaborated defaults become
     // the `ref_obj` of the referenced name (law at the recording site,

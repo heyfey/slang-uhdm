@@ -26,6 +26,10 @@ namespace slang_uhdm {
 // § multiDimTdRetTwin733 — the listing shape of unitAssocTdMultiDim406
 // (TypeEmit.cpp).
 extern bool g406MultiDim;
+// § pureProtoFormalTdCopy749 -- the copy's own range (TypeEmit.cpp,
+// § lawSCopyOwnsRange739).
+UHDM::VectorOfrange* lawSOwnRangeVec739(UHDM::Serializer& s, UHDM::VectorOfrange* rs,
+                                        UHDM::BaseClass* owner);
 bool multiDimTdShape406(const slang::ast::TypeAliasType& ta);
 // § unpTdCloneShape733v (ParamEmit.cpp) — the verifier's shape bounds.
 bool unpTdCloneShape733v(const slang::ast::TypeAliasType& ta);
@@ -81,11 +85,66 @@ bool varImplicitTs666(const slang::ast::ValueSymbol& v, slang::SourceRange& span
 // home only — a module home abstains (tools/probe/r11u595repro/cases/S
 // s03_mod, s06_mod_noimpl: the typedef's object of a module class is not
 // in typedefTs when the subroutine is emitted, so 414's bytes stay).
+// § ifaceScopedTdModHome749 -- the interface class `ic` is declared in a
+// MODULE or a PROGRAM, directly or in a generate block of one (not in an
+// interface, not in $unit, not in a package).
+static bool ifaceTdModHome749(const slang::ast::Scope* ic) {
+    auto* home = ic ? ic->asSymbol().getParentScope() : nullptr;
+    while (home && (home->asSymbol().kind == slang::ast::SymbolKind::GenerateBlock ||
+                    home->asSymbol().kind == slang::ast::SymbolKind::GenerateBlockArray))
+        home = home->asSymbol().getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::InstanceBody)
+        return false;
+    auto dk = home->asSymbol().as<slang::ast::InstanceBodySymbol>().getDefinition().definitionKind;
+    return (dk == slang::ast::DefinitionKind::Module ||
+            dk == slang::ast::DefinitionKind::Program) &&
+           lawOn(749, "R11U749_IFACETDMOD_OFF");
+}
+// § ifaceTdReaderFirst749v (v11u749, R11V749_MODHOME_OFF; grid
+// tools/probe/v11u749repro, CLAUSES) -- in a module or program home golden
+// binds the typedef's object only for a reader whose class is listed BEFORE
+// the interface class (by name, as ours: the typedef's object does not exist
+// yet when the reader is emitted, the deferred binding).  A reader listed
+// after it gets an unnamed use-site copy of the target spanned at the
+// written `ic::T` (pair VO/o01_ic_Zc against VO/o02_ic_jc), which the law
+// does not write: 414's unsupported_typespec stays.  It stays too for a
+// qualifier that is not the typedef's own class (`i2::T` of a typedef
+// inherited from `i1`: golden 414's object, VM/n19 against VO/o15), and at
+// the design's end for a class whose name another class of the design
+// carries (golden binds by name to the other scope's typedef: VM/n03,
+// VO/o14, VO/o19).  414's object is written first and the deferred
+// reference is rebound only at the end, so a typedef that is never listed
+// (string, real) keeps the base's bytes (VM/t_string, VM/t_real).
+static bool ifaceTdModFix749v(const slang::ast::Scope* ic) {
+    return ifaceTdModHome749(ic) && fixOn(749, "R11V749_MODHOME_OFF");
+}
+// The written qualifier of `q::T` names the typedef's own class.
+static bool ifaceTdOwnQual749v(const slang::syntax::NameSyntax* left,
+                               const slang::ast::Scope* ic) {
+    return left && ic && left->kind == slang::syntax::SyntaxKind::IdentifierName &&
+           left->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText() ==
+               ic->asSymbol().name;
+}
 static bool ifaceTdResolves595(const slang::ast::Scope* ic, const slang::ast::Type* td) {
     if (!ic || !lawOn(595, "R11U595_IFACESCOPEDTD_OFF"))
         return false;
     auto* home = ic->asSymbol().getParentScope();
-    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::Package)
+    // § ifaceScopedTdModHome749 (r11u749, R11U749_IFACETDMOD_OFF; grid
+    // tools/probe/r11u749repro, CLAUSES) -- a MODULE or PROGRAM home, also
+    // through generate blocks, resolves `ic::T` as a package home does
+    // (golden v1.96 S/s03_mod, S/s06_mod_noimpl, M/m10, M/m11, M/m16 and
+    // sv-tests 8.26.3--type_access_implements: the formal and the return
+    // bind the interface class's typedef object, int_typespec (T) at the
+    // typedef), where pass 595 abstained; a $unit home (S/s01_unit) and an
+    // INTERFACE home, generate block or not (h07_interface_home, M/m15:
+    // Surelog lists the interface's classes at the design) keep 414's
+    // unsupported_typespec.
+    // The class of a module is listed after the classes whose names sort
+    // before it, so the typedef's object may not exist yet when the reader
+    // is emitted: the reference is then bound at the design's end
+    // (ifaceTdDefer749, UhdmExporter.cpp final287).
+    if (!home || (home->asSymbol().kind != slang::ast::SymbolKind::Package &&
+                  !ifaceTdModHome749(ic)))
         return false;
     // § ifaceScopedTdTarget595v (v11u595, R11V595_TDTARGET_OFF; cases
     // tests/probe/v11u595repro/cases/S) — the package home resolves only a
@@ -4614,6 +4673,122 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 }
                             }
                     }
+                    // § pureProtoFormalTdCopy749 (r11u749,
+                    // R11U749_PUREFORMALTD_OFF; grid tools/probe/r11u749repro,
+                    // CLAUSES) -- a PURE VIRTUAL prototype's formal written as
+                    // a typedef of the prototype's OWN class binds what the
+                    // same formal of a method with a body binds: a per-formal
+                    // copy, unparented, named by the typedef, spanned at the
+                    // written type name, its vpiTypedefAlias a ref_typespec
+                    // (full name the typedef's) to the typedef's object, a
+                    // vector's range its own (golden K/k_int_pure against
+                    // K/k_int_body and A/a01: the two goldens are one object
+                    // shape; Surelog's CompileType.cpp compileDatastructure-
+                    // Typespec clones a SimpleType typedef's typespec with a
+                    // Typedef_alias for each compileTfPortList).  An inherited
+                    // typedef (C/c02, the extending interface class of
+                    // 8.26.3--type_access_extends) binds the typedef itself,
+                    // and so does a typedef whose target is written as a
+                    // name, with or without packed dimensions (K/k_tdtd_pure,
+                    // K/k_tdvec_pure): the target must be an integer-type
+                    // keyword.  A class target binds the class (K/k_cls_pure);
+                    // a scoped name (A/a15: golden an unnamed copy at the
+                    // qualifier), an enum, a string and a real target abstain.
+                    if (pts0 && ptsyn && ptsyn->kind == syntax::SyntaxKind::NamedType &&
+                        ptsyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::IdentifierName &&
+                        lawOn(749, "R11U749_PUREFORMALTD_OFF"))
+                        if (auto adt749 = parg->getDeclaredType();
+                            adt749 && adt749->getType().kind == SymbolKind::TypeAlias)
+                            if (auto* asc749 = adt749->getType().getParentScope();
+                                asc749 && asc749 == mp.getParentScope() &&
+                                asc749->asSymbol().kind == SymbolKind::ClassType)
+                                if (auto* asyn749 = adt749->getType().getSyntax();
+                                    asyn749 &&
+                                    asyn749->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                    if (auto* tt749 = adt749->getType()
+                                                          .as<TypeAliasType>()
+                                                          .targetType.getTypeSyntax();
+                                        tt749 && syntax::IntegerTypeSyntax::isKind(tt749->kind))
+                                    if (auto tit749 = typedefTs.find(&adt749->getType());
+                                        tit749 != typedefTs.end() && tit749->second == pts0) {
+                                        UHDM::typespec* tw749 = nullptr;
+                                        switch (pts0->UhdmType()) {
+                                        case UHDM::uhdmint_typespec: {
+                                            auto* x = s.MakeInt_typespec();
+                                            x->VpiSigned(((UHDM::int_typespec*)pts0)->VpiSigned());
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        case UHDM::uhdminteger_typespec: {
+                                            auto* x = s.MakeInteger_typespec();
+                                            x->VpiSigned(((UHDM::integer_typespec*)pts0)->VpiSigned());
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        case UHDM::uhdmbyte_typespec: {
+                                            auto* x = s.MakeByte_typespec();
+                                            x->VpiSigned(((UHDM::byte_typespec*)pts0)->VpiSigned());
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        case UHDM::uhdmshort_int_typespec: {
+                                            auto* x = s.MakeShort_int_typespec();
+                                            x->VpiSigned(((UHDM::short_int_typespec*)pts0)->VpiSigned());
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        case UHDM::uhdmlong_int_typespec: {
+                                            auto* x = s.MakeLong_int_typespec();
+                                            x->VpiSigned(((UHDM::long_int_typespec*)pts0)->VpiSigned());
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        case UHDM::uhdmbit_typespec: {
+                                            auto* a = (UHDM::bit_typespec*)pts0;
+                                            auto* x = s.MakeBit_typespec();
+                                            x->VpiVector(a->VpiVector());
+                                            x->VpiSigned(a->VpiSigned());
+                                            x->Ranges(lawSOwnRangeVec739(s, a->Ranges(), x));
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        // § pureProtoTimeCopy749v (v11u749,
+                                        // R11V749_TIMECOPY_OFF) -- a `time`
+                                        // target gets the copy too (golden
+                                        // VP/q_time; pass 414's in-body twin
+                                        // writes it, VS/s11_time_body).
+                                        case UHDM::uhdmtime_typespec:
+                                            if (fixOn(749, "R11V749_TIMECOPY_OFF"))
+                                                tw749 = s.MakeTime_typespec();
+                                            break;
+                                        case UHDM::uhdmlogic_typespec: {
+                                            auto* a = (UHDM::logic_typespec*)pts0;
+                                            if (a->Elem_typespec())
+                                                break;
+                                            auto* x = s.MakeLogic_typespec();
+                                            x->VpiVector(a->VpiVector());
+                                            x->VpiSigned(a->VpiSigned());
+                                            x->Ranges(lawSOwnRangeVec739(s, a->Ranges(), x));
+                                            tw749 = x;
+                                            break;
+                                        }
+                                        default:
+                                            break;
+                                        }
+                                        if (tw749) {
+                                            tw749->VpiName(adt749->getType().name);
+                                            setLoc(tw749, ptsyn->sourceRange());
+                                            auto* al749 = s.MakeRef_typespec();
+                                            al749->VpiFullName(std::string(adt749->getType().name));
+                                            al749->VpiParent(tw749);
+                                            al749->Actual_typespec(pts0);
+                                            tw749->Typedef_alias(al749);
+                                            pts0 = tw749;
+                                            lawTrace(749, "§ pureProtoFormalTdCopy749",
+                                                     std::string(parg->name));
+                                        }
+                                    }
                     if (pts0) {
                         mkPrt34()->Actual_typespec(pts0);
                         pio->Typespec(prt0);
@@ -6798,9 +6973,26 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 // binds the typedef's own object (golden
                                 // S/s03_mod class_var -> int_typespec (T)
                                 // 3:11-3:14), no twin.
-                                if (auto tit595 = typedefTs.find(&sub.getReturnType());
+                                // § ifaceTdReaderFirst749v -- a module home
+                                // writes 414's object; only a deferred reader
+                                // of its own class is rebound at the end.
+                                if (ifaceTdModFix749v(tsc414)) {
+                                    rv->Typespec()->Actual_typespec(u414);
+                                    auto tit749 = typedefTs.find(&sub.getReturnType());
+                                    if ((tit749 == typedefTs.end() || !tit749->second) &&
+                                        ifaceTdOwnQual749v(sn414.left, tsc414))
+                                        ifaceTdDefer749().push_back(
+                                            {rv->Typespec(),
+                                             (const void*)&sub.getReturnType()});
+                                }
+                                else if (auto tit595 = typedefTs.find(&sub.getReturnType());
                                     tit595 != typedefTs.end() && tit595->second)
                                     rv->Typespec()->Actual_typespec(tit595->second);
+                                else if (ifaceTdModHome749(tsc414))
+                                    // § ifaceScopedTdModHome749 -- bound at
+                                    // the design's end.
+                                    ifaceTdDefer749().push_back(
+                                        {rv->Typespec(), (const void*)&sub.getReturnType()});
                                 lawTrace(595, "§ ifaceScopedTdResolves595",
                                          "ret " + std::string(sub.name));
                             }
@@ -8587,7 +8779,10 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 if (auto* asc414b = adt414b->getType().getParentScope();
                     asc414b && asc414b->asSymbol().kind == SymbolKind::ClassType &&
                     asc414b->asSymbol().as<ClassType>().isInterface &&
-                    !ifaceTdResolves595(asc414b, &adt414b->getType())) {
+                    // § ifaceTdReaderFirst749v -- a module home writes 414's
+                    // object first; the law rebinds a deferred reader at the end.
+                    (!ifaceTdResolves595(asc414b, &adt414b->getType()) ||
+                     ifaceTdModFix749v(asc414b))) {
                     auto& sn414 = argTsyn->as<syntax::NamedTypeSyntax>()
                                       .name->as<syntax::ScopedNameSyntax>();
                     if (sn414.left->kind == syntax::SyntaxKind::IdentifierName &&
@@ -8627,8 +8822,23 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     ifaceTdResolves595(asc595, &adt595->getType()))
                     if (auto tit595 = typedefTs.find(&adt595->getType());
                         tit595 != typedefTs.end() && tit595->second) {
+                        // § ifaceTdReaderFirst749v -- a reader listed after
+                        // the interface class keeps 414's object.
+                        if (!ifaceTdModFix749v(asc595)) {
                         rt->Actual_typespec(tit595->second);
                         lawTrace(595, "§ ifaceScopedTdResolves595", std::string(arg->name));
+                        }
+                    }
+                    else if (ifaceTdModHome749(asc595) &&
+                             (!ifaceTdModFix749v(asc595) ||
+                              ifaceTdOwnQual749v(argTsyn->as<syntax::NamedTypeSyntax>()
+                                                     .name->as<syntax::ScopedNameSyntax>()
+                                                     .left,
+                                                 asc595))) {
+                        // § ifaceScopedTdModHome749 -- bound at the
+                        // design's end.
+                        ifaceTdDefer749().push_back({rt, (const void*)&adt595->getType()});
+                        lawTrace(749, "§ ifaceScopedTdModHome749 defer", std::string(arg->name));
                     }
             // § tpPackedFormalWrap535 — a subroutine FORMAL written as a
             // module / interface TYPE PARAMETER with packed dimensions

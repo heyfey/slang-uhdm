@@ -756,8 +756,8 @@ chapter-8/8.25.1--parametrized_class_scope_resolution.sv,EQUAL,,equal
 chapter-8/8.26.2--implements.sv,EQUAL,,equal
 chapter-8/8.26.2--implements_extends.sv,EQUAL,,equal
 chapter-8/8.26.2--implements_multiple.sv,EQUAL,,equal
-chapter-8/8.26.3--type_access_extends.sv,DIFFERENT,decompile:,
-chapter-8/8.26.3--type_access_implements.sv,DIFFERENT,decompile:,
+chapter-8/8.26.3--type_access_extends.sv,EQUAL,,equal
+chapter-8/8.26.3--type_access_implements.sv,EQUAL,,equal
 chapter-8/8.26.3--type_access_implements_invalid.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.3--type_access_implements_invalid.sv:25:45: error: use of undeclared identifier 'int_t',
 chapter-8/8.26.4--illegal_forward_def_implements.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_forward_def_implements.sv:21:32: error: cannot extend or implement an incomplete forward typedef,
 chapter-8/8.26.4--illegal_implements_parameter.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.4--illegal_implements_parameter.sv:24:51: error: cannot extend or implement a type parameter,
