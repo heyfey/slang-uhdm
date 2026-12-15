@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4851. Cases in the gate: 56159, tied to one law 54898, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4144;
+Laws with a commit on this branch: 4156;
 laws with cases in the gate: 3650.
 
 ## 1. Laws
@@ -11581,7 +11581,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): r11u537repro/cases/A/a01_pkg_param_actual/dut.sv? r11u537repro/cases/A/a02_literal_actual/dut.sv? r11u537repro/cases/A/a03_mod_param_actual/dut.sv? r11u537repro/cases/A/a04_pkg_param_int_actual/dut.sv? r11u537repro/cases/D/d05_param_init/dut.sv? r11u537repro/cases/E/e05_positional/dut.sv? r11u537repro/cases/T/t02_mod_ternary_ret/dut.sv? r11u537repro/cases/T/t03_mod_ternary_false/dut.sv? r11u537repro/cases/T/t04_ternary_assign_local/dut.sv? r11u537repro/cases/T/t05_pkg_ternary_nonrec/dut.sv? r11u537repro/cases/T/t06_ternary_named_ret_mod/dut.sv? r11u537repro/cases/V/v01_out_integer_init/dut.sv? r11u537repro/cases/V/v02_body_var_init/dut.sv? r11u537repro/cases/V/v03_ansi_out_init/dut.sv? r11u537repro/cases/V/v04_logic_var_init/dut.sv? r11u537repro/cases/V/v05_integer_var_init/dut.sv? v11u537repro/cases/B/b21_unit_enum/dut.sv? v11u537repro/cases/B/b23_two_enum_params/dut.sv? v11u537repro/cases/C/c1_signed32/dut.sv? v11u537repro/cases/C/c21_unpacked_port/dut.sv? v11u537repro/cases/C/c24_pkg_param/dut.sv? v11u537repro/cases/C/c28_bit_port/dut.sv? v11u537repro/cases/C/c34_based_init/dut.sv? v11u537repro/cases/M/m03_nested_member/dut.sv? v11u537repro/cases/M/m05_genblk/dut.sv? v11u537repro/cases/M/m06_param_to_child/dut.sv? v11u537repro/cases/M/m08_two_insts_override/dut.sv? v11u537repro/cases/M/m12_param_width_two_inst/dut.sv? v11u537repro/cases/M/m14_same_child_twice/dut.sv? v11u537repro/cases/P/p01_var_index/dut.sv? v11u537repro/cases/P/p02_nested_pattern/dut.sv? v11u537repro/cases/P/p04_desc_range/dut.sv? v11u537repro/cases/P/p06_elem_written/dut.sv? v11u537repro/cases/P/p07_pkg_localparam/dut.sv? v11u537repro/cases/P/p08_param_operand/dut.sv? v11u537repro/cases/P/p10_loop_index/dut.sv? v11u537repro/cases/P/p13_iface_func/dut.sv? v11u537repro/cases/P/p16_param_call/dut.sv? v11u537repro/cases/P/p17_unpacked_logic_formal/dut.sv? v11u537repro/cases/P/p18_index_param/dut.sv? v11u537repro/cases/P/p19_pattern_formal_var_idx/dut.sv? v11u537repro/cases/T/t11_calls_both_arms/dut.sv? v11u537repro/cases/T/t12_nested_ternary_rec/dut.sv? v11u537repro/cases/T/t13_call_in_cond/dut.sv? v11u537repro/cases/T/t15_ret_and_assign/dut.sv? v11u537repro/cases/T/t18_param_cond/dut.sv? v11u537repro/cases/T/t20_rec_called_twice/dut.sv? v11u537repro/cases/T/t21_untaken_call_side/dut.sv? v11u537repro/cases/T/t22_iface_rec/dut.sv? v11u537repro/cases/U/u1_signed32/dut.sv? v11u537repro/cases/U/u22_wire_array/dut.sv? v11u537repro/cases/U/u24_pkg_param/dut.sv? v11u537repro/cases/U/u25_struct_elem/dut.sv? v11u537repro/cases/U/u31_iface/dut.sv? v11u537repro/cases/U/u32_based_init/dut.sv? v11u537repro/cases/U/u33_func_local/dut.sv? v11u537repro/cases/U/u34_neg_param/dut.sv?
 
 ### `elabVecArrAliasSize737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_FOLDEVERYDIM_OFF R11U737_HPSCOPEDIDX_OFF R11U737_VECARRPAT_OFF R11U737_VECARRSIZE_OFF R11U737_WIDECASTVAL_OFF R11V737_EARLIERUSE_OFF
 - source: src/ParamEmit.cpp(3)
@@ -11589,7 +11589,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): r11u737repro/cases/E/e08/dut.sv r11u737repro/cases/E/e09/dut.sv r11u737repro/cases/E/e13/dut.sv v11u737repro/cases/C/c01_base/dut.sv? v11u737repro/cases/C/c02_negsigned/dut.sv? v11u737repro/cases/C/c03_param/dut.sv? v11u737repro/cases/C/c04_two8/dut.sv? v11u737repro/cases/C/c05_repl/dut.sv? v11u737repro/cases/C/c06_xbit/dut.sv? v11u737repro/cases/C/c07_signedcast/dut.sv? v11u737repro/cases/C/c08_zero/dut.sv? v11u737repro/cases/U/u06_aliasalias/dut.sv? v11u737repro/cases/U/u07_twomembers/dut.sv? v11u737repro/cases/U/u08_otherpkg/dut.sv? v11u737repro/cases/U/u09_module/dut.sv? v11u737repro/cases/U/u10_asc_laterdecl/dut.sv? v11u737repro/cases/U/u11_asc_earlierparam/dut.sv? v11u737repro/cases/U/u12_asc_earlieralias/dut.sv? v11u737repro/cases/U/u14_aliasalias_onelevel/dut.sv? v11u737repro/cases/V/v01_rows/dut.sv? v11u737repro/cases/V/v02_sized/dut.sv? v11u737repro/cases/V/v03_zero/dut.sv? v11u737repro/cases/V/v04_cast/dut.sv? v11u737repro/cases/V/v05_hex/dut.sv? v11u737repro/cases/V/v06_pos/dut.sv? v11u737repro/cases/V/v07_rowp/dut.sv? v11u737repro/cases/V/v08_defall/dut.sv? v11u737repro/cases/V/v10_instlit/dut.sv? v11u737repro/cases/W/w01_one/dut.sv? v11u737repro/cases/W/w02_two/dut.sv? v11u737repro/cases/W/w03_override/dut.sv? v11u737repro/cases/W/w04_genloop/dut.sv? v11u737repro/cases/W/w05_twomods/dut.sv? v11u737repro/cases/W/w06_twoparams/dut.sv? v11u737repro/cases/W/w07_genif/dut.sv? v11u737repro/cases/X/x01_modparam_pkgtd/dut.sv? v11u737repro/cases/X/x02_modparam_pkgtd_onelevel/dut.sv?
 
 ### `elabVecArrMemberPatKept737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_FOLDEVERYDIM_OFF R11U737_HPSCOPEDIDX_OFF R11U737_VECARRPAT_OFF R11U737_VECARRSIZE_OFF R11U737_WIDECASTVAL_OFF R11V737_EARLIERUSE_OFF
 - source: src/ParamEmit.cpp(4)
@@ -17339,7 +17339,7 @@ laws with cases in the gate: 3650.
 - also mentioned by: r10earl110repro r10earl112repro r10earl84repro r10v84repro r10vearl71repro r11u133repro v11u687repro
 
 ### `hpNameScopedIdxFold737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_HPSCOPEDIDX_OFF R11U737_TDMEMBER_OFF R11U737_VECARRPAT_OFF R11U737_VECARRSIZE_OFF R11U737_WIDECASTVAL_OFF R11V737_EARLIERUSE_OFF
 - source: src/ExprEmit.cpp(5)
@@ -22293,7 +22293,7 @@ laws with cases in the gate: 3650.
 - also mentioned by: r11u186repro r11u194verify r11u245repro r11u458repro
 
 ### `memberCloneFoldEveryDim737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_FOLDEVERYDIM_OFF R11U737_OPCLONETDCOPY_OFF R11U737_VECARRPAT_OFF R11U737_VECARRSIZE_OFF R11V737_EARLIERUSE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -25410,7 +25410,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): v11u236repro/cases/B/b05/dut.sv v11u236repro/cases/B/b11/dut.sv v11u236repro/cases/B/b13/dut.sv v11u236repro/cases/B/b15/dut.sv
 
 ### `opCloneFace3MemberTree737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_OPCLONEFACE3_OFF R11U737_OPCLONETDCOPY_OFF R11U737_PARAMFACE3CLONE_OFF R11V737_EARLIERUSE_OFF
 - source: src/TypeEmit.cpp(7)
@@ -25418,7 +25418,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): r11u737repro/cases/F/f04/dut.sv v11u737repro/cases/C/c01_base/dut.sv? v11u737repro/cases/C/c02_negsigned/dut.sv? v11u737repro/cases/C/c03_param/dut.sv? v11u737repro/cases/C/c04_two8/dut.sv? v11u737repro/cases/C/c05_repl/dut.sv? v11u737repro/cases/C/c06_xbit/dut.sv? v11u737repro/cases/C/c07_signedcast/dut.sv? v11u737repro/cases/C/c08_zero/dut.sv? v11u737repro/cases/U/u06_aliasalias/dut.sv? v11u737repro/cases/U/u07_twomembers/dut.sv? v11u737repro/cases/U/u08_otherpkg/dut.sv? v11u737repro/cases/U/u09_module/dut.sv? v11u737repro/cases/U/u10_asc_laterdecl/dut.sv? v11u737repro/cases/U/u11_asc_earlierparam/dut.sv? v11u737repro/cases/U/u12_asc_earlieralias/dut.sv? v11u737repro/cases/U/u14_aliasalias_onelevel/dut.sv? v11u737repro/cases/V/v01_rows/dut.sv? v11u737repro/cases/V/v02_sized/dut.sv? v11u737repro/cases/V/v03_zero/dut.sv? v11u737repro/cases/V/v04_cast/dut.sv? v11u737repro/cases/V/v05_hex/dut.sv? v11u737repro/cases/V/v06_pos/dut.sv? v11u737repro/cases/V/v07_rowp/dut.sv? v11u737repro/cases/V/v08_defall/dut.sv? v11u737repro/cases/V/v10_instlit/dut.sv? v11u737repro/cases/W/w01_one/dut.sv? v11u737repro/cases/W/w02_two/dut.sv? v11u737repro/cases/W/w03_override/dut.sv? v11u737repro/cases/W/w04_genloop/dut.sv? v11u737repro/cases/W/w05_twomods/dut.sv? v11u737repro/cases/W/w06_twoparams/dut.sv? v11u737repro/cases/W/w07_genif/dut.sv? v11u737repro/cases/X/x01_modparam_pkgtd/dut.sv? v11u737repro/cases/X/x02_modparam_pkgtd_onelevel/dut.sv?
 
 ### `opCloneMemberPkgTdCopy737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_FOLDEVERYDIM_OFF R11U737_OPCLONEFACE3_OFF R11U737_OPCLONETDCOPY_OFF R11V737_EARLIERUSE_OFF R11V737_OPCOPYNAMED_OFF
 - source: src/TypeEmit.cpp(12)
@@ -25426,7 +25426,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): r11u737repro/cases/R/r21/dut.sv r11u737repro/cases/R/r22/dut.sv r11u737repro/cases/R/r23/dut.sv r11u737repro/cases/R/r24/dut.sv v11u737repro/cases/C/c01_base/dut.sv? v11u737repro/cases/C/c02_negsigned/dut.sv? v11u737repro/cases/C/c03_param/dut.sv? v11u737repro/cases/C/c04_two8/dut.sv? v11u737repro/cases/C/c05_repl/dut.sv? v11u737repro/cases/C/c06_xbit/dut.sv? v11u737repro/cases/C/c07_signedcast/dut.sv? v11u737repro/cases/C/c08_zero/dut.sv? v11u737repro/cases/U/u06_aliasalias/dut.sv? v11u737repro/cases/U/u07_twomembers/dut.sv? v11u737repro/cases/U/u08_otherpkg/dut.sv? v11u737repro/cases/U/u09_module/dut.sv? v11u737repro/cases/U/u10_asc_laterdecl/dut.sv? v11u737repro/cases/U/u11_asc_earlierparam/dut.sv? v11u737repro/cases/U/u12_asc_earlieralias/dut.sv? v11u737repro/cases/U/u14_aliasalias_onelevel/dut.sv? v11u737repro/cases/V/v01_rows/dut.sv? v11u737repro/cases/V/v02_sized/dut.sv? v11u737repro/cases/V/v03_zero/dut.sv? v11u737repro/cases/V/v04_cast/dut.sv? v11u737repro/cases/V/v05_hex/dut.sv? v11u737repro/cases/V/v06_pos/dut.sv? v11u737repro/cases/V/v07_rowp/dut.sv? v11u737repro/cases/V/v08_defall/dut.sv? v11u737repro/cases/V/v10_instlit/dut.sv? v11u737repro/cases/W/w01_one/dut.sv? v11u737repro/cases/W/w02_two/dut.sv? v11u737repro/cases/W/w03_override/dut.sv? v11u737repro/cases/W/w04_genloop/dut.sv? v11u737repro/cases/W/w05_twomods/dut.sv? v11u737repro/cases/W/w06_twoparams/dut.sv? v11u737repro/cases/W/w07_genif/dut.sv? v11u737repro/cases/X/x01_modparam_pkgtd/dut.sv? v11u737repro/cases/X/x02_modparam_pkgtd_onelevel/dut.sv?
 
 ### `opCopyNamedDimsTgt737v`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: - (verified by v11u737repro)
 - switches: R11V737_EARLIERUSE_OFF R11V737_OPCOPYNAMED_OFF
 - source: src/TypeEmit.cpp(6)
@@ -26344,7 +26344,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): none
 
 ### `paramFace3StructClone737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_OPCLONEFACE3_OFF R11U737_PARAMFACE3CLONE_OFF R11V737_EARLIERUSE_OFF
 - source: src/ParamEmit.cpp(3) src/TypeEmit.cpp(1)
@@ -28780,7 +28780,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): r11u695repro/cases/nd/q03_func/dut.sv? r11u695repro/cases/nd/q04_struct_member/dut.sv? r11u695repro/cases/nd/q05_pkg_internal/dut.sv? r11u695repro/cases/nd/q06_gen/dut.sv? r11u695repro/cases/nd/q09_other_pkg/dut.sv? r11u695repro/cases/nd/q10_block_local/dut.sv? r11u695repro/cases/nd/q11_gen_if/dut.sv? r11u695repro/cases/pt/a03_wildcard/dut.sv? r11u695repro/cases/sp/s03_cont_assign/dut.sv? r11u695repro/cases/sp/s07_three_inst/dut.sv? r11u695repro/cases/sp/s08_gen/dut.sv? r11u695repro/cases/sp/s11_enum/dut.sv? r11u695repro/cases/sp/s12_vector/dut.sv? r11u695repro/cases/sp/s15_unpacked/dut.sv? r11u695repro/cases/sp/s16_anon/dut.sv? r11u695repro/cases/sp/s19_two_inst/dut.sv? r11u695repro/cases/td/c02_dims_on_use/dut.sv? r11u695repro/cases/td/c03_mod_alias/dut.sv? r11u695repro/cases/td/c05_pkg_dims_on_use/dut.sv? r11u695repro/cases/td/c06_unit_dims_on_use/dut.sv? r11u695repro/cases/un/u02_unit_unpacked/dut.sv? r11u695repro/cases/un/u03_unit_port_slices/dut.sv? r11u695repro/cases/un/u05_unit_first_use_span/dut.sv? v11u695repro/cases/nd/w01_iface/dut.sv? v11u695repro/cases/nd/w02_unpacked_use/dut.sv? v11u695repro/cases/nd/w05_names_bit/dut.sv? v11u695repro/cases/nd/w08_localparam_value/dut.sv? v11u695repro/cases/nd/w11_explicit_import_body/dut.sv? v11u695repro/cases/nd/w12_wild_body/dut.sv? v11u695repro/cases/nd/w13_header_explicit/dut.sv? v11u695repro/cases/nd/w14_signed_elem/dut.sv? v11u695repro/cases/sp/v02_alias_of_alias/dut.sv v11u695repro/cases/sp/v03_nested_struct_member/dut.sv? v11u695repro/cases/sp/v04_vec_typedef_member/dut.sv? v11u695repro/cases/sp/v05_interface/dut.sv v11u695repro/cases/sp/v07_gen_child/dut.sv v11u695repro/cases/sp/v08_cast_value/dut.sv? v11u695repro/cases/sp/v10_concat/dut.sv? v11u695repro/cases/sp/v19_gen_if/dut.sv v11u695repro/landing/n01_element_kinds_and_users/dut.sv? v11u695repro/landing/n02_import_forms_and_scopes/dut.sv? v11u695repro/landing/p01_pattern_forms_three_inst/dut.sv? v11u695repro/landing/p02_parameter_homes_and_pattern_places/dut.sv? v11u695repro/landing/x1_child_instance/dut.sv? v11u695repro/landing/x2_no_begin/dut.sv? v11u695repro/landing/x3_pattern_valued_param/dut.sv? v11u695repro/landing/x4_cont_assign/dut.sv? v11u695repro/landing/x5_nonblocking/dut.sv? v11u695repro/landing/x6_index_keys/dut.sv? v11u695repro/landing/x7_positional/dut.sv? v11u695repro/landing/x8_two_child_instances/dut.sv?
 
 ### `pkgNamedDimsTdMemberBindsListing737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_HPSCOPEDIDX_OFF R11U737_TDMEMBER_OFF R11U737_WIDETARGET_OFF R11V737_EARLIERUSE_OFF
 - source: src/TypeEmit.cpp(6)
@@ -30238,7 +30238,7 @@ laws with cases in the gate: 3650.
 - also mentioned by: r11u548repro
 
 ### `pkgTdOfNamedDimsWideTarget737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_TDMEMBER_OFF R11U737_WIDETARGET_OFF
 - source: src/ParamEmit.cpp(1) src/TypeEmit.cpp(1)
@@ -35538,7 +35538,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): none
 
 ### `tdMemberSpanEarlierUse737v`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: - (verified by v11u737repro)
 - switches: R11V737_EARLIERUSE_OFF
 - source: src/TypeEmit.cpp(3)
@@ -41313,7 +41313,7 @@ laws with cases in the gate: 3650.
 - cases in the evidence (tools/probe/): none
 
 ### `wideCastConcatFoldValue737`
-- commits: none on this branch
+- commits: 48490b3f0
 - pass: r11u737repro (verified by v11u737repro)
 - switches: R11U737_HPSCOPEDIDX_OFF R11U737_VECARRPAT_OFF R11U737_VECARRSIZE_OFF R11U737_WIDECASTVAL_OFF R11V737_EARLIERUSE_OFF
 - source: src/ExprEmit.cpp(2)
