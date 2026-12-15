@@ -71306,7 +71306,69 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // BIN at the member width with NO decompile and NO ts ref.
                 // Surelog's reduce resolves the cast to a value and the cast
                 // typespec is not carried onto the member (FuncStructValSimple).
-                if (!preE && paramInitDef && (paramInitPkg || importedParamClone) &&
+                // § elabPatMemberCastFolds740 (r11u740, R11U740_ELABPATCAST_OFF;
+                // grid tools/probe/r11u740repro/cases/A) — the ELABORATED
+                // listing of a parameter whose member pattern stays a tagged
+                // tree (an element of an unpacked-array parameter's pattern:
+                // the package's elaborated listing, the importing module's
+                // elaborated copy, a module's own or overridden parameter in
+                // the instance) folds a cast member value the way the
+                // package's definition listing does: ExprEval's reduce of the
+                // cast (UHDM templates/ExprEval.cpp vpiCastOp arm) — golden
+                // a02 `e_t'('0)` UINT:0 size 64, a13 `2'(3)` UINT:3 size 2,
+                // a14 `int'(5)` UINT:5 size 64, a20 a module parameter, a15
+                // an override actual, a21 a nested member — where the base
+                // kept the cast operation; the definition listing of a
+                // module's own parameter keeps it (a08, unchanged: this arm
+                // reads the elaborated listing only).  The value and size
+                // are the two arms below (patMemberCastEvalTable586 and
+                // its abstentions).  Abstains where golden's value is not the
+                // LRM's (IEEE 1800-2017 6.24.1: the operand converted as if
+                // assigned to the cast type): an operand the cast truncates or
+                // fills (golden a05 `e_t'('1)` UINT:1 where the 3-bit cast is
+                // 7; `e_t'(9)` UINT:9 where it is 1), a negative operand: the
+                // base's cast operation stays.
+                bool elabCast740 =
+                    !preE && inParamInit && !paramInitDef &&
+                    lawOn(740, "R11U740_ELABPATCAST_OFF");
+                if (elabCast740) {
+                    auto& ce740 = stripImplicitConv(*setter.expr);
+                    if (ce740.kind == ExpressionKind::Conversion && ce740.syntax &&
+                        ce740.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                        ASTContext x740(comp.getRoot(), LookupLocation::max);
+                        auto cv740 = tryEval557(x740, ce740);
+                        // the operand's own value (`e_t'(9)`: 9, the cast 1)
+                        auto ov740 = tryEval557(
+                            x740,
+                            stripImplicitConv(ce740.as<ConversionExpression>().operand()));
+                        std::optional<uint64_t> c740, o740;
+                        // the cast's bits read unsigned (`2'(3)` is the
+                        // signed 2'b11: golden UINT:3, a13)
+                        if (cv740 && cv740.isInteger() && !cv740.integer().hasUnknown()) {
+                            auto cu740 = cv740.integer();
+                            cu740.setSigned(false);
+                            c740 = cu740.as<uint64_t>();
+                        }
+                        if (ov740 && ov740.isInteger() && !ov740.integer().hasUnknown() &&
+                            !(ov740.integer().isSigned() && ov740.integer().isNegative()))
+                            o740 = ov740.integer().as<uint64_t>();
+                        // an unbased fill other than '0 (`'1`): its value
+                        // here is the propagated one (7), golden's the
+                        // one-bit literal's (1)
+                        const bool fill740 =
+                            stripImplicitConv(ce740.as<ConversionExpression>().operand()).kind ==
+                                ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                            (!o740 || *o740 != 0);
+                        if (!c740 || !o740 || *c740 != *o740 || fill740) {
+                            elabCast740 = false;
+                            lawTrace(740, "§ elabPatMemberCastFolds740", "abstain lrm " + prefix);
+                        }
+                        else
+                            lawTrace(740, "§ elabPatMemberCastFolds740", prefix);
+                    }
+                }
+                if (!preE &&
+                    ((paramInitDef && (paramInitPkg || importedParamClone)) || elabCast740) &&
                     setter.expr->type && setter.expr->type->isIntegral()) {
                     auto& cv7 = stripImplicitConv(*setter.expr);
                     if (cv7.kind == ExpressionKind::Conversion && cv7.syntax &&
@@ -71455,8 +71517,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // vpiCastOp tree in golden.  jj.sv's `16'(16'h1)` row folds, so
                 // a BASED-LITERAL operand is NOT the blocker — the width is
                 // (Surelog's ExprEval answers in 64 bits).
-                if (!preE && paramInitDef &&
-                    (paramInitPkg || importedParamClone) && setter.expr->type &&
+                if (!preE &&
+                    ((paramInitDef && (paramInitPkg || importedParamClone)) ||
+                     elabCast740 /* § elabPatMemberCastFolds740 */) &&
+                    setter.expr->type &&
                     setter.expr->type->isIntegral()) {
                     auto& sc7 = stripImplicitConv(*setter.expr);
                     if (sc7.kind == ExpressionKind::Conversion && sc7.syntax &&
@@ -72319,6 +72383,56 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                              lawOn(694, "R11U694_TOPPATVALPARENT_OFF")) {
                         ((UHDM::constant*)e)->VpiParent(tp);
                         lawTrace(694, "§ topPatValueParent694", "mod " + prefix);
+                    }
+                    // § impElabArrMemberParamTs740 (r11u740,
+                    // R11U740_IMPELABTS_OFF; grid r11u740repro cases/M under
+                    // tests/probe and tools/probe) — a module's ELABORATED
+                    // copy of an imported package unpacked-array parameter
+                    // whose elements are struct patterns writes a member that
+                    // reads (by its bare name) a parameter of that package
+                    // with a typespec reference named after the module
+                    // instance onto the read parameter's Rhs typespec: the
+                    // same clone of the Rhs § impCopyMemberParamClone684
+                    // writes in the definition listing.  Golden m01 (read by
+                    // a variable index), m02 (imported, never read), m03 (two
+                    // importers), m04 (a parameter port list), m05 (an
+                    // instance: `work@dut.u`), m08 (an int parameter), m09
+                    // (an enum parameter), m12 (a constant index), m13 (an
+                    // explicit import).  Abstains: a qualified read (m11
+                    // `p::D`, bare in golden), a parameter of another package
+                    // (m10), a struct (non-array) parameter (m07: golden and
+                    // the base already agree).
+                    if (importedParamClone && !paramInitDef && impElabArrPkg740() &&
+                        e->UhdmType() == UHDM::uhdmconstant &&
+                        !((UHDM::constant*)e)->Typespec() &&
+                        lawOn(740, "R11U740_IMPELABTS_OFF")) {
+                        auto& nv740 = stripImplicitConv(*setter.expr);
+                        const bool qual740 =
+                            nv740.syntax &&
+                            nv740.syntax->kind == slang::syntax::SyntaxKind::ScopedName;
+                        if (!qual740 && nv740.kind == ExpressionKind::NamedValue &&
+                            nv740.as<NamedValueExpression>().symbol.kind ==
+                                SymbolKind::Parameter) {
+                            auto& ps740 = nv740.as<NamedValueExpression>().symbol;
+                            auto* hs740 = ps740.getParentScope();
+                            auto rit740 = pkgParamDefRhs.find(&ps740);
+                            if (hs740 &&
+                                (const void*)&hs740->asSymbol() == impElabArrPkg740() &&
+                                rit740 != pkgParamDefRhs.end() && rit740->second &&
+                                rit740->second->UhdmType() == UHDM::uhdmconstant &&
+                                ((const UHDM::constant*)rit740->second)->Typespec()) {
+                                auto* c740 = (UHDM::constant*)e;
+                                auto* rt740 = s.MakeRef_typespec();
+                                rt740->VpiParent(c740);
+                                rt740->VpiFullName(prefix);
+                                c740->Typespec(rt740);
+                                patMemberParamTs684().push_back(
+                                    {c740, rt740, (const UHDM::constant*)rit740->second,
+                                     prefix});
+                                lawTrace(740, "§ impElabArrMemberParamTs740",
+                                         prefix + " " + std::string(ps740.name));
+                            }
+                        }
                     }
                     // § impCloneMemberPatParent730: the import copy's
                     // definition listing parents a member value kept as a

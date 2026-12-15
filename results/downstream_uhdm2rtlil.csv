@@ -1388,7 +1388,7 @@ struct_array_elem_pattern_assign,IDENTICAL,OK,OK,23,23,,
 struct_array_indexed_write,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 struct_array_member_cond_write,IDENTICAL,OK,OK,4,4,,
 struct_array_member_partsel,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-struct_array_param_pattern,EQUIVALENT,OK,OK,7,7,nohier il,✅ Formal equivalence check PASSED for <work>/struct_array_param_pattern/equiv/struct_array_param_pattern
+struct_array_param_pattern,IDENTICAL,OK,OK,7,7,,
 struct_arrayfield_nested_read,IDENTICAL,OK,OK,6,6,,
 struct_dynamic_range,IDENTICAL,OK,OK,68,68,,
 struct_elem_field_write_range,IDENTICAL,OK,OK,32,32,,

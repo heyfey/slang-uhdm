@@ -9083,6 +9083,9 @@ private:
     // The already-emitted typespec object for a package/module/class TYPEDEF
     // (the elaborated copy wins, as in makeTypespec); null when unregistered.
     UHDM::typespec* sharedAliasTs(const slang::ast::Type& t);
+    // § genVarBindsListedVecTd740: sharedAliasTs, else the definition
+    // listing's object of a module typedef in another specialization.
+    UHDM::typespec* listedAliasTs740(const slang::ast::Type& t);
     // § sharedAliasNoStamp41 — true when `ts` is one of the typespec objects
     // that EVERY user of typedef `t` points at, i.e. is registered in EITHER
     // typedef registry (a typedef has up to two: the DEF-view object and the

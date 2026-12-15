@@ -1247,8 +1247,8 @@ genscope_module_ctx_reset,default,CMP_EQUAL,,,equal
 genscope_module_ctx_reset,testflags,CMP_EQUAL,,,equal
 genscope_outer_reg_inner_ff,default,CMP_EQUAL,,,equal
 genscope_outer_reg_inner_ff,testflags,CMP_EQUAL,,,equal
-genscope_packed3d_indexed_partsel,default,CMP_NOTEQUAL,decompile:,,
-genscope_packed3d_indexed_partsel,testflags,CMP_NOTEQUAL,decompile:,,
+genscope_packed3d_indexed_partsel,default,CMP_EQUAL,,,equal
+genscope_packed3d_indexed_partsel,testflags,CMP_EQUAL,,,equal
 genscope_packed_array_dyn_write,default,CMP_EQUAL,,,equal
 genscope_packed_array_dyn_write,testflags,CMP_EQUAL,,,equal
 genscope_packed_be,default,CMP_EQUAL,,,equal
@@ -2777,8 +2777,8 @@ struct_array_member_cond_write,default,CMP_EQUAL,,,equal
 struct_array_member_cond_write,testflags,CMP_EQUAL,,,equal
 struct_array_member_partsel,default,CMP_EQUAL,,,equal
 struct_array_member_partsel,testflags,CMP_EQUAL,,,equal
-struct_array_param_pattern,default,CMP_NOTEQUAL,decompile:,,
-struct_array_param_pattern,testflags,CMP_NOTEQUAL,decompile:,,
+struct_array_param_pattern,default,CMP_EQUAL,,,equal
+struct_array_param_pattern,testflags,CMP_EQUAL,,,equal
 struct_arrayfield_nested_read,default,CMP_EQUAL,,,equal
 struct_arrayfield_nested_read,testflags,CMP_EQUAL,,,equal
 struct_dynamic_range,default,CMP_EQUAL,,,equal

@@ -13163,6 +13163,26 @@ UHDM::typespec* UhdmExporter::sharedAliasTs(const Type& t) {
     return nullptr;
 }
 
+// § genVarBindsListedVecTd740 — the object a typedef's listing holds: the
+// shared registry entry, else (a module typedef seen from a specialization
+// other than the one the definition listing was built from, golden T/t13
+// `#(.W(8))`) the definition's object recorded under the typedef's syntax
+// (defBodyTypedefSiteShare62).  None for a typedef over a NAMED element (the
+// listing a logic_typespec with an Elem_typespec): golden re-spans that
+// object to the local's type token (v11u713 N/n03 `typedef nib_t [1:0] sh_t`
+// against T/t11 `typedef logic [3:0] box_t`), so the base path stands.
+UHDM::typespec* UhdmExporter::listedAliasTs740(const Type& t) {
+    UHDM::typespec* r = sharedAliasTs(t);
+    if (!r && t.kind == SymbolKind::TypeAlias)
+        if (auto* syn = t.getSyntax())
+            if (auto it = typedefTsSite62.find(syn); it != typedefTsSite62.end())
+                r = it->second;
+    if (r && r->UhdmType() == UHDM::uhdmlogic_typespec &&
+        ((UHDM::logic_typespec*)r)->Elem_typespec())
+        return nullptr;
+    return r;
+}
+
 bool UhdmExporter::isSharedAliasTs(const Type& t, const UHDM::typespec* ts) {
     if (!ts || t.kind != SymbolKind::TypeAlias)
         return false;

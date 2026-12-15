@@ -1,0 +1,7 @@
+package p;
+  typedef enum logic [2:0] { N0, N1, N2 } e_t;
+  typedef struct packed { e_t e; logic [3:0] x; } s_t;
+endpackage
+module dut import p::*; (output s_t o [2]);
+  assign o = '{'{e: e_t'('0), x: 4'd1}, '{e: N2, x: 4'd2}};
+endmodule

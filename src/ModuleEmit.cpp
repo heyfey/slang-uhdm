@@ -967,6 +967,9 @@ static void tr191ME(const char* law) {
     }
 }
 void noteModClassDefn196(const void* def, std::string_view name, UHDM::class_defn* cd);
+// § defGenQualPkgTdListing740v: LAW S's skip of a reference that keeps the
+// package's typedef object (UhdmExporter.cpp, retPkgQualTdNoAlias196).
+void noteQualTdRt196(const UHDM::ref_typespec* rt);
 // The v11u196 refinements (tools/probe/v11u196repro/README.md): each reads
 // its own R11V196_<LAW>_OFF switch; R11V196_OFF drops all of them.
 // § regTdArrElabIsNet251 (r11u251, R11U251_REGNET_OFF; grid
@@ -45468,6 +45471,143 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 lawTrace(700, "§ genVecTypedefListed700 var", vfull);
             }
             else {
+            // § genVarBindsListedVecTd740 (r11u740, R11U740_GENVARTD_OFF;
+            // grid tools/probe/r11u740repro/cases/T) — a generate-block
+            // local typed by a typedef declared OUTSIDE the block that
+            // § genVarVecTdCopy740 does not copy binds that typedef's
+            // listing object as it stands: a scalar typedef binds the named
+            // object with its span, parent and instance (golden t12 `bit_t`
+            // parented at the module, where the base wrote a fresh unnamed
+            // logic_typespec).  An initialized local spans its name alone
+            // (t17 4:11-4:12, as genVecTypedefListed700's gt11).
+            UHDM::typespec* sh740 = nullptr;
+            // § genVarBareBlockAbstain740v (v11u740, R11V740_BAREGENBLK_OFF;
+            // grid v11u740repro cases/G under tools/probe and tests/probe) — a local of a named
+            // block that stands bare inside a generate block (`for .. begin
+            // : g begin : inner box_t v; end end`) is not resolved to the
+            // outer typedef by golden (G/g03: a logic_net with an
+            // unsupported_typespec `box_t`), so neither the copy nor the
+            // listing binding stands there: the base's output stays.  The
+            // block of a loop, an if or a case branch is not bare (g01,
+            // g02, the implementer's t14 nested loops, t23).
+            bool bare740 = false;
+            if (fixOn(740, "R11V740_BAREGENBLK_OFF"))
+                if (auto* ps740 = gm.getParentScope();
+                    ps740 && ps740->asSymbol().kind == SymbolKind::GenerateBlock)
+                    if (auto* bs740 = ps740->asSymbol().getSyntax();
+                        bs740 && bs740->kind == syntax::SyntaxKind::GenerateBlock &&
+                        bs740->parent) {
+                        auto pk740 = bs740->parent->kind;
+                        bare740 = pk740 != syntax::SyntaxKind::LoopGenerate &&
+                                  pk740 != syntax::SyntaxKind::IfGenerate &&
+                                  pk740 != syntax::SyntaxKind::ElseClause &&
+                                  pk740 != syntax::SyntaxKind::StandardCaseItem &&
+                                  pk740 != syntax::SyntaxKind::DefaultCaseItem;
+                        if (bare740)
+                            lawTrace(740, "§ genVarBareBlockAbstain740v", vfull);
+                    }
+            if (auto* dt740 = gm.getDeclaredType();
+                !bare740 &&
+                dt740 && dt740->getType().kind == SymbolKind::TypeAlias &&
+                !genVecTd700().count((const void*)&dt740->getType()) &&
+                lawOn(740, "R11U740_GENVARTD_OFF")) {
+                auto& ck740 = dt740->getType().getCanonicalType();
+                // § genVarVecTdCopy740 (R11U740_GENVARTDCOPY_OFF; grid
+                // r11u740repro cases/T) — a RANGED typedef of the module
+                // body or of a package binds, per local and per generate
+                // instance, its own copy built as genVecTypedefListed700's:
+                // the typedef's name at its type span, a computed bound
+                // folded bare, no parent, no instance for a module typedef
+                // and the package for a package one (golden t06 two
+                // copies, t07 one, t14 four, t01 t04 `W-1` folded INT, t10
+                // t15 a package's).  The scalar typedef (t12) still binds
+                // the listing object below.
+                auto& ta740 = dt740->getType().as<TypeAliasType>();
+                auto* tps740 = ta740.getParentScope();
+                const auto tpk740 = tps740 ? tps740->asSymbol().kind : SymbolKind::Unknown;
+                // Abstains on a SIGNED typedef: golden's copy drops
+                // vpiSigned (t22 `logic signed [3:0]`), a typespec that
+                // contradicts the declared type; the base's output stays.
+                // Not a typedef of a typedef (r11u590 O/m_al, pw_al, pe_al,
+                // q_al; v11u284 VA/va06: golden binds a listing object there,
+                // no per-local copy).
+                const bool chain740 =
+                    ta740.targetType.getType().kind == SymbolKind::TypeAlias;
+                // § genVarSignedTdCopy740v (v11u740, R11V740_SIGNEDCOPY_OFF;
+                // grid v11u740repro cases/G under tools/probe) — the signed
+                // typedef is copied as the unsigned one: golden's copies of
+                // t22 `logic signed [3:0]` keep vpiSigned (both modes, one
+                // copy per generate instance; G/g12, g13 a package one), so
+                // the abstention above is lifted under this switch.  The
+                // variable's own vpiSigned (golden none) stays a residue of
+                // the head.
+                if (ck740.kind == SymbolKind::PackedArrayType &&
+                    (!ck740.isSigned() || fixOn(740, "R11V740_SIGNEDCOPY_OFF")) &&
+                    !chain740 &&
+                    (tpk740 == SymbolKind::InstanceBody || tpk740 == SymbolKind::Package) &&
+                    lawOn(740, "R11U740_GENVARTDCOPY_OFF"))
+                    if (auto* s740 = listedAliasTs740(dt740->getType());
+                        s740 && (s740->UhdmType() == UHDM::uhdmlogic_typespec ||
+                                 s740->UhdmType() == UHDM::uhdmbit_typespec))
+                        if (auto syn740 = ta740.getSyntax();
+                            syn740 && syn740->kind == syntax::SyntaxKind::TypedefDeclaration) {
+                            bool by740 = bypassTypedefShare, bc740 = bareCloneComputedBounds;
+                            bypassTypedefShare = true;
+                            // § genVarPkgTdCopyBoundSpan740v (v11u740,
+                            // R11V740_PKGCOPYBOUND_OFF; grid v11u740repro
+                            // cases/X and G under tests/probe) — a PACKAGE
+                            // typedef's copy folds a computed bound at the
+                            // span of its left operand, parented at the
+                            // range (golden X/x01 `[PW-1:0]`: INT:5 at
+                            // 3:18-3:20 under the copy's range), as the
+                            // package listing's own fold reads; a module
+                            // typedef's copy folds it bare (x08, the bound
+                            // `p::PW-1` in a module typedef; x09).
+                            bareCloneComputedBounds =
+                                !(tpk740 == SymbolKind::Package &&
+                                  fixOn(740, "R11V740_PKGCOPYBOUND_OFF"));
+                            auto* cp740 = makeTypespec(
+                                gm, syn740->as<syntax::TypedefDeclarationSyntax>().type);
+                            bareCloneComputedBounds = bc740;
+                            bypassTypedefShare = by740;
+                            if (cp740 && cp740->UhdmType() == s740->UhdmType()) {
+                                // the bare name also for a package-qualified
+                                // use (golden t15 `p::box_t v;`)
+                                cp740->VpiName(ta740.name);
+                                cp740->VpiParent(nullptr);
+                                cp740->Instance(tpk740 == SymbolKind::Package
+                                                    ? (UHDM::instance*)s740->Instance()
+                                                    : nullptr);
+                                ivt = cp740;
+                                setLoc(iv, nameSpan(gm.location, gm.name));
+                                lawTrace(740, "§ genVarVecTdCopy740", vfull);
+                                cp740 = nullptr;
+                                sh740 = ivt;
+                            }
+                        }
+                // a module or package vector typedef the copy law abstained
+                // on (signed) is not bound to the listing either
+                const bool copyShape740 =
+                    ck740.kind == SymbolKind::PackedArrayType && !chain740 &&
+                    (tpk740 == SymbolKind::InstanceBody || tpk740 == SymbolKind::Package) &&
+                    lawOn(740, "R11U740_GENVARTDCOPY_OFF");
+                if (!sh740 && !copyShape740 && (ck740.kind == SymbolKind::PackedArrayType ||
+                    ck740.kind == SymbolKind::ScalarType))
+                    if (auto* s740 = listedAliasTs740(dt740->getType());
+                        s740 && (s740->UhdmType() == UHDM::uhdmlogic_typespec ||
+                                 s740->UhdmType() == UHDM::uhdmbit_typespec) &&
+                        (isRanged2 ? ivt == s740 : true))
+                    {
+                        sh740 = s740;
+                        genVarListed740().insert((const void*)s740);
+                        lawTrace(740, "§ genVarBindsListedVecTd740", vfull);
+                    }
+            }
+            if (sh740) {
+                ivt = sh740;
+                setLoc(iv, nameSpan(gm.location, gm.name));
+            }
+            else {
             if (auto* dt2 = gm.getDeclaredType())
                 if (auto* tsn2 = dt2->getTypeSyntax())
                     setLoc(ivt,
@@ -45477,6 +45617,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // The gen-local var ts parents at the var
             // (genscope_async_ff_signal).
             ivt->VpiParent(iv);
+            }
             }
             auto* ivr = s.MakeRef_typespec();
             ivr->VpiFullName(vfull);
@@ -51957,6 +52098,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         auto* ex = (UHDM::expr*)it->second;
         if (ex->Typespec() && ex->Typespec()->Actual_typespec()) {
             auto* a = ex->Typespec()->Actual_typespec();
+            // § genVarBindsListedVecTd740 — the listing object the local
+            // binds keeps its parent (golden t06 `assign v = a;`, t05; a
+            // module-scope `assign w = a;` leaves it parented too, t08).
+            // Only an object that law bound (not the base path's, which
+            // the copy law's signed abstention leaves: t22).
+            if (genVarListed740().count((const void*)a) &&
+                lawOn(740, "R11U740_GENVARTD_OFF"))
+                continue;
             if (a->UhdmType() != UHDM::uhdmenum_typespec &&
                 a->UhdmType() != UHDM::uhdmstruct_typespec)
                 a->VpiParent(nullptr);
@@ -62883,6 +63032,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     // as does a parameter read whose value is a literal
                     // (d06).  An overridden parameter abstains (its value is
                     // the actual's, not read here).
+                    const bool unpBefore740 = unpackedParamSel;
                     if (unpackedParamSel && topView &&
                         !isOverriddenParam(bsym.as<ParameterSymbol>()) &&
                         lawOn(735, "R11U735_UARSELPAT_OFF")) {
@@ -62904,8 +63054,68 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                      prefix + " " + std::string(bsym.name));
                         }
                     }
+                    // § uarSelSharesCell740 (r11u740, R11U740_UARSELSHARE_OFF;
+                    // grid tools/probe/r11u740repro/cases/S) — the same
+                    // writeCont_assign rule for the two shapes the base still
+                    // wrote fresh: reduceExpr gives no constant for (1) an
+                    // element select of a PACKAGE unpacked-array parameter
+                    // whose element is written as a pattern (the leaf rule of
+                    // uarSelPatLeafKeepsCell735; golden s19 `T[2]` shares
+                    // the definition's cell in both instances, s17 `L[2]` of
+                    // a literal element folds), nor for (2) a select whose
+                    // index is not a constant (`M[i]` over a module or a
+                    // package unpacked-array parameter, any element: golden
+                    // s18 shares across two instances where s21 `M[1]` folds;
+                    // s16 the package twin, s22 an override, s25 three
+                    // instances).  Shape (2) in the instance listing Surelog
+                    // writes itself only (the default database: the
+                    // instance holds the definition's cell); the listing
+                    // UHDM's elaborator writes (the -elabuhdm database)
+                    // clones every cell of the instance, a fresh cell per
+                    // instance as the base writes (golden s16 in -elabuhdm;
+                    // v11u740repro cases/S s01-s06: top, one and two
+                    // instances, module and package, in both); shape (1)
+                    // in both (golden s19 in -elabuhdm: the instance's own
+                    // bit_select, the cell the shared path writes there, as
+                    // for uarSelPatLeafKeepsCell735's module twin).
+                    // Abstains: a select of several dimensions (s26), a
+                    // generate scope (not this emitter).
+                    bool share740 = false;
+                    if (topView &&
+                        bsym.getType().getCanonicalType().kind ==
+                            SymbolKind::FixedSizeUnpackedArrayType &&
+                        lawOn(740, "R11U740_UARSELSHARE_OFF")) {
+                        auto sc740 = bsym.getParentScope();
+                        const bool pkg740 =
+                            sc740 && sc740->asSymbol().kind == SymbolKind::Package;
+                        const bool pat740 = unpBefore740 && !unpackedParamSel;
+                        // clause (1) under a whole-name left side only: a
+                        // select left side (`assign a[1] = A3[2];`, master's
+                        // cell w01) takes another path of the share decision
+                        // and the clause would leave a span-less fold there
+                        // that golden (which shares) and the base lack
+                        const bool plain740 =
+                            stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue;
+                        if (pkg740 && pat740 && plain740)
+                            share740 = true;
+                        else if (unpBefore740 && !elabUhdmView121 &&
+                                 stripImplicitConv(rc.as<ElementSelectExpression>().value())
+                                         .kind == ExpressionKind::NamedValue) {
+                            ASTContext x740(comp.getRoot(), LookupLocation::max);
+                            if (!tryEval557(x740,
+                                            rc.as<ElementSelectExpression>().selector()))
+                                share740 = true;
+                        }
+                        if (share740) {
+                            unpackedParamSel = false;
+                            lawTrace(740, "§ uarSelSharesCell740",
+                                     prefix + " " + std::string(bsym.name) +
+                                         (pkg740 ? " pkg" : " mod") +
+                                         (pat740 ? " pattern" : " varidx"));
+                        }
+                    }
                     if (auto sc0 = bsym.getParentScope();
-                        sc0 && sc0->asSymbol().kind == SymbolKind::Package)
+                        sc0 && sc0->asSymbol().kind == SymbolKind::Package && !share740)
                         pkgParamSel = &bsym.as<ParameterSymbol>();
                     // only a table WRITTEN as a literal or a concatenation of
                     // literals (the grid's shape): a call-valued table
@@ -87708,6 +87918,47 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             qv9 = s.MakeLogic_var();
                         UHDM::typespec* qts9 =
                             qv9 ? makeTypespec(*vsym) : nullptr;
+                        // § defGenQualPkgTdListing740v (v11u740,
+                        // R11V740_DEFQUALPKGTD_OFF; grid v11u740repro
+                        // cases/X and G under tests/probe) — the definition
+                        // view's local of a package-qualified ranged package
+                        // typedef (the shape § genVarVecTdCopy740 copies in
+                        // the elaborated scopes) binds the package's listing
+                        // object (golden X/x02 `p::pv_t v;`: the listing
+                        // parented at the package).  The base bound the
+                        // alias object it shared with the elaborated locals;
+                        // once those take their own copies that object kept
+                        // the listing's span, a key golden and the base lack
+                        // (master's cell x05).  The scalar typedef keeps the
+                        // base's alias (golden binds the listing there too:
+                        // residue X/x13).
+                        bool qlist740 = false;
+                        if (qv9 && qts9 && vsym->getType().kind == SymbolKind::TypeAlias &&
+                            lawOn(740, "R11U740_GENVARTDCOPY_OFF") &&
+                            fixOn(740, "R11V740_DEFQUALPKGTD_OFF")) {
+                            auto& qa740 = vsym->getType().as<TypeAliasType>();
+                            auto& qc740 = qa740.getCanonicalType();
+                            auto* qs740 = qa740.getParentScope();
+                            if (qs740 && qs740->asSymbol().kind == SymbolKind::Package &&
+                                qc740.kind == SymbolKind::PackedArrayType &&
+                                (!qc740.isSigned() ||
+                                 fixOn(740, "R11V740_SIGNEDCOPY_OFF")) &&
+                                qa740.targetType.getType().kind != SymbolKind::TypeAlias &&
+                                qa740.getSyntax() &&
+                                qa740.getSyntax()->kind ==
+                                    syntax::SyntaxKind::TypedefDeclaration)
+                                if (auto* ql740 = listedAliasTs740(qa740);
+                                    ql740 &&
+                                    (ql740->UhdmType() == UHDM::uhdmlogic_typespec ||
+                                     ql740->UhdmType() == UHDM::uhdmbit_typespec) &&
+                                    ql740->VpiParent() &&
+                                    ql740->VpiParent()->UhdmType() == UHDM::uhdmpackage) {
+                                    qts9 = ql740;
+                                    qlist740 = true;
+                                    lawTrace(740, "§ defGenQualPkgTdListing740v",
+                                             branchPrefix + "." + vname);
+                                }
+                        }
                         if (qv9 && qts9) {
                             auto* asQ = s.MakeAssignment();
                             asQ->VpiParent(b);
@@ -87722,6 +87973,8 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             rtQ->VpiFullName(branchPrefix + "." + vname);
                             rtQ->VpiParent(qv9);
                             rtQ->Actual_typespec(qts9);
+                            if (qlist740)
+                                noteQualTdRt196(rtQ);  // § defGenQualPkgTdListing740v
                             qv9->Typespec(rtQ);
                             asQ->Lhs(qv9);
                             stmts->push_back(asQ);
@@ -88650,11 +88903,88 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         // Parse ALL [..] groups of the actual.
                         std::vector<std::pair<size_t, std::string>> idxGroups;
                         {
+                            // § defGenConnNestedSelGroup740 (r11u740,
+                            // R11U740_NESTSELGROUP_OFF; grid r11u740repro
+                            // cases/F) — a select whose index holds a select
+                            // of its own (`d[P[k].o*8 +: P[k].s*8]`) is ONE
+                            // index group, closed at its matching bracket:
+                            // the base cut it at the inner `]`, a var_select
+                            // with an index named `P[k` golden never writes.
+                            bool nest740 =
+                                lawOn(740, "R11U740_NESTSELGROUP_OFF");
+                            // § defGenConnNestedSelShape740v (v11u740,
+                            // R11V740_NESTSELSHAPE_OFF; grid v11u740repro
+                            // cases/B under tools/probe and tests/probe) — the
+                            // matching-bracket group stands only where it is
+                            // the actual's ONE select and an indexed part
+                            // select (`+:` / `-:` at the group's own level,
+                            // the group closing the actual: golden B/b03,
+                            // the law's F cells): the emitter below writes
+                            // golden's indexed_part_select there.  Anywhere
+                            // else (a nested select as a whole index, b02
+                            // `mem[k][Idx[k]]`; two groups, b10; an escaped
+                            // name holding a bracket, b05) it would name a
+                            // ref_obj after the group's text (`Idx[k]`,
+                            // `Info[k].offset*8 +: 16`), which golden (a
+                            // bit_select) and the base (`Idx[k`) never
+                            // write: the base's parse stands there.
+                            if (nest740 && fixOn(740, "R11V740_NESTSELSHAPE_OFF")) {
+                                bool ok740 = !act.empty() && act[0] != '\\';
+                                size_t q0 = act.find('[');
+                                size_t q1 = std::string::npos;
+                                int dq740 = 0;
+                                bool ipsel740 = false, inner740 = false;
+                                int groups740 = 0;
+                                if (q0 != std::string::npos)
+                                    for (size_t i740 = q0; i740 < act.size(); ++i740) {
+                                        char ch740 = act[i740];
+                                        if (ch740 == '[') {
+                                            if (++dq740 > 1)
+                                                inner740 = true;
+                                        }
+                                        else if (ch740 == ']') {
+                                            if (dq740 > 0 && --dq740 == 0) {
+                                                if (++groups740 == 1)
+                                                    q1 = i740;
+                                            }
+                                        }
+                                        else if (groups740 == 0 && dq740 == 1 &&
+                                                 i740 + 1 < act.size() &&
+                                                 (ch740 == '+' || ch740 == '-') &&
+                                                 act[i740 + 1] == ':')
+                                            ipsel740 = true;
+                                    }
+                                if (inner740) {
+                                    size_t e740 = act.find_last_not_of(" \t\r\n");
+                                    ok740 = ok740 && groups740 == 1 && q1 != std::string::npos &&
+                                            q1 == e740 && ipsel740;
+                                    if (!ok740) {
+                                        nest740 = false;
+                                        lawTrace(740, "§ defGenConnNestedSelShape740v", act);
+                                    }
+                                }
+                            }
                             size_t p0 = act.find('[');
                             while (p0 != std::string::npos) {
                                 auto p1 = act.find(']', p0);
+                                if (nest740) {
+                                    int d740 = 0;
+                                    p1 = std::string::npos;
+                                    for (size_t i740 = p0; i740 < act.size(); ++i740) {
+                                        if (act[i740] == '[')
+                                            ++d740;
+                                        else if (act[i740] == ']' && --d740 == 0) {
+                                            p1 = i740;
+                                            break;
+                                        }
+                                    }
+                                }
                                 if (p1 == std::string::npos)
                                     break;
+                                if (nest740 &&
+                                    act.substr(p0 + 1, p1 - p0 - 1).find('[') !=
+                                        std::string::npos)
+                                    lawTrace(740, "§ defGenConnNestedSelGroup740", act);
                                 idxGroups.emplace_back(
                                     p0 + 1, act.substr(p0 + 1, p1 - p0 - 1));
                                 p0 = act.find('[', p1);

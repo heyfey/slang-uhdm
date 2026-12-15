@@ -36544,8 +36544,129 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     pkgElabArrValue736() =
                         inPackage && topView && !isImported &&
                         ps.getType().getCanonicalType().isUnpackedArray();
+                    // § impElabArrMemberParamTs740 (ExprEmit.cpp)
+                    const void* savedImp740 = impElabArrPkg740();
+                    impElabArrPkg740() =
+                        (!inPackage && topView && isImported && ps.getParentScope() &&
+                         ps.getType().getCanonicalType().isUnpackedArray())
+                            ? (const void*)&ps.getParentScope()->asSymbol()
+                            : nullptr;
+                    // § impElabArrNestedGenCond740v (v11u740,
+                    // R11V740_NESTGENCOND_OFF; grid v11u740repro cases/N
+                    // under tools/probe and tests/probe) — the law abstains
+                    // (the base's bytes) for a parameter an if- or
+                    // case-generate condition NESTED in another generate
+                    // construct reads as a whole element by its bare name:
+                    // golden then writes the element it evaluated with the
+                    // references' full name EMPTY and the element shared
+                    // with the condition (N/n04 `for .. if (C == A[0])`:
+                    // element 0 '', element 1 named; n10 an if in an if,
+                    // n13 a case, n16 no local; n12 and n20 the element
+                    // the index names; n21 a descending range), only for
+                    // the conditions evaluated (n23: an else-if after a
+                    // true branch leaves its element named; n22: a genvar
+                    // index empties the iterations' elements only).  The
+                    // instance name stands for a condition directly in the
+                    // module (n01, n18 a top-level else-if, n17 a generate
+                    // region), a member select (n09), a continuous
+                    // assignment (n14) and a qualified read (n19).
+                    if (impElabArrPkg740() && fixOn(740, "R11V740_NESTGENCOND_OFF") &&
+                        body.asSymbol().kind == SymbolKind::InstanceBody)
+                        if (auto* msyn740 = body.asSymbol()
+                                                .as<InstanceBodySymbol>()
+                                                .getDefinition()
+                                                .getSyntax()) {
+                            const std::string_view pn740 = ps.name;
+                            std::function<bool(const syntax::SyntaxNode&)> reads740 =
+                                [&](const syntax::SyntaxNode& n) -> bool {
+                                if (n.kind == syntax::SyntaxKind::ElementSelectExpression) {
+                                    auto& es = n.as<syntax::ElementSelectExpressionSyntax>();
+                                    if (es.left->kind == syntax::SyntaxKind::IdentifierName &&
+                                        es.left->as<syntax::IdentifierNameSyntax>()
+                                                .identifier.valueText() == pn740 &&
+                                        !(n.parent && n.parent->kind ==
+                                                          syntax::SyntaxKind::MemberAccessExpression))
+                                        return true;
+                                }
+                                // `A[0]` parses as a select name; `A[0].f`
+                                // and `p::A[0]` stand under a scoped name.
+                                if (n.kind == syntax::SyntaxKind::IdentifierSelectName &&
+                                    n.as<syntax::IdentifierSelectNameSyntax>()
+                                            .identifier.valueText() == pn740 &&
+                                    !(n.parent &&
+                                      n.parent->kind == syntax::SyntaxKind::ScopedName))
+                                    return true;
+                                for (size_t i = 0; i < n.getChildCount(); i++)
+                                    if (auto* c = n.childNode(i); c && reads740(*c))
+                                        return true;
+                                return false;
+                            };
+                            std::function<bool(const syntax::SyntaxNode&, int)> scan740 =
+                                [&](const syntax::SyntaxNode& n, int d) -> bool {
+                                switch (n.kind) {
+                                case syntax::SyntaxKind::LoopGenerate:
+                                    return scan740(*n.as<syntax::LoopGenerateSyntax>().block,
+                                                   d + 1);
+                                case syntax::SyntaxKind::GenerateBlock:
+                                    for (size_t i = 0; i < n.getChildCount(); i++)
+                                        if (auto* c = n.childNode(i); c && scan740(*c, d + 1))
+                                            return true;
+                                    return false;
+                                case syntax::SyntaxKind::IfGenerate: {
+                                    auto& ig = n.as<syntax::IfGenerateSyntax>();
+                                    if (d >= 1 && reads740(*ig.condition))
+                                        return true;
+                                    if (scan740(*ig.block, d + 1))
+                                        return true;
+                                    if (ig.elseClause) {
+                                        auto& ec = *ig.elseClause->clause;
+                                        // an else-if stands at the if's own depth
+                                        return scan740(
+                                            ec, ec.kind == syntax::SyntaxKind::IfGenerate ? d
+                                                                                         : d + 1);
+                                    }
+                                    return false;
+                                }
+                                case syntax::SyntaxKind::CaseGenerate: {
+                                    auto& cg = n.as<syntax::CaseGenerateSyntax>();
+                                    if (d >= 1 && reads740(*cg.condition))
+                                        return true;
+                                    for (auto* it : cg.items) {
+                                        if (d >= 1 &&
+                                            it->kind == syntax::SyntaxKind::StandardCaseItem)
+                                            for (auto* ex :
+                                                 it->as<syntax::StandardCaseItemSyntax>()
+                                                     .expressions)
+                                                if (reads740(*ex))
+                                                    return true;
+                                        const syntax::SyntaxNode* cl740 = nullptr;
+                                        if (it->kind == syntax::SyntaxKind::StandardCaseItem)
+                                            cl740 = it->as<syntax::StandardCaseItemSyntax>()
+                                                        .clause.get();
+                                        else if (it->kind == syntax::SyntaxKind::DefaultCaseItem)
+                                            cl740 = it->as<syntax::DefaultCaseItemSyntax>()
+                                                        .clause.get();
+                                        if (cl740 && scan740(*cl740, d + 1))
+                                            return true;
+                                    }
+                                    return false;
+                                }
+                                default:
+                                    for (size_t i = 0; i < n.getChildCount(); i++)
+                                        if (auto* c = n.childNode(i); c && scan740(*c, d))
+                                            return true;
+                                    return false;
+                                }
+                            };
+                            if (scan740(*msyn740, 0)) {
+                                impElabArrPkg740() = nullptr;
+                                lawTrace(740, "§ impElabArrNestedGenCond740v",
+                                         prefix + " " + std::string(pn740));
+                            }
+                        }
                     rhs = emitExpr(*emitInit9, pa, prefix, netMap);
                     pkgElabArrValue736() = savedArr736;
+                    impElabArrPkg740() = savedImp740;
                     // § pkgElabPatCatFold736 (r11u736,
                     // R11U736_PKGELABCATFOLD_OFF; grid r11u736repro cases/L
                     // and cases/A under tests/probe and tools/probe) — in the

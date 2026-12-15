@@ -1,0 +1,7 @@
+module dut (output logic [3:0] o);
+  typedef logic [3:0] box_t;
+  for (genvar i = 0; i < 2; i++) begin : g
+    box_t v = 4'd3;
+  end
+  assign o = g[0].v;
+endmodule

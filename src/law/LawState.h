@@ -3336,6 +3336,20 @@ inline bool& pkgElabArrValue736() {
     static bool v = false;
     return v;
 }
+// § impElabArrMemberParamTs740 (r11u740, R11U740_IMPELABTS_OFF): set while
+// a module's ELABORATED copy of an imported package unpacked-array
+// parameter emits its value: the package (its symbol) the parameter is of.
+inline const void*& impElabArrPkg740() {
+    static const void* v = nullptr;
+    return v;
+}
+// § genVarBindsListedVecTd740 (r11u740, R11U740_GENVARTD_OFF): the listing
+// objects that law bound to a generate-block local (the gen-scope assign's
+// left-side strip leaves their parent).
+inline std::set<const void*>& genVarListed740() {
+    static std::set<const void*> v;
+    return v;
+}
 // § pkgDefPatReadTsCopy736 (r11u736, R11U736_DEFREADTSCOPY_OFF): the typespec
 // references of the constants the package's DEFINITION listing writes for a
 // parameter read inside an assignment pattern, with the package's name; the
