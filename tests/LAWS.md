@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 4875. Cases in the gate: 56538, tied to one law 55277, listed with `?`
+Laws: 4878. Cases in the gate: 56606, tied to one law 55345, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 4180;
-laws with cases in the gate: 3671.
+laws with cases in the gate: 3673.
 
 ## 1. Laws
 
@@ -18049,6 +18049,14 @@ laws with cases in the gate: 3671.
 - cases in the gate (tests/probe/): r11u414repro/cases/IT/it01 r11u414repro/cases/IT/it02 r11u414repro/cases/IT/it03 v11u414repro/cases/VI/vi01 v11u414repro/cases/VI/vi02 v11u414repro/cases/VI/vi03 v11u414repro/cases/VI/vi04 v11u414repro/cases/VI/vi06 v11u414repro/cases/VI/vi07 v11u414repro/cases/VI/vi08 v11u414repro/cases/VI/vi09 v11u414repro/cases/VI/vi10 v11u414repro/cases/VI/vi11
 - cases in the evidence (tools/probe/): r11u595repro/cases/S/s03_mod/dut.sv r11u595repro/cases/S/s06_mod_noimpl/dut.sv v11u414repro/cases/VI/vi05/dut.sv
 - also mentioned by: r11u595repro v11u595repro
+
+### `ifaceClsTpNoLeak741`
+- commits: none on this branch
+- pass: r11u741repro (verified by v11u741repro)
+- switches: R11U741_IFACECLSTPNOLEAK_OFF R11U741_UNITCLSTDALIAS_OFF
+- source: src/ParamEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u741repro/cases/B/b1_iface_cls_typeparam r11u741repro/cases/B/b2_cls_typeparam r11u741repro/cases/B/b3_iface_cls_value_param r11u741repro/cases/B/b4_iface_cls_extends r11u741repro/cases/B/b5_unit_iface_cls r11u741repro/cases/B/b6_iface_cls_no_method r11u741repro/cases/B/b7_two_iface_cls r11u741repro/cases/B/b8_module_type_param v11u741repro/cases/B/vb01_tp_on_iface_cls v11u741repro/cases/B/vb02_tp_on_module v11u741repro/cases/B/vb04_plain_class v11u741repro/cases/B/vb06_in_interface v11u741repro/cases/B/vb07_value_and_type v11u741repro/cases/B/vb08_implemented
+- cases in the evidence (tools/probe/): r11u741repro/cases/A/a11_pkg_first/dut.sv r11u741repro/cases/A/a16_type_param/dut.sv r11u741repro/cases/A/a29_wildcard_import/dut.sv r11u741repro/cases/L/l1_cls_scope_ret_unit_shadow/dut.sv? r11u741repro/cases/L/l2_cls_scope_ret_no_unit/dut.sv? r11u741repro/cases/L/l3_defparam_other_top/dut.sv? r11u741repro/cases/L/l4_defparam_same_top/dut.sv? r11u741repro/cases/L/l5_clocking_prop_name_clash/dut.sv? r11u741repro/cases/L/l6_clocking_prop_no_clash/dut.sv? v11u741repro/cases/B/vb03_param_type_kw/dut.sv? v11u741repro/cases/B/vb05_gen_instances/dut.sv? v11u741repro/cases/F/f01_file_order_y_first/a.sv v11u741repro/cases/F/f01_file_order_y_first/b.sv? v11u741repro/cases/F/f01_file_order_y_first/c.sv? v11u741repro/cases/F/f01_file_order_y_first/top.sv v11u741repro/cases/F/f02_file_order_x_first/a.sv v11u741repro/cases/F/f02_file_order_x_first/b.sv? v11u741repro/cases/F/f02_file_order_x_first/c.sv? v11u741repro/cases/F/f02_file_order_x_first/top.sv v11u741repro/cases/F/f03_both_in_second/a.sv v11u741repro/cases/F/f03_both_in_second/b.sv? v11u741repro/cases/F/f03_both_in_second/c.sv? v11u741repro/cases/F/f03_both_in_second/top.sv v11u741repro/cases/F/f04_header_of_second_file/a.sv v11u741repro/cases/F/f04_header_of_second_file/b.sv? v11u741repro/cases/F/f04_header_of_second_file/c.sv? v11u741repro/cases/F/f04_header_of_second_file/top.sv v11u741repro/cases/F/f05_single_file_pair/a.sv v11u741repro/cases/F/f05_single_file_pair/c.sv? v11u741repro/cases/F/f05_single_file_pair/top.sv v11u741repro/cases/R/e04_init_in_gen/dut.sv? v11u741repro/cases/R/r05_type_param_default/dut.sv? v11u741repro/landing/x01/dut.sv v11u741repro/landing/x02/dut.sv v11u741repro/landing/x03/dut.sv v11u741repro/landing/x04/dut.sv v11u741repro/landing/x05/dut.sv v11u741repro/landing/x06/dut.sv v11u741repro/landing/x07/dut.sv
 
 ### `ifaceConnCastTsNamedByPort315`
 - commits: 677286884
@@ -39350,6 +39358,22 @@ laws with cases in the gate: 3671.
 - cases in the gate (tests/probe/): r11u464repro/cases/UB/ub01 r11u464repro/cases/UB/ub02 r11u464repro/cases/UB/ub03 r11u464repro/cases/UB/ub04 r11u464repro/cases/UB/ub05 r11u464repro/cases/UB/ub06 v11u464repro/cases/VB/vb01 v11u464repro/cases/VB/vb02 v11u464repro/cases/VB/vb03 v11u464repro/cases/VB/vb04 v11u464repro/cases/VB/vb05 v11u464repro/cases/VB/vb06 v11u464repro/cases/VB/vb07
 - cases in the evidence (tools/probe/): v11u464repro/cases/VB/vb08/dut.sv
 
+### `unitClsTdAliasFirst741`
+- commits: none on this branch
+- pass: r11u741repro (verified by v11u741repro)
+- switches: R11U741_UNITCLSTDALIAS_OFF
+- source: src/UhdmExporter.cpp(3)
+- cases in the gate (tests/probe/): r11u741repro/cases/A/a10_with_module r11u741repro/cases/A/a12_init_on_second r11u741repro/cases/A/a13_init_on_first r11u741repro/cases/A/a14_plain_then_spec r11u741repro/cases/A/a15_unit_after_module r11u741repro/cases/A/a17_scoped_twice r11u741repro/cases/A/a18_two_instances r11u741repro/cases/A/a19_two_aliases_two_classes r11u741repro/cases/A/a1_plain_twice r11u741repro/cases/A/a20_name_order r11u741repro/cases/A/a21_name_order_init r11u741repro/cases/A/a22_forward_typedef r11u741repro/cases/A/a23_alias_reversed r11u741repro/cases/A/a24_class_after_typedefs r11u741repro/cases/A/a25_two_classes_same_y r11u741repro/cases/A/a26_no_alias_reversed r11u741repro/cases/A/a27_include_first r11u741repro/cases/A/a28_generate_three r11u741repro/cases/A/a2_param_same r11u741repro/cases/A/a3_param_diff r11u741repro/cases/A/a4_single r11u741repro/cases/A/a5_explicit_alias r11u741repro/cases/A/a6_in_module r11u741repro/cases/A/a7_in_package r11u741repro/cases/A/a8_three r11u741repro/cases/A/a9_two_classes v11u741repro/cases/R/e01_init_both v11u741repro/cases/R/e02_init_in_interface v11u741repro/cases/R/e03_init_two_modules v11u741repro/cases/R/r01_var v11u741repro/cases/R/r02_port v11u741repro/cases/R/r03_func_ret v11u741repro/cases/R/r04_class_member v11u741repro/cases/R/r06_func_arg v11u741repro/cases/R/r07_local_in_block v11u741repro/cases/R/r08_gen_var v11u741repro/cases/V/v01_case v11u741repro/cases/V/v02_digit v11u741repro/cases/V/v03_underscore v11u741repro/cases/V/v04_dollar v11u741repro/cases/V/v05_escaped v11u741repro/cases/V/v06_four v11u741repro/cases/V/v07_five_mixed v11u741repro/cases/V/v08_chain3 v11u741repro/cases/V/v09_chain_branch v11u741repro/cases/V/v10_chain_rev_alpha v11u741repro/cases/V/v11_default_spec v11u741repro/cases/V/v12_fwd_class_after v11u741repro/cases/V/v13_derived_base v11u741repro/cases/V/v14_macro v11u741repro/cases/V/v15_ifdef v11u741repro/cases/V/v16_include_later v11u741repro/cases/V/v17_include_name_first v11u741repro/cases/V/v18_case_lower
+- cases in the evidence (tools/probe/): r11u741repro/cases/A/a11_pkg_first/dut.sv r11u741repro/cases/A/a16_type_param/dut.sv r11u741repro/cases/L/l1_cls_scope_ret_unit_shadow/dut.sv? r11u741repro/cases/L/l2_cls_scope_ret_no_unit/dut.sv? r11u741repro/cases/L/l3_defparam_other_top/dut.sv? r11u741repro/cases/L/l4_defparam_same_top/dut.sv? r11u741repro/cases/L/l5_clocking_prop_name_clash/dut.sv? r11u741repro/cases/L/l6_clocking_prop_no_clash/dut.sv? v11u741repro/cases/B/vb03_param_type_kw/dut.sv? v11u741repro/cases/B/vb05_gen_instances/dut.sv? v11u741repro/cases/F/f01_file_order_y_first/b.sv? v11u741repro/cases/F/f01_file_order_y_first/c.sv? v11u741repro/cases/F/f02_file_order_x_first/b.sv? v11u741repro/cases/F/f02_file_order_x_first/c.sv? v11u741repro/cases/F/f03_both_in_second/b.sv? v11u741repro/cases/F/f03_both_in_second/c.sv? v11u741repro/cases/F/f04_header_of_second_file/b.sv? v11u741repro/cases/F/f04_header_of_second_file/c.sv? v11u741repro/cases/F/f05_single_file_pair/c.sv? v11u741repro/cases/R/e04_init_in_gen/dut.sv? v11u741repro/cases/R/r05_type_param_default/dut.sv?
+
+### `unitClsTdFileOrder741v`
+- commits: none on this branch
+- pass: - (verified by v11u741repro)
+- switches: R11U741_IFACECLSTPNOLEAK_OFF R11U741_UNITCLSTDALIAS_OFF R11V741_UNITCLSTDFILEORDER_OFF
+- source: src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u741repro/cases/B/vb03_param_type_kw/dut.sv? v11u741repro/cases/B/vb05_gen_instances/dut.sv? v11u741repro/cases/F/f01_file_order_y_first/b.sv? v11u741repro/cases/F/f01_file_order_y_first/c.sv? v11u741repro/cases/F/f02_file_order_x_first/b.sv? v11u741repro/cases/F/f02_file_order_x_first/c.sv? v11u741repro/cases/F/f03_both_in_second/b.sv? v11u741repro/cases/F/f03_both_in_second/c.sv? v11u741repro/cases/F/f04_header_of_second_file/b.sv? v11u741repro/cases/F/f04_header_of_second_file/c.sv? v11u741repro/cases/F/f05_single_file_pair/c.sv? v11u741repro/cases/R/e04_init_in_gen/dut.sv? v11u741repro/cases/R/r05_type_param_default/dut.sv?
+
 ### `unitCondConcatOperandBare542v`
 - commits: 800ed76fa
 - pass: - (verified by v11u542repro)
@@ -43001,6 +43025,7 @@ lists it under the law).
 | r11u738repro |  | `genLpConnValueAtDecl738` `macroDeclNetUseSiteOrder738` `ovCmpFoldBin738` `pkgArrParamRefCopyFile738` `pkgFnLocalDimEnumBinds738` `pkgRetArgValuedNameBare738` | 115 | 36 |
 | r11u739repro |  | `lawSCopyOwnsRange739` `lawSCopyPerDecl739` `retNameRefChain739` `unitImpParamTsOwnCopy739` | 56 | 14 |
 | r11u73repro |  | `patPowCastArtefact73` `redDecLeafRangeStrict73` `redUntypedIntNameChain73` | 0 | 13 |
+| r11u741repro |  | `ifaceClsTpNoLeak741` `unitClsTdAliasFirst741` | 34 | 9 |
 | r11u74repro |  | `caAsmMemberSliceFoldGenScope74` `caGenScopeLhsNamesakeBind74` | 3 | 5 |
 | r11u75repro |  | `caAsmMemberSliceFoldGenLocalBase75` `caGenScopeFoldedLhsNoOwnBind75` `caGenScopeNetNamesakeStore75` `caNamesakePkgImportHome75` | 2 | 17 |
 | r11u76repro |  | `castSignednessReturnsOperand76` `redBasedLeafWrittenDigits76` | 0 | 9 |
@@ -43585,6 +43610,7 @@ lists it under the law).
 | v11u737repro | r11u737repro | `elabVecArrAliasSize737` `elabVecArrMemberPatKept737` `hpNameScopedIdxFold737` `memberCloneFoldEveryDim737` `opCloneFace3MemberTree737` `opCloneMemberPkgTdCopy737` `opCopyNamedDimsTgt737v` `paramFace3StructClone737` `pkgNamedDimsTdMemberBindsListing737` `pkgTdOfNamedDimsWideTarget737` `tdMemberSpanEarlierUse737v` `wideCastConcatFoldValue737` | 26 | 38 |
 | v11u738repro | r11u738repro | `genLpConnHighConnOnly738v` `genLpConnValueAtDecl738` `macroDeclNetUseSiteOrder738` `ovCmpFoldBin738` `ovCmpFoldWrap738v` `pkgArrParamRefCopyFile738` `pkgFnLocalDimEnumBinds738` `pkgFnLocalDimEnumUnqual738v` `pkgRetArgValuedNameBare738` | 96 | 46 |
 | v11u739repro | r11u739repro | `lawSCopyCloneKept739v` `lawSCopyOwnsRange739` `lawSCopyPerDecl739` `lawSCopyPropParent739v` `lawSCopyRespannedKept739v` `retNameQualCopy739v` `retNameRefChain739` `unitImpParamTsOwnCopy739` | 62 | 35 |
+| v11u741repro | r11u741repro | `ifaceClsTpNoLeak741` `unitClsTdAliasFirst741` `unitClsTdFileOrder741v` | 34 | 30 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

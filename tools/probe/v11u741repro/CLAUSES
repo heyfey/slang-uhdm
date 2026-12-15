@@ -1,0 +1,4 @@
+unitClsTdFileOrder741v | B | the first is the first by command-line FILE, by name only inside one file | tools/probe/v11u741repro/cases/F/f01_file_order_y_first | tools/probe/v11u741repro/cases/F/f02_file_order_x_first
+unitClsTdFileOrder741v | B | a header's typedef is ordered with the command-line file that included it | tools/probe/v11u741repro/cases/F/f05_single_file_pair | tools/probe/v11u741repro/cases/F/f04_header_of_second_file
+unitClsTdAliasFirst741 | B | the name order is byte order (upper case before lower case) | tests/probe/v11u741repro/cases/V/v01_case | tests/probe/v11u741repro/cases/V/v18_case_lower
+ifaceClsTpNoLeak741 | B | a type parameter on the interface class is not the module's, the same parameter on the module is | tests/probe/v11u741repro/cases/B/vb01_tp_on_iface_cls | tests/probe/v11u741repro/cases/B/vb02_tp_on_module

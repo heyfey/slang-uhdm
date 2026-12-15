@@ -43448,9 +43448,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
     // golden parameter + param_assign) and is not modelled.  Abstains when
     // the module lists parameters of its own (their relative order is not
     // measured).  Switch R11U514_IFACECLSTP_OFF.
+    // § ifaceClsTpNoLeak741 (r11u741, R11U741_IFACECLSTPNOLEAK_OFF; cases
+    // tests/probe/r11u741repro/cases/B; sv-tests
+    // 8.26.6.2--parameter_type_conflict) — Surelog v1.96 (bfefcc6116, "Interface
+    // classes become real classes") stops the module's object walk at an
+    // `interface class` as at a class (CompileModule.cpp:1104-1105, 1422-1423,
+    // 1662-1663): the interface class's type parameters stay the class's own
+    // and the module lists none of them, in both views (golden B: b1, b6, b7
+    // two classes, b4 an extending class; pass 514's BT/b10, b12 and its
+    // verifier's VQ cells now read open).  This law takes the cell of pass
+    // 514's ifaceClassTypeParamLeaks514 over.
+    const bool leak741 = !lawOn(741, "R11U741_IFACECLSTPNOLEAK_OFF");
     if (!funcScope && !inPackage && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
         params->empty() && body.asSymbol().kind == SymbolKind::InstanceBody &&
-        lawOn(514, "R11U514_IFACECLSTP_OFF")) {
+        lawOn(514, "R11U514_IFACECLSTP_OFF") && leak741) {
         auto& ib514 = body.asSymbol().as<InstanceBodySymbol>();
         auto* ms514 = ib514.getDefinition().getSyntax();
         auto* md514 = ms514 ? ms514->as_if<syntax::ModuleDeclarationSyntax>() : nullptr;

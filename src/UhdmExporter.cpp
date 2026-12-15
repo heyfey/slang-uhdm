@@ -22058,6 +22058,11 @@ UHDM::design* UhdmExporter::exportDesign() {
         // declaring header (§ the sort below), so the map's own alphabetical
         // order is only the WITHIN-group order.
         std::map<std::string, SourceLocation> declLoc9;
+        // § unitClsTdAliasFirst741 — each $unit class listing's span as first
+        // set (before a declarator moves its end), and the listings that
+        // alias their class's first typedef (resolved after the loop).
+        std::map<const TypeAliasType*, std::array<uint32_t, 4>> span741;
+        std::vector<std::pair<const TypeAliasType*, const TypeAliasType*>> alias741;
         {
             for (auto* memberPtr : srcAliases) {
                 auto& member = *memberPtr;
@@ -23314,6 +23319,139 @@ UHDM::design* UhdmExporter::exportDesign() {
                                     "unittd");
                             }
                         setLoc(cts, r);
+                        // § unitClsTdAliasFirst741 (r11u741,
+                        // R11U741_UNITCLSTDALIAS_OFF; cases
+                        // tests/probe/r11u741repro/cases/A; sv-tests
+                        // hdlconv p58, p94) — of the $unit typedefs that name
+                        // one class (any specialization of it, or the class
+                        // through another of these typedefs), only the FIRST
+                        // in Surelog's order keeps its own object: every
+                        // other is listed at the first one's span (its end
+                        // still moved by its own declarators, pass 202's
+                        // end rule) with a vpiTypedefAlias reference,
+                        // named by the typedef, onto the first one's listing.
+                        // Surelog's ElaborationStep::bindTypedefs_ binds the
+                        // file scope's typedefs in NAME order, a typedef
+                        // whose type is the plain name of another typedef of
+                        // the scope after that one (its dependency reorder),
+                        // and a later typedef of the class clones the class's
+                        // typespec the first one set, with a Typedef_alias
+                        // onto it (ElaborationStep.cpp:247-256).  Golden A:
+                        // a3 (two specializations), a1 (plain class), a14,
+                        // a17 (scoped), a8 (three: both alias the first), a20
+                        // and a21 (name order, not source order), a23 (the
+                        // dependency reorder), a12 / a13 (end moves per
+                        // typedef); a9 / a19 two classes stay apart.  Abstains
+                        // on a class with a TYPE parameter: golden's clone
+                        // carries the first one's specialization arguments
+                        // (a16).
+                        if (lawOn(741, "R11U741_UNITCLSTDALIAS_OFF")) {
+                            span741[&ta] = {cts->VpiLineNo(), cts->VpiColumnNo(),
+                                            cts->VpiEndLineNo(), cts->VpiEndColumnNo()};
+                            auto key741 = [](const Type& t741) -> const void* {
+                                auto& c741 = t741.getCanonicalType();
+                                if (c741.kind != SymbolKind::ClassType)
+                                    return nullptr;
+                                auto& k741 = c741.as<ClassType>();
+                                return k741.genericClass ? (const void*)k741.genericClass
+                                                         : (const void*)&k741;
+                            };
+                            bool typeParam741 = false;
+                            for (auto& m741 : ct.as<ClassType>().members())
+                                if (m741.kind == SymbolKind::TypeParameter)
+                                    typeParam741 = true;
+                            std::map<std::string, const TypeAliasType*> set741;
+                            if (const void* my741 = key741(ta))
+                                for (auto* sp741 : srcAliases) {
+                                    auto& t741 = sp741->as<TypeAliasType>();
+                                    if (key741(t741) == my741)
+                                        set741.emplace(std::string(t741.name), &t741);
+                                }
+                            if (set741.size() > 1 && typeParam741)
+                                lawTrace(741, "unitClsTdAliasFirst741",
+                                         "abstain type parameter " + std::string(ta.name));
+                            else if (set741.size() > 1) {
+                                // § unitClsTdFileOrder741v (v11u741,
+                                // R11V741_UNITCLSTDFILEORDER_OFF; cases
+                                // tests/probe/v11u741repro/cases/F) — the
+                                // name order holds inside ONE command-line
+                                // file: Surelog's bindTypedefs_ walks the
+                                // FileContents in command-line order, each
+                                // one's typedef map by name
+                                // (ElaborationStep.cpp:116-122), and the
+                                // dependency reorder looks only inside the
+                                // same FileContent (byScope, :166-180); a
+                                // header's typedefs belong to the file that
+                                // included it (the root of the design's
+                                // Typespecs sort below).  Golden F/f01
+                                // against f02 (the two files of X and Y in
+                                // the other command-line order): the typedef
+                                // of the earlier file is the first, X
+                                // aliases Y in f01.
+                                const bool file741v =
+                                    fixOn(741, "R11V741_UNITCLSTDFILEORDER_OFF");
+                                auto root741v = [&](SourceLocation loc) {
+                                    if (loc == SourceLocation::NoLocation)
+                                        return loc;
+                                    if (sm->isMacroLoc(loc))
+                                        loc = sm->getFullyOriginalLoc(loc);
+                                    for (int g741 = 0; g741 < 64; g741++) {
+                                        auto up = sm->getIncludedFrom(loc.buffer());
+                                        if (up == SourceLocation::NoLocation ||
+                                            !up.buffer().valid())
+                                            break;
+                                        loc = up;
+                                    }
+                                    return loc;
+                                };
+                                auto sameRoot741v = [&](const TypeAliasType* a,
+                                                        const TypeAliasType* b) {
+                                    auto la = root741v(a->location);
+                                    auto lb = root741v(b->location);
+                                    return la == SourceLocation::NoLocation ||
+                                           lb == SourceLocation::NoLocation ||
+                                           la.buffer() == lb.buffer();
+                                };
+                                std::vector<const TypeAliasType*> seq741;
+                                for (auto& [n741, t741] : set741)
+                                    seq741.push_back(t741);
+                                if (file741v)
+                                    std::stable_sort(seq741.begin(), seq741.end(),
+                                                     [&](auto* a, auto* b) {
+                                                         if (sameRoot741v(a, b))
+                                                             return false;
+                                                         return srcOrderLess(
+                                                             root741v(a->location),
+                                                             root741v(b->location));
+                                                     });
+                                std::set<std::string> done741;
+                                std::vector<const TypeAliasType*> ord741;
+                                std::function<void(const TypeAliasType*)> emit741 =
+                                    [&](const TypeAliasType* t741) {
+                                        if (!done741.insert(std::string(t741->name)).second)
+                                            return;
+                                        auto* sy741 = t741->getSyntax();
+                                        if (sy741 &&
+                                            sy741->kind == syntax::SyntaxKind::TypedefDeclaration)
+                                            if (const syntax::DataTypeSyntax* ty741 =
+                                                    sy741->as<syntax::TypedefDeclarationSyntax>().type.get();
+                                                ty741 && ty741->kind == syntax::SyntaxKind::NamedType)
+                                                if (auto* in741 = ty741->as<syntax::NamedTypeSyntax>()
+                                                                      .name->as_if<syntax::IdentifierNameSyntax>())
+                                                    if (auto it741 = set741.find(
+                                                            std::string(in741->identifier.valueText()));
+                                                        it741 != set741.end() &&
+                                                        (!file741v ||
+                                                         sameRoot741v(it741->second, t741)))
+                                                        emit741(it741->second);
+                                        ord741.push_back(t741);
+                                    };
+                                for (auto* t741 : seq741)
+                                    emit741(t741);
+                                if (!ord741.empty() && ord741.front() != &ta)
+                                    alias741.push_back({&ta, ord741.front()});
+                            }
+                        }
                     }
                     // § unitClassTdEndAtInit202 (r11u202,
                     // R11U202_CLSTDINITEND_OFF) — a MODULE-body variable typed
@@ -23523,6 +23661,40 @@ UHDM::design* UhdmExporter::exportDesign() {
                 byName[std::string(ta.name)] = ts;
                 declLoc9[std::string(ta.name)] = ta.location;
             }
+        }
+        // § unitClsTdAliasFirst741 — the later typedefs of a class take the
+        // first one's span (the end only where their own declarators did not
+        // move it) and alias its listing.
+        for (auto& [ta741, first741] : alias741) {
+            auto a741 = typedefTs.find(ta741);
+            auto f741 = typedefTs.find(first741);
+            auto sa741 = span741.find(ta741);
+            auto sf741 = span741.find(first741);
+            if (a741 == typedefTs.end() || f741 == typedefTs.end() || !a741->second ||
+                !f741->second || a741->second == f741->second ||
+                a741->second->UhdmType() != UHDM::uhdmclass_typespec ||
+                f741->second->UhdmType() != UHDM::uhdmclass_typespec ||
+                sa741 == span741.end() || sf741 == span741.end())
+                continue;
+            auto* cts741 = a741->second;
+            const bool endMoved741 = cts741->VpiEndLineNo() != sa741->second[2] ||
+                                     cts741->VpiEndColumnNo() != sa741->second[3];
+            // the first one's file too: golden A/a27, the first typedef in
+            // an included header
+            cts741->VpiFile(f741->second->VpiFile());
+            cts741->VpiLineNo(sf741->second[0]);
+            cts741->VpiColumnNo(sf741->second[1]);
+            if (!endMoved741) {
+                cts741->VpiEndLineNo(sf741->second[2]);
+                cts741->VpiEndColumnNo(sf741->second[3]);
+            }
+            auto* rt741 = s.MakeRef_typespec();
+            rt741->VpiParent(cts741);
+            rt741->VpiFullName(std::string(ta741->name));
+            rt741->Actual_typespec(f741->second);
+            ((UHDM::class_typespec*)cts741)->Typedef_alias(rt741);
+            lawTrace(741, "unitClsTdAliasFirst741",
+                     std::string(ta741->name) + " -> " + std::string(first741->name));
         }
         // A user-defined NETTYPE (`nettype real my_real with my_function2`) is
         // a design-level typespec too: Surelog emits the resolved DATA type

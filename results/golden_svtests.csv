@@ -766,7 +766,7 @@ chapter-8/8.26.5--implemented_class_handle.sv,EQUAL,,equal
 chapter-8/8.26.5--invalid_interface_instantiation.sv,SURELOG_ONLY,sv-tests/tests/chapter-8/8.26.5--invalid_interface_instantiation.sv:26:23: error: cannot create instance of interface class 'ihello',
 chapter-8/8.26.6.1--name_conflict_resolved.sv,EQUAL,,equal
 chapter-8/8.26.6.1--name_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.1--name_conflict_unresolved.sv:28:39: error: return type 'void' of virtual method 'hello' does not match 'int' declared in its s,
-chapter-8/8.26.6.2--parameter_type_conflict.sv,DIFFERENT,decompile:,
+chapter-8/8.26.6.2--parameter_type_conflict.sv,EQUAL,,equal
 chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.2--parameter_type_conflict_unresolved.sv:26:69: error: 'T' in 'ic2' conflicts with another member already inherited from 'ic1',
 chapter-8/8.26.6.3--diamond_relationship.sv,EQUAL,,equal
 chapter-8/8.26.6.3--diamond_relationship_parametrized.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.26.6.3--diamond_relationship_parametrized.sv:30:42: error: 'fn' in 'ic2' conflicts with another member already inherited from 'ibase',
@@ -1353,7 +1353,7 @@ generated/hdlconv_std2012/hdlconvertor_std2012_p154_2.sv,SURELOG_ONLY,sv-tests/t
 generated/hdlconv_std2012/hdlconvertor_std2012_p158.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p160_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p49.sv,EQUAL,,equal
-generated/hdlconv_std2012/hdlconvertor_std2012_p58.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2012/hdlconvertor_std2012_p58.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p753_1.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p753_2.sv,EQUAL,,equal
 generated/hdlconv_std2012/hdlconvertor_std2012_p84.sv,EQUAL,,equal
@@ -1504,7 +1504,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p845.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p847.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p85.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p94.sv,EQUAL,,equal
 generated/integers/6.11--integer_bit.sv,EQUAL,,equal
 generated/integers/6.11--integer_byte.sv,EQUAL,,equal
 generated/integers/6.11--integer_int.sv,EQUAL,,equal
