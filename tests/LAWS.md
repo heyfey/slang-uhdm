@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4946. Cases in the gate: 57677, tied to one law 56416, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4236;
+Laws with a commit on this branch: 4249;
 laws with cases in the gate: 3729.
 
 ## 1. Laws
@@ -9129,7 +9129,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u257repro/cases/G/g13_iface/dut.sv r11u257repro/cases/G/g14_unary_idx/dut.sv v11u257repro/cases/G/vg05_ips_up/dut.sv v11u257repro/cases/G/vg06_ips_ident/dut.sv v11u257repro/cases/G/vg09_param_ident/dut.sv v11u257repro/cases/G/vg10_unary/dut.sv v11u257repro/cases/G/vg14_iface_gen/dut.sv
 
 ### `defGenLpBareTdUnsupported745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENCONDPATREF_OFF R11U745_GENLPBOUNDREF_OFF R11U745_GENLPSTRUCTPAT_OFF R11U745_GENLPTDUNSUP_OFF R11U745_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -9137,7 +9137,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u745repro/cases/A/a03_if_qual/dut.sv? r11u745repro/cases/A/a07_if_imp_bare/dut.sv? r11u745repro/cases/B/b02_if_qual_struct/dut.sv? r11u745repro/cases/B/b04_if_imp_vec/dut.sv? r11u745repro/cases/B/b06_if_modtd_struct/dut.sv? r11u745repro/cases/B/b12_if_modtd_pat_noread/dut.sv? r11u745repro/cases/B/b13_if_localtd/dut.sv? r11u745repro/cases/B/b14_if_imp_enum/dut.sv? r11u745repro/cases/B/b15_if_imp_zero/dut.sv? r11u745repro/cases/B/b16_if_modtd_vec/dut.sv? r11u745repro/cases/B/b19_if_imp_vec_unsized/dut.sv? r11u745repro/cases/B/b20_if_modtd_int/dut.sv? r11u745repro/cases/B/b21_if_loctd_int/dut.sv? r11u745repro/cases/B/b31_if_typeparam_read/dut.sv? r11u745repro/cases/B/b33_if_struct_lit/dut.sv? r11u745repro/cases/B/b35_if_localtd_vec_dec/dut.sv? r11u745repro/cases/B/b37_if_imp_vec_hex/dut.sv? r11u745repro/cases/B/b40_if_untyped_dec/dut.sv? r11u745repro/cases/B/b46_if_untyped_zero/dut.sv? r11u745repro/cases/C/c03_struct_lit/dut.sv? r11u745repro/cases/C/c04_vec_pat/dut.sv? r11u745repro/cases/C/c05_struct_pat_qual/dut.sv? r11u745repro/cases/C/c07_vec_defaultpat/dut.sv? r11u745repro/cases/C/c10_struct_posipat/dut.sv? r11u745repro/cases/F/f10_if_arr_ca/dut.sv? r11u745repro/cases/G/g04_blk_member/dut.sv? r11u745repro/cases/G/g13_pkg_concat/dut.sv? r11u745repro/cases/G/g17_pkg_concat_noread/dut.sv? r11u745repro/cases/G/g18_pkg_concat_modif/dut.sv? r11u745repro/cases/G/g20_blklp_ca/dut.sv? r11u745repro/cases/H/h07_blklp_vec_typedef/dut.sv? v11u745repro/cases/K/k03_default_zero/dut.sv? v11u745repro/cases/K/k07_member_param/dut.sv? v11u745repro/cases/L/l01_kw_dec/dut.sv? v11u745repro/cases/L/l02_narrow_lit/dut.sv? v11u745repro/cases/L/l03_wide_lit/dut.sv? v11u745repro/cases/L/l04_unsized_dec/dut.sv? v11u745repro/cases/L/l05_unsized_based/dut.sv? v11u745repro/cases/L/l06_signed_dec/dut.sv? v11u745repro/cases/L/l09_expr/dut.sv? v11u745repro/cases/L/l10_typeparam_two/dut.sv? v11u745repro/cases/L/l11_bin/dut.sv? v11u745repro/cases/L/l12_int_dec/dut.sv? v11u745repro/cases/L/l13_untyped_dec/dut.sv? v11u745repro/cases/M/m06_func_arg/dut.sv? v11u745repro/cases/M/m07_other_member/dut.sv? v11u745repro/cases/M/m08_param_whole/dut.sv? v11u745repro/cases/M/m09_two_inst/dut.sv? v11u745repro/cases/M/m10_two_inst_noread/dut.sv? v11u745repro/cases/M/m11_func_other_member/dut.sv? v11u745repro/cases/M/m12_pkg_two_mods/dut.sv? v11u745repro/cases/M/m13_pkg_mod_select/dut.sv? v11u745repro/cases/M/m14_pkg_mod_noread/dut.sv? v11u745repro/cases/M/m16_genblk_lp_select/dut.sv? v11u745repro/cases/V/v04_genvar_idx_castpat/dut.sv? v11u745repro/cases/V/v06_genvar_idx_caseeq/dut.sv? v11u745repro/cases/V/v08_three_inst_overrides/dut.sv? v11u745repro/cases/V/v10_member_select/dut.sv? v11u745repro/landing/z02/dut.sv?
 
 ### `defGenLpBoundRefUnbound745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENCONDPATREF_OFF R11U745_GENLPBOUNDREF_OFF R11U745_GENLPSTRUCTPAT_OFF R11U745_GENLPTDUNSUP_OFF R11U745_OFF
 - source: src/ModuleEmit.cpp(1) src/TypeEmit.cpp(3)
@@ -15089,7 +15089,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `genCondElemEvaluated745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENCONDELEM_OFF R11V745_CONDOPERANDS_OFF
 - source: include/UhdmExporter.h(1) src/ParamEmit.cpp(4) src/UhdmExporter.cpp(1)
@@ -15113,7 +15113,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): v11u689repro/cases/V/f11_in_genif/dut.sv? v11u689repro/cases/V/f16_member_minus_left/dut.sv? v11u689repro/cases/V/f21_pluseq2_three_ov_rg/dut.sv? v11u689repro/cases/V/f22_zero_ov_rg/dut.sv? v11u689repro/cases/V/f26_zero_init_param/dut.sv? v11u689repro/cases/V/f27_shl/dut.sv? v11u689repro/cases/V/i07_gt_param/dut.sv? v11u689repro/cases/V/i08_gt_localparam/dut.sv? v11u689repro/cases/V/i09_gt_sized/dut.sv? v11u689repro/cases/V/i10_gt_unsized_based/dut.sv? v11u689repro/cases/V/i11_gt_hex/dut.sv? v11u689repro/cases/V/i12_gt_bin4/dut.sv? v11u689repro/cases/V/i13_caseeq/dut.sv? v11u689repro/cases/V/i19_neg/dut.sv? v11u689repro/cases/V/i20_lit_expr/dut.sv? v11u689repro/cases/V/i23_caseneq/dut.sv? v11u689repro/cases/V/i30_case_two_inst/dut.sv? v11u689repro/cases/V/i31_bitand/dut.sv? v11u689repro/cases/V/i32_wildeq/dut.sv? v11u689repro/cases/V/m01_module_genfor/dut.sv? v11u689repro/cases/V/m02_module_genif/dut.sv? v11u689repro/landing/x01_instances_and_overrides/dut.sv? v11u689repro/landing/x02_module_and_program_homes/dut.sv? v11u689repro/landing/x03_member_and_bound_kinds/dut.sv? v11u689repro/landing/x04_condition_forms/dut.sv? v11u689repro/landing/x05_loop_forms/dut.sv? v11u689repro/landing/x06_other_reads_beside_the_condition/dut.sv?
 
 ### `genCondOperands745v`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: - (verified by v11u745repro)
 - switches: R11V745_CONDOPERANDS_OFF
 - source: src/ParamEmit.cpp(6)
@@ -15137,7 +15137,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): v11u683repro/cases/G/v01_right_of_eq/dut.sv? v11u683repro/cases/G/v02_left_under_right/dut.sv? v11u683repro/cases/G/v04_not_of_eq/dut.sv? v11u683repro/cases/G/v05_tern_branch/dut.sv? v11u683repro/cases/G/v14_big_decimal/dut.sv? v11u683repro/cases/G/v16_case_in_for/dut.sv? v11u683repro/cases/G/v27_tern_false_arm_not/dut.sv? v11u683repro/cases/G/w05_three_way/dut.sv? v11u683repro/cases/G/w06_or_bare_right/dut.sv? v11u683repro/cases/G/w07_unpacked_int_struct/dut.sv? v11u683repro/cases/L/l1_packed_lhs_member/dut.sv? v11u683repro/cases/L/l2_unpacked_lhs_member_sel/dut.sv? v11u683repro/cases/L/l4_unpacked_lhs_member/dut.sv? v11u683repro/cases/L/l5_packed_lhs_member_sel/dut.sv? v11u683repro/landing/b01_index_operation_kinds/dut.sv? v11u683repro/landing/b02_path_shapes_and_homes/dut.sv? v11u683repro/landing/b03_index_operand_sources/dut.sv? v11u683repro/landing/k01_condition_homes/dut.sv? v11u683repro/landing/k02_parameter_kinds_and_instances/dut.sv? v11u683repro/landing/k03_operator_and_operand_kinds/dut.sv?
 
 ### `genCondPkgPatternParamRef745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENCONDPATREF_OFF R11U745_GENLPSTRUCTPAT_OFF R11U745_GENLPTDUNSUP_OFF R11U745_OFF
 - source: src/TypeEmit.cpp(2)
@@ -15828,7 +15828,7 @@ laws with cases in the gate: 3729.
 - also mentioned by: r11u198repro r11u204verify
 
 ### `genLpLitCaExprAbstain745v`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: - (verified by v11u745repro)
 - switches: R11U745_OFF R11V745_CATMEMBERCALL_OFF R11V745_CONDOPERANDS_OFF R11V745_LITCAREAD_OFF R11V745_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15836,7 +15836,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): v11u745repro/cases/K/k03_default_zero/dut.sv? v11u745repro/cases/K/k07_member_param/dut.sv? v11u745repro/cases/L/l01_kw_dec/dut.sv? v11u745repro/cases/L/l02_narrow_lit/dut.sv? v11u745repro/cases/L/l03_wide_lit/dut.sv? v11u745repro/cases/L/l04_unsized_dec/dut.sv? v11u745repro/cases/L/l05_unsized_based/dut.sv? v11u745repro/cases/L/l06_signed_dec/dut.sv? v11u745repro/cases/L/l09_expr/dut.sv? v11u745repro/cases/L/l10_typeparam_two/dut.sv? v11u745repro/cases/L/l11_bin/dut.sv? v11u745repro/cases/L/l12_int_dec/dut.sv? v11u745repro/cases/L/l13_untyped_dec/dut.sv? v11u745repro/cases/M/m06_func_arg/dut.sv? v11u745repro/cases/M/m07_other_member/dut.sv? v11u745repro/cases/M/m08_param_whole/dut.sv? v11u745repro/cases/M/m09_two_inst/dut.sv? v11u745repro/cases/M/m10_two_inst_noread/dut.sv? v11u745repro/cases/M/m11_func_other_member/dut.sv? v11u745repro/cases/M/m12_pkg_two_mods/dut.sv? v11u745repro/cases/M/m13_pkg_mod_select/dut.sv? v11u745repro/cases/M/m14_pkg_mod_noread/dut.sv? v11u745repro/cases/M/m16_genblk_lp_select/dut.sv? v11u745repro/cases/V/v04_genvar_idx_castpat/dut.sv? v11u745repro/cases/V/v06_genvar_idx_caseeq/dut.sv? v11u745repro/cases/V/v08_three_inst_overrides/dut.sv? v11u745repro/cases/V/v10_member_select/dut.sv? v11u745repro/landing/z01/dut.sv v11u745repro/landing/z02/dut.sv? v11u745repro/landing/z03/dut.sv
 
 ### `genLpLiteralValueForm745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENLPLITVALUE_OFF R11U745_OFF R11V745_CATMEMBERCALL_OFF R11V745_CONDOPERANDS_OFF R11V745_LITCAREAD_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -15943,7 +15943,7 @@ laws with cases in the gate: 3729.
 - also mentioned by: r10rgg12repro r10rgg14repro r10v67repro r11u527repro
 
 ### `genLpStructPatternKept745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_CATMEMBERTS_OFF R11U745_GENCONDPATREF_OFF R11U745_GENLPSTRUCTPAT_OFF R11U745_GENLPTAGVAL_OFF R11U745_GENLPTDUNSUP_OFF R11U745_GENLPTSINST_OFF R11U745_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -15951,7 +15951,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u745repro/cases/A/a03_if_qual/dut.sv? r11u745repro/cases/A/a07_if_imp_bare/dut.sv? r11u745repro/cases/B/b02_if_qual_struct/dut.sv? r11u745repro/cases/B/b04_if_imp_vec/dut.sv? r11u745repro/cases/B/b06_if_modtd_struct/dut.sv? r11u745repro/cases/B/b12_if_modtd_pat_noread/dut.sv? r11u745repro/cases/B/b13_if_localtd/dut.sv? r11u745repro/cases/B/b14_if_imp_enum/dut.sv? r11u745repro/cases/B/b15_if_imp_zero/dut.sv? r11u745repro/cases/B/b16_if_modtd_vec/dut.sv? r11u745repro/cases/B/b19_if_imp_vec_unsized/dut.sv? r11u745repro/cases/B/b20_if_modtd_int/dut.sv? r11u745repro/cases/B/b21_if_loctd_int/dut.sv? r11u745repro/cases/B/b31_if_typeparam_read/dut.sv? r11u745repro/cases/B/b33_if_struct_lit/dut.sv? r11u745repro/cases/B/b35_if_localtd_vec_dec/dut.sv? r11u745repro/cases/B/b37_if_imp_vec_hex/dut.sv? r11u745repro/cases/B/b40_if_untyped_dec/dut.sv? r11u745repro/cases/B/b46_if_untyped_zero/dut.sv? r11u745repro/cases/C/c03_struct_lit/dut.sv? r11u745repro/cases/C/c04_vec_pat/dut.sv? r11u745repro/cases/C/c05_struct_pat_qual/dut.sv? r11u745repro/cases/C/c07_vec_defaultpat/dut.sv? r11u745repro/cases/C/c10_struct_posipat/dut.sv? r11u745repro/cases/F/f10_if_arr_ca/dut.sv? r11u745repro/cases/G/g04_blk_member/dut.sv? r11u745repro/cases/G/g13_pkg_concat/dut.sv? r11u745repro/cases/G/g17_pkg_concat_noread/dut.sv? r11u745repro/cases/G/g18_pkg_concat_modif/dut.sv? r11u745repro/cases/G/g20_blklp_ca/dut.sv? r11u745repro/cases/H/h07_blklp_vec_typedef/dut.sv? v11u745repro/cases/K/k03_default_zero/dut.sv? v11u745repro/cases/K/k07_member_param/dut.sv? v11u745repro/cases/L/l01_kw_dec/dut.sv? v11u745repro/cases/L/l02_narrow_lit/dut.sv? v11u745repro/cases/L/l03_wide_lit/dut.sv? v11u745repro/cases/L/l04_unsized_dec/dut.sv? v11u745repro/cases/L/l05_unsized_based/dut.sv? v11u745repro/cases/L/l06_signed_dec/dut.sv? v11u745repro/cases/L/l09_expr/dut.sv? v11u745repro/cases/L/l10_typeparam_two/dut.sv? v11u745repro/cases/L/l11_bin/dut.sv? v11u745repro/cases/L/l12_int_dec/dut.sv? v11u745repro/cases/L/l13_untyped_dec/dut.sv? v11u745repro/cases/M/m06_func_arg/dut.sv? v11u745repro/cases/M/m07_other_member/dut.sv? v11u745repro/cases/M/m08_param_whole/dut.sv? v11u745repro/cases/M/m09_two_inst/dut.sv? v11u745repro/cases/M/m10_two_inst_noread/dut.sv? v11u745repro/cases/M/m11_func_other_member/dut.sv? v11u745repro/cases/M/m12_pkg_two_mods/dut.sv? v11u745repro/cases/M/m13_pkg_mod_select/dut.sv? v11u745repro/cases/M/m14_pkg_mod_noread/dut.sv? v11u745repro/cases/M/m16_genblk_lp_select/dut.sv? v11u745repro/cases/V/v04_genvar_idx_castpat/dut.sv? v11u745repro/cases/V/v06_genvar_idx_caseeq/dut.sv? v11u745repro/cases/V/v08_three_inst_overrides/dut.sv? v11u745repro/cases/V/v10_member_select/dut.sv? v11u745repro/landing/z02/dut.sv?
 
 ### `genLpStructTsInstance745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_CATMEMBERTS_OFF R11U745_GENCONDELEM_OFF R11U745_GENLPTAGVAL_OFF R11U745_GENLPTSINST_OFF R11V745_CONDOPERANDS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15976,7 +15976,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u704repro/cases/GL/gs03_int_noread/dut.sv r11u704repro/cases/GL/gs08_pkg/dut.sv r11u704repro/cases/GL/gs13_two_sel/dut.sv r11u704repro/cases/GL/gs14_int_ca_expr/dut.sv r11u704repro/cases/GL/gs17_bit_param/dut.sv v11u704repro/cases/A/a5_output/dut.sv? v11u704repro/cases/A/a7_union_arr/dut.sv? v11u704repro/cases/A/a8_2d/dut.sv? v11u704repro/cases/B/b12_always/dut.sv? v11u704repro/cases/B/b14_child_inst/dut.sv? v11u704repro/cases/B/b2_logic32/dut.sv? v11u704repro/cases/B/b3_untyped/dut.sv? v11u704repro/cases/B/b5_shortint/dut.sv? v11u704repro/cases/B/b8b_bit/dut.sv? v11u704repro/cases/B/b9_3d/dut.sv? v11u704repro/cases/C/a4b_two_parents_rev/dut.sv? v11u704repro/cases/C/a4c_two_parents_both/dut.sv? v11u704repro/cases/C/b4d_gen_expr_index/dut.sv? v11u704repro/cases/C/c15_ordered_override/dut.sv? v11u704repro/cases/C/c1_sel_mem_range/dut.sv? v11u704repro/cases/C/c3_root_net/dut.sv? v11u704repro/cases/C/c5_root_param/dut.sv? v11u704repro/cases/C/c7_root_gen_local/dut.sv? v11u704repro/cases/C/c8_root_shadow/dut.sv? v11u704repro/cases/C/c9_two_dim/dut.sv? v11u704repro/cases/E/e13_gen2_2d/dut.sv? v11u704repro/cases/E/e13b_2d_lit/dut.sv? v11u704repro/cases/E/e14_localparam_root/dut.sv? v11u704repro/cases/E/e14b_net_root/dut.sv? v11u704repro/cases/E/e1_root_sel_mem_sel_mem/dut.sv? v11u704repro/cases/E/e3_param_index/dut.sv? v11u704repro/cases/E/e3c_lit_expr_index/dut.sv? v11u704repro/cases/E/e3d_genvar_expr_lhs_lit/dut.sv? v11u704repro/cases/E/e4_ordered/dut.sv? v11u704repro/cases/E/e8b_sel_mem_range/dut.sv? v11u704repro/landing/y01_scoped_struct_ports_mixed/dut.sv? v11u704repro/landing/y02_gen_localparam_table_selects/dut.sv? v11u704repro/landing/y03_bits_overrides_mixed/dut.sv? v11u704repro/landing/y04_nested_modules_chain/dut.sv?
 
 ### `genLpTaggedValueUnparented745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_CATMEMBERTS_OFF R11U745_GENCONDELEM_OFF R11U745_GENLPTAGVAL_OFF R11U745_GENLPTSINST_OFF R11V745_CONDOPERANDS_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15992,7 +15992,7 @@ laws with cases in the gate: 3729.
 - also mentioned by: r10rggen6repro r11u257repro
 
 ### `genLpTypeParamUnsupported745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_GENLPTYPEPARAM_OFF R11V745_CONDOPERANDS_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -19763,7 +19763,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u740repro/cases/A/a01_struct_cast_unbased0/dut.sv? r11u740repro/cases/A/a05_arr_cast_unbased1/dut.sv? r11u740repro/cases/A/a07_arr_cast_positional/dut.sv? r11u740repro/cases/A/a09_scalar_enum_cast/dut.sv? r11u740repro/cases/A/a10_enum_arr_cast/dut.sv? r11u740repro/cases/A/a16_gen_localparam_arr_cast/dut.sv? r11u740repro/cases/A/a22_struct_cast_unbased0_qualonly/dut.sv? r11u740repro/cases/A/a23_arr_cast_trunc/dut.sv? r11u740repro/cases/A/a24_iface_arr_cast/dut.sv? r11u740repro/cases/A/a25_unpacked_struct_arr_cast/dut.sv? r11u740repro/cases/A/a26_cast_contassign_pattern/dut.sv? r11u740repro/cases/C/c01/dut.sv? r11u740repro/cases/C/c03/dut.sv? r11u740repro/cases/C/c06/dut.sv? r11u740repro/cases/C/c09/dut.sv? r11u740repro/cases/C/c11/dut.sv? r11u740repro/cases/C/c17/dut.sv? r11u740repro/cases/C/c20/dut.sv? r11u740repro/cases/F/f01/dut.sv? r11u740repro/cases/M/m06_qual_array_read/dut.sv? r11u740repro/cases/M/m07_struct_param/dut.sv? r11u740repro/cases/M/m09_enum_param/dut.sv? r11u740repro/cases/M/m10_other_pkg_param/dut.sv? r11u740repro/cases/M/m11_qual_member_read/dut.sv? r11u740repro/cases/M/m13_explicit_import/dut.sv? r11u740repro/cases/M/m15_genif_reads_elem/dut.sv? r11u740repro/cases/M/m16_override_genif_reads_elem/dut.sv? r11u740repro/cases/S/s02_pkg_pat_var/dut.sv? r11u740repro/cases/S/s03_pkg_int_const/dut.sv? r11u740repro/cases/S/s04_pkg_int_var/dut.sv? r11u740repro/cases/S/s05_pkg_pat_const_qual/dut.sv? r11u740repro/cases/S/s06_pkg_pat_var_qual/dut.sv? r11u740repro/cases/S/s07_mod_pat_var/dut.sv? r11u740repro/cases/S/s08_mod_int_var/dut.sv? r11u740repro/cases/S/s10_pkg_pat_const_gen3/dut.sv? r11u740repro/cases/S/s12_pkg_lit_const/dut.sv? r11u740repro/cases/S/s13_pkg_lit_var/dut.sv? r11u740repro/cases/S/s17_pkg_lit_const_two_inst/dut.sv? r11u740repro/cases/S/s20_pkg_int_const_two_inst/dut.sv? r11u740repro/cases/S/s24_pkg_int_var_gen3/dut.sv? r11u740repro/cases/S/s26_mod_2d_var_two_inst/dut.sv? r11u740repro/cases/S/s27_pkg_int_var_sum_two_inst/dut.sv? r11u740repro/cases/S/s29_pkg_int_const_qual_two_inst/dut.sv? r11u740repro/cases/S/s30_pkg_int_const_explicit/dut.sv? r11u740repro/cases/S/s31_pkg_int_const_narrow_lhs/dut.sv? r11u740repro/cases/S/s32_iface_pkg_int_var_two_inst/dut.sv? r11u740repro/cases/S/s35_pkg_pat_var_member_two_inst/dut.sv? r11u740repro/cases/T/t15_gen_var_pkg_qual_td/dut.sv? r11u740repro/cases/T/t21_gen_var_named_elem_td/dut.sv? r11u740repro/cases/T/t22_gen_var_signed_td/dut.sv? v11u740repro/cases/B/b01_three_deep/dut.sv? v11u740repro/cases/B/b02_multidim/dut.sv? v11u740repro/cases/B/b04_string_bracket/dut.sv? v11u740repro/cases/B/b05_escaped_ident/dut.sv? v11u740repro/cases/B/b06_concat_nested/dut.sv? v11u740repro/cases/B/b07_output_nested/dut.sv? v11u740repro/cases/B/b08_comment_bracket/dut.sv? v11u740repro/cases/B/b09_one_level_control/dut.sv? v11u740repro/cases/B/b10_index_of_select_two_groups/dut.sv? v11u740repro/cases/G/g03_nested_block/dut.sv? v11u740repro/cases/G/g04_always_named_block/dut.sv? v11u740repro/cases/G/g06_unpacked_array_local/dut.sv? v11u740repro/cases/G/g07_net_local/dut.sv? v11u740repro/cases/G/g08_td_inside_block/dut.sv? v11u740repro/cases/G/g09_enum_td/dut.sv? v11u740repro/cases/G/g10_struct_td/dut.sv? v11u740repro/cases/G/g11_interface/dut.sv? v11u740repro/cases/G/g12_signed_td/dut.sv? v11u740repro/cases/G/g13_signed_pkg_td/dut.sv? v11u740repro/cases/G/g14_pkg_barename_bound/dut.sv? v11u740repro/cases/G/g20_bit_pkg_td_param/dut.sv? v11u740repro/cases/N/n02_genif_member_cmp/dut.sv? v11u740repro/cases/N/n04_genfor_genif_whole_cmp/dut.sv? v11u740repro/cases/N/n07_localparam_whole_cmp/dut.sv? v11u740repro/cases/N/n09_genfor_genif_member/dut.sv? v11u740repro/cases/N/n10_genif_in_genif_whole_cmp/dut.sv? v11u740repro/cases/N/n11_genfor_genif_genvar_idx/dut.sv? v11u740repro/cases/N/n12_genfor_genif_whole_cmp_elem1/dut.sv? v11u740repro/cases/N/n13_genfor_gencase_whole_cmp/dut.sv? v11u740repro/cases/N/n14_genfor_assign_whole_cmp/dut.sv? v11u740repro/cases/N/n15_genfor_one_iter_genif/dut.sv? v11u740repro/cases/N/n16_genfor_genif_no_local/dut.sv? v11u740repro/cases/N/n19_genfor_genif_qualified/dut.sv? v11u740repro/cases/N/n20_genfor_genif_computed_idx/dut.sv? v11u740repro/cases/N/n21_genfor_genif_desc_range/dut.sv? v11u740repro/cases/N/n22_genfor_genif_partial_loop/dut.sv? v11u740repro/cases/N/n23_genfor_genif_two_reads/dut.sv? v11u740repro/cases/X/x13_pkg_qual_scalar/dut.sv? v11u740repro/landing/w02/dut.sv
 
 ### `impElabArrNestedGenCond740v`
-- commits: af95bc487
+- commits: da1f1eb11 af95bc487
 - pass: - (verified by v11u740repro)
 - switches: R11V740_NESTGENCOND_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27405,7 +27405,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): r11u642repro/cases/A/a02_funcdef/dut.sv r11u642repro/cases/A/a06_override/dut.sv r11u642repro/cases/A/a11_genblk/dut.sv r11u642repro/cases/A/a12_twoinst/dut.sv r11u642repro/cases/A/a13_noplain/dut.sv r11u642repro/cases/A/a14_pkgfunc/dut.sv r11u642repro/cases/B/b05_elab_w65_neg/dut.sv v11u642repro/cases/G/g02_opparam/dut.sv v11u642repro/cases/G/g03_opneg/dut.sv v11u642repro/cases/G/g04_opfill/dut.sv v11u642repro/cases/G/g05_opexpr/dut.sv v11u642repro/cases/G/g06_opsigned/dut.sv v11u642repro/cases/G/g08_ternary/dut.sv v11u642repro/cases/G/g09_concat/dut.sv v11u642repro/cases/G/g10_castpat/dut.sv v11u642repro/cases/G/g11_viaparam/dut.sv v11u642repro/cases/G/g14_parenwidth/dut.sv v11u642repro/cases/G/g15_exprwidth/dut.sv v11u642repro/cases/G/g20_w1/dut.sv v11u642repro/cases/G/g21_defaultkey_member/dut.sv v11u642repro/cases/G/g23_shiftmix/dut.sv v11u642repro/cases/G/g24_nested/dut.sv v11u642repro/cases/G/g25_nestwidth/dut.sv v11u642repro/cases/G/g28_interface/dut.sv v11u642repro/cases/G/g29_genblk_typedef/dut.sv v11u642repro/cases/G/g30_arraypat/dut.sv v11u642repro/cases/G/g32_w64neg/dut.sv v11u642repro/cases/G/g33_unpackedI/dut.sv v11u642repro/cases/G/g34_rangebound/dut.sv v11u642repro/cases/G/g35_funcdflt_ctrl/dut.sv v11u642repro/cases/G/g36_replpat/dut.sv v11u642repro/cases/G/g37_castouter/dut.sv v11u642repro/cases/G/g38_contassign/dut.sv v11u642repro/cases/G/g39_instpat/dut.sv v11u642repro/cases/G/g40_ternlit/dut.sv v11u642repro/cases/G/g41_plaincast_w1/dut.sv v11u642repro/cases/G/g42_replviaparam/dut.sv v11u642repro/cases/H/e_c63neg/dut.sv v11u642repro/cases/H/e_genblk/dut.sv v11u642repro/cases/H/e_m128fill/dut.sv v11u642repro/cases/H/e_m96c96/dut.sv v11u642repro/cases/H/e_m96fill/dut.sv v11u642repro/cases/H/e_nested/dut.sv v11u642repro/cases/H/e_op65/dut.sv v11u642repro/cases/H/e_wideop/dut.sv v11u642repro/cases/H/p_c65m64/dut.sv v11u642repro/cases/H/p_import/dut.sv v11u642repro/cases/H/p_klong/dut.sv v11u642repro/cases/H/p_ksigned/dut.sv v11u642repro/cases/H/p_ksigned_pkg/dut.sv v11u642repro/cases/H/p_m128c64/dut.sv v11u642repro/cases/H/p_m128fill/dut.sv v11u642repro/cases/H/p_m32c64/dut.sv v11u642repro/cases/H/p_m96c96/dut.sv? v11u642repro/cases/H/p_m96fill/dut.sv? v11u642repro/cases/H/p_op65/dut.sv v11u642repro/cases/H/p_wideop/dut.sv v11u642repro/landing/k01_three_members_one_cast/dut.sv? v11u642repro/landing/k02_operand_localparam/dut.sv? v11u642repro/landing/k03_operand_expression/dut.sv? v11u642repro/landing/k04_two_size_members/dut.sv? v11u642repro/landing/k05_in_genif/dut.sv? v11u642repro/landing/k06_variable_initializer/dut.sv? v11u642repro/landing/k07_continuous_assign/dut.sv? v11u642repro/landing/k08_width_member_logic_vector/dut.sv? v11u642repro/landing/k09_width_member_integer/dut.sv? v11u642repro/landing/k10_override_by_pattern_at_instance/dut.sv? v11u642repro/landing/k11_override_by_package_param/dut.sv? v11u642repro/landing/k12_passed_through_parent_param/dut.sv? v11u642repro/landing/k13_both_in_package/dut.sv? v11u642repro/landing/k14_in_interface/dut.sv? v11u642repro/landing/k15_consumer_header_param/dut.sv? v11u642repro/landing/k16_array_pattern_param/dut.sv? v11u642repro/landing/k17_cast_inside_binary/dut.sv? v11u642repro/landing/k18_cast_inside_conditional/dut.sv? v11u642repro/landing/k19_plain_localparam_no_pattern/dut.sv? v11u642repro/landing/w01_in_genif/dut.sv? v11u642repro/landing/w02_width_param_overridden_to_64/dut.sv? v11u642repro/landing/w03_three_members_mixed_widths/dut.sv? v11u642repro/landing/w04_cast_72/dut.sv? v11u642repro/landing/w05_operand_sized_hex/dut.sv? v11u642repro/landing/w06_operand_expression/dut.sv? v11u642repro/landing/w07_positional/dut.sv? v11u642repro/landing/w08_default_member/dut.sv?
 
 ### `patCatMemberCallRead745v`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: - (verified by v11u745repro)
 - switches: R11V745_CATMEMBERCALL_OFF R11V745_CONDOPERANDS_OFF R11V745_LITCAREAD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -27413,7 +27413,7 @@ laws with cases in the gate: 3729.
 - cases in the evidence (tools/probe/): v11u745repro/cases/K/k03_default_zero/dut.sv? v11u745repro/cases/K/k07_member_param/dut.sv? v11u745repro/cases/L/l01_kw_dec/dut.sv? v11u745repro/cases/L/l02_narrow_lit/dut.sv? v11u745repro/cases/L/l03_wide_lit/dut.sv? v11u745repro/cases/L/l04_unsized_dec/dut.sv? v11u745repro/cases/L/l05_unsized_based/dut.sv? v11u745repro/cases/L/l06_signed_dec/dut.sv? v11u745repro/cases/L/l09_expr/dut.sv? v11u745repro/cases/L/l10_typeparam_two/dut.sv? v11u745repro/cases/L/l11_bin/dut.sv? v11u745repro/cases/L/l12_int_dec/dut.sv? v11u745repro/cases/L/l13_untyped_dec/dut.sv? v11u745repro/cases/M/m06_func_arg/dut.sv? v11u745repro/cases/M/m07_other_member/dut.sv? v11u745repro/cases/M/m08_param_whole/dut.sv? v11u745repro/cases/M/m09_two_inst/dut.sv? v11u745repro/cases/M/m10_two_inst_noread/dut.sv? v11u745repro/cases/M/m11_func_other_member/dut.sv? v11u745repro/cases/M/m12_pkg_two_mods/dut.sv? v11u745repro/cases/M/m13_pkg_mod_select/dut.sv? v11u745repro/cases/M/m14_pkg_mod_noread/dut.sv? v11u745repro/cases/M/m16_genblk_lp_select/dut.sv? v11u745repro/cases/V/v04_genvar_idx_castpat/dut.sv? v11u745repro/cases/V/v06_genvar_idx_caseeq/dut.sv? v11u745repro/cases/V/v08_three_inst_overrides/dut.sv? v11u745repro/cases/V/v10_member_select/dut.sv? v11u745repro/landing/z02/dut.sv?
 
 ### `patCatMemberTsOnRead745`
-- commits: none on this branch
+- commits: da1f1eb11
 - pass: r11u745repro (verified by v11u745repro)
 - switches: R11U745_CATMEMBERTS_OFF R11U745_GENCONDELEM_OFF R11U745_GENLPTAGVAL_OFF R11U745_GENLPTSINST_OFF R11V745_CATMEMBERCALL_OFF R11V745_CONDOPERANDS_OFF R11V745_LITCAREAD_OFF
 - source: src/ParamEmit.cpp(2)
