@@ -1,0 +1,11 @@
+package p;
+  parameter int W = 4;
+  function automatic bit chk();
+    bit unused_bit [((W == 4) ? 1 : -1)];
+    unused_bit = '{default: 1'b0};
+    return unused_bit[0];
+  endfunction
+endpackage
+module dut (output logic o);
+  assign o = 1'b0;
+endmodule

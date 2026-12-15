@@ -6060,7 +6060,32 @@ inline std::vector<NetOrderItem> collectNetOrder(
     auto locLess = [](const NetOrderItem& a, const NetOrderItem& b) {
         return a.sym->location < b.sym->location;
     };
-    std::stable_sort(sorted.begin(), sorted.end(), locLess);
+    // § macroDeclNetUseSiteOrder738 (r11u738, R11U738_MACRONETORDER_OFF;
+    // cases tools/probe/r11u738repro/cases/K, CLAUSES) -- a declaration a
+    // macro expansion wrote sorts at the macro's USE site: Surelog collects
+    // the nets from the preprocessed text, where the expansion stands in
+    // place.  A raw location of a macro buffer orders by buffer id, after
+    // every file location (golden K/k05 `SIG(x)` then `logic z;`: x before
+    // z; K/k03 the same without a macro; ibex_controller's DV_FCOV_SIGNAL
+    // nets before `rvfi_flush_next`).
+    static const bool use738 = lawOn(738, "R11U738_MACRONETORDER_OFF");
+    auto useLoc738 = [](slang::SourceLocation l) {
+        if (helperSM && l != slang::SourceLocation::NoLocation && helperSM->isMacroLoc(l))
+            return helperSM->getFullyExpandedLoc(l);
+        return l;
+    };
+    auto locLess738 = [&](const NetOrderItem& a, const NetOrderItem& b) {
+        return useLoc738(a.sym->location) < useLoc738(b.sym->location);
+    };
+    if (use738 && helperSM &&
+        std::any_of(sorted.begin(), sorted.end(), [](const NetOrderItem& x) {
+            return x.sym && helperSM->isMacroLoc(x.sym->location);
+        })) {
+        std::stable_sort(sorted.begin(), sorted.end(), locLess738);
+        lawTrace(738, "§ macroDeclNetUseSiteOrder738", std::to_string(sorted.size()));
+    }
+    else
+        std::stable_sort(sorted.begin(), sorted.end(), locLess);
     std::stable_sort(mintedNets.begin(), mintedNets.end(), locLess);
     sorted.insert(sorted.end(), implicitPorts.begin(), implicitPorts.end());
     // § unitVarImportedSignal556 -- the imported `$unit` signals end the

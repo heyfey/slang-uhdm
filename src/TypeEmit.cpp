@@ -41624,6 +41624,37 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                     if (auto ai9 = paramRhsObj.find(tg9);
                                         ai9 != paramRhsObj.end() && ai9->second)
                                         ro9->Actual_group(ai9->second);
+                                    // § pkgFnLocalDimEnumBinds738 (r11u738,
+                                    // R11U738_PKGDIMENUM_OFF; cases tools/
+                                    // probe/r11u738repro/cases/G, CLAUSES) --
+                                    // an ENUM CONSTANT read in that kept size
+                                    // expression binds the package's own
+                                    // enum_const, as Surelog's resolution in
+                                    // the package finds it (golden G/g02
+                                    // `bit u [((A == ~B) ? 1 : -1)]`: A and B
+                                    // bound to the enum_consts; ibex_top's
+                                    // prim_mubi_pkg ASSERT_STATIC_IN_PACKAGE).
+                                    // § pkgFnLocalDimEnumUnqual738v (v11u738,
+                                    // R11V738_DIMQUAL_OFF) -- only a name
+                                    // written WITHOUT a package qualifier is
+                                    // bound: golden v11u738 G/g_selfq
+                                    // (`p::A == ~p::B` in package p) leaves
+                                    // both reads unbound against G/g_enum
+                                    // (`A == ~B`: bound); an unqualified name
+                                    // imported from another package is bound
+                                    // (G/g_imp).
+                                    else if (tg9->kind == SymbolKind::EnumValue &&
+                                             lawOn(738, "R11U738_PKGDIMENUM_OFF") &&
+                                             (std::string_view(ro9->VpiName()).find("::") ==
+                                                  std::string_view::npos ||
+                                              !fixOn(738, "R11V738_DIMQUAL_OFF")))
+                                        if (auto e738 = enumConstMap.find(tg9);
+                                            e738 != enumConstMap.end() && e738->second &&
+                                            e738->second->UhdmType() == UHDM::uhdmenum_const) {
+                                            ro9->Actual_group(e738->second);
+                                            lawTrace(738, "§ pkgFnLocalDimEnumBinds738",
+                                                     std::string(ro9->VpiName()));
+                                        }
                                     return;
                                 }
                                 if (n9->UhdmType() == UHDM::uhdmoperation)

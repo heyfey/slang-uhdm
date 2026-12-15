@@ -33695,6 +33695,23 @@ UHDM::design* UhdmExporter::exportDesign() {
                 lawTrace(538, "§ pkgArrParamRefValue538", "abstain-clone " + r538.name);
                 continue;
             }
+            // § pkgArrParamRefCopyFile738 (r11u738, R11U738_PKGARRFILE_OFF;
+            // cases tools/probe/r11u738repro/cases/F, CLAUSES) -- the clone
+            // takes the reference's whole location, its file included: a
+            // module default `= pk::PR` written in another file than the
+            // package puts the copy's top pattern in the module's file
+            // (golden F/f01, two files; F/f02 one file is unchanged; ibex
+            // ibex_cs_registers PMPRstCfg / PMPRstAddr).  setLoc keeps a
+            // file already set, and the copy carried the package's.
+            if (r538.kind != 3 && !genSpan538 &&
+                r538.range.start() != SourceLocation::NoLocation &&
+                lawOn(738, "R11U738_PKGARRFILE_OFF")) {
+                std::string f738 = fullFilePath(r538.range.start());
+                if (!f738.empty() && f738 != n->VpiFile()) {
+                    n->VpiFile(f738);
+                    lawTrace(738, "§ pkgArrParamRefCopyFile738", r538.name);
+                }
+            }
             if (r538.kind != 3 && !genSpan538)
                 setLoc(n, r538.range);
             if (r538.kind == 2 && !n->Typespec() && parPa538 &&

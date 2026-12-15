@@ -24460,6 +24460,223 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 if (vecAliasOv8 || strOv8 || enumOv8 || enumCstOv8 || srcBaseOv8 ||
                     selOv8 || strRefOv8 || mdConcatOv8 || !ovCat722.empty()) {
                 }
+                // § ovCmpFoldBin738 (r11u738, R11U738_OVCMPBIN_OFF; grid
+                // tools/probe/r11u738repro/cases/C, CLAUSES) -- AN OVERRIDE
+                // ACTUAL THAT IS A RELATIONAL OR EQUALITY COMPARISON (`==`,
+                // `!=`, `<`, `<=`, `>`, `>=`), written directly or reached
+                // through bare names of parameters that are not overridden
+                // (`localparam bit L = C == 10; ... .U(L)`), is the one-bit
+                // BIN constant `1'b<v>`, const type 3, size 1, whatever the
+                // formal's type (bit, logic, logic [3:0], int, int unsigned,
+                // int signed, untyped): ExprEval::reduceCompOp
+                // (third_party/Surelog/third_party/UHDM/templates/
+                // ExprEval.cpp:1917) makes `BIN:<v>` size 1 and the override
+                // keeps it; a BIN value is not cloned by adjustSize, so a
+                // reading `assign o = U;` shares it (§ elabCaReusesParamValueConst
+                // does that once the value is BIN).  Golden C/op_eq_t against
+                // C/op_land_t (`C && 1`: UINT), C/op_ceq_t (`===` keeps the
+                // operation: abstains), C/of_relay against C/of_relaysub.
+                // Golden's bit is taken from 64-bit integers without the
+                // operands' own width and sign (the master's record of the
+                // comparison fold): the law writes the bit only where every
+                // operand is integral, at most 64 bits, known, not negative
+                // and below 2^63, where golden's bit is the LRM's
+                // (C/od_sgn `C > -1`: golden 1, the LRM 0); elsewhere the
+                // base's answer stands.
+                else if (overridden && boundInit && !cliOv &&
+                         lawOn(738, "R11U738_OVCMPBIN_OFF") && [&] {
+                             const Expression* e738 = boundInit;
+                             for (int d738 = 0; d738 < 16; d738++) {
+                                 e738 = &stripImplicitConv(*e738);
+                                 const Symbol* s738 = nullptr;
+                                 if (e738->kind == ExpressionKind::NamedValue)
+                                     s738 = &e738->as<NamedValueExpression>().symbol;
+                                 else if (e738->kind == ExpressionKind::HierarchicalValue)
+                                     s738 = &e738->as<HierarchicalValueExpression>().symbol;
+                                 if (!s738)
+                                     break;
+                                 if (s738->kind != SymbolKind::Parameter)
+                                     return false;
+                                 auto& p738 = s738->as<ParameterSymbol>();
+                                 if (p738.isOverridden() || !p738.getInitializer())
+                                     return false;
+                                 e738 = p738.getInitializer();
+                             }
+                             if (e738->kind != ExpressionKind::BinaryOp)
+                                 return false;
+                             auto& b738 = e738->as<BinaryExpression>();
+                             switch (b738.op) {
+                             case BinaryOperator::Equality:
+                             case BinaryOperator::Inequality:
+                             case BinaryOperator::LessThan:
+                             case BinaryOperator::LessThanEqual:
+                             case BinaryOperator::GreaterThan:
+                             case BinaryOperator::GreaterThanEqual:
+                                 break;
+                             default:
+                                 return false;
+                             }
+                             ASTContext cx738(comp.getRoot(), LookupLocation::max);
+                             for (const Expression* o738 : {&b738.left(), &b738.right()}) {
+                                 auto& so738 = stripImplicitConv(*o738);
+                                 if (!so738.type || !so738.type->isIntegral() ||
+                                     so738.type->getBitWidth() > 64)
+                                     return false;
+                                 ConstantValue v738 = tryEval557(cx738, so738);
+                                 if (!v738 || !v738.isInteger() ||
+                                     v738.integer().hasUnknown())
+                                     return false;
+                                 auto& i738 = v738.integer();
+                                 if ((i738.isSigned() && i738.isNegative()) ||
+                                     i738.getActiveBits() > 63)
+                                     return false;
+                                 // inside the operand: a negation, a
+                                 // subtraction that wraps, or a signed node
+                                 // with a negative value is a place where
+                                 // golden's 64-bit reading is not the LRM's
+                                 // (C/od_sgn `C > -1`, C/od_subwrap)
+                                 bool neg738 = false;
+                                 // § ovCmpFoldWrap738v (v11u738, R11V738_CMPWRAP_OFF;
+                                 // cases tools/probe/v11u738repro/cases/W, CLAUSES)
+                                 // -- golden's 64-bit reading is not the LRM's
+                                 // either where an operand's arithmetic wraps
+                                 // at its own width (W/addwrap `C + 4'd1 ==
+                                 // 4'd0`, C = 15: golden 0, the LRM 1; W/addnw
+                                 // `C + 5'd1 == 5'd0`: both 0; the same for
+                                 // `*`, `<<`, `**`), where a reduction or
+                                 // reads a set bit above bit 31 (W/redorw
+                                 // against W/redorlo), where a reduction nand
+                                 // is not over 32 bits (W/rednand against
+                                 // W/rednand32), and an explicit cast of an
+                                 // operand wider than 64 bits keeps golden's
+                                 // operation (W/wcast0 `8'(C)` against W/wcs0
+                                 // `8'(C[7:0])`, C 72 bits): the law abstains
+                                 // there and the base's answer stands.
+                                 static const bool wrap738v = fixOn(738, "R11V738_CMPWRAP_OFF");
+                                 auto u64v738 = [&](const Expression& x, unsigned __int128& out) {
+                                     ConstantValue cv = tryEval557(cx738, x);
+                                     if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
+                                         (cv.integer().isSigned() && cv.integer().isNegative()) ||
+                                         cv.integer().getActiveBits() > 64)
+                                         return false;
+                                     auto o = cv.integer().as<uint64_t>();
+                                     if (!o)
+                                         return false;
+                                     out = *o;
+                                     return true;
+                                 };
+                                 auto wraps738v = [&](const BinaryExpression& b) {
+                                     unsigned __int128 l = 0, r = 0, v = 0, x = 0;
+                                     if (!u64v738(b.left(), l) || !u64v738(b.right(), r) ||
+                                         !u64v738(b, v))
+                                         return true;
+                                     const unsigned __int128 cap = (unsigned __int128)1 << 64;
+                                     switch (b.op) {
+                                     case BinaryOperator::Add: x = l + r; break;
+                                     case BinaryOperator::Multiply: x = l * r; break;
+                                     case BinaryOperator::LogicalShiftLeft:
+                                     case BinaryOperator::ArithmeticShiftLeft:
+                                         if (l != 0 && r >= 64)
+                                             return true;
+                                         x = l == 0 ? 0 : l << (unsigned)r;
+                                         break;
+                                     case BinaryOperator::Power:
+                                         x = 1;
+                                         for (unsigned __int128 i = 0; i < r; i++) {
+                                             x *= l;
+                                             if (x >= cap)
+                                                 return true;
+                                             if (l <= 1)
+                                                 break;
+                                         }
+                                         if (r == 0)
+                                             x = 1;
+                                         break;
+                                     default: return false;
+                                     }
+                                     return x != v;
+                                 };
+                                 so738.visit(makeVisitor(
+                                     [&](auto& vv738, const UnaryExpression& u738) {
+                                         if (u738.op == UnaryOperator::Minus)
+                                             neg738 = true;
+                                         if (wrap738v && u738.operand().type) {
+                                             if (u738.op == UnaryOperator::BitwiseOr) {
+                                                 ConstantValue ro = tryEval557(cx738, u738.operand());
+                                                 if (!ro || !ro.isInteger() ||
+                                                     ro.integer().getActiveBits() > 32)
+                                                     neg738 = true;
+                                             }
+                                             if (u738.op == UnaryOperator::BitwiseNand &&
+                                                 u738.operand().type->getBitWidth() != 32)
+                                                 neg738 = true;
+                                             if (neg738)
+                                                 lawTrace(738, "§ ovCmpFoldWrap738v", "reduction");
+                                         }
+                                         vv738.visitDefault(u738);
+                                     },
+                                     [&](auto& vv738, const ConversionExpression& c738) {
+                                         if (wrap738v && !c738.isImplicit() && c738.operand().type &&
+                                             c738.operand().type->getBitWidth() > 64) {
+                                             neg738 = true;
+                                             lawTrace(738, "§ ovCmpFoldWrap738v", "wide cast");
+                                         }
+                                         vv738.visitDefault(c738);
+                                     },
+                                     [&](auto& vv738, const BinaryExpression& s738) {
+                                         if (wrap738v &&
+                                             (s738.op == BinaryOperator::Add ||
+                                              s738.op == BinaryOperator::Multiply ||
+                                              s738.op == BinaryOperator::LogicalShiftLeft ||
+                                              s738.op == BinaryOperator::ArithmeticShiftLeft ||
+                                              s738.op == BinaryOperator::Power) &&
+                                             wraps738v(s738)) {
+                                             neg738 = true;
+                                             lawTrace(738, "§ ovCmpFoldWrap738v", "wrap");
+                                         }
+                                         if (s738.op == BinaryOperator::Subtract) {
+                                             ConstantValue l738 = tryEval557(cx738, stripImplicitConv(s738.left()));
+                                             ConstantValue r738s = tryEval557(cx738, stripImplicitConv(s738.right()));
+                                             if (!l738 || !r738s || !l738.isInteger() ||
+                                                 !r738s.isInteger() ||
+                                                 (bool)(l738.integer() < r738s.integer()))
+                                                 neg738 = true;
+                                         }
+                                         vv738.visitDefault(s738);
+                                     },
+                                     [&](auto& vv738, const NamedValueExpression& n738) {
+                                         if (n738.type && n738.type->isSigned()) {
+                                             ConstantValue nv738 = tryEval557(cx738, n738);
+                                             if (!nv738 || !nv738.isInteger() ||
+                                                 nv738.integer().isNegative())
+                                                 neg738 = true;
+                                         }
+                                     },
+                                     [&](auto& vv738, const CallExpression& k738) {
+                                         if (k738.type && k738.type->isSigned()) {
+                                             ConstantValue kv738 = tryEval557(cx738, k738);
+                                             if (!kv738 || !kv738.isInteger() ||
+                                                 kv738.integer().isNegative())
+                                                 neg738 = true;
+                                         }
+                                         vv738.visitDefault(k738);
+                                     }));
+                                 if (neg738)
+                                     return false;
+                             }
+                             ConstantValue r738 = tryEval557(cx738, *e738);
+                             if (!r738 || !r738.isInteger() || r738.integer().hasUnknown())
+                                 return false;
+                             const char b = r738.integer().getActiveBits() == 0 ? '0' : '1';
+                             c->VpiValue(std::string("BIN:") + b);
+                             c->VpiConstType(vpiBinaryConst);
+                             c->VpiSize(1);
+                             c->VpiDecompile(std::string("1'b") + b);
+                             lawTrace(738, "§ ovCmpFoldBin738",
+                                      prefix + " " + std::string(ps.name) + " " + b);
+                             return true;
+                         }()) {
+                }
                 // § ovRefWideBin522 (r11u522, R11U522_OVREFWIDEBIN_OFF) —
                 // § elabOvRefAsmBinConst's inheritance for a WIDE packed LOGIC
                 // formal: an override actual that is a bare reference to a

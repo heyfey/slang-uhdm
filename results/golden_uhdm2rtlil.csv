@@ -1349,8 +1349,8 @@ ibex_core,default,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_control
 ibex_core,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/ibex/rtl/ibex_controller.sv:178:78: error: use of undeclared identifier 'u_ibex_core',,
 ibex_counter,default,CMP_EQUAL,,,equal
 ibex_counter,testflags,CMP_EQUAL,,,equal
-ibex_cs_registers,default,CMP_NOTEQUAL,decompile:,,
-ibex_cs_registers,testflags,CMP_NOTEQUAL,decompile:,,
+ibex_cs_registers,default,CMP_EQUAL,,,equal
+ibex_cs_registers,testflags,CMP_EQUAL,,,equal
 ibex_csr,default,CMP_EQUAL,,,equal
 ibex_csr,testflags,CMP_EQUAL,,,equal
 ibex_decoder,default,CMP_EQUAL,,,equal

@@ -42637,6 +42637,99 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             break;
                     }
                     auto& cv9 = nv.symbol.as<ParameterSymbol>().getValue();
+                    // § genLpConnValueAtDecl738 (r11u738,
+                    // R11U738_GENLPCONN_OFF; grid tools/probe/r11u738repro/
+                    // cases/D, CLAUSES) -- a generate block's LOCALPARAM
+                    // (not a genvar) read in an elaborated port High_conn
+                    // (a bit-select index, the bare actual, an operand) is
+                    // the instance's stored Value as for a module-scope one
+                    // (§ connBitSelIdxNonOvParamFold431's form): a copy of
+                    // the localparam's elaborated param_assign constant
+                    // (value, size at the declared type, const type), with
+                    // the bare signed int_typespec when the declared type is
+                    // `int`.  Golden D/d03 (`x[Cnt]`, Cnt `int`: UINT:3 size
+                    // 32 + int_typespec) against D/d18 (the genvar `i`:
+                    // UINT size 64, no typespec, the arm below); d05
+                    // (untyped: size 32, no typespec), d07 (int unsigned),
+                    // d08 (logic [7:0]: size 8), d13 (bare), d14 (operand),
+                    // d01 (an inner generate-if), d17 (a generate-if block).
+                    // Abstains on a value that is not a nonnegative UINT/INT
+                    // constant of our param_assign.
+                    const bool gv738 = nv.symbol.as<ParameterSymbol>().isFromGenvar();
+                    // § genLpConnHighConnOnly738v (v11u738,
+                    // R11V738_GENLPCONNHC_OFF; cases tools/probe/v11u738repro/
+                    // cases/D) -- genvarConnFold stays set over the WHOLE body
+                    // of an interface instantiated in a generate block, so the
+                    // law fired on its processes' reads too (Tnoc
+                    // tnoc_flit_if `flit[FLIT_INDEX]` in an always_comb):
+                    // golden writes no such constant there (D/b_ifcgen: the
+                    // definition's ref_obj only), so the law holds only for a
+                    // localparam of a generate block that ENCLOSES the
+                    // instantiation (its path a prefix of genConnPrefix: a
+                    // port connection, of a module D/d03 or of an interface
+                    // D/b_ifcport), not one inside the instance's own body.
+                    auto connScope738v = [&] {
+                        if (!fixOn(738, "R11V738_GENLPCONNHC_OFF"))
+                            return true;
+                        for (auto sc = nv.symbol.getParentScope(); sc;
+                             sc = sc->asSymbol().getParentScope()) {
+                            auto& bs = sc->asSymbol();
+                            if (bs.kind != SymbolKind::GenerateBlock)
+                                continue;
+                            std::string p = "work@" + bs.getHierarchicalPath();
+                            const bool in738v = genConnPrefix == p ||
+                                                genConnPrefix.rfind(p + ".", 0) == 0;
+                            if (!in738v)
+                                lawTrace(738, "§ genLpConnHighConnOnly738v",
+                                         p + " outside " + genConnPrefix);
+                            return in738v;
+                        }
+                        return false;
+                    };
+                    if (genLocal && !gv738 && lawOn(738, "R11U738_GENLPCONN_OFF") &&
+                        connScope738v())
+                        if (auto git738 = genLpPaBySym11.find(&nv.symbol);
+                            git738 != genLpPaBySym11.end() && git738->second &&
+                            git738->second->Rhs() &&
+                            git738->second->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+                            auto* r738 = (const UHDM::constant*)git738->second->Rhs();
+                            std::string_view v738 = r738->VpiValue();
+                            auto& ctA738 = nv.symbol.as<ParameterSymbol>().getType().getCanonicalType();
+                            // a signed declared type other than `int` is not
+                            // measured: the base's arm stands
+                            const bool sgnOk738 =
+                                !ctA738.isSigned() ||
+                                (ctA738.kind == SymbolKind::PredefinedIntegerType &&
+                                 ctA738.as<PredefinedIntegerType>().integerKind ==
+                                     PredefinedIntegerType::Int);
+                            if (sgnOk738 && ctA738.isIntegral() &&
+                                (v738.rfind("UINT:", 0) == 0 || v738.rfind("INT:", 0) == 0) &&
+                                v738.find('-') == std::string_view::npos &&
+                                r738->VpiSize() > 0) {
+                                auto* c738 = s.MakeConstant();
+                                c738->VpiDecompile(std::string(r738->VpiDecompile()));
+                                c738->VpiSize(r738->VpiSize());
+                                c738->VpiValue(std::string(v738));
+                                c738->VpiConstType(r738->VpiConstType());
+                                c738->VpiParent(parent);
+                                setLoc(c738, expr.sourceRange);
+                                auto& ct738 = nv.symbol.as<ParameterSymbol>().getType().getCanonicalType();
+                                if (ct738.kind == SymbolKind::PredefinedIntegerType &&
+                                    ct738.as<PredefinedIntegerType>().integerKind ==
+                                        PredefinedIntegerType::Int &&
+                                    ct738.isSigned()) {
+                                    auto* its738 = s.MakeInt_typespec();
+                                    its738->VpiSigned(true);
+                                    auto* rt738 = s.MakeRef_typespec();
+                                    rt738->VpiParent(c738);
+                                    rt738->Actual_typespec(its738);
+                                    c738->Typespec(rt738);
+                                }
+                                lawTrace(738, "§ genLpConnValueAtDecl738",
+                                         std::string(nv.symbol.name) + " " + std::string(v738));
+                                return c738;
+                            }
+                        }
                     if (genLocal && cv9.isInteger() &&
                         !cv9.integer().hasUnknown()) {
                         auto* c = s.MakeConstant();
@@ -58483,6 +58576,33 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             pkgScopeInst && linked4 && calleeDeclFirst8v &&
                             (refArg || a->UhdmType() == UHDM::uhdmconstant ||
                              a->UhdmType() == UHDM::uhdmoperation);
+                        // § pkgRetArgValuedNameBare738 (r11u738,
+                        // R11U738_RETARGVALUED_OFF; grid tools/probe/
+                        // r11u738repro/cases/E, CLAUSES) -- in the same
+                        // window a ref_obj actual naming an ENUM CONSTANT or
+                        // a PARAMETER takes no stamp: reduceExpr hands back
+                        // the name's value, a different object, and evalFunc
+                        // stamps that one (the rule § patArgConstAbstain576v
+                        // states for the pattern window).  Golden E/e02
+                        // (`return f(a, b, A)`, A an enum constant: bare)
+                        // and E/e04 (a package parameter: bare) against E/e03
+                        // (`return f(a, b, c)`, c a formal: stamped);
+                        // ibex_top's prim_mubi_pkg `mubi4_or(a, b, MuBi4True)`.
+                        if (pkgRetArgTs8 && refArg && a->UhdmType() == UHDM::uhdmref_obj &&
+                            lawOn(738, "R11U738_RETARGVALUED_OFF")) {
+                            const Expression* x738 = arg;
+                            while (x738->kind == ExpressionKind::Conversion)
+                                x738 = &x738->as<ConversionExpression>().operand();
+                            if (x738->kind == ExpressionKind::NamedValue) {
+                                const auto k738 = x738->as<NamedValueExpression>().symbol.kind;
+                                if (k738 == SymbolKind::Parameter ||
+                                    k738 == SymbolKind::EnumValue) {
+                                    pkgRetArgTs8 = false;
+                                    lawTrace(738, "§ pkgRetArgValuedNameBare738",
+                                             std::string(x738->as<NamedValueExpression>().symbol.name));
+                                }
+                            }
+                        }
                         // § pkgPatternCallArgTs576 (r11u576,
                         // R11U576_PKGPATARG_OFF) — a call inside an element of
                         // an assignment pattern in a PACKAGE subroutine body is
