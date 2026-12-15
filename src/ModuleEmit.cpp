@@ -148,6 +148,54 @@ static bool hasSystemName671(const slang::syntax::SyntaxNode* n) {
             return true;
     return false;
 }
+// § importedPkgVecDefCloneFolds742, § topDefNetPkgTdCloneFolds742: whether a
+// typedef's vector type has a range bound that is a bare name (`[W:0]`,
+// `[W-1:R]`).  Golden's folded constant there is sized 32 and carries a
+// reference to the parameter's typespec (A/b01, C/c15): both laws abstain.
+static bool rangeHasBareNameBound742(const slang::syntax::SyntaxNode* tsyn) {
+    using namespace slang::syntax;
+    if (!tsyn || !IntegerTypeSyntax::isKind(tsyn->kind))
+        return false;
+    for (auto* d : tsyn->as<IntegerTypeSyntax>().dimensions)
+        if (d->specifier && d->specifier->kind == SyntaxKind::RangeDimensionSpecifier) {
+            auto* sel = d->specifier->as<RangeDimensionSpecifierSyntax>().selector.get();
+            if (sel->kind == SyntaxKind::SimpleRangeSelect) {
+                auto& rs = sel->as<RangeSelectSyntax>();
+                if (rs.left->kind == SyntaxKind::IdentifierName ||
+                    rs.right->kind == SyntaxKind::IdentifierName)
+                    return true;
+            }
+        }
+    return false;
+}
+// § qualNameBoundAbstains742v (v11u742, R11V742_QUALBOUND_OFF): whether a
+// typedef's vector range has a bound that is a QUALIFIED name (`[q::QW:0]`,
+// `[p::W:1]`), which rangeHasBareNameBound742 does not see.  There the fold
+// writes the constant at size 64 over the first token where golden's is
+// sized 32 over its own span and carries a reference to a copy of the
+// parameter's typespec (x06, L/l05 against L/l01): both laws abstain, as
+// for the unqualified bare name.
+static bool rangeHasQualNameBound742v(const slang::syntax::SyntaxNode* tsyn) {
+    using namespace slang::syntax;
+    if (!tsyn || !IntegerTypeSyntax::isKind(tsyn->kind))
+        return false;
+    for (auto* d : tsyn->as<IntegerTypeSyntax>().dimensions)
+        if (d->specifier && d->specifier->kind == SyntaxKind::RangeDimensionSpecifier) {
+            auto* sel = d->specifier->as<RangeDimensionSpecifierSyntax>().selector.get();
+            if (sel->kind == SyntaxKind::SimpleRangeSelect) {
+                auto& rs = sel->as<RangeSelectSyntax>();
+                if (rs.left->kind == SyntaxKind::ScopedName ||
+                    rs.right->kind == SyntaxKind::ScopedName)
+                    return true;
+            }
+        }
+    return false;
+}
+static bool bareBoundAbstains742(const slang::syntax::SyntaxNode* tsyn) {
+    if (fixOn(742, "R11V742_QUALBOUND_OFF") && rangeHasQualNameBound742v(tsyn))
+        return true;
+    return rangeHasBareNameBound742(tsyn);
+}
 // § ndaWholeSysCallAbstains671v: the initializer, parentheses stripped, is a
 // system function call (`$size(bm)`, `($left(bm))`).
 static bool wholeSysCall671v(const slang::syntax::ExpressionSyntax* e) {
@@ -53080,7 +53128,30 @@ noShare648:;
                     targetSyn = asyn->as<syntax::TypedefDeclarationSyntax>().type;
             }
             bypassTypedefShare = true;
+            // § topDefNetPkgTdCloneFolds742 (r11u742,
+            // R11U742_TOPNETPKGFOLD_OFF) — the definition net's clone of a
+            // PACKAGE vector typedef is the package typedef compiled again
+            // (Reduce::Yes), so its range folds in a TOP definition too,
+            // where the write-phase drain (emitTopPorts) builds it under
+            // tfContext and kept `W-1`; a non-top definition already folds
+            // (golden C/c01 INT:3 at `W`'s span).  A MODULE typedef's clone
+            // keeps the operation in golden (C/c08) and a $unit one is
+            // pass 638's law.  Grid tools/probe/r11u742repro (CLAUSES).
+            const bool svTf742 = tfContext;
+            // A bound that is a bare name (`[W:0]`) abstains: golden's
+            // constant there carries a reference to the parameter's
+            // typespec, which the tfContext arm writes and the fold does not
+            // (C/c15 against C/c01).
+            if (tfContext && !bareBoundAbstains742(targetSyn) &&  // § qualNameBoundAbstains742v
+                ta2.getParentScope() &&
+                ta2.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                lawOn(742, "R11U742_TOPNETPKGFOLD_OFF")) {
+                tfContext = false;
+                lawTrace(742, "§ topDefNetPkgTdCloneFolds742",
+                         std::string(t2.name) + " " + std::string(pn.sym->name));
+            }
             ts = makeTypespec(*pn.sym, targetSyn);
+            tfContext = svTf742;
             bypassTypedefShare = false;
             ts->VpiName(t2.name);
             auto tit = typedefTs.find(&t2);
@@ -56463,7 +56534,24 @@ UHDM::logic_typespec* UhdmExporter::portVectorTypedefClone(const Symbol& interna
         if (asyn->kind == syntax::SyntaxKind::TypedefDeclaration)
             targetSyn = asyn->as<syntax::TypedefDeclarationSyntax>().type;
     bypassTypedefShare = true;
+    // § importedPkgVecDefCloneFolds742 (r11u742, R11U742_DEFCLONEFOLD_OFF) —
+    // the DEFINITION listing's clone of a wildcard-imported package vector
+    // typedef is the package typedef compiled again (Surelog compileTypespec
+    // on the typedef's declaration, CompileType.cpp, Reduce::Yes), so its
+    // range bounds fold in a module that is instantiated exactly as in a top
+    // module: golden INT:3 at `W`'s span for `logic [W-1:0]`, where ours kept
+    // the operation under the non-top definition's defPortDim (which keeps an
+    // overridable MODULE parameter's bound; a package typedef reads none).
+    // Grid tools/probe/r11u742repro (CLAUSES).
+    const bool svDpd742 = defPortDim;
+    if (importedPkgVec9 && !withInstance && defPortDim &&
+        !bareBoundAbstains742(targetSyn) &&  // § qualNameBoundAbstains742v
+        lawOn(742, "R11U742_DEFCLONEFOLD_OFF")) {
+        defPortDim = false;
+        lawTrace(742, "§ importedPkgVecDefCloneFolds742", std::string(tv.name));
+    }
     auto* cl = makeTypespec(internal, targetSyn);
+    defPortDim = svDpd742;
     bypassTypedefShare = false;
     if (!cl || cl->UhdmType() != UHDM::uhdmlogic_typespec)
         return nullptr;
@@ -91310,6 +91398,10 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                         : ifSyn->elseClause != nullptr;
                 bool savedGF0 = genCondImportFold9;
                 genCondImportFold9 = true;
+                // § defGenHdrBitsTypeFolds742 — a bare module-level if-generate.
+                const bool svGH742 = genHdrBits742();
+                genHdrBits742() = memRegion == nullptr &&
+                                  m->UhdmType() != UHDM::uhdminterface_inst;
                 UHDM::any* c0gc = nullptr;
                 {
                     // § typeOpEqualityFolds564 — an if-generate's condition
@@ -91322,6 +91414,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     else
                         c0gc = emitSyntaxExpr(*ifSyn->condition, g0);
                 }
+                genHdrBits742() = svGH742;
                 genCondImportFold9 = savedGF0;
                 noUnitParamActual = savedGC0;
                 if (auto* c = c0gc) {
@@ -91489,8 +91582,14 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     const bool savedCCO509v = caseCallOuter509v();
                     if (lawOn(509, "R11U509_CASECALLSPAN_OFF"))
                         boundCallNameSpan = true, caseCallOuter509v() = true;
+                    // § defGenHdrBitsTypeFolds742 — a bare module-level
+                    // case-generate.
+                    const bool svGH742c = genHdrBits742();
+                    genHdrBits742() = !caseInRegion &&
+                                      m->UhdmType() != UHDM::uhdminterface_inst;
                     if (auto* c = emitSyntaxExpr(*caseSyn->condition, gc))
                         gc->VpiCondition((UHDM::expr*)c);
+                    genHdrBits742() = svGH742c;
                     boundCallNameSpan = savedBCN509;
                     caseCallOuter509v() = savedCCO509v;
                 }
@@ -91604,7 +91703,13 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 ivrt->Actual_typespec(ivts);
                 iv->Typespec(ivrt);
                 syntaxRefPrefix = prefix;
+                // § defGenHdrBitsTypeFolds742 — a bare module-level
+                // loop-generate's init and condition (a loop in a `generate`
+                // region never reaches this gen_for).
+                const bool svGH742f = genHdrBits742();
+                genHdrBits742() = m->UhdmType() != UHDM::uhdminterface_inst;
                 UHDM::any* initRhs9 = emitSyntaxExpr(*loopSyn->initialExpr, asn);
+                genHdrBits742() = svGH742f;
                 asn->Lhs((UHDM::expr*)iv);
                 // Surelog: the init goes in the PLURAL vector, the incr in the
                 // SINGULAR field (dump-identical either way; Compare differs).
@@ -91801,7 +91906,10 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     ((UHDM::expr*)initRhs9)->VpiParent(nullptr); // SL: unparented
                     asn->Rhs((UHDM::expr*)initRhs9);
                 }
-                if (auto* c = emitSyntaxExpr(*loopSyn->stopExpr, gf)) {
+                genHdrBits742() = m->UhdmType() != UHDM::uhdminterface_inst;
+                auto* cnd742 = emitSyntaxExpr(*loopSyn->stopExpr, gf);
+                genHdrBits742() = svGH742f;
+                if (auto* c = cnd742) {
                     bindGenvar(c);
                     foldPkgLoopRefs(c);
                     gf->VpiCondition((UHDM::expr*)c);
@@ -91834,7 +91942,15 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     setLoc(lr9, ae9.left->sourceRange());
                     as9->Lhs((UHDM::expr*)lr9);
                     syntaxRefPrefix = prefix;
-                    if (auto* rx9 = emitSyntaxExpr(*ae9.right, as9)) {
+                    // § genStepBitsFolds742v (v11u742, R11V742_GENSTEP_OFF) —
+                    // the loop's step is part of the header golden folds
+                    // `$bits(<data type>)` in (V/v01 against V/v01c).
+                    const bool svGH742s = genHdrBits742();
+                    if (fixOn(742, "R11V742_GENSTEP_OFF"))
+                        genHdrBits742() = m->UhdmType() != UHDM::uhdminterface_inst;
+                    auto* rx9s = emitSyntaxExpr(*ae9.right, as9);
+                    genHdrBits742() = svGH742s;
+                    if (auto* rx9 = rx9s) {
                         bindGenvar(rx9);
                         foldPkgLoopRefs(rx9);
                         as9->Rhs((UHDM::expr*)rx9);

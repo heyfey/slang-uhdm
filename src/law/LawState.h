@@ -3365,4 +3365,13 @@ inline std::vector<std::pair<UHDM::any*, const UHDM::any*>>& pass739Pairs() {
     return v;
 }
 
+// § defGenHdrBitsTypeFolds742 (r11u742): set while the definition listing
+// emits the header of a BARE module-level generate construct (a gen_for's
+// init and condition, a gen_if's and a gen_case's condition), where golden
+// folds `$bits(<data type>)` (TypeEmit.cpp, emitSyntaxExpr's $bits arm).
+inline bool& genHdrBits742() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

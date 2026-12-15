@@ -36874,6 +36874,140 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         return c;
                     }
                 }
+                // § defGenHdrBitsTypeFolds742 (r11u742,
+                // R11U742_GENHDRBITS_OFF; grid tests/probe/r11u742repro/cases/D)
+                // — in the definition listing, the header of a BARE
+                // module-level generate construct (a gen_for's init and
+                // condition, a gen_if's and a gen_case's condition) holds
+                // `$bits(<data type>)` folded: UINT, size 64, the type's width
+                // (golden D/d01 `$bits(t_t)` UINT:4 over the whole call; a
+                // keyword type `$bits(int)`, `$bits(logic [3:0])` over the
+                // `$bits` name, d11, d06), where ours kept the call.  Golden
+                // keeps the call when the construct stands in a `generate`
+                // region (d24, d25) or inside another generate block (d20,
+                // d23, d27): those never set the flag.  A type whose width
+                // reads a parameter or localparam of the module keeps the
+                // call too (d28 against d12); a package parameter folds (d30).
+                if (genHdrBits742() && !foldQuery && currentScope &&
+                    sysName == "$bits" && inv.arguments &&
+                    inv.arguments->parameters.size() == 1 &&
+                    lawOn(742, "R11U742_GENHDRBITS_OFF")) {
+                    const syntax::SyntaxNode* a742 = inv.arguments->parameters[0];
+                    if (a742->kind == syntax::SyntaxKind::OrderedArgument)
+                        a742 = a742->as<syntax::OrderedArgumentSyntax>().expr;
+                    if (a742->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                        a742 = a742->as<syntax::SimplePropertyExprSyntax>().expr;
+                    if (a742->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                        a742 = a742->as<syntax::SimpleSequenceExprSyntax>().expr;
+                    ASTContext bc742(*currentScope, LookupLocation::max);
+                    auto& bd742 =
+                        Expression::bind(syn.as<syntax::ExpressionSyntax>(), bc742);
+                    bool isType742 =
+                        bd742.kind == ExpressionKind::Call &&
+                        bd742.as<CallExpression>().isSystemCall() &&
+                        bd742.as<CallExpression>().arguments().size() == 1 &&
+                        bd742.as<CallExpression>().arguments()[0]->kind ==
+                            ExpressionKind::DataType;
+                    // A value parameter of the module, read directly or
+                    // through a typedef that is not a package's, and a TYPE
+                    // parameter as the argument (r11u500 TB/tb13, v11u500
+                    // a10, D/d45: `$bits(TP)` keeps the call).
+                    bool modPar742 = false;
+                    std::function<void(const syntax::SyntaxNode&, const Scope&, int)>
+                        scan742 = [&](const syntax::SyntaxNode& sn, const Scope& sc,
+                                      int dep) {
+                            // `p::X` names a package's; `Cfg.AddrWidth` reads
+                            // its left name (Surelog TypeParamPortBits).
+                            if (modPar742 || dep > 8 ||
+                                (sn.kind == syntax::SyntaxKind::ScopedName &&
+                                 sn.as<syntax::ScopedNameSyntax>().separator.kind ==
+                                     parsing::TokenKind::DoubleColon))
+                                return;
+                            if (sn.kind == syntax::SyntaxKind::IdentifierName) {
+                                std::string nm(sn.as<syntax::IdentifierNameSyntax>()
+                                                   .identifier.valueText());
+                                if (dep == 0)
+                                    for (const Scope* cur = &sc; cur;
+                                         cur = cur->asSymbol().getParentScope()) {
+                                        if (auto* own = cur->find(nm);
+                                            own && own->kind == SymbolKind::TypeParameter)
+                                            modPar742 = true;
+                                        if (cur->asSymbol().kind == SymbolKind::InstanceBody)
+                                            break;
+                                    }
+                                if (modPar742)
+                                    return;
+                                if (auto* sym = Lookup::unqualified(sc, nm)) {
+                                    auto* ps = sym->getParentScope();
+                                    bool inPkg = ps && ps->asSymbol().kind == SymbolKind::Package;
+                                    // A type parameter counts only as the
+                                    // argument itself: a module struct over
+                                    // one folds in golden (d48 against d45).
+                                    if ((sym->kind == SymbolKind::Parameter ||
+                                         (sym->kind == SymbolKind::TypeParameter &&
+                                          dep == 0)) &&
+                                        !inPkg)
+                                        modPar742 = true;
+                                    else if (sym->kind == SymbolKind::TypeAlias && !inPkg && ps)
+                                        if (auto* ts = sym->as<TypeAliasType>()
+                                                           .targetType.getTypeSyntax())
+                                            scan742(*ts, *ps, dep + 1);
+                                }
+                                return;
+                            }
+                            for (size_t i = 0; i < sn.getChildCount(); i++)
+                                if (auto* cn = sn.childNode(i))
+                                    scan742(*cn, sc, dep);
+                        };
+                    if (isType742)
+                        scan742(*a742, *currentScope, 0);
+                    // § bitsNamedTdKeeps742v (v11u742, R11V742_NAMEDTD_OFF;
+                    // grid tools/probe/v11u742repro/cases/N, V) — golden keeps
+                    // the call when the argument is a typedef whose declared
+                    // type is itself a NAMED type (another typedef or a type
+                    // parameter, with or without dimensions): `typedef t_t
+                    // u_t` (N/n02 against n01), `typedef t_t [1:0] pa_t`
+                    // against `typedef logic [1:0] [3:0] pk_t` (N/n41 against
+                    // n42), `typedef TP r_t` against a struct over TP (V/v17
+                    // against v16); an enum or a struct over a named type
+                    // folds (n36, n35).
+                    bool namedTd742v = false;
+                    if (isType742 && fixOn(742, "R11V742_NAMEDTD_OFF")) {
+                        const Type* at742 =
+                            bd742.as<CallExpression>().arguments()[0]->type;
+                        if (at742 && at742->isAlias())
+                            if (auto* ts742 =
+                                    at742->as<TypeAliasType>().targetType.getTypeSyntax())
+                                namedTd742v = ts742->kind == syntax::SyntaxKind::NamedType;
+                        if (namedTd742v)
+                            lawTrace(742, "§ bitsNamedTdKeeps742v",
+                                     std::string(rawText(syn.sourceRange())));
+                    }
+                    if (isType742 && !modPar742 && !namedTd742v)
+                        if (auto cv742 = tryEval557(bc742, bd742);
+                            cv742 && cv742.isInteger() && !cv742.integer().hasUnknown()) {
+                            const bool named742 =
+                                a742->kind == syntax::SyntaxKind::IdentifierName ||
+                                a742->kind == syntax::SyntaxKind::ScopedName;
+                            auto* c742 = s.MakeConstant();
+                            std::string d742 =
+                                cv742.integer().toString(LiteralBase::Decimal, false);
+                            c742->VpiDecompile(d742);
+                            c742->VpiSize(64);
+                            c742->VpiValue("UINT:" + d742);
+                            c742->VpiConstType(vpiUIntConst);
+                            // The WHOLE condition of a case-generate is
+                            // unparented in golden (d18; d39 `$bits(a)` too),
+                            // an operand keeps its operation (d40).
+                            if (!parent || parent->UhdmType() != UHDM::uhdmgen_case)
+                                c742->VpiParent(parent);
+                            setLoc(c742, named742 ? syn.sourceRange()
+                                                  : inv.left->sourceRange());
+                            lawTrace(742, "§ defGenHdrBitsTypeFolds742",
+                                     std::string(rawText(syn.sourceRange())) + " " + d742);
+                            return c742;
+                        }
+                }
                 if (selBitsArg9 && (lawOn(200, 202, "R11U200_GENBITS_OFF") && !landingOff(202)) &&
                     genBody200(&syn)) {
                     selBitsArg9 = nullptr;
