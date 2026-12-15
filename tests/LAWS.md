@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4929. Cases in the gate: 57409, tied to one law 56148, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4218;
+Laws with a commit on this branch: 4232;
 laws with cases in the gate: 3714.
 
 ## 1. Laws
@@ -637,7 +637,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r10earl42repro/a1_earl42.sv r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `argLedPasteRun747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_ARGPASTETEXT_OFF R11U747_ARGPASTE_OFF
 - source: src/UhdmExporter.cpp(7)
@@ -1112,7 +1112,7 @@ laws with cases in the gate: 3714.
 - also mentioned by: r10sd4repro r10uvm189repro
 
 ### `assocNameKeyOneUnparented747v`
-- commits: none on this branch
+- commits: e63e71809
 - pass: - (verified by v11u747repro)
 - switches: R11V747_ASSOCONEPARENT_OFF R11V747_DVPARENT_OFF R11V747_SCOPEDORDER_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -7631,7 +7631,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r11u251repro/cases/AI/a02_plain_cls/dut.sv r11u251repro/cases/AI/a06_kw_elem_str/dut.sv r11u251repro/cases/AI/a08_byte_idx/dut.sv r11u251repro/cases/AI/a09_td_idx_ctl/dut.sv v11u251repro/cases/AI/v_bitvec/dut.sv v11u251repro/cases/AI/v_pkgtd_string/dut.sv v11u251repro/cases/AI/v_unitcls_nonparam/dut.sv
 
 ### `clsTdAssocNameKeyIsSize747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_CLSASSOCNAMEKEY_OFF R11U747_OFF R11U747_SCOPEDLOCALCLSVAR_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -7728,21 +7728,21 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r11u237repro/cases/CU/u10/dut.sv r11u237repro/cases/VM/k11/s.vh v11u237repro/cases/CU/c06/dut.sv
 
 ### `clsTdUnpackedElemAssocVar747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - source: src/TaskFuncEmit.cpp(2)
 - cases in the gate (tests/probe/): r11u747repro/cases/C/c09_queue_assoc r11u747repro/cases/C/c10_queue_assoc_str r11u747repro/cases/C/c11_dyn_assoc r11u747repro/cases/C/c13_fixed_assoc r11u747repro/cases/C/c18_queue_assoc_star r11u747repro/cases/C/c22_block_local r11u747repro/cases/C/c23_task_local r11u747repro/cases/C/c24_uvm_shape
 - cases in the evidence (tools/probe/): r11u747repro/cases/C/c05_chain_queue/dut.sv? r11u747repro/cases/C/c12_intq_assoc/dut.sv? r11u747repro/cases/C/c14_early_owner_assoc/dut.sv? r11u747repro/cases/C/c15_handle_assoc/dut.sv? r11u747repro/cases/C/c19_qfirst_z_assoc/dut.sv? r11u747repro/cases/C/c20_intq_none/dut.sv? r11u747repro/cases/C/c21_assoc_2dim/dut.sv? r11u747repro/cases/C/c27_member_none/dut.sv? r11u747repro/cases/D/d01_pure_param/dut.sv? r11u747repro/cases/D/d02_virt_param/dut.sv? r11u747repro/cases/D/d03_pure_lit/dut.sv? r11u747repro/cases/D/d04_pure_param_int/dut.sv? r11u747repro/cases/D/d05_pure_task_param/dut.sv? r11u747repro/cases/D/h08_real_param/dut.sv? r11u747repro/cases/D/h20_cast/dut.sv? r11u747repro/cases/D/h24_imported/dut.sv? r11u747repro/cases/K/v03_pkg_typedef_cls_key/dut.sv? r11u747repro/cases/O/n02_inbody_intq/dut.sv? r11u747repro/cases/O/n07_oob_declarator_dims/dut.sv? r11u747repro/cases/O/n10_inbody_assoc_cls/dut.sv? r11u747repro/cases/O/n12_oob_formal/dut.sv? r11u747repro/cases/O/o03_task/dut.sv? r11u747repro/cases/O/o06_static/dut.sv? r11u747repro/cases/O/s08_own_inbody_q/dut.sv? r11u747repro/cases/O/s12_module_fn/dut.sv? r11u747repro/cases/P/p10_spaced_actual_in_run/dut.sv? r11u747repro/cases/P/p21_run_line_comment/dut.sv? r11u747repro/cases/P/p22_run_macro_use/dut.sv? r11u747repro/cases/P/p23_run_stringify/dut.sv? r11u747repro/cases/R/k03_oob_own_q/dut.sv? r11u747repro/cases/R/k06_oob_own_q_noloc/dut.sv? r11u747repro/cases/R/k10_oob_inh_scalar_retname/dut.sv? r11u747repro/cases/R/k12_oob_own_fixed/dut.sv? r11u747repro/cases/R/k14_pure_own_kw/dut.sv? v11u747repro/cases/A/a06_empty_actual/dut.sv? v11u747repro/cases/A/a19_stringify_elsewhere/dut.sv? v11u747repro/cases/A/a22_stringify_first/dut.sv? v11u747repro/cases/A/a23_genfor_written/dut.sv? v11u747repro/cases/D/d09_partsel/dut.sv? v11u747repro/cases/D/d13_unit_param/dut.sv? v11u747repro/cases/D/d14_importer_called/dut.sv? v11u747repro/cases/K/k01_enum_key/dut.sv? v11u747repro/cases/K/k05_string_td_key/dut.sv? v11u747repro/cases/K/k06_param_class_key/dut.sv? v11u747repro/cases/K/k07_two_dims_assoc_fixed/dut.sv? v11u747repro/cases/K/k08_queue_then_key/dut.sv? v11u747repro/cases/K/k09_module_class/dut.sv? v11u747repro/cases/K/k13_key_is_param_value/dut.sv? v11u747repro/cases/K/k14_bitvec_key/dut.sv? v11u747repro/cases/K/k18_inbody_return/dut.sv? v11u747repro/cases/K/k19_oob_return/dut.sv? v11u747repro/cases/K/k20_inbody_local/dut.sv? v11u747repro/cases/K/k25_pkg_td_elem/dut.sv? v11u747repro/cases/L/l01_oob_ctor/dut.sv? v11u747repro/cases/L/l04_oob_chain_td/dut.sv? v11u747repro/cases/L/l05_oob_param_class/dut.sv? v11u747repro/cases/L/l07_inbody_derived_scoped/dut.sv? v11u747repro/cases/L/l08_inbody_unrelated_scoped/dut.sv? v11u747repro/cases/L/l09_module_class_scoped/dut.sv? v11u747repro/cases/L/l15_oob_return_td/dut.sv? v11u747repro/cases/L/l17_unit_class_oob/dut.sv? v11u747repro/cases/L/l18_module_class_oob/dut.sv? v11u747repro/cases/L/l19_inbody_unrelated_static/dut.sv? v11u747repro/cases/L/l27_user_sorts_after/dut.sv? v11u747repro/cases/L/l28_user_after_declared_first/dut.sv? v11u747repro/cases/M/m01_pure_owntd_formal_pkgdefault/dut.sv? v11u747repro/cases/M/m02_body_owntd_formal_pkgdefault/dut.sv? v11u747repro/landing/z01/dut.sv? v11u747repro/landing/z02/dut.sv? v11u747repro/landing/z03/dut.sv? v11u747repro/landing/z04/dut.sv? v11u747repro/landing/z05/dut.sv? v11u747repro/landing/z06/dut.sv? v11u747repro/landing/z07/dut.sv?
 
 ### `clsTdUnpackedNoClaim747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - source: src/TypeEmit.cpp(4)
 - cases in the gate (tests/probe/): r11u747repro/cases/C/c01_handle_none r11u747repro/cases/C/c02_queue_none r11u747repro/cases/C/c03_qfirst_z r11u747repro/cases/C/c04_queue_fixed r11u747repro/cases/C/c06_spec_queue r11u747repro/cases/C/c07_hfirst_z r11u747repro/cases/C/c08_fixed2_fixed
 - cases in the evidence (tools/probe/): r11u747repro/cases/C/c05_chain_queue/dut.sv? r11u747repro/cases/C/c12_intq_assoc/dut.sv? r11u747repro/cases/C/c14_early_owner_assoc/dut.sv? r11u747repro/cases/C/c15_handle_assoc/dut.sv? r11u747repro/cases/C/c19_qfirst_z_assoc/dut.sv? r11u747repro/cases/C/c20_intq_none/dut.sv? r11u747repro/cases/C/c21_assoc_2dim/dut.sv? r11u747repro/cases/C/c27_member_none/dut.sv? r11u747repro/cases/D/d01_pure_param/dut.sv? r11u747repro/cases/D/d02_virt_param/dut.sv? r11u747repro/cases/D/d03_pure_lit/dut.sv? r11u747repro/cases/D/d04_pure_param_int/dut.sv? r11u747repro/cases/D/d05_pure_task_param/dut.sv? r11u747repro/cases/D/h08_real_param/dut.sv? r11u747repro/cases/D/h20_cast/dut.sv? r11u747repro/cases/D/h24_imported/dut.sv? r11u747repro/cases/K/v03_pkg_typedef_cls_key/dut.sv? r11u747repro/cases/O/n02_inbody_intq/dut.sv? r11u747repro/cases/O/n07_oob_declarator_dims/dut.sv? r11u747repro/cases/O/n10_inbody_assoc_cls/dut.sv? r11u747repro/cases/O/n12_oob_formal/dut.sv? r11u747repro/cases/O/o03_task/dut.sv? r11u747repro/cases/O/o06_static/dut.sv? r11u747repro/cases/O/s08_own_inbody_q/dut.sv? r11u747repro/cases/O/s12_module_fn/dut.sv? r11u747repro/cases/P/p10_spaced_actual_in_run/dut.sv? r11u747repro/cases/P/p21_run_line_comment/dut.sv? r11u747repro/cases/P/p22_run_macro_use/dut.sv? r11u747repro/cases/P/p23_run_stringify/dut.sv? r11u747repro/cases/R/k03_oob_own_q/dut.sv? r11u747repro/cases/R/k06_oob_own_q_noloc/dut.sv? r11u747repro/cases/R/k10_oob_inh_scalar_retname/dut.sv? r11u747repro/cases/R/k12_oob_own_fixed/dut.sv? r11u747repro/cases/R/k14_pure_own_kw/dut.sv? v11u747repro/cases/A/a06_empty_actual/dut.sv? v11u747repro/cases/A/a19_stringify_elsewhere/dut.sv? v11u747repro/cases/A/a22_stringify_first/dut.sv? v11u747repro/cases/A/a23_genfor_written/dut.sv? v11u747repro/cases/D/d09_partsel/dut.sv? v11u747repro/cases/D/d13_unit_param/dut.sv? v11u747repro/cases/D/d14_importer_called/dut.sv? v11u747repro/cases/K/k01_enum_key/dut.sv? v11u747repro/cases/K/k05_string_td_key/dut.sv? v11u747repro/cases/K/k06_param_class_key/dut.sv? v11u747repro/cases/K/k07_two_dims_assoc_fixed/dut.sv? v11u747repro/cases/K/k08_queue_then_key/dut.sv? v11u747repro/cases/K/k09_module_class/dut.sv? v11u747repro/cases/K/k13_key_is_param_value/dut.sv? v11u747repro/cases/K/k14_bitvec_key/dut.sv? v11u747repro/cases/K/k18_inbody_return/dut.sv? v11u747repro/cases/K/k19_oob_return/dut.sv? v11u747repro/cases/K/k20_inbody_local/dut.sv? v11u747repro/cases/K/k25_pkg_td_elem/dut.sv? v11u747repro/cases/L/l01_oob_ctor/dut.sv? v11u747repro/cases/L/l04_oob_chain_td/dut.sv? v11u747repro/cases/L/l05_oob_param_class/dut.sv? v11u747repro/cases/L/l07_inbody_derived_scoped/dut.sv? v11u747repro/cases/L/l08_inbody_unrelated_scoped/dut.sv? v11u747repro/cases/L/l09_module_class_scoped/dut.sv? v11u747repro/cases/L/l15_oob_return_td/dut.sv? v11u747repro/cases/L/l17_unit_class_oob/dut.sv? v11u747repro/cases/L/l18_module_class_oob/dut.sv? v11u747repro/cases/L/l19_inbody_unrelated_static/dut.sv? v11u747repro/cases/L/l27_user_sorts_after/dut.sv? v11u747repro/cases/L/l28_user_after_declared_first/dut.sv? v11u747repro/cases/M/m01_pure_owntd_formal_pkgdefault/dut.sv? v11u747repro/cases/M/m02_body_owntd_formal_pkgdefault/dut.sv? v11u747repro/landing/z01/dut.sv? v11u747repro/landing/z02/dut.sv? v11u747repro/landing/z03/dut.sv? v11u747repro/landing/z04/dut.sv? v11u747repro/landing/z05/dut.sv? v11u747repro/landing/z06/dut.sv? v11u747repro/landing/z07/dut.sv?
 
 ### `clsTdUnpackedNoDimLocalFlat747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_CLSASSOCNAMEKEY_OFF R11U747_SCOPEDLOCALCLSVAR_OFF
 - source: src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -12918,7 +12918,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r10v185repro/arms185v/v185_l_quals.sv?
 
 ### `externProtoBareTdRet747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_OOBLOCALREFVAR_OFF R11U747_PROTOBARETDRET_OFF R11U747_RETCOPYUNSUP_OFF
 - source: src/TaskFuncEmit.cpp(5)
@@ -25688,7 +25688,7 @@ laws with cases in the gate: 3714.
 - also mentioned by: r11u460repro
 
 ### `oobLocalClassArrTdIsRefVar747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_OOBLOCALREFVAR_OFF R11U747_PROTOBARETDRET_OFF R11U747_SCOPEDLOCALCLSVAR_OFF
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
@@ -25731,7 +25731,7 @@ laws with cases in the gate: 3714.
 - also mentioned by: r10uvm109repro r10uvm110repro r10uvm127repro r10uvm130repro r10uvm135repro r10uvm145repro r10uvm179repro r10uvm203repro r10v117repro r10v121repro r10v123repro r10v130repro r10v145repro r11u409repro
 
 ### `oobRetPlaceholderHomePkg747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_RETCOPYUNSUP_OFF R11U747_RETPLACEHOLDERINST_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -28543,7 +28543,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r11u730repro/cases/C/l6/dut.sv? r11u730repro/cases/C/l7/dut.sv? r11u730repro/cases/C/l8/dut.sv? r11u730repro/cases/D/da1/dut.sv r11u730repro/cases/D/da10/dut.sv r11u730repro/cases/D/da11/dut.sv r11u730repro/cases/D/da2/dut.sv r11u730repro/cases/D/da3/dut.sv r11u730repro/cases/D/da4/dut.sv? r11u730repro/cases/D/da5/dut.sv r11u730repro/cases/D/da6/dut.sv? r11u730repro/cases/D/da7/dut.sv? r11u730repro/cases/D/da8/dut.sv r11u730repro/cases/D/da9/dut.sv? r11u730repro/cases/K/k2/dut.sv? r11u730repro/cases/K/k3/dut.sv? r11u730repro/cases/K/k4/dut.sv? r11u730repro/cases/K/k5/dut.sv? r11u730repro/cases/K/k6/dut.sv? r11u730repro/cases/M/mb6/dut.sv? r11u730repro/cases/P/b5/dut.sv? r11u730repro/cases/P/e2/dut.sv? r11u730repro/cases/P/pa6/dut.sv? r11u730repro/cases/P/pa7/dut.sv? r11u730repro/cases/P/pb5/dut.sv? r11u730repro/cases/P/pb8/dut.sv? r11u730repro/cases/P/pb9/dut.sv? r11u730repro/cases/S/t7/dut.sv? r11u730repro/cases/S/t8/dut.sv? r11u730repro/cases/S/t9/dut.sv? v11u730repro/cases/A/a05/dut.sv? v11u730repro/cases/A/a07/dut.sv? v11u730repro/cases/A/a10/dut.sv? v11u730repro/cases/A/a12/dut.sv? v11u730repro/cases/A/a14/dut.sv? v11u730repro/cases/A/a15/dut.sv? v11u730repro/cases/A3/a19/dut.sv? v11u730repro/cases/A3/a20/dut.sv? v11u730repro/cases/B/b4/dut.sv? v11u730repro/cases/B/b4u/dut.sv? v11u730repro/cases/Q/q1/dut.sv? v11u730repro/cases/Q/q2v/dut.sv? v11u730repro/cases/Q/q3/dut.sv? v11u730repro/cases/Q/q4/dut.sv? v11u730repro/cases/R/pc2/dut.sv? v11u730repro/cases/R/pd1/dut.sv? v11u730repro/cases/R/pd2/dut.sv? v11u730repro/cases/R/pd3/dut.sv? v11u730repro/cases/R/pd4/dut.sv? v11u730repro/cases/R/pi1/dut.sv? v11u730repro/cases/R/pi2/dut.sv? v11u730repro/cases/R/pp1/dut.sv? v11u730repro/cases/R/pp3/dut.sv? v11u730repro/cases/R/pp4/dut.sv? v11u730repro/cases/R/pp5/dut.sv? v11u730repro/cases/R/pp6/dut.sv? v11u730repro/cases/R/pp7/dut.sv? v11u730repro/cases/R/ps1/dut.sv? v11u730repro/cases/X/m02/dut.sv? v11u730repro/cases/X/m03/dut.sv? v11u730repro/cases/X/m04/dut.sv? v11u730repro/landing/m01_pattern_forms_and_dims/dut.sv? v11u730repro/landing/m02_readers_and_instances/dut.sv? v11u730repro/landing/m03_struct_copies_per_reader/dut.sv? v11u730repro/landing/m04_positional_and_default_operands/dut.sv?
 
 ### `pkgDefaultRefParentIsIoDecl747v`
-- commits: none on this branch
+- commits: e63e71809
 - pass: - (verified by v11u747repro)
 - switches: R11V747_ASSOCONEPARENT_OFF R11V747_DVPARENT_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -29425,7 +29425,7 @@ laws with cases in the gate: 3714.
 - also mentioned by: r11u6repro
 
 ### `pkgParamDefaultIsRef747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_PKGPARAMDV_OFF
 - source: src/ExprEmit.cpp(1) src/TaskFuncEmit.cpp(8)
@@ -33298,7 +33298,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r11u644repro/cases/RV/rv07_td_of_td/dut.sv r11u644repro/cases/RV/rv09_iface/dut.sv r11u644repro/cases/RV/rv10_pkg_fn/dut.sv r11u644repro/cases/RV/rv20_pkg_fn_named_import/dut.sv r11u644repro/cases/SM/sm01_alias/dut.sv r11u644repro/cases/SM/sm02_alias_dim/dut.sv v11u644repro/cases/VA/va02_export_chain/dut.sv? v11u644repro/cases/VA/va06_packed_dim/dut.sv? v11u644repro/cases/VA/va12_fwd_typedef/dut.sv? v11u644repro/cases/VA/va14_recursive/dut.sv? v11u644repro/cases/VA/va16_bitsel_ref/dut.sv? v11u644repro/cases/VA/va19_genblk_import_inside/dut.sv? v11u644repro/cases/VA/va24_module_td_alias/dut.sv? v11u644repro/cases/VA/va30_pkg_unit_import/dut.sv? v11u644repro/cases/VA/va31_pkg_export_chain/dut.sv? v11u644repro/cases/VA/va33_param_range_qualified/dut.sv? v11u644repro/cases/VA/va36_param_range_unit_td/dut.sv? v11u644repro/cases/VA/va37_param_range_samepkg/dut.sv? v11u644repro/cases/VA/va38_pkg_named_import_unit/dut.sv? v11u644repro/cases/VA/va39_program/dut.sv? v11u644repro/cases/VA/va45_named_import_chain/dut.sv? v11u644repro/cases/VA/va46_unit_import_chain/dut.sv? v11u644repro/cases/VA/va48_named_import_direct/dut.sv? v11u644repro/cases/VA/vb01_two_importers/dut.sv? v11u644repro/cases/VA/vb02_wild_importer_unused/dut.sv? v11u644repro/cases/VA/vb03_wild_importer_used/dut.sv? v11u644repro/landing/b00_plain_control/dut.sv? v11u644repro/landing/b01_return_name_in_case_no_default/dut.sv? v11u644repro/landing/b02_return_name_in_if_else/dut.sv? v11u644repro/landing/b03_return_name_in_for_loop/dut.sv? v11u644repro/landing/b04_nested_case_in_if/dut.sv? v11u644repro/landing/b05_argument_of_the_same_typedef/dut.sv? v11u644repro/landing/b06_two_functions_same_typedef/dut.sv? v11u644repro/landing/b07_two_functions_two_typedefs/dut.sv? v11u644repro/landing/b08_scalar_logic_typedef/dut.sv? v11u644repro/landing/b09_two_packed_dimensions/dut.sv? v11u644repro/landing/b10_signed_typedef/dut.sv? v11u644repro/landing/b11_non_ansi_function/dut.sv? v11u644repro/landing/b12_function_calls_function/dut.sv? v11u644repro/landing/b13_child_instantiated_twice/dut.sv? v11u644repro/landing/b14_return_name_and_return_statement/dut.sv? v11u644repro/landing/b15_return_name_compound_assign/dut.sv? v11u644repro/landing/b16_return_name_part_select_write/dut.sv? v11u644repro/landing/b17_variable_of_typedef_beside_function/dut.sv? v11u644repro/landing/b18_port_of_typedef_beside_function/dut.sv? v11u644repro/landing/b19_one_qualified_one_bare/dut.sv? v11u644repro/landing/b20_function_in_always_ff_caller/dut.sv? v11u644repro/landing/b21_function_with_local_begin_block/dut.sv? v11u644repro/landing/b22_typedef_used_as_param_type/dut.sv? v11u644repro/landing/b23_named_import_in_header/dut.sv? v11u644repro/landing/b24_function_in_genif_else_branch/dut.sv? v11u644repro/landing/b25_variable_after_function/dut.sv? v11u644repro/landing/b26_two_variables_before_function/dut.sv? v11u644repro/landing/b27_qualified_variable_beside_function/dut.sv? v11u644repro/landing/b28_wire_of_typedef_beside_function/dut.sv? v11u644repro/landing/b29_variable_in_generate_block/dut.sv? v11u644repro/landing/b30_variable_in_child_module/dut.sv? v11u644repro/landing/b31_localparam_of_typedef_beside_function/dut.sv? v11u644repro/landing/b32_variable_of_typedef_no_function/dut.sv? v11u644repro/landing/b33_variable_array_of_typedef_beside_function/dut.sv? v11u644repro/landing/b34_variable_in_always_comb_target/dut.sv?
 
 ### `retNameCopyKeepsPlaceholder747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_PROTOBARETDRET_OFF R11U747_RETCOPYUNSUP_OFF R11U747_RETPLACEHOLDERINST_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -33732,7 +33732,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): none
 
 ### `scopedClassArrTdLocalIsClassVar747`
-- commits: none on this branch
+- commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_CLSASSOCNAMEKEY_OFF R11U747_OOBLOCALREFVAR_OFF R11U747_SCOPEDLOCALCLSVAR_OFF
 - source: src/StmtEmit.cpp(2) src/TaskFuncEmit.cpp(2)
@@ -33774,7 +33774,7 @@ laws with cases in the gate: 3714.
 - cases in the evidence (tools/probe/): r11u648repro/cases/EB/m_en/dut.sv? r11u648repro/cases/EB/m_lg/dut.sv? r11u648repro/cases/EB/m_st/dut.sv? r11u648repro/cases/EB/m_td_id/dut.sv? r11u648repro/cases/EB/port_lg/dut.sv? r11u648repro/cases/EB/port_st/dut.sv? r11u648repro/cases/EB/port_td/dut.sv? r11u648repro/cases/EB/port_tdi/dut.sv? r11u648repro/cases/EB/port_tds/dut.sv? r11u648repro/cases/EB/port_tp/dut.sv? r11u648repro/cases/EB/var_en/dut.sv? r11u648repro/cases/EB/var_lg/dut.sv? r11u648repro/cases/EB/var_st/dut.sv? r11u648repro/cases/EB/var_tp/dut.sv? r11u648repro/cases/EC/port_e_em/dut.sv? r11u648repro/cases/EC/port_t_em/dut.sv? r11u648repro/cases/EC/port_t_ep/dut.sv? r11u648repro/cases/EC/port_t_pm/dut.sv? r11u648repro/cases/EC/port_t_pp/dut.sv? r11u648repro/cases/EC/var_e_em/dut.sv? r11u648repro/cases/EC/var_t_ep/dut.sv? r11u648repro/cases/ER/port_td/dut.sv? r11u648repro/cases/ER/var_lg/dut.sv? r11u648repro/cases/ER/var_td_ref/dut.sv? r11u648repro/cases/OV/e/dut.sv? r11u648repro/cases/OV/em/dut.sv? r11u648repro/cases/OV/ep/dut.sv r11u648repro/cases/OV/lp/dut.sv? r11u648repro/cases/OV/pm/dut.sv? r11u648repro/cases/OV/pp/dut.sv? r11u648repro/cases/PA/d_concat/dut.sv? r11u648repro/cases/PA/d_lit/dut.sv? r11u648repro/cases/PA/d_ref/dut.sv? r11u648repro/cases/PA/d_tern/dut.sv? r11u648repro/cases/PA/o_concat/dut.sv? r11u648repro/cases/PA/o_lit/dut.sv? r11u648repro/cases/PA/o_ref/dut.sv? r11u648repro/cases/PA/o_tern/dut.sv? r11u648repro/cases/PV/in_s_i/dut.sv? r11u648repro/cases/PV/in_s_s/dut.sv? r11u648repro/cases/PV/in_t_i/dut.sv? r11u648repro/cases/PV/in_t_s/dut.sv? r11u648repro/cases/PV/ou_s_i/dut.sv? r11u648repro/cases/PV/ou_t_i/dut.sv? r11u648repro/cases/PV/ou_t_s/dut.sv? v11u648repro/cases/D/b1/dut.sv? v11u648repro/cases/D/mix12/dut.sv? v11u648repro/cases/D/s2/dut.sv? v11u648repro/cases/E/func/dut.sv? v11u648repro/cases/E/v_qk3/dut.sv? v11u648repro/cases/F/t_bits_gen/dut.sv? v11u648repro/cases/F/t_bits_port/dut.sv? v11u648repro/cases/F/t_encop_mem/dut.sv? v11u648repro/cases/G/mem_i/dut.sv? v11u648repro/cases/I/fn_s/dut.sv? v11u648repro/cases/I/ifc_s/dut.sv? v11u648repro/cases/M/mod/dut.sv? v11u648repro/cases/M/s_id/dut.sv? v11u648repro/cases/M/s_par/dut.sv? v11u648repro/cases/P/bare/dut.sv v11u648repro/cases/W/dim2/dut.sv? v11u648repro/cases/W/pl_func/dut.sv? v11u648repro/cases/W/pl_iface/dut.sv? v11u648repro/cases/W/pl_wire/dut.sv? v11u648repro/cases/W/td_bit/dut.sv? v11u648repro/cases/W/v_bits/dut.sv? v11u648repro/cases/W/v_cond/dut.sv? v11u648repro/cases/W/v_id/dut.sv? v11u648repro/cases/W/v_neg/dut.sv? v11u648repro/cases/W/v_par/dut.sv? v11u648repro/landing/L_l1_literal_bounds_3_0/dut.sv? v11u648repro/landing/L_l2_literal_bounds_ascending/dut.sv? v11u648repro/landing/L_l3_literal_bounds_two_variables/dut.sv? v11u648repro/landing/L_l4_enum_literal_bounds/dut.sv? v11u648repro/landing/L_l5_struct_literal_bounds/dut.sv? v11u648repro/landing/L_l6_literal_bounds_no_parameter_module/dut.sv? v11u648repro/landing/L_l7_enum_port_literal_bounds/dut.sv? v11u648repro/landing/L_l8_member_literal_bounds/dut.sv? v11u648repro/landing/X_b1_plain_bound/dut.sv? v11u648repro/landing/X_b2_parenthesized_bound/dut.sv? v11u648repro/landing/X_c1_variable/dut.sv? v11u648repro/landing/X_c2_wire/dut.sv? v11u648repro/landing/X_e1_port_with_direction/dut.sv? v11u648repro/landing/X_e2_port_without_direction/dut.sv? v11u648repro/landing/X_w1_one_dimension/dut.sv? v11u648repro/landing/X_w2_two_dimensions/dut.sv? v11u648repro/landing/Y_n1_member_bound_by_clog2/dut.sv? v11u648repro/landing/Y_n2_member_bound_literal/dut.sv? v11u648repro/landing/Y_r1_instantiated_twice/dut.sv? v11u648repro/landing/Y_r2_instantiated_once/dut.sv? v11u648repro/landing/k01_packed_and_unpacked_dimension/dut.sv? v11u648repro/landing/k02_literal_bound_with_initializer/dut.sv? v11u648repro/landing/k03_imported_typedef_literal_bound/dut.sv? v11u648repro/landing/k04_typedef_of_typedef/dut.sv? v11u648repro/landing/k05_unit_typedef_literal_bound/dut.sv? v11u648repro/landing/k06_local_of_always_block/dut.sv? v11u648repro/landing/k07_local_of_task/dut.sv? v11u648repro/landing/k08_member_in_the_typedefs_package/dut.sv? v11u648repro/landing/k09_net_literal_bound/dut.sv? v11u648repro/landing/k10_two_declarations_same_literal_bound/dut.sv? v11u648repro/landing/k11_two_modules_same_line_shape/dut.sv? v11u648repro/landing/k12_macro_bound/dut.sv? v11u648repro/landing/k13_enum_literal_bound_in_generate_loop/dut.sv? v11u648repro/landing/k14_interface_variable/dut.sv? v11u648repro/landing/k15_function_return_type/dut.sv? v11u648repro/landing/k16_parameter_typed_with_literal_bound/dut.sv? v11u648repro/landing/m01_member_one_line/dut.sv? v11u648repro/landing/m02_two_members_two_bounds/dut.sv? v11u648repro/landing/m03_struct_in_the_typedefs_package/dut.sv? v11u648repro/landing/m04_module_struct_qualified_member/dut.sv? v11u648repro/landing/m05_union_member/dut.sv? v11u648repro/landing/n01_enum_array_one_line/dut.sv? v11u648repro/landing/n02_enum_array_three_leaf_bound/dut.sv? v11u648repro/landing/n03_enum_array_in_generate_if/dut.sv? v11u648repro/landing/q01_enum_port_one_line/dut.sv? v11u648repro/landing/q02_enum_input_port_of_a_child/dut.sv? v11u648repro/landing/q03_two_enum_ports_two_bounds/dut.sv? v11u648repro/landing/v01_one_line/dut.sv? v11u648repro/landing/v02_two_variables_one_declaration/dut.sv? v11u648repro/landing/v03_typedef_ascending_range/dut.sv? v11u648repro/landing/v04_typedef_signed/dut.sv? v11u648repro/landing/v05_typedef_width_by_package_parameter/dut.sv? v11u648repro/landing/v06_variable_range_ascending/dut.sv? v11u648repro/landing/v07_in_generate_if/dut.sv? v11u648repro/landing/v08_in_generate_loop/dut.sv? v11u648repro/landing/v09_module_twice_with_override/dut.sv? v11u648repro/landing/v10_var_keyword/dut.sv? v11u648repro/landing/v11_declaration_with_initializer/dut.sv? v11u648repro/landing/v12_typedef_of_scalar_logic/dut.sv? v11u648repro/landing/v13_comment_between_type_and_range/dut.sv? v11u648repro/landing/v14_two_declarations_two_bounds/dut.sv? v11u648repro/landing/v15_two_levels_down/dut.sv?
 
 ### `scopedLocalInBodyOrder747v`
-- commits: none on this branch
+- commits: e63e71809
 - pass: - (verified by v11u747repro)
 - switches: R11U747_OFF R11V747_ASSOCONEPARENT_OFF R11V747_OFF R11V747_SCOPEDORDER_OFF
 - source: src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(1)
