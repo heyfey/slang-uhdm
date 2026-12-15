@@ -3351,4 +3351,18 @@ inline std::vector<PkgDefPatReadTs736>& pkgDefPatReadTs736() {
     return v;
 }
 
+// ---- pass 739 ----
+// § lawSCopyPerDecl739 (TypeEmit.cpp bareScalarTypedefVarTs records, in its
+// visiting order; the end of exportDesign reads): the declaration
+// references LAW S bound to its memoized copy.
+inline std::vector<UHDM::ref_typespec*>& lawSDeclRefs739() {
+    static std::vector<UHDM::ref_typespec*> v;
+    return v;
+}
+// Spare state of the pass's later laws (same owner rule).
+inline std::vector<std::pair<UHDM::any*, const UHDM::any*>>& pass739Pairs() {
+    static std::vector<std::pair<UHDM::any*, const UHDM::any*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

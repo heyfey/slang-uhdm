@@ -34,6 +34,9 @@ void clsScopedRangeNames474();  // § clsScopedRangeKept474 (TypeEmit.cpp)
 extern bool g428ClsLocalSpec;
 // § bareTdCopyOwnRangeAfterSpec434 (TypeEmit.cpp) — listings an alias clone reached.
 extern std::set<const UHDM::typespec*> g434SpecAliasListing;
+// § lawSCopyOwnsRange739 (TypeEmit.cpp) — a copy's own range vector.
+UHDM::VectorOfrange* lawSOwnRangeVec739(UHDM::Serializer& s, UHDM::VectorOfrange* rs,
+                                        UHDM::BaseClass* owner);
 extern std::set<const slang::ast::ClassType*> g436InvalidSpecCls;  // § genClsNoDefRangeSyntax436
 void drainNestGateDefRefs436();  // § nestedModGateUpwardNet436 (ModuleEmit.cpp)
 bool noDefPropRangeOk436(const slang::ast::ClassPropertySymbol& cp);  // § genClsNoDefPropRange436
@@ -30371,6 +30374,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // (f17).  Placed before § 146's early returns so it runs on every
     // design.  Switch R11U223_SCALARTDTOK_OFF (recording side, TaskFuncEmit).
     {
+        const bool own739 = lawOn(739, "R11U739_COPYRANGE_OFF");
         auto copy223 = [&](UHDM::typespec* a) -> UHDM::typespec* {
             UHDM::typespec* c = nullptr;
             switch (a->UhdmType()) {
@@ -30410,6 +30414,9 @@ UHDM::design* UhdmExporter::exportDesign() {
                 x->VpiVector(((UHDM::bit_typespec*)a)->VpiVector());
                 x->VpiSigned(((UHDM::bit_typespec*)a)->VpiSigned());
                 x->Ranges(((UHDM::bit_typespec*)a)->Ranges());
+                // § lawSCopyOwnsRange739 — the formal's copy owns its range.
+                if (own739 && x->Ranges())
+                    x->Ranges(lawSOwnRangeVec739(s, x->Ranges(), x));
                 c = x;
                 break;
             }
@@ -30418,6 +30425,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                 x->VpiVector(((UHDM::logic_typespec*)a)->VpiVector());
                 x->VpiSigned(((UHDM::logic_typespec*)a)->VpiSigned());
                 x->Ranges(((UHDM::logic_typespec*)a)->Ranges());
+                if (own739 && x->Ranges())
+                    x->Ranges(lawSOwnRangeVec739(s, x->Ranges(), x));
                 x->Elem_typespec(((UHDM::logic_typespec*)a)->Elem_typespec());
                 c = x;
                 break;
@@ -33649,8 +33658,403 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         return d241;
     };
+    // Pass 739's design-final steps: run at the head of final287, so every
+    // return path of this function reaches them.
+    auto final739 = [&]() {
+    // § lawSCopyPerDecl739 (r11u739, R11U739_PERDECL_OFF; grid
+    // tools/probe/r11u739repro/cases/td, CLAUSES) -- Surelog compiles a
+    // declared type afresh at every declaration, so LAW S's bare copy of a
+    // package vector or atom typedef is one object PER DECLARATION: two
+    // locals of one typedef hold two copies in golden (td/local2,
+    // td/local2f against td/local), each with its own alias reference and
+    // (§ lawSCopyOwnsRange739) its own range.  LAW S memoizes one copy per
+    // listing object and every later law reads that memo, so the split is
+    // made here, last: the first declaration reference that still holds a
+    // bare copy keeps it, every later one takes a copy of it.
+    if (lawOn(739, "R11U739_PERDECL_OFF") && !lawSDeclRefs739().empty()) {
+        std::set<const UHDM::typespec*> memo739;
+        for (auto* m : {&bareScalarTdCopy, &bareScalarTdCopyNoAlias})
+            for (auto& kv : *m)
+                if (kv.second)
+                    memo739.insert(kv.second);
+        // A copy of `x`: its kind, fields, name, span, vpiInstance and its
+        // own range; no parent, no alias.
+        auto dup739 = [&](const UHDM::typespec* x) -> UHDM::typespec* {
+            UHDM::typespec* c = nullptr;
+            switch (x->UhdmType()) {
+            case UHDM::uhdmbit_typespec: {
+                auto* a = (UHDM::bit_typespec*)x;
+                auto* n = s.MakeBit_typespec();
+                n->VpiVector(a->VpiVector());
+                n->VpiSigned(a->VpiSigned());
+                n->Ranges(lawSOwnRangeVec739(s, a->Ranges(), n));
+                c = n;
+                break;
+            }
+            case UHDM::uhdmlogic_typespec: {
+                auto* a = (UHDM::logic_typespec*)x;
+                auto* n = s.MakeLogic_typespec();
+                n->VpiVector(a->VpiVector());
+                n->VpiSigned(a->VpiSigned());
+                n->Ranges(lawSOwnRangeVec739(s, a->Ranges(), n));
+                n->Elem_typespec(a->Elem_typespec());
+                c = n;
+                break;
+            }
+            case UHDM::uhdmint_typespec: {
+                auto* a = (UHDM::int_typespec*)x;
+                auto* n = s.MakeInt_typespec();
+                n->VpiSigned(a->VpiSigned());
+                n->Ranges(lawSOwnRangeVec739(s, a->Ranges(), n));
+                c = n;
+                break;
+            }
+            case UHDM::uhdminteger_typespec: {
+                auto* n = s.MakeInteger_typespec();
+                n->VpiSigned(((UHDM::integer_typespec*)x)->VpiSigned());
+                c = n;
+                break;
+            }
+            case UHDM::uhdmbyte_typespec: {
+                auto* n = s.MakeByte_typespec();
+                n->VpiSigned(((UHDM::byte_typespec*)x)->VpiSigned());
+                c = n;
+                break;
+            }
+            case UHDM::uhdmshort_int_typespec: {
+                auto* n = s.MakeShort_int_typespec();
+                n->VpiSigned(((UHDM::short_int_typespec*)x)->VpiSigned());
+                c = n;
+                break;
+            }
+            case UHDM::uhdmlong_int_typespec: {
+                auto* n = s.MakeLong_int_typespec();
+                n->VpiSigned(((UHDM::long_int_typespec*)x)->VpiSigned());
+                c = n;
+                break;
+            }
+            case UHDM::uhdmstring_typespec:
+                c = s.MakeString_typespec();
+                break;
+            default:
+                break;
+            }
+            if (!c)
+                return nullptr;
+            c->VpiName(std::string(x->VpiName()));
+            c->VpiFile(std::string(x->VpiFile()));
+            c->VpiLineNo(x->VpiLineNo());
+            c->VpiColumnNo(x->VpiColumnNo());
+            c->VpiEndLineNo(x->VpiEndLineNo());
+            c->VpiEndColumnNo(x->VpiEndColumnNo());
+            c->Instance(((UHDM::typespec*)x)->Instance());
+            return c;
+        };
+        // § retNameRefChain739 (r11u739, R11U739_RETREFCHAIN_OFF; grid
+        // tools/probe/r11u739repro/cases/rv, CLAUSES) -- the per-reference
+        // local of a function's return name (an out-of-body method's or a
+        // package function's body reading or writing its own name; the
+        // variable parented at the reference) is Surelog's clone_tree of
+        // the return variable, so its typespec is a copy of the LAW-S copy
+        // parented at the variable's reference, whose alias reference is
+        // named `<variable full name>::<bare name>` and reaches a copy of
+        // the listing object (its qualified name, parented at that alias
+        // reference, no alias of its own), each with its own range (rv/oob,
+        // rv/oob2: one chain per reference; rv/tdpkg; rv/oobplain, an
+        // untypedef'd return, is the base's already).
+        const bool chain739 = lawOn(739, "R11U739_RETREFCHAIN_OFF");
+        std::set<const UHDM::typespec*> claimed739;
+        std::set<const UHDM::ref_typespec*> seen739;
+        // § lawSCopyRespannedKept739v (v11u739, R11V739_RESPAN_OFF; grid
+        // tools/probe/v11u739repro/cases/gs, CLAUSES) -- golden's
+        // per-declaration copy carries the typedef's span, the line its
+        // range stands on.  Where the base's shared copy carries another
+        // line (the module's import copy of the typedef first resolved at a
+        // declaration in a generate block takes that declaration's span:
+        // gs/genfirst, gs/genif, the master's y04 `addr_t ga;` 52:5, where
+        // golden writes an `unsupported_typespec`), a split would copy that
+        // span onto every further declaration, an object neither golden nor
+        // the base writes; such a copy keeps the base's sharing (gs/genfirst
+        // against gs/nogen, where the generate block declares a plain
+        // vector and the copy carries the typedef's line).
+        const bool respan739 = fixOn(739, "R11V739_RESPAN_OFF");
+        // § lawSCopyCloneKept739v (v11u739, R11V739_CLONESHARED_OFF;
+        // CLAUSES) -- an out-of-body method `C::f` listed under a package
+        // that does not declare class C is that method's copy in an
+        // importing package's view (r11u462 RV/rv04 and v11u739 rc/cloneq:
+        // `q::host_c::f`, twice under package q, the class being p's).
+        // Golden gives each local of such a copy a typespec copy PARENTED
+        // at its reference with an alias chain named
+        // `<variable>::<typedef>`; a split would give them a parentless
+        // copy with the plain alias, an object neither golden nor the base
+        // writes.  Their locals keep the base's binding (an abstention:
+        // the same cell's `p::host_c::f::loc`, in the declaring package's
+        // listing, is split as golden splits it).
+        const bool clone739 = fixOn(739, "R11V739_CLONESHARED_OFF");
+        auto foreignView739 = [&](const UHDM::any* v) -> bool {
+            for (const UHDM::any* o = v ? v->VpiParent() : nullptr; o; o = o->VpiParent()) {
+                auto* tf = dynamic_cast<const UHDM::task_func*>(o);
+                if (!tf)
+                    continue;
+                auto* pk = tf->VpiParent();
+                const std::string nm(tf->VpiName());
+                const auto sep = nm.rfind("::");
+                if (!pk || pk->UhdmType() != UHDM::uhdmpackage || sep == std::string::npos)
+                    return false;
+                const std::string cls = nm.substr(0, sep);
+                // The design lists two objects per package (definition and
+                // view): the class is matched by its package's NAME.
+                bool any = false;
+                for (auto* pv : {d ? d->AllPackages() : nullptr, d ? d->TopPackages() : nullptr})
+                    if (pv)
+                        for (auto* p2 : *pv)
+                            if (p2 && p2->Class_defns())
+                                for (auto* cd : *p2->Class_defns())
+                                    if (cd && cd->VpiName() == cls) {
+                                        any = true;
+                                        if (p2->VpiName() == pk->VpiName())
+                                            return false;
+                                    }
+                return any;
+            }
+            return false;
+        };
+        auto respanned739 = [&](const UHDM::typespec* x) -> bool {
+            const UHDM::VectorOfrange* rs = nullptr;
+            if (x->UhdmType() == UHDM::uhdmbit_typespec)
+                rs = ((const UHDM::bit_typespec*)x)->Ranges();
+            else if (x->UhdmType() == UHDM::uhdmlogic_typespec)
+                rs = ((const UHDM::logic_typespec*)x)->Ranges();
+            return rs && !rs->empty() && rs->front() &&
+                   rs->front()->VpiLineNo() != x->VpiLineNo();
+        };
+        for (auto* rt : lawSDeclRefs739()) {
+            if (!rt || !seen739.insert(rt).second)
+                continue;
+            // The copy a later law put in the memo's place counts as well
+            // (any bare aliased per-use copy two declarations share); a
+            // listing object never does.
+            auto* x = rt->Actual_typespec();
+            if (!x || pkgScalarTd16.count(x) ||
+                x->VpiName().find("::") != std::string_view::npos ||
+                (!memo739.count(x) && !x->Typedef_alias()))
+                continue;
+            if (respan739 && respanned739(x)) {
+                lawTrace(739, "§ lawSCopyRespannedKept739v", std::string(x->VpiName()));
+                continue;
+            }
+            auto* v739 = rt->VpiParent();
+            if (chain739 && v739 && dynamic_cast<UHDM::variables*>(v739) &&
+                v739->VpiParent() && v739->VpiParent()->UhdmType() == UHDM::uhdmref_obj &&
+                x->Typedef_alias() && x->Typedef_alias()->Actual_typespec()) {
+                // § retNameQualCopy739v (v11u739, R11V739_RETQUAL_OFF;
+                // CLAUSES) -- the clone's typespec is a copy of what the
+                // routine's own return variable binds.  A return type
+                // written with its package's name (`function pk::r_t get`)
+                // binds the qualified listing object, no alias: golden's
+                // per-reference copy is a copy of THAT object (named
+                // `pk::r_t`, its own range, parented at the reference, no
+                // alias chain) (rc/qmodfn against rc/qmodfnimp, where the
+                // type is written `r_t` under an import and golden writes
+                // the chain).
+                if (fixOn(739, "R11V739_RETQUAL_OFF")) {
+                    const UHDM::typespec* d739 = nullptr;
+                    for (const UHDM::any* o = v739->VpiParent(); o; o = o->VpiParent())
+                        if (auto* tf = dynamic_cast<const UHDM::task_func*>(o)) {
+                            if (auto* rv = tf->Return())
+                                if (auto* rr = rv->Typespec())
+                                    d739 = rr->Actual_typespec();
+                            break;
+                        }
+                    if (d739 && !d739->Typedef_alias() &&
+                        d739->VpiName().find("::") != std::string_view::npos) {
+                        if (auto* c = dup739(d739)) {
+                            c->VpiParent(rt);
+                            rt->Actual_typespec(c);
+                            lawTrace(739, "§ retNameQualCopy739v", std::string(c->VpiName()));
+                        }
+                        continue;
+                    }
+                }
+                auto* l739 = x->Typedef_alias()->Actual_typespec();
+                auto* c = dup739(x);
+                auto* lc = dup739(l739);
+                if (!c || !lc)
+                    continue;
+                c->VpiParent(rt);
+                auto* nal = s.MakeRef_typespec();
+                // The separator is the variable's own: a module function's
+                // hierarchical name joins with `.` (r11u644 RV/rv06_bit_td:
+                // `work@top.f.f.t_t`), a package or class one with `::`
+                // (rv/oob, rv/tdpkg).
+                const std::string vfn739(((UHDM::variables*)v739)->VpiFullName());
+                nal->VpiFullName(vfn739 +
+                                 (vfn739.find("::") == std::string::npos ? "." : "::") +
+                                 std::string(c->VpiName()));
+                nal->VpiParent(c);
+                nal->Actual_typespec(lc);
+                c->Typedef_alias(nal);
+                lc->VpiParent(nal);
+                rt->Actual_typespec(c);
+                lawTrace(739, "§ retNameRefChain739", std::string(nal->VpiFullName()));
+                continue;
+            }
+            // Abstains in a generate scope: golden's copy of a generate
+            // block's variable carries no alias and the declaration's span
+            // (td/genfor), the base's shared copy neither; a split would
+            // multiply an object golden does not write.
+            bool gen739 = false;
+            for (const UHDM::any* o = v739; o && !gen739; o = o->VpiParent())
+                if (o->UhdmType() == UHDM::uhdmgen_scope)
+                    gen739 = true;
+            if (gen739)
+                continue;
+            if (clone739 && foreignView739(v739)) {
+                lawTrace(739, "§ lawSCopyCloneKept739v", std::string(x->VpiName()));
+                continue;
+            }
+            // A foreach loop variable is no declaration of its own: golden
+            // binds the object the iterated array's declaration holds
+            // (td/foreach against td/local2: the loop index shares the
+            // formal's copy), so it keeps the base's binding.
+            if (v739 && v739->VpiParent() &&
+                v739->VpiParent()->UhdmType() == UHDM::uhdmforeach_stmt)
+                continue;
+            if (claimed739.insert(x).second)
+                continue;
+            auto* c = dup739(x);
+            if (!c)
+                continue;
+            c->VpiParent(x->VpiParent());
+            // § lawSCopyPropParent739v (v11u739, R11V739_PROPPARENT_OFF;
+            // CLAUSES) -- golden parents a class property's copy at the
+            // property (pd/nested: `idx_t i1; idx_t i2;` of a class nested
+            // in a class, each copy under its bit_var), a method local's
+            // not at all (pd/nestedloc).  Where the shared copy has no
+            // parent (the base leaves the nested class's copy unparented),
+            // the property's own copy takes the property as its parent
+            // rather than a second parentless object.
+            if (!x->VpiParent() && fixOn(739, "R11V739_PROPPARENT_OFF") && v739 &&
+                dynamic_cast<UHDM::variables*>(v739) && v739->VpiParent() &&
+                v739->VpiParent()->UhdmType() == UHDM::uhdmclass_defn) {
+                c->VpiParent(v739);
+                lawTrace(739, "§ lawSCopyPropParent739v", std::string(x->VpiName()));
+            }
+            if (auto* al = x->Typedef_alias()) {
+                auto* nal = s.MakeRef_typespec();
+                nal->VpiName(std::string(al->VpiName()));
+                nal->VpiFullName(std::string(al->VpiFullName()));
+                nal->VpiParent(c);
+                nal->Actual_typespec(al->Actual_typespec());
+                c->Typedef_alias(nal);
+            }
+            rt->Actual_typespec(c);
+            lawTrace(739, "§ lawSCopyPerDecl739", std::string(x->VpiName()));
+        }
+    }
+    // § unitImpParamTsOwnCopy739 (r11u739, R11U739_UNITPARAMTS_OFF; grid
+    // tools/probe/r11u739repro/cases/up, CLAUSES) -- the design listing's
+    // copy of a `$unit`-imported package parameter (§ 146, its typespec
+    // reference private since § 214) is Surelog's clone_tree of the
+    // package's objects, so the typespec its references reach is a copy
+    // too: golden gives the parameter's reference, the param_assign's left
+    // side's reference and its folded right-hand constant's reference one
+    // typespec each, parented at the reference, the package's view as
+    // vpiInstance, with a range of its own (up/int1, up/logicv, up/bitv,
+    // up/integer1, up/str1, up/untyped, up/local1, up/expr1, up/int2;
+    // up/noimp, an import in the module, has no design listing).  The
+    // base shared the package's typespec.  A typedef'd type is § 402's
+    // chain; a reference already holding a private typespec is left.
+    // The same clone in a `$unit` class's import copies (§ 183's private
+    // references, recorded at ModuleEmit importParamCopy82 / importPaCopy82):
+    // six typespecs per parameter and class in golden (up/unitcls,
+    // up/unitcls2, up/unitclsv).
+    if (lawOn(739, "R11U739_UNITPARAMTS_OFF") && d &&
+        (d->Parameters() || d->Param_assigns() || !pass739Pairs().empty())) {
+        auto own739 = [&](UHDM::ref_typespec* rt) {
+            if (!rt)
+                return;
+            auto* at = rt->Actual_typespec();
+            if (!at || at->VpiParent() == rt || at->Typedef_alias())
+                return;
+            UHDM::typespec* cp = nullptr;
+            if (at->UhdmType() == UHDM::uhdmstring_typespec) {
+                cp = s.MakeString_typespec();
+                cp->Instance(at->Instance());
+                cp->VpiFile(std::string(at->VpiFile()));
+                cp->VpiLineNo(at->VpiLineNo());
+                cp->VpiColumnNo(at->VpiColumnNo());
+                cp->VpiEndLineNo(at->VpiEndLineNo());
+                cp->VpiEndColumnNo(at->VpiEndColumnNo());
+            }
+            else if (!at->VpiName().empty())
+                return;
+            else
+                cp = impTsCopy402(s, at);
+            if (!cp)
+                return;
+            switch (cp->UhdmType()) {
+            case UHDM::uhdmbit_typespec: {
+                auto* b = (UHDM::bit_typespec*)cp;
+                b->VpiVector(((const UHDM::bit_typespec*)at)->VpiVector());
+                if (b->Ranges())
+                    b->Ranges(lawSOwnRangeVec739(s, b->Ranges(), b));
+                break;
+            }
+            case UHDM::uhdmlogic_typespec: {
+                auto* l = (UHDM::logic_typespec*)cp;
+                l->VpiVector(((const UHDM::logic_typespec*)at)->VpiVector());
+                if (l->Ranges())
+                    l->Ranges(lawSOwnRangeVec739(s, l->Ranges(), l));
+                break;
+            }
+            case UHDM::uhdmint_typespec: {
+                auto* i = (UHDM::int_typespec*)cp;
+                if (i->Ranges())
+                    i->Ranges(lawSOwnRangeVec739(s, i->Ranges(), i));
+                break;
+            }
+            default:
+                break;
+            }
+            cp->VpiParent(rt);
+            rt->Actual_typespec(cp);
+            lawTrace(739, "§ unitImpParamTsOwnCopy739", std::string(rt->VpiName()));
+        };
+        auto param739 = [&](UHDM::any* o) {
+            if (!o || o->UhdmType() != UHDM::uhdmparameter)
+                return;
+            auto* p = (UHDM::parameter*)o;
+            if (p->VpiImported().empty())
+                return;
+            if (auto* rt = p->Typespec(); rt && rt->VpiParent() == p)
+                own739(rt);
+        };
+        if (auto* v = d->Parameters())
+            for (auto* a : *v)
+                param739(a);
+        if (auto* v = d->Param_assigns())
+            for (auto* pa : *v) {
+                if (!pa || !pa->Lhs() || pa->Lhs()->UhdmType() != UHDM::uhdmparameter ||
+                    ((UHDM::parameter*)pa->Lhs())->VpiImported().empty())
+                    continue;
+                param739(pa->Lhs());
+                if (auto* r = pa->Rhs(); r && r->UhdmType() == UHDM::uhdmconstant &&
+                                         r->VpiParent() == pa)
+                    if (auto* rt = ((UHDM::constant*)r)->Typespec(); rt && rt->VpiParent() == r)
+                        own739(rt);
+            }
+        for (auto& [o739, u739] : pass739Pairs()) {
+            (void)u739;
+            if (o739 && o739->UhdmType() == UHDM::uhdmref_typespec &&
+                ((UHDM::ref_typespec*)o739)->VpiParent())
+                own739((UHDM::ref_typespec*)o739);
+        }
+    }
+    };
     // r11u287's design-final steps, after every drain above.
     auto final287 = [&](UHDM::design* d287) -> UHDM::design* {
+    final739();
     // § mdimRefConcatKeepsRef534 — the recorded elaborated defaults become
     // the `ref_obj` of the referenced name (law at the recording site,
     // ParamEmit.cpp emitParameters), after every reader of the listing ran;

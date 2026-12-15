@@ -19246,6 +19246,101 @@ UHDM::typespec* UhdmExporter::copyNamedVecTs(const UHDM::typespec* src,
 // sites are spread over ~40 net/variable emitters in four views; uhdm-cmp does
 // not compare object identity, so ONE bare copy per listing object suffices
 // where Surelog mints one per declaration.
+// § lawSCopyOwnsRange739 -- the copy's own range vector: every range and
+// every bound object minted afresh for `owner` (constants with their
+// fields and typespec reference, operations over them, references left
+// unbound as they are in the source).  A bound of any other kind, or a
+// bound reference, returns `rs` itself (the copy keeps sharing).
+UHDM::VectorOfrange* lawSOwnRangeVec739(UHDM::Serializer& s, UHDM::VectorOfrange* rs,
+                                        UHDM::BaseClass* owner) {
+    if (!rs)
+        return rs;
+    std::function<bool(const UHDM::any*)> able =
+        [&](const UHDM::any* e) -> bool {
+        if (!e)
+            return true;
+        switch (e->UhdmType()) {
+        case UHDM::uhdmconstant:
+            return true;
+        case UHDM::uhdmref_obj:
+            return ((const UHDM::ref_obj*)e)->Actual_group() == nullptr;
+        case UHDM::uhdmoperation:
+            if (auto* os = ((const UHDM::operation*)e)->Operands())
+                for (auto* o : *os)
+                    if (!able(o))
+                        return false;
+            return true;
+        default:
+            return false;
+        }
+    };
+    for (auto* r : *rs)
+        if (!able(r->Left_expr()) || !able(r->Right_expr()))
+            return rs;
+    auto loc = [](UHDM::any* d, const UHDM::any* o) {
+        d->VpiFile(o->VpiFile());
+        d->VpiLineNo(o->VpiLineNo());
+        d->VpiColumnNo(o->VpiColumnNo());
+        d->VpiEndLineNo(o->VpiEndLineNo());
+        d->VpiEndColumnNo(o->VpiEndColumnNo());
+    };
+    std::function<UHDM::expr*(const UHDM::expr*, UHDM::BaseClass*)> clone =
+        [&](const UHDM::expr* e, UHDM::BaseClass* par) -> UHDM::expr* {
+        if (!e)
+            return nullptr;
+        if (e->UhdmType() == UHDM::uhdmoperation) {
+            auto* o0 = (const UHDM::operation*)e;
+            auto* o = s.MakeOperation();
+            o->VpiOpType(o0->VpiOpType());
+            o->VpiParent(par);
+            loc(o, o0);
+            if (auto* os = o0->Operands()) {
+                auto* v = s.MakeAnyVec();
+                for (auto* x : *os)
+                    if (auto* c = clone((const UHDM::expr*)x, o))
+                        v->push_back(c);
+                o->Operands(v);
+            }
+            return o;
+        }
+        if (e->UhdmType() == UHDM::uhdmref_obj) {
+            auto* r0 = (const UHDM::ref_obj*)e;
+            auto* r = s.MakeRef_obj();
+            r->VpiName(r0->VpiName());
+            r->VpiParent(par);
+            loc(r, r0);
+            return r;
+        }
+        auto* k0 = (const UHDM::constant*)e;
+        auto* k = s.MakeConstant();
+        k->VpiDecompile(k0->VpiDecompile());
+        k->VpiSize(k0->VpiSize());
+        k->VpiValue(k0->VpiValue());
+        k->VpiConstType(k0->VpiConstType());
+        k->VpiParent(par);
+        loc(k, k0);
+        if (auto* kt0 = k0->Typespec()) {
+            auto* kt = s.MakeRef_typespec();
+            kt->VpiName(kt0->VpiName());
+            kt->VpiFullName(kt0->VpiFullName());
+            kt->VpiParent(k);
+            kt->Actual_typespec(const_cast<UHDM::typespec*>(kt0->Actual_typespec()));
+            k->Typespec(kt);
+        }
+        return k;
+    };
+    auto* own = s.MakeRangeVec();
+    for (auto* r0 : *rs) {
+        auto* r = s.MakeRange();
+        r->VpiParent(owner);
+        loc(r, r0);
+        r->Left_expr(clone(r0->Left_expr(), r));
+        r->Right_expr(clone(r0->Right_expr(), r));
+        own->push_back(r);
+    }
+    return own;
+}
+
 UHDM::typespec* UhdmExporter::bareScalarTdCopyOf(const UHDM::typespec* src,
                                                  bool withAlias) {
     auto& slot = withAlias ? bareScalarTdCopy : bareScalarTdCopyNoAlias;
@@ -19420,8 +19515,26 @@ UHDM::typespec* UhdmExporter::bareScalarTdCopyOfFresh16(
         for (auto* r : *rs)
             if (boundRef18(r->Left_expr()) || boundRef18(r->Right_expr()))
                 any = true;
-        if (!any)
-            return rs;
+        if (!any) {
+            // § lawSCopyOwnsRange739 (r11u739, R11U739_COPYRANGE_OFF; grid
+            // tools/probe/r11u739repro/cases/td, CLAUSES) -- Surelog compiles
+            // the declared type afresh at every declaration, so the bare
+            // per-declaration copy of a package vector typedef OWNS its
+            // range: a range object of its own whose bounds are its own
+            // objects (td/local, td/prop, td/arg: golden lists a second
+            // range under the copy, `[64-1:0]` folded to INT 63 .. UINT 0
+            // in the class's view; td/pkgfn: the def-view copy owns the
+            // operation `64-1` too).  The base shared the listing's vector.
+            // A bound outside constant / operation / unbound reference
+            // keeps the shared vector (abstains).
+            static const bool own739 = lawOn(739, "R11U739_COPYRANGE_OFF");
+            if (!own739)
+                return rs;
+            auto* own = lawSOwnRangeVec739(s, rs, owner);
+            if (own != rs)
+                lawTrace(739, "§ lawSCopyOwnsRange739", std::string(src->VpiName()));
+            return own;
+        }
         auto* out = s.MakeRangeVec();
         for (auto* r0 : *rs) {
             auto* r = s.MakeRange();
@@ -24574,8 +24687,12 @@ void UhdmExporter::bareScalarTypedefVarTs() {
         if (modOwned9(rt))
             if (auto d9 = defTdToTop9.find(at); d9 != defTdToTop9.end())
                 at = d9->second;
-        if (auto* cp = bareScalarTdCopyOf(at, withAlias))
+        if (auto* cp = bareScalarTdCopyOf(at, withAlias)) {
             rt->Actual_typespec(cp);
+            // § lawSCopyPerDecl739 -- the declaration's reference, read at
+            // the end of the export (lawSCopyPerDeclUnshare739).
+            lawSDeclRefs739().push_back(rt);
+        }
     };
     // § portVecTdElemClone18 (r10earl18) — the same rebind for a PORT's
     // element, whose clone keeps the QUALIFIED name.  LAW S strips the

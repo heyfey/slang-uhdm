@@ -19968,6 +19968,9 @@ static UHDM::any* importParamCopy82(UHDM::Serializer& s, UHDM::any* src,
         rt183->VpiParent(cp);
         rt183->Actual_typespec(srt183->Actual_typespec());
         cp->Typespec(rt183);
+        // § unitImpParamTsOwnCopy739 — the class copy's reference, given its
+        // own typespec at the end of the export.
+        pass739Pairs().push_back({rt183, nullptr});
     }
     return cp;
 }
@@ -20050,6 +20053,7 @@ static UHDM::param_assign* importPaCopy82(UHDM::Serializer& s,
             rt183->VpiParent(c183);
             rt183->Actual_typespec(crt183->Actual_typespec());
             c183->Typespec(rt183);
+            pass739Pairs().push_back({rt183, nullptr});  // § unitImpParamTsOwnCopy739
             }
         }
         // § clsImpUnsizedBasedRhsCopy243 — an unsized based literal on an
